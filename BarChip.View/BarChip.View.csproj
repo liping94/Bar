@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ViewModule</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Images\HomePage\关闭.png" />
+    <None Remove="Images\HomePage\最大化.png" />
+    <None Remove="Images\HomePage\最小化.png" />
+    <None Remove="Images\HomePage\用户管理.png" />
+    <None Remove="Images\HomePage\设置.png" />
+    <None Remove="Images\HomePage\还原.png" />
+    <None Remove="Images\Login\BAR条登录界面11.jpg" />
+    <None Remove="Images\Login\密码.png" />
+    <None Remove="Images\Login\用户.png" />
+    <None Remove="Settings\menus.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Settings\menus.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Properties\" />
+    <Folder Include="Constant\" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="8.1.97" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BarChip.Common\BarChip.Common.csproj" />
+    <ProjectReference Include="..\BarChip.File\BarChip.File.csproj" />
+    <ProjectReference Include="..\BarChip.Share\BarChip.Share.csproj" />
+    <ProjectReference Include="..\BarChip.Language\BarChip.Language.csproj" />
+    <ProjectReference Include="..\BarChip.PermissionControl\BarChip.PermissionControl.csproj" />
+    <ProjectReference Include="..\BarChip.Core\BarChip.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Images\HomePage\关闭.png" />
+    <Resource Include="Images\HomePage\最大化.png" />
+    <Resource Include="Images\HomePage\最小化.png" />
+    <Resource Include="Images\HomePage\用户管理.png" />
+    <Resource Include="Images\HomePage\设置.png" />
+    <Resource Include="Images\HomePage\还原.png" />
+    <Resource Include="Images\Login\BAR条登录界面11.jpg" />
+    <Resource Include="Images\Login\密码.png" />
+    <Resource Include="Images\Login\用户.png" />
+  </ItemGroup>
+
+</Project>

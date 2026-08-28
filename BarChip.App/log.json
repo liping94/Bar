@@ -1,0 +1,47 @@
+﻿{
+  "Serilog": {
+    "Using": [ "Serilog.Sinks.Console", "Serilog.Sinks.File" ],
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft": "Warning",
+        "AutoMapper": "Debug"
+      }
+    },
+    "WriteTo": [
+      {
+        "Name": "Console",
+        "Args": {
+          "outputTemplate": "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+        }
+      },
+      {
+        "Name": "File",
+        "Args": {
+          // 1. 文件路径格式，.txt 前会自动插入日期
+          "path": "Logs/AppLog-.log",
+
+          // 2. 按天滚动生成新文件
+          "rollingInterval": "Day",
+
+          // 3. 限制单个文件大小：例如 10MB (10 * 1024 * 1024)
+          "fileSizeLimitBytes": 10485760,
+
+          // 4. 到达大小限制后，自动创建新文件 (AppLog_001.log, AppLog_002.log...)
+          "rollOnFileSizeLimit": true,
+
+          // 5. 日志保留数量限制：保留最近 31 天的文件，旧的自动删除
+          "retainedFileCountLimit": 31,
+
+          // 6. 关键：自定义输出格式
+          // {Timestamp} 时间
+          // {Level:u3} 日志级别（3位大写，如 INF, ERR）
+          // {SourceContext} 日志来源（AutoMapper 或 类名）
+          // {Message:lj} 日志内容
+          "outputTemplate": "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] ({SourceContext}) {Message:lj}{NewLine}{Exception}"
+        }
+      }
+    ],
+    "Enrich": [ "FromLogContext", "WithThreadId", "WithMachineName" ]
+  }
+}

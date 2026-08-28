@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        深色主题调色板。
+        TitleColor、ThemeInfoColor、ThemeSelectionColor 会在 AppThemeManager 中映射为 ThemeAccentColor。
+    -->
+    <!-- 应用/页面背景：内容面板外层的工作区底色。 -->
+    <Color x:Key="ThemeBackgroundColor">#171B22</Color>
+    <!-- 主面板/卡片背景：主要内容容器、弹窗主体。 -->
+    <Color x:Key="ThemeSurfaceColor">#1F242D</Color>
+    <!-- 次级面板背景：卡片、登录面板、选中 Tab 填充、分组区域。 -->
+    <Color x:Key="ThemeSurfaceAltColor">#252B35</Color>
+    <!-- 抬高层背景：次级按钮、比主面板略突出的区域。 -->
+    <Color x:Key="ThemeSurfaceElevatedColor">#2B323D</Color>
+    <!-- 控件底色：无边框按钮、导航项、条件页签等需要从背景中浮出来的区域。 -->
+    <Color x:Key="ThemeControlColor">#2B323D</Color>
+    <!-- 输入控件背景：文本框、密码框、下拉框、可编辑字段。 -->
+    <Color x:Key="ThemeInputColor">#29313C</Color>
+    <!-- 侧边栏背景：左侧导航栏。 -->
+    <Color x:Key="ThemeSidebarColor">#151920</Color>
+    <!-- 标题栏背景：主窗口、弹窗的顶部栏。 -->
+    <Color x:Key="ThemeHeaderColor">#11151B</Color>
+    <!-- 标题栏文字/图标：直接放在标题栏上的文字和图标。 -->
+    <Color x:Key="ThemeHeaderTextColor">#E9EDF5</Color>
+    <!-- 边框/分隔线：面板边框、分隔线、输入框边框。 -->
+    <Color x:Key="ThemeBorderColor">#3B4554</Color>
+    <!-- 品牌/操作强调色：主按钮、选中导航、激活 Tab 下划线。 -->
+    <Color x:Key="ThemeAccentColor">#6269b0</Color>
+    <!-- 主文字：标签、标题、普通正文。 -->
+    <Color x:Key="ThemeTextPrimaryColor">#E9EDF5</Color>
+    <!-- 次级文字：辅助说明、版权文字、描述信息。 -->
+    <Color x:Key="ThemeTextSecondaryColor">#C1C8D4</Color>
+    <!-- 弱化文字：低优先级提示、弱化的元信息。 -->
+    <Color x:Key="ThemeTextMutedColor">#8E98AA</Color>
+    <!-- 悬停覆盖色：按钮、列表行鼠标悬停时使用，包含透明度。 -->
+    <Color x:Key="ThemeHoverColor">#26FFFFFF</Color>
+    <!-- 透明色：需要保留父级背景、只用于命中区域或清除系统默认高亮的地方。 -->
+    <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
+    <!-- 弹出层背景：语言、主题、用户菜单等 Popup/下拉面板。 -->
+    <Color x:Key="ThemePopupColor">#222832</Color>
+    <!-- 阴影颜色：窗口、弹窗、菜单、面板阴影。 -->
+    <Color x:Key="ThemeShadowColor">#000000</Color>
+    <!-- 错误/危险色：校验错误、危险状态、删除类状态。 -->
+    <Color x:Key="ThemeDangerColor">#FF6B6B</Color>
+    <!-- 成功色：通过、可用、正向状态。 -->
+    <Color x:Key="ThemeSuccessColor">#4ADE80</Color>
+    <!-- 警告色：注意、警告、需处理状态。 -->
+    <Color x:Key="ThemeWarningColor">#FBBF24</Color>
+    <!-- 强调色上的文字：主按钮、选中行上的文字颜色。 -->
+    <Color x:Key="ThemeOnAccentColor">#FFFFFF</Color>
+    <!-- 柔和强调底色：轻量选中、弱悬停背景。 -->
+    <Color x:Key="ThemeAccentSoftColor">#2F3655</Color>
+    <!-- 单色图标色：共享 DrawingImages.xaml 中的矢量图标。 -->
+    <Color x:Key="ThemeIconColor">#E8ECF5</Color>
+</ResourceDictionary>

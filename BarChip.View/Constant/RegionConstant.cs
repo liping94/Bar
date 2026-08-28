@@ -1,0 +1,8 @@
+﻿namespace ViewModule.Constant;
+
+public class RegionConstant
+{
+   public const string MainRegion = "MainRegion";
+
+   public const string ConditionRegion = "ConditionRegion";
+}

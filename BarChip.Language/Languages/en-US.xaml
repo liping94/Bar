@@ -1,0 +1,51 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!--LoginView-->
+    <sys:String x:Key="LvTitle">Login</sys:String>
+    <sys:String x:Key="LvPwdHolder">Enter password</sys:String>
+    <sys:String x:Key="LvLogin">Login</sys:String>
+    <sys:String x:Key="LvExit">Cancel</sys:String>
+    <sys:String x:Key="LvInputPwd">Select user and enter password</sys:String>
+    <sys:String x:Key="LvNoAccount">User not found</sys:String>
+    <sys:String x:Key="LvAccountUnUse">Account disabled</sys:String>
+    <sys:String x:Key="LvPwdNotSet">No password set</sys:String>
+    <sys:String x:Key="LvPwdErr">Incorrect password</sys:String>
+    <sys:String x:Key="LvAdmin">admin</sys:String>
+    <!--AboutUsView-->
+    <sys:String x:Key="AuvTitle">About</sys:String>
+
+    <!--HomePage-->
+    <sys:String x:Key="HpMenuPolicy">Permission</sys:String>
+    <sys:String x:Key="HpAboutUs">About</sys:String>
+    <sys:String x:Key="HpOperation">Testing</sys:String>
+    <sys:String x:Key="HpParams">Parameters</sys:String>
+    <sys:String x:Key="HpSetting">Settings</sys:String>
+    <sys:String x:Key="HpCalibration">Calibration</sys:String>
+    <sys:String x:Key="HpUsers">Users</sys:String>
+
+    <!--TestSettingView-->
+    <sys:String x:Key="TsvMenuTest">Conditions</sys:String>
+    <sys:String x:Key="TsvMenuMetering">Metering</sys:String>
+    <sys:String x:Key="TsvMenuEa">EAConfig</sys:String>
+    <sys:String x:Key="TsvMenuSpectral">Spectrum</sys:String>
+    <sys:String x:Key="TsvMenuTemperature">Temp</sys:String>
+    <sys:String x:Key="TsvMenuQualification">Pass Criteria</sys:String>
+    <sys:String x:Key="TsvMenuClassification">Binning</sys:String>
+    <sys:String x:Key="TsvMenuCurvilinear">Coordinates</sys:String>
+    <sys:String x:Key="TsvMenuOther">Others</sys:String>
+    <sys:String x:Key="TsvSaveTip">Save changes? Old data will be overwritten.</sys:String>
+    <sys:String x:Key="TsvSure">Confirm</sys:String>
+    <sys:String x:Key="TsvCancel">Cancel</sys:String>
+    <sys:String x:Key="TsvSaveData">Save</sys:String>
+
+    <!--TestConditionView-->
+    <sys:String x:Key="TcvLeftStation">Left Station</sys:String>
+    <sys:String x:Key="TcvRightStation">Right Station</sys:String>
+    
+    <!--Language-->
+    <sys:String x:Key="Chinese">Chinese</sys:String>
+    <sys:String x:Key="English">English</sys:String>
+    <sys:String x:Key="LanguageSwitchTip">Switch language success,restart to be valid</sys:String>
+    <sys:String x:Key="Sure">Sure</sys:String>
+</ResourceDictionary>

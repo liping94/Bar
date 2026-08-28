@@ -1,0 +1,14 @@
+﻿
+{
+  "$schema": "https://aka.ms/CsWin32.schema.json",
+  "emitSingleFile": true,
+  "allowMarshaling": true,
+  "wideCharOnly": true,
+  "useSafeHandles": true,
+  "className": "Win32Api",
+  "public": true,
+  "friendlyOverloads": {
+    "enabled": true,
+    "includePointerOverloads": false
+  }
+}

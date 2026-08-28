@@ -1,0 +1,5 @@
+﻿
+GetPrivateProfileString
+WritePrivateProfileString
+ShowWindowAsync
+SetForegroundWindow

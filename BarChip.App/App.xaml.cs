@@ -1,0 +1,164 @@
+﻿using System.IO;
+using System.Reflection;
+using System.Windows;
+using AutoMapper;
+using CommonModule;
+using Language;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using PermissionControl;
+using PermissionControl.Abstractions;
+using PermissionControl.Models;
+using PermissionControl.Persistence;
+using Prism.Ioc;
+using Prism.Modularity;
+using Prism.Services.Dialogs;
+using Prism.DryIoc;
+using Serilog;
+using ViewModule.Profiles;
+using ViewModule.Services;
+using ViewModule.ViewModels;
+using ViewModule.Views;
+using AppContext = ViewModule.Store.AppContext;
+
+namespace PSS_BAR_WPF
+{
+    /// <summary>
+    /// Interaction logic for App.xaml
+    /// </summary>
+    public partial class App : PrismApplication
+    {
+        private IPermissionService? _permissionService;
+        private IPermissionStore? _permissionStore;
+
+        protected override void RegisterTypes(IContainerRegistry containerRegistry)
+        {
+            //创建logger
+            var configuration = new ConfigurationBuilder().SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("log.json", false, true).Build();
+            Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(configuration).CreateLogger();
+            //创建ILoggerFactory 并接入Serilog
+            var loggerFactory = new LoggerFactory().AddSerilog();
+            //注入Logger
+            containerRegistry.RegisterInstance(loggerFactory);
+            //创建AutoMapperConfiguration
+            var config = new MapperConfiguration(cfg =>
+            {
+                cfg.AddProfile<MappingProfile>();
+            },NullLoggerFactory.Instance);
+            //检查配置是否有效
+            // config.AssertConfigurationIsValid();
+            var mapper = config.CreateMapper();
+            containerRegistry.RegisterSingleton<IMapper>(_ => mapper);
+
+            containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
+            containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
+            containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
+            containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
+            containerRegistry.RegisterDialog<LoginView, LoginViewModel>();
+            containerRegistry.RegisterDialogWindow<DialogHostView>();
+            var path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().FullName)!, "data.db");
+            var options = new LiteDbPermissionOptions(path);
+            var store = new LiteDbPermissionStore(options);
+            var service = new StoredPermissionService(store);
+            var authenticationService = new PermissionAuthenticationService(store);
+            _permissionStore = store;
+            _permissionService = service;
+            containerRegistry.RegisterInstance<IPermissionStore>(store);
+            containerRegistry.RegisterInstance<IPermissionService>(service);
+            containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticationService);
+
+            EnsureBootstrapAdministrator(store);
+        }
+
+        protected override Window CreateShell()
+        {
+            return Container.Resolve<HomePageView>();
+        }
+
+        protected override void InitializeShell(Window shell)
+        {
+            Current.MainWindow = shell;
+        }
+
+        protected override void ConfigureModuleCatalog(IModuleCatalog moduleCatalog)
+        {
+            moduleCatalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
+            moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
+            base.ConfigureModuleCatalog(moduleCatalog);
+        }
+
+        protected override void OnInitialized()
+        {
+            var dialogService = Container.Resolve<IDialogService>();
+            dialogService.ShowDialog(nameof(LoginView), null, r =>
+            {
+                if (r.Result == ButtonResult.OK)
+                {
+                    AccountInfo.Instance.User = r.Parameters.GetValue<UserAccount>("User");
+                    base.OnInitialized();
+                    Current.MainWindow?.Show();
+                }
+                else
+                {
+                    Current.Shutdown();
+                }
+            });
+        }
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            LangService.Instance.AutoSetLanguage();
+            ThemeService.LoadAsync().ConfigureAwait(false).GetAwaiter().GetResult();
+            base.OnStartup(e);
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try
+            {
+                _permissionService?.Dispose();
+                _permissionStore?.Dispose();
+                Log.CloseAndFlush();
+            }
+            finally
+            {
+                _permissionService = null;
+                _permissionStore = null;
+                base.OnExit(e);
+            }
+        }
+
+        private void EnsureBootstrapAdministrator(IPermissionStore store)
+        {
+            var users = store.GetUsers();
+            var adminPassword = Environment.GetEnvironmentVariable("PSS_BAR_ADMIN_PASSWORD");
+            if (string.IsNullOrWhiteSpace(adminPassword))
+                adminPassword = "123456";
+
+            var adminCredential = PasswordCredential.Create(adminPassword);
+            if (users.Count == 0)
+            {
+                store.UpsertUser(new UserAccount
+                {
+                    Id = Guid.NewGuid().ToString("N").ToLower(),
+                    UserName = "admin",
+                    DisplayName = LangService.Instance.GetValue("LvAdmin"),
+                    IsSuperAdministrator = true,
+                    IsEnabled = true,
+                    Credential = adminCredential
+                });
+                return;
+            }
+
+            var admin = users.FirstOrDefault(user =>
+                string.Equals(user.UserName, "Admin", StringComparison.OrdinalIgnoreCase));
+            if (admin is not null && admin.Credential is null)
+            {
+                admin.Credential = adminCredential;
+                store.UpsertUser(admin);
+            }
+        }
+    }
+}

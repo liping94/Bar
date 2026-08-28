@@ -1,0 +1,148 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:uc="clr-namespace:CommonResources.Uc">
+    <Style TargetType="uc:LineRadioButton">
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Padding" Value="14 8"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="FillBrush" Value="{DynamicResource TitleBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="uc:LineRadioButton">
+                    <Border x:Name="Root"
+                            CornerRadius="4"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="Title"
+                                       Grid.Row="0"
+                                       Margin="{TemplateBinding Padding}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"
+                                       Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Title}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}"/>
+                            <Border x:Name="ActiveLine"
+                                    Grid.Row="1"
+                                    Height="2"
+                                    Margin="10,0"
+                                    CornerRadius="1"
+                                    Background="{Binding RelativeSource={RelativeSource TemplatedParent},Path=FillBrush}"
+                                    Opacity="0"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource TransparentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TitleBrush}"/>
+                            <Setter TargetName="ActiveLine" Property="Opacity" Value="1"/>
+                            <Setter TargetName="Title" Property="FontWeight" Value="Bold"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SegmentLineRadioButton" TargetType="uc:LineRadioButton">
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="Padding" Value="14 6"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="FillBrush" Value="{DynamicResource TitleBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="uc:LineRadioButton">
+                    <Border x:Name="Root"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <TextBlock x:Name="Title"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Center"
+                                   Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Title}"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   FontSize="{TemplateBinding FontSize}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{Binding RelativeSource={RelativeSource TemplatedParent},Path=FillBrush}"/>
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{Binding RelativeSource={RelativeSource TemplatedParent},Path=FillBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                            <Setter TargetName="Title" Property="FontWeight" Value="Bold"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="uc:ImageRadioButton">
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="CheckedBrush" Value="{DynamicResource TitleBrush}"/>
+        <Setter Property="CheckedForeground" Value="{DynamicResource OnAccentBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="uc:ImageRadioButton">
+                    <Border x:Name="Root" Padding="{DynamicResource CustomPadding}" CornerRadius="{DynamicResource ButtonRadius}" Background="{TemplateBinding Background}">
+                        <StackPanel  VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="{TemplateBinding Orientation}">
+                            <Image Stretch="Uniform" Height="{Binding RelativeSource={RelativeSource TemplatedParent},Path=ImageHeight}" Width="{Binding RelativeSource={RelativeSource TemplatedParent},Path=ImageWidth}"
+                                       Source="{Binding RelativeSource={RelativeSource TemplatedParent},Path=CustomImage}" x:Name="Image"/>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" Margin="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Gap}"
+                                       Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Description}"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver"  Value="True">
+                            <Setter Property="Opacity" Value="0.6"/>
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonHoverBrush}"></Setter>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Image" Property="Source" Value="{Binding RelativeSource={RelativeSource  TemplatedParent},Path=CheckedImage}"/>
+                            <Setter Property="Background" Value="{Binding RelativeSource={RelativeSource Self},Path=CheckedBrush}"/>
+                            <Setter Property="Foreground" Value="{Binding RelativeSource={RelativeSource Self},Path=CheckedForeground}"/>
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self},Path=IsChecked}" Value="True"/>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self},Path=CheckedImage}" Value="{x:Null}"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Image" Property="Source" Value="{Binding RelativeSource={RelativeSource Self},Path=CustomImage}"/>
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

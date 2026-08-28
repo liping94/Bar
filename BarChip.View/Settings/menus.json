@@ -1,0 +1,44 @@
+[
+  {
+    "code": "",
+    "title": "HpOperation",
+    "image": "Operation",
+    "checkImage": "CheckOperation",
+    "viewName": "OperationView"
+  },
+  {
+    "code": "",
+    "title": "HpParams",
+    "image": "Params",
+    "checkImage": "CheckParams",
+    "viewName": "TestSettingView"
+  },
+  {
+    "code": "",
+    "title": "HpSetting",
+    "image": "Setting",
+    "checkImage": "CheckSetting",
+    "viewName": "SystemSettingView"
+  },
+  {
+    "code": "",
+    "title": "HpCalibration",
+    "image": "Calibration",
+    "checkImage": "CheckCalibration",
+    "viewName": "CalibrationView"
+  },
+  {
+    "code": "",
+    "title": "HpUsers",
+    "image": "Users",
+    "checkImage": "CheckUsers",
+    "viewName": "UserManageView"
+  }
+  //{
+  //  "code": "",
+  //  "title": "关于我们",
+  //  "image": "AboutUs",
+  //  "checkImage": "CheckAboutUs",
+  //  "viewName": "AboutUsView"
+  //}
+]
