@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>ViewModule</RootNamespace>
+    <LangVersion>preview</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -39,6 +39,10 @@
     <ProjectReference Include="..\BarChip.Language\BarChip.Language.csproj" />
     <ProjectReference Include="..\BarChip.PermissionControl\BarChip.PermissionControl.csproj" />
     <ProjectReference Include="..\BarChip.Core\BarChip.Core.csproj" />
+    <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
+    <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
+    <ProjectReference Include="..\Instrument\Instrument.csproj" />
+    <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\HomePage\关闭.png" />

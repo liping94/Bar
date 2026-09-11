@@ -86,6 +86,7 @@ namespace PSS_BAR_WPF
         {
             moduleCatalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
+            moduleCatalog.AddModule<SystemNavigationModule>(InitializationMode.OnDemand);
             base.ConfigureModuleCatalog(moduleCatalog);
         }
 

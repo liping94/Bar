@@ -5,16 +5,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:commonModule="clr-namespace:CommonModule;assembly=BarChip.Common"
-        xmlns:uc="clr-namespace:CommonResources.Uc;assembly=BarChip.Share"
+        xmlns:themes="clr-namespace:CommonResources.Themes;assembly=BarChip.Share"
+        xmlns:models="clr-namespace:Language.Models;assembly=BarChip.Language"
+        xmlns:language="clr-namespace:Language;assembly=BarChip.Language"
         xmlns:permissionControl="clr-namespace:PermissionControl;assembly=BarChip.PermissionControl"
         xmlns:constant="clr-namespace:ViewModule.Constant"
         xmlns:ct="clr-namespace:ViewModule.Converters"
         xmlns:enums="clr-namespace:ViewModule.Enums"
         xmlns:vm="clr-namespace:ViewModule.ViewModels"
         xmlns:hc="https://handyorg.github.io/handycontrol"
-        xmlns:language="clr-namespace:Language;assembly=BarChip.Language"
-        xmlns:models="clr-namespace:Language.Models;assembly=BarChip.Language"
-        xmlns:themes="clr-namespace:CommonResources.Themes;assembly=BarChip.Share"
         Height="680" Width="1200"
         hc:WindowAttach.IsDragElement="True"
         MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea},Path=Height}"
@@ -62,13 +61,10 @@
             </Setter>
         </Style>
         <Style x:Key="HeaderSidebarToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource ToggleDefault}">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
             <Setter Property="Margin" Value="12,0,0,0"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
             <Setter Property="ToolTip" Value="收起菜单"/>
             <Setter Property="ToolTipService.Placement" Value="MousePoint"/>

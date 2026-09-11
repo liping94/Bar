@@ -1,0 +1,218 @@
+namespace FlowEngine;
+
+/// <summary>
+/// 按工位和 Action 定义顺序执行一个强类型流程实例。
+/// </summary>
+/// <typeparam name="TData">流程业务数据类型。</typeparam>
+public sealed class ProcessRunner<TData>
+    where TData : class
+{
+    private readonly ProcessDefinition _definition;
+    private readonly IFlowLogger _logger;
+    private int _hasStarted;
+
+    /// <summary>
+    /// 初始化流程执行器。
+    /// </summary>
+    /// <param name="definition">要执行的流程定义。</param>
+    /// <param name="logger">可选的流程日志记录器。</param>
+    public ProcessRunner(
+        ProcessDefinition definition,
+        IFlowLogger? logger = null)
+    {
+        if (definition == null)
+        {
+            throw new ArgumentNullException(nameof(definition));
+        }
+
+        ValidateDefinition(definition);
+        _definition = definition;
+        _logger = logger ?? NullFlowLogger.Instance;
+        Control = new ProcessExecutionControl();
+    }
+
+    /// <summary>
+    /// 获取当前流程实例的暂停、继续和终止控制器。
+    /// </summary>
+    public ProcessExecutionControl Control { get; }
+
+    /// <summary>
+    /// 使用调用方提供的业务数据对象执行流程。
+    /// </summary>
+    /// <param name="data">
+    /// 当前流程实例的业务数据对象。所有 Action 共享此对象，
+    /// 但不同流程实例必须使用不同的数据对象。
+    /// </param>
+    /// <param name="cancellationToken">外部终止令牌。</param>
+    /// <returns>流程执行结果。</returns>
+    public async Task<ProcessExecutionResult<TData>> RunAsync(
+        TData data,
+        CancellationToken cancellationToken = default)
+    {
+        if (data == null)
+        {
+            throw new ArgumentNullException(nameof(data));
+        }
+
+        if (Interlocked.Exchange(ref _hasStarted, 1) != 0)
+        {
+            throw new InvalidOperationException(
+                "一个 ProcessRunner 只能执行一次。");
+        }
+
+        var startedAt = DateTimeOffset.Now;
+
+        using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            Control.CancellationToken,
+            cancellationToken);
+        var executionToken = linkedCancellation.Token;
+
+        try
+        {
+            executionToken.ThrowIfCancellationRequested();
+            Control.MarkRunning();
+            Log(FlowLogLevel.Information, $"流程“{_definition.Name}”开始执行。");
+
+            foreach (var station in _definition.Stations)
+            {
+                await Control.WaitIfPausedAsync(executionToken)
+                    .ConfigureAwait(false);
+                executionToken.ThrowIfCancellationRequested();
+
+                Log(
+                    FlowLogLevel.Information,
+                    $"工位“{station.Name}”开始执行，Action 数量：{station.Actions.Count}。");
+
+                foreach (var action in station.Actions)
+                {
+                    await Control.WaitIfPausedAsync(executionToken)
+                        .ConfigureAwait(false);
+                    executionToken.ThrowIfCancellationRequested();
+
+                    var context = new ProcessContext<TData>(
+                        _definition,
+                        station,
+                        action,
+                        data,
+                        _definition.CommonSettingsValue,
+                        station.SettingsValue,
+                        Control,
+                        _logger);
+
+                    Log(
+                        FlowLogLevel.Debug,
+                        $"Action“{action.Name}”（{action.GetType().Name}）开始执行。");
+
+                    try
+                    {
+                        await action.ExecuteAsync(context, executionToken)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (
+                        executionToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        throw new FlowActionExecutionException(
+                            _definition.Name,
+                            station.Name,
+                            action,
+                            exception);
+                    }
+
+                    Log(
+                        FlowLogLevel.Debug,
+                        $"Action“{action.Name}”执行完成。");
+                }
+
+                Log(
+                    FlowLogLevel.Information,
+                    $"工位“{station.Name}”执行完成。");
+            }
+
+            Control.MarkCompleted();
+            Log(FlowLogLevel.Information, $"流程“{_definition.Name}”执行完成。");
+
+            return CreateResult(
+                startedAt,
+                FlowExecutionState.Completed,
+                data);
+        }
+        catch (OperationCanceledException) when (executionToken.IsCancellationRequested)
+        {
+            Control.MarkCancelled();
+            Log(FlowLogLevel.Warning, $"流程“{_definition.Name}”已终止。");
+
+            return CreateResult(
+                startedAt,
+                FlowExecutionState.Cancelled,
+                data);
+        }
+        catch (Exception exception)
+        {
+            Control.MarkFailed();
+            Log(
+                FlowLogLevel.Error,
+                $"流程“{_definition.Name}”执行失败。",
+                exception);
+
+            return CreateResult(
+                startedAt,
+                FlowExecutionState.Failed,
+                data,
+                exception);
+        }
+    }
+
+    private ProcessExecutionResult<TData> CreateResult(
+        DateTimeOffset startedAt,
+        FlowExecutionState state,
+        TData data,
+        Exception? error = null)
+    {
+        return new ProcessExecutionResult<TData>(
+            _definition.Name,
+            state,
+            startedAt,
+            DateTimeOffset.Now,
+            data,
+            error);
+    }
+
+    private void Log(
+        FlowLogLevel level,
+        string message,
+        Exception? exception = null)
+    {
+        _logger.Log(new FlowLogEntry(DateTimeOffset.Now, level, message, exception));
+    }
+
+    private static void ValidateDefinition(ProcessDefinition definition)
+    {
+        if (definition.Stations.Count == 0)
+        {
+            throw new ArgumentException(
+                "流程至少需要一个工位。",
+                nameof(definition));
+        }
+
+        foreach (var station in definition.Stations)
+        {
+            if (station.Actions.Count == 0)
+            {
+                throw new ArgumentException(
+                    $"工位“{station.Name}”至少需要一个 Action。",
+                    nameof(definition));
+            }
+
+            if (station.Actions.Any(action => action is null))
+            {
+                throw new ArgumentException(
+                    $"工位“{station.Name}”包含 null Action。",
+                    nameof(definition));
+            }
+        }
+    }
+}

@@ -6,10 +6,38 @@
              xmlns:local="clr-namespace:ViewModule.Views"
              xmlns:vm="clr-namespace:ViewModule.ViewModels"
              d:DataContext="{d:DesignInstance vm:SystemSettingViewModel}"
+             xmlns:prism="http://prismlibrary.com/"
              mc:Ignorable="d"
              xmlns:hc="https://handyorg.github.io/handycontrol"
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid Background="{DynamicResource AppBackgroundBrush}">
-       
+             xmlns:constant="clr-namespace:ViewModule.Constant"
+             d:DesignHeight="450" d:DesignWidth="800" Padding="10" Background="{DynamicResource AppBackgroundBrush}">
+<hc:Interaction.Triggers>
+    <hc:EventTrigger EventName="Loaded">
+        <hc:EventToCommand Command="{Binding LoadedCommand}"/>
+    </hc:EventTrigger>
+</hc:Interaction.Triggers>
+    <Grid >
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Stretch" Orientation="Horizontal">
+        <StackPanel.Resources>
+            <Style TargetType="RadioButton" BasedOn="{StaticResource RadioButtonIcon}">
+                <Setter Property="Height" Value="30"/>
+                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Margin" Value="0 5 5 5"/>
+            </Style>
+        </StackPanel.Resources>
+            <RadioButton Content="硬件配置" IsChecked="True" Command="{Binding NavigateSystemRegionCommand}"
+                         CommandParameter="HardwareView"/>
+            <RadioButton Content="数据配置" Command="{Binding NavigateSystemRegionCommand}"
+                         CommandParameter="DataBaseView"/>
+          <RadioButton Content="数据存储"/>
+          <RadioButton Content="工厂模式"/>
+      </StackPanel>
+
+        <ContentControl Grid.Row="1"  prism:RegionManager.RegionName="{x:Static constant:RegionConstant.SystemSetting}"/>
     </Grid>
 </UserControl>

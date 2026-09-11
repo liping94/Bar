@@ -1,0 +1,216 @@
+namespace FlowEngine;
+
+/// <summary>
+/// 为 Action 提供流程元数据、业务数据、暂停控制和日志能力。
+/// </summary>
+public interface IProcessContext
+{
+    /// <summary>
+    /// 获取当前流程定义。
+    /// </summary>
+    ProcessDefinition Process { get; }
+
+    /// <summary>
+    /// 获取当前工位定义。
+    /// </summary>
+    StationDefinition Station { get; }
+
+    /// <summary>
+    /// 获取当前执行的 Action。
+    /// </summary>
+    IFlowAction Action { get; }
+
+    /// <summary>
+    /// 按类型获取当前流程实例的业务数据。
+    /// </summary>
+    /// <typeparam name="TData">业务数据类型。</typeparam>
+    /// <returns>强类型业务数据对象。</returns>
+    /// <exception cref="InvalidOperationException">
+    /// 当前业务数据类型与请求类型不匹配时抛出。
+    /// </exception>
+    TData GetData<TData>()
+        where TData : class;
+
+    /// <summary>
+    /// 按类型读取流程级公共配置。
+    /// </summary>
+    /// <typeparam name="TSettings">公共配置类型。</typeparam>
+    /// <returns>强类型公共配置对象。</returns>
+    /// <exception cref="InvalidOperationException">
+    /// 未配置公共配置，或配置类型不匹配时抛出。
+    /// </exception>
+    TSettings GetCommonSettings<TSettings>()
+        where TSettings : class;
+
+    /// <summary>
+    /// 按类型读取当前工位级配置。
+    /// </summary>
+    /// <typeparam name="TSettings">工位配置类型。</typeparam>
+    /// <returns>强类型工位配置对象。</returns>
+    /// <exception cref="InvalidOperationException">
+    /// 未配置工位配置，或配置类型不匹配时抛出。
+    /// </exception>
+    TSettings GetStationSettings<TSettings>()
+        where TSettings : class;
+
+    /// <summary>
+    /// 等待流程暂停状态解除。
+    /// </summary>
+    /// <param name="cancellationToken">流程终止令牌。</param>
+    /// <returns>表示等待过程的异步任务。</returns>
+    Task WaitIfPausedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 写入一条流程日志。
+    /// </summary>
+    /// <param name="message">日志内容。</param>
+    /// <param name="level">日志级别。</param>
+    /// <param name="exception">可选异常。</param>
+    void Log(
+        string message,
+        FlowLogLevel level = FlowLogLevel.Information,
+        Exception? exception = null);
+}
+
+/// <summary>
+/// 一次流程执行期间使用的强类型上下文。
+/// 每个流程实例都有独立的上下文和业务数据对象。
+/// </summary>
+/// <typeparam name="TData">业务数据类型。</typeparam>
+public sealed class ProcessContext<TData> : IProcessContext
+    where TData : class
+{
+    private readonly ProcessExecutionControl _control;
+
+    internal ProcessContext(
+        ProcessDefinition process,
+        StationDefinition station,
+        IFlowAction action,
+        TData data,
+        object? commonSettings,
+        object? stationSettings,
+        ProcessExecutionControl control,
+        IFlowLogger logger)
+    {
+        Process = process;
+        Station = station;
+        Action = action;
+        Data = data;
+        _commonSettings = commonSettings;
+        _stationSettings = stationSettings;
+        _control = control;
+        Logger = logger;
+    }
+
+    /// <summary>
+    /// 获取当前流程定义。
+    /// </summary>
+    public ProcessDefinition Process { get; }
+
+    /// <summary>
+    /// 获取当前工位定义。
+    /// </summary>
+    public StationDefinition Station { get; }
+
+    /// <summary>
+    /// 获取当前执行的 Action。
+    /// </summary>
+    public IFlowAction Action { get; }
+
+    /// <summary>
+    /// 获取当前流程实例的强类型业务数据。
+    /// 所有 Action 在同一个流程实例内共享此对象。
+    /// </summary>
+    public TData Data { get; }
+
+    /// <summary>
+    /// 获取当前流程使用的日志记录器。
+    /// </summary>
+    public IFlowLogger Logger { get; }
+
+    /// <inheritdoc />
+    public TRequestedData GetData<TRequestedData>()
+        where TRequestedData : class
+    {
+        if (Data is TRequestedData typedData)
+        {
+            return typedData;
+        }
+
+        throw new InvalidOperationException(
+            $"当前流程业务数据实际类型是“{typeof(TData).FullName}”，" +
+            $"无法读取为“{typeof(TRequestedData).FullName}”。");
+    }
+
+    /// <inheritdoc />
+    public TSettings GetCommonSettings<TSettings>()
+        where TSettings : class
+    {
+        return GetSettings<TSettings>(
+            _commonSettings,
+            "流程级公共配置",
+            typeof(TSettings));
+    }
+
+    /// <inheritdoc />
+    public TSettings GetStationSettings<TSettings>()
+        where TSettings : class
+    {
+        return GetSettings<TSettings>(
+            _stationSettings,
+            "工位级配置",
+            typeof(TSettings));
+    }
+
+    /// <inheritdoc />
+    public Task WaitIfPausedAsync(CancellationToken cancellationToken)
+    {
+        return _control.WaitIfPausedAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public void Log(
+        string message,
+        FlowLogLevel level = FlowLogLevel.Information,
+        Exception? exception = null)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            throw new ArgumentException(
+                "日志内容不能为空。",
+                nameof(message));
+        }
+
+        Logger.Log(new FlowLogEntry(
+            DateTimeOffset.Now,
+            level,
+            message,
+            exception));
+    }
+
+    private TSettings GetSettings<TSettings>(
+        object? settings,
+        string settingsName,
+        Type expectedType)
+        where TSettings : class
+    {
+        if (settings is null)
+        {
+            throw new InvalidOperationException(
+                $"流程“{Process.Name}”没有配置{settingsName}，" +
+                $"但 Action“{Action.Name}”需要类型“{expectedType.FullName}”。");
+        }
+
+        if (settings is TSettings typedSettings)
+        {
+            return typedSettings;
+        }
+
+        throw new InvalidOperationException(
+            $"流程“{Process.Name}”的{settingsName}实际类型是“{settings.GetType().FullName}”，" +
+            $"但 Action“{Action.Name}”需要类型“{expectedType.FullName}”。");
+    }
+
+    private readonly object? _commonSettings;
+    private readonly object? _stationSettings;
+}

@@ -1,5 +1,7 @@
 using Prism.Ioc;
 using Prism.Modularity;
+using Prism.Regions;
+using ViewModule.Constant;
 using ViewModule.Views;
 
 namespace ViewModule.Profiles;
@@ -10,6 +12,7 @@ public static class PrismModuleNames
    // 这样后续模块类重命名时，只需要维护这一处，避免 LoadModule 的字符串和模块目录不一致。
    public const string MainNavigationModule = nameof(MainNavigationModule);
    public const string ConditionNavigationModule = nameof(ConditionNavigationModule);
+   public const string SystemNavigationModule = nameof(SystemNavigationModule);
 }
 
 public sealed class OnDemandModuleLoader(IModuleManager moduleManager,IModuleCatalog catalog)
@@ -43,7 +46,7 @@ public class MainNavigationModule : IModule
       containerRegistry.RegisterForNavigation<SystemSettingView>();
       containerRegistry.RegisterForNavigation<UserManageView>();
       containerRegistry.RegisterForNavigation<CalibrationView>();
-      containerRegistry.RegisterForNavigation<AboutUsView>();
+   
    }
 
    public void OnInitialized(IContainerProvider containerProvider)
@@ -51,6 +54,21 @@ public class MainNavigationModule : IModule
       // 不在这里调用 RegisterViewWithRegion。
       // RegisterViewWithRegion 会把 View 绑定到区域，区域可用后可能自动创建默认视图；
       // 本项目希望由菜单选择显式触发导航，从而避免启动时就创建主区域页面。
+   }
+}
+
+public class SystemNavigationModule : IModule
+{
+   public void RegisterTypes(IContainerRegistry containerRegistry)
+   {
+      containerRegistry.RegisterForNavigation<DataBaseView>();
+      containerRegistry.RegisterForNavigation<HardwareView>();
+   }
+
+   public void OnInitialized(IContainerProvider containerProvider)
+   {
+      //var manager= containerProvider.Resolve<IRegionManager>();
+      //manager?.RegisterViewWithRegion<HardwareView>(RegionConstant.SystemSetting);
    }
 }
 

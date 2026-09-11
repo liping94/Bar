@@ -1,0 +1,230 @@
+# FlowEngine
+
+`FlowEngine` 是一个工控流程执行引擎，目标框架为 `netstandard2.0`。
+
+一个流程由多个工位组成；工位按添加顺序串行执行；工位中的 Action 也按添加顺序串行执行。每个 Action 都是业务方自行实现的异步任务。
+
+```text
+上料工位
+  -> 上料 Action
+电气测试工位
+  -> LIV 测试 Action
+  -> SOA 测试 Action
+下料工位
+  -> 下料 Action
+```
+
+每次执行一件物料时，调用方创建独立的业务数据对象。该对象会在整条流程中传递，所有 Action 都可以读取已有数据并写入新的中间结果或测试结果。
+
+## 1. 定义业务数据与配置
+
+引擎不定义任何业务字段，以下类型完全由业务项目自行扩展。
+
+```csharp
+public sealed class MyProcessData
+{
+    public string MaterialId { get; set; } = string.Empty;
+
+    public string? LivResult { get; set; }
+
+    public bool SoaPassed { get; set; }
+}
+
+// 所有工位共用的固定配置。
+public sealed class MyCommonSettings
+{
+    public string DeviceCode { get; set; } = string.Empty;
+}
+
+// 当前工位专用的固定配置。
+public sealed class MyStationSettings
+{
+    public int Channel { get; set; }
+}
+```
+
+数据和配置的归属建议如下：
+
+- 物料编号、当前产品信息、测试结果和中间状态放入 `TData`。
+- 所有工位固定共用的参数放入流程级公共配置。
+- 通道、端口、工位地址、当前工位超时等固定参数放入工位级配置。
+- 每件物料可能不同的参数放入 `TData`，不要放入流程定义。
+
+## 2. 实现 Action
+
+建议继承 `FlowAction<TData>`。Action 构造函数只注入它自身依赖的设备服务；运行时需要的数据、公共配置和工位配置都从上下文读取。
+
+```csharp
+public interface ILivTester
+{
+    Task<string> TestAsync(
+        string materialId,
+        int channel,
+        CancellationToken cancellationToken);
+}
+
+public sealed class LivTestAction : FlowAction<MyProcessData>
+{
+    private readonly ILivTester _tester;
+
+    public LivTestAction(ILivTester tester)
+    {
+        _tester = tester;
+    }
+
+    public override string Name => "LIV 测试";
+
+    protected override async Task ExecuteAsync(
+        ProcessContext<MyProcessData> context,
+        CancellationToken cancellationToken)
+    {
+        var data = context.Data;
+        var common = context.GetCommonSettings<MyCommonSettings>();
+        var station = context.GetStationSettings<MyStationSettings>();
+
+        context.Log($"设备 {common.DeviceCode} 开始 LIV 测试。");
+
+        data.LivResult = await _tester.TestAsync(
+            data.MaterialId,
+            station.Channel,
+            cancellationToken);
+    }
+}
+```
+
+后续 Action 直接读取同一个 `context.Data`，并自行检查所需前置数据：
+
+```csharp
+public sealed class SoaTestAction : FlowAction<MyProcessData>
+{
+    protected override Task ExecuteAsync(
+        ProcessContext<MyProcessData> context,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(context.Data.LivResult))
+        {
+            throw new InvalidOperationException("执行 SOA 测试前必须先完成 LIV 测试。");
+        }
+
+        context.Data.SoaPassed = true;
+        return Task.CompletedTask;
+    }
+}
+```
+
+同一个底层设备服务可以被多个不同业务 Action 复用。不同工位有不同前置检查、设备地址或异常恢复策略时，应实现不同的 Action，而不是在同一个 Action 中根据工位名称写分支。
+
+## 3. 使用 Add().Add() 定义流程
+
+```csharp
+var process = new ProcessDefinition("物料测试流程")
+    .WithCommonSettings(new MyCommonSettings
+    {
+        DeviceCode = "TEST-01"
+    })
+    .Add(
+        new StationDefinition("上料工位")
+            .WithSettings(new MyStationSettings { Channel = 1 })
+            .Add(new LoadingAction(loader)))
+    .Add(
+        new StationDefinition("电气测试工位")
+            .WithSettings(new MyStationSettings { Channel = 2 })
+            .Add(new LivTestAction(livTester))
+            .Add(new SoaTestAction()))
+    .Add(
+        new StationDefinition("下料工位")
+            .WithSettings(new MyStationSettings { Channel = 3 })
+            .Add(new UnloadingAction(unloader)));
+```
+
+流程级公共配置和工位配置内部虽然以 `object` 保存，但业务代码不直接访问 `object`。Action 必须通过泛型方法读取：
+
+```csharp
+var common = context.GetCommonSettings<MyCommonSettings>();
+var station = context.GetStationSettings<MyStationSettings>();
+```
+
+缺少配置或配置类型错误时，流程会进入 `Failed` 状态并在结果中返回错误信息。
+
+## 4. 执行流程
+
+`ProcessRunner<TData>` 对应一次流程实例，只能执行一次。每件物料都应创建新的 Runner 和新的业务数据对象。
+
+```csharp
+var data = new MyProcessData
+{
+    MaterialId = "M-001"
+};
+
+var runner = new ProcessRunner<MyProcessData>(process);
+var result = await runner.RunAsync(data);
+
+Console.WriteLine(result.State);
+
+if (result.State == FlowExecutionState.Failed)
+{
+    Console.WriteLine(result.Error);
+}
+```
+
+执行结果状态包括：
+
+- `Completed`：全部工位和 Action 执行完成。
+- `Cancelled`：调用 `Stop()` 或外部取消令牌触发终止。
+- `Failed`：任一 Action 抛出异常，后续 Action 和工位不再执行。
+
+## 5. 暂停、继续与终止
+
+```csharp
+var runner = new ProcessRunner<MyProcessData>(process);
+var executionTask = runner.RunAsync(new MyProcessData
+{
+    MaterialId = "M-001"
+});
+
+runner.Control.Pause();
+runner.Control.Resume();
+runner.Control.Stop();
+
+var result = await executionTask;
+```
+
+暂停为协作式暂停。长时间运行的 Action 应在安全步骤之间调用：
+
+```csharp
+await context.WaitIfPausedAsync(cancellationToken);
+```
+
+停止会取消 Action 收到的 `CancellationToken`。Action 应继续将此令牌传递给设备调用、网络请求和 `Task.Delay` 等异步操作。
+
+## 6. 日志与普通 IFlowAction
+
+Action 可通过 `context.Log(...)` 写入流程日志。创建 `ProcessRunner<TData>` 时可传入 `IFlowLogger` 实现接收日志。
+
+不继承 `FlowAction<TData>` 时，也可以直接实现 `IFlowAction`，再通过泛型方法获取业务数据：
+
+```csharp
+public sealed class CustomAction : IFlowAction
+{
+    public string Name => "自定义动作";
+
+    public Task ExecuteAsync(
+        IProcessContext context,
+        CancellationToken cancellationToken)
+    {
+        var data = context.GetData<MyProcessData>();
+        data.SoaPassed = true;
+        return Task.CompletedTask;
+    }
+}
+```
+
+## 7. 构建与示例
+
+```powershell
+dotnet build IndustrialFlow.sln
+dotnet run --project FlowEngine.Tests\FlowEngine.Tests.csproj
+dotnet run --project FlowEngine.Console\FlowEngine.Console.csproj
+```
+
+项目使用 `netstandard2.0`；在 `.NET Framework 4.6.2` 项目中引用时，需要安装对应的 Developer Pack。
