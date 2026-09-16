@@ -31,6 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Prism.Wpf" Version="8.1.97" />
+    <PackageReference Include="System.Management" Version="10.0.12" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BarChip.Common\BarChip.Common.csproj" />
@@ -41,7 +42,6 @@
     <ProjectReference Include="..\BarChip.Core\BarChip.Core.csproj" />
     <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
-    <ProjectReference Include="..\Instrument\Instrument.csproj" />
     <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -1,5 +1,6 @@
 using CommonResources.Themes;
 using FileModule;
+using FileOperation;
 
 namespace ViewModule.Services;
 

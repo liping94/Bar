@@ -1,6 +1,8 @@
 ﻿using Newtonsoft.Json;
 using System.Collections.ObjectModel;
 using CommonModule.Attributes;
+using CommonModule.Enums;
+using CommonModule.Models;
 using ViewModule.Models;
 using ViewModule.Uc.UcMetering.Enums;
 using ViewModule.Uc.UcMetering.Models;

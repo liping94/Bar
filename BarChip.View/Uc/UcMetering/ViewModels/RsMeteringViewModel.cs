@@ -1,6 +1,5 @@
-﻿using System.Collections.ObjectModel;
-using ViewModule.Uc.UcMetering.Enums;
-using ViewModule.Uc.UcMetering.Models;
+﻿using CommonModule.Enums;
+using CommonModule.Models;
 
 namespace ViewModule.Uc.UcMetering.ViewModels;
 

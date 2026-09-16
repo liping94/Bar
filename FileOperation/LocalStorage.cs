@@ -46,19 +46,20 @@ public class LocalStorage
         return _locks.GetOrAdd(fullPath, _ => new SemaphoreSlim(1, 1));
     }
 
-    private string GetFullPath(string key) => Path.Combine(BasePath, key);
+    private string GetFullPath(string key,string? path) => Path.Combine(BasePath, $"{(string.IsNullOrEmpty(path)?key :$"{path}/{key}")}");
 
-    /// <summary>
-    /// 将信息写入本地文件
-    /// </summary>
-    /// <param name="key">文件名</param>
-    /// <param name="data">写入数据</param>
-    /// <param name="cts">令牌</param>
-    /// <typeparam name="T">待写入对象类型</typeparam>
-    /// <returns></returns>
-    public async Task<bool> WriteAsync<T>(string key, T data, CancellationToken? cts = null)
+   /// <summary>
+   /// 将信息写入本地文件
+   /// </summary>
+   /// <param name="key">文件名</param>
+   /// <param name="data">写入数据</param>
+   /// <param name="relativePath">相对路径</param>
+   /// <param name="cts">令牌</param>
+   /// <typeparam name="T">待写入对象类型</typeparam>
+   /// <returns></returns>
+   public async Task<bool> WriteAsync<T>(string key, T data, string? relativePath = "", CancellationToken? cts = null)
     {
-        var path = GetFullPath(key);
+        var path = GetFullPath(key,relativePath);
         var token = cts ?? CancellationToken.None;
         var slim = GetLock(path);
         await slim.WaitAsync(token);
@@ -103,18 +104,19 @@ public class LocalStorage
         }
     }
 
-    /// <summary>
-    /// 读取本地文件内容
-    /// </summary>
-    /// <typeparam name="T">文本内容转换数据类型</typeparam>
-    /// <param name="key">文件名</param>
-    /// <param name="func">默认值工厂</param>
-    /// <param name="token">令牌</param>
-    /// <returns></returns>
-    public async Task<T?> GetAsync<T>(string key, Func<T?>? func = null, CancellationToken? token = null)
+   /// <summary>
+   /// 读取本地文件内容
+   /// </summary>
+   /// <typeparam name="T">文本内容转换数据类型</typeparam>
+   /// <param name="key">文件名</param>
+   /// <param name="func">默认值工厂</param>
+   /// <param name="relativePath">相对路径</param>
+   /// <param name="token">令牌</param>
+   /// <returns></returns>
+   public async Task<T?> GetAsync<T>(string key, Func<T?>? func = null,string? relativePath = "", CancellationToken? token = null)
     {
         var ct = token ?? CancellationToken.None;
-        var path = GetFullPath(key);
+        var path = GetFullPath(key, relativePath);
         var slim = GetLock(path);
         var isLoaded = false;
         T? result = default;

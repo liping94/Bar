@@ -1,13 +1,12 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using CommonModule.Enums;
+using CommonModule.Models;
+using CommunityToolkit.Mvvm.Input;
+using HandyControl.Controls;
+using HandyControl.Data;
 using Prism.Mvvm;
 using System.Collections.ObjectModel;
 using System.Windows.Data;
-using HandyControl.Controls;
-using HandyControl.Data;
-using ViewModule.Enums;
 using ViewModule.Models;
-using ViewModule.Uc.UcMetering.Enums;
-using ViewModule.Uc.UcMetering.Models;
 
 namespace ViewModule.Uc.UcMetering.ViewModels;
 

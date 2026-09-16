@@ -7,11 +7,11 @@
              mc:Ignorable="d" 
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:vm="clr-namespace:ViewModule.Uc.UcMetering.ViewModels"
-             xmlns:models="clr-namespace:ViewModule.Uc.UcMetering.Models"
              d:DataContext="{d:DesignInstance vm:IthMeteringViewModel}"
              d:DesignHeight="450" d:DesignWidth="800"
              xmlns:scm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
-             xmlns:uc="clr-namespace:CommonResources.Uc;assembly=BarChip.Share">
+             xmlns:uc="clr-namespace:CommonResources.Uc;assembly=BarChip.Share"
+             xmlns:models="clr-namespace:CommonModule.Models;assembly=BarChip.Common">
     <hc:Interaction.Triggers>
         <hc:EventTrigger EventName="Loaded">
             <hc:EventToCommand Command="{Binding LoadedCommand}"/>

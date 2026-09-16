@@ -1,5 +1,7 @@
 # BarChip / PSS BAR
 
+软件功能结构图见 [SOFTWARE_ARCHITECTURE.md](SOFTWARE_ARCHITECTURE.md)。
+
 BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采用 Prism 区域导航和按需模块加载组织页面，使用 HandyControl 构建桌面界面，内置登录、权限配置、多语言、浅色/深色主题、本地参数持久化和测试条件配置等能力。
 
 当前解决方案统一使用 `BarChip.*` 项目命名，启动程序显示名称为 `PSS BAR`。

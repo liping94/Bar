@@ -1,4 +1,6 @@
 ﻿using System.Collections.ObjectModel;
+using CommonModule.Enums;
+using CommonModule.Models;
 using ViewModule.Uc.UcMetering.Enums;
 using ViewModule.Uc.UcMetering.Models;
 
