@@ -25,6 +25,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TcpCommunication", "TcpComm
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spectrometer", "Spectrometer\Spectrometer.csproj", "{455647C8-4A72-4D79-AC08-B4D54AAAF279}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowEngine.Tests", "FlowEngine.Tests\FlowEngine.Tests.csproj", "{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Instrument", "Instrument\Instrument.csproj", "{2E50D3F2-425A-40D0-AB93-A41514B39C5D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Instrument.Tests", "Instrument.Tests\Instrument.Tests.csproj", "{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -75,6 +81,18 @@ Global
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,12 +1,11 @@
 ﻿using System.Collections.ObjectModel;
-using BarChip.Core.Enums;
 using CommunityToolkit.Mvvm.Input;
+using FlowEngine.Enums;
 using HandyControl.Controls;
 using HandyControl.Data;
 using Language;
 using Prism.Mvvm;
 using ViewModule.Conditions;
-using ViewModule.Enums;
 using ViewModule.Interfaces;
 using ViewModule.Models;
 using ViewModule.Uc.UcMetering.ViewModels;

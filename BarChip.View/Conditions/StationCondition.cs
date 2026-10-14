@@ -1,7 +1,6 @@
-﻿using BarChip.Core;
+﻿using FlowEngine;
 using Newtonsoft.Json;
 using Prism.Mvvm;
-
 
 namespace ViewModule.Conditions;
 
@@ -29,7 +28,7 @@ public class ProcessCondition
    public ProcessCondition()
    {
       StationConditions?.Clear();
-      for (var i = 0; i < WorkStation.WorkStationCount; i++)
+      for (var i = 0; i < WorkLine.StationCount; i++)
       {
          StationConditions?.Add(new StationCondition());
       }

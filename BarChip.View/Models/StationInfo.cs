@@ -1,4 +1,4 @@
-﻿using BarChip.Core.Enums;
+﻿using FlowEngine.Enums;
 
 namespace ViewModule.Models;
 

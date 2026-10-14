@@ -2,4 +2,4 @@
 	<s:Boolean x:Key="/Default/Monitoring/DiagnosticsToolPanelSuppressed/@EntryValue">True</s:Boolean>
 	<s:Boolean x:Key="/Default/UnloadedProject/UnloadedProjects/=35974eba_002De067_002D473f_002Da259_002D9dcb913699bd_0023BarChip_002ECore/@EntryIndexedValue">True</s:Boolean>
 	<s:Boolean x:Key="/Default/UnloadedProject/UnloadedProjects/=4ad8daf3_002Dec6a_002Dcd68_002Db386_002D99ea169ba2f5_0023BarChip_002EFile/@EntryIndexedValue">True</s:Boolean>
-	<s:Boolean x:Key="/Default/UnloadedProject/UnloadedProjects/=c5ea43a2_002Dd048_002Db7f7_002D8ec4_002Ddc28db48d928_0023BarChip_002EPermissionControl/@EntryIndexedValue">True</s:Boolean></wpf:ResourceDictionary>
+	</wpf:ResourceDictionary>

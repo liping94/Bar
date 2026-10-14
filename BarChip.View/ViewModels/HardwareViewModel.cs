@@ -12,7 +12,7 @@ public partial class HardwareViewModel : BindableBase
    }
 
    [RelayCommand]
-   private void AddControlCommand()
+   private void AddControl()
    {
 
    }

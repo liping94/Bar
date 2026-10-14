@@ -1,4 +1,5 @@
-﻿using Spectrometer.Interfaces;
+﻿using CommonModule.Models;
+using Spectrometer.Interfaces;
 using Spectrometer.Models;
 
 namespace Spectrometer.Implements;
@@ -16,6 +17,11 @@ public class SpectrometerBase : ISpectrometer
    public Task<bool> GetOsaSourceData(uint dataLength, double[] osaWave, double[] osaPoData, ref string error)
    {
       return Task.FromResult(true);
+   }
+
+   public IAsyncEnumerable<OsaInfo> CalcOasData(IEnumerable<SimpleConditionItem> conditions)
+   {
+      throw new NotImplementedException();
    }
 
 

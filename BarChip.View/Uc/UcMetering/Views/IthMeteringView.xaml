@@ -94,7 +94,7 @@
                 <TextBox VerticalAlignment="Center" Grid.Column="0" Text="{Binding Name}" Margin="0 0 5 0"/>
                 <hc:NumericUpDown VerticalAlignment="Center" Grid.Column="1" Value="{Binding Value}"/>
                 <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Text="+" Margin="3,0"/>
-                <CheckBox Cursor="Hand" Grid.Column="3" Content="Ith" IsChecked="{Binding IthEnable,Mode=TwoWay}"/>
+                <CheckBox Cursor="Hand" Grid.Column="3" VerticalAlignment="Center" Content="Ith" IsChecked="{Binding IthEnable,Mode=TwoWay}"/>
                 <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Grid.Column="4" Height="20" Width="20" Style="{StaticResource ButtonDefault}"  Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}"
                        CommandParameter="{Binding .}">
                     <Image Source="{StaticResource DeleteUser}"/>

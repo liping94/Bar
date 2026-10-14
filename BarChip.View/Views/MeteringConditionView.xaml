@@ -47,7 +47,7 @@
                       Style="{StaticResource ToggleDefault}" IsChecked="{Binding PopupExpanded,Mode=TwoWay}">
             <Image Source="{StaticResource AddUser}" />
         </ToggleButton>
-        <Popup StaysOpen="False" HorizontalOffset="-50"
+        <Popup StaysOpen="False"
                IsOpen="{Binding ElementName=AddToggle,Path=IsChecked,Mode=TwoWay}" AllowsTransparency="True"
                PlacementTarget="{Binding ElementName=AddToggle}" Placement="Bottom" VerticalOffset="5">
             <Grid>

@@ -35,11 +35,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BarChip.Common\BarChip.Common.csproj" />
-    <ProjectReference Include="..\BarChip.File\BarChip.File.csproj" />
     <ProjectReference Include="..\BarChip.Share\BarChip.Share.csproj" />
     <ProjectReference Include="..\BarChip.Language\BarChip.Language.csproj" />
     <ProjectReference Include="..\BarChip.PermissionControl\BarChip.PermissionControl.csproj" />
-    <ProjectReference Include="..\BarChip.Core\BarChip.Core.csproj" />
     <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
     <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
