@@ -2,7 +2,7 @@
 using System.IO;
 using System.Reflection;
 
-namespace ViewModule.Utils;
+namespace BarChip.View.Utils;
 
 public class ResourceLoader
 {

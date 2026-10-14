@@ -1,7 +1,7 @@
 using LiteDB;
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Persistence.Documents;
+namespace BarChip.PermissionControl.Persistence.Documents;
 
 /// <summary>
 /// LiteDB 模块文档。持久化模型与公开领域模型分离，便于以后迁移字段。

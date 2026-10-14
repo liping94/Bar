@@ -1,6 +1,6 @@
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 一条会持久化到数据库的用户或角色模块授权关系。

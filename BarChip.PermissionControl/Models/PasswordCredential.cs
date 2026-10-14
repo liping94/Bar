@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// Password verification data stored for a user. The plain text password is never persisted.

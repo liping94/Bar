@@ -1,4 +1,4 @@
-﻿namespace CommonModule.Models;
+﻿namespace BarChip.Common.Models;
 
 public class ConditionBaseItem
 {

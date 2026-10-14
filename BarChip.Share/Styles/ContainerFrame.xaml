@@ -1,6 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:uc="clr-namespace:CommonResources.Uc" xmlns:ct="clr-namespace:CommonResources.Converters">
+                    xmlns:uc="clr-namespace:BarChip.Share.Uc" xmlns:ct="clr-namespace:BarChip.Share.Converters">
     <ct:TitleRadiusConverter x:Key="TitleRadiusConverter" />
 
     <Style TargetType="uc:ContainerFrame">

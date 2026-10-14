@@ -1,6 +1,6 @@
 ﻿using Prism.Mvvm;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public class DataBaseViewModel : BindableBase
 {

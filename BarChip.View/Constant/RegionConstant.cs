@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Constant;
+﻿namespace BarChip.View.Constant;
 
 public class RegionConstant
 {

@@ -1,6 +1,6 @@
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 一次模块权限判定的结果，并保留参与判定的规则，便于审计和排查。

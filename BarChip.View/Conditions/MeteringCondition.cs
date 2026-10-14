@@ -1,13 +1,13 @@
 ﻿using Newtonsoft.Json;
 using System.Collections.ObjectModel;
-using CommonModule.Attributes;
-using CommonModule.Enums;
-using CommonModule.Models;
-using ViewModule.Models;
-using ViewModule.Uc.UcMetering.Enums;
-using ViewModule.Uc.UcMetering.Models;
+using BarChip.Common.Attributes;
+using BarChip.Common.Enums;
+using BarChip.Common.Models;
+using BarChip.View.Models;
+using BarChip.View.Uc.UcMetering.Enums;
+using BarChip.View.Uc.UcMetering.Models;
 
-namespace ViewModule.Conditions;
+namespace BarChip.View.Conditions;
 /// <summary>
 /// 计量点条件
 /// </summary>

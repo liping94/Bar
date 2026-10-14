@@ -1,5 +1,7 @@
 using Instrument.Interfaces;
 
+namespace Instrument.Tests;
+
 public sealed class MockCommunication : ICommunication
 {
     private readonly Queue<string> _responses = new();

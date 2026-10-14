@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public partial class HardwareViewModel : BindableBase
 {

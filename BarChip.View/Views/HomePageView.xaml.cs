@@ -12,7 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
-namespace ViewModule.Views
+namespace BarChip.View.Views
 {
    /// <summary>
    /// HomePageView.xaml 的交互逻辑

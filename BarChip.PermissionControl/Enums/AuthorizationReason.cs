@@ -1,4 +1,4 @@
-namespace PermissionControl.Enums;
+namespace BarChip.PermissionControl.Enums;
 
 /// <summary>
 /// 权限判定原因。

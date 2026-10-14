@@ -1,13 +1,13 @@
-﻿using CommonModule.Extensions;
+﻿using BarChip.Common.Extensions;
 using System.Collections.ObjectModel;
 using AutoMapper;
-using ViewModule.Conditions;
-using ViewModule.Enums;
-using ViewModule.Models;
-using ViewModule.Uc.UcMetering.ViewModels;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Conditions;
+using BarChip.View.Enums;
+using BarChip.View.Models;
+using BarChip.View.Uc.UcMetering.ViewModels;
+using AppContext = BarChip.View.Store.AppContext;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 /// <summary>
 /// 计量点条件

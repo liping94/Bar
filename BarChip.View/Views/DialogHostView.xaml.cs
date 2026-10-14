@@ -1,6 +1,6 @@
 ﻿using Prism.Services.Dialogs;
 
-namespace ViewModule.Views
+namespace BarChip.View.Views
 {
    /// <summary>
    /// DialogHostView.xaml 用于DialogService载体窗口

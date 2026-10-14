@@ -1,4 +1,4 @@
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 当前用户可见的模块树节点。

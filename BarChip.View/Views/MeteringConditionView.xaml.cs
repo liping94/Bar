@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Views
+﻿namespace BarChip.View.Views
 {
    /// <summary>
    /// 计量点视图

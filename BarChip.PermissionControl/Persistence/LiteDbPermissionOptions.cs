@@ -1,8 +1,8 @@
 using System.IO;
 using LiteDB;
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Persistence;
+namespace BarChip.PermissionControl.Persistence;
 
 /// <summary>
 /// LiteDB 权限数据库连接配置。

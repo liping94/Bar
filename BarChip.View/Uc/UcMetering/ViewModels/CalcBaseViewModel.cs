@@ -1,14 +1,14 @@
-﻿using CommonModule.Enums;
-using CommonModule.Models;
+﻿using BarChip.Common.Enums;
+using BarChip.Common.Models;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
 using Prism.Mvvm;
 using System.Collections.ObjectModel;
 using System.Windows.Data;
-using ViewModule.Models;
+using BarChip.View.Models;
 
-namespace ViewModule.Uc.UcMetering.ViewModels;
+namespace BarChip.View.Uc.UcMetering.ViewModels;
 
 public abstract partial class CalcBaseViewModel : BindableBase
 {

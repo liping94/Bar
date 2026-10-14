@@ -1,4 +1,4 @@
-﻿namespace CommonModule.Attributes;
+﻿namespace BarChip.Common.Attributes;
 
 [AttributeUsage(AttributeTargets.Property)]
 public class ColumnAttribute : Attribute

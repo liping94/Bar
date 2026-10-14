@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Enums;
+﻿namespace BarChip.View.Enums;
 
 public enum CtrlType
 {

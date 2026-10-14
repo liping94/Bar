@@ -1,4 +1,4 @@
-namespace CommonResources.Themes;
+namespace BarChip.Share.Themes;
 
 public enum AppTheme
 {

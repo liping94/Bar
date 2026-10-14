@@ -1,6 +1,6 @@
 ﻿using FlowEngine.Enums;
 
-namespace ViewModule.Models;
+namespace BarChip.View.Models;
 
 public class StationInfo
 {

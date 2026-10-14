@@ -1,7 +1,7 @@
-using PermissionControl.Models;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 用户编辑页中的可勾选角色项。

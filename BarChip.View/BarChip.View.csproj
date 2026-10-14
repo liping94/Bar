@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>ViewModule</RootNamespace>
+    <RootNamespace>BarChip.View</RootNamespace>
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
 
@@ -28,6 +28,7 @@
   <ItemGroup>
     <Folder Include="Properties\" />
     <Folder Include="Constant\" />
+    <Folder Include="Uc\Grade\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Prism.Wpf" Version="8.1.97" />

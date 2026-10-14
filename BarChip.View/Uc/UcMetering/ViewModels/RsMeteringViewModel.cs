@@ -1,7 +1,7 @@
-﻿using CommonModule.Enums;
-using CommonModule.Models;
+﻿using BarChip.Common.Enums;
+using BarChip.Common.Models;
 
-namespace ViewModule.Uc.UcMetering.ViewModels;
+namespace BarChip.View.Uc.UcMetering.ViewModels;
 
 public class RsMeteringViewModel : CalcBaseViewModel
 {

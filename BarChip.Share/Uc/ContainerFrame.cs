@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace CommonResources.Uc;
+namespace BarChip.Share.Uc;
 
 public class ContainerFrame : ContentControl
 {

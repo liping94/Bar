@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
-using PermissionControl.Abstractions;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 用户数据库维护和角色关联配置页。

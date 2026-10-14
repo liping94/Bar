@@ -1,4 +1,4 @@
-namespace PermissionControl.Enums;
+namespace BarChip.PermissionControl.Enums;
 
 /// <summary>
 /// 模块在功能树中的用途。

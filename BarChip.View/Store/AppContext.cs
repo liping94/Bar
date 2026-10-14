@@ -1,8 +1,8 @@
 ﻿using FileOperation;
-using Language.Models;
-using ViewModule.Conditions;
+using BarChip.Language.Models;
+using BarChip.View.Conditions;
 
-namespace ViewModule.Store;
+namespace BarChip.View.Store;
 
 public class AppContext
 {

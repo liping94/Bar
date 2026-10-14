@@ -1,6 +1,6 @@
-using PermissionControl.Models;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.Abstractions;
+namespace BarChip.PermissionControl.Abstractions;
 
 public interface IPermissionAuthenticationService
 {

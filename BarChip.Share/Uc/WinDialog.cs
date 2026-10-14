@@ -9,7 +9,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 using HandyControl.Controls;
 using Window = System.Windows.Window;
 
-namespace CommonResources.Uc
+namespace BarChip.Share.Uc
 {
     
     /*

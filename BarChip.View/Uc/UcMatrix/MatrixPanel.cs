@@ -1,7 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 
-namespace ViewModule.Uc.UcMatrix;
+namespace BarChip.View.Uc.UcMatrix;
 
 public sealed class MatrixPanel : Panel
 {

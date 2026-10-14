@@ -3,7 +3,7 @@ using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
 
-namespace CommonModule.Utils;
+namespace BarChip.Common.Utils;
 
 /// <summary>
 /// DataTable到实体类型之间的转换 支持使用ColumnAttribute特性定义转换key

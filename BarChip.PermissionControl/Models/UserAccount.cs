@@ -1,4 +1,4 @@
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 public class UserAccount
 {

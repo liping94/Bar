@@ -1,25 +1,25 @@
-﻿using CommonResources.Themes;
+﻿using BarChip.Share.Themes;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
-using Language;
-using Language.Models;
-using PermissionControl.ViewModels;
-using PermissionControl.Views;
+using BarChip.Language;
+using BarChip.Language.Models;
+using BarChip.PermissionControl.ViewModels;
+using BarChip.PermissionControl.Views;
 using Prism.Mvvm;
 using Prism.Regions;
 using System.Collections.ObjectModel;
 using System.Windows;
-using ViewModule.Constant;
-using ViewModule.Enums;
-using ViewModule.Models;
-using ViewModule.Profiles;
-using ViewModule.Services;
-using ViewModule.Utils;
-using ViewModule.Views;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Constant;
+using BarChip.View.Enums;
+using BarChip.View.Models;
+using BarChip.View.Profiles;
+using BarChip.View.Services;
+using BarChip.View.Utils;
+using BarChip.View.Views;
+using AppContext = BarChip.View.Store.AppContext;
 using Dialog = HandyControl.Controls.Dialog;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public partial class HomePageViewModel(
     IRegionManager manager,
@@ -142,11 +142,11 @@ public partial class HomePageViewModel(
     private async Task LoadedAsync()
     {
         //获取菜单配置
-        var menus = await ResourceLoader.LoadJsonFromResourceAsync<List<MenuInfo>>("ViewModule.Settings.menus.json");
+        var menus = await ResourceLoader.LoadJsonFromResourceAsync<List<MenuInfo>>("BarChip.View.Settings.menus.json");
         if (menus?.Any() == true)
         {
             MenuInfos?.Clear();
-            menus.ForEach(p => p.Title = Language.LangService.Instance.GetValue(p.Title!));
+            menus.ForEach(p => p.Title = BarChip.Language.LangService.Instance.GetValue(p.Title!));
             MenuInfos.AddRange(menus);
             CurrentMenu = MenuInfos?.FirstOrDefault();
             if (CurrentMenu is not null)

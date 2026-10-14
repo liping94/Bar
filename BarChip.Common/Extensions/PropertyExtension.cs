@@ -1,9 +1,9 @@
-﻿using CommonModule.Attributes; // 假设你的 LocalAttribute 在这里
+﻿using BarChip.Common.Attributes; // 假设你的 LocalAttribute 在这里
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 
-namespace CommonModule.Extensions;
+namespace BarChip.Common.Extensions;
 
 public static class PropertyExtension
 {

@@ -1,7 +1,7 @@
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.Persistence.Documents;
+namespace BarChip.PermissionControl.Persistence.Documents;
 
 /// <summary>
 /// 集中维护领域模型和数据库文档之间的映射，避免映射代码散落在仓储方法中。

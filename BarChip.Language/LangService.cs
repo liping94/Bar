@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Resources;
 using System.Windows;
 
-namespace Language;
+namespace BarChip.Language;
 
 public class LangService
 {

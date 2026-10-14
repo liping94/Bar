@@ -1,4 +1,4 @@
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 public sealed record AuthenticationResult(
    bool IsAuthenticated,

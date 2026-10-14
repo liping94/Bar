@@ -1,10 +1,9 @@
-﻿<UserControl x:Class="ViewModule.Views.AboutUsView"
+﻿<UserControl x:Class="BarChip.View.Views.AboutUsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:ViewModule.Views"
-             xmlns:vm="clr-namespace:ViewModule.ViewModels"
+             xmlns:vm="clr-namespace:BarChip.View.ViewModels"
              d:DataContext="{d:DesignInstance vm:AboutUsViewModel}" Background="{DynamicResource SurfaceBrush}"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="400" Width="400" Height="450" Style="{StaticResource ShadowUserControl}">

@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 
-namespace CommonModule;
+namespace BarChip.Common;
 
 public class AppInfo
 {

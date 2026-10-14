@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Conditions;
+﻿namespace BarChip.View.Conditions;
 
 /// <summary>
 /// Ea测试条件

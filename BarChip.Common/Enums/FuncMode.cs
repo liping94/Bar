@@ -1,4 +1,4 @@
-﻿namespace CommonModule.Enums;
+﻿namespace BarChip.Common.Enums;
 
 public enum FuncMode
 {

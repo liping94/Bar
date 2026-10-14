@@ -1,17 +1,17 @@
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
-using Language;
+using BarChip.Language;
 using Microsoft.Extensions.Logging;
-using PermissionControl.Abstractions;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 using Prism.Services.Dialogs;
 using System.Collections.ObjectModel;
 using System.Windows;
 
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public partial class LoginViewModel : BindableBase, IDialogAware
 {

@@ -1,6 +1,6 @@
-﻿using CommonModule.Enums;
+﻿using BarChip.Common.Enums;
 
-namespace CommonModule.Models;
+namespace BarChip.Common.Models;
 
 public class FuncItem
 {

@@ -1,6 +1,6 @@
-using PermissionControl.Models;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.Abstractions;
+namespace BarChip.PermissionControl.Abstractions;
 
 /// <summary>
 /// 权限查询入口。调用方应始终使用功能 Code，不要依赖显示名称。

@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>CommonModule</RootNamespace>
+    <RootNamespace>BarChip.Common</RootNamespace>
   </PropertyGroup>
 
 </Project>

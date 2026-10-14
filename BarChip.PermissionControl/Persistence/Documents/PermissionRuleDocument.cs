@@ -1,7 +1,7 @@
 using LiteDB;
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Persistence.Documents;
+namespace BarChip.PermissionControl.Persistence.Documents;
 
 /// <summary>LiteDB 权限规则文档。</summary>
 internal sealed class PermissionRuleDocument

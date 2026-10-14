@@ -1,4 +1,4 @@
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 角色定义。停用角色的所有权限规则都会被忽略。

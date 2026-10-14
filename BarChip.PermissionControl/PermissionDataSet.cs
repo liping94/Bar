@@ -1,8 +1,8 @@
-using PermissionControl.Enums;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 /// <summary>
 /// 权限计算使用的一致性只读快照。

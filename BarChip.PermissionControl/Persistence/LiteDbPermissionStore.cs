@@ -1,12 +1,12 @@
 using System.IO;
 using LiteDB;
-using PermissionControl.Abstractions;
-using PermissionControl.Enums;
-using PermissionControl.Internal;
-using PermissionControl.Models;
-using PermissionControl.Persistence.Documents;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
+using BarChip.PermissionControl.Persistence.Documents;
 
-namespace PermissionControl.Persistence;
+namespace BarChip.PermissionControl.Persistence;
 
 /// <summary>
 /// 使用单文件 LiteDB 持久化全部权限配置。

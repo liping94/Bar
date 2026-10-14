@@ -1,4 +1,4 @@
-﻿namespace ViewModule.ViewModels;
+﻿namespace BarChip.View.ViewModels;
 
 /// <summary>
 /// 参数分档规格

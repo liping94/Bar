@@ -1,4 +1,4 @@
-namespace PermissionControl.Enums;
+namespace BarChip.PermissionControl.Enums;
 
 /// <summary>
 /// 权限规则授予的主体类型。

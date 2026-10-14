@@ -1,8 +1,8 @@
-using PermissionControl.Enums;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 将模块树和权限规则转换为可编辑的扁平表格。

@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Uc.UcMetering.Enums;
+﻿namespace BarChip.View.Uc.UcMetering.Enums;
 
 //public enum FuncMode
 //{

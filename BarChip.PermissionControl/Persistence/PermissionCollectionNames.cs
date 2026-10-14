@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using PermissionControl.Internal;
+using BarChip.PermissionControl.Internal;
 
-namespace PermissionControl.Persistence;
+namespace BarChip.PermissionControl.Persistence;
 
 /// <summary>
 /// LiteDB 集合名称配置。宿主项目已有命名规范时可以全部替换。

@@ -1,4 +1,4 @@
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 /// <summary>
 /// 权限数据存在重复、断链、循环引用等结构错误时抛出。

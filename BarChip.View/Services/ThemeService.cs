@@ -1,7 +1,7 @@
-using CommonResources.Themes;
+using BarChip.Share.Themes;
 using FileOperation;
 
-namespace ViewModule.Services;
+namespace BarChip.View.Services;
 
 public static class ThemeService
 {

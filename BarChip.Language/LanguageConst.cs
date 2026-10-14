@@ -1,7 +1,7 @@
 ﻿using System.Collections.ObjectModel;
-using Language.Models;
+using BarChip.Language.Models;
 
-namespace Language;
+namespace BarChip.Language;
 
 public class LanguageConst
 {

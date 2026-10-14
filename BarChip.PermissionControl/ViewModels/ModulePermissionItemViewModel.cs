@@ -1,8 +1,8 @@
-using PermissionControl.Enums;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 用户或角色权限表中的一行模块配置。

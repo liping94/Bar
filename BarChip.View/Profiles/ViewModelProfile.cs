@@ -1,10 +1,8 @@
+using BarChip.View.Views;
 using Prism.Ioc;
 using Prism.Modularity;
-using Prism.Regions;
-using ViewModule.Constant;
-using ViewModule.Views;
 
-namespace ViewModule.Profiles;
+namespace BarChip.View.Profiles;
 
 public static class PrismModuleNames
 {

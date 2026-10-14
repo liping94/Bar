@@ -1,4 +1,4 @@
-namespace PermissionControl.Enums;
+namespace BarChip.PermissionControl.Enums;
 
 /// <summary>
 /// LiteDB 数据文件的连接方式。

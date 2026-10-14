@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace ViewModule.Views
+namespace BarChip.View.Views
 {
     /// <summary>
     /// HardwareView.xaml 的交互逻辑

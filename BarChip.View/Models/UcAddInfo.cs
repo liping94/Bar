@@ -1,6 +1,6 @@
-﻿using ViewModule.Enums;
+﻿using BarChip.View.Enums;
 
-namespace ViewModule.Models;
+namespace BarChip.View.Models;
 
 public class UcAddInfo
 {

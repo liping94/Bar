@@ -1,6 +1,6 @@
 using FlowEngine;
 
-namespace FlowEngineTests;
+namespace FlowEngine.Tests;
 
 internal static class Program
 {

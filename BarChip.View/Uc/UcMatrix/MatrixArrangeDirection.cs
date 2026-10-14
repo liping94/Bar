@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Uc.UcMatrix;
+﻿namespace BarChip.View.Uc.UcMatrix;
 
 public enum MatrixArrangeDirection
 {

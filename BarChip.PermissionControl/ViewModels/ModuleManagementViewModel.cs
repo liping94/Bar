@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
-using PermissionControl.Abstractions;
-using PermissionControl.Enums;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 模块树配置页的状态和操作。

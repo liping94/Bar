@@ -2,7 +2,7 @@
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public partial class AboutUsViewModel : BindableBase,IDialogResultable<bool>
 {

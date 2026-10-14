@@ -1,20 +1,20 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
-using Language;
+using BarChip.Language;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using Prism.Mvvm;
 using Prism.Regions;
-using ViewModule.Constant;
-using ViewModule.Interfaces;
-using ViewModule.Models;
-using ViewModule.Profiles;
-using ViewModule.Views;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Constant;
+using BarChip.View.Interfaces;
+using BarChip.View.Models;
+using BarChip.View.Profiles;
+using BarChip.View.Views;
+using AppContext = BarChip.View.Store.AppContext;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 public partial class TestSettingViewModel(
    IRegionManager manager,

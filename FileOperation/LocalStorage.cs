@@ -31,7 +31,7 @@ public class LocalStorage
     /// </summary>
     private readonly JsonSerializerSettings _jsonSettings = new()
     {
-        Formatting = (Newtonsoft.Json.Formatting)Formatting.Indented, // 格式化输出
+        Formatting =Formatting.Indented, // 格式化输出
 
         // 【优势1】：Newtonsoft.Json 默认就不会将中文转义为 \uXXXX，天然支持中文，无需额外配置 Encoder。
         // 【注意】：Newtonsoft.Json 默认是【区分大小写】的。如果你的 JSON 数据属性名大小写不一致，

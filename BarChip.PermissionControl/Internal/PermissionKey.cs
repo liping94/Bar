@@ -1,4 +1,4 @@
-namespace PermissionControl.Internal;
+namespace BarChip.PermissionControl.Internal;
 
 /// <summary>
 /// 集中定义权限标识比较规则，避免不同层对大小写采用不同策略。

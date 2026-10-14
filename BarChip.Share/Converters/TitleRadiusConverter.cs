@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Data;
 
-namespace CommonResources.Converters;
+namespace BarChip.Share.Converters;
 
 public class TitleRadiusConverter : IValueConverter
 {

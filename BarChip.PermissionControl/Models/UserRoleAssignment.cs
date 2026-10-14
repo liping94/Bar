@@ -1,4 +1,4 @@
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 用户与角色的多对多关系。

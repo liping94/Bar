@@ -1,3 +1,3 @@
-﻿namespace ViewModule.Models;
+﻿namespace BarChip.View.Models;
    
 public record HardwareInfo();

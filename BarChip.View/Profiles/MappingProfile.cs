@@ -1,8 +1,8 @@
 ﻿using AutoMapper;
-using ViewModule.Conditions;
-using ViewModule.Uc.UcMetering.ViewModels;
+using BarChip.View.Conditions;
+using BarChip.View.Uc.UcMetering.ViewModels;
 
-namespace ViewModule.Profiles;
+namespace BarChip.View.Profiles;
 
 public class MappingProfile : Profile
 {

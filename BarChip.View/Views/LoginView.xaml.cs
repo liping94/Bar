@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using ViewModule.ViewModels;
+using BarChip.View.ViewModels;
 
-namespace ViewModule.Views
+namespace BarChip.View.Views
 {
    /// <summary>
    /// LoginView.xaml 的交互逻辑

@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <ApplicationIcon>Icons\Icon.ico</ApplicationIcon>
-    <RootNamespace>PSS_BAR_WPF</RootNamespace>
+    <RootNamespace>BarChip.App</RootNamespace>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 

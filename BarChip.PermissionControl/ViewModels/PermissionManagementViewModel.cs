@@ -2,10 +2,10 @@ using System.ComponentModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
-using PermissionControl.Abstractions;
+using BarChip.PermissionControl.Abstractions;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 权限管理弹窗的根 ViewModel。

@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Enums;
+﻿namespace BarChip.View.Enums;
 
 /// <summary>
 /// 用户操作

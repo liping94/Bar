@@ -1,4 +1,4 @@
-namespace PermissionControl.Enums;
+namespace BarChip.PermissionControl.Enums;
 
 /// <summary>
 /// 权限规则的效果。拒绝规则的优先级高于允许规则。

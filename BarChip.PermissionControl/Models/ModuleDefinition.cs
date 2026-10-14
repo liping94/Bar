@@ -1,6 +1,6 @@
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 
-namespace PermissionControl.Models;
+namespace BarChip.PermissionControl.Models;
 
 /// <summary>
 /// 描述一项可以授权的模块。模块通过 <see cref="ParentId"/> 组成任意深度的功能树。

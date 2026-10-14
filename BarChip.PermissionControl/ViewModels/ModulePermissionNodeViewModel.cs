@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows;
-using PermissionControl.Enums;
+using BarChip.PermissionControl.Enums;
 using Prism.Mvvm;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 角色模块权限树中的一个节点。目录节点在界面中作为可展开的 header。

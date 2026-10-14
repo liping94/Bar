@@ -1,7 +1,7 @@
-using PermissionControl.Abstractions;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 /// <summary>
 /// 从 <see cref="IPermissionStore"/> 加载数据，并在配置提交后自动替换权限快照。

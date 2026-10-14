@@ -1,7 +1,7 @@
-using PermissionControl.Enums;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.Abstractions;
+namespace BarChip.PermissionControl.Abstractions;
 
 /// <summary>
 /// 权限配置的持久化边界。业务层和配置界面不依赖具体数据库 API。

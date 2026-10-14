@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Data;
 
-namespace ViewModule.Converters;
+namespace BarChip.View.Converters;
 
 public class String2SourceConverter : IValueConverter
 {

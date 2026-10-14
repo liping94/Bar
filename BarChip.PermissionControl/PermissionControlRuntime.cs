@@ -1,7 +1,7 @@
-using PermissionControl.Abstractions;
+using BarChip.PermissionControl.Abstractions;
 using Prism.Ioc;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 /// <summary>
 /// 连接 XAML 无参 ViewModel 与应用依赖注入容器的运行时入口。

@@ -1,4 +1,4 @@
-﻿namespace ViewModule.Interfaces;
+﻿namespace BarChip.View.Interfaces;
 
 public interface IDataSave
 {

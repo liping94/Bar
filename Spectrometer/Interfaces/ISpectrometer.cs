@@ -1,4 +1,4 @@
-﻿using CommonModule.Models;
+﻿using BarChip.Common.Models;
 using Spectrometer.Models;
 
 namespace Spectrometer.Interfaces;

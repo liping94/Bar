@@ -1,10 +1,10 @@
 ﻿using System.Collections.ObjectModel;
-using CommonModule.Enums;
-using CommonModule.Models;
-using ViewModule.Uc.UcMetering.Enums;
-using ViewModule.Uc.UcMetering.Models;
+using BarChip.Common.Enums;
+using BarChip.Common.Models;
+using BarChip.View.Uc.UcMetering.Enums;
+using BarChip.View.Uc.UcMetering.Models;
 
-namespace ViewModule.Uc.UcMetering.ViewModels;
+namespace BarChip.View.Uc.UcMetering.ViewModels;
 
 public class KinkMeteringViewModel : CalcBaseViewModel
 {

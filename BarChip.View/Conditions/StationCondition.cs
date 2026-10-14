@@ -2,7 +2,7 @@
 using Newtonsoft.Json;
 using Prism.Mvvm;
 
-namespace ViewModule.Conditions;
+namespace BarChip.View.Conditions;
 
 public class ConditionBase : BindableBase
 {

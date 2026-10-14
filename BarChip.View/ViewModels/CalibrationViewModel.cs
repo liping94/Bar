@@ -1,6 +1,6 @@
 ﻿using Prism.Mvvm;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 /// <summary>
 /// 系统校准
 /// </summary>

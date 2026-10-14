@@ -1,9 +1,9 @@
-using PermissionControl.Abstractions;
-using PermissionControl.Enums;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Enums;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 /// <summary>
 /// 基于一份不可变数据快照执行权限计算。

@@ -3,15 +3,15 @@ using CommunityToolkit.Mvvm.Input;
 using FlowEngine.Enums;
 using HandyControl.Controls;
 using HandyControl.Data;
-using Language;
+using BarChip.Language;
 using Prism.Mvvm;
-using ViewModule.Conditions;
-using ViewModule.Interfaces;
-using ViewModule.Models;
-using ViewModule.Uc.UcMetering.ViewModels;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Conditions;
+using BarChip.View.Interfaces;
+using BarChip.View.Models;
+using BarChip.View.Uc.UcMetering.ViewModels;
+using AppContext = BarChip.View.Store.AppContext;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 /// <summary>
 /// 条件基类

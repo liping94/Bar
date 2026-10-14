@@ -1,8 +1,8 @@
 ﻿using System.Collections.ObjectModel;
-using ViewModule.Models;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Models;
+using AppContext = BarChip.View.Store.AppContext;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 /// <summary>
 /// LIV测试条件
 /// </summary>

@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// 模块树节点，仅负责配置界面展示，不参与权限计算或数据库序列化。

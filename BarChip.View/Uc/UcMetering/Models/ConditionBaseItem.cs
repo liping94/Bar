@@ -1,6 +1,6 @@
-﻿using ViewModule.Uc.UcMetering.Enums;
+﻿using BarChip.View.Uc.UcMetering.Enums;
 
-namespace ViewModule.Uc.UcMetering.Models;
+namespace BarChip.View.Uc.UcMetering.Models;
 
 
 

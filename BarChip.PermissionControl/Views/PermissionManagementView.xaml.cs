@@ -5,10 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using HandyControl.Controls;
 using HandyControl.Interactivity;
-using PermissionControl.ViewModels;
+using BarChip.PermissionControl.ViewModels;
 using WpfPasswordBox = System.Windows.Controls.PasswordBox;
 
-namespace PermissionControl.Views;
+namespace BarChip.PermissionControl.Views;
 
 /// <summary>
 /// 模块、用户和角色权限的统一 WPF 配置控件。

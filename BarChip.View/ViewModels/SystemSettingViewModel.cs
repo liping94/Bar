@@ -1,11 +1,11 @@
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 using Prism.Regions;
-using ViewModule.Constant;
-using ViewModule.Profiles;
-using ViewModule.Views;
+using BarChip.View.Constant;
+using BarChip.View.Profiles;
+using BarChip.View.Views;
 
-namespace ViewModule.ViewModels;
+namespace BarChip.View.ViewModels;
 
 /// <summary>
 /// 系统配置

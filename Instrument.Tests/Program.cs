@@ -2,6 +2,7 @@ using System.Globalization;
 using Instrument.Implements;
 using Instrument.Interfaces;
 using Instrument.Models;
+using Instrument.Tests;
 
 var tests = new (string Name, Action Test)[]
 {

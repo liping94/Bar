@@ -2,27 +2,27 @@
 using System.Reflection;
 using System.Windows;
 using AutoMapper;
-using CommonModule;
-using Language;
+using BarChip.Common;
+using BarChip.Language;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using PermissionControl;
-using PermissionControl.Abstractions;
-using PermissionControl.Models;
-using PermissionControl.Persistence;
+using BarChip.PermissionControl;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Models;
+using BarChip.PermissionControl.Persistence;
 using Prism.Ioc;
 using Prism.Modularity;
 using Prism.Services.Dialogs;
 using Prism.DryIoc;
 using Serilog;
-using ViewModule.Profiles;
-using ViewModule.Services;
-using ViewModule.ViewModels;
-using ViewModule.Views;
-using AppContext = ViewModule.Store.AppContext;
+using BarChip.View.Profiles;
+using BarChip.View.Services;
+using BarChip.View.ViewModels;
+using BarChip.View.Views;
+using AppContext = BarChip.View.Store.AppContext;
 
-namespace PSS_BAR_WPF
+namespace BarChip.App
 {
     /// <summary>
     /// Interaction logic for App.xaml

@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace PermissionControl.ViewModels;
+namespace BarChip.PermissionControl.ViewModels;
 
 /// <summary>
 /// ViewModel 删除命令使用的统一确认入口。

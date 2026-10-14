@@ -1,7 +1,7 @@
-﻿using PermissionControl.Models;
+﻿using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 public class AccountInfo : BindableBase
 {

@@ -1,6 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:uc="clr-namespace:CommonResources.Uc">
+                    xmlns:uc="clr-namespace:BarChip.Share.Uc">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Setting.xaml"/>
     </ResourceDictionary.MergedDictionaries>

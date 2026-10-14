@@ -1,6 +1,6 @@
 using LiteDB;
 
-namespace PermissionControl.Persistence.Documents;
+namespace BarChip.PermissionControl.Persistence.Documents;
 
 /// <summary>LiteDB 用户角色关系文档。</summary>
 internal sealed class UserRoleDocument

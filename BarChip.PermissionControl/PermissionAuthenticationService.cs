@@ -1,8 +1,8 @@
-using PermissionControl.Abstractions;
-using PermissionControl.Internal;
-using PermissionControl.Models;
+using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Internal;
+using BarChip.PermissionControl.Models;
 
-namespace PermissionControl;
+namespace BarChip.PermissionControl;
 
 public sealed class PermissionAuthenticationService(IPermissionStore store) : IPermissionAuthenticationService
 {

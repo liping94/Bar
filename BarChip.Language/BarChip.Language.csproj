@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Language</RootNamespace>
+    <RootNamespace>BarChip.Language</RootNamespace>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 

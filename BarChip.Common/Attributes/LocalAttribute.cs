@@ -1,4 +1,4 @@
-﻿namespace CommonModule.Attributes;
+﻿namespace BarChip.Common.Attributes;
 
 /// <summary>
 /// 是否参与参数序列化
