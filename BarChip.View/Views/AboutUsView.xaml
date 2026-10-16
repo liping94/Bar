@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-             d:DataContext="{d:DesignInstance vm:AboutUsViewModel}" Background="{DynamicResource SurfaceBrush}"
+             d:DataContext="{d:DesignInstance vm:AboutUsViewModel}" Background="{StaticResource SurfaceBrush}"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="400" Width="400" Height="450" Style="{StaticResource ShadowUserControl}">
     <UserControl.DataContext>
@@ -15,9 +15,9 @@
             <RowDefinition Height="35"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" CornerRadius="8 8 0 0 " Background="{DynamicResource HeaderBrush}">
+        <Border Grid.Row="0" CornerRadius="8 8 0 0 " Background="{StaticResource HeaderBrush}">
            <Grid>
-                <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Text="{DynamicResource AuvTitle}" Foreground="{DynamicResource HeaderTextBrush}"></TextBlock>
+                <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Text="{DynamicResource AuvTitle}" Foreground="{StaticResource HeaderTextBrush}"></TextBlock>
                <Button Command="{Binding CancelCommand}" HorizontalAlignment="Right" Margin="0 0 8 0" Style="{StaticResource ButtonDefault}" Height="25" Width="25">
                    <Image Source="../Images/HomePage/关闭.png"></Image>
                 </Button>

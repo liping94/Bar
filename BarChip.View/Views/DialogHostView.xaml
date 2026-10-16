@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BarChip.View.Views"
         mc:Ignorable="d"
-        Height="450" Width="800" Background="{DynamicResource SurfaceBrush}" Style="{StaticResource ShadowWindow}" 
+        Height="450" Width="800" Background="{StaticResource SurfaceBrush}" Style="{StaticResource ShadowWindow}" 
          SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen">
     <Grid>
         <ContentControl Content="{Binding Content}"/>

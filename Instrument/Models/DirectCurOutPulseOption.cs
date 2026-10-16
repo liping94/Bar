@@ -10,7 +10,7 @@ public class DirectCurOutPulseOption
 
     public double PulsePeriod { get; set; }
 
-    public double Nplc { get; set; } = 0.002;
+    public double Nplc { get; set; } = 0.002d;
 
     public bool PulseMode { get; set; } = false;
 

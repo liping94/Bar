@@ -2,10 +2,16 @@
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup />
   <ItemGroup>
+    <Compile Update="Views\CommonParamView.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Views\DataBaseView.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
     <Compile Update="Views\HardwareView.xaml.cs">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\StationInfoView.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>

@@ -34,7 +34,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <uc:ContainerFrame ShowCloseTool="True" CloseCommand="{Binding RelativeSource={RelativeSource  AncestorType=local:MeteringConditionView},Path=DataContext.DeleteControlCommand}" CloseParameter="{Binding .}" BodyBrush="{DynamicResource SurfaceAltBrush}" MaxHeight="600" Padding="5" Margin="5" Width="400"  VerticalAlignment="Center" Title="{Binding Title}">
+                                <uc:ContainerFrame ShowCloseTool="True" CloseCommand="{Binding RelativeSource={RelativeSource  AncestorType=local:MeteringConditionView},Path=DataContext.DeleteControlCommand}" CloseParameter="{Binding .}" BodyBrush="{StaticResource SurfaceAltBrush}" MaxHeight="600" Padding="5" Margin="5" Width="400"  VerticalAlignment="Center" Title="{Binding Title}">
                                     <views:IthMeteringView DataContext="{Binding   }" />
                                 </uc:ContainerFrame>
                             </ControlTemplate>
@@ -51,15 +51,15 @@
                IsOpen="{Binding ElementName=AddToggle,Path=IsChecked,Mode=TwoWay}" AllowsTransparency="True"
                PlacementTarget="{Binding ElementName=AddToggle}" Placement="Bottom" VerticalOffset="5">
             <Grid>
-                <Border Background="{DynamicResource PopupBrush}" Margin="5" CornerRadius="8">
+                <Border Background="{StaticResource PopupBrush}" Margin="5" CornerRadius="8">
                     <Border.Effect>
-                        <DropShadowEffect Color="{DynamicResource ThemeShadowColor}" Opacity="0.6" ShadowDepth="0"
+                        <DropShadowEffect Color="{StaticResource ThemeShadowColor}" Opacity="0.6" ShadowDepth="0"
                                           BlurRadius="5">
                         </DropShadowEffect>
                     </Border.Effect>
                 </Border>
                 <Grid Margin="10" MinWidth="130" MinHeight="40">
-                    <ListBox Background="{DynamicResource TransparentBrush}" BorderThickness="0"
+                    <ListBox Background="{StaticResource TransparentBrush}" BorderThickness="0"
                              ItemsSource="{Binding  UcAddInfos}">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>

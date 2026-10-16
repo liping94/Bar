@@ -1,5 +1,4 @@
-﻿using BarChip.Share.Themes;
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using BarChip.Language;
 using BarChip.Language.Models;
@@ -13,7 +12,6 @@ using BarChip.View.Constant;
 using BarChip.View.Enums;
 using BarChip.View.Models;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.View.Utils;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
@@ -53,26 +51,7 @@ public partial class HomePageViewModel(
         set => SetProperty(ref field, value);
     }
 
-    public bool ThemeOpen
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
-    private AppTheme _selectedTheme = AppThemeManager.CurrentTheme;
-
-    public AppTheme SelectedTheme
-    {
-        get => _selectedTheme;
-        private set => SetProperty(ref _selectedTheme, value);
-    }
-
     public ObservableCollection<MenuInfo>? MenuInfos { get; } = [];
-    public ObservableCollection<ThemeOption> ThemeOptions { get; } =
-    [
-        new ThemeOption(AppTheme.Light, "浅色"),
-        new ThemeOption(AppTheme.Dark, "深色")
-    ];
 
     /// <summary>
     /// 用户按钮点击弹出菜单操作
@@ -106,17 +85,6 @@ public partial class HomePageViewModel(
         //     WaitTime = 3, Token = "HomePage"
         // });
         // await context.SaveLanguageAsync();
-    }
-
-    [RelayCommand]
-    private async Task ThemeSwitch(ThemeOption? theme)
-    {
-        if (theme is null)
-            return;
-
-        ThemeOpen = false;
-        SelectedTheme = theme.Theme;
-        await ThemeService.SaveAsync(theme.Theme);
     }
 
     [RelayCommand]

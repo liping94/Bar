@@ -55,4 +55,9 @@
     <Resource Include="Images\Login\用户.png" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Page Update="Properties\DesignTimeResources.xaml">
+      <ContainsDesignTimeResources>true</ContainsDesignTimeResources>
+    </Page>
+  </ItemGroup>
 </Project>

@@ -19,14 +19,14 @@
            <hc:FlexPanel.Resources>
                <Style TargetType="uc:ContainerFrame" BasedOn="{StaticResource {x:Type uc:ContainerFrame}}">
                    <Setter Property="Width" Value="250"/>
-                   <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}"></Setter>
+                   <Setter Property="BodyBrush" Value="{StaticResource SurfaceAltBrush}"></Setter>
                    <Setter Property="Padding" Value="10"/>
                    <Setter Property="TitleHeight" Value="30"/>
                    <Setter Property="Margin" Value="5"></Setter>
                </Style>
                <Style TargetType="TextBlock">
                    <Setter Property="VerticalAlignment" Value="Center"/>
-                   <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                   <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                    <Setter Property="FontSize" Value="13"/>
                    <Setter Property="Margin" Value="0 0 5 0"/>
                </Style>

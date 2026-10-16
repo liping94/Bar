@@ -8,7 +8,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 public partial class TestConditionViewModel(AppContext context) : ConditionBaseViewModel(context)
 {
-    public override ObservableCollection<UcAddInfo>? UcAddInfos { get; } = [];
+   
 
     public override Task<bool> SaveAsync()
     {
@@ -22,8 +22,4 @@ public partial class TestConditionViewModel(AppContext context) : ConditionBaseV
         return Task.FromResult(true);
     }
 
-    public override void AddControl(UcAddInfo? ucAddInfo)
-    {
-        throw new NotImplementedException();
-    }
 }

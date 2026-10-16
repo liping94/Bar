@@ -17,7 +17,6 @@ using Prism.Services.Dialogs;
 using Prism.DryIoc;
 using Serilog;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.View.ViewModels;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
@@ -111,7 +110,6 @@ namespace BarChip.App
         protected override void OnStartup(StartupEventArgs e)
         {
             LangService.Instance.AutoSetLanguage();
-            ThemeService.LoadAsync().ConfigureAwait(false).GetAwaiter().GetResult();
             base.OnStartup(e);
         }
 

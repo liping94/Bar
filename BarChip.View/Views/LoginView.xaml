@@ -12,18 +12,18 @@
         mc:Ignorable="d"
          Height="530" Width="800" >
     <UserControl.Resources>
-        <SolidColorBrush x:Key="PrimaryBrush" Color="{DynamicResource TitleColor}"/>
+        <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource TitleColor}"/>
     </UserControl.Resources>
-    <Grid Background="{DynamicResource AppBackgroundBrush}">
+    <Grid Background="{StaticResource AppBackgroundBrush}">
         <Grid>
             <Grid.Background>
                 <ImageBrush ImageSource="../Images/Login/BAR条登录界面11.jpg" Stretch="UniformToFill"/>
             </Grid.Background>
         </Grid>
-        <Grid HorizontalAlignment="Right" Width="270" Background="{DynamicResource SurfaceBrush}">
+        <Grid HorizontalAlignment="Right" Width="270" Background="{StaticResource SurfaceBrush}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="245">
-                <TextBlock Text="PSS_BAR" Foreground="{DynamicResource TitleBrush}" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <Border Margin="0,10" CornerRadius="8" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="5,10">
+                <TextBlock Text="PSS_BAR" Foreground="{StaticResource AccentTextBrush}" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border Margin="0,10" CornerRadius="8" Background="{StaticResource SurfaceAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="5,10">
                     <Grid>
                         <Grid.Resources>
                             <Style TargetType="Image">
@@ -38,13 +38,13 @@
                                 <Setter Property="VerticalAlignment" Value="Center"/>
                                 <Setter Property="BorderThickness" Value="0"/>
                                 <Setter Property="Background" Value="Transparent"/>
-                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                             </Style>
                             <Style TargetType="Border">
                                 <Setter Property="Padding" Value="10 2 2 2"/>
                                 <Setter Property="BorderThickness" Value="1"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"></Setter>
-                                <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"></Setter>
+                                <Setter Property="Background" Value="{StaticResource InputBrush}"/>
                                 <Setter Property="CornerRadius" Value="4"/>
                                 <Setter Property="Margin" Value="0,10"/>
                             </Style>
@@ -66,7 +66,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{DynamicResource LvTitle}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="15"/>
+                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Text="{DynamicResource LvTitle}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15"/>
                         <Border Grid.Row="1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -76,8 +76,8 @@
                                 <Image Grid.Column="0" Source="../Images/Login/用户.png"></Image>
                                 <ComboBox hc:ComboBoxAttach.IsMouseWheelEnabled="True" BorderThickness="0" Grid.Column="1" Style="{StaticResource ComboBoxExtend}"
                                           VerticalAlignment="Center"
-                                          Background="{DynamicResource TransparentBrush}"
-                                          Foreground="{DynamicResource TextPrimaryBrush}"
+                                          Background="{StaticResource TransparentBrush}"
+                                          Foreground="{StaticResource TextPrimaryBrush}"
                                           ItemsSource="{Binding Users}"
                                           SelectedItem="{Binding SelectedUser}"
                                           DisplayMemberPath="EffectiveDisplayName" />
@@ -96,9 +96,9 @@
                                              Style="{StaticResource PasswordBoxExtend}"
                                              hc:InfoElement.Placeholder="{DynamicResource LvPwdHolder}"
                                              BorderThickness="0"
-                                             Background="{DynamicResource TransparentBrush}"
-                                             Foreground="{DynamicResource TextPrimaryBrush}"
-                                             CaretBrush="{DynamicResource TextPrimaryBrush}"
+                                             Background="{StaticResource TransparentBrush}"
+                                             Foreground="{StaticResource TextPrimaryBrush}"
+                                             CaretBrush="{StaticResource TextPrimaryBrush}"
                                              VerticalContentAlignment="Center"
                                              Grid.Column="1"
                                              VerticalAlignment="Center"
@@ -106,20 +106,20 @@
                             </Grid>
                         </Border>
 
-                        <Button Grid.Row="3"  Background="{DynamicResource TitleBrush}" Content="{DynamicResource LvLogin}" Foreground="{DynamicResource OnAccentBrush}" 
+                        <Button Grid.Row="3"  Background="{StaticResource TitleBrush}" Content="{DynamicResource LvLogin}" Foreground="{StaticResource OnAccentBrush}" 
                                 Command="{Binding LoginCommand}"/>
-                        <Button Grid.Row="4"  Background="{DynamicResource SurfaceElevatedBrush}" Content="{DynamicResource LvExit}" Foreground="{DynamicResource TextPrimaryBrush}"  Command="{Binding CancelCommand}"
+                        <Button Grid.Row="4"  Background="{StaticResource SurfaceElevatedBrush}" Content="{DynamicResource LvExit}" Foreground="{StaticResource TextPrimaryBrush}"  Command="{Binding CancelCommand}"
                         />
 
                         <!--<TextBlock Grid.Row="5"
                                    Text="{Binding ErrorMessage}"
-                                   Foreground="{DynamicResource DangerBrush}"
+                                   Foreground="{StaticResource DangerBrush}"
                                    TextWrapping="Wrap"
                                    HorizontalAlignment="Center"
                                    Margin="1,0,1,4" />-->
 
                         <TextBlock Margin="1,10" Grid.Row="5" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" 
+                                 Foreground="{StaticResource TextSecondaryBrush}" 
                                  Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=CopyRight}"/>
                     </Grid>
                 </Border>

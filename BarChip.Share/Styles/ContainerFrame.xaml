@@ -1,13 +1,16 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:uc="clr-namespace:BarChip.Share.Uc" xmlns:ct="clr-namespace:BarChip.Share.Converters">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Setting.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
     <ct:TitleRadiusConverter x:Key="TitleRadiusConverter" />
 
     <Style TargetType="uc:ContainerFrame">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-        <Setter Property="TitleBackground" Value="{DynamicResource TitleBrush}" />
-        <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
+        <Setter Property="TitleBackground" Value="{StaticResource TitleBrush}" />
+        <Setter Property="BodyBrush" Value="{StaticResource SurfaceAltBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="100" />

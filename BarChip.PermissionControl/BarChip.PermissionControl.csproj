@@ -20,4 +20,9 @@
     <ProjectReference Include="..\BarChip.Share\BarChip.Share.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Page Update="Properties\DesignTimeResources.xaml">
+      <ContainsDesignTimeResources>true</ContainsDesignTimeResources>
+    </Page>
+  </ItemGroup>
 </Project>

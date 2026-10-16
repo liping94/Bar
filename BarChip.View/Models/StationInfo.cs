@@ -1,10 +1,8 @@
-﻿using FlowEngine.Enums;
+﻿using Prism.Mvvm;
 
 namespace BarChip.View.Models;
 
-public class StationInfo
+public class StationInfo : StationInfoBase
 {
-    public StationMode StationMode { get; set; }
-
-    public string? Description { get; set; }
+   
 }

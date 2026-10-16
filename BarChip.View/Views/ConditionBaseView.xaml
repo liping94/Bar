@@ -11,21 +11,42 @@
              xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
              xmlns:constant="clr-namespace:BarChip.View.Constant"
              xmlns:views="clr-namespace:BarChip.View.Views"
+             d:Background="White"
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+       <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}"/>
+    </UserControl.Resources>
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-            <ListBox HorizontalAlignment="Left" SelectionMode="Single" Visibility="{Binding IsShowStations,Converter={StaticResource Boolean2VisibilityConverter}}"
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Button Width="120" Content="公有信息"/>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Text="工位列表" Foreground="{StaticResource AccentTextBrush}"/>
+                <Button Grid.Column="1" Height="20" Width="20" Command="{Binding AddStationCommand}">
+                    <Image Source="{StaticResource AddUser}"/>
+                </Button>
+            </Grid>
+            <ListBox Grid.Row="2"  HorizontalAlignment="Left" SelectionMode="Single" 
                      SelectedItem="{Binding SelectedStationInfo,Mode=TwoWay}"
-                     Background="{DynamicResource ControlBrush}"
-                     BorderThickness="0"
+                     Background="{StaticResource ControlBrush}"
+                     BorderThickness="0" 
                      Padding="5,2"
                      ItemsSource="{Binding StationInfos}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <hc:SimpleStackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                        <hc:SimpleStackPanel  VerticalAlignment="Center" />
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.ItemContainerStyle>
@@ -34,20 +55,37 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <uc:LineRadioButton IsChecked="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsSelected,Mode=TwoWay}"
-                                                        Style="{StaticResource SegmentLineRadioButton}"
-                                                        Title="{Binding Description}"
-                                                        MinWidth="75"
-                                                        Command="{Binding RelativeSource={RelativeSource AncestorType=views:ConditionBaseView},Path=DataContext.StationChangedCommand}"
-                                                        CommandParameter="{Binding .}"/>
+                                    <Border Background="{TemplateBinding Background}" Padding="10,4" CornerRadius="6" Cursor="Hand">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{StaticResource AccentTextBrush}"
+                                                       Text="{Binding Description}"
+                                                       />
+                                            <Button Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
+                                                <Image Source="{StaticResource AddUser}"/>
+                                            </Button>
+                                            <Button Grid.Column="1" Height="20" Width="20"  Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
+                                                <Image Source="{StaticResource DeleteUser}"/>
+                                            </Button>
+                                        </Grid> 
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                       <Trigger Property="IsSelected" Value="True">
+                                           <Setter Property="Background" Value="Blue"/>
+                                       </Trigger>
+                                    </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Setter.Value>
                         </Setter>
                     </Style>
                 </ListBox.ItemContainerStyle>
             </ListBox>
-
-        <ContentControl Grid.Row="1"
+        </Grid>
+        <ContentControl Grid.Column="1"  Margin="10 0"
                         prism:RegionManager.RegionName="{x:Static constant:RegionConstant.ConditionRegion}" />
     </Grid>
 </UserControl>

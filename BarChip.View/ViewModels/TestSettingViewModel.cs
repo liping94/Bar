@@ -5,6 +5,7 @@ using BarChip.Language;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using AutoMapper;
 using Prism.Mvvm;
 using Prism.Regions;
 using BarChip.View.Constant;
@@ -13,61 +14,86 @@ using BarChip.View.Models;
 using BarChip.View.Profiles;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
+using HandyControl.Tools.Extension;
 
 namespace BarChip.View.ViewModels;
 
 public partial class TestSettingViewModel(
-   IRegionManager manager,
+   IRegionManager manager, IMapper mapper,
    OnDemandModuleLoader moduleLoader,
    AppContext context) : BindableBase
 {
-   private ConditionPageItem? _currentItem;
 
-   public ObservableCollection<ConditionPageItem> ConditionItems { get; } = [
-     new() {Title = LangService.Instance.GetValue("TsvMenuTest"),NavigateView = nameof(TestConditionView)},
-     new() {Title =  LangService.Instance.GetValue("TsvMenuMetering"),NavigateView = nameof(MeteringConditionView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuEa"),NavigateView = nameof(EaConditionView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuSpectral"),NavigateView = nameof(SpectralConditionView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuTemperature"),NavigateView = nameof(TemperatureView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuQualification"),NavigateView = nameof(QualificationView) },
-     new() {Title = LangService.Instance.GetValue("TsvMenuClassification"),NavigateView = nameof(ClassificationView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuCurvilinear"),NavigateView = nameof(CurvilinearView)},
-     new() {Title = LangService.Instance.GetValue("TsvMenuOther")}
-   ];
+   //public ObservableCollection<ConditionPageItem> ConditionItems { get; } = [
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuTest"),NavigateView = nameof(TestConditionView)},
+   //  new() {Title =  LangService.Instance.GetValue("TsvMenuMetering"),NavigateView = nameof(MeteringConditionView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuEa"),NavigateView = nameof(EaConditionView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuSpectral"),NavigateView = nameof(SpectralConditionView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuTemperature"),NavigateView = nameof(TemperatureView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuQualification"),NavigateView = nameof(QualificationView) },
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuClassification"),NavigateView = nameof(ClassificationView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuCurvilinear"),NavigateView = nameof(CurvilinearView)},
+   //  new() {Title = LangService.Instance.GetValue("TsvMenuOther")}
+   //];
 
-   /// <summary>
-   /// 当前选中页签
-   /// </summary>
-   public ConditionPageItem? CurrentItem
-   {
-      get => _currentItem;
-      set => SetProperty(ref _currentItem, value);
-   }
+
+   public ObservableCollection<StationInfo>? StationInfos { get; } = [];
+
 
    /// <summary>
-   /// 当前显示条件viewModel
+   /// 添加工位配置
    /// </summary>
-   public ConditionBaseViewModel? ConditionBase
+   [RelayCommand]
+   private async Task AddStationAsync()
    {
-      get;
-      set => SetProperty(ref field, value);
+      var info = await Dialog.Show<StationInfoView>(token: "HomePage").Initialize<StationInfoViewModel>(s => { })
+         .GetResultAsync<StationInfoBase?>();
+      if (null == info)
+         return;
+      var station = mapper.Map<StationInfo>(info);
+      StationInfos?.Add(station);
    }
 
+   /// <summary>
+   /// 编辑工位信息
+   /// </summary>
+   /// <param name="station"></param>
    [RelayCommand]
-   private void Loaded()
+   protected async Task ModifyStationAsync(StationInfo? station)
    {
-      CurrentItem = ConditionItems.FirstOrDefault();
-      if (CurrentItem is not null)
-         // 默认条件页也通过统一导航入口打开。
-         // 避免 Loaded 中直接 RequestNavigate，导致后续忘记先加载 ConditionNavigationModule。
-         NavigateConditionRegion(CurrentItem);
+      if (null == station || null == StationInfos)
+         return;
+      var info = await Dialog.Show<StationInfoView>(token: "HomePage")
+         .Initialize<StationInfoViewModel>(s => s.Result = mapper.Map<StationInfoBase>(station))
+         .GetResultAsync<StationInfoBase?>();
+      if (null != info)
+         station = mapper.Map(info, station);
    }
 
+   /// <summary>
+   /// 删除工位
+   /// </summary>
+   /// <param name="station"></param>
    [RelayCommand]
-   private void PageChanged(ConditionPageItem item)
+   protected void DeleteStation(StationInfo? station)
    {
-      NavigateConditionRegion(item);
+      if (null == station)
+         return;
+      Growl.Ask(new GrowlInfo
+      {
+         Message = $"确认删除 [{station.Description}]?",
+         CancelStr = "否",
+         ConfirmStr = "是",
+         Token = "HomePage",
+         ActionBeforeClose = s =>
+         {
+            if (s)
+               StationInfos?.Remove(station);
+            return true;
+         }
+      });
    }
+
 
    /// <summary>
    /// 数据保存
@@ -98,15 +124,16 @@ public partial class TestSettingViewModel(
 
                    await context.SaveAsync();
                 });
-               return true;
-            }
+                return true;
+             }
       });
    }
 
-   private void NavigateConditionRegion(ConditionPageItem item)
+   [RelayCommand]
+   private void NavigateConditionRegion(string viewName)
    {
-      CurrentItem = item;
-      if (string.IsNullOrEmpty(item.NavigateView))
+     
+      if (string.IsNullOrEmpty(viewName))
          return;
 
       // 条件页的导航注册被放在 ConditionNavigationModule 中。
@@ -116,10 +143,10 @@ public partial class TestSettingViewModel(
 
       // 模块加载后再导航到具体条件页；Prism 会按目标 NavigateView 创建对应 UserControl。
       // 后续如果条件页面非常重，可以继续结合 IRegionMemberLifetime / KeepAlive 控制视图缓存策略。
-      manager.RequestNavigate(RegionConstant.ConditionRegion, item.NavigateView, result =>
+      manager.RequestNavigate(RegionConstant.ConditionRegion, viewName, result =>
       {
          var activeView = manager.Regions[RegionConstant.ConditionRegion].ActiveViews.OfType<UserControl>().FirstOrDefault();
-         ConditionBase = activeView?.DataContext as ConditionBaseViewModel;
+        // ConditionBase = activeView?.DataContext as ConditionBaseViewModel;
       });
    }
 }

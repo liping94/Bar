@@ -2,7 +2,7 @@
 
 软件功能结构图见 [SOFTWARE_ARCHITECTURE.md](SOFTWARE_ARCHITECTURE.md)。
 
-BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采用 Prism 区域导航和按需模块加载组织页面，使用 HandyControl 构建桌面界面，内置登录、权限配置、多语言、浅色/深色主题、本地参数持久化和测试条件配置等能力。
+BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采用 Prism 区域导航和按需模块加载组织页面，使用 HandyControl 构建桌面界面，内置登录、权限配置、多语言、统一深色主题、本地参数持久化和测试条件配置等能力。
 
 当前解决方案统一使用 `BarChip.*` 项目命名，启动程序显示名称为 `PSS BAR`。
 
@@ -36,7 +36,7 @@ BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采�
 
 入口在 `BarChip.App/App.xaml.cs`。
 
-1. `OnStartup` 自动加载系统语言，并通过 `ThemeService.LoadAsync()` 加载上次保存的主题。
+1. 应用资源加载固定深色配色，`OnStartup` 自动加载系统语言。
 2. `RegisterTypes` 注册全局单例，包括 `AccountInfo`、`AppInfo`、`AppContext`、`OnDemandModuleLoader`、登录对话框和权限服务。
 3. 权限数据库使用 LiteDB，当前启动代码会创建 `data.db`，并注册 `IPermissionStore`、`IPermissionService`、`IPermissionAuthenticationService`。
 4. `EnsureBootstrapAdministrator` 在空库时创建默认管理员 `admin`。默认密码来自环境变量 `PSS_BAR_ADMIN_PASSWORD`，未配置时为 `123456`。
@@ -101,24 +101,23 @@ moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
 
 主题代码位于 `BarChip.Share/Themes` 和 `BarChip.Share/Styles`。
 
+颜色用途、实际色值与按钮状态搭配见 [主题颜色使用说明](主题颜色使用说明.md)。
+
 | 文件 | 职责 |
 | --- | --- |
-| `AppTheme.cs` | 主题枚举和下拉项模型。 |
-| `Light.xaml` | 浅色主题调色板。每个颜色都有中文注释。 |
 | `Dark.xaml` | 深色主题调色板。每个颜色都有中文注释。 |
-| `AppThemeManager.cs` | 加载主题字典、维护颜色别名、刷新 Brush 资源和阴影。 |
 | `Setting.xaml` | 将颜色资源转换为全局 Brush 资源。 |
 | `DrawingImages.xaml` | 共享矢量图标，图标颜色通过主题 Brush 控制。 |
 
-主题选择入口在主窗口标题栏，行为与语言切换类似。`HomePageViewModel.ThemeSwitch` 调用 `ThemeService.SaveAsync`，主题值保存到 LocalStorage 的 `Theme` key。
+项目固定使用深色主题，不提供主题切换入口，也不读取或保存主题偏好。旧版本留下的 `Theme` 存储文件不再使用。设计器与运行时共用同一套资源。
 
 维护主题时请遵守：
 
-1. 可见颜色只写在 `Light.xaml` 和 `Dark.xaml` 中。
-2. 页面和控件使用 `DynamicResource` 引用 `AppBackgroundBrush`、`SurfaceBrush`、`ControlBrush`、`TextPrimaryBrush`、`TitleBrush` 等语义资源。
+1. 界面颜色统一写在 `Dark.xaml` 中。
+2. 页面和控件使用 `StaticResource` 引用 `AppBackgroundBrush`、`SurfaceBrush`、`ControlBrush`、`TextPrimaryBrush`、`TitleBrush` 等语义资源。
 3. 不要在 View 或 Style 中写散落的 `#333333`、`White`、`Black` 这类硬编码。
-4. 图标统一使用 `ThemeIconBrush` 或 `OnAccentBrush`。`AppThemeManager` 会复用已有 `SolidColorBrush` 并更新 `Color`，这样已经加载的 `DrawingImage` 也能随主题刷新。
-5. 左侧菜单普通态应保持透明，选中和鼠标悬浮时再显示背景；内容区的小工具按钮可以使用 `ControlBrush` 保证浅色主题下可见。
+4. 图标统一使用 `ThemeIconBrush` 或 `OnAccentBrush`；颜色与 Brush 在加载资源字典时即已完整提供。
+5. 左侧菜单普通态应保持透明，选中和鼠标悬浮时再显示背景；内容区的小工具按钮可以使用 `ControlBrush` 与深色页面背景区分。
 
 常用主题资源：
 
@@ -182,20 +181,19 @@ containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticat
 
 | Key | 数据 |
 | --- | --- |
-| `Theme` | 当前主题：`Light` 或 `Dark` |
 | `Param` | 测试参数 `ProcessCondition` |
 
 ## 资源字典加载顺序
 
 应用资源入口在 `BarChip.App/App.xaml`，加载 `BarChip.View/Properties/DesignTimeResources.xaml`。该资源文件合并：
 
-1. HandyControl 默认皮肤和主题；
-2. `BarChip.Share/Styles/Setting.xaml`；
+1. HandyControl 深色皮肤和控件样式；
+2. `BarChip.Share/Styles/Setting.xaml`（先合并 `Themes/Dark.xaml`，再定义 Brush）；
 3. 按钮、单选、Expander、ContainerFrame、Window 等共享样式；
 4. `BarChip.Share/DrawingImages.xaml`；
 5. 视图层资源。
 
-主题字典由 `AppThemeManager.Apply` 动态合并到 `Application.Current.Resources`。新增共享样式时，应优先引用 `Setting.xaml` 中已有语义 Brush。
+深色调色板由 `Setting.xaml` 直接合并，颜色别名定义在 `Dark.xaml` 末尾，无需代码初始化或切换。新增共享样式时，应优先引用 `Setting.xaml` 中已有语义 Brush；各 Brush 旁有中文用途和搭配注释。
 
 ## 开发约定
 
@@ -217,10 +215,10 @@ containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticat
 
 ### 新增主题颜色
 
-1. 同时在 `Light.xaml` 和 `Dark.xaml` 增加 `ThemeXxxColor`。
+1. 在 `Dark.xaml` 增加 `ThemeXxxColor`。
 2. 每个颜色必须写中文注释，说明使用场景。
 3. 在 `Setting.xaml` 增加对应 `SolidColorBrush`。
-4. 在 `AppThemeManager.BrushResources` 增加映射。
+4. 为 Brush 添加用途和前景/背景搭配注释，无需增加代码映射。
 5. 页面只引用 Brush，不直接引用 Color。
 
 ### 新增权限控制点

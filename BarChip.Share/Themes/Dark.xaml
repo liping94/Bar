@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         深色主题调色板。
-        TitleColor、ThemeInfoColor、ThemeSelectionColor 会在 AppThemeManager 中映射为 ThemeAccentColor。
+        项目唯一的调色板，由 Setting.xaml 直接加载；兼容颜色别名统一定义在本文件末尾。
     -->
     <!-- 应用/页面背景：内容面板外层的工作区底色。 -->
     <Color x:Key="ThemeBackgroundColor">#171B22</Color>
@@ -23,20 +23,22 @@
     <!-- 标题栏文字/图标：直接放在标题栏上的文字和图标。 -->
     <Color x:Key="ThemeHeaderTextColor">#E9EDF5</Color>
     <!-- 边框/分隔线：面板边框、分隔线、输入框边框。 -->
-    <Color x:Key="ThemeBorderColor">#3B4554</Color>
+    <Color x:Key="ThemeBorderColor">#536176</Color>
     <!-- 品牌/操作强调色：主按钮、选中导航、激活 Tab 下划线。 -->
     <Color x:Key="ThemeAccentColor">#6269b0</Color>
+    <!-- 强调文字专用：深色背景上提亮文字，不改变蓝紫色按钮的白字搭配。 -->
+    <Color x:Key="ThemeAccentTextColor">#ADB5F4</Color>
     <!-- 主文字：标签、标题、普通正文。 -->
     <Color x:Key="ThemeTextPrimaryColor">#E9EDF5</Color>
     <!-- 次级文字：辅助说明、版权文字、描述信息。 -->
     <Color x:Key="ThemeTextSecondaryColor">#C1C8D4</Color>
     <!-- 弱化文字：低优先级提示、弱化的元信息。 -->
-    <Color x:Key="ThemeTextMutedColor">#8E98AA</Color>
+    <Color x:Key="ThemeTextMutedColor">#9BA6B8</Color>
     <!-- 悬停覆盖色：按钮、列表行鼠标悬停时使用，包含透明度。 -->
     <Color x:Key="ThemeHoverColor">#26FFFFFF</Color>
     <!-- 透明色：需要保留父级背景、只用于命中区域或清除系统默认高亮的地方。 -->
     <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
-    <!-- 弹出层背景：语言、主题、用户菜单等 Popup/下拉面板。 -->
+    <!-- 弹出层背景：语言、用户菜单等 Popup/下拉面板。 -->
     <Color x:Key="ThemePopupColor">#222832</Color>
     <!-- 阴影颜色：窗口、弹窗、菜单、面板阴影。 -->
     <Color x:Key="ThemeShadowColor">#000000</Color>
@@ -52,4 +54,11 @@
     <Color x:Key="ThemeAccentSoftColor">#2F3655</Color>
     <!-- 单色图标色：共享 DrawingImages.xaml 中的矢量图标。 -->
     <Color x:Key="ThemeIconColor">#E8ECF5</Color>
+    <!-- 兼容颜色键：保留现有 Brush 和视图引用，无需启动代码赋值。 -->
+    <!-- 以下三个颜色与 ThemeAccentColor 保持一致：实心强调、信息强调、实心选中。 -->
+    <Color x:Key="TitleColor">#6269b0</Color>
+    <Color x:Key="ThemeInfoColor">#6269b0</Color>
+    <Color x:Key="ThemeSelectionColor">#6269b0</Color>
+    <!-- 实心选中项文字：与 ThemeOnAccentColor 保持一致。 -->
+    <Color x:Key="ThemeSelectionTextColor">#FFFFFF</Color>
 </ResourceDictionary>

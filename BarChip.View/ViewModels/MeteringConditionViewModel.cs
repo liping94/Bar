@@ -14,13 +14,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 public partial class MeteringConditionViewModel(AppContext context,IMapper mapper) : ConditionBaseViewModel(context)
 {
-    public override ObservableCollection<UcAddInfo>? UcAddInfos { get; } = [
-      new UcAddInfo{Title = "Ith",Type = CtrlType.Ith},
-      new UcAddInfo{Title = "PoBpo",Type = CtrlType.PoBpo},
-      new UcAddInfo{Title = "Rs",Type = CtrlType.Rs},
-      new UcAddInfo{Title = "Iop",Type = CtrlType.Iop},
-    ];
-
+  
     public override Task<bool> SaveAsync()
     {
         var condition = new Condition { Items = [] };
@@ -60,18 +54,4 @@ public partial class MeteringConditionViewModel(AppContext context,IMapper mappe
         return Task.FromResult(true);
     }
 
-    public override void AddControl(UcAddInfo? ucAddInfo)
-    {
-        if (null == ucAddInfo)
-            return;
-        UcItems ??= [];
-        CalcBaseViewModel info = ucAddInfo switch
-        {
-            { Type: CtrlType.Iop } => new IoMeteringViewModel { Title = "" },
-            _ => new IthMeteringViewModel { Title = "Ith计算", AddInfo = ucAddInfo }
-        };
-
-        UcItems?.Add(info);
-        PopupExpanded = false;
-    }
 }

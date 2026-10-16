@@ -85,6 +85,7 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<TemperatureView>();
       containerRegistry.RegisterForNavigation<QualificationView>();
       containerRegistry.RegisterForNavigation<CurvilinearView>();
+      containerRegistry.RegisterForNavigation<CommonParamView>();
    }
 
    public void OnInitialized(IContainerProvider containerProvider)
