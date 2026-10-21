@@ -3,6 +3,9 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--LoginView-->
     <sys:String x:Key="LvTitle">Login</sys:String>
+    <sys:String x:Key="LvSystemName">BAR Test System</sys:String>
+    <sys:String x:Key="LvAccountLabel">Account</sys:String>
+    <sys:String x:Key="LvPasswordLabel">Password</sys:String>
     <sys:String x:Key="LvPwdHolder">Enter password</sys:String>
     <sys:String x:Key="LvLogin">Login</sys:String>
     <sys:String x:Key="LvExit">Cancel</sys:String>
@@ -16,6 +19,10 @@
     <sys:String x:Key="AuvTitle">About</sys:String>
 
     <!--HomePage-->
+    <sys:String x:Key="ThemeSwitch">Switch theme</sys:String>
+    <sys:String x:Key="ThemeDark">Dark</sys:String>
+    <sys:String x:Key="ThemeLight">Light</sys:String>
+    <sys:String x:Key="ThemeSaveFailed">Theme applied, but your preference could not be saved. The previous theme may return on restart.</sys:String>
     <sys:String x:Key="HpMenuPolicy">Permission</sys:String>
     <sys:String x:Key="HpAboutUs">About</sys:String>
     <sys:String x:Key="HpOperation">Testing</sys:String>

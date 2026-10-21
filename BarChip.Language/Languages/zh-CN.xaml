@@ -3,6 +3,9 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!--LoginView-->
     <sys:String x:Key="LvTitle">用户登录</sys:String>
+    <sys:String x:Key="LvSystemName">BAR 条测试系统</sys:String>
+    <sys:String x:Key="LvAccountLabel">账号</sys:String>
+    <sys:String x:Key="LvPasswordLabel">密码</sys:String>
     <sys:String x:Key="LvPwdHolder">请输入密码</sys:String>
     <sys:String x:Key="LvLogin">登录</sys:String>
     <sys:String x:Key="LvExit">取消</sys:String>
@@ -16,6 +19,10 @@
     <sys:String x:Key="AuvTitle">关于</sys:String>
 
     <!--HomePage-->
+    <sys:String x:Key="ThemeSwitch">切换主题</sys:String>
+    <sys:String x:Key="ThemeDark">深色</sys:String>
+    <sys:String x:Key="ThemeLight">浅色</sys:String>
+    <sys:String x:Key="ThemeSaveFailed">主题已切换，但未能保存偏好，下次启动可能恢复原主题。</sys:String>
     <sys:String x:Key="HpMenuPolicy">权限配置</sys:String>
     <sys:String x:Key="HpAboutUs">关于我们</sys:String>
     <sys:String x:Key="HpOperation">测试操作</sys:String>
@@ -33,7 +40,7 @@
     <sys:String x:Key="TsvMenuQualification">合格条件</sys:String>
     <sys:String x:Key="TsvMenuClassification">参数分档规格</sys:String>
     <sys:String x:Key="TsvMenuCurvilinear">曲线坐标</sys:String>
-    <sys:String x:Key="TsvMenuOther">其它功能</sys:String>
+    <sys:String x:Key="TsvMenuOther">公共参数</sys:String>
     <sys:String x:Key="TsvSaveTip">确认保存数据?保存之后数据将被覆盖</sys:String>
     <sys:String x:Key="TsvSure">确认</sys:String>
     <sys:String x:Key="TsvCancel">取消</sys:String>

@@ -1,57 +1,49 @@
-﻿using BarChip.Common.Extensions;
-using System.Collections.ObjectModel;
-using AutoMapper;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Models;
 using BarChip.View.Uc.UcMetering.ViewModels;
+using HandyControl.Controls;
+using System.Collections.ObjectModel;
+using System.IO;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>
-/// 计量点条件
-/// </summary>
-public partial class MeteringConditionViewModel(AppContext context,IMapper mapper) : ConditionBaseViewModel(context)
+/// <summary>计量点条件；卡片布局由代码决定，参数属于当前工位。</summary>
+public class MeteringConditionViewModel(AppContext context) : StationPageViewModel(context)
 {
-  
-    public override Task<bool> SaveAsync()
-    {
-        var condition = new Condition { Items = [] };
-        
-        foreach (var ucAdd in UcItems ?? [])
-        {
-            var item = mapper.Map<ConditionItem>(ucAdd);
-            condition.Items.Add(item);
-        }
+   public ObservableCollection<CalcBaseViewModel> Cards { get; } = [];
 
-        StationCondition?.MeteringCondition = condition;
-        return Task.FromResult(true);
-    }
+   protected override void OnStationChanged(StationCondition? station)
+   {
+      Cards.Clear();
+      if (station is null)
+         return;
+      var condition = station.MeteringCondition ??= new Condition();
+      condition.Items ??= [];
+      Cards?.AddRange([
+         new IthMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Ith, "Ith计算")),
+        new RsMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Rs, "Rs计算")),
+         new IoMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Iop, "Iop")),
+         new IoMeteringViewModel(GetOrCreateCondition(condition, CtrlType.PoBpo, "Pobpo")),
 
-    public override Task<bool> InitParametersAsync()
-    {
-        UcItems?.Clear();
-        if (null != StationCondition?.MeteringCondition && StationCondition?.MeteringCondition?.Items?.Any() == true)
-        {
-            foreach (var item in StationCondition.MeteringCondition.Items)
-            {
-                CalcBaseViewModel vm = item.AddInfo switch
-                {
-                    { Type: CtrlType.Iop } => new IoMeteringViewModel(),
-                    _ => new IthMeteringViewModel()
-                };
+      ]);
+   }
 
-                mapper.Map(item, vm);
-                //针对ItemsControl类似的反向选中 需要在控件的数据源中匹配对应的值，这样View中才会被选中，因为是序列化，值相同但是地址不同
-                vm.Func = vm.FuncItems?.FirstOrDefault(p => p.FuncMode == item.Func?.FuncMode) ?? vm.FuncItems?.FirstOrDefault();
-                UcItems?.Add(vm);
-            }
+   private static ConditionItem GetOrCreateCondition(Condition condition, CtrlType type, string title)
+   {
+      var matches = condition.Items!.Where(item => item.AddInfo?.Type == type).ToArray();
+      if (matches.Length > 1)
+         throw new InvalidDataException($"当前工位存在多份 {type} 卡片配置，无法确定对应参数。");
+      if (matches.Length == 1)
+         return matches[0];
 
-        }
-
-
-        return Task.FromResult(true);
-    }
-
+      var item = new ConditionItem
+      {
+         Title = title,
+         AddInfo = new UcAddInfo { Type = type, Title = title }
+      };
+      condition.Items.Add(item);
+      return item;
+   }
 }

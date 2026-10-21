@@ -1,10 +1,7 @@
-﻿using Prism.Mvvm;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
-/// <summary>
-/// 光谱测试条件
-/// </summary>
-public class SpectralConditionViewModel : BindableBase
+
+public class SpectralConditionViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

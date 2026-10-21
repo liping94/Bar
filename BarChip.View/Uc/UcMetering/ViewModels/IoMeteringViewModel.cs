@@ -1,8 +1,6 @@
-﻿using System.Collections.ObjectModel;
-using BarChip.Common.Enums;
+﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
-using BarChip.View.Uc.UcMetering.Enums;
-using BarChip.View.Uc.UcMetering.Models;
+using BarChip.View.Conditions;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
@@ -11,7 +9,7 @@ namespace BarChip.View.Uc.UcMetering.ViewModels;
 /// </summary>
 public class IoMeteringViewModel : CalcBaseViewModel
 {
-   public IoMeteringViewModel()
+   public IoMeteringViewModel(ConditionItem? item = null):base(item)
    {
       InitializeOptions([],
       [

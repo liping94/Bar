@@ -1,9 +1,7 @@
-﻿namespace BarChip.View.ViewModels;
+using AppContext = BarChip.View.Store.AppContext;
 
-/// <summary>
-/// 参数分档规格
-/// </summary>
-public class ClassificationViewModel
+namespace BarChip.View.ViewModels;
+
+public class ClassificationViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

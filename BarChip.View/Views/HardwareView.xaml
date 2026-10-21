@@ -1,60 +1,270 @@
-﻿<UserControl x:Class="BarChip.View.Views.HardwareView"
+<UserControl x:Class="BarChip.View.Views.HardwareView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-             mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800"
              xmlns:hc="https://handyorg.github.io/handycontrol"
-             d:DataContext="{d:DesignInstance vm:HardwareViewModel}">
-    <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-        <ToggleButton x:Name="AddToggle" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 -35 10 0"
-               Style="{StaticResource ToggleDefault}" IsChecked="{Binding PopupExpanded,Mode=TwoWay}">
-            <Image Source="{StaticResource AddUser}" />
-        </ToggleButton>
-        <Popup Grid.Row="0" StaysOpen="False" HorizontalOffset="-50"
-        IsOpen="{Binding ElementName=AddToggle,Path=IsChecked,Mode=TwoWay}" AllowsTransparency="True"
-        PlacementTarget="{Binding ElementName=AddToggle}" Placement="Bottom" VerticalOffset="5">
-            <Grid>
-                <Border Background="{StaticResource PopupBrush}" Margin="5" CornerRadius="8">
-                    <Border.Effect>
-                        <DropShadowEffect Color="{StaticResource ThemeShadowColor}" Opacity="0.6" ShadowDepth="0"
-                                   BlurRadius="5">
-                        </DropShadowEffect>
-                    </Border.Effect>
-                </Border>
-                <Grid Margin="10" MinWidth="130" MinHeight="40">
-                    <ListBox Background="{StaticResource TransparentBrush}" BorderThickness="0"
-                      ItemsSource="{Binding  UcAddInfos}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <hc:SimpleStackPanel HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Button Style="{StaticResource ButtonDefault}" MinWidth="120"
-                                             Content="{Binding   Title}"
-                                             Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.AddControlCommand}"
-                                             CommandParameter="{Binding .}" />
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
+             xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+             d:DataContext="{d:DesignInstance vm:HardwareViewModel}"
+             mc:Ignorable="d" d:DesignHeight="680" d:DesignWidth="1100"
+             Background="{DynamicResource AppBackgroundBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="HardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="HardwareVisibility"/>
+            <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="FontSize" Value="13"/></Style>
+            <Style x:Key="HardwareListItem" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Margin" Value="0,0,0,7"/><Setter Property="Padding" Value="12"/>
+                <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
+                <Setter Property="Template"><Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value></Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <hc:Interaction.Triggers><hc:EventTrigger EventName="Loaded"><hc:EventToCommand Command="{Binding LoadedCommand}"/></hc:EventTrigger></hc:Interaction.Triggers>
+    <Grid Margin="16">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Text="硬件配置" FontSize="22" FontWeight="SemiBold"/>
+                <TextBlock Text="管理设备连接，供各工位选择使用" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Button Style="{StaticResource ButtonAccent}" Height="36" Content="＋ 添加设备"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding AddDeviceCommand}"/>
+        </Grid>
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="12,9" Margin="0,0,0,12"
+                Visibility="{Binding HasMessage,Converter={StaticResource HardwareVisibility}}">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap">
+                <TextBlock.Style><Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger></Style.Triggers>
+                </Style></TextBlock.Style>
+            </TextBlock>
+        </Border>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="225"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0" CornerRadius="7,0,0,7">
+                <Grid Margin="12,18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="10,0,10,16">
+                        <TextBlock Text="{Binding Devices.Count}" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="全部设备" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                    </DockPanel>
+                    <ListBox x:Name="DeviceList" Grid.Row="1" ItemsSource="{Binding Devices}" SelectedItem="{Binding CurrentDevice,Mode=TwoWay}" IsEnabled="{Binding CanEditPage}"
+                      Background="{DynamicResource TransparentBrush}" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource HardwareListItem}"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Ellipse Width="5" Height="5" DockPanel.Dock="Right" Fill="{DynamicResource WarningBrush}" Margin="6,0,0,0"
+                                      Visibility="{Binding IsDirty,Converter={StaticResource HardwareVisibility}}" ToolTip="未保存"/>
+                                        <TextBlock Text="{Binding Draft.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Draft.Name}"
+                                        Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Draft.Model}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,4,0,9" TextTrimming="CharacterEllipsis"/>
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding ModeText}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding StatusText,StringFormat=● {0}}" Style="{StaticResource HardwareStatus}" FontSize="11"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
                     </ListBox>
+                    <TextBlock Grid.Row="2" Text="{Binding DeviceSummary}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="10,18,0,0"/>
                 </Grid>
+            </Border>
+            <Grid Grid.Column="1" DataContext="{Binding CurrentDevice}"
+           Visibility="{Binding DataContext.HasSelection,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource HardwareVisibility}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="24,18">
+                    <StackPanel>
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Draft.Name}" FontSize="18" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                            <Border Background="{DynamicResource SurfaceElevatedBrush}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TypeName}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button HorizontalAlignment="Right" Style="{StaticResource ButtonDefault}" ToolTip="删除设备"
+                     Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
+                        <Image Width="20" Height="20" Source="{DynamicResource DeleteUser}"/>
+                    </Button>
+                </Grid>
+                <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" Padding="24,13" BorderThickness="0" CornerRadius="6"  Margin="20 0" BorderBrush="{DynamicResource BorderBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="{Binding StatusText,StringFormat=● {0}}" Style="{StaticResource HardwareStatus}" FontSize="13"/>
+                            <TextBlock Text="{Binding Endpoint}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource ButtonSecondary}" Height="36" Content="{Binding ConnectText}"
+                         Command="{Binding DataContext.ToggleConnectionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                    </Grid>
+                </Border>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                       IsEnabled="{Binding DataContext.CanEditPage,RelativeSource={RelativeSource AncestorType=UserControl}}">
+                    <StackPanel Margin="24,20">
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="12" Margin="0,0,0,18"
+                         Visibility="{Binding IsFailed,Converter={StaticResource HardwareVisibility}}">
+                            <TextBlock Text="{Binding Runtime.Message}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
+                        </Border>
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <TextBlock Text="基本信息" Style="{StaticResource HardwareSection}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="设备名称" Style="{StaticResource HardwareLabel}"/>
+                                    <TextBox x:Name="HardwareName" Style="{StaticResource HardwareInput}" MaxLength="60"
+                                      Text="{Binding Draft.Name,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="设备型号" Style="{StaticResource HardwareLabel}"/>
+                                    <TextBox Style="{StaticResource HardwareInput}" MaxLength="100"
+                                      Text="{Binding Draft.Model,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                </StackPanel>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,22"/>
+                            <TextBlock Text="通信设置" Style="{StaticResource HardwareSection}"/>
+                            <TextBlock Text="连接方式" Style="{StaticResource HardwareLabel}"/>
+                            <ListBox x:Name="ConnectionModes" ItemsSource="{Binding Modes}" SelectedValuePath="Value"
+                              SelectedValue="{Binding Draft.ConnectionMode,Mode=TwoWay}"
+                              Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" Padding="3" Margin="0,0,0,16"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource HardwareListItem}">
+                                        <Setter Property="Margin" Value="2,0"/>
+                                        <Setter Property="Padding" Value="8"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                            <ContentControl x:Name="ConnectionEditor" Content="{Binding Connection}"/>
+                            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,22"/>
+                            <TextBlock Text="连接选项" Style="{StaticResource HardwareSection}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="150"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <CheckBox Content="启动时自动连接" IsChecked="{Binding Draft.AutoConnect,Mode=TwoWay}"/>
+                                    <TextBlock Text="软件启动后连接此设备" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="23,5,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="通信超时（ms）" Style="{StaticResource HardwareLabel}"/>
+                                    <TextBox Style="{StaticResource HardwareInput}" Text="{Binding Draft.Timeout,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Text="断开连接后可修改设备参数" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,16,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanEdit}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Expander Header="最近连接记录" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,18,0,0">
+                            <ItemsControl ItemsSource="{Binding Runtime.Log}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontSize="11" TextWrapping="Wrap" Margin="0,3" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+                <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0" Margin="20 0"
+                 Background="{DynamicResource SurfaceAltBrush}" Padding="24,13" CornerRadius="6">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource ButtonSecondary}" Content="撤销修改" Margin="0,0,8,0"
+                             Command="{Binding DataContext.RevertCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                            <Button Style="{StaticResource ButtonAccent}" Content="保存配置"
+                             Command="{Binding DataContext.SaveCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding SaveText}" VerticalAlignment="Center" FontSize="11" Margin="0,0,12,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
             </Grid>
-        </Popup>
-
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasSelection}" Value="False">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="添加第一台设备" FontSize="18" HorizontalAlignment="Center"/>
+                <TextBlock Text="配置源表或光谱仪的连接参数" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,20"/>
+                <Button Style="{StaticResource ButtonAccent}" Content="＋ 添加设备" Command="{Binding AddDeviceCommand}" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

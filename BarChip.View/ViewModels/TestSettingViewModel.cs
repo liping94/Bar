@@ -1,152 +1,297 @@
-﻿using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
-using BarChip.Language;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
 using AutoMapper;
-using Prism.Mvvm;
-using Prism.Regions;
+using BarChip.Language;
+using BarChip.View.Conditions;
 using BarChip.View.Constant;
-using BarChip.View.Interfaces;
 using BarChip.View.Models;
 using BarChip.View.Profiles;
+using BarChip.View.Services;
 using BarChip.View.Views;
-using AppContext = BarChip.View.Store.AppContext;
+using CommunityToolkit.Mvvm.Input;
+using HandyControl.Controls;
+using HandyControl.Data;
 using HandyControl.Tools.Extension;
+using Prism.Mvvm;
+using Prism.Regions;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
 public partial class TestSettingViewModel(
    IRegionManager manager, IMapper mapper,
-   OnDemandModuleLoader moduleLoader,
-   AppContext context) : BindableBase
+   OnDemandModuleLoader moduleLoader, AppContext context, HardwareService hardware) : BindableBase
 {
+   private bool _initialized;
+   private bool _changingStations;
+   private bool _savePromptOpen;
+   private long _stationVersion;
 
-   //public ObservableCollection<ConditionPageItem> ConditionItems { get; } = [
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuTest"),NavigateView = nameof(TestConditionView)},
-   //  new() {Title =  LangService.Instance.GetValue("TsvMenuMetering"),NavigateView = nameof(MeteringConditionView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuEa"),NavigateView = nameof(EaConditionView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuSpectral"),NavigateView = nameof(SpectralConditionView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuTemperature"),NavigateView = nameof(TemperatureView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuQualification"),NavigateView = nameof(QualificationView) },
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuClassification"),NavigateView = nameof(ClassificationView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuCurvilinear"),NavigateView = nameof(CurvilinearView)},
-   //  new() {Title = LangService.Instance.GetValue("TsvMenuOther")}
-   //];
+   public HardwarePickerViewModel SourceMeter { get; } = new(hardware, HardwareKind.SourceMeter);
+   public HardwarePickerViewModel Spectrometer { get; } = new(hardware, HardwareKind.Spectrometer);
+   public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
 
+   // 直接绑定配置集合，不另存一份工位列表。
+   public ObservableCollection<StationCondition>? Stations
+   {
+      get;
+      private set => SetProperty(ref field, value);
+   }
 
-   public ObservableCollection<StationInfo>? StationInfos { get; } = [];
+   public StationCondition? CurrentStation
+   {
+      get;
+      set
+      {
+         var previous = field;
+         if (SetProperty(ref field, value))
+         {
+            if (previous?.Info is { } oldInfo)
+               PropertyChangedEventManager.RemoveHandler(oldInfo, OnStationInfoChanged, "");
+            if (value?.Info is { } info)
+               PropertyChangedEventManager.AddHandler(info, OnStationInfoChanged, "");
+            RefreshHardware();
+            RaisePropertyChanged(nameof(IsCommonPage));
+            RaisePropertyChanged(nameof(HasStation));
+            if (_initialized && !_changingStations)
+               NavigateSelection();
+         }
+      }
+   }
 
+   public bool IsCommonPage => CurrentStation is null;
+   public bool HasStation => CurrentStation is not null;
 
-   /// <summary>
-   /// 添加工位配置
-   /// </summary>
+   private void RefreshHardware()
+   {
+      SourceMeter.Select(CurrentStation?.Info?.SourceMeterId);
+      Spectrometer.Select(CurrentStation?.Info?.SpectrometerId);
+   }
+
+   private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
+   {
+      if (args.PropertyName is nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId))
+         RefreshHardware();
+      MarkStationChanged();
+   }
+
+   private void MarkStationChanged()
+   {
+      _stationVersion++;
+      HasStationChanges = true;
+   }
+
+   public bool IsSaving
+   {
+      get;
+      private set
+      {
+         if (SetProperty(ref field, value))
+            SaveDataCommand.NotifyCanExecuteChanged();
+      }
+   }
+
+   private bool CanEdit => _initialized;
+   private bool CanSave => _initialized && !IsSaving && !_savePromptOpen;
+
    [RelayCommand]
+   private async Task LoadedAsync()
+   {
+      try
+      {
+         await context.InitParam;
+         if (!_initialized)
+         {
+            Stations = context.Condition!.StationConditions;
+            CurrentStation = Stations.FirstOrDefault();
+            _initialized = true;
+            AddStationCommand.NotifyCanExecuteChanged();
+            ModifyStationCommand.NotifyCanExecuteChanged();
+            DeleteStationCommand.NotifyCanExecuteChanged();
+            SaveDataCommand.NotifyCanExecuteChanged();
+         }
+         RegionManager.UpdateRegions();
+         NavigateSelection();
+         // 硬件目录读取失败不阻止现有参数页使用，也不清空已经保存的引用。
+         try { await hardware.InitializeAsync(); }
+         catch (Exception ex)
+         {
+            Growl.Error(new GrowlInfo { Message = $"硬件目录读取失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true });
+         }
+      }
+      catch (Exception ex)
+      {
+         Growl.Error(new GrowlInfo { Message = $"初始化失败：{ex.Message}", WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
+      }
+   }
+
+   [RelayCommand(CanExecute = nameof(CanEdit))]
    private async Task AddStationAsync()
    {
-      var info = await Dialog.Show<StationInfoView>(token: "HomePage").Initialize<StationInfoViewModel>(s => { })
-         .GetResultAsync<StationInfoBase?>();
-      if (null == info)
-         return;
-      var station = mapper.Map<StationInfo>(info);
-      StationInfos?.Add(station);
+      var info = await Dialog.Show<StationInfoView>(token: "HomePage")
+         .Initialize<StationInfoViewModel>(vm => vm.Initialize(new StationInfoBase
+         {
+            Description = $"工位{Stations!.Count + 1}",
+            Prefix = "",
+            Index = Stations.Select(station => station.Info!.Index).DefaultIfEmpty(-1).Max() + 1
+         }, hardware)).GetResultAsync<StationInfoBase?>();
+      if (info is not null)
+         AddStation(info);
    }
 
-   /// <summary>
-   /// 编辑工位信息
-   /// </summary>
-   /// <param name="station"></param>
-   [RelayCommand]
-   protected async Task ModifyStationAsync(StationInfo? station)
+   internal StationCondition AddStation(StationInfoBase info)
    {
-      if (null == station || null == StationInfos)
+      var station = new StationCondition { Id = Guid.NewGuid(), Info = mapper.Map<StationInfo>(info) };
+      Stations!.Add(station);
+      CurrentStation = station;
+      MarkStationChanged();
+      return station;
+   }
+
+   [RelayCommand(CanExecute = nameof(CanEdit))]
+   private async Task ModifyStationAsync(StationCondition? station)
+   {
+      if (station is null || Stations?.Contains(station) != true)
          return;
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
-         .Initialize<StationInfoViewModel>(s => s.Result = mapper.Map<StationInfoBase>(station))
+         .Initialize<StationInfoViewModel>(vm => vm.Initialize(mapper.Map<StationInfoBase>(station.Info), hardware))
          .GetResultAsync<StationInfoBase?>();
-      if (null != info)
-         station = mapper.Map(info, station);
+      if (info is not null)
+         UpdateStation(station, info);
    }
 
-   /// <summary>
-   /// 删除工位
-   /// </summary>
-   /// <param name="station"></param>
-   [RelayCommand]
-   protected void DeleteStation(StationInfo? station)
+   internal void UpdateStation(StationCondition station, StationInfoBase info)
    {
-      if (null == station)
+      if (Stations?.Contains(station) != true || station.Info is not { } saved)
+         return;
+      if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index
+          && saved.SourceMeterId == info.SourceMeterId && saved.SpectrometerId == info.SpectrometerId)
+         return;
+      mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
+      MarkStationChanged();
+   }
+
+   [RelayCommand(CanExecute = nameof(CanEdit))]
+   private void DeleteStation(StationCondition? station)
+   {
+      if (station is null || Stations?.Contains(station) != true)
          return;
       Growl.Ask(new GrowlInfo
       {
-         Message = $"确认删除 [{station.Description}]?",
+         Message = $"确认删除 [{station.Info?.Description}]?",
          CancelStr = "否",
          ConfirmStr = "是",
          Token = "HomePage",
-         ActionBeforeClose = s =>
+         ActionBeforeClose = confirmed =>
          {
-            if (s)
-               StationInfos?.Remove(station);
+            if (confirmed)
+               RemoveStation(station);
             return true;
          }
       });
    }
 
+   internal void RemoveStation(StationCondition station)
+   {
+      if (Stations is null || !Stations.Contains(station))
+         return;
+      var index = Stations.IndexOf(station);
+      var wasCurrent = ReferenceEquals(CurrentStation, station);
+      var previousSelection = CurrentStation;
+      _changingStations = true;
+      try
+      {
+         // 通知所有已加载子页清除引用，包括当前不在可视树中的页面。
+         context.RemoveStation(station);
+         MarkStationChanged();
+         CurrentStation = wasCurrent
+            ? (Stations.Count == 0 ? null : Stations[Math.Min(index, Stations.Count - 1)])
+            : previousSelection;
+      }
+      finally
+      {
+         _changingStations = false;
+      }
+      if (wasCurrent)
+         NavigateSelection();
+      foreach (var name in new[] { RegionConstant.TestSettingContentRegion, RegionConstant.ConditionRegion })
+      {
+         if (manager.Regions.ContainsRegionWithName(name))
+            manager.Regions[name].NavigationService.Journal.Clear();
+      }
+   }
 
-   /// <summary>
-   /// 数据保存
-   /// </summary>
-   [RelayCommand]
+   [RelayCommand(CanExecute = nameof(CanSave))]
    private void SaveData()
    {
+      _savePromptOpen = true;
+      SaveDataCommand.NotifyCanExecuteChanged();
       Growl.Ask(new GrowlInfo
       {
          Message = LangService.Instance.GetValue("TsvSaveTip"),
          ConfirmStr = LangService.Instance.GetValue("TsvSure"),
          CancelStr = LangService.Instance.GetValue("TsvCancel"),
          Token = "TestSetting",
-         ActionBeforeClose =
-             s =>
-             {
-                Application.Current.Dispatcher.BeginInvoke(async () =>
-                {
-                   //获取所有活跃视图，也就是已点击加载的视图，因为各个条件视图是导航加载的没法不想原始的TabControl在一个视图中，导航加载的好处就是单个视图元素不会过多
-                   var views = manager.Regions[RegionConstant.ConditionRegion].ActiveViews;
-                   if (views != null && views.Any())
-                      foreach (var view in views)
-                      {
-                         //遍历所有激活视图，并且是UserControl，且DataContext实现了接口IDataSave的模型才会执行保存
-                         if (view is UserControl { DataContext: IDataSave save })
-                            await save.SaveAsync();
-                      }
-
-                   await context.SaveAsync();
-                });
-                return true;
-             }
+         ActionBeforeClose = confirmed =>
+         {
+            _savePromptOpen = false;
+            if (confirmed)
+               _ = SaveParametersAsync();
+            SaveDataCommand.NotifyCanExecuteChanged();
+            return true;
+         }
       });
    }
 
-   [RelayCommand]
-   private void NavigateConditionRegion(string viewName)
+   internal async Task SaveParametersAsync()
    {
-     
-      if (string.IsNullOrEmpty(viewName))
+      if (IsSaving || !_initialized)
          return;
-
-      // 条件页的导航注册被放在 ConditionNavigationModule 中。
-      // 只有用户进入参数设置并实际需要某个条件页时，才加载这个模块并注册这些 View。
-      // 这样不会在应用启动、登录完成、或停留在其它主页面时初始化参数条件页相关导航。
-      moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
-
-      // 模块加载后再导航到具体条件页；Prism 会按目标 NavigateView 创建对应 UserControl。
-      // 后续如果条件页面非常重，可以继续结合 IRegionMemberLifetime / KeepAlive 控制视图缓存策略。
-      manager.RequestNavigate(RegionConstant.ConditionRegion, viewName, result =>
+      IsSaving = true;
+      string message;
+      try
       {
-         var activeView = manager.Regions[RegionConstant.ConditionRegion].ActiveViews.OfType<UserControl>().FirstOrDefault();
-        // ConditionBase = activeView?.DataContext as ConditionBaseViewModel;
-      });
+         var version = _stationVersion;
+         var success = await context.SaveAsync();
+         if (success && version == _stationVersion) HasStationChanges = false;
+         message = success ? "保存成功" : "保存失败，请检查文件写入。修改仍保留在内存中。";
+         Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+      }
+      catch (Exception ex)
+      {
+         message = $"保存失败：{ex.Message}";
+         Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+      }
+      finally
+      {
+         IsSaving = false;
+      }
+   }
+
+   [RelayCommand]
+   private void NavigateConditionRegion(string? viewName)
+   {
+      if (viewName != nameof(CommonParamView))
+         return;
+      if (CurrentStation is null)
+         NavigateSelection();
+      else
+         CurrentStation = null;
+   }
+
+   private void NavigateSelection()
+   {
+      if (!_initialized)
+         return;
+      moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
+      var target = CurrentStation is null ? nameof(CommonParamView) : nameof(ConditionBaseView);
+      var parameters = CurrentStation is null ? new NavigationParameters() : StationNavigation.For(CurrentStation.Id);
+      manager.RequestNavigate(RegionConstant.TestSettingContentRegion, target, result =>
+      {
+         var message = result.Result != true ? $"导航失败：{result.Error?.Message ?? "无法打开设置页面。"}" : null;
+         if (result.Result != true)
+            Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+      }, parameters);
    }
 }

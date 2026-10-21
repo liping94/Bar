@@ -1,11 +1,12 @@
 ﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
+using BarChip.View.Conditions;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
 public class RsMeteringViewModel : CalcBaseViewModel
 {
-   public RsMeteringViewModel()
+   public RsMeteringViewModel(ConditionItem? item = null) : base(item)
    {
       InitializeOptions(
       [

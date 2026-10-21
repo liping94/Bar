@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="BarChip.View.Views.TestSettingView"
+<UserControl x:Class="BarChip.View.Views.TestSettingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:prism="http://prismlibrary.com/"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -9,9 +9,27 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              d:DataContext="{d:DesignInstance vm:TestSettingViewModel}"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="450" d:DesignWidth="800" Background="{DynamicResource AppBackgroundBrush}">
     <UserControl.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="StationHardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
         <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}"/>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource RadioButtonSameAsButtonBaseStyle}">
+            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="GroupName" Value="Station"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+      </ResourceDictionary>
     </UserControl.Resources>
     <hc:Interaction.Triggers>
         <hc:EventTrigger EventName="Loaded">
@@ -19,6 +37,10 @@
         </hc:EventTrigger>
     </hc:Interaction.Triggers>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="200"/>
             <ColumnDefinition Width="*"/>
@@ -28,79 +50,98 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-           <Button  Grid.Row="0"  Width="200" Height="40" Content="公共参数" FontSize="15">
-               <Button.Style>
-                   <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-                       <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
-                   </Style>
-               </Button.Style>
-           </Button>
+            <Grid.Resources>
+                <SolidColorBrush x:Key="DarkMaskBrush"  Color="Transparent"/>
+            </Grid.Resources>
+            <RadioButton Grid.Row="0" IsChecked="{Binding IsCommonPage,Mode=OneWay}" d:Content="123" Cursor="Hand" BorderThickness="0" Width="200" Height="40" Margin="0 10" Command="{Binding NavigateConditionRegionCommand}" CommandParameter="CommonParamView" FontSize="16" Content="{DynamicResource TsvMenuOther}"
+                         />
             <Grid Grid.Row="1" Margin="0 10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock FontSize="15" Grid.Column="0" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" Text="工位列表" Foreground="{StaticResource TitleBrush}"/>
+                <TextBlock FontSize="15" Grid.Column="0" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" Text="工位列表" Foreground="{DynamicResource AccentTextBrush}"/>
                 <Button  Grid.Column="1" Height="25" Width="25" Command="{Binding AddStationCommand}">
-                    <Image Source="{StaticResource AddUser}"/>
+                    <Image Source="{DynamicResource AddUser}"/>
                 </Button>
             </Grid>
-            <ListBox Grid.Row="2"   SelectionMode="Single" 
+            <ListBox Grid.Row="2"   SelectionMode="Single"  SelectedItem="{Binding CurrentStation,Mode=TwoWay}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                 d:ItemsSource="{d:SampleData ItemCount=2}"
                  BorderThickness="0" 
                  Padding="5"
-                 ItemsSource="{Binding StationInfos}">
+                 ItemsSource="{Binding Stations}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <hc:SimpleStackPanel Orientation="Vertical"/>
+                        <StackPanel Orientation="Vertical"/>
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
                         <Setter Property="Margin" Value="2,4"/>
-                        <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
-                        <Setter Property="Height" Value="40"/>
+                        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
                         <Setter Property="FontSize" Value="15"/>
+                        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border Background="{TemplateBinding Background}" Padding="10,4" CornerRadius="6" Cursor="Hand">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Grid Grid.Column="0" Margin="10 0">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition/>
-                                                    <RowDefinition/>
-                                                </Grid.RowDefinitions>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock  Grid.RowSpan="2" x:Name="Title" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{StaticResource  TextPrimaryBrush}"
-                                                           Text="{Binding Description}"
-                                                />
-                                                <TextBlock Grid.Row="0" FontSize="11" Grid.Column="1" Text="{Binding Prefix,StringFormat={}prefix:{0}}" VerticalAlignment="Center" Foreground="{StaticResource   TextSecondaryBrush}"/>
-                                                <TextBlock Grid.Row="1"  FontSize="11" Grid.Column="1" Text="{Binding  Index,StringFormat={}index:{0}}" VerticalAlignment="Center" Foreground="{StaticResource  TextSecondaryBrush}"/>
-                                            </Grid>
-                                           
-                                            <Button ToolTip="编辑" ToolTipService.InitialShowDelay="0"  Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
-                                                <Image Source="{StaticResource  Edit}"/>
-                                            </Button>
-                                            <Button ToolTip="删除" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="20" Width="20"  Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
-                                                <Image Source="{StaticResource DeleteUser}"/>
-                                            </Button>
-                                        </Grid>
-                                    </Border>
+                                    <RadioButton Height="40" FontSize="16"
+                                                 HorizontalAlignment="Stretch"
+                                                 HorizontalContentAlignment="Stretch"
+                                                 IsChecked="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsSelected,Mode=TwoWay}">
+                                        <RadioButton.Template>
+                                            <ControlTemplate TargetType="RadioButton">
+                                                <Border Background="{TemplateBinding Background}" Padding="10,4" CornerRadius="4">
+                                                    <Grid >
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" x:Name="Title" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"
+                                                                   Text="{Binding Info.Description}"
+                                                        />
+                                                        <Button ToolTip="编辑" ToolTipService.InitialShowDelay="0"  Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
+                                                            <Image>
+                                                                <Image.Style>
+                                                                    <Style TargetType="Image">
+                                                                        <Setter Property="Source" Value="{DynamicResource Edit}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                                                                <Setter Property="Source" Value="{DynamicResource CheckEdit}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Image.Style>
+                                                            </Image>
+                                                        </Button>
+                                                        <Button Margin="5 0 0 0" ToolTip="删除" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="20" Width="20"  Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
+                                                            <Image>
+                                                                <Image.Style>
+                                                                    <Style TargetType="Image">
+                                                                        <Setter Property="Source" Value="{DynamicResource DeleteUser}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                                                                <Setter Property="Source" Value="{DynamicResource CheckDeleteUser}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Image.Style>
+                                                            </Image>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </RadioButton.Template>
+
+                                    </RadioButton>
+
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource SelectionBrush}"/></Trigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                                            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -109,10 +150,52 @@
                     </Style>
                 </ListBox.ItemContainerStyle>
             </ListBox>
+            <Border x:Name="StationSummary" Grid.Row="3" Margin="8,16,8,0" Padding="0,14,0,12"
+                    Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
+                <StackPanel>
+                    <Grid Margin="3,0">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                        <Border Width="28" Height="28" Background="{DynamicResource AccentSoftBrush}" CornerRadius="6">
+                            <Path Data="{StaticResource StationGridGeometry}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" Stretch="Uniform" Width="15" Height="15"/>
+                        </Border>
+                        <TextBlock Grid.Column="1" x:Name="StationSummaryName" Text="{Binding CurrentStation.Info.Description}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentStation.Info.Description}"/>
+                        <Button Grid.Column="2" x:Name="StationSummaryEdit" Width="24" Height="24" MinHeight="24" Padding="4" Style="{StaticResource StationSecondaryAction}" ToolTip="编辑当前工位"
+                                Command="{Binding ModifyStationCommand}" CommandParameter="{Binding CurrentStation}"><Image Source="{DynamicResource Edit}" Width="16" Height="16"/></Button>
+                        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Background="{DynamicResource SurfaceElevatedBrush}" CornerRadius="4" Padding="7,4">
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="前缀" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentStation.Info.Prefix}" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}"
+                                               HorizontalAlignment="Right" Margin="7,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentStation.Info.Prefix}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource SurfaceElevatedBrush}" CornerRadius="4" Padding="7,4">
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="索引" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentStation.Info.Index}" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" Margin="7,0,0,0"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                    <ContentControl x:Name="StationSourceCard" Content="{Binding SourceMeter.Selected}" ContentTemplate="{StaticResource StationDeviceCard}" Margin="0,12,0,0"
+                                    Visibility="{Binding SourceMeter.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
+                    <ContentControl x:Name="StationSpectrumCard" Content="{Binding Spectrometer.Selected}" ContentTemplate="{StaticResource StationDeviceCard}" Margin="0,8,0,0"
+                                    Visibility="{Binding Spectrometer.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
+                </StackPanel>
+            </Border>
         </Grid>
-        <ContentControl Grid.Column="1"  Margin="10 0"
-                    prism:RegionManager.RegionName="{x:Static constant:RegionConstant.ConditionRegion}" />
-        <StackPanel Grid.Column="0" Grid.ColumnSpan="2"  VerticalAlignment="Center" HorizontalAlignment="Center" hc:Growl.Token="TestSetting"/>
+        <ContentControl Grid.Row="0" Grid.Column="1"  Margin="10 0"
+                    prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}" />
+        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"  VerticalAlignment="Center" HorizontalAlignment="Center" hc:Growl.Token="TestSetting"/>
+        <StackPanel Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" Margin="10" HorizontalAlignment="Center" Orientation="Horizontal">
+            <TextBlock Text="工位信息有未保存的修改" Foreground="{DynamicResource WarningBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,16,0"
+                       Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}"/>
+            <Button Width="120" Height="40" HorizontalContentAlignment="Center" FontSize="16" Content="保存"
+                    Command="{Binding SaveDataCommand}" Style="{StaticResource StationPrimaryAction}"/>
+        </StackPanel>
     </Grid>
 
 </UserControl>

@@ -1,6 +1,8 @@
 ﻿using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using AutoMapper;
 using BarChip.Common;
 using BarChip.Language;
@@ -17,6 +19,7 @@ using Prism.Services.Dialogs;
 using Prism.DryIoc;
 using Serilog;
 using BarChip.View.Profiles;
+using BarChip.View.Services;
 using BarChip.View.ViewModels;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
@@ -30,6 +33,8 @@ namespace BarChip.App
     {
         private IPermissionService? _permissionService;
         private IPermissionStore? _permissionStore;
+        private readonly ThemeService _themeService = new();
+        private readonly HardwareService _hardwareService = new();
 
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
@@ -54,6 +59,9 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
             containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
             containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
+            containerRegistry.RegisterInstance(_themeService);
+            containerRegistry.RegisterInstance(_hardwareService);
+            containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();
             containerRegistry.RegisterDialogWindow<DialogHostView>();
@@ -99,6 +107,7 @@ namespace BarChip.App
                     AccountInfo.Instance.User = r.Parameters.GetValue<UserAccount>("User");
                     base.OnInitialized();
                     Current.MainWindow?.Show();
+                    _ = InitializeHardwareAsync();
                 }
                 else
                 {
@@ -107,9 +116,12 @@ namespace BarChip.App
             });
         }
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
+           //RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             LangService.Instance.AutoSetLanguage();
+            // 在 Prism 创建主窗口和登录弹窗之前恢复外观，避免先显示默认主题。
+            await _themeService.InitializeAsync();
             base.OnStartup(e);
         }
 
@@ -117,6 +129,7 @@ namespace BarChip.App
         {
             try
             {
+                _hardwareService.Dispose();
                 _permissionService?.Dispose();
                 _permissionStore?.Dispose();
                 Log.CloseAndFlush();
@@ -126,6 +139,19 @@ namespace BarChip.App
                 _permissionService = null;
                 _permissionStore = null;
                 base.OnExit(e);
+            }
+        }
+
+        private async Task InitializeHardwareAsync()
+        {
+            try { await _hardwareService.ConnectOnStartupAsync(); }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "初始化硬件配置失败");
+                HandyControl.Controls.Growl.Error(new HandyControl.Data.GrowlInfo
+                {
+                    Message = $"初始化硬件配置失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true
+                });
             }
         }
 

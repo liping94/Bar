@@ -10,6 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>BarChip.View.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="Images\HomePage\关闭.png" />
     <None Remove="Images\HomePage\最大化.png" />
     <None Remove="Images\HomePage\最小化.png" />
@@ -42,6 +47,7 @@
     <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
     <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
+    <ProjectReference Include="..\Instrument\Instrument.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\HomePage\关闭.png" />

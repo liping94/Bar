@@ -1,5 +1,7 @@
-﻿using FlowEngine;
 using Newtonsoft.Json;
+using System.Collections.ObjectModel;
+using System.IO;
+using BarChip.View.Models;
 using Prism.Mvvm;
 
 namespace BarChip.View.Conditions;
@@ -20,45 +22,43 @@ public class ConditionBase : BindableBase
 public class ProcessCondition
 {
    /// <summary>
-   /// 工位参数集合 使用ObjectCreationHandling.Replace特性，当反序列化时，替换掉默认构造中添加的工位信息
+   /// 工位配置集合；反序列化时整体替换，不根据物理工位数量创建默认项。
    /// </summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-   public List<StationCondition>? StationConditions { get; set; } = new();
+   public ObservableCollection<StationCondition> StationConditions { get; set; } = new();
 
-   public ProcessCondition()
+   // 在读取文件之后迁移，避免验证异常被文件读取器当作反序列化失败而吞掉。
+   public void NormalizeStations()
    {
-      StationConditions?.Clear();
-      for (var i = 0; i < WorkLine.StationCount; i++)
+      StationConditions ??= new();
+      var ids = new HashSet<Guid>();
+      foreach (var station in StationConditions)
       {
-         StationConditions?.Add(new StationCondition());
+         if (station is null)
+            throw new InvalidDataException("工位配置中存在空项。");
+         if (station.Id != Guid.Empty && !ids.Add(station.Id))
+            throw new InvalidDataException($"工位 ID 重复：{station.Id}。");
+      }
+      for (var i = 0; i < StationConditions.Count; i++)
+      {
+         var station = StationConditions[i];
+         if (station.Id == Guid.Empty)
+         {
+            do { station.Id = Guid.NewGuid(); } while (!ids.Add(station.Id));
+         }
+         station.Info ??= new StationInfo { Index = i };
+         station.Info.Description ??= $"工位{i + 1}";
+         station.Info.Prefix ??= "";
       }
    }
-
-   /// <summary>
-   /// 获取指定的条件对象
-   /// </summary>
-   /// <param name="index"></param>
-   /// <returns></returns>
-   private StationCondition? GetView(int index = 0)
-   {
-      if (index < 0 || index > StationConditions.Count)
-         return null;
-      return StationConditions[index];
-   }
-   /// <summary>
-   /// 左台测试条件
-   /// </summary>
-   [JsonIgnore]
-   public StationCondition? Left => GetView();
-   /// <summary>
-   /// 右台测试条件
-   /// </summary>
-   [JsonIgnore]
-   public StationCondition? Right => GetView(1);
 }
 
 public class StationCondition
 {
+   public Guid Id { get; set; }
+
+   public StationInfo? Info { get; set; }
+
    /// <summary>
    /// 计量点条件
    /// </summary>

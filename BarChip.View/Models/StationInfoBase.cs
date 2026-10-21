@@ -34,4 +34,9 @@ public class StationInfoBase : BindableBase
       set => SetProperty(ref field, value);
    }
 
+   /// <summary>引用全局硬件目录的稳定 ID；不在工位内复制通信配置。</summary>
+   public Guid? SourceMeterId { get; set => SetProperty(ref field, value); }
+
+   public Guid? SpectrometerId { get; set => SetProperty(ref field, value); }
+
 }

@@ -258,7 +258,7 @@
         <Popup x:Name="ColorPopup" IsOpen="{Binding IsColorPickerOpen, Mode=TwoWay}"
                Placement="Center" PlacementTarget="{Binding ElementName=Root}"
                StaysOpen="False" AllowsTransparency="True">
-            <Border Background="White" BorderBrush="#AAAAAA" BorderThickness="1" Padding="8">
+            <Border Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="8">
                 <hc:ColorPicker x:Name="GradeColorPicker" SelectedBrush="{Binding ColorDraft, Mode=TwoWay}">
                     <hc:Interaction.Triggers>
                         <hc:EventTrigger EventName="Confirmed">
@@ -272,7 +272,7 @@
             </Border>
         </Popup>
         <StackPanel Grid.Row="1" Margin="2,6,2,0">
-            <TextBlock Text="示例配置：名称、颜色及 Min/Max 均可编辑；不执行实际分档，不保存文件。" Foreground="#777777" TextWrapping="Wrap"/>
+            <TextBlock Text="示例配置：名称、颜色及 Min/Max 均可编辑；不执行实际分档，不保存文件。" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
         </StackPanel>
     </Grid>
 </UserControl>

@@ -1,11 +1,9 @@
-﻿using Newtonsoft.Json;
-using System.Collections.ObjectModel;
-using BarChip.Common.Attributes;
-using BarChip.Common.Enums;
+﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Models;
-using BarChip.View.Uc.UcMetering.Enums;
-using BarChip.View.Uc.UcMetering.Models;
+using Newtonsoft.Json;
+using Prism.Mvvm;
+using System.Collections.ObjectModel;
 
 namespace BarChip.View.Conditions;
 /// <summary>
@@ -13,19 +11,29 @@ namespace BarChip.View.Conditions;
 /// </summary>
 public class Condition
 {
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public ObservableCollection<ConditionItem>? Items { get; set; }
 }
 
 
-public class ConditionItem
+public class ConditionItem : BindableBase
 {
-    public string? Title { get; set; }
+   public string? Title
+   {
+      get;
+      set => SetProperty(ref field, value);
+   }
 
-    public UcAddInfo? AddInfo { get; set; }
-  
-    public ObservableCollection<ConditionBaseItem>? ConditionItems { get; set; }
+   public UcAddInfo? AddInfo { get; set; }
 
-    public FuncItem? Func { get; set; }
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public ObservableCollection<ConditionBaseItem> ConditionItems { get; set; } = new();
+
+    public FuncItem? Func
+    {
+       get;
+       set => SetProperty(ref field, value);
+    }
 
     /// <summary>
     /// 计算模式
@@ -37,7 +45,7 @@ public class ConditionItem
         {
             foreach (var addMode in Enum.GetValues<FuncAddMode>())
             {
-                if (ConditionItems?.ToList().Exists(p => p.AddFunItem.AddMode == addMode) == true)
+                if (ConditionItems?.Any(p => p.AddFunItem?.AddMode == addMode) == true)
                     return addMode;
             }
 

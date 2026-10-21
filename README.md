@@ -36,7 +36,7 @@ BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采�
 
 入口在 `BarChip.App/App.xaml.cs`。
 
-1. 应用资源加载固定深色配色，`OnStartup` 自动加载系统语言。
+1. 应用资源默认加载深色配色，`OnStartup` 加载系统语言并恢复主题偏好，再创建主窗口和登录弹窗。
 2. `RegisterTypes` 注册全局单例，包括 `AccountInfo`、`AppInfo`、`AppContext`、`OnDemandModuleLoader`、登录对话框和权限服务。
 3. 权限数据库使用 LiteDB，当前启动代码会创建 `data.db`，并注册 `IPermissionStore`、`IPermissionService`、`IPermissionAuthenticationService`。
 4. `EnsureBootstrapAdministrator` 在空库时创建默认管理员 `admin`。默认密码来自环境变量 `PSS_BAR_ADMIN_PASSWORD`，未配置时为 `123456`。
@@ -106,17 +106,21 @@ moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
 | 文件 | 职责 |
 | --- | --- |
 | `Dark.xaml` | 深色主题调色板。每个颜色都有中文注释。 |
+| `Light.xaml` | 浅色主题调色板，与深色保持同名键。 |
+| `Resources.xaml` | 运行时与设计器共用的资源入口。 |
 | `Setting.xaml` | 将颜色资源转换为全局 Brush 资源。 |
 | `DrawingImages.xaml` | 共享矢量图标，图标颜色通过主题 Brush 控制。 |
 
-项目固定使用深色主题，不提供主题切换入口，也不读取或保存主题偏好。旧版本留下的 `Theme` 存储文件不再使用。设计器与运行时共用同一套资源。
+项目支持手动切换深色与浅色，入口位于标题栏语言按钮左侧。首次默认深色；后续读取独立的 `Theme` 偏好。设计器与运行时共用统一资源入口。
+
+主题菜单与语言菜单采用相同的 MVVM 绑定方式：展开与互斥状态、选择及关闭命令由 `HomePageViewModel` 管理，资源应用和偏好保存由 `ThemeService` 完成。XAML 通过绑定和 `KeyBinding` 处理交互，`HomePageView.xaml.cs` 只保留初始化。
 
 维护主题时请遵守：
 
-1. 界面颜色统一写在 `Dark.xaml` 中。
-2. 页面和控件使用 `StaticResource` 引用 `AppBackgroundBrush`、`SurfaceBrush`、`ControlBrush`、`TextPrimaryBrush`、`TitleBrush` 等语义资源。
+1. 界面颜色统一写在 `Dark.xaml` 和 `Light.xaml` 中。
+2. 页面和控件使用 `DynamicResource` 引用 `AppBackgroundBrush`、`SurfaceBrush`、`ControlBrush`、`TextPrimaryBrush`、`TitleBrush` 等语义资源。
 3. 不要在 View 或 Style 中写散落的 `#333333`、`White`、`Black` 这类硬编码。
-4. 图标统一使用 `ThemeIconBrush` 或 `OnAccentBrush`；颜色与 Brush 在加载资源字典时即已完整提供。
+4. 图标前景按用途使用 `ThemeIconBrush`、`HeaderTextBrush` 或 `OnAccentBrush`，Image.Source 使用动态资源；数据绑定的图标键用 `ImageResource.Key`，避免一次性转换后保留旧图标。
 5. 左侧菜单普通态应保持透明，选中和鼠标悬浮时再显示背景；内容区的小工具按钮可以使用 `ControlBrush` 与深色页面背景区分。
 
 常用主题资源：
@@ -169,9 +173,9 @@ containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticat
 
 ## 本地持久化
 
-`BarChip.File/LocalStorage.cs` 提供本地 JSON 持久化：
+`FileOperation/LocalStorage.cs` 提供本地 JSON 持久化：
 
-- 存储目录：启动程序集所在目录下的 `Storage`。
+- 存储目录：`%LOCALAPPDATA%/Pss/Storage`。
 - 使用 `Newtonsoft.Json`。
 - 写入使用临时文件和替换方式，降低写入中断导致文件损坏的风险。
 - 使用 `SemaphoreSlim` 按文件路径加锁，避免同一文件并发读写。
@@ -182,18 +186,21 @@ containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticat
 | Key | 数据 |
 | --- | --- |
 | `Param` | 测试参数 `ProcessCondition` |
+| `Theme` | 独立的主题偏好，JSON 字符串 `"Dark"` 或 `"Light"` |
 
 ## 资源字典加载顺序
 
-应用资源入口在 `BarChip.App/App.xaml`，加载 `BarChip.View/Properties/DesignTimeResources.xaml`。该资源文件合并：
+应用和两个 UI 模块的设计器共用 `BarChip.Share/Resources.xaml`。该资源文件依次合并：
 
-1. HandyControl 深色皮肤和控件样式；
-2. `BarChip.Share/Styles/Setting.xaml`（先合并 `Themes/Dark.xaml`，再定义 Brush）；
+1. HandyControl 皮肤（`SkinDark` / `SkinDefault`）和控件样式；
+2. 项目调色板（`Themes/Dark.xaml` / `Themes/Light.xaml`），随后加载 `Styles/Setting.xaml` 中的语义 Brush；
 3. 按钮、单选、Expander、ContainerFrame、Window 等共享样式；
 4. `BarChip.Share/DrawingImages.xaml`；
 5. 视图层资源。
 
-深色调色板由 `Setting.xaml` 直接合并，颜色别名定义在 `Dark.xaml` 末尾，无需代码初始化或切换。新增共享样式时，应优先引用 `Setting.xaml` 中已有语义 Brush；各 Brush 旁有中文用途和搭配注释。
+标题栏语言按钮左侧提供主题菜单，首次使用深色，随后恢复上次选择。`ThemeService` 在创建主窗口和登录弹窗之前初始化；切换刷新皮肤、调色板、画刷和图标资源，不重建控件样式或页面、不改变业务参数。无效或不可读偏好回退深色；保存失败仍保留本次效果并提示用户。
+
+主题相关 Brush、Color、Image.Source、图标前景和状态触发器使用 `DynamicResource`，例如 `Background="{DynamicResource SurfaceBrush}"`。共享样式不要再单独合并调色板或 `Setting.xaml`，以免局部资源遮蔽当前主题。尺寸、模板继承、转换器等非主题资源仍可静态引用。详见 `主题颜色使用说明.md`。
 
 ## 开发约定
 
@@ -215,11 +222,11 @@ containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticat
 
 ### 新增主题颜色
 
-1. 在 `Dark.xaml` 增加 `ThemeXxxColor`。
+1. 在 `Dark.xaml` 和 `Light.xaml` 增加同名 `ThemeXxxColor`，保持两套键一致。
 2. 每个颜色必须写中文注释，说明使用场景。
-3. 在 `Setting.xaml` 增加对应 `SolidColorBrush`。
+3. 在 `Setting.xaml` 增加对应 `SolidColorBrush`，其 Color 使用 `DynamicResource`。
 4. 为 Brush 添加用途和前景/背景搭配注释，无需增加代码映射。
-5. 页面只引用 Brush，不直接引用 Color。
+5. 页面通过 `DynamicResource` 引用 Brush，不直接写死界面颜色；业务档位颜色和图片内容保留原值。
 
 ### 新增权限控制点
 

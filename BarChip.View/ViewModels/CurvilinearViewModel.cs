@@ -1,11 +1,7 @@
-﻿using Prism.Mvvm;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>
-/// 曲线坐标
-/// </summary>
-public class CurvilinearViewModel : BindableBase
+public class CurvilinearViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

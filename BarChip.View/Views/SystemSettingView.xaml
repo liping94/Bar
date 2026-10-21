@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="BarChip.View.Views.SystemSettingView"
+<UserControl x:Class="BarChip.View.Views.SystemSettingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -9,7 +9,7 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:constant="clr-namespace:BarChip.View.Constant"
              xmlns:viewModels="clr-namespace:BarChip.View.ViewModels"
-             d:DesignHeight="450" d:DesignWidth="800" Padding="10" Background="{StaticResource AppBackgroundBrush}">
+             d:DesignHeight="450" d:DesignWidth="800" Padding="10" Background="{DynamicResource AppBackgroundBrush}">
 <hc:Interaction.Triggers>
     <hc:EventTrigger EventName="Loaded">
         <hc:EventToCommand Command="{Binding LoadedCommand}"/>

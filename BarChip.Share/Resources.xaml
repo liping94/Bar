@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 运行时和设计器共用入口。ThemeService 刷新皮肤、调色板、画刷和图标，保留控件样式及视图实例。 -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml"/>
+        <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Themes/Dark.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Setting.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Button.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/CheckBox.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Radio.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Expander.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/ContainerFrame.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/DrawingImages.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Window.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

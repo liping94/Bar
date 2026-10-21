@@ -1,11 +1,7 @@
-﻿using Prism.Mvvm;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>
-/// EA测试条件
-/// </summary>
-public class EaConditionViewModel : BindableBase
+public class EaConditionViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

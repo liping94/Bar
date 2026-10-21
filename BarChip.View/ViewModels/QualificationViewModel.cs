@@ -1,10 +1,7 @@
-﻿using Prism.Mvvm;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
-/// <summary>
-/// 合格参数
-/// </summary>
-public class QualificationViewModel : BindableBase
+
+public class QualificationViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

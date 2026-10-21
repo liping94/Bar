@@ -1,11 +1,11 @@
-﻿<prism:PrismApplication x:Class="BarChip.App.App"
+<prism:PrismApplication x:Class="BarChip.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prism="http://prismlibrary.com/">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/BarChip.View;component/Properties/DesignTimeResources.xaml"/>
+                <ResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

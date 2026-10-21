@@ -1,90 +1,44 @@
-﻿<UserControl x:Class="BarChip.View.Views.MeteringConditionView"
+<UserControl x:Class="BarChip.View.Views.MeteringConditionView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:BarChip.View.Views"
              xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+             xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:prism="http://prismlibrary.com/"
              xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
-             xmlns:views="clr-namespace:BarChip.View.Uc.UcMetering.Views"
+             xmlns:cards="clr-namespace:BarChip.View.Uc.UcMetering.ViewModels"
+             xmlns:cardViews="clr-namespace:BarChip.View.Uc.UcMetering.Views"
              d:DataContext="{d:DesignInstance vm:MeteringConditionViewModel}"
              mc:Ignorable="d"
-             xmlns:hc="https://handyorg.github.io/handycontrol"
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type cards:IthMeteringViewModel}">
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type cards:RsMeteringViewModel}">
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid>
-        <ListBox BorderThickness="0" Background="Transparent" ItemsSource="{Binding UcItems}">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <hc:WaterfallPanel  hc:PanelElement.FluidMoveBehavior="{StaticResource BehaviorXY200}">
-                        <hc:WaterfallPanel.Style>
-                            <Style TargetType="hc:WaterfallPanel">
-                                <Setter Property="Groups" Value="2"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Source={x:Static Application.Current},Path=MainWindow.WindowState}" Value="{x:Static WindowState.Maximized}">
-                                        <Setter Property="Groups" Value="4"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </hc:WaterfallPanel.Style>
-                    </hc:WaterfallPanel>
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <uc:ContainerFrame ShowCloseTool="True" CloseCommand="{Binding RelativeSource={RelativeSource  AncestorType=local:MeteringConditionView},Path=DataContext.DeleteControlCommand}" CloseParameter="{Binding .}" BodyBrush="{StaticResource SurfaceAltBrush}" MaxHeight="600" Padding="5" Margin="5" Width="400"  VerticalAlignment="Center" Title="{Binding Title}">
-                                    <views:IthMeteringView DataContext="{Binding   }" />
-                                </uc:ContainerFrame>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-        </ListBox>
-        <ToggleButton x:Name="AddToggle" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0 -35 10 0"
-                      Style="{StaticResource ToggleDefault}" IsChecked="{Binding PopupExpanded,Mode=TwoWay}">
-            <Image Source="{StaticResource AddUser}" />
-        </ToggleButton>
-        <Popup StaysOpen="False"
-               IsOpen="{Binding ElementName=AddToggle,Path=IsChecked,Mode=TwoWay}" AllowsTransparency="True"
-               PlacementTarget="{Binding ElementName=AddToggle}" Placement="Bottom" VerticalOffset="5">
-            <Grid>
-                <Border Background="{StaticResource PopupBrush}" Margin="5" CornerRadius="8">
-                    <Border.Effect>
-                        <DropShadowEffect Color="{StaticResource ThemeShadowColor}" Opacity="0.6" ShadowDepth="0"
-                                          BlurRadius="5">
-                        </DropShadowEffect>
-                    </Border.Effect>
-                </Border>
-                <Grid Margin="10" MinWidth="130" MinHeight="40">
-                    <ListBox Background="{StaticResource TransparentBrush}" BorderThickness="0"
-                             ItemsSource="{Binding  UcAddInfos}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <hc:SimpleStackPanel HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Button Style="{StaticResource ButtonDefault}" MinWidth="120"
-                                                    Content="{Binding   Title}"
-                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.AddControlCommand}"
-                                                    CommandParameter="{Binding .}" />
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                    </ListBox>
-                </Grid>
-            </Grid>
-        </Popup>
-
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <uc:ContainerFrame Title="{Binding Condition.Title}"
+                                           Width="420" Height="320" Margin="6" Padding="8"
+                                           ShowCloseTool="False">
+                            <ContentControl Content="{Binding}" />
+                        </uc:ContainerFrame>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
         <hc:SimpleStackPanel Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center"
                              hc:Growl.Token="Metering" />
     </Grid>

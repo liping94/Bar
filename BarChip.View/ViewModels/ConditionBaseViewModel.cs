@@ -1,84 +1,143 @@
-﻿using BarChip.View.Conditions;
-using BarChip.View.Interfaces;
+using System.Collections.ObjectModel;
+using System.Windows;
+using BarChip.View.Constant;
 using BarChip.View.Models;
-using BarChip.View.Uc.UcMetering.ViewModels;
+using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
-using System.Collections.ObjectModel;
-using BarChip.View.Views;
-using HandyControl.Controls;
-using HandyControl.Tools.Extension;
+using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>
-/// 条件基类
-/// </summary>
-public abstract partial class ConditionBaseViewModel : BindableBase, IDataSave
+/// <summary>工位子页的导航容器，切换工位时保留当前页签。</summary>
+public partial class ConditionBaseViewModel : BindableBase, INavigationAware
 {
-   protected readonly AppContext Context;
+   private readonly AppContext _context;
+   private readonly IRegionManager _manager;
+   private IRegion? _childRegion;
+   private Guid? _stationId;
+   private bool _active;
+   private bool _pendingNavigation;
+   private ConditionPageItem? _currentPage;
+   private string? _navigationError;
 
-
-
-   /// <summary>
-   /// 视图中的控件集合模型
-   /// </summary>
-   public ObservableCollection<CalcBaseViewModel>? UcItems
+   public ConditionBaseViewModel(AppContext context, IRegionManager manager)
    {
-      get;
-      set => SetProperty(ref field, value);
-   } = [];
-
-
-
-
-   /// <summary>
-   /// Popup展示状态
-   /// </summary>
-   public bool PopupExpanded
-   {
-      get;
-      set => SetProperty(ref field, value);
+      _context = context;
+      _manager = manager;
+      WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
+         context, nameof(context.StationRemoved), OnStationRemoved);
    }
 
-   /// <summary>
-   /// 保存操作
-   /// </summary>
-   /// <returns></returns>
-   public abstract Task<bool> SaveAsync();
+   public ObservableCollection<ConditionPageItem> Items { get; } = [
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuTest"), NavigateView = "TestConditionView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuMetering"), NavigateView = "MeteringConditionView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuSpectral"), NavigateView = "SpectralConditionView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuEa"), NavigateView = "EaConditionView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuTemperature"), NavigateView = "TemperatureView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuQualification"), NavigateView = "QualificationView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuClassification"), NavigateView = "ClassificationView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" }
+   ];
 
-   /// <summary>
-   /// 初始化参数
-   /// </summary>
-   /// <returns></returns>
-   public abstract Task<bool> InitParametersAsync();
-
-
-   /// <summary>
-   /// 左台或者右台参数信息
-   /// </summary>
-   public StationCondition? StationCondition { get; set; }
-
-
-   protected ConditionBaseViewModel(AppContext context)
+   public ConditionPageItem? CurrentPage
    {
-      Context = context;
+      get => _currentPage;
+      set
+      {
+         if (SetProperty(ref _currentPage, value))
+         {
+            _pendingNavigation = true;
+            NavigateCurrentPage();
+         }
+      }
    }
 
-   /// <summary>
-   /// 工位切换变更
-   /// </summary>
-   /// <param name="stationInfo"></param>
+   public string? NavigationError
+   {
+      get => _navigationError;
+      private set => SetProperty(ref _navigationError, value);
+   }
+
+   public void OnNavigatedTo(NavigationContext navigationContext)
+   {
+      try
+      {
+         _stationId = StationNavigation.Resolve(_context, navigationContext.Parameters).Id;
+         _active = true;
+         NavigationError = null;
+         if (_currentPage is null)
+         {
+            _currentPage = Items.FirstOrDefault();
+            RaisePropertyChanged(nameof(CurrentPage));
+         }
+         _pendingNavigation = true;
+         NavigateCurrentPage();
+      }
+      catch (Exception ex)
+      {
+         _stationId = null;
+         _pendingNavigation = false;
+         ClearVisiblePage();
+         NavigationError = $"导航失败：{ex.Message}";
+         throw;
+      }
+   }
+
+   public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+   public void OnNavigatedFrom(NavigationContext navigationContext) => _active = false;
+
    [RelayCommand]
-   private async Task StationChangedAsync(StationInfo? stationInfo)
+   private void Loaded()
    {
-      if (null == stationInfo)
-         return;
-      //切换时强制保存一次当前缓存信息到公共参数 避免参数切换未保存再切回失效
-      await SaveAsync();
-  
-      await InitParametersAsync();
+      // 首次 OnNavigatedTo 可能早于嵌套区域注册；Loaded 补做这一次导航。
+      RegionManager.UpdateRegions();
+      NavigateCurrentPage();
    }
- 
+
+   private void NavigateCurrentPage()
+   {
+      if (!_active || !_pendingNavigation)
+         return;
+      if (!_manager.Regions.ContainsRegionWithName(RegionConstant.ConditionRegion))
+         return;
+      _childRegion = _manager.Regions[RegionConstant.ConditionRegion];
+      if (_stationId is not Guid id || string.IsNullOrEmpty(CurrentPage?.NavigateView))
+      {
+         ClearVisiblePage();
+         return;
+      }
+
+      _pendingNavigation = false;
+      _manager.RequestNavigate(RegionConstant.ConditionRegion, CurrentPage.NavigateView, result =>
+      {
+         NavigationError = result.Result == true ? null : $"导航失败：{result.Error?.Message ?? "无法打开工位子页。"}";
+         if (result.Result != true)
+            ClearVisiblePage();
+      }, StationNavigation.For(id));
+   }
+
+   private void ClearVisiblePage()
+   {
+      if (_childRegion is null)
+         return;
+      foreach (var view in _childRegion.ActiveViews.ToArray())
+      {
+         if (view is FrameworkElement { DataContext: StationPageViewModel page } && page.Station is { } station)
+            page.ClearStation(station.Id);
+         _childRegion.Deactivate(view);
+      }
+   }
+
+   private void OnStationRemoved(object? sender, StationRemovedEventArgs args)
+   {
+      // 保存区域引用，容器暂时离开可视树时也能清理导航历史。
+      _childRegion?.NavigationService.Journal.Clear();
+      if (_stationId != args.StationId)
+         return;
+      _stationId = null;
+      _pendingNavigation = false;
+      ClearVisiblePage();
+   }
 }

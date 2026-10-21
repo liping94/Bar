@@ -1,0 +1,440 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Xml.Linq;
+using BarChip.Common.Enums;
+using BarChip.Common.Models;
+using BarChip.Share.Uc;
+using BarChip.View.Conditions;
+using BarChip.View.Enums;
+using BarChip.View.Models;
+using BarChip.View.Profiles;
+using BarChip.View.Uc.UcMetering.ViewModels;
+using BarChip.View.Uc.UcMetering.Views;
+using BarChip.View.ViewModels;
+using BarChip.View.Views;
+using FileOperation;
+using Prism.Modularity;
+using Prism.Regions;
+using NumericUpDown = HandyControl.Controls.NumericUpDown;
+using AppContext = BarChip.View.Store.AppContext;
+
+namespace BarChip.View.Tests;
+
+internal static partial class Program
+{
+    [STAThread]
+    private static int Main()
+    {
+        // 不启动正式应用，不加载设备，也不读写用户的 Param 文件。
+        var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var tests = new (string Name, Action Run)[]
+        {
+            ("卡片组合、配置引用、重复进入及其它配置保留", TestComposition),
+            ("参数行增删与序号", TestRows),
+            ("连续保存、派生参数行、算法反显及空参数恢复", TestPersistence),
+            ("缺失及重复配置、无效算法", TestInvalidConfiguration),
+            ("初始化任务和配置对象复用", TestInitialization),
+            ("实际 WPF 模板、编辑绑定及增删命令", TestViewBindings),
+            ("首页默认导航、手动切换和空菜单事件", TestHomeNavigation),
+            ("空配置、旧文件迁移及重复 ID 检查", TestStationMigration),
+            ("实际 Prism 嵌套导航、工位切换、删除与全量保存", TestStationNavigation),
+            ("重启后首工位反显与无效配置首页处理", TestRestoredNavigation),
+            ("主题即时更新、页面状态、图标、权限控件和重复切换", TestThemeResources),
+            ("权限弹窗三页的实际控件、选中文字及深浅色对比度", TestThemeContrast),
+            ("工位、条件页签的选中悬停与图标对比度", TestThemeSelectionStates),
+            ("主题偏好恢复、异常回退和保存失败提示", TestThemePersistence),
+            ("标题栏主题菜单、互斥、键盘关闭和语言更新", TestThemeMenu),
+            ("硬件配置保存、草稿隔离、失败回滚及稳定 ID", TestHardwarePersistence),
+            ("硬件连接成功、失败、取消及资源释放", TestHardwareConnections),
+            ("硬件 TCP 会话真实建立且不发送设备命令", TestHardwareTcp),
+            ("硬件 WPF 数据模板、字段绑定、状态及主题切换", TestHardwareView),
+            ("工位硬件编辑、状态下拉、目录刷新与取消隔离", TestStationHardwareEditor),
+            ("工位硬件卡片、布局、共享选择与统一保存恢复", TestStationHardwareSummary),
+            ("登录页实际控件、深浅主题及认证命令", TestLoginView)
+        };
+        var failures = 0;
+        foreach (var test in tests)
+        {
+            try
+            {
+                test.Run();
+                Console.WriteLine($"[PASS] {test.Name}");
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                Console.WriteLine($"[FAIL] {test.Name}\n{ex}");
+            }
+        }
+        application.Shutdown();
+        Console.WriteLine($"通过 {tests.Length - failures}/{tests.Length}");
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static AppContext CreateContext()
+    {
+        var context = new AppContext { Condition = new ProcessCondition() };
+        context.Condition.StationConditions.Add(new StationCondition());
+        context.Condition.StationConditions.Add(new StationCondition());
+        context.Condition.NormalizeStations();
+        return context;
+    }
+
+    private static MeteringConditionViewModel CreateMeteringPage(AppContext context, int index = 0)
+    {
+        var page = new MeteringConditionViewModel(context);
+        var id = context.Condition?.StationConditions.ElementAtOrDefault(index)?.Id ?? Guid.Empty;
+        NavigatePage(page, id);
+        return page;
+    }
+
+    private static void NavigatePage(INavigationAware page, Guid id)
+    {
+        var navigation = new NavigationContext(null!, new Uri("StationPage", UriKind.Relative));
+        navigation.Parameters.Add(BarChip.View.Constant.StationNavigation.StationId, id);
+        page.OnNavigatedTo(navigation);
+    }
+
+    private static void TestComposition()
+    {
+        var context = CreateContext();
+        var page = CreateMeteringPage(context);
+        var items = context.Condition!.StationConditions![0].MeteringCondition!.Items!;
+        Assert(page.Cards.Count == 4 && page.Cards[0] is IthMeteringViewModel
+               && page.Cards[1] is RsMeteringViewModel
+               && page.Cards[2].Condition.AddInfo?.Type == CtrlType.Iop
+               && page.Cards[3].Condition.AddInfo?.Type == CtrlType.PoBpo, "页面应固定显示 Ith、Rs、Iop、PoBpo。");
+        Assert(page.Cards.All(card => items.Contains(card.Condition)), "卡片必须直接持有保存对象。");
+        Assert(context.Condition.StationConditions[1].MeteringCondition!.Items is null, "不应修改第二工位。");
+
+        var other = new ConditionItem { Title = "其它参数" };
+        items.Insert(0, other);
+        items.Move(2, 1); // 文件顺序不能改变页面布局或参数归属。
+        page.Cards[0].Condition.Title = "已保存标题";
+        var reopened = CreateMeteringPage(context);
+        Assert(items.Count == 5 && ReferenceEquals(items[0], other), "重新进入不得增加重复配置或丢弃其它配置。");
+        Assert(ReferenceEquals(reopened.Cards[0].Condition, page.Cards[0].Condition), "应按类型复用配置。");
+        Assert(reopened.Cards[0].Condition.Title == "已保存标题", "不得覆盖已有标题。");
+    }
+
+    private static void TestRows()
+    {
+        var card = CreateMeteringPage(CreateContext()).Cards[0];
+        for (var i = 0; i < 3; i++)
+            card.AddSectionCommand.Execute(card.AddFunItems[0]);
+        var rows = card.Condition.ConditionItems;
+        card.DeleteItemCommand.Execute(rows[1]);
+        card.PopupExpanded = true;
+        card.AddSectionCommand.Execute(card.AddFunItems[1]);
+        Assert(rows.Select(row => row.Index).SequenceEqual(new[] { 0, 2, 3 }), "删除中间行后不能生成重复序号。");
+        Assert(rows.Last().Name == "Ith3" && !card.PopupExpanded, "新增行应命名并关闭菜单。");
+        card.AddSectionCommand.Execute(null);
+        card.DeleteItemCommand.Execute(null);
+        Assert(rows.Count == 3, "空命令参数应忽略。");
+    }
+
+    private static void TestPersistence()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"BarChip-metering-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "Param");
+        try
+        {
+            var context = CreateContext();
+            var page = CreateMeteringPage(context);
+            var ith = page.Cards[0];
+            var rs = page.Cards[1];
+            ith.Condition.Title = "自定义 Ith";
+            ith.Condition.Func = ith.FuncItems[1];
+            rs.Condition.Func = rs.FuncItems[1];
+            ith.AddSectionCommand.Execute(ith.AddFunItems[0]);
+            var simple = (SimpleConditionItem)ith.Condition.ConditionItems[0];
+            simple.Name = "电流区间";
+            simple.Start = 12.5;
+            simple.End = 28.5;
+            rs.AddSectionCommand.Execute(rs.AddFunItems[0]);
+            var extended = (ExtendConditionItem)rs.Condition.ConditionItems[0];
+            extended.Start = 5;
+            extended.End = 10;
+            extended.IthStartEnable = true;
+            extended.IthEndEnable = true;
+            rs.Condition.ConditionItems.Add(new SingleConditionWithIth
+            {
+                Name = "单值", Value = 7.5, IthEnable = true, Index = 1,
+                AddFunItem = new AddFunItem { Description = "单值", AddMode = FuncAddMode.SpecifiedCur }
+            });
+
+            Assert(LocalStorage.Instance.WriteAsync(path, context.Condition).GetAwaiter().GetResult(), "第一次保存失败。");
+            simple.End = 31.5;
+            Assert(LocalStorage.Instance.WriteAsync(path, context.Condition).GetAwaiter().GetResult(), "覆盖保存失败。");
+            Assert(!File.Exists(path + ".tmp"), "成功保存后不应残留临时文件。");
+
+            var restored = LocalStorage.Instance.GetAsync<ProcessCondition>(path).GetAwaiter().GetResult();
+            var loaded = CreateMeteringPage(new AppContext { Condition = restored });
+            var loadedIth = loaded.Cards[0];
+            var loadedRs = loaded.Cards[1];
+            Assert(loadedIth.Condition.Title == "自定义 Ith", "标题未恢复。");
+            Assert(loadedIth.Condition.ConditionItems[0] is SimpleConditionItem
+                   { Name: "电流区间", Start: 12.5, End: 31.5 }, "未恢复第二次保存的区间。");
+            Assert(loadedRs.Condition.ConditionItems[0] is ExtendConditionItem
+                   { Start: 5, End: 10, IthStartEnable: true, IthEndEnable: true }, "扩展参数类型或字段丢失。");
+            Assert(loadedRs.Condition.ConditionItems[1] is SingleConditionWithIth
+                   { Value: 7.5, IthEnable: true }, "单值参数类型或字段丢失。");
+            Assert(ReferenceEquals(loadedIth.Condition.Func, loadedIth.FuncItems[1])
+                   && ReferenceEquals(loadedRs.Condition.Func, loadedRs.FuncItems[1]), "恢复算法必须引用可选列表中的对象。");
+
+            foreach (var card in loaded.Cards)
+                card.Condition.ConditionItems.Clear();
+            Assert(LocalStorage.Instance.WriteAsync(path, restored).GetAwaiter().GetResult(), "空参数保存失败。");
+            var empty = LocalStorage.Instance.GetAsync<ProcessCondition>(path).GetAwaiter().GetResult();
+            var emptyPage = CreateMeteringPage(new AppContext { Condition = empty });
+            Assert(emptyPage.Cards.Count == 4 && emptyPage.Cards.All(card => card.Condition.ConditionItems.Count == 0),
+                "固定卡片应显示，但空参数集合不能补回默认行。");
+        }
+        finally
+        {
+            // 只清理本次测试创建的两个具体文件，不递归操作目录。
+            File.Delete(path);
+            File.Delete(path + ".tmp");
+            Directory.Delete(directory);
+        }
+    }
+
+    private static void TestInvalidConfiguration()
+    {
+        AssertThrows<InvalidDataException>(() => CreateMeteringPage(new AppContext()));
+        var missing = CreateContext();
+        missing.Condition!.StationConditions!.Clear();
+        AssertThrows<InvalidDataException>(() => CreateMeteringPage(missing));
+        var duplicate = CreateContext();
+        var page = CreateMeteringPage(duplicate);
+        duplicate.Condition!.StationConditions![0].MeteringCondition!.Items!.Add(page.Cards[0].Condition);
+        AssertThrows<InvalidDataException>(() => CreateMeteringPage(duplicate));
+        AssertThrows<InvalidDataException>(() => new IthMeteringViewModel(new ConditionItem
+        {
+            Func = new FuncItem { FuncMode = (FuncMode)999 }
+        }));
+        var legacy = new IthMeteringViewModel(new ConditionItem { ConditionItems = null! });
+        legacy.AddSectionCommand.Execute(legacy.AddFunItems[0]);
+        Assert(legacy.Condition.ConditionItems.Count == 1, "旧文件中的 null 集合应能继续编辑。");
+    }
+
+    private static void TestInitialization()
+    {
+        var context = CreateContext();
+        var original = context.Condition;
+        var first = context.InitParam;
+        var second = context.InitParam;
+        Task.WhenAll(first, second).GetAwaiter().GetResult();
+        Assert(ReferenceEquals(first, second), "初始化任务必须复用。");
+        var page = CreateMeteringPage(context);
+        page.Cards[0].Condition.Title = "尚未保存的编辑";
+        context.InitParam.GetAwaiter().GetResult();
+        Assert(ReferenceEquals(context.Condition, original)
+               && page.Cards[0].Condition.Title == "尚未保存的编辑", "再次初始化不得替换编辑对象。");
+    }
+
+    private static void TestViewBindings()
+    {
+        Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/BarChip.View;component/Properties/DesignTimeResources.xaml", UriKind.Relative)
+        });
+        using var listener = new BindingErrors();
+        var source = PresentationTraceSources.DataBindingSource;
+        var oldLevel = source.Switch.Level;
+        source.Switch.Level = SourceLevels.Warning;
+        source.Listeners.Add(listener);
+        try
+        {
+            var page = CreateMeteringPage(CreateContext());
+            foreach (var card in page.Cards)
+                card.AddSectionCommand.Execute(card.AddFunItems[0]);
+            var single = new SingleConditionWithIth
+            {
+                Name = "单值", Index = 1, Value = 8,
+                AddFunItem = new AddFunItem { Description = "单值", AddMode = FuncAddMode.SpecifiedCur }
+            };
+            page.Cards[0].Condition.ConditionItems.Add(single);
+            var view = new MeteringConditionView { DataContext = page };
+            using var host = new HwndSource(new HwndSourceParameters("MeteringBindingTests")
+            {
+                Width = 1000, Height = 700, PositionX = -32000, PositionY = -32000,
+                WindowStyle = unchecked((int)0x80000000) // 无 WS_VISIBLE 的隐藏窗口。
+            });
+            host.RootVisual = view;
+            Layout(view);
+            var cards = Descendants<IthMeteringView>(view).ToArray();
+            Assert(cards.Length == 2, "两种卡片模板均应创建编辑视图。");
+            Assert(ReferenceEquals(cards[0].DataContext, page.Cards[0])
+                   && ReferenceEquals(cards[1].DataContext, page.Cards[1]), "模板不能自动创建另一份 ViewModel。");
+            var frames = Descendants<ContainerFrame>(view).ToArray();
+            page.Cards[0].Condition.Title = "更新后的标题";
+            Assert(frames[0].Title == "更新后的标题", "标题通知未传到卡片。");
+            Assert(frames.All(frame => ((Button)frame.Template.FindName("CloseButton", frame)).Visibility == Visibility.Collapsed),
+                "代码固定的卡片不应显示关闭按钮。");
+
+            var algorithm = Descendants<ListBox>(cards[0]).Single(list => ReferenceEquals(list.ItemsSource, page.Cards[0].FuncItems));
+            Assert(ReferenceEquals(algorithm.SelectedItem, page.Cards[0].Condition.Func), "算法选中项未反显。");
+            algorithm.SetCurrentValue(Selector.SelectedItemProperty, page.Cards[0].FuncItems[1]);
+            Assert(ReferenceEquals(page.Cards[0].Condition.Func, page.Cards[0].FuncItems[1]), "算法选择未写回配置。");
+
+            var row = page.Cards[0].Condition.ConditionItems[0];
+            var name = Descendants<TextBox>(cards[0]).Single(box => ReferenceEquals(box.DataContext, row)
+                && BindingOperations.GetBinding(box, TextBox.TextProperty)?.Path.Path == "Name");
+            name.SetCurrentValue(TextBox.TextProperty, "界面输入");
+            Assert(row.Name == "界面输入", "名称应在失去焦点前写回配置。");
+            var start = Descendants<NumericUpDown>(cards[0]).Single(input => ReferenceEquals(input.DataContext, row)
+                && BindingOperations.GetBinding(input, NumericUpDown.ValueProperty)?.Path.Path == "Start");
+            start.SetCurrentValue(NumericUpDown.ValueProperty, 42d);
+            Assert(((SimpleConditionItem)row).Start == 42, "数值未写回配置。");
+            var ithCheck = Descendants<CheckBox>(cards[1]).First();
+            ithCheck.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            Assert(((ExtendConditionItem)page.Cards[1].Condition.ConditionItems[0]).IthStartEnable, "Ith 区间选项未写回配置。");
+            var singleCheck = Descendants<CheckBox>(cards[0]).Single(box => ReferenceEquals(box.DataContext, single));
+            singleCheck.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            Assert(single.IthEnable, "单值 Ith 选项未写回配置。");
+
+            var delete = Descendants<Button>(cards[0]).Single(button => ReferenceEquals(button.CommandParameter, row));
+            Assert(ReferenceEquals(delete.Command, page.Cards[0].DeleteItemCommand), "删除命令必须属于当前卡片。");
+            delete.Command.Execute(delete.CommandParameter);
+            Layout(view);
+            Assert(!page.Cards[0].Condition.ConditionItems.Contains(row), "删除按钮没有删除配置行。");
+
+            // Popup 子树单独布局，检查按钮绑定而不显示弹窗。
+            var popup = Descendants<Popup>(cards[0]).Single();
+            Layout((FrameworkElement)popup.Child);
+            var add = Descendants<Button>(popup.Child).First(button => button.CommandParameter is AddFunItem);
+            Assert(ReferenceEquals(add.Command, page.Cards[0].AddSectionCommand), "添加菜单未连接卡片命令。");
+            add.Command.Execute(add.CommandParameter);
+            Layout(view);
+            Assert(page.Cards[0].Condition.ConditionItems.Count == 2, "添加菜单没有更新配置。");
+            Assert(listener.Messages.Count == 0, string.Join(Environment.NewLine, listener.Messages));
+        }
+        finally
+        {
+            source.Listeners.Remove(listener);
+            source.Switch.Level = oldLevel;
+        }
+    }
+
+    private static void TestHomeNavigation()
+    {
+        var manager = DispatchProxy.Create<IRegionManager, NavigationRecorder>();
+        var recorder = (NavigationRecorder)(object)manager;
+        var catalog = new ModuleCatalog();
+        catalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
+        catalog.Modules.Single().State = ModuleState.Initialized;
+        // 此测试只验证首页的菜单事件；模块已加载，不实例化其它业务页面。
+        var home = new HomePageViewModel(manager, new OnDemandModuleLoader(null!, catalog), CreateContext(), new BarChip.View.Services.ThemeService());
+        // 使用生产 XAML 的菜单及事件绑定，省略无关外观和需要完整 Prism 容器的其它区域。
+        var document = XDocument.Load(Path.Combine(System.AppContext.BaseDirectory, "Fixtures", "HomePageView.xaml"));
+        XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XNamespace handy = "https://handyorg.github.io/handycontrol";
+        var original = document.Descendants(presentation + "ListBox")
+            .Single(element => (string?)element.Attribute(xaml + "Name") == "MainMenuList");
+        var markup = new XElement(original);
+        markup.RemoveNodes();
+        markup.Add(new XElement(original.Element(handy + "Interaction.Triggers")!));
+        markup.Attribute("ItemContainerStyle")!.Remove();
+        markup.Attribute("Tag")!.Remove();
+        foreach (var declaration in document.Root!.Attributes().Where(attribute => attribute.IsNamespaceDeclaration))
+            markup.SetAttributeValue(declaration.Name, declaration.Value);
+        var menu = (ListBox)XamlReader.Parse(markup.ToString());
+        menu.DataContext = home;
+        using var host = new HwndSource(new HwndSourceParameters("HomeMenuTests")
+        {
+            Width = 300, Height = 600, PositionX = -32000, PositionY = -32000,
+            WindowStyle = unchecked((int)0x80000000)
+        });
+        host.RootVisual = menu;
+        Layout(menu);
+
+        var loaded = Dispatcher.CurrentDispatcher.InvokeAsync(() => home.LoadedCommand.ExecuteAsync(null)).Task.Unwrap();
+        var timer = Stopwatch.StartNew();
+        while (!loaded.IsCompleted && timer.Elapsed < TimeSpan.FromSeconds(5))
+            Layout(menu);
+        Assert(loaded.IsCompleted, "首页初始化未完成。");
+        loaded.GetAwaiter().GetResult();
+        Assert(recorder.Targets.LastOrDefault() == nameof(OperationView), "首页未导航到默认操作页。");
+
+        menu.SelectedIndex = 1;
+        Layout(menu);
+        Assert(recorder.Targets.LastOrDefault() == nameof(TestSettingView), "手动切换未传入当前选中的菜单。");
+        var navigationCount = recorder.Targets.Count;
+        menu.SelectedItem = null;
+        home.MenuChangedCommand.Execute(null);
+        home.MenuInfos!.Clear();
+        Layout(menu);
+        Assert(recorder.Targets.Count == navigationCount, "取消选中或空事件不能发起导航。");
+    }
+
+    private static void Layout(FrameworkElement view)
+    {
+        view.Measure(new Size(1000, 700));
+        view.Arrange(new Rect(0, 0, 1000, 700));
+        view.UpdateLayout();
+        var frame = new DispatcherFrame();
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+        view.UpdateLayout();
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+                yield return match;
+            foreach (var descendant in Descendants<T>(child))
+                yield return descendant;
+        }
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+
+    private static void AssertThrows<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"预期异常 {typeof(T).Name}。");
+    }
+
+    private sealed class BindingErrors : TraceListener
+    {
+        public List<string> Messages { get; } = new();
+        public override void Write(string? message) { if (message is not null) Messages.Add(message); }
+        public override void WriteLine(string? message) { if (message is not null) Messages.Add(message); }
+    }
+}
+
+public class NavigationRecorder : DispatchProxy
+{
+    public List<string> Targets { get; } = new();
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        if (targetMethod?.Name == nameof(IRegionManager.RequestNavigate))
+        {
+            Targets.Add(args![1]!.ToString()!);
+            return null;
+        }
+        throw new NotSupportedException(targetMethod?.Name);
+    }
+}
+

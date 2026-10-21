@@ -7,4 +7,6 @@ public class RegionConstant
    public const string ConditionRegion = "ConditionRegion";
 
    public const string SystemSetting = "SystemSetting";
+
+   public const string TestSettingContentRegion = "TestSettingContentRegion";
 }

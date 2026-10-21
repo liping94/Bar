@@ -9,6 +9,19 @@ public class AppContext
     private static readonly Lazy<AppContext> Lazy = new(() => new AppContext());
     public static AppContext Instance => Lazy.Value;
 
+    private readonly Lazy<Task> _initParam;
+    private readonly string _parameterPath;
+
+    public AppContext() : this("Param")
+    {
+    }
+
+    internal AppContext(string parameterPath)
+    {
+        _parameterPath = parameterPath;
+        _initParam = new Lazy<Task>(() => Task.Run(LoadParametersAsync));
+    }
+
     public ProcessCondition? Condition { get; set; }
 
     /// <summary>
@@ -21,10 +34,24 @@ public class AppContext
     /// 初始化参数
     /// </summary>
     /// <returns></returns>
-    public Task InitParam => Task.Run(async () =>
+    public Task InitParam => _initParam.Value;
+
+    private async Task LoadParametersAsync()
     {
-        Condition = await LocalStorage.Instance.GetAsync("Param", () => new ProcessCondition());
-    });
+        // 重复进入页面时复用配置对象，避免卡片仍持有上一份配置。
+        Condition ??= await LocalStorage.Instance.GetAsync(_parameterPath, () => new ProcessCondition());
+        Condition!.NormalizeStations();
+    }
+
+    public event EventHandler<StationRemovedEventArgs>? StationRemoved;
+
+    public bool RemoveStation(StationCondition station)
+    {
+        if (Condition?.StationConditions.Remove(station) != true)
+            return false;
+        StationRemoved?.Invoke(this, new StationRemovedEventArgs(station.Id));
+        return true;
+    }
 
 
     /// <summary>
@@ -33,7 +60,8 @@ public class AppContext
     /// <returns></returns>
     public async Task<bool> SaveAsync()
     {
-        return await LocalStorage.Instance.WriteAsync("Param", Condition);
+        await InitParam;
+        return await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);
     }
 
     // /// <summary>
@@ -55,4 +83,9 @@ public class AppContext
     // {
     //     return await LocalStorage.Instance.WriteAsync("Language", Language);
     // }
+}
+
+public sealed class StationRemovedEventArgs(Guid stationId) : EventArgs
+{
+    public Guid StationId { get; } = stationId;
 }

@@ -1,13 +1,6 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml"/>
-        <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/Styles/Setting.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/Styles/Button.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/Styles/Radio.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/Styles/ContainerFrame.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/DrawingImages.xaml"/>
-        <ResourceDictionary Source="/BarChip.Share;component/Styles/Window.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

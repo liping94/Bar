@@ -7,70 +7,71 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:vm="clr-namespace:BarChip.PermissionControl.ViewModels"
              mc:Ignorable="d"
-             MinWidth="900"  Width="700" Height="600"
+             MinWidth="1000" Width="1000" Height="600"
              MinHeight="600"
-             Background="{StaticResource AppBackgroundBrush}" Style="{StaticResource ShadowUserControl}"
+             Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" Style="{StaticResource ShadowUserControl}"
              d:DataContext="{d:DesignInstance vm:PermissionManagementViewModel}">
     <UserControl.DataContext>
         <vm:PermissionManagementViewModel />
     </UserControl.DataContext>
 
     <UserControl.Resources>
-        <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="{StaticResource ThemeInputColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{StaticResource ThemeSurfaceElevatedColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="{StaticResource ThemeTextPrimaryColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="{StaticResource ThemeTextPrimaryColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource ThemeSelectionColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{StaticResource ThemeSelectionTextColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource ThemeSelectionColor}" />
-        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource ThemeSelectionTextColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="{DynamicResource ThemeInputColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{DynamicResource ThemeSurfaceElevatedColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="{DynamicResource ThemeTextPrimaryColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="{DynamicResource ThemeTextPrimaryColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ThemeSelectionColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource ThemeSelectionTextColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ThemeSelectionColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{DynamicResource ThemeSelectionTextColor}" />
 
-        <Style TargetType="{x:Type TextBox}">
+        <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="8,3" />
-            <Setter Property="Background" Value="{StaticResource InputBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
-        <Style TargetType="{x:Type PasswordBox}">
+        <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource {x:Type PasswordBox}}">
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="8,3" />
-            <Setter Property="Background" Value="{StaticResource InputBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
-        <Style TargetType="{x:Type ComboBox}">
+        <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource {x:Type ComboBox}}">
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="6,2" />
-            <Setter Property="Background" Value="{StaticResource InputBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
-        <Style TargetType="{x:Type ComboBoxItem}">
-            <Setter Property="Background" Value="{StaticResource PopupBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Style TargetType="{x:Type ComboBoxItem}" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="Padding" Value="8,4" />
         </Style>
 
-        <Style TargetType="{x:Type ListBox}">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Setter Property="ItemContainerStyle" Value="{DynamicResource {x:Type ListBoxItem}}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
         <Style TargetType="{x:Type ListBoxItem}">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="Padding" Value="4,2" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -78,8 +79,8 @@
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
                         <Border x:Name="ItemBorder"
                                 Padding="{TemplateBinding Padding}"
-                                Background="{StaticResource TransparentBrush}"
-                                BorderBrush="{StaticResource TransparentBrush}"
+                                Background="{DynamicResource TransparentBrush}"
+                                BorderBrush="{DynamicResource TransparentBrush}"
                                 BorderThickness="0"
                                 CornerRadius="4">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -87,11 +88,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource TitleBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource TitleBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -99,21 +100,22 @@
             </Setter>
         </Style>
 
-        <Style TargetType="{x:Type TreeView}">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Style TargetType="{x:Type TreeView}" BasedOn="{StaticResource {x:Type TreeView}}">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
 
-        <Style TargetType="{x:Type TabControl}">
-            <Setter Property="Background" Value="{StaticResource AppBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Style TargetType="{x:Type TabControl}" BasedOn="{StaticResource {x:Type TabControl}}">
+            <Setter Property="ItemContainerStyle" Value="{DynamicResource {x:Type TabItem}}" />
+            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
 
         <Style TargetType="{x:Type TabItem}">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="Padding" Value="14,6" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="Template">
@@ -124,19 +126,19 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="0,0,0,1"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header"
+                            <ContentPresenter x:Name="HeaderContent" ContentSource="Header"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
-                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource SurfaceAltBrush}" />
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{StaticResource TitleBrush}" />
+                                <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource TitleBrush}" />
                                 <Setter TargetName="TabBorder" Property="BorderThickness" Value="0,0,0,2" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -161,8 +163,8 @@
                     CornerRadius="8"
                     MinHeight="34"
                     Padding="8,4"
-                    Background="{StaticResource TransparentBrush}"
-                    BorderBrush="{StaticResource TransparentBrush}"
+                    Background="{DynamicResource TransparentBrush}"
+                    BorderBrush="{DynamicResource TransparentBrush}"
                     BorderThickness="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -206,30 +208,62 @@
             </Border>
             <HierarchicalDataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TreeViewItem}}" Value="True">
-                    <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                    <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TreeViewItem}}" Value="True">
-                    <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{StaticResource TitleBrush}" /></DataTrigger>
+                    <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{DynamicResource TitleBrush}" /></DataTrigger>
             </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
-        <Style x:Key="RoleModuleTreeItemStyle" TargetType="TreeViewItem">
+        <Style x:Key="RoleModuleTreeItemStyle" TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+            <Setter Property="ItemContainerStyle" Value="{DynamicResource RoleModuleTreeItemStyle}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <StackPanel>
+                            <Border x:Name="TreeHeader" Background="{DynamicResource TransparentBrush}" CornerRadius="4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ToggleButton x:Name="Expander" Style="{DynamicResource RoleModuleRowExpandToggleStyle}"
+                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                    <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" />
+                                </Grid>
+                            </Border>
+                            <ItemsPresenter x:Name="Children" Margin="20,0,0,0" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                            </Trigger>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="Children" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TreeHeader" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TreeHeader" Property="Background" Value="{DynamicResource SelectionBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-            <Setter Property="Width" Value="Auto"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="Background" Value="{StaticResource ButtonHoverBrush}"/>
-         
-        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ButtonSecondary}"/>
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <!-- 继承所在按钮/列表项的前景，避免选中后仍被局部样式强制为深色。 -->
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="RoleModuleRowPrimaryTextStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -238,32 +272,32 @@
                     <Setter Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="RoleModuleRowSecondaryTextStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="RoleModuleRowCodeTextStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -277,7 +311,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ToggleButton}">
-                        <Border Background="{StaticResource TransparentBrush}">
+                        <Border Background="{DynamicResource TransparentBrush}">
                             <Path x:Name="Arrow"
                                   Width="6"
                                   Height="10"
@@ -306,7 +340,7 @@
 
         <Style x:Key="RoleModuleRowTreeItemStyle" TargetType="{x:Type TreeViewItem}">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="0" />
@@ -329,8 +363,8 @@
                                     MinHeight="38"
                                     Padding="8,4"
                                     CornerRadius="8"
-                                    Background="{StaticResource TransparentBrush}"
-                                    BorderBrush="{StaticResource TransparentBrush}">
+                                    Background="{DynamicResource TransparentBrush}"
+                                    BorderBrush="{DynamicResource TransparentBrush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" MinWidth="220" />
@@ -393,21 +427,21 @@
                                 <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
-                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{StaticResource TitleBrush}" />
-                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{StaticResource TitleBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{DynamicResource TitleBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{DynamicResource TitleBrush}" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsSelected" Value="True" />
                                     <Condition Property="IsMouseOver" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{StaticResource TitleBrush}" />
-                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{StaticResource TitleBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="Background" Value="{DynamicResource TitleBrush}" />
+                                <Setter TargetName="RoleModuleRowBorder" Property="BorderBrush" Value="{DynamicResource TitleBrush}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -428,23 +462,22 @@
                 <RowDefinition Height="40"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0"  Background="{StaticResource HeaderBrush}">
-                <TextBlock Margin="8,0,0,0" HorizontalAlignment="Left" Text="权限配置" FontSize="14" Foreground="{StaticResource HeaderTextBrush}"/>
-                <Button Background="{StaticResource TransparentBrush}" Command="{Binding CancelCommand}" HorizontalAlignment="Right" Width="30" Margin="0 0 3 0">
-                    <Image Source="{StaticResource Close}" Height="20"/>
+            <Grid Grid.Row="0"  Background="{DynamicResource HeaderBrush}">
+                <TextBlock Margin="8,0,0,0" HorizontalAlignment="Left" Text="权限配置" FontSize="14" Foreground="{DynamicResource HeaderTextBrush}"/>
+                <Button Style="{StaticResource ButtonDefault}" Foreground="{DynamicResource HeaderTextBrush}" Command="{Binding CancelCommand}" HorizontalAlignment="Right" Width="30" Margin="0 0 3 0">
+                    <Image Source="{DynamicResource WindowClose}" Height="20"/>
                 </Button>
             </Grid>
-            <TabControl Grid.Row="1" Background="{StaticResource AppBackgroundBrush}">
+            <TabControl Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}">
                 <TabControl.Resources>
                     <Style TargetType="TextBlock">
-                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
                         <Setter Property="HorizontalAlignment" Value="Left"/>
                         <Setter Property="VerticalAlignment" Value="Center"/>
                     </Style>
-                    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource TitleColor}"></SolidColorBrush>
+                    <SolidColorBrush x:Key="PrimaryBrush" Color="{DynamicResource TitleColor}"></SolidColorBrush>
                 </TabControl.Resources>
                 <TabItem Header="模块配置" DataContext="{Binding Modules}">
-                    <Grid Background="{StaticResource AppBackgroundBrush}">
+                    <Grid Background="{DynamicResource AppBackgroundBrush}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -452,14 +485,14 @@
                         </Grid.RowDefinitions>
 
                         <Border Grid.Row="0"
-                     Background="{StaticResource SurfaceBrush}"
-                     BorderBrush="{StaticResource BorderBrush}"
+                     Background="{DynamicResource SurfaceBrush}"
+                     BorderBrush="{DynamicResource BorderBrush}"
                      BorderThickness="0,0,0,1"
                      Padding="12,10">
                             <StackPanel Orientation="Horizontal">
                                 <Button Command="{Binding NewRootCommand}" Content="新建根模块" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding NewChildCommand}" Content="新建子模块" Margin="0,0,8,0" Padding="12,5" />
-                                <Button Command="{Binding SaveCommand}" Content="保存" Margin="0,0,8,0" Padding="12,5" />
+                                <Button Command="{Binding SaveCommand}" Content="保存" Style="{StaticResource ButtonAccent}" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding DeleteSelectedModuleCommand}" Content="删除" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding ReloadCommand}" Content="刷新" Padding="12,5" />
                             </StackPanel>
@@ -472,7 +505,7 @@
                                 <ColumnDefinition Width="*" MinWidth="480" />
                             </Grid.ColumnDefinitions>
 
-                            <Grid Grid.Column="0" Background="{StaticResource SurfaceBrush}">
+                            <Grid Grid.Column="0" Background="{DynamicResource SurfaceBrush}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -485,8 +518,9 @@
                                Grid.Row="1"
                                ItemsSource="{Binding Roots}"
                                ItemTemplate="{StaticResource ModuleTreeTemplate}"
+                               ItemContainerStyle="{StaticResource RoleModuleTreeItemStyle}"
                                BorderThickness="0"
-                               Background="{StaticResource SurfaceBrush}"
+                               Background="{DynamicResource SurfaceBrush}"
                                Padding="6">
                                     <hc:Interaction.Triggers>
                                         <hc:EventTrigger EventName="SelectedItemChanged">
@@ -497,7 +531,7 @@
                                 </TreeView>
                             </Grid>
 
-                            <Border Grid.Column="1" Background="{StaticResource BorderBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
 
                             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                                 <Grid Margin="24,18" IsEnabled="{Binding IsEditorEnabled}">
@@ -588,14 +622,14 @@
 
                         <TextBlock Grid.Row="2"
                         Text="{Binding ErrorMessage}"
-                        Foreground="{StaticResource DangerBrush}"
+                        Foreground="{DynamicResource DangerBrush}"
                         Margin="12,6"
                         TextWrapping="Wrap" />
                     </Grid>
                 </TabItem>
 
                 <TabItem Header="用户角色" DataContext="{Binding Users}">
-                    <Grid Background="{StaticResource AppBackgroundBrush}">
+                    <Grid Background="{DynamicResource AppBackgroundBrush}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -603,13 +637,13 @@
                         </Grid.RowDefinitions>
 
                         <Border Grid.Row="0"
-                     Background="{StaticResource SurfaceBrush}"
-                     BorderBrush="{StaticResource BorderBrush}"
+                     Background="{DynamicResource SurfaceBrush}"
+                     BorderBrush="{DynamicResource BorderBrush}"
                      BorderThickness="0,0,0,1"
                      Padding="12,10">
                             <StackPanel Orientation="Horizontal">
                                 <Button Command="{Binding NewCommand}" Content="新建用户" Margin="0,0,8,0" Padding="12,5" />
-                                <Button Command="{Binding SaveUserCommand}" Content="保存用户资料" Margin="0,0,8,0" Padding="12,5" />
+                                <Button Command="{Binding SaveUserCommand}" Content="保存用户资料" Style="{StaticResource ButtonAccent}" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding DeleteSelectedUserCommand}" Content="删除" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding ReloadCommand}" Content="刷新" Padding="12,5" />
                             </StackPanel>
@@ -622,7 +656,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Grid Grid.Column="0" Background="{StaticResource SurfaceBrush}">
+                            <Grid Grid.Column="0" Background="{DynamicResource SurfaceBrush}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -631,7 +665,7 @@
                                 <ListBox Grid.Row="1"
                               ItemsSource="{Binding Users}"
                               SelectedItem="{Binding SelectedUser}"
-                              Background="{StaticResource SurfaceBrush}"
+                              Background="{DynamicResource SurfaceBrush}"
                               BorderThickness="0">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -649,7 +683,7 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                             </Grid>
-                            <Border Grid.Column="1" Background="{StaticResource BorderBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
 
                             <Grid Grid.Column="2" Margin="18,14">
                                 <Grid.RowDefinitions>
@@ -692,14 +726,14 @@
                                                Grid.Column="3"
                                                Grid.ColumnSpan="4"
                                                Text="&#x65B0;&#x7528;&#x6237;&#x5FC5;&#x586B;&#xFF1B;&#x4FEE;&#x6539;&#x7528;&#x6237;&#x65F6;&#x7559;&#x7A7A;&#x8868;&#x793A;&#x4E0D;&#x4FEE;&#x6539;&#x5BC6;&#x7801;"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                VerticalAlignment="Center"
                                                TextWrapping="Wrap" />
                                     <CheckBox Grid.Row="2" Grid.Column="4" Content="超级管理员" IsChecked="{Binding IsSuperAdministrator}" VerticalAlignment="Center" />
                                 </Grid>
 
                                 <Border Grid.Row="2"
-                             BorderBrush="{StaticResource BorderBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
                              BorderThickness="0,1,0,0"
                              Padding="0,10">
                                     <Grid>
@@ -711,15 +745,16 @@
                                             <TextBlock Text="关联角色" FontWeight="SemiBold" />
                                             <Button DockPanel.Dock="Right"
                                                     Command="{Binding SaveRolesCommand}"
+                                                    Style="{StaticResource ButtonAccent}"
                                                     Content="保存用户角色"
                                                     HorizontalAlignment="Right"
                                                     Padding="12,5" />
                                         </DockPanel>
                                         <hc:Transfer x:Name="RoleTransfer" Style="{StaticResource Transfer.CheckBox.Small}"
                                                      Grid.Row="1"  Width="400"
-                                                     Background="{StaticResource SurfaceBrush}"
-                                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                                     BorderBrush="{StaticResource BorderBrush}"
+                                                     Background="{DynamicResource SurfaceBrush}"
+                                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                      ItemsSource="{Binding RoleAssignments}"
                                                      DisplayMemberPath="Role.Name"
                                                      IsEnabled="{Binding IsPersistedUser}"
@@ -728,15 +763,15 @@
                                                      DataContextChanged="RoleTransfer_OnDataContextChanged"
                                                      TransferredItemsChanged="RoleTransfer_OnTransferredItemsChanged">
                                             <hc:Transfer.Resources>
-                                                <Style TargetType="Button" BasedOn="{StaticResource  ButtonPrimary}"/>
-                                                <Style TargetType="{x:Type ListBox}">
-                                                    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-                                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                                <Style TargetType="Button" BasedOn="{StaticResource ButtonAccent}"/>
+                                                <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource {x:Type ListBox}}">
+                                                    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                                 </Style>
-                                                <Style TargetType="{x:Type ListBoxItem}">
-                                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                                    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                                <Style TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
                                                 </Style>
                                             </hc:Transfer.Resources>
                                         </hc:Transfer>
@@ -745,25 +780,25 @@
                             </Grid>
                         </Grid>
 
-                        <TextBlock Grid.Row="2" Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" Margin="12,6" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="2" Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Margin="12,6" TextWrapping="Wrap" />
                     </Grid>
                 </TabItem>
 
                 <TabItem Header="角色权限" DataContext="{Binding Roles}">
-                    <Grid Background="{StaticResource AppBackgroundBrush}">
+                    <Grid Background="{DynamicResource AppBackgroundBrush}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Border Grid.Row="0"
-                     Background="{StaticResource SurfaceBrush}"
-                     BorderBrush="{StaticResource BorderBrush}"
+                     Background="{DynamicResource SurfaceBrush}"
+                     BorderBrush="{DynamicResource BorderBrush}"
                      BorderThickness="0,0,0,1"
                      Padding="12,10">
                             <StackPanel Orientation="Horizontal">
                                 <Button Command="{Binding NewCommand}" Content="新建角色" Margin="0,0,8,0" Padding="12,5" />
-                                <Button Command="{Binding SaveRoleCommand}" Content="保存角色资料" Margin="0,0,8,0" Padding="12,5" />
+                                <Button Command="{Binding SaveRoleCommand}" Content="保存角色资料" Style="{StaticResource ButtonAccent}" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding DeleteSelectedRoleCommand}" Content="删除" Margin="0,0,8,0" Padding="12,5" />
                                 <Button Command="{Binding ReloadCommand}" Content="刷新" Padding="12,5" />
                             </StackPanel>
@@ -775,7 +810,7 @@
                                 <ColumnDefinition Width="1" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Grid Grid.Column="0" Background="{StaticResource SurfaceBrush}">
+                            <Grid Grid.Column="0" Background="{DynamicResource SurfaceBrush}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
@@ -784,7 +819,7 @@
                                 <ListBox Grid.Row="1"
                               ItemsSource="{Binding Roles}"
                               SelectedItem="{Binding SelectedRole}"
-                              Background="{StaticResource SurfaceBrush}"
+                              Background="{DynamicResource SurfaceBrush}"
                               BorderThickness="0">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -803,7 +838,7 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                             </Grid>
-                            <Border Grid.Column="1" Background="{StaticResource BorderBrush}" />
+                            <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
 
                             <Grid Grid.Column="2" Margin="18,14">
                                 <Grid.RowDefinitions>
@@ -841,21 +876,22 @@
                                     <TextBlock Text="模块权限" FontWeight="SemiBold" />
                                     <Button DockPanel.Dock="Right"
                                             Command="{Binding SavePermissionsCommand}"
+                                            Style="{StaticResource ButtonAccent}"
                                             Content="保存模块权限"
                                             HorizontalAlignment="Right"
                                             Padding="12,5" />
                                 </DockPanel>
 
                                 <Border Grid.Row="4"
-                                        Background="{StaticResource SurfaceBrush}"
-                                        BorderBrush="{StaticResource BorderBrush}"
+                                        Background="{DynamicResource SurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="34" />
                                             <RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
-                                        <Grid Grid.Row="0" Background="{StaticResource AppBackgroundBrush}" Margin="8,0">
+                                        <Grid Grid.Row="0" Background="{DynamicResource AppBackgroundBrush}" Margin="8,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" MinWidth="220" />
                                                 <ColumnDefinition Width="190" />
@@ -873,22 +909,22 @@
                                                   ItemContainerStyle="{StaticResource RoleModuleRowTreeItemStyle}"
                                                   BorderThickness="0"
                                                   Padding="0"
-                                                  Background="{StaticResource TransparentBrush}"
+                                                  Background="{DynamicResource TransparentBrush}"
                                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                   VirtualizingPanel.IsVirtualizing="False">
                                             <TreeView.Resources>
                                                 <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource RoleModuleRowTreeItemStyle}" />
-                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource ThemeTransparentColor}" />
-                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource ThemeTransparentColor}" />
-                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{StaticResource ThemeSelectionTextColor}" />
-                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource ThemeSelectionTextColor}" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ThemeTransparentColor}" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource ThemeTransparentColor}" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource ThemeSelectionTextColor}" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{DynamicResource ThemeSelectionTextColor}" />
                                             </TreeView.Resources>
                                         </TreeView>
                                     </Grid>
                                 </Border>
                             </Grid>
                         </Grid>
-                        <TextBlock Grid.Row="2" Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" Margin="12,6" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="2" Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Margin="12,6" TextWrapping="Wrap" />
                     </Grid>
                 </TabItem>
             </TabControl>

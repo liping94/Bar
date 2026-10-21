@@ -1,11 +1,7 @@
-﻿using Prism.Mvvm;
+using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>
-/// 温控
-/// </summary>
-public class TemperatureViewModel : BindableBase
+public class TemperatureViewModel(AppContext context) : StationPageViewModel(context)
 {
-   
 }

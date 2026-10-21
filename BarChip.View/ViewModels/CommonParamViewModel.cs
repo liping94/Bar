@@ -7,5 +7,8 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 public partial class CommonParamViewModel : BindableBase
 {
-   
+   public CommonParamViewModel()
+   {
+      
+   }
 }

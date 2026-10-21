@@ -10,6 +10,7 @@ public sealed class VisaCommunication : ICommunication
 {
     private readonly string _resourceName;
     private readonly int _timeout;
+    private readonly SerialCommunicationOptions? _serialOptions;
     private IMessageBasedSession? _session;
     private const int BufferSize = 1024*1024;
 
@@ -17,8 +18,9 @@ public sealed class VisaCommunication : ICommunication
     /// 创建 VISA 通信对象。
     /// </summary>
     /// <param name="resourceName">VISA 资源名称，例如 TCPIP0::192.168.1.10::inst0::INSTR。</param>
-    /// <param name="timeout">通信超时时间，单位 ms。旧版 NI VISA 接口可能不支持设置该值。</param>
-    public VisaCommunication(string resourceName, int timeout = 3000)
+    /// <param name="timeout">打开连接及通信读写的超时时间，单位 ms。</param>
+    /// <param name="serialOptions">串口会话参数，其它连接方式留空。</param>
+    public VisaCommunication(string resourceName, int timeout = 3000, SerialCommunicationOptions? serialOptions = null)
     {
         if (string.IsNullOrWhiteSpace(resourceName))
             throw new ArgumentException("VISA 资源名称不能为空", nameof(resourceName));
@@ -27,6 +29,7 @@ public sealed class VisaCommunication : ICommunication
 
         _resourceName = resourceName;
         _timeout = timeout;
+        _serialOptions = serialOptions;
     }
 
     /// <summary>
@@ -45,7 +48,17 @@ public sealed class VisaCommunication : ICommunication
         try
         {
             _session = (IMessageBasedSession)
-                ResourceManager.GetLocalManager().Open(_resourceName);
+                ResourceManager.GetLocalManager().Open(_resourceName, AccessModes.NoLock, _timeout);
+            if (_serialOptions is not null)
+            {
+                if (_session is not SerialSession serial)
+                    throw new InvalidOperationException("配置的 VISA 资源不是串口会话。");
+                serial.BaudRate = _serialOptions.BaudRate;
+                serial.DataBits = _serialOptions.DataBits;
+                serial.Parity = Enum.Parse<Parity>(_serialOptions.Parity);
+                serial.StopBits = Enum.Parse<StopBitType>(_serialOptions.StopBits);
+                serial.FlowControl = Enum.Parse<FlowControlTypes>(_serialOptions.FlowControl);
+            }
             _session.TerminationCharacter = 10;
             _session.TerminationCharacterEnabled = true;
             _session.SendEndEnabled = true;
@@ -122,7 +135,8 @@ public sealed class VisaCommunication : ICommunication
 
     private static void TrySetTimeout(IMessageBasedSession session, int timeout)
     {
-        var property = session.GetType().GetProperty("TimeoutMilliseconds");
+        var property = session.GetType().GetProperty("TimeoutMilliseconds")
+            ?? session.GetType().GetProperty("Timeout");
         if (property is not null && property.CanWrite)
             property.SetValue(session, timeout);
     }

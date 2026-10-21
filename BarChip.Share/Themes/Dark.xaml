@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         深色主题调色板。
-        项目唯一的调色板，由 Setting.xaml 直接加载；兼容颜色别名统一定义在本文件末尾。
+        默认调色板，由统一资源入口加载；ThemeService 可替换为 Light.xaml。兼容别名定义在文件末尾。
     -->
     <!-- 应用/页面背景：内容面板外层的工作区底色。 -->
     <Color x:Key="ThemeBackgroundColor">#171B22</Color>
@@ -22,10 +22,17 @@
     <Color x:Key="ThemeHeaderColor">#11151B</Color>
     <!-- 标题栏文字/图标：直接放在标题栏上的文字和图标。 -->
     <Color x:Key="ThemeHeaderTextColor">#E9EDF5</Color>
+    <!-- 标题栏内的选择控件：与标题栏协调的默认、悬停和展开底色。 -->
+    <Color x:Key="ThemeHeaderControlColor">#252B35</Color>
+    <Color x:Key="ThemeHeaderControlHoverColor">#303845</Color>
+    <Color x:Key="ThemeHeaderControlActiveColor">#394254</Color>
     <!-- 边框/分隔线：面板边框、分隔线、输入框边框。 -->
     <Color x:Key="ThemeBorderColor">#536176</Color>
     <!-- 品牌/操作强调色：主按钮、选中导航、激活 Tab 下划线。 -->
     <Color x:Key="ThemeAccentColor">#6269b0</Color>
+    <!-- 实心按钮交互时加深底色，持续保持白字可读。 -->
+    <Color x:Key="ThemeAccentHoverColor">#535B9F</Color>
+    <Color x:Key="ThemeAccentPressedColor">#454D8C</Color>
     <!-- 强调文字专用：深色背景上提亮文字，不改变蓝紫色按钮的白字搭配。 -->
     <Color x:Key="ThemeAccentTextColor">#ADB5F4</Color>
     <!-- 主文字：标签、标题、普通正文。 -->

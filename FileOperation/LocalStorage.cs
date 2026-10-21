@@ -83,7 +83,7 @@ public class LocalStorage
                 await writer.FlushAsync();
             }
 
-            File.Move(tempPath, path);
+            File.Move(tempPath, path, overwrite: true);
             return true;
         }
         catch (Exception e)
