@@ -7,6 +7,16 @@ public class ConditionBaseItem
    public int Index { get; set; }
 
    public AddFunItem? AddFunItem { get; set; }
+
+   public bool DisplayIndex { get; set; } = false;
+}
+
+/// <summary>
+/// 单值不带Ith
+/// </summary>
+public class CustomConditionItem : ConditionBaseItem
+{
+   public double Value { get; set; }
 }
 
 /// <summary>
@@ -19,8 +29,9 @@ public class SimpleConditionItem : ConditionBaseItem
    public double? End { get; set; } = 0d;
 }
 
+
 /// <summary>
-/// 有Ith附加的项
+/// 开始和结束两值都带Ith
 /// </summary>
 public class ExtendConditionItem : SimpleConditionItem
 {
@@ -32,9 +43,7 @@ public class ExtendConditionItem : SimpleConditionItem
 /// <summary>
 /// 单值带Ith
 /// </summary>
-public class SingleConditionWithIth : ConditionBaseItem
+public class SingleConditionWithIth : CustomConditionItem
 {
-   public double Value { get; set; }
-
    public bool IthEnable { get; set; }
 }

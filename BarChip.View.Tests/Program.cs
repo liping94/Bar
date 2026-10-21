@@ -44,6 +44,8 @@ internal static partial class Program
             ("缺失及重复配置、无效算法", TestInvalidConfiguration),
             ("初始化任务和配置对象复用", TestInitialization),
             ("实际 WPF 模板、编辑绑定及增删命令", TestViewBindings),
+            ("光谱工位切换、参数保存恢复及删除清理", TestSpectralConditions),
+            ("光谱实际 WPF 模板、单值编辑及增删命令", TestSpectralViewBindings),
             ("首页默认导航、手动切换和空菜单事件", TestHomeNavigation),
             ("空配置、旧文件迁移及重复 ID 检查", TestStationMigration),
             ("实际 Prism 嵌套导航、工位切换、删除与全量保存", TestStationNavigation),
@@ -111,8 +113,8 @@ internal static partial class Program
         var items = context.Condition!.StationConditions![0].MeteringCondition!.Items!;
         Assert(page.Cards.Count == 4 && page.Cards[0] is IthMeteringViewModel
                && page.Cards[1] is RsMeteringViewModel
-               && page.Cards[2].Condition.AddInfo?.Type == CtrlType.Iop
-               && page.Cards[3].Condition.AddInfo?.Type == CtrlType.PoBpo, "页面应固定显示 Ith、Rs、Iop、PoBpo。");
+               && page.Cards[2].Condition.Type == DataType.Iop
+               && page.Cards[3].Condition?.Type == DataType.PoBpo, "页面应固定显示 Ith、Rs、Iop、PoBpo。");
         Assert(page.Cards.All(card => items.Contains(card.Condition)), "卡片必须直接持有保存对象。");
         Assert(context.Condition.StationConditions[1].MeteringCondition!.Items is null, "不应修改第二工位。");
 

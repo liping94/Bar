@@ -77,7 +77,7 @@ public abstract partial class CalcBaseViewModel : BindableBase
          .Max() + 1;
 
       section.Index = nextIndex;
-      section.Name ??= $"{Condition.AddInfo?.Type}{nextIndex}";
+      section.Name ??= $"{Condition.Type}{nextIndex}";
       // 直接修改保存用的集合。
       Condition.ConditionItems.Add(section);
       PopupExpanded = false;

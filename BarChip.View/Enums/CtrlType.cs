@@ -1,9 +1,10 @@
 ﻿namespace BarChip.View.Enums;
 
-public enum CtrlType
+public enum DataType
 {
     Ith,
     Rs,
     PoBpo,
-    Iop
+    Iop,
+    Osa
 }

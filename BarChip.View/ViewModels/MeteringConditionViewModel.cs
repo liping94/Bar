@@ -1,10 +1,7 @@
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
-using BarChip.View.Models;
 using BarChip.View.Uc.UcMetering.ViewModels;
-using HandyControl.Controls;
 using System.Collections.ObjectModel;
-using System.IO;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -22,28 +19,12 @@ public class MeteringConditionViewModel(AppContext context) : StationPageViewMod
       var condition = station.MeteringCondition ??= new Condition();
       condition.Items ??= [];
       Cards?.AddRange([
-         new IthMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Ith, "Ith计算")),
-        new RsMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Rs, "Rs计算")),
-         new IoMeteringViewModel(GetOrCreateCondition(condition, CtrlType.Iop, "Iop")),
-         new IoMeteringViewModel(GetOrCreateCondition(condition, CtrlType.PoBpo, "Pobpo")),
-
+         new IthMeteringViewModel(condition.GetOrCreateCondition(DataType.Ith,"Ith计算")),
+        new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Rs,"Rs计算")),
+         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Iop,"Iop")),
+         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.PoBpo,"PoBpo"))
       ]);
    }
 
-   private static ConditionItem GetOrCreateCondition(Condition condition, CtrlType type, string title)
-   {
-      var matches = condition.Items!.Where(item => item.AddInfo?.Type == type).ToArray();
-      if (matches.Length > 1)
-         throw new InvalidDataException($"当前工位存在多份 {type} 卡片配置，无法确定对应参数。");
-      if (matches.Length == 1)
-         return matches[0];
 
-      var item = new ConditionItem
-      {
-         Title = title,
-         AddInfo = new UcAddInfo { Type = type, Title = title }
-      };
-      condition.Items.Add(item);
-      return item;
-   }
 }

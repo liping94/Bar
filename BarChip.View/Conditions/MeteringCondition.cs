@@ -1,18 +1,38 @@
 ﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
-using BarChip.View.Models;
+using BarChip.View.Enums;
 using Newtonsoft.Json;
 using Prism.Mvvm;
 using System.Collections.ObjectModel;
 
 namespace BarChip.View.Conditions;
+
+
+public static class ConditionExtension
+{
+
+   public static ConditionItem GetOrCreateCondition(this Condition condition, DataType type, string title)
+   {
+      var fd = condition.Items?.FirstOrDefault(p => p.Type == type);
+      if (null != fd)
+         return fd;
+      var item = new ConditionItem
+      {
+         Title = title,
+         Type = type,
+      };
+      condition?.Items?.Add(item);
+      return item;
+   }
+}
+
 /// <summary>
 /// 计量点条件
 /// </summary>
 public class Condition
 {
-    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public ObservableCollection<ConditionItem>? Items { get; set; }
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public ObservableCollection<ConditionItem>? Items { get; set; }
 }
 
 
@@ -24,32 +44,35 @@ public class ConditionItem : BindableBase
       set => SetProperty(ref field, value);
    }
 
-   public UcAddInfo? AddInfo { get; set; }
+   /// <summary>
+   /// 数据类型
+   /// </summary>
+   public DataType Type { get; set; }
 
-    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public ObservableCollection<ConditionBaseItem> ConditionItems { get; set; } = new();
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public ObservableCollection<ConditionBaseItem> ConditionItems { get; set; } = new();
 
-    public FuncItem? Func
-    {
-       get;
-       set => SetProperty(ref field, value);
-    }
+   public FuncItem? Func
+   {
+      get;
+      set => SetProperty(ref field, value);
+   }
 
-    /// <summary>
-    /// 计算模式
-    /// </summary>
-    [JsonIgnore]
-    public FuncAddMode CalcMode
-    {
-        get
-        {
-            foreach (var addMode in Enum.GetValues<FuncAddMode>())
-            {
-                if (ConditionItems?.Any(p => p.AddFunItem?.AddMode == addMode) == true)
-                    return addMode;
-            }
+   /// <summary>
+   /// 计算模式
+   /// </summary>
+   [JsonIgnore]
+   public FuncAddMode CalcMode
+   {
+      get
+      {
+         foreach (var addMode in Enum.GetValues<FuncAddMode>())
+         {
+            if (ConditionItems?.Any(p => p.AddFunItem?.AddMode == addMode) == true)
+               return addMode;
+         }
 
-            return FuncAddMode.SpecifiedCur;
-        }
-    }
+         return FuncAddMode.SpecifiedCur;
+      }
+   }
 }
