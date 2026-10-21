@@ -45,6 +45,14 @@ public class AppContext
 
     public event EventHandler<StationRemovedEventArgs>? StationRemoved;
 
+    public event EventHandler<StationConfigurationChangedEventArgs>? StationConfigurationChanged;
+
+    public void NotifyStationConfigurationChanged(Guid stationId)
+    {
+        if (Condition?.StationConditions.Any(station => station.Id == stationId) == true)
+            StationConfigurationChanged?.Invoke(this, new StationConfigurationChangedEventArgs(stationId));
+    }
+
     public bool RemoveStation(StationCondition station)
     {
         if (Condition?.StationConditions.Remove(station) != true)
@@ -86,6 +94,11 @@ public class AppContext
 }
 
 public sealed class StationRemovedEventArgs(Guid stationId) : EventArgs
+{
+    public Guid StationId { get; } = stationId;
+}
+
+public sealed class StationConfigurationChangedEventArgs(Guid stationId) : EventArgs
 {
     public Guid StationId { get; } = stationId;
 }

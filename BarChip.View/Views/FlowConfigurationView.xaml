@@ -1,0 +1,321 @@
+<UserControl x:Class="BarChip.View.Views.FlowConfigurationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:n="https://miroiu.github.io/nodify"
+             xmlns:local="clr-namespace:BarChip.View.Views"
+             xmlns:vm="clr-namespace:BarChip.View.ViewModels" PreviewKeyDown="ViewKeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="FlowVisible"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <EllipseGeometry x:Key="FlowInputGeometry" Center="7,7" RadiusX="6" RadiusY="6"/>
+        <Geometry x:Key="FlowOutputGeometry">M 1,1 L 13,7 1,13 Z</Geometry>
+        <Style x:Key="FlowConnectionHandle" TargetType="Thumb">
+            <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/>
+            <Setter Property="Cursor" Value="Cross"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="RenderTransform"><Setter.Value><TranslateTransform X="-8" Y="-8"/></Setter.Value></Setter>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+                <Grid Background="Transparent">
+                    <Path x:Name="HandleGlyph" Data="{StaticResource FlowInputGeometry}" Stretch="Fill" Margin="1"
+                          Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="Tag" Value="Source">
+                        <Setter TargetName="HandleGlyph" Property="Data" Value="{StaticResource FlowOutputGeometry}"/>
+                        <Setter TargetName="HandleGlyph" Property="Fill" Value="{DynamicResource AccentTextBrush}"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+            <EventSetter Event="DragStarted" Handler="ConnectionHandleStarted"/>
+            <EventSetter Event="DragDelta" Handler="ConnectionHandleMoved"/>
+            <EventSetter Event="DragCompleted" Handler="ConnectionHandleCompleted"/>
+        </Style>
+        <Style x:Key="FlowButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+            <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        </Style>
+        <Style x:Key="FlowInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="Padding" Value="7,5"/>
+        </Style>
+        <Style TargetType="n:Connector">
+            <Setter Property="Width" Value="14"/><Setter Property="Height" Value="14"/>
+            <Setter Property="Cursor" Value="Cross"/>
+            <Setter Property="Opacity" Value="0"/><Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="n:Connector">
+                    <Grid Background="Transparent">
+                        <Path x:Name="PortGlyph" Data="{StaticResource FlowInputGeometry}" Stretch="Fill" Margin="1"
+                              Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsInput}" Value="False">
+                            <Setter TargetName="PortGlyph" Property="Data" Value="{StaticResource FlowOutputGeometry}"/>
+                            <Setter TargetName="PortGlyph" Property="Fill" Value="{DynamicResource AccentTextBrush}"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=n:ItemContainer}}" Value="True">
+                    <Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsConnecting,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}" Value="True">
+                    <Setter Property="Opacity" Value="1"/><Setter Property="IsHitTestVisible" Value="True"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlowResizeHandle" TargetType="Thumb">
+            <Setter Property="Width" Value="10"/><Setter Property="Height" Value="10"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" CornerRadius="2"/>
+            </ControlTemplate></Setter.Value></Setter>
+            <EventSetter Event="DragDelta" Handler="ResizeNode"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=n:ItemContainer}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="FlowNodeTemplate">
+            <Grid Width="{Binding Width}" Height="{Binding Height}" Cursor="SizeAll" MouseLeftButtonDown="NodeMouseDown">
+                <Border Margin="6,0" Padding="12" CornerRadius="8" BorderThickness="1">
+                    <Border.Style><Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding IsMissing}" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                        </DataTrigger></Style.Triggers>
+                    </Style></Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="{Binding Glyph}" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                            <TextBlock Text="{Binding ModeLabel}" FontSize="11" Margin="0,5,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Margin="5,0" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False">
+                    <Border.Style><Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=n:ItemContainer}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger></Style.Triggers>
+                    </Style></Border.Style>
+                </Border>
+                <n:Connector DataContext="{Binding Input}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                             Anchor="{Binding Anchor,Mode=OneWayToSource}" IsConnected="{Binding IsConnected}"
+                             Visibility="{Binding Node.HasInput,Converter={StaticResource FlowVisible}}" ToolTip="输入：连接前一个步骤"/>
+                <n:Connector DataContext="{Binding Output}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                             Anchor="{Binding Anchor,Mode=OneWayToSource}" IsConnected="{Binding IsConnected}"
+                             Visibility="{Binding Node.HasOutput,Converter={StaticResource FlowVisible}}" ToolTip="输出：连接下一个步骤"/>
+                <Thumb Style="{StaticResource FlowResizeHandle}" Tag="NW" Cursor="SizeNWSE" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                <Thumb Style="{StaticResource FlowResizeHandle}" Tag="NE" Cursor="SizeNESW" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                <Thumb Style="{StaticResource FlowResizeHandle}" Tag="SW" Cursor="SizeNESW" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                <Thumb Style="{StaticResource FlowResizeHandle}" Tag="SE" Cursor="SizeNWSE" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="FlowConnectionTemplate">
+            <n:Connection Source="{Binding SourceAnchor}" Target="{Binding TargetAnchor}"
+                          n:BaseConnection.IsSelectable="True" Cursor="Hand" OutlineBrush="Transparent" OutlineThickness="6" ArrowEnds="End">
+                <n:Connection.Style><Style TargetType="n:Connection">
+                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}"/><Setter Property="StrokeThickness" Value="2"/>
+                    <Style.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="StrokeThickness" Value="3"/></Trigger>
+                        <Trigger Property="n:BaseConnection.IsSelected" Value="True">
+                            <Setter Property="Stroke" Value="{DynamicResource AccentTextBrush}"/><Setter Property="StrokeThickness" Value="4"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style></n:Connection.Style>
+            </n:Connection>
+        </DataTemplate>
+        <DataTemplate x:Key="FlowPendingTemplate">
+            <n:PendingConnection Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" AllowOnlyConnectors="True"/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FlowParameterViewModel}">
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="{Binding Title}" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                <ContentControl Content="{Binding}">
+                    <ContentControl.Style><Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+                            <TextBox Style="{StaticResource FlowInput}" Text="{Binding Value,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                        </DataTemplate></Setter.Value></Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBoolean}" Value="True"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+                                <CheckBox IsChecked="{Binding BooleanValue}" Content="启用" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </DataTemplate></Setter.Value></Setter></DataTrigger>
+                            <DataTrigger Binding="{Binding IsEnum}" Value="True"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+                                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Value,UpdateSourceTrigger=PropertyChanged}"/>
+                            </DataTemplate></Setter.Value></Setter></DataTrigger>
+                        </Style.Triggers>
+                    </Style></ContentControl.Style>
+                </ContentControl>
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid IsEnabled="{Binding HasStation}" Background="{DynamicResource AppBackgroundBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,8,0,12">
+            <TextBlock Text="流程配置" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,16,0"/>
+            <TextBlock Text="拖入步骤 · 连接端口 · 编排顺序" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0"/>
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <TextBlock Text="ACTION 库" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <TextBox x:Name="ActionSearch" Grid.Row="1" Style="{StaticResource FlowInput}" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索名称和用法" Margin="0,0,0,10"/>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Actions}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Button Margin="0,3" Padding="10,12" HorizontalContentAlignment="Stretch" Style="{StaticResource FlowButton}"
+                                        Command="{Binding DataContext.SelectActionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" PreviewMouseLeftButtonDown="ActionMouseDown" PreviewMouseMove="ActionMouseMove"
+                                        PreviewMouseLeftButtonUp="ActionMouseUp" LostMouseCapture="ActionLostCapture"
+                                        ToolTip="单击查看用法，拖动到画布添加">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Text="用法说明" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding SelectedAction.Display,TargetNullValue=选择 Action 查看用法。}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            <Border x:Name="CanvasFrame" Grid.Column="1" Margin="10,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <n:NodifyEditor x:Name="Editor" Grid.RowSpan="2" ItemsSource="{Binding Nodes}" Connections="{Binding Connections}"
+                                    SelectedItem="{Binding SelectedNode,Mode=TwoWay}" SelectedConnection="{Binding SelectedConnection,Mode=TwoWay}"
+                                    CanSelectMultipleItems="False" CanSelectMultipleConnections="False"
+                                    ItemTemplate="{StaticResource FlowNodeTemplate}" ConnectionTemplate="{StaticResource FlowConnectionTemplate}"
+                                    PendingConnection="{Binding PendingConnection}" PendingConnectionTemplate="{StaticResource FlowPendingTemplate}"
+                                    ConnectionCompletedCommand="{Binding ConnectCommand}" DisconnectConnectorCommand="{Binding DisconnectCommand}"
+                                    ViewportLocation="{Binding ViewportLocation,Mode=TwoWay}" ViewportZoom="{Binding Zoom,Mode=TwoWay}"
+                                    MinViewportZoom="0.1" MaxViewportZoom="3" GridCellSize="10"
+                                    AllowDrop="True" DragOver="EditorDragOver" Drop="EditorDrop" PreviewMouseDown="EditorMouseDown">
+                        <n:NodifyEditor.Style><Style TargetType="n:NodifyEditor">
+                            <Setter Property="Cursor" Value="Arrow"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsPanning" Value="True"><Setter Property="Cursor" Value="ScrollAll"/><Setter Property="ForceCursor" Value="True"/></Trigger>
+                                <Trigger Property="IsDragging" Value="True"><Setter Property="Cursor" Value="SizeAll"/><Setter Property="ForceCursor" Value="True"/></Trigger>
+                                <DataTrigger Binding="{Binding IsConnecting,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}" Value="True">
+                                    <Setter Property="Cursor" Value="Cross"/><Setter Property="ForceCursor" Value="True"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style></n:NodifyEditor.Style>
+                        <n:NodifyEditor.Background>
+                            <DrawingBrush TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,24,24" Viewbox="0,0,24,24" ViewboxUnits="Absolute" Transform="{Binding ViewportTransform,ElementName=Editor}">
+                                <DrawingBrush.Drawing><GeometryDrawing Brush="{DynamicResource BorderBrush}" Geometry="M 0,0 h 2 v 2 h -2 Z"/></DrawingBrush.Drawing>
+                            </DrawingBrush>
+                        </n:NodifyEditor.Background>
+                        <n:NodifyEditor.ItemContainerStyle><Style TargetType="n:ItemContainer">
+                            <Setter Property="Location" Value="{Binding Location,Mode=TwoWay}"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="n:ItemContainer"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+                        </Style></n:NodifyEditor.ItemContainerStyle>
+                        <n:NodifyEditor.InputBindings>
+                            <KeyBinding Key="Delete" Command="{Binding DeleteCommand}"/>
+                            <KeyBinding Key="Escape" Command="{Binding ClosePropertiesCommand}"/>
+                        </n:NodifyEditor.InputBindings>
+                    </n:NodifyEditor>
+                    <Canvas x:Name="ConnectionHandles" Grid.RowSpan="2" DataContext="{Binding SelectedConnection}"
+                            RenderTransform="{Binding ViewportTransform,ElementName=Editor}">
+                        <Canvas.InputBindings>
+                            <KeyBinding Key="Delete" Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}"/>
+                        </Canvas.InputBindings>
+                        <Canvas.Style><Style TargetType="Canvas"><Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </Style.Triggers></Style></Canvas.Style>
+                        <Thumb x:Name="ConnectionSourceHandle" Tag="Source" Style="{StaticResource FlowConnectionHandle}"
+                               Canvas.Left="{Binding SourceAnchor.X}" Canvas.Top="{Binding SourceAnchor.Y}" ToolTip="拖动修改起点，Esc 取消"/>
+                        <Thumb x:Name="ConnectionTargetHandle" Tag="Target" Style="{StaticResource FlowConnectionHandle}"
+                               Canvas.Left="{Binding TargetAnchor.X}" Canvas.Top="{Binding TargetAnchor.Y}" ToolTip="拖动修改终点，Esc 取消"/>
+                    </Canvas>
+                    <Border x:Name="CanvasToolbar" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,12,12,16" Padding="8"
+                            Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+                        <StackPanel>
+                            <WrapPanel HorizontalAlignment="Center">
+                                <Button x:Name="ValidateFlowButton" Content="校验流程" Style="{StaticResource FlowButton}" Command="{Binding ValidateCommand}"/>
+                                <Button Content="删除选中" Style="{StaticResource FlowButton}" Command="{Binding DeleteCommand}"/>
+                                <Button Content="−" Style="{StaticResource FlowButton}" Click="ZoomOutClick" ToolTip="缩小"/>
+                                <TextBlock Text="{Binding Zoom,StringFormat={}{0:P0}}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
+                                <Button Content="＋" Style="{StaticResource FlowButton}" Click="ZoomInClick" ToolTip="放大"/>
+                                <Button Content="复位" Style="{StaticResource FlowButton}" Click="ResetClick"/>
+                                <Button Content="适应全部" Style="{StaticResource FlowButton}" Click="FitClick"/>
+                                <Button Content="属性" Style="{StaticResource FlowButton}" Command="{Binding TogglePropertiesCommand}"/>
+                            </WrapPanel>
+                            <TextBlock Text="滚轮缩放 · 右键平移 · 拖动热点调整大小或连接" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="4,6,4,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+                    <Grid x:Name="PropertiesDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsPropertiesOpen}">
+                        <Border x:Name="PropertiesPanel" Width="280" HorizontalAlignment="Right" Padding="16" Background="{DynamicResource SurfaceBrush}" CornerRadius="8,0,0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+                            <Border.RenderTransform><TranslateTransform X="300"/></Border.RenderTransform>
+                            <Border.Style><Style TargetType="Border"><Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPropertiesOpen}" Value="True">
+                                    <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.22">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="300" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseIn"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers></Style></Border.Style>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ContentControl Content="{Binding SelectedNode}"><ContentControl.ContentTemplate><DataTemplate>
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,16">
+                                            <Button x:Name="ClosePropertiesButton" DockPanel.Dock="Right" Content="×" ToolTip="收起属性栏" Style="{StaticResource FlowButton}"
+                                                    Command="{Binding DataContext.ClosePropertiesCommand,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}"/>
+                                            <TextBlock Text="节点属性" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="名称" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        <TextBox x:Name="NodeName" Style="{StaticResource FlowInput}" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsAction}"/>
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,12,0,18"/>
+                                        <ItemsControl ItemsSource="{Binding Parameters}"/>
+                                        <StackPanel Visibility="{Binding SupportsScript,Converter={StaticResource FlowVisible}}">
+                                            <TextBlock Text="执行方式" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <ComboBox ItemsSource="{x:Static vm:FlowNodeViewModel.Modes}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Mode}"/>
+                                            <Button x:Name="EditScriptButton" Content="编辑 C# 脚本…" Margin="0,12,0,0" Style="{StaticResource FlowButton}" Click="EditScriptClick"/>
+                                            <TextBlock Text="选择脚本时，将跳过原 Action 的执行逻辑。" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate></ContentControl.ContentTemplate></ContentControl>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <StackPanel Grid.Row="2" Margin="8,10,8,0">
+            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+            <ListBox x:Name="ValidationIssues" ItemsSource="{Binding Issues}" MaxHeight="100" DisplayMemberPath="Message" SelectionChanged="IssueSelected" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource DangerBrush}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

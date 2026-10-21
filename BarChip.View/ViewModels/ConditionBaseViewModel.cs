@@ -38,7 +38,8 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuTemperature"), NavigateView = "TemperatureView" },
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuQualification"), NavigateView = "QualificationView" },
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuClassification"), NavigateView = "ClassificationView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" }
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" },
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuFlow"), NavigateView = "FlowConfigurationView" }
    ];
 
    public ConditionPageItem? CurrentPage

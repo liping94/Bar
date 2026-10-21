@@ -55,6 +55,9 @@ public class ProcessCondition
 
 public class StationCondition
 {
+   /// <summary>当前工位的流程图；旧参数文件没有此字段时按空流程处理。</summary>
+   public BarChip.Flow.FlowConfiguration? FlowConfiguration { get; set; }
+
    public Guid Id { get; set; }
 
    public StationInfo? Info { get; set; }

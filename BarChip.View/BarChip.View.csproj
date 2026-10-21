@@ -31,12 +31,20 @@
     <EmbeddedResource Include="Settings\menus.json" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="FlowEditorWeb\dist\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Remove="FlowEditorWeb\node_modules\**" />
+    <None Remove="FlowEditorWeb\node_modules\**" />
+    <EmbeddedResource Remove="FlowEditorWeb\node_modules\**" />
+  </ItemGroup>
+  <ItemGroup>
     <Folder Include="Properties\" />
     <Folder Include="Constant\" />
     <Folder Include="Uc\Grade\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Prism.Wpf" Version="8.1.97" />
+    <PackageReference Include="Nodify" Version="7.3.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
     <PackageReference Include="System.Management" Version="10.0.12" />
   </ItemGroup>
   <ItemGroup>
@@ -46,6 +54,7 @@
     <ProjectReference Include="..\BarChip.PermissionControl\BarChip.PermissionControl.csproj" />
     <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
+    <ProjectReference Include="..\BarChip.Flow\BarChip.Flow.csproj" />
     <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
     <ProjectReference Include="..\Instrument\Instrument.csproj" />
   </ItemGroup>

@@ -25,7 +25,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <ListBox Grid.Row="0" SelectedItem="{Binding CurrentPage,Mode=TwoWay}"  BorderThickness="0" Padding="10 5" d:ItemsSource="{d:SampleData ItemCount=2}"
-                 ItemsSource="{Binding Items}" VerticalAlignment="Center">
+                 ItemsSource="{Binding Items}" VerticalAlignment="Center"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <hc:SimpleStackPanel Orientation="Horizontal"/>

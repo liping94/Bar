@@ -41,6 +41,7 @@
     <sys:String x:Key="TsvMenuClassification">参数分档规格</sys:String>
     <sys:String x:Key="TsvMenuCurvilinear">曲线坐标</sys:String>
     <sys:String x:Key="TsvMenuOther">公共参数</sys:String>
+    <sys:String x:Key="TsvMenuFlow">流程配置</sys:String>
     <sys:String x:Key="TsvSaveTip">确认保存数据?保存之后数据将被覆盖</sys:String>
     <sys:String x:Key="TsvSure">确认</sys:String>
     <sys:String x:Key="TsvCancel">取消</sys:String>

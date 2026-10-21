@@ -179,18 +179,27 @@ internal static partial class Program
                 }
                 var inactivePages = manager.Regions[RegionConstant.ConditionRegion].Views
                     .OfType<FrameworkElement>().Select(v => v.DataContext).OfType<StationPageViewModel>().ToArray();
+                var flow = inactivePages.OfType<FlowConfigurationViewModel>().Single();
+                Assert(ScrollViewer.GetHorizontalScrollBarVisibility(tabs) == ScrollBarVisibility.Auto,
+                    "新增流程页签应支持横向滚动。");
                 container.CurrentPage = container.Items[1];
                 setting.CurrentStation = b;
                 Layout(root);
                 Complete(setting.SaveParametersAsync, root);
                 Layout(notifications);
                 Assert(Descendants<TextBlock>(notifications).Any(text => text.Text == "保存成功"), "保存未显示成功通知。");
+                Assert(!setting.HasStationChanges, "保存成功后应清除未保存状态。");
+                flow.AddAction(flow.Services.Catalog.Find("builtin.log")!, new Point(230, 100));
+                Assert(setting.HasStationChanges, "流程编辑未接入父页面的未保存提示。");
                 aRow.End = 42; // 修改当前未显示的工位，保存仍应包含它。
                 Complete(setting.SaveParametersAsync, root);
+                Assert(!setting.HasStationChanges, "统一保存未清除流程的未保存状态。");
                 var saved = new AppContext(path);
                 saved.InitParam.GetAwaiter().GetResult();
                 var savedA = saved.Condition!.StationConditions.Single(s => s.Id == a.Id);
                 var savedB = saved.Condition.StationConditions.Single(s => s.Id == b.Id);
+                Assert(savedA.FlowConfiguration!.Nodes.Any(n => n.ActionId == "builtin.log"),
+                    "统一保存未包含隐藏工位的流程草稿。");
                 Assert(savedA.Info is { Description: "改名 A", Prefix: "new", Index: 99 }
                     && savedA.MeteringCondition!.Items![0].ConditionItems[0] is SimpleConditionItem { Start: 11, End: 42 }
                     && savedB.MeteringCondition!.Items![0].ConditionItems[0] is SimpleConditionItem { Start: 22 },

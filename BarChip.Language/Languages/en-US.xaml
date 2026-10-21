@@ -41,6 +41,7 @@
     <sys:String x:Key="TsvMenuClassification">Binning</sys:String>
     <sys:String x:Key="TsvMenuCurvilinear">Coordinates</sys:String>
     <sys:String x:Key="TsvMenuOther">Others</sys:String>
+    <sys:String x:Key="TsvMenuFlow">Flow</sys:String>
     <sys:String x:Key="TsvSaveTip">Save changes? Old data will be overwritten.</sys:String>
     <sys:String x:Key="TsvSure">Confirm</sys:String>
     <sys:String x:Key="TsvCancel">Cancel</sys:String>

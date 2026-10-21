@@ -2,6 +2,7 @@
 .idea/.idea.*
 **/bin/
 **/obj/
+/BarChip.View/FlowEditorWeb/node_modules/
 **/*.pptx
 **/*_render*
 *.ps*

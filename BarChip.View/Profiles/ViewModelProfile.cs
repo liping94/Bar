@@ -87,6 +87,8 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<CurvilinearView>();
       containerRegistry.RegisterForNavigation<CommonParamView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
+      Services.FlowEditorServices.Register(containerRegistry, typeof(BarChip.Flow.DelayAction).Assembly, typeof(ConditionNavigationModule).Assembly);
+      containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }
 
    public void OnInitialized(IContainerProvider containerProvider)

@@ -82,6 +82,9 @@ public partial class TestSettingViewModel(
       HasStationChanges = true;
    }
 
+   private void OnStationConfigurationChanged(object? sender, Store.StationConfigurationChangedEventArgs args)
+      => MarkStationChanged();
+
    public bool IsSaving
    {
       get;
@@ -103,6 +106,8 @@ public partial class TestSettingViewModel(
          await context.InitParam;
          if (!_initialized)
          {
+            WeakEventManager<AppContext, Store.StationConfigurationChangedEventArgs>.AddHandler(
+               context, nameof(context.StationConfigurationChanged), OnStationConfigurationChanged);
             Stations = context.Condition!.StationConditions;
             CurrentStation = Stations.FirstOrDefault();
             _initialized = true;

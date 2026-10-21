@@ -33,6 +33,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Instrument.Tests", "Instrum
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.View.Tests", "BarChip.View.Tests\BarChip.View.Tests.csproj", "{1E1C8477-EE3B-4AA5-83F3-6706B6839528}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow", "BarChip.Flow\BarChip.Flow.csproj", "{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow.Tests", "BarChip.Flow.Tests\BarChip.Flow.Tests.csproj", "{9F74892B-136B-4A1E-B13A-F0E977E409C6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -99,6 +103,14 @@ Global
 		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Release|Any CPU.Build.0 = Release|Any CPU
+		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

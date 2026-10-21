@@ -1,0 +1,61 @@
+import * as monaco from 'monaco-editor/editor/editor.api.js';
+import 'monaco-editor/languages/definitions/csharp/register.js';
+import 'monaco-editor/editor/browser/coreCommands.js';
+import 'monaco-editor/editor/contrib/find/browser/findController.js';
+import 'monaco-editor/features/find/register.js';
+import 'monaco-editor/editor/contrib/folding/browser/folding.js';
+import 'monaco-editor/editor/contrib/indentation/browser/indentation.js';
+import 'monaco-editor/editor/contrib/clipboard/browser/clipboard.js';
+import 'monaco-editor/editor/contrib/comment/browser/comment.js';
+import 'monaco-editor/editor/contrib/hover/browser/hoverContribution.js';
+import 'monaco-editor/editor/contrib/suggest/browser/suggestController.js';
+import 'monaco-editor/editor/contrib/snippet/browser/snippetController2.js';
+import 'monaco-editor/editor/contrib/gotoError/browser/gotoError.js';
+import 'monaco-editor/editor/contrib/tokenization/browser/tokenization.js';
+import './node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css';
+
+self.MonacoEnvironment = { getWorker: () => new Worker('./editor.worker.js', { type: 'module' }) };
+const editor = monaco.editor.create(document.getElementById('editor'), {
+  language: 'csharp', theme: 'vs-dark', automaticLayout: true, minimap: { enabled: false },
+  fontSize: 14, tabSize: 4, insertSpaces: true, scrollBeyondLastLine: false,
+  wordWrap: 'on', folding: true, lineNumbers: 'on', fixedOverflowWidgets: true
+});
+const send = message => window.chrome?.webview?.postMessage(message);
+let revision = 0;
+editor.onDidChangeModelContent(() => {
+  revision++;
+  monaco.editor.setModelMarkers(editor.getModel(), 'csharp', []);
+});
+monaco.languages.registerCompletionItemProvider('csharp', {
+  triggerCharacters: ['.'],
+  provideCompletionItems(model, position) {
+    const word = model.getWordUntilPosition(position);
+    const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber,
+      startColumn: word.startColumn, endColumn: word.endColumn };
+    const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+    const entries = before.endsWith('Context.')
+      ? [['Log', 'Log("消息");'], ['GetData<T>()', 'GetData<object>()'],
+         ['GetStationSettings<T>()', 'GetStationSettings<object>()'], ['WaitIfPausedAsync', 'WaitIfPausedAsync(CancellationToken)']]
+      : [['Context', 'Context'], ['Parameters', 'Parameters["Message"]'], ['CancellationToken', 'CancellationToken']];
+    return { suggestions: entries.map(([label, insertText]) => ({ label, insertText, range,
+      kind: monaco.languages.CompletionItemKind.Snippet, detail: '流程上下文' })) };
+  }
+});
+window.chrome?.webview?.addEventListener('message', ({ data }) => {
+  if (data.type === 'initialize') {
+    editor.setValue(data.text ?? '');
+    monaco.editor.setTheme(data.dark ? 'vs-dark' : 'vs');
+    editor.focus();
+  } else if (data.type === 'theme') {
+    monaco.editor.setTheme(data.dark ? 'vs-dark' : 'vs');
+  } else if (data.type === 'read') {
+    send({ type: 'text', requestId: data.requestId, text: editor.getValue(), revision });
+  } else if (data.type === 'diagnostics' && data.revision === revision) {
+    monaco.editor.setModelMarkers(editor.getModel(), 'csharp', data.items.map(item => ({
+      message: item.message, severity: item.isError ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+      startLineNumber: item.startLine, startColumn: item.startColumn,
+      endLineNumber: item.endLine, endColumn: Math.max(item.endColumn, item.startColumn + 1)
+    })));
+  }
+});
+send({ type: 'ready' });

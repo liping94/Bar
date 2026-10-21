@@ -32,7 +32,7 @@ namespace BarChip.View.Tests;
 internal static partial class Program
 {
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         // 不启动正式应用，不加载设备，也不读写用户的 Param 文件。
         var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -46,6 +46,11 @@ internal static partial class Program
             ("实际 WPF 模板、编辑绑定及增删命令", TestViewBindings),
             ("光谱工位切换、参数保存恢复及删除清理", TestSpectralConditions),
             ("光谱实际 WPF 模板、单值编辑及增删命令", TestSpectralViewBindings),
+            ("流程配置工位隔离、保存恢复和缺失 Action", TestFlowPersistence),
+            ("流程执行工位快照、派生参数和多次执行隔离", TestFlowRuntimeSnapshot),
+            ("流程实际画布、端口、属性、缩放和删除", TestFlowView),
+            ("流程连线两端改接、校验回退和拖动取消", TestFlowReconnect),
+            ("流程实际 Monaco 离线编辑、诊断、应用和取消", TestFlowMonaco),
             ("首页默认导航、手动切换和空菜单事件", TestHomeNavigation),
             ("空配置、旧文件迁移及重复 ID 检查", TestStationMigration),
             ("实际 Prism 嵌套导航、工位切换、删除与全量保存", TestStationNavigation),
@@ -64,6 +69,8 @@ internal static partial class Program
             ("登录页实际控件、深浅主题及认证命令", TestLoginView)
         };
         var failures = 0;
+        if (args.Length == 2 && args[0] == "--filter")
+            tests = tests.Where(test => test.Run.Method.Name.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToArray();
         foreach (var test in tests)
         {
             try
