@@ -8,7 +8,9 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public sealed class FlowConfigurationViewModel : StationPageViewModel
+public enum FlowEditorTool { Select, Pan }
+
+public sealed partial class FlowConfigurationViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
     private FlowConfiguration? _configuration;
@@ -16,6 +18,8 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     private FlowConnectionViewModel? _selectedConnection;
     private FlowActionLibraryItem? _selectedAction;
     private bool _isPropertiesOpen;
+    private bool _isLibraryOpen = true;
+    private FlowEditorTool _tool;
     private string _search = "";
     private string _status = "拖动左侧 Action 到画布，从节点右侧端口连接到下一节点左侧端口。";
     private long _revision;
@@ -33,6 +37,10 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     public IRelayCommand DeleteCommand { get; }
     public IRelayCommand ClosePropertiesCommand { get; }
     public IRelayCommand TogglePropertiesCommand { get; }
+    public IRelayCommand ToggleLibraryCommand { get; }
+    public IRelayCommand CloseLibraryCommand { get; }
+    public IRelayCommand SelectToolCommand { get; }
+    public IRelayCommand TogglePanCommand { get; }
     public IRelayCommand<FlowActionLibraryItem> SelectActionCommand { get; }
     public IAsyncRelayCommand ValidateCommand { get; }
     public FlowConfigurationViewModel(AppContext context, FlowEditorServices services, ThemeService? theme = null) : base(context)
@@ -46,14 +54,19 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
         });
         DisconnectCommand = new RelayCommand<FlowPortViewModel>(port =>
         {
-            if (port is null) return;
+            if (port is null || IsPanTool) return;
             foreach (var edge in Connections.Where(e => ReferenceEquals(e.Source, port) || ReferenceEquals(e.Target, port)).ToArray()) RemoveConnection(edge);
         });
-        DeleteCommand = new RelayCommand(DeleteSelection);
+        DeleteCommand = new RelayCommand(DeleteSelection, () => !IsPanTool && (SelectedConnection is not null || SelectedNode?.IsAction == true));
         ClosePropertiesCommand = new RelayCommand(() => IsPropertiesOpen = false);
-        TogglePropertiesCommand = new RelayCommand(() => IsPropertiesOpen = !IsPropertiesOpen && SelectedNode is not null);
+        TogglePropertiesCommand = new RelayCommand(() => IsPropertiesOpen = !IsPropertiesOpen, () => !IsPanTool && SelectedNode is not null);
+        ToggleLibraryCommand = new RelayCommand(() => IsLibraryOpen = !IsLibraryOpen);
+        CloseLibraryCommand = new RelayCommand(() => IsLibraryOpen = false);
+        SelectToolCommand = new RelayCommand(() => { Tool = FlowEditorTool.Select; RaisePropertyChanged(nameof(IsSelectTool)); });
+        TogglePanCommand = new RelayCommand(() => Tool = IsPanTool ? FlowEditorTool.Select : FlowEditorTool.Pan);
         SelectActionCommand = new RelayCommand<FlowActionLibraryItem>(item => SelectedAction = item);
         ValidateCommand = new AsyncRelayCommand(ValidateAsync);
+        InitializeRunCommands();
         RefreshActions();
     }
     public FlowNodeViewModel? SelectedNode
@@ -61,17 +74,40 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
         get => _selectedNode;
         set
         {
+            if (value is not null && IsPanTool) return;
             if (!SetProperty(ref _selectedNode, value)) return;
             if (value is not null) SelectedConnection = null;
             IsPropertiesOpen = value is not null;
+            DeleteCommand.NotifyCanExecuteChanged(); TogglePropertiesCommand.NotifyCanExecuteChanged(); RaisePropertyChanged(nameof(CanShowProperties));
         }
     }
     public FlowConnectionViewModel? SelectedConnection
     {
         get => _selectedConnection;
-        set { if (SetProperty(ref _selectedConnection, value) && value is not null) SelectedNode = null; }
+        set
+        {
+            if (value is not null && IsPanTool) return;
+            if (!SetProperty(ref _selectedConnection, value)) return;
+            if (value is not null) SelectedNode = null;
+            DeleteCommand.NotifyCanExecuteChanged();
+        }
     }
     public bool IsPropertiesOpen { get => _isPropertiesOpen; set => SetProperty(ref _isPropertiesOpen, value); }
+    public bool IsLibraryOpen { get => _isLibraryOpen; set => SetProperty(ref _isLibraryOpen, value); }
+    public FlowEditorTool Tool
+    {
+        get => _tool;
+        set
+        {
+            if (!SetProperty(ref _tool, value)) return;
+            if (IsPanTool) { SelectedNode = null; SelectedConnection = null; IsPropertiesOpen = false; }
+            RaisePropertyChanged(nameof(IsPanTool)); RaisePropertyChanged(nameof(IsSelectTool)); RaisePropertyChanged(nameof(CanShowProperties));
+            DeleteCommand.NotifyCanExecuteChanged(); TogglePropertiesCommand.NotifyCanExecuteChanged();
+        }
+    }
+    public bool IsPanTool { get => Tool == FlowEditorTool.Pan; set => Tool = value ? FlowEditorTool.Pan : FlowEditorTool.Select; }
+    public bool IsSelectTool => !IsPanTool;
+    public bool CanShowProperties => IsSelectTool && SelectedNode is not null;
     public FlowActionLibraryItem? SelectedAction { get => _selectedAction; set => SetProperty(ref _selectedAction, value); }
     public string Search { get => _search; set { if (SetProperty(ref _search, value)) RefreshActions(); } }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
@@ -99,12 +135,15 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     private void RefreshActions()
     {
         Actions.Clear();
-        foreach (var descriptor in Services.Catalog.Actions.Where(a => string.IsNullOrWhiteSpace(Search)
-                     || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Display.Contains(Search, StringComparison.OrdinalIgnoreCase)))
+        foreach (var descriptor in Services.Catalog.Actions.Where(a => !a.IsBoundary && (string.IsNullOrWhiteSpace(Search)
+                     || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Display.Contains(Search, StringComparison.OrdinalIgnoreCase))))
             Actions.Add(new(descriptor));
     }
     protected override void OnStationChanged(StationCondition? station)
     {
+        StopRun();
+        _stationEpoch++;
+        IsRunPanelOpen = false;
         _validation?.Cancel();
         _revision++;
         _configuration = null;
@@ -114,7 +153,7 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
             _configuration = station.FlowConfiguration ??= FlowConfiguration.CreateEmpty();
             _configuration.Nodes ??= new(); _configuration.Connections ??= new();
             foreach (var node in _configuration.Nodes.Where(n => n is not null))
-                Nodes.Add(new(node, Services.Catalog.Find(node.ActionId), Changed));
+                Nodes.Add(new(node, Services.Catalog.Find(node.GetActionId()), Changed, Services.Catalog));
             foreach (var edge in _configuration.Connections.Where(e => e is not null))
             {
                 var source = Nodes.FirstOrDefault(n => n.Model.Id == edge.SourceId);
@@ -125,6 +164,7 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
             foreach (var issue in Services.Catalog.Diagnostics) Issues.Add(new(issue));
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
+        RunCommand.NotifyCanExecuteChanged();
         Status = station is null ? "请选择工位。" : "拖入 Action 编排顺序；未完成的流程也可以保存。";
     }
     private void Changed()
@@ -132,11 +172,11 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
         _revision++;
         if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
         Issues.Clear();
-        Status = "流程有修改，点击底部保存按钮保存。";
+        Status = "";
     }
     public FlowNodeViewModel? AddAction(FlowActionDescriptor descriptor, Point location)
     {
-        if (_configuration is null) return null;
+        if (_configuration is null || IsPanTool || descriptor.IsBoundary) return null;
         var model = descriptor.CreateNode(location.X, location.Y);
         var node = new FlowNodeViewModel(model, descriptor, Changed);
         _configuration.Nodes.Add(model); Nodes.Add(node); SelectedNode = node; Changed();
@@ -144,7 +184,7 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     }
     public bool Connect(FlowPortViewModel first, FlowPortViewModel second)
     {
-        if (_configuration is null) return false;
+        if (_configuration is null || IsPanTool) return false;
         if (first.IsInput == second.IsInput) { Status = "请连接输出端口与输入端口。"; return false; }
         var source = first.IsInput ? second : first;
         var target = first.IsInput ? first : second;
@@ -155,7 +195,7 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     }
     public bool Reconnect(FlowConnectionViewModel connection, bool sourceEnd, FlowPortViewModel? port)
     {
-        if (_configuration is null || !Connections.Contains(connection)) return false;
+        if (_configuration is null || IsPanTool || !Connections.Contains(connection)) return false;
         if (port is null || !Nodes.Contains(port.Node)) { Status = "未选择新节点，保留原连接。"; return false; }
         if (port.IsInput == sourceEnd) { Status = "起点需要输出端口，终点需要输入端口；原连接已保留。"; return false; }
         var source = sourceEnd ? port : connection.Source;
@@ -185,6 +225,7 @@ public sealed class FlowConfigurationViewModel : StationPageViewModel
     }
     public void DeleteSelection()
     {
+        if (IsPanTool) return;
         if (SelectedConnection is { } edge) { RemoveConnection(edge); return; }
         if (SelectedNode is not { IsAction: true } node || _configuration is null) return;
         foreach (var connection in Connections.Where(e => e.Source.Node == node || e.Target.Node == node).ToArray()) RemoveConnection(connection);

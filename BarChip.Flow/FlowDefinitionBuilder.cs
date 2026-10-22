@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using FlowEngine;
 
 namespace BarChip.Flow;
@@ -13,24 +14,32 @@ public sealed class FlowConfigurationException(IReadOnlyList<FlowIssue> issues)
 public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptService scripts)
 {
     public StationDefinition BuildStation(FlowConfiguration configuration, string stationName,
-        Func<Type, IFlowAction> actionFactory, object? stationSettings = null)
+        Func<Type, IFlowAction> actionFactory, object? stationSettings = null,
+        IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var snapshot = configuration.Clone();
         var validator = new FlowValidator(catalog, scripts);
-        var issues = validator.Validate(snapshot);
+        var issues = validator.Validate(snapshot, true, cancellationToken);
         if (issues.Count > 0) throw new FlowConfigurationException(issues);
         var station = new StationDefinition(stationName);
         if (stationSettings is not null) station.WithSettings(stationSettings);
         var map = snapshot.Nodes.ToDictionary(node => node.Id);
         var next = snapshot.Connections.ToDictionary(edge => edge.SourceId, edge => edge.TargetId);
         var node = snapshot.Nodes.Single(n => n.Kind == FlowNodeKind.Start);
-        while (next.TryGetValue(node.Id, out var nextId))
+        while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (node.HasExecution()) station.Add(BuildAction(node));
+            if (!next.TryGetValue(node.Id, out var nextId)) break;
             node = map[nextId];
-            if (node.Kind == FlowNodeKind.End) break;
-            var descriptor = catalog.Find(node.ActionId)!;
+        }
+        return station;
+
+        IFlowAction BuildAction(FlowNode node)
+        {
+            var descriptor = catalog.Find(node.GetActionId());
             var parameters = new Dictionary<string, object?>();
-            foreach (var parameter in descriptor.Parameters)
+            foreach (var parameter in descriptor?.Parameters ?? Array.Empty<FlowParameterDescriptor>())
             {
                 var text = node.Parameters.TryGetValue(parameter.Key, out var saved) ? saved : parameter.DefaultText;
                 parameter.TryConvert(text, out var value, out _);
@@ -39,23 +48,44 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
             IFlowAction? inner = null;
             if (node.Mode == FlowExecutionMode.BuiltIn)
             {
-                inner = actionFactory(descriptor.ActionType);
-                if (!descriptor.ActionType.IsInstanceOfType(inner)) throw new InvalidOperationException("Action 工厂返回了错误类型。");
-                foreach (var parameter in descriptor.Parameters)
-                    parameter.Property.SetValue(inner, parameters[parameter.Key]);
+                try
+                {
+                    inner = actionFactory(descriptor!.ActionType);
+                    if (!descriptor.ActionType.IsInstanceOfType(inner)) throw new InvalidOperationException("Action 工厂返回了错误类型。");
+                    foreach (var parameter in descriptor.Parameters)
+                        parameter.Property.SetValue(inner, parameters[parameter.Key]);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    throw new FlowConfigurationException(new[] { new FlowIssue($"节点“{node.Name}”创建或参数赋值失败：{ex.GetBaseException().Message}", node.Id) });
+                }
             }
-            station.Add(new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters)));
+            return new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
         }
-        return station;
     }
 
     private sealed class ConfiguredAction(FlowNode node, IFlowAction? inner, CSharpScriptService scripts,
-        IReadOnlyDictionary<string, object?> parameters) : IFlowAction
+        IReadOnlyDictionary<string, object?> parameters, IProgress<FlowNodeRunProgress>? progress) : IFlowAction
     {
         public string Name => node.Name;
-        public Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken) =>
-            node.Mode == FlowExecutionMode.Script
-                ? scripts.ExecuteAsync(node.Script, context, parameters, cancellationToken)
-                : inner!.ExecuteAsync(context, cancellationToken);
+        public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            void Report(FlowNodeRunState state, string? error = null)
+                => progress?.Report(new FlowNodeRunProgress(node.Id, node.Name, state, watch.Elapsed, error));
+            Report(FlowNodeRunState.Running);
+            try
+            {
+                if (node.Mode == FlowExecutionMode.Script)
+                    await scripts.ExecuteAsync(node.Script, context, parameters, cancellationToken).ConfigureAwait(false);
+                else await inner!.ExecuteAsync(context, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                Report(FlowNodeRunState.Completed);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            { Report(FlowNodeRunState.Cancelled); throw; }
+            catch (Exception ex)
+            { Report(FlowNodeRunState.Failed, ex.GetBaseException().Message); throw; }
+        }
     }
 }

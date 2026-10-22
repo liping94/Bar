@@ -53,8 +53,12 @@ public class ProcessCondition
    }
 }
 
-public class StationCondition
+public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBindings
 {
+   Guid BarChip.Hardware.Abstractions.IStationHardwareBindings.StationId => Id;
+   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SourceMeterId => Info?.SourceMeterId;
+   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SpectrometerId => Info?.SpectrometerId;
+
    /// <summary>当前工位的流程图；旧参数文件没有此字段时按空流程处理。</summary>
    public BarChip.Flow.FlowConfiguration? FlowConfiguration { get; set; }
 

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using BarChip.Flow;
+using BarChip.Flow.Actions;
+using BarChip.View.Services;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
@@ -82,36 +84,79 @@ public sealed class FlowConnectionViewModel : BindableBase
 
 public sealed class FlowNodeViewModel : BindableBase
 {
+    private FlowNodeRunState _runState;
+    public FlowNodeRunState RunState
+    {
+        get => _runState;
+        set { if (SetProperty(ref _runState, value)) RaisePropertyChanged(nameof(Subtitle)); }
+    }
+    public string Subtitle => RunState == FlowNodeRunState.None ? ModeLabel : FlowRunStepViewModel.StateText(RunState);
     private readonly Action _changed;
+    private readonly ActionCatalog? _catalog;
     public FlowNode Model { get; }
-    public FlowActionDescriptor? Descriptor { get; }
+    public FlowActionDescriptor? Descriptor { get; private set; }
     public FlowPortViewModel Input { get; }
     public FlowPortViewModel Output { get; }
-    public IReadOnlyList<FlowParameterViewModel> Parameters { get; }
+    public IReadOnlyList<FlowParameterViewModel> Parameters { get; private set; }
+    public IReadOnlyList<KeyValuePair<string, string>> BoundaryActions { get; }
     public bool HasInput => Model.Kind != FlowNodeKind.Start;
     public bool HasOutput => Model.Kind != FlowNodeKind.End;
     public bool IsAction => Model.Kind == FlowNodeKind.Action;
-    public bool IsMissing => IsAction && Descriptor is null;
-    public bool SupportsScript => Descriptor?.SupportsScript == true;
-    public string Description => IsMissing ? $"找不到 Action：{Model.ActionId}。配置已保留，请恢复程序集或删除此节点。" : Descriptor?.Display ?? "流程边界节点";
-    public string Glyph => Model.Kind switch
+    public bool IsBoundary => Model.Kind is FlowNodeKind.Start or FlowNodeKind.End;
+    public bool IsMissing => Descriptor is null;
+    public bool SupportsScript => IsBoundary || Descriptor?.SupportsScript == true;
+    public string Description => IsMissing ? $"找不到 Action：{Model.GetActionId()}。配置已保留，请恢复程序集或重新选择处理。"
+        : IsBoundary ? (Model.Kind == FlowNodeKind.Start ? "在后续步骤之前执行开始处理。" : "正常走到结束节点时执行；前序失败或停止时不执行。")
+            + (Descriptor is null ? "可绑定 Action 或编写 C# 脚本。" : $"\n{Descriptor.Display}") : Descriptor?.Display ?? "";
+    public string ExecutionHint => IsBoundary ? "内置逻辑默认执行 StartAction / EndAction，也可选择自定义 Action。C# 脚本会替代所选 Action。"
+        : "选择脚本时，将跳过原 Action 的执行逻辑。";
+    public FlowActionIcon Icon => Model.Kind switch
     {
-        FlowNodeKind.Start => "\uE768", FlowNodeKind.End => "\uE71A",
-        _ => FlowActionLibraryItem.IconGlyph(Descriptor?.Metadata.Icon)
+        FlowNodeKind.Start => FlowActionIcon.Start, FlowNodeKind.End => FlowActionIcon.End,
+        _ => FlowActionIcon.For(Descriptor)
     };
+    public string IconToolTip => Icon.Warning is { } warning ? $"{Description}\n{warning}" : Description;
     public static IReadOnlyList<KeyValuePair<FlowExecutionMode, string>> Modes { get; } = new[]
     {
         new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.BuiltIn, "内置逻辑"),
         new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.Script, "C# 脚本")
     };
-    public string ModeLabel => IsAction ? Mode == FlowExecutionMode.Script ? "C# 脚本" : "内置逻辑" : "流程边界";
-    public FlowNodeViewModel(FlowNode model, FlowActionDescriptor? descriptor, Action changed)
+    public string ModeLabel => Mode == FlowExecutionMode.Script ? "C# 脚本"
+        : IsBoundary ? Descriptor?.Name ?? (IsMissing ? "Action 缺失" : "未配置处理") : "内置逻辑";
+    public FlowNodeViewModel(FlowNode model, FlowActionDescriptor? descriptor, Action changed, ActionCatalog? catalog = null)
     {
-        Model = model; Descriptor = descriptor; _changed = changed;
+        Model = model; Descriptor = descriptor; _changed = changed; _catalog = catalog;
         Model.Parameters ??= new();
         Input = new(this, true); Output = new(this, false);
         Parameters = descriptor?.Parameters.Select(p => new FlowParameterViewModel(model, p, changed)).ToArray()
             ?? Array.Empty<FlowParameterViewModel>();
+        var options = new List<KeyValuePair<string, string>>();
+        var defaultId = model.Kind == FlowNodeKind.Start ? StartAction.Id : EndAction.Id;
+        if (catalog is not null) options.AddRange(catalog.Actions.Where(a => !a.IsBoundary || a.Id == defaultId)
+            .Select(a => new KeyValuePair<string, string>(a.Id, a.Name)));
+        if (IsBoundary && options.All(o => o.Key != model.GetActionId()))
+            options.Add(new(model.GetActionId(), descriptor?.Name ?? $"未找到：{model.GetActionId()}"));
+        BoundaryActions = options;
+    }
+    public string BoundaryActionId
+    {
+        get => Model.GetActionId();
+        set
+        {
+            if (!IsBoundary || value is null) return;
+            if (string.IsNullOrWhiteSpace(value)) value = Model.Kind == FlowNodeKind.Start ? StartAction.Id : EndAction.Id;
+            if (Model.GetActionId() == value) return;
+            Model.ActionId = value;
+            Descriptor = _catalog?.Find(value);
+            Model.Parameters.Clear();
+            if (Descriptor is not null)
+                foreach (var parameter in Descriptor.Parameters) Model.Parameters[parameter.Key] = parameter.DefaultText;
+            Parameters = Descriptor?.Parameters.Select(p => new FlowParameterViewModel(Model, p, _changed)).ToArray()
+                ?? Array.Empty<FlowParameterViewModel>();
+            foreach (var property in new[] { nameof(BoundaryActionId), nameof(Descriptor), nameof(Parameters), nameof(IsMissing),
+                         nameof(Description), nameof(IconToolTip), nameof(ModeLabel), nameof(Subtitle) }) RaisePropertyChanged(property);
+            _changed();
+        }
     }
     public string Name
     {
@@ -133,7 +178,7 @@ public sealed class FlowNodeViewModel : BindableBase
         set
         {
             if (Model.Mode == value) return;
-            Model.Mode = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(ModeLabel)); _changed();
+            Model.Mode = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(ModeLabel)); RaisePropertyChanged(nameof(Subtitle)); _changed();
         }
     }
     public string Script
@@ -158,6 +203,6 @@ public sealed class FlowActionLibraryItem(FlowActionDescriptor descriptor)
     public FlowActionDescriptor Descriptor { get; } = descriptor;
     public string Name => Descriptor.Name;
     public string Display => Descriptor.Display;
-    public string Glyph => IconGlyph(Descriptor.Metadata.Icon);
-    internal static string IconGlyph(string? icon) => icon switch { "Clock" => "\uE823", "Log" => "\uE8A5", _ => "\uE713" };
+    public FlowActionIcon Icon => FlowActionIcon.For(Descriptor);
+    public string ToolTip => $"{Display}\n单击查看用法，指针模式下拖入画布添加。" + (Icon.Warning is { } warning ? $"\n{warning}" : "");
 }

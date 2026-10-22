@@ -20,6 +20,8 @@ using Prism.DryIoc;
 using Serilog;
 using BarChip.View.Profiles;
 using BarChip.View.Services;
+using BarChip.Hardware;
+using BarChip.Hardware.Abstractions;
 using BarChip.View.ViewModels;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
@@ -34,7 +36,13 @@ namespace BarChip.App
         private IPermissionService? _permissionService;
         private IPermissionStore? _permissionStore;
         private readonly ThemeService _themeService = new();
-        private readonly HardwareService _hardwareService = new();
+        private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
+        private readonly HardwareService _hardwareService;
+
+        public App()
+        {
+            _hardwareService = new HardwareService(new HardwareRuntimeService(_hardwareDrivers));
+        }
 
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
@@ -61,6 +69,10 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
             containerRegistry.RegisterInstance(_themeService);
             containerRegistry.RegisterInstance(_hardwareService);
+            containerRegistry.RegisterInstance(_hardwareDrivers);
+            containerRegistry.RegisterInstance<IHardwareDriverFactory>(_hardwareDrivers);
+            containerRegistry.RegisterInstance(_hardwareService.DeviceRuntime);
+            containerRegistry.RegisterSingleton<IStationHardware, StationHardwareService>();
             containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();

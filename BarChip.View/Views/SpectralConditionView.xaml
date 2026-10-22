@@ -14,7 +14,7 @@
     <UserControl.Resources>
         <DataTemplate DataType="{x:Type  viewModels:SpectralMeteringViewModel}">
             <uc:ContainerFrame Title="{Binding   Condition.Title}" ShowCloseTool="False" >
-                <views:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False"/>
+                <views:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" Margin=" 10"/>
             </uc:ContainerFrame>
         </DataTemplate>
     </UserControl.Resources>

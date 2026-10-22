@@ -1,3 +1,4 @@
+using BarChip.Flow.Actions;
 using BarChip.View.Views;
 using Prism.Ioc;
 using Prism.Modularity;
@@ -87,7 +88,7 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<CurvilinearView>();
       containerRegistry.RegisterForNavigation<CommonParamView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
-      Services.FlowEditorServices.Register(containerRegistry, typeof(BarChip.Flow.DelayAction).Assembly, typeof(ConditionNavigationModule).Assembly);
+      Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(ConditionNavigationModule).Assembly);
       containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }
 

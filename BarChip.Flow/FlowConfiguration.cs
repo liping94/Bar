@@ -1,3 +1,5 @@
+using BarChip.Flow.Actions;
+
 namespace BarChip.Flow;
 
 public enum FlowNodeKind { Start, Action, End }
@@ -18,6 +20,16 @@ public sealed class FlowNode
     public string Script { get; set; } = "";
     // 使用不依赖 CLR 类型名的文本值，按参数元数据转换为实际类型。
     public Dictionary<string, string?> Parameters { get; set; } = new();
+
+    public bool HasExecution() => Kind is FlowNodeKind.Start or FlowNodeKind.Action or FlowNodeKind.End;
+
+    // 旧配置没有绑定边界 Action 时也使用默认类，不覆盖已有的自定义绑定或脚本。
+    public string GetActionId() => !string.IsNullOrWhiteSpace(ActionId) ? ActionId : Kind switch
+    {
+        FlowNodeKind.Start => StartAction.Id,
+        FlowNodeKind.End => EndAction.Id,
+        _ => ""
+    };
 
     public FlowNode Clone() => new()
     {
@@ -45,8 +57,8 @@ public sealed class FlowConfiguration
     {
         Nodes = new()
         {
-            new() { Kind = FlowNodeKind.Start, Name = "开始", X = 40, Y = 120 },
-            new() { Kind = FlowNodeKind.End, Name = "结束", X = 560, Y = 120 }
+            new() { Kind = FlowNodeKind.Start, ActionId = StartAction.Id, Name = "开始", X = 40, Y = 120 },
+            new() { Kind = FlowNodeKind.End, ActionId = EndAction.Id, Name = "结束", X = 560, Y = 120 }
         }
     };
 

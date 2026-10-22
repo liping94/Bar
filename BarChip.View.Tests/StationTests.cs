@@ -86,6 +86,7 @@ internal static partial class Program
 
     private static void TestStationNavigation()
     {
+        FlowResources();
         WithParameterFile(path =>
         {
             var context = new AppContext(path);
@@ -136,6 +137,13 @@ internal static partial class Program
                 var stationList = Descendants<ListBox>(settingView).Single(l => ReferenceEquals(l.ItemsSource, setting.Stations));
                 stationList.SetCurrentValue(Selector.SelectedItemProperty, a);
                 var tabs = Descendants<ListBox>(containerView).Single(l => ReferenceEquals(l.ItemsSource, container.Items));
+                var save = (Button)settingView.FindName("SaveParametersButton");
+                var unsaved = (TextBlock)settingView.FindName("UnsavedMarker");
+                var saveBounds = new Rect(save.TranslatePoint(new Point(), settingView), save.RenderSize);
+                Assert(saveBounds.Top < 65
+                    && containerView.TranslatePoint(new Point(0, containerView.ActualHeight), settingView).Y >= settingView.ActualHeight - 1,
+                    "保存按钮没有悬浮在顶部，或底部仍保留保存操作占位。");
+                Assert(unsaved.Visibility == Visibility.Visible && unsaved.Text == "*", "未保存修改没有显示星号。");
                 tabs.SetCurrentValue(Selector.SelectedItemProperty, container.Items[1]);
                 Layout(root);
                 var meteringView = (MeteringConditionView)ActiveView(manager, RegionConstant.ConditionRegion);
@@ -182,6 +190,7 @@ internal static partial class Program
                 var flow = inactivePages.OfType<FlowConfigurationViewModel>().Single();
                 Assert(ScrollViewer.GetHorizontalScrollBarVisibility(tabs) == ScrollBarVisibility.Auto,
                     "新增流程页签应支持横向滚动。");
+                SaveFlowPreview(root, "flow-floating-save.png");
                 container.CurrentPage = container.Items[1];
                 setting.CurrentStation = b;
                 Layout(root);
@@ -189,6 +198,7 @@ internal static partial class Program
                 Layout(notifications);
                 Assert(Descendants<TextBlock>(notifications).Any(text => text.Text == "保存成功"), "保存未显示成功通知。");
                 Assert(!setting.HasStationChanges, "保存成功后应清除未保存状态。");
+                Assert(unsaved.Visibility == Visibility.Collapsed, "保存成功后星号仍显示。");
                 flow.AddAction(flow.Services.Catalog.Find("builtin.log")!, new Point(230, 100));
                 Assert(setting.HasStationChanges, "流程编辑未接入父页面的未保存提示。");
                 aRow.End = 42; // 修改当前未显示的工位，保存仍应包含它。

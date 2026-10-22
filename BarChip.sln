@@ -37,6 +37,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow", "BarChip.Flo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow.Tests", "BarChip.Flow.Tests\BarChip.Flow.Tests.csproj", "{9F74892B-136B-4A1E-B13A-F0E977E409C6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware.Abstractions", "BarChip.Hardware.Abstractions\BarChip.Hardware.Abstractions.csproj", "{930DC033-E522-4A04-8D98-3498750C92BB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware", "BarChip.Hardware\BarChip.Hardware.csproj", "{2788D4CA-9542-46D7-9AE2-B9A3F599B931}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware.Tests", "BarChip.Hardware.Tests\BarChip.Hardware.Tests.csproj", "{B08C589B-A06A-4FCC-81BF-1E6807B28E12}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +117,18 @@ Global
 		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{930DC033-E522-4A04-8D98-3498750C92BB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{930DC033-E522-4A04-8D98-3498750C92BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{930DC033-E522-4A04-8D98-3498750C92BB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{930DC033-E522-4A04-8D98-3498750C92BB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

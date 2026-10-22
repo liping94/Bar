@@ -6,6 +6,73 @@
              xmlns:vm="clr-namespace:BarChip.View.ViewModels" PreviewKeyDown="ViewKeyDown">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="FlowVisible"/>
+        <DataTemplate x:Key="FlowActionIconTemplate">
+            <Grid Width="18" Height="18" ToolTip="{Binding Warning}">
+                <Path Data="{Binding Geometry}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" Stretch="Uniform"/>
+                <Image Source="{Binding Image}" Stretch="Uniform" Visibility="{Binding HasImage,Converter={StaticResource FlowVisible}}"/>
+            </Grid>
+        </DataTemplate>
+        <Geometry x:Key="ToolLibrary">M2,2 H8 V8 H2 Z M12,2 H18 V8 H12 Z M2,12 H8 V18 H2 Z M12,12 H18 V18 H12 Z</Geometry>
+        <Geometry x:Key="ToolSelect">M3,1 L17,11 10,12 7,18 Z</Geometry>
+        <Geometry x:Key="ToolPan">M5,10 V5 Q5,3 7,4 V9 V2 Q9,0 10,2 V9 V3 Q12,1 13,3 V10 V5 Q15,3 16,5 V13 Q16,19 10,19 Q7,19 5,16 L1,11 Q0,9 2,9 L5,12</Geometry>
+        <Geometry x:Key="ToolValidate">M2,10 L7,15 18,4</Geometry>
+        <Geometry x:Key="ToolDelete">M2,4 H18 M7,4 V1 H13 V4 M4,4 L5,18 H15 L16,4 M8,7 V15 M12,7 V15</Geometry>
+        <Geometry x:Key="ToolMinus">M3,10 H17</Geometry>
+        <Geometry x:Key="ToolPlus">M3,10 H17 M10,3 V17</Geometry>
+        <Geometry x:Key="ToolReset">M3,8 A7,7 0 1 1 4,15 M3,2 V8 H9</Geometry>
+        <Geometry x:Key="ToolFit">M2,7 V2 H7 M13,2 H18 V7 M18,13 V18 H13 M7,18 H2 V13 M6,6 H14 V14 H6 Z</Geometry>
+        <Geometry x:Key="ToolProperties">M2,4 H18 M2,10 H18 M2,16 H18 M6,1 V7 M14,7 V13 M8,13 V19</Geometry>
+        <Geometry x:Key="ToolClose">M4,4 L16,16 M16,4 L4,16</Geometry>
+        <Geometry x:Key="ToolRun">M4,2 L18,10 4,18 Z</Geometry>
+        <Geometry x:Key="ToolStop">M3,3 H17 V17 H3 Z</Geometry>
+        <Geometry x:Key="ToolLogs">M2,3 H18 V17 H2 Z M5,7 H15 M5,10 H15 M5,13 H11</Geometry>
+        <Style x:Key="FlowPanelSurface" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Effect"><Setter.Value>
+                <DropShadowEffect Color="{DynamicResource ThemeShadowColor}" BlurRadius="18" ShadowDepth="2" Opacity="0.24"/>
+            </Setter.Value></Setter>
+        </Style>
+        <Style x:Key="FlowLibraryButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+            <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/>
+            <Setter Property="MinHeight" Value="44"/><Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,12"/>
+        </Style>
+        <Style x:Key="FlowToolButton" TargetType="ButtonBase">
+            <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="2"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip,RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+                    <Path Data="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}" Width="18" Height="18"
+                          Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                </Border>
+            </ControlTemplate></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlowToolToggle" TargetType="ToggleButton" BasedOn="{StaticResource FlowToolButton}">
+            <Style.Triggers><Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            </Trigger></Style.Triggers>
+        </Style>
+        <Style x:Key="FlowSelectTool" TargetType="Button" BasedOn="{StaticResource FlowToolButton}">
+            <Style.Triggers><DataTrigger Binding="{Binding IsSelectTool}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            </DataTrigger></Style.Triggers>
+        </Style>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         </Style>
@@ -31,16 +98,6 @@
             <EventSetter Event="DragStarted" Handler="ConnectionHandleStarted"/>
             <EventSetter Event="DragDelta" Handler="ConnectionHandleMoved"/>
             <EventSetter Event="DragCompleted" Handler="ConnectionHandleCompleted"/>
-        </Style>
-        <Style x:Key="FlowButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-            <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/>
-            <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="Margin" Value="3,0"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
         </Style>
         <Style x:Key="FlowInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -100,10 +157,20 @@
                     </Style></Border.Style>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="{Binding Glyph}" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                        <ContentControl Content="{Binding Icon}" ContentTemplate="{StaticResource FlowActionIconTemplate}" VerticalAlignment="Center" ToolTip="{Binding IconToolTip}"/>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                            <TextBlock Text="{Binding ModeLabel}" FontSize="11" Margin="0,5,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="11" Margin="0,5,0,0">
+                                <TextBlock.Style><Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RunState}" Value="Running"><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding RunState}" Value="Completed"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding RunState}" Value="Failed"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding RunState}" Value="Cancelled"><Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style></TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -167,47 +234,20 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid IsEnabled="{Binding HasStation}" Background="{DynamicResource AppBackgroundBrush}">
+    <Grid Background="{DynamicResource AppBackgroundBrush}">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <DockPanel Margin="0,8,0,12">
+        <Grid Margin="0,8,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock Text="流程配置" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,16,0"/>
-            <TextBlock Text="拖入步骤 · 连接端口 · 编排顺序" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0"/>
-        </DockPanel>
+            <TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="试运行使用工位绑定的真实设备" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="12,0"/>
+        </Grid>
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <TextBlock Text="ACTION 库" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                    <TextBox x:Name="ActionSearch" Grid.Row="1" Style="{StaticResource FlowInput}" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索名称和用法" Margin="0,0,0,10"/>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding Actions}">
-                            <ItemsControl.ItemTemplate><DataTemplate>
-                                <Button Margin="0,3" Padding="10,12" HorizontalContentAlignment="Stretch" Style="{StaticResource FlowButton}"
-                                        Command="{Binding DataContext.SelectActionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}" PreviewMouseLeftButtonDown="ActionMouseDown" PreviewMouseMove="ActionMouseMove"
-                                        PreviewMouseLeftButtonUp="ActionMouseUp" LostMouseCapture="ActionLostCapture"
-                                        ToolTip="单击查看用法，拖动到画布添加">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                            </DataTemplate></ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,14,0,0">
-                        <StackPanel>
-                            <TextBlock Text="用法说明" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <TextBlock Text="{Binding SelectedAction.Display,TargetNullValue=选择 Action 查看用法。}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-            <Border x:Name="CanvasFrame" Grid.Column="1" Margin="10,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Border x:Name="CanvasFrame" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <n:NodifyEditor x:Name="Editor" Grid.RowSpan="2" ItemsSource="{Binding Nodes}" Connections="{Binding Connections}"
+                    <n:NodifyEditor x:Name="Editor" Grid.RowSpan="2" IsEnabled="{Binding HasStation}" ItemsSource="{Binding Nodes}" Connections="{Binding Connections}"
                                     SelectedItem="{Binding SelectedNode,Mode=TwoWay}" SelectedConnection="{Binding SelectedConnection,Mode=TwoWay}"
                                     CanSelectMultipleItems="False" CanSelectMultipleConnections="False"
                                     ItemTemplate="{StaticResource FlowNodeTemplate}" ConnectionTemplate="{StaticResource FlowConnectionTemplate}"
@@ -254,26 +294,89 @@
                         <Thumb x:Name="ConnectionTargetHandle" Tag="Target" Style="{StaticResource FlowConnectionHandle}"
                                Canvas.Left="{Binding TargetAnchor.X}" Canvas.Top="{Binding TargetAnchor.Y}" ToolTip="拖动修改终点，Esc 取消"/>
                     </Canvas>
-                    <Border x:Name="CanvasToolbar" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,12,12,16" Padding="8"
-                            Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                        <StackPanel>
-                            <WrapPanel HorizontalAlignment="Center">
-                                <Button x:Name="ValidateFlowButton" Content="校验流程" Style="{StaticResource FlowButton}" Command="{Binding ValidateCommand}"/>
-                                <Button Content="删除选中" Style="{StaticResource FlowButton}" Command="{Binding DeleteCommand}"/>
-                                <Button Content="−" Style="{StaticResource FlowButton}" Click="ZoomOutClick" ToolTip="缩小"/>
-                                <TextBlock Text="{Binding Zoom,StringFormat={}{0:P0}}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
-                                <Button Content="＋" Style="{StaticResource FlowButton}" Click="ZoomInClick" ToolTip="放大"/>
-                                <Button Content="复位" Style="{StaticResource FlowButton}" Click="ResetClick"/>
-                                <Button Content="适应全部" Style="{StaticResource FlowButton}" Click="FitClick"/>
-                                <Button Content="属性" Style="{StaticResource FlowButton}" Command="{Binding TogglePropertiesCommand}"/>
-                            </WrapPanel>
-                            <TextBlock Text="滚轮缩放 · 右键平移 · 拖动热点调整大小或连接" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="4,6,4,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </StackPanel>
+                    <Border x:Name="PanSurface" Grid.RowSpan="2" Background="Transparent" Focusable="True"
+                            Visibility="{Binding IsPanTool,Converter={StaticResource FlowVisible}}"
+                            MouseLeftButtonDown="PanMouseDown" MouseLeftButtonUp="PanMouseUp" MouseMove="PanMouseMove"
+                            LostMouseCapture="PanLostCapture" MouseWheel="PanMouseWheel" AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
+                        <Border.Style><Style TargetType="Border">
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding IsPanning,ElementName=Editor}" Value="True"><Setter Property="Cursor" Value="ScrollAll"/></DataTrigger></Style.Triggers>
+                        </Style></Border.Style>
                     </Border>
-                    <Grid x:Name="PropertiesDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsPropertiesOpen}">
-                        <Border x:Name="PropertiesPanel" Width="280" HorizontalAlignment="Right" Padding="16" Background="{DynamicResource SurfaceBrush}" CornerRadius="8,0,0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
-                            <Border.RenderTransform><TranslateTransform X="300"/></Border.RenderTransform>
-                            <Border.Style><Style TargetType="Border"><Style.Triggers>
+                    <Border x:Name="CanvasToolbar" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,12,12,16" Padding="6"
+                            Style="{StaticResource FlowPanelSurface}" CornerRadius="10"
+                            AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
+                        <WrapPanel HorizontalAlignment="Center">
+                            <ToggleButton x:Name="LibraryToolButton" Content="{StaticResource ToolLibrary}" Style="{StaticResource FlowToolToggle}" ToolTip="Action 库" IsChecked="{Binding IsLibraryOpen,Mode=TwoWay}"/>
+                            <Button x:Name="SelectToolButton" Content="{StaticResource ToolSelect}" Style="{StaticResource FlowSelectTool}" ToolTip="指针：选择和编辑元素" Command="{Binding SelectToolCommand}"/>
+                            <ToggleButton x:Name="PanToolButton" Content="{StaticResource ToolPan}" Style="{StaticResource FlowToolToggle}" ToolTip="手形：按住左键平移画布，再次点击退出" IsChecked="{Binding IsPanTool,Mode=TwoWay}"/>
+                            <Button x:Name="ValidateFlowButton" Content="{StaticResource ToolValidate}" Style="{StaticResource FlowToolButton}" ToolTip="校验流程" Command="{Binding ValidateCommand}"/>
+                            <Button x:Name="RunFlowButton" Content="{StaticResource ToolRun}" Style="{StaticResource FlowToolButton}" Foreground="{DynamicResource SuccessBrush}" ToolTip="试运行当前工位（真实设备）" Command="{Binding RunCommand}"/>
+                            <Button x:Name="StopFlowButton" Content="{StaticResource ToolStop}" Style="{StaticResource FlowToolButton}" Foreground="{DynamicResource DangerBrush}" ToolTip="停止试运行（等待当前操作响应取消）" Command="{Binding StopRunCommand}"/>
+                            <ToggleButton x:Name="RunLogsButton" Content="{StaticResource ToolLogs}" Style="{StaticResource FlowToolToggle}" ToolTip="试运行状态和日志" IsChecked="{Binding IsRunPanelOpen,Mode=TwoWay}"/>
+                            <Button Content="{StaticResource ToolDelete}" Style="{StaticResource FlowToolButton}" ToolTip="删除选中的节点或连线（Delete）" Command="{Binding DeleteCommand}"/>
+                            <Button Content="{StaticResource ToolMinus}" Style="{StaticResource FlowToolButton}" ToolTip="缩小" Click="ZoomOutClick"/>
+                            <TextBlock Text="{Binding Zoom,StringFormat={}{0:P0}}" Width="44" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <Button Content="{StaticResource ToolPlus}" Style="{StaticResource FlowToolButton}" ToolTip="放大" Click="ZoomInClick"/>
+                            <Button Content="{StaticResource ToolReset}" Style="{StaticResource FlowToolButton}" ToolTip="复位视角与缩放" Click="ResetClick"/>
+                            <Button Content="{StaticResource ToolFit}" Style="{StaticResource FlowToolButton}" ToolTip="适应全部节点" Click="FitClick"/>
+                            <ToggleButton x:Name="PropertiesToolButton" Content="{StaticResource ToolProperties}" Style="{StaticResource FlowToolToggle}" ToolTip="节点属性" IsChecked="{Binding IsPropertiesOpen,Mode=TwoWay}" IsEnabled="{Binding CanShowProperties}"/>
+                        </WrapPanel>
+                    </Border>
+                    <Grid Grid.Row="0" x:Name="LibraryDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsLibraryOpen}" AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
+                        <Border x:Name="LibraryPanel" Width="220" HorizontalAlignment="Left" Margin="12,12,0,10" Padding="12">
+                            <Border.RenderTransform><TranslateTransform X="-260"/></Border.RenderTransform>
+                            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource FlowPanelSurface}"><Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLibraryOpen}" Value="True">
+                                    <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.22">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="-260" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseIn"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers></Style></Border.Style>
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource FlowToolButton}" Height="30" Width="30" Content="{StaticResource ToolClose}" ToolTip="收起 Action 库" Command="{Binding CloseLibraryCommand}"/>
+                                    <TextBlock Text="ACTION 库" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBox x:Name="ActionSearch" Grid.Row="1" Style="{StaticResource FlowInput}" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索名称和用法" Margin="0,0,0,10"/>
+                                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Actions}">
+                                        <ItemsControl.ItemTemplate><DataTemplate>
+                                            <Button Margin="0,3" Style="{StaticResource FlowLibraryButton}"
+                                                    Command="{Binding DataContext.SelectActionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" PreviewMouseLeftButtonDown="ActionMouseDown" PreviewMouseMove="ActionMouseMove"
+                                                    PreviewMouseLeftButtonUp="ActionMouseUp" LostMouseCapture="ActionLostCapture"
+                                                    ToolTip="{Binding ToolTip}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                    <ContentControl Content="{Binding Icon}" ContentTemplate="{StaticResource FlowActionIconTemplate}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="10" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="用法说明" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                        <TextBlock Text="{Binding SelectedAction.Display,TargetNullValue=选择 Action 查看用法。}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="0" x:Name="PropertiesDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsPropertiesOpen}" AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
+                        <Border x:Name="PropertiesPanel" Width="280" HorizontalAlignment="Right" Margin="0,12,12,10" Padding="16">
+                            <Border.RenderTransform><TranslateTransform X="320"/></Border.RenderTransform>
+                            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource FlowPanelSurface}"><Style.Triggers>
                                 <DataTrigger Binding="{Binding IsPropertiesOpen}" Value="True">
                                     <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
                                         <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.22">
@@ -281,7 +384,7 @@
                                         </DoubleAnimation>
                                     </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
                                     <DataTrigger.ExitActions><BeginStoryboard><Storyboard>
-                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="300" Duration="0:0:0.18">
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="320" Duration="0:0:0.18">
                                             <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseIn"/></DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                     </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
@@ -291,19 +394,25 @@
                                 <ContentControl Content="{Binding SelectedNode}"><ContentControl.ContentTemplate><DataTemplate>
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,16">
-                                            <Button x:Name="ClosePropertiesButton" DockPanel.Dock="Right" Content="×" ToolTip="收起属性栏" Style="{StaticResource FlowButton}"
+                                            <Button x:Name="ClosePropertiesButton" DockPanel.Dock="Right" ToolTip="收起属性栏" Style="{StaticResource FlowToolButton}"
+                                                    Width="30" Height="30" Content="{StaticResource ToolClose}"
                                                     Command="{Binding DataContext.ClosePropertiesCommand,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}"/>
                                             <TextBlock Text="节点属性" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         </DockPanel>
                                         <TextBlock Text="名称" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBox x:Name="NodeName" Style="{StaticResource FlowInput}" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsAction}"/>
+                                        <TextBox x:Name="NodeName" Style="{StaticResource FlowInput}" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"/>
                                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,12,0,18"/>
+                                        <StackPanel Visibility="{Binding IsBoundary,Converter={StaticResource FlowVisible}}" Margin="0,0,0,12">
+                                            <TextBlock Text="处理 Action" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="BoundaryActionSelector" ItemsSource="{Binding BoundaryActions}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                                                      SelectedValue="{Binding BoundaryActionId,Mode=TwoWay}" AutomationProperties.Name="开始或结束节点的处理 Action"/>
+                                        </StackPanel>
                                         <ItemsControl ItemsSource="{Binding Parameters}"/>
                                         <StackPanel Visibility="{Binding SupportsScript,Converter={StaticResource FlowVisible}}">
                                             <TextBlock Text="执行方式" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <ComboBox ItemsSource="{x:Static vm:FlowNodeViewModel.Modes}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Mode}"/>
-                                            <Button x:Name="EditScriptButton" Content="编辑 C# 脚本…" Margin="0,12,0,0" Style="{StaticResource FlowButton}" Click="EditScriptClick"/>
-                                            <TextBlock Text="选择脚本时，将跳过原 Action 的执行逻辑。" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0"/>
+                                                    <Button x:Name="EditScriptButton" Content="编辑 C# 脚本…" Margin="0,12,0,0" Style="{StaticResource ButtonDefault}" Width="200" Click="EditScriptClick"/>
+                                            <TextBlock Text="{Binding ExecutionHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </DataTemplate></ContentControl.ContentTemplate></ContentControl>
@@ -312,10 +421,53 @@
                     </Grid>
                 </Grid>
             </Border>
+            <Border x:Name="RunPanel" Grid.Row="1" Height="180" Margin="0,10,0,0" Padding="12"
+                    Visibility="{Binding IsRunPanelOpen,Converter={StaticResource FlowVisible}}"
+                    Style="{StaticResource FlowPanelSurface}"
+                    AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"  Style="{StaticResource FlowToolButton}" Width="28" Height="28" Content="{StaticResource ToolClose}" ToolTip="收起运行面板（继续执行）" Command="{Binding CloseRunPanelCommand}"/>
+                        <TextBlock Text="真实设备" DockPanel.Dock="Right" Foreground="{DynamicResource WarningBrush}" Margin="12,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding RunStationName,StringFormat=试运行 · {0}}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" Text="{Binding RunSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RunSummary}" Margin="0,4,0,8" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ListBox x:Name="RunStepList" ItemsSource="{Binding RunSteps}" SelectionChanged="RunStepSelected" Margin="0,0,10,0"
+                                 Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="试运行节点状态">
+                            <ListBox.ItemTemplate><DataTemplate>
+                                <StackPanel Margin="0,3" ToolTip="{Binding Error}">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <ListBox x:Name="RunLogList" Grid.Column="1" ItemsSource="{Binding RunLogs}" Background="{DynamicResource InputBrush}" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="RunLogScrolled"
+                                 AutomationProperties.Name="试运行日志" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemTemplate><DataTemplate>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11" ToolTip="{Binding Detail}">
+                                    <TextBlock.Style><Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Level}" Value="Error"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Level}" Value="Warning"><Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style></TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Grid>
+            </Border>
         </Grid>
-        <StackPanel Grid.Row="2" Margin="8,10,8,0">
-            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
-            <ListBox x:Name="ValidationIssues" ItemsSource="{Binding Issues}" MaxHeight="100" DisplayMemberPath="Message" SelectionChanged="IssueSelected" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource DangerBrush}"/>
-        </StackPanel>
+        <ListBox x:Name="ValidationIssues" Grid.Row="2" Margin="8,6,8,0" ItemsSource="{Binding Issues}" MaxHeight="100" DisplayMemberPath="Message" SelectionChanged="IssueSelected" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource DangerBrush}">
+            <ListBox.Style><Style TargetType="ListBox"><Style.Triggers>
+                <Trigger Property="HasItems" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers></Style></ListBox.Style>
+        </ListBox>
     </Grid>
 </UserControl>

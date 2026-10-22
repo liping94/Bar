@@ -2,48 +2,194 @@
 
 入口：**参数设置 → 选中工位 → 流程配置**。先从左侧拖入 Action，再把开始节点右侧端口连接到 Action 左侧端口，依次连接到结束节点。连线决定执行顺序，与坐标、保存文件中的数组顺序无关。
 
-- 点击左侧 Action 查看用法；从库拖入创建节点，在画布内拖动只移动已有节点。
+- 左侧 Action 库和右侧属性是独立浮层，可以同时展开或分别收起，不占画布布局列。库默认展开，点击库中 Action 查看由特性提供的用法说明。
 - 节点选中后显示端口及四角尺寸手柄；输入为左侧空心圆，输出为右侧实心三角。拖动四角调整大小，尺寸随工位配置保存。连接过程中会临时显示其它节点的端口。
-- 滚轮以鼠标位置为中心缩放，右键拖动画布平移；画布底部悬浮工具栏可复位或适应全部节点。工具栏始终居中，属性抽屉只覆盖其上方的画布，不改变工具栏的位置或尺寸。
+- 默认使用“指针”：拖入 Action 创建节点，拖动画布节点移动已有节点。工具栏“手形”切换为左键平移，鼠标即使按在节点、端口或连线上也不会选中或修改元素。再次点击手形或点击指针退出。
+- 手形模式下可搜索 Action 和查看用法；新增节点请先切回指针。进入手形会取消连接预览、清除选择并收起属性。Esc 只结束本次平移，保留手形模式；工位切换和离开页面也会结束拖动。
+- 滚轮始终以鼠标为中心缩放；指针模式保留右键／中键平移。工具栏的图标可悬停查看功能，当前工具及浮层开关显示选中状态。
+- 底部工具栏始终居中，两侧浮层只覆盖其上方画布；浮层开关不会移动或挤压工具栏。工具和浮层状态不写入工位文件，不触发未保存提示；画布视角仍随工位保存。
 - 属性栏以浮层抽屉从右向左滑出，开关时画布尺寸、缩放与视角保持不变。右上角“×”或 Escape 可收起；点击节点或底部“属性”按钮重新展开。点击空白处取消选择并收起属性。
 - 选中连线会高亮并显示两端热点，起点为输出三角，终点为输入圆圈；拖动到其它节点／对应端口即可改接。禁止自连、分支与环；无效落点、空白处松手或 Escape 取消时保留原连接。切换工位也会取消尚未完成的改接。
 - 选中节点或连线后按 Delete，或点击“删除选中”。开始和结束节点不能删除。
 - “校验流程”检查完整路径、参数与 C# 编译错误，点击问题可以定位节点。
 - 可以保存未完成的草稿，但草稿不能转换为可执行流程。
-- 所有工位的流程随原有“保存”按钮写入 Param；仅打开页面不会自动写文件。
+- 所有工位的流程通过右上角悬浮的“保存”按钮统一写入 Param，按钮不挤占页签空间；有修改时按钮右上角显示 `*`，保存成功后消失。仅打开页面不会自动写文件。
+
+## 开始与结束处理
+
+开始、结束有各自的默认 Action 类：[StartAction.cs](Actions/StartAction.cs) 和 [EndAction.cs](Actions/EndAction.cs)。直接在各自的 `ExecuteAsync` 中编写初始化、结果整理等业务处理；可像普通 Action 一样通过构造函数注入服务、用 `[FlowParameter]` 声明参数。这两个类目前保留空实现，避免擅自执行设备操作。它们随流程自动提供，不在 Action 库中重复添加。
+
+选中“开始”或“结束”，可修改名称，在属性栏的“处理 Action”中改选已注册的自定义 Action 并填写参数，或将执行方式切换为“C# 脚本”后点击“编辑 C# 脚本…”。脚本可直接访问 `Context`、工位设备服务和 `CancellationToken`，通过 `Parameters` 读取所选 Action 的参数，并替代该 Action 执行。
+
+执行顺序为 **开始处理 → 连线上的各步骤 → 结束处理**。结束处理只在正常走到结束节点时执行；开始或中间步骤失败、手动停止时，后续步骤及结束处理不会执行。结束处理自身失败则本次流程失败。设备资源仍应在对应操作中通过 `using` / `finally` 释放，不依赖结束节点一定执行。
+
+新流程默认绑定 `builtin.start` / `builtin.end`；旧配置中没有绑定的开始、结束也自动使用对应默认类，已有自定义绑定和脚本保留。开始和结束仍各保留一个，不能删除，端口方向不变，也可以直接连接开始与结束。参数、脚本及名称随当前工位保存，并在执行前统一校验、捕获快照；运行中的编辑只影响下一次执行。
+
+## 在编辑器中试运行
+
+底部工具栏的三角图标是 **“试运行当前工位（真实设备）”**，方形图标为停止，日志图标开关运行面板。点击试运行时先校验连线、参数及脚本；校验失败不会执行任何节点。执行的是当前工位的**未保存编辑快照**，无需先保存，期间继续编辑不会改变正在执行的配置。
+
+运行使用已有 `ProcessRunner`：原生节点通过 Prism 瞬态解析 Action 并赋予参数；脚本节点只执行 C# 脚本。两种方式都使用工位快照绑定的真实源表／光谱仪服务，未连接、未绑定或缺少驱动会显示错误，不自动连接设备。现有 LIV 示例只取得源表并记录日志，尚未实现扫描算法。
+
+节点和底部停靠面板显示等待、执行中、已完成、失败、已停止、未执行状态。面板按连线顺序列出节点，包括开始、结束节点；点击条目可以定位节点。同名节点通过 ID 区分。日志保留最近 500 条，异常附带详细信息；展开面板时画布让出空间，收起后恢复，不改变缩放与视角，也不会停止执行。状态和日志属于本次会话，不保存到工位文件，不触发未保存提示。
+
+停止、切换／删除当前工位、离开页面都会请求协作取消。当前操作真正退出前仍显示“正在停止”，不能再次启动；`using` 释放设备使用权后才能被其他流程使用。不响应令牌的脚本、同步设备 I/O 无法被强制终止。历史日志保留运行时工位名称，旧运行的回调不会更新新工位的节点。
+
+`Context.GetStationSettings<StationCondition>()` 取得独立工位快照，`Context.GetCommonSettings<ProcessCondition>()` 取得启动时全部工位配置的独立副本。默认业务数据是每次创建的 `FlowDebugData`（字典）：
+
+```csharp
+Context.GetData<BarChip.Flow.FlowDebugData>()["Result"] = 123;
+```
+
+如果 Action 继承 `FlowAction<YourData>` 或调用 `GetData<YourData>()`，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据，并填入必要的物料信息。界面服务不会推断业务数据或替你生成真实物料：
+
+```csharp
+public sealed class YourData { public string SampleId { get; set; } = ""; }
+public sealed class TrialDataFactory : BarChip.Flow.IFlowRunDataFactory
+{
+    public object CreateData() => new YourData { SampleId = "manual-trial" };
+}
+// 在 App.RegisterTypes 中注册；CreateData 在运行工作线程调用。
+containerRegistry.RegisterSingleton<BarChip.Flow.IFlowRunDataFactory, TrialDataFactory>();
+```
+
+Action 工厂、业务数据工厂及脚本都不应直接操作 WPF 控件；需要 UI 时由服务显式调度。试运行只运行选中的一个工位，不启动整条生产流程。
 
 ## 新增 Action
 
-`FlowEngine` 保留原有执行接口，仅增加元数据特性。具体 Action 推荐放在业务类库，既可以直接实现 `IFlowAction`，也可以继承 `FlowAction<TData>`。
+需要访问工位选择的源表或光谱仪时，参阅 [工位设备与流程开发指南](../docs/工位设备与流程开发指南.md)。其中包含公共接口、项目依赖、Prism 注入、工位快照、双设备独占申请、脚本用法和可编译示例。
+
+1. 在业务类库添加具体类，实现 `IFlowAction` 或继承 `FlowAction<TData>`，引用 `FlowEngine`。
+2. 在类上标记 `[FlowAction]`，在需要编辑的公开属性上标记 `[FlowParameter]`。
+3. 在 `ConditionNavigationModule.RegisterTypes` 中已有的 `FlowEditorServices.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
+4. 重新编译启动，在 Action 库搜索、拖入、连线并校验，最后点击原有“保存”按钮。
+
+下面是可以直接复制的完整例子，源文件为 [RepeatLogAction.cs](Examples/RepeatLogAction.cs)。该源文件由自动化测试直接编译并执行，文档目录不自动注册成生产内置 Action。
 
 ```csharp
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using FlowEngine;
 
-[FlowAction("my-product.acquire", "采集数据",
-    Display = "使用当前工位的设备采集数据，结果写入业务上下文。",
-    Icon = "Action", SupportsScript = true)]
-public sealed class AcquireAction : FlowAction<MyData>
+namespace FlowActionExamples;
+
+// 将此文件复制到已注册的业务程序集即可展示；文档目录本身不注册为内置 Action。
+[FlowAction("example.repeat-log", "重复写日志",
+    Display = "按指定间隔写入日志，支持暂停和取消。选择脚本后跳过本类执行逻辑。",
+    IconGeometry = "M2,1 H14 V17 H2 Z M5,5 H11 M5,9 H11 M5,13 H9",
+    SupportsScript = true)]
+public sealed class RepeatLogAction : IFlowAction
 {
-    private readonly IMyDevice _device;
-    public AcquireAction(IMyDevice device) => _device = device;
+    public string Name => "重复写日志";
 
-    [FlowParameter("采样次数", Description = "1 至 100 次。",
-        DefaultValue = 3, Minimum = 1, Maximum = 100, Order = 0)]
-    public int Samples { get; set; } = 3;
+    [FlowParameter("消息", Description = "每次写入的文本。", Required = true, DefaultValue = "示例消息", Order = 0)]
+    public string Message { get; set; } = "示例消息";
 
-    protected override async Task ExecuteAsync(
-        ProcessContext<MyData> context, CancellationToken cancellationToken)
+    [FlowParameter("次数", Description = "1 至 10 次。", DefaultValue = 1, Minimum = 1, Maximum = 10, Order = 1)]
+    public int Count { get; set; } = 1;
+
+    [FlowParameter("间隔 (ms)", DefaultValue = 100, Minimum = 0, Maximum = 60000, Order = 2)]
+    public int IntervalMs { get; set; } = 100;
+
+    [FlowParameter("启用", DefaultValue = true, Order = 3)]
+    public bool Enabled { get; set; } = true;
+
+    [FlowParameter("级别", DefaultValue = FlowLogLevel.Information, Order = 4)]
+    public FlowLogLevel Level { get; set; } = FlowLogLevel.Information;
+
+    [FlowParameter("附加数值", Description = "可不填；填写时以小数点表示小数。", Minimum = 0, Maximum = 100, Order = 5)]
+    public double? Value { get; set; }
+
+    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        context.Data.Result = await _device.ReadAsync(Samples, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!Enabled) return;
+        for (var i = 0; i < Count; i++)
+        {
+            await context.WaitIfPausedAsync(cancellationToken);
+            context.Log(Value is { } value ? $"{Message}：{value}" : Message, Level);
+            if (i + 1 < Count) await Task.Delay(IntervalMs, cancellationToken);
+        }
     }
 }
 ```
 
-在 `ConditionNavigationModule.RegisterTypes` 的 `FlowEditorServices.Register` 参数中追加业务 Action 所在程序集，例如 `typeof(AcquireAction).Assembly`；构造函数需要的设备服务照常注册到 Prism 容器。Action 本身自动按瞬态类型注册，无需逐个维护列表。扫描不会创建实例或调用设备。未标记、抽象、开放泛型及非 Action 类型不展示。
+扫描不会创建 Action 实例或调用设备，未标记、抽象、开放泛型和非 Action 类型不会展示。每个具体派生 Action 都应标记自己的 `[FlowAction]`，类特性不从基类继承。
 
-`FlowActionAttribute.Id` 是保存文件中的稳定标识，发布后不要修改。`Name` 是默认显示名，`Display` 是用法说明。内置图标键为 `Clock`、`Log`，其它键使用通用 Action 图标；扩展图标映射位于 `FlowActionLibraryItem.IconGlyph`。重复 ID 会报告冲突并禁止构建流程，找不到的 Action 会保留原配置等待修复。
+### 类特性与图标
 
-只暴露带 `FlowParameterAttribute` 的公开可读写属性。支持字符串、布尔、枚举、整数和浮点数及可空值。显示默认值以特性的 `DefaultValue` 为准，请与属性初始化值保持一致；扫描不会读取实例属性。参数按属性名保存，修改已发布的属性名需要自行迁移配置。数值文本按不变区域格式保存，小数点使用 `.`。
+| 成员 | 定义与约定 |
+| --- | --- |
+| `Id`（构造参数） | 唯一稳定标识，例如 `my-product.acquire`，区分大小写。发布后保持不变。 |
+| `Name`（构造参数） | Action 库名称和新节点的默认名称；节点名称可以独立修改。 |
+| `Display` | 用法说明，同时用于库详情、搜索、节点属性和脚本编辑器提示。 |
+| `IconGeometry` | 可选的 WPF 路径数据字符串，由界面以主题色描边，按图标尺寸等比缩放。不是完整 SVG 文档。 |
+| `IconResource` | 可选 PNG 嵌入资源的完整名称，从此 Action 类型所在的程序集加载。 |
+| `Icon` | 兼容原用法：`Clock`、`Log`、`Action`。 |
+| `SupportsScript` | 默认 `false`；为 `true` 时允许节点在内置执行与 C# 脚本之间切换。 |
+
+优先采用非空 `IconGeometry`，其次 `IconResource`，最后使用 `Icon`。选中的图标来源无效时使用通用图标，并在悬停提示中说明原因，不阻止发现或执行；不会静默改用低优先级配置。库和节点复用解析结果，矢量随主题变色，PNG 保持原图颜色。
+
+使用图片时，将 PNG 放到 Action 项目的 `Icons` 目录，并在该项目 `.csproj` 中添加：
+
+```xml
+<ItemGroup>
+  <EmbeddedResource Include="Icons\Acquire.png" LogicalName="MyProduct.Actions.Icons.Acquire.png" />
+</ItemGroup>
+```
+
+然后在 Action 特性中设置（不要同时填写矢量路径）：
+
+```csharp
+[FlowAction("my-product.acquire", "采集",
+    Display = "采集设备数据并写入当前物料。",
+    IconResource = "MyProduct.Actions.Icons.Acquire.png")]
+```
+
+资源名称区分大小写，必须和 `LogicalName` 一致。使用 **EmbeddedResource**，不是 WPF 的 Resource／Content；不需要给业务类库引入 WPF，也不填写磁盘路径或网址。
+
+### 如何定义可编辑属性
+
+属性必须有公开 getter 和 setter，不能是索引器、静态成员或字段。未标记的属性不会出现在编辑器，也不会被流程参数赋值；设备服务应使用构造函数注入。
+
+| `FlowParameter` 成员 | 作用 |
+| --- | --- |
+| `Title`（构造参数） | 属性栏显示标题，不作为保存键。 |
+| `Description` | 属性输入框旁的说明，可写单位、范围或业务用途。 |
+| `Order` | 从小到大排列，默认 0；相同顺序按属性名称排列。 |
+| `DefaultValue` | 新节点及缺少该键时使用的默认值；必须与属性初始化值保持一致。扫描不读取实例初始值。 |
+| `Required` | 默认 `false`；为 `true` 时空文本或纯空白无效。不是要求布尔值必须为 true，也不代表数字必须大于零。 |
+| `Minimum` / `Maximum` | 数值的闭区间校验，默认无限制；不应用于字符串、布尔或枚举。 |
+
+| C# 类型 | 编辑及转换 |
+| --- | --- |
+| `string` | 文本输入；未设置默认值时为 `""`。 |
+| `byte`、`sbyte`、`short`、`ushort`、`int`、`uint`、`long`、`ulong` | 整数输入，按实际类型转换和校验范围，默认 0。 |
+| `float`、`double`、`decimal` | 数值输入，以 `.` 表示小数，拒绝无穷和 NaN，默认 0。 |
+| `bool` | 复选框，默认 false。 |
+| 枚举 | 下拉列表，使用枚举成员名称，默认使用第一个成员；不支持未定义值和组合 Flags。 |
+| `int?`、`double?` 等可空数值 | 留空转换为 null；若设置 Required 则不能留空。 |
+
+属性转换支持 `Nullable<T>`；当前布尔／枚举控件不提供显式“清空”入口，建议使用非可空 bool／枚举，第三种状态可定义为枚举成员。集合、复杂对象、日期等类型不作为首版可编辑参数。
+
+C# 特性参数不能直接使用 decimal 常量；decimal 默认值可以写 `DefaultValue = "1.25"`，属性初始化写 `= 1.25m`。枚举默认值使用 `DefaultValue = FlowLogLevel.Information`。对必填字符串可使用空默认值，允许先保存草稿，补齐后再执行。
+
+### 参数保存与执行
+
+节点按 **C# 属性名** 保存参数键，值保存为文本。输入时校验并显示错误；内置模式执行前再转换成对应类型，创建 Action 实例并调用属性 setter，最后调用 `ExecuteAsync`。因此不要在参数 setter 中启动设备操作。
+
+类特性的 ID 和属性名是配置兼容约定。修改已发布的 ID 或属性名需要自行迁移配置；修改显示名称、标题、说明或图标不需要迁移。缺失 Action 会保留节点并阻止执行，重复 ID 会报告冲突。
+
+支持依赖注入的 Action 可以声明带服务参数的公开构造函数。在应用 Prism 容器注册这些服务，并在构建流程时用 `type => (IFlowAction)container.Resolve(type)` 创建 Action。Action 类型由目录自动按瞬态注册，每次执行使用独立实例；不要把运行中的可变节点状态放进共享单例。扫描过程不会调用构造函数。
+
+脚本模式下不会创建原 Action，也不会调用它的 setter 或 `ExecuteAsync`；参数仍经过同样的类型转换，放入只读字典 `Parameters`。例如本例中的 `Count` 是 `int`，`Enabled` 是 `bool`，`Level` 是 `FlowLogLevel`，`Value` 为空时为 null。脚本可写：
+
+```csharp
+var count = (int)Parameters["Count"]!;
+var value = (double?)Parameters["Value"];
+Context.Log($"次数：{count}，附加数值：{value}");
+```
 
 ## C# 脚本
 
@@ -60,6 +206,7 @@ Context.Log((string)Parameters["Message"]!);
 - `Context`：`IProcessContext`，提供业务数据、工位/公共配置、日志和暂停协作。
 - `Parameters`：按参数元数据转换后的只读字典，例如整数属性是 `int`，枚举属性是该枚举类型。
 - `CancellationToken`：当前流程的终止令牌，异步等待和长循环应主动响应。
+- `Hardware`：注入的 `IStationHardware`，通过 `AcquireAsync` 申请当前工位的源表／光谱仪。脚本使用 `using (...) { ... }` 释放使用权，详见 [设备开发指南](../docs/工位设备与流程开发指南.md)。
 
 脚本编辑使用 `FlowScriptEditorView`（UserControl），通过 HandyControl `Dialog.Show(..., "HomePage")` 显示在应用内部，标题栏、背景及编辑器跟随应用主题。可拖动右下角调整大小，或点击标题栏按钮最大化／还原编辑区域。
 
@@ -86,7 +233,7 @@ var runner = new ProcessRunner<MyData>(definition);
 var result = await runner.RunAsync(new MyData(), cancellationToken);
 ```
 
-以上适配会在执行前校验，失败抛出 `FlowConfigurationException`，其 `Issues` 包含节点 ID。开始、结束节点和坐标不进入执行列表。原有 `.Add(action)` 编写方式、暂停、停止、日志和失败处理仍可直接使用。本次不增加生产运行按钮，不触发真实设备操作。
+以上适配会在执行前校验，失败抛出 `FlowConfigurationException`，其 `Issues` 包含节点 ID。开始、结束的默认 Action、自定义 Action 或脚本都进入执行列表，坐标不影响执行顺序。原有 `.Add(action)` 编写方式、暂停、停止、日志和失败处理仍可直接使用。
 
 ## 编辑器依赖与离线发布
 

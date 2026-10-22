@@ -7,4 +7,5 @@
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="..\BarChip.Flow\BarChip.Flow.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="..\BarChip.Flow\Examples\RepeatLogAction.cs" Link="Examples\RepeatLogAction.cs" /></ItemGroup>
 </Project>

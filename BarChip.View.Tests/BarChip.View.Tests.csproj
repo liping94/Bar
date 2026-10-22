@@ -8,6 +8,8 @@
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures\flow-icon.png" LogicalName="FlowTests.Icons.Sample.png" />
+    <EmbeddedResource Include="Fixtures\flow-invalid-icon.txt" LogicalName="FlowTests.Icons.Invalid.png" />
     <PackageReference Include="Prism.DryIoc" Version="8.1.97" />
     <ProjectReference Include="..\BarChip.View\BarChip.View.csproj" />
     <None Include="..\BarChip.View\Views\HomePageView.xaml" Link="Fixtures\HomePageView.xaml"

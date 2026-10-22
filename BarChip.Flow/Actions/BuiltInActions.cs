@@ -1,6 +1,6 @@
 using FlowEngine;
 
-namespace BarChip.Flow;
+namespace BarChip.Flow.Actions;
 
 [FlowAction("builtin.delay", "延时", Display = "等待指定毫秒数后继续下一个步骤。等待期间支持流程停止。", Icon = "Clock")]
 public sealed class DelayAction : IFlowAction

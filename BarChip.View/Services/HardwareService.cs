@@ -6,6 +6,9 @@ using Instrument.Implements;
 using Instrument.Interfaces;
 using Microsoft.Win32;
 using Prism.Mvvm;
+using BarChip.Hardware;
+using BarChip.Hardware.Abstractions;
+using System.Windows.Threading;
 
 namespace BarChip.View.Services;
 
@@ -48,8 +51,9 @@ public sealed class HardwareRuntime : BindableBase
    public HardwareConnectionStatus Status { get; internal set => SetProperty(ref field, value); }
    public string Message { get; internal set => SetProperty(ref field, value); } = "";
    public bool IsCancelling { get; internal set => SetProperty(ref field, value); }
+   public bool IsInUse { get; internal set => SetProperty(ref field, value); }
+   public string DriverMessage { get; internal set => SetProperty(ref field, value); } = "";
    public ObservableCollection<string> Log { get; } = new();
-   internal ICommunication? Connection { get; set; }
    internal CancellationTokenSource? Cancellation { get; set; }
    internal bool IsLocked => Status is HardwareConnectionStatus.Connecting or HardwareConnectionStatus.Connected
       or HardwareConnectionStatus.Disconnecting;
@@ -71,16 +75,37 @@ public sealed class HardwareService : IDisposable
    private readonly SemaphoreSlim _saveGate = new(1, 1);
    private Task? _initialization;
    private bool _disposed;
+   private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+   public HardwareRuntimeService DeviceRuntime { get; }
 
-   public HardwareService() : this("Hardware", new HardwareConnectionFactory()) { }
-   internal HardwareService(string storageKey, IHardwareConnectionFactory factory)
+   public HardwareService() : this(new HardwareRuntimeService(HardwareDriverRegistry.CreateBuiltIn())) { }
+   public HardwareService(HardwareRuntimeService runtime) : this("Hardware", new HardwareConnectionFactory(), runtime) { }
+   internal HardwareService(string storageKey, IHardwareConnectionFactory factory, HardwareRuntimeService? runtime = null)
    {
       _storageKey = storageKey;
       _factory = factory;
+      DeviceRuntime = runtime ?? new HardwareRuntimeService(HardwareDriverRegistry.CreateBuiltIn());
+      DeviceRuntime.UsageChanged += OnUsageChanged;
       Devices = new ReadOnlyObservableCollection<HardwareInfo>(_devices);
    }
 
    public ReadOnlyObservableCollection<HardwareInfo> Devices { get; }
+   internal Task<T> OnUiAsync<T>(Func<Task<T>> action)
+      => _dispatcher.CheckAccess() ? action() : _dispatcher.InvokeAsync(action).Task.Unwrap();
+
+   internal static HardwareDevice Describe(HardwareInfo info) => new(info.Id,
+      info.Kind == HardwareKind.SourceMeter ? StationDeviceKinds.SourceMeter : StationDeviceKinds.Spectrometer,
+      info.Name, info.Model);
+
+   private void OnUsageChanged(object? sender, HardwareUsageChanged args)
+   {
+      void Update()
+      {
+         if (!_disposed) GetRuntime(args.DeviceId).IsInUse = DeviceRuntime.IsInUse(args.DeviceId);
+      }
+      if (_dispatcher.CheckAccess()) Update();
+      else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
+   }
    public Task InitializeAsync() => _initialization ??= LoadAsync();
    public HardwareRuntime GetRuntime(Guid id)
    {
@@ -185,8 +210,11 @@ public sealed class HardwareService : IDisposable
             connection.Dispose();
             throw new OperationCanceledException();
          }
-         runtime.Connection = connection;
+         try { DeviceRuntime.Attach(Describe(configuration), connection); }
+         catch { connection.Dispose(); throw; }
          runtime.Status = HardwareConnectionStatus.Connected;
+         runtime.DriverMessage = DeviceRuntime.SupportsDriver(Describe(configuration))
+            ? "测量驱动已注册，流程使用时创建实例。" : $"通信已连接；型号“{configuration.Model}”尚未注册测量驱动。";
          runtime.AddLog("通信连接已建立。");
       }
       catch (OperationCanceledException)
@@ -220,13 +248,14 @@ public sealed class HardwareService : IDisposable
    {
       var runtime = GetRuntime(id);
       if (runtime.Status != HardwareConnectionStatus.Connected) return;
-      var connection = runtime.Connection;
-      runtime.Connection = null;
+      // 在更改界面状态前原子地拒绝占用；设备服务负责连接的唯一释放。
+      var disconnect = DeviceRuntime.DisconnectAsync(id);
       runtime.Status = HardwareConnectionStatus.Disconnecting;
       try
       {
-         await Task.Run(() => connection?.Dispose());
+         await disconnect;
          runtime.Message = "";
+         runtime.DriverMessage = "";
          runtime.Status = HardwareConnectionStatus.Disconnected;
          runtime.AddLog("连接已断开。");
       }
@@ -256,12 +285,11 @@ public sealed class HardwareService : IDisposable
    {
       if (_disposed) return;
       _disposed = true;
+      DeviceRuntime.UsageChanged -= OnUsageChanged;
       foreach (var runtime in _runtimes.Values)
       {
          runtime.Cancellation?.Cancel();
-         try { runtime.Connection?.Dispose(); }
-         catch (Exception ex) { System.Diagnostics.Trace.TraceWarning($"释放硬件连接失败：{ex.Message}"); }
-         runtime.Connection = null;
       }
+      DeviceRuntime.Dispose();
    }
 }

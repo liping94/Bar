@@ -72,6 +72,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    private bool CanRevert => CanSave && CurrentDevice!.HasSavedConfiguration;
    private bool CanDelete => CanAdd && !_deletePromptOpen && CurrentDevice is { CanEdit: true };
    private bool CanConnect => CanAdd && CurrentDevice is not null && !CurrentDevice.Runtime.IsCancelling
+      && !CurrentDevice.Runtime.IsInUse
       && CurrentDevice.Runtime.Status != HardwareConnectionStatus.Disconnecting;
 
    [RelayCommand]

@@ -40,7 +40,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
         var map = nodes.ToDictionary(n => n.Id);
         if (nodes.Count(n => n.Kind == FlowNodeKind.Start) != 1) issues.Add(new("流程必须有一个开始节点。"));
         if (nodes.Count(n => n.Kind == FlowNodeKind.End) != 1) issues.Add(new("流程必须有一个结束节点。"));
-        if (!nodes.Any(n => n.Kind == FlowNodeKind.Action)) issues.Add(new("流程至少需要一个 Action。"));
+        if (!nodes.Any(n => n.HasExecution())) issues.Add(new("流程至少需要一个 Action 或开始、结束处理。"));
         foreach (var edge in configuration.Connections)
         {
             if (!map.ContainsKey(edge.SourceId) || !map.ContainsKey(edge.TargetId)) issues.Add(new("连线引用了不存在的节点。"));
@@ -55,17 +55,19 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
             if (inputs != (node.Kind == FlowNodeKind.Start ? 0 : 1)
                 || outputs != (node.Kind == FlowNodeKind.End ? 0 : 1))
                 issues.Add(new($"“{node.Name}”的连线不完整或存在分支。", node.Id));
-            if (node.Kind != FlowNodeKind.Action) continue;
-            var descriptor = catalog.Find(node.ActionId);
-            if (descriptor is null) { issues.Add(new($"找不到 Action：{node.ActionId}。", node.Id)); continue; }
-            foreach (var parameter in descriptor.Parameters)
+            if (!Enum.IsDefined(typeof(FlowExecutionMode), node.Mode)) issues.Add(new("未知执行方式。", node.Id));
+            if (!node.HasExecution()) continue;
+            var descriptor = catalog.Find(node.GetActionId());
+            if (descriptor is null)
+            { issues.Add(new($"找不到 Action：{node.GetActionId()}。", node.Id)); continue; }
+            foreach (var parameter in descriptor?.Parameters ?? Array.Empty<FlowParameterDescriptor>())
             {
                 var text = node.Parameters?.TryGetValue(parameter.Key, out var saved) == true ? saved : parameter.DefaultText;
                 if (!parameter.TryConvert(text, out _, out var error)) issues.Add(new(error!, node.Id));
             }
-            if (!Enum.IsDefined(typeof(FlowExecutionMode), node.Mode)) issues.Add(new("未知执行方式。", node.Id));
             if (node.Mode != FlowExecutionMode.Script) continue;
-            if (!descriptor.SupportsScript) { issues.Add(new("该 Action 不支持脚本。", node.Id)); continue; }
+            if (node.Kind == FlowNodeKind.Action && descriptor?.SupportsScript != true)
+            { issues.Add(new("该 Action 不支持脚本。", node.Id)); continue; }
             if (checkScripts)
             {
                 foreach (var diagnostic in scripts.Check(node.Script ?? "", cancellationToken).Where(d => d.IsError))

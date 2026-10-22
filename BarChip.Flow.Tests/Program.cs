@@ -1,10 +1,11 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using BarChip.Flow.Actions;
 using FlowEngine;
 
 namespace BarChip.Flow.Tests;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly ActionCatalog Catalog = new(typeof(DelayAction).Assembly, typeof(CountingAction).Assembly);
     private static readonly CSharpScriptService Scripts = new(typeof(CountingAction).Assembly);
@@ -17,7 +18,10 @@ internal static class Program
             ("参数转换、范围和枚举校验", TestParameters),
             ("连线限制、完整路径和未知 Action", TestValidation),
             ("内置 Action 工厂注入、顺序和快照隔离", TestBuiltIn),
+            ("开始结束处理的 Action、脚本、参数、快照和校验", TestBoundaryExecution),
+            ("开始结束处理的失败与取消顺序", TestBoundaryFailureAndCancellation),
             ("延时和日志示例完整执行", TestExamples),
+            ("开发文档示例编译、参数配置及执行", TestDocumentedAction),
             ("脚本替代内置逻辑并读取参数和上下文", TestScript),
             ("编译检查无副作用并返回位置", TestCompilation),
             ("脚本异步、失败、暂停恢复和协作取消", TestScriptControl),
@@ -33,6 +37,10 @@ internal static class Program
         return failures == 0 ? 0 : 1;
     }
     private static void Assert(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
+    private static IFlowAction CreateNativeAction(Type type) => type == typeof(CountingAction)
+        ? new CountingAction(new Marker()) : (IFlowAction)Activator.CreateInstance(type)!;
+    private static IFlowAction CreateBoundaryAction(Type type) => type == typeof(StartAction) || type == typeof(EndAction)
+        ? (IFlowAction)Activator.CreateInstance(type)! : throw new Exception("脚本模式不应创建原 Action");
     private static FlowConfiguration Graph(params string[] ids)
     {
         var graph = FlowConfiguration.CreateEmpty();
@@ -107,7 +115,7 @@ internal static class Program
         graph.Nodes[1].Parameters["Count"] = "2"; graph.Nodes[1].Name = "第一步";
         graph.Nodes[2].Parameters["Count"] = "3"; graph.Nodes[2].Name = "第二步";
         graph.Nodes.Reverse(); // 文件顺序和坐标均不能决定执行顺序。
-        var built = new FlowDefinitionBuilder(Catalog, Scripts).BuildStation(graph, "工位", _ => new CountingAction(new Marker()));
+        var built = new FlowDefinitionBuilder(Catalog, Scripts).BuildStation(graph, "工位", CreateNativeAction);
         graph.Nodes.Single(n => n.Name == "第一步").Parameters["Count"] = "100";
         var result = await Run(built);
         Assert(result.State == FlowExecutionState.Completed && result.Data.Total == 5, "参数未快照或工厂注入失败。");
@@ -128,13 +136,28 @@ internal static class Program
             && logger.Entries.Count(e => e.Message == "示例链路完成" && e.Level == FlowLogLevel.Warning) == 1,
             "示例 Action 未执行或日志参数未生效。");
     }
+    private static async Task TestDocumentedAction()
+    {
+        var descriptor = Catalog.Find("example.repeat-log")!;
+        Assert(descriptor.Parameters.Count == 6 && descriptor.Metadata.IconGeometry is not null, "文档元数据示例无效。");
+        var graph = Graph(descriptor.Id);
+        graph.Nodes[1].Parameters["Count"] = "2";
+        graph.Nodes[1].Parameters["IntervalMs"] = "0";
+        graph.Nodes[1].Parameters["Message"] = "文档示例";
+        graph.Nodes[1].Parameters["Level"] = "Warning";
+        var station = new FlowDefinitionBuilder(Catalog, Scripts).BuildStation(graph, "文档工位", type => (IFlowAction)Activator.CreateInstance(type)!);
+        var logger = new RecordingLogger();
+        var result = await new ProcessRunner<TestData>(new ProcessDefinition("文档").Add(station), logger).RunAsync(new TestData());
+        Assert(result.State == FlowExecutionState.Completed
+            && logger.Entries.Count(e => e.Message == "文档示例" && e.Level == FlowLogLevel.Warning) == 2, "文档 Action 参数未赋值或执行失败。");
+    }
     private static async Task TestScript()
     {
         var graph = Graph("test.count");
         graph.Nodes[1].Mode = FlowExecutionMode.Script;
         graph.Nodes[1].Parameters["Count"] = "7";
         graph.Nodes[1].Script = "await Task.Delay(1, CancellationToken); Context.GetData<BarChip.Flow.Tests.TestData>().Total = (int)Parameters[\"Count\"]!; Context.Log(\"脚本\");";
-        var station = new FlowDefinitionBuilder(Catalog, Scripts).BuildStation(graph, "工位", _ => throw new Exception("脚本模式不应创建原 Action"));
+        var station = new FlowDefinitionBuilder(Catalog, Scripts).BuildStation(graph, "工位", CreateBoundaryAction);
         graph.Nodes[1].Script = "throw new Exception();";
         var result = await Run(station);
         Assert(result.State == FlowExecutionState.Completed && result.Data.Total == 7 && result.Data.Trace.Count == 0, "脚本替代或快照失败。");
@@ -153,10 +176,10 @@ internal static class Program
         var graph = Graph("test.count"); var node = graph.Nodes[1]; node.Mode = FlowExecutionMode.Script;
         node.Script = "throw new InvalidOperationException(\"脚本失败\");";
         var builder = new FlowDefinitionBuilder(Catalog, Scripts);
-        var result = await Run(builder.BuildStation(graph, "工位", _ => throw new Exception()));
+        var result = await Run(builder.BuildStation(graph, "工位", CreateBoundaryAction));
         Assert(result.State == FlowExecutionState.Failed && result.Error is FlowActionExecutionException, "脚本异常未进入现有错误处理。");
         node.Script = "await Task.Delay(30000, CancellationToken);";
-        var station = builder.BuildStation(graph, "工位", _ => throw new Exception());
+        var station = builder.BuildStation(graph, "工位", CreateBoundaryAction);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(150));
         result = await Run(station, cancellation.Token).WaitAsync(TimeSpan.FromSeconds(5));
         Assert(result.State == FlowExecutionState.Cancelled, "脚本未响应取消。");
@@ -166,7 +189,7 @@ internal static class Program
             + "var pause = Context.WaitIfPausedAsync(CancellationToken); "
             + "data.Blocked.TrySetResult(!pause.IsCompleted); await pause; data.Total = 42;";
         var runner = new ProcessRunner<TestData>(new ProcessDefinition("暂停脚本")
-            .Add(builder.BuildStation(graph, "工位", _ => throw new Exception())));
+            .Add(builder.BuildStation(graph, "工位", CreateBoundaryAction)));
         var data = new TestData();
         var execution = runner.RunAsync(data);
         try
@@ -186,7 +209,11 @@ internal static class Program
     {
         var graph = Graph("test.count", "test.count");
         var instances = new List<CountingAction>();
-        IFlowAction Create(Type type) { var action = new CountingAction(new Marker()); instances.Add(action); return action; }
+        IFlowAction Create(Type type)
+        {
+            if (type != typeof(CountingAction)) return CreateBoundaryAction(type);
+            var action = new CountingAction(new Marker()); instances.Add(action); return action;
+        }
         var builder = new FlowDefinitionBuilder(Catalog, Scripts);
         var a = builder.BuildStation(graph, "A", Create);
         var b = builder.BuildStation(graph, "B", Create);

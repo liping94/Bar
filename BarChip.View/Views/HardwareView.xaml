@@ -141,6 +141,7 @@
                          Visibility="{Binding IsFailed,Converter={StaticResource HardwareVisibility}}">
                             <TextBlock Text="{Binding Runtime.Message}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
                         </Border>
+                        <TextBlock Text="{Binding Runtime.DriverMessage}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <StackPanel IsEnabled="{Binding CanEdit}">
                             <TextBlock Text="基本信息" Style="{StaticResource HardwareSection}"/>
                             <Grid>

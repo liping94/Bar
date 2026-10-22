@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using FlowEngine;
+using BarChip.Flow.Actions;
 
 namespace BarChip.Flow;
 
@@ -78,11 +79,14 @@ public sealed class FlowActionDescriptor
     public string Name => Metadata.Name;
     public string Display => Metadata.Display;
     public bool SupportsScript => Metadata.SupportsScript;
+    public bool IsBoundary => ActionType == typeof(StartAction) || ActionType == typeof(EndAction);
     public IReadOnlyList<FlowParameterDescriptor> Parameters { get; }
 
     public FlowNode CreateNode(double x, double y) => new()
     {
         ActionId = Id, Name = Name, X = x, Y = y,
+        Kind = ActionType == typeof(StartAction) ? FlowNodeKind.Start
+            : ActionType == typeof(EndAction) ? FlowNodeKind.End : FlowNodeKind.Action,
         Parameters = Parameters.ToDictionary(parameter => parameter.Key, parameter => parameter.DefaultText)
     };
 }
@@ -97,7 +101,7 @@ public sealed class ActionCatalog
 
     public ActionCatalog(params Assembly[] assemblies)
     {
-        Assemblies = assemblies.Distinct().ToArray();
+        Assemblies = assemblies.Append(typeof(StartAction).Assembly).Distinct().ToArray();
         var diagnostics = new List<string>();
         var descriptors = new List<FlowActionDescriptor>();
         foreach (var assembly in Assemblies)

@@ -7,48 +7,76 @@
         Focusable="True">
     <UserControl.Resources>
         <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-            <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/><Setter Property="MinHeight" Value="34"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="18,8"/><Setter Property="Margin" Value="6,0,0,0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
             <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
         </Style>
     </UserControl.Resources>
-    <UserControl.InputBindings><KeyBinding Key="Escape" Command="{Binding CancelCommand}"/></UserControl.InputBindings>
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+    </UserControl.InputBindings>
     <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="8" Background="{DynamicResource SurfaceBrush}">
-    <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Border Background="{DynamicResource HeaderBrush}" CornerRadius="8,8,0,0" Padding="16,10">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="MaximizeButton" Content="□" Padding="10,4" ToolTip="最大化／还原编辑区域" Click="MaximizeClick"/>
-                    <Button x:Name="CloseButton" Content="×" Padding="10,4" ToolTip="关闭并取消修改" Command="{Binding CancelCommand}"/>
-                </StackPanel>
-                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource HeaderTextBrush}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            </DockPanel>
-        </Border>
-        <StackPanel Grid.Row="1" Margin="16,12,16,12">
-            <TextBlock x:Name="Usage" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/>
-            <TextBlock Text="可用：Context · Parameters · CancellationToken     检查只编译；应用后使用工位页面的保存按钮保存。"
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border Background="{DynamicResource HeaderBrush}" CornerRadius="8,8,0,0" Padding="16,10">
+                <DockPanel>
+
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Click="MaximizeClick" Height="30" Width="30" Padding="0">
+                            <Image>
+                                <Image.Resources>
+                                    <Style TargetType="Image">
+                                        <Setter Property="Source" Value="{DynamicResource WindowMaximize}"/>
+                                        <Setter Property="Height" Value="15"/>
+                                        <Setter Property="Width" Value="15"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window},Path=WindowState}" Value="{x:Static WindowState.Maximized}">
+                                                <Setter Property="Source" Value="{DynamicResource WindowRestore}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Resources>
+                            </Image>
+                        </Button>
+                        <Button Command="{Binding CancelCommand }" Height="30" Width="30">
+                            <Image Source="{DynamicResource WindowClose}" Height="15" Width="15"/>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource HeaderTextBrush}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <StackPanel Grid.Row="1" Margin="16,12,16,12">
+                <TextBlock x:Name="Usage" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock Text="可用：Context · Parameters · CancellationToken · Hardware     检查只编译；设备使用权请用 using 释放。"
                        TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/>
-        </StackPanel>
-        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="16,0">
-            <web:WebView2 x:Name="Browser"/>
-        </Border>
-        <TextBox x:Name="Diagnostics" Grid.Row="3" MaxHeight="100" MinHeight="32" IsReadOnly="True" TextWrapping="Wrap"
+            </StackPanel>
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="16,0">
+                <web:WebView2 x:Name="Browser" />
+            </Border>
+            <TextBox x:Name="Diagnostics" Grid.Row="3" MaxHeight="100" MinHeight="32" IsReadOnly="True" TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="16,10,16,10"/>
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,0,24,16">
-            <Button x:Name="CheckButton" Content="检查" IsEnabled="False" Click="CheckClick"/>
-            <Button x:Name="ApplyButton" Content="应用" IsEnabled="False" Click="ApplyClick"/>
-            <Button x:Name="CancelButton" Content="取消" Command="{Binding CancelCommand}"/>
-        </StackPanel>
-        <Thumb x:Name="ResizeGrip" Grid.Row="4" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="ResizeDialog" ToolTip="拖动调整编辑区域大小">
-            <Thumb.Template><ControlTemplate TargetType="Thumb">
-                <Grid Background="Transparent"><Path Data="M4,14 L14,4 M9,14 L14,9" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5"/></Grid>
-            </ControlTemplate></Thumb.Template>
-        </Thumb>
-    </Grid>
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,0,24,16">
+                <Button Width="80" x:Name="CheckButton" Content="检查" IsEnabled="False" Click="CheckClick"/>
+                <Button Width="80" x:Name="ApplyButton" Content="应用" IsEnabled="False" Click="ApplyClick"/>
+                <Button Width="80" x:Name="CancelButton" Content="取消" Command="{Binding CancelCommand}"/>
+            </StackPanel>
+            <Thumb x:Name="ResizeGrip" Grid.Row="4" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="ResizeDialog" ToolTip="拖动调整编辑区域大小">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Background="Transparent">
+                            <Path Data="M4,14 L14,4 M9,14 L14,9" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
+        </Grid>
     </Border>
 </UserControl>

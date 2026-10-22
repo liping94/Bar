@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BarChip.Flow;
 using BarChip.Common.Models;
+using BarChip.Flow.Actions;
 using BarChip.View.Conditions;
 using BarChip.View.Services;
 using BarChip.View.ViewModels;
@@ -102,7 +103,8 @@ internal static partial class Program
             + ".Add(Context.GetStationSettings<BarChip.View.Conditions.StationCondition>());";
         page.Connect(page.Nodes.Single(n => n.Model.Kind == FlowNodeKind.Start).Output, log.Input);
         page.Connect(log.Output, page.Nodes.Single(n => n.Model.Kind == FlowNodeKind.End).Input);
-        IFlowAction Factory(Type _) => throw new InvalidOperationException("脚本模式不应创建内置 Action。");
+        IFlowAction Factory(Type type) => type == typeof(StartAction) || type == typeof(EndAction)
+            ? (IFlowAction)Activator.CreateInstance(type)! : throw new InvalidOperationException("脚本模式不应创建内置 Action。");
         var first = services.BuildStation(station, Factory);
         var second = services.BuildStation(station, Factory);
         station.Info.Description = "编辑中的工位";
@@ -256,6 +258,7 @@ internal static partial class Program
             var context = new AppContext(path) { Condition = CreateContext().Condition };
             var station = context.Condition!.StationConditions[0];
             var page = new FlowConfigurationViewModel(context, FlowServices()); NavigatePage(page, station.Id);
+            page.IsLibraryOpen = false;
             var view = new FlowConfigurationView { DataContext = page };
             using var host = new HwndSource(new HwndSourceParameters("FlowReconnectTests")
             { Width = 1000, Height = 700, PositionX = -32000, PositionY = -32000, WindowStyle = unchecked((int)0x80000000) });

@@ -32,7 +32,7 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    public string TypeName => Draft.Kind == HardwareKind.SourceMeter ? "源表" : "光谱仪";
    public HardwareSettings Connection => Draft.Connection;
    public string Endpoint => Draft.Endpoint;
-   public string StatusText => Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
+   public string StatusText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connecting => "连接中",
       HardwareConnectionStatus.Connected => "已连接",
@@ -42,7 +42,7 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    };
    public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title ?? "未知连接";
    public string SaveText => IsDirty ? "有未保存的修改" : "配置已保存";
-   public string ConnectText => Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
+   public string ConnectText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connected => "断开连接",
       HardwareConnectionStatus.Connecting => "取消连接",

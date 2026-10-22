@@ -1,0 +1,66 @@
+using BarChip.Hardware.Abstractions;
+using FlowEngine;
+
+namespace BarChip.DeviceExamples;
+
+// 这些示例由测试项目编译，不自动加入生产 Action 目录。
+[FlowAction("example.source.identity", "读取源表标识", Display = "读取当前工位源表标识，不设置输出。", SupportsScript = true)]
+public sealed class SourceIdentityAction(IStationHardware hardware) : IFlowAction
+{
+    public string Name => "读取源表标识";
+    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+    {
+        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.SourceMeter, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        context.Log(devices.SourceMeter.Commands.Query("*IDN?"));
+    }
+}
+
+[FlowAction("example.spectrum.read", "读取光谱数据", Display = "读取当前工位光谱仪原始数据，需要已注册的真实驱动。", SupportsScript = true)]
+public sealed class SpectrumReadAction(IStationHardware hardware) : IFlowAction
+{
+    public string Name => "读取光谱数据";
+    [FlowParameter("数据点数", DefaultValue = 1001, Minimum = 1, Maximum = 100000, Required = true)]
+    public int PointCount { get; set; } = 1001;
+
+    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+    {
+        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.Spectrometer, cancellationToken);
+        await ReadAsync(devices, context, PointCount, cancellationToken);
+    }
+
+    internal static async Task ReadAsync(IStationDevicesLease devices, IProcessContext context, int count, CancellationToken token)
+    {
+        await context.WaitIfPausedAsync(token);
+        token.ThrowIfCancellationRequested();
+        var wavelength = new double[count];
+        var power = new double[count];
+        var error = "";
+        // 现有驱动接口没有取消参数：等待驱动完成后再释放使用权，不能提前让下一个流程使用设备。
+        var success = await devices.Spectrometer.GetOsaSourceData((uint)count, wavelength, power, ref error);
+        token.ThrowIfCancellationRequested();
+        if (!success) throw new InvalidOperationException($"光谱数据读取失败：{error}");
+        context.GetData<SpectrumData>().Wavelength = wavelength;
+        context.GetData<SpectrumData>().Power = power;
+        context.Log($"已读取 {count} 个光谱数据点。");
+    }
+}
+
+public sealed class SpectrumData
+{
+    public double[] Wavelength { get; set; } = Array.Empty<double>();
+    public double[] Power { get; set; } = Array.Empty<double>();
+}
+
+[FlowAction("example.devices.read", "联合读取设备", Display = "一次申请源表和光谱仪，在同一独占范围内读取数据。", SupportsScript = true)]
+public sealed class CombinedReadAction(IStationHardware hardware) : IFlowAction
+{
+    public string Name => "联合读取设备";
+    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+    {
+        using var devices = await hardware.AcquireAsync(context,
+            StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer, cancellationToken);
+        context.Log(devices.SourceMeter.Commands.Query("*IDN?"));
+        await SpectrumReadAction.ReadAsync(devices, context, 4, cancellationToken);
+    }
+}

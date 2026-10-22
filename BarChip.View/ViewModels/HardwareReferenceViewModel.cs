@@ -29,7 +29,8 @@ public sealed class HardwareReferenceViewModel : BindableBase
    public string Model => _configuration?.Model ?? "";
    public HardwareConnectionStatus Status => IsMissing ? HardwareConnectionStatus.Failed
       : _runtime?.Status ?? HardwareConnectionStatus.Disconnected;
-   public string StatusText => IsMissing ? "不可用" : _runtime?.IsCancelling == true ? "正在取消…" : Status switch
+   public string StatusText => IsMissing ? "不可用" : _runtime?.IsInUse == true ? "流程使用中"
+      : _runtime?.IsCancelling == true ? "正在取消…" : Status switch
    {
       HardwareConnectionStatus.Connected => "已连接",
       HardwareConnectionStatus.Connecting => "连接中",

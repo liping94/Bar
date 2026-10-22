@@ -21,6 +21,8 @@ public partial class FlowConfigurationView : UserControl
     private bool _rewiringSource;
     private Guid? _rewiringStation;
     private Point _rewiringPoint;
+    private bool _handPanning;
+    private Point _panPoint;
     private const string ActionDataFormat = "BarChip.Flow.ActionId";
     public static readonly DependencyProperty IsConnectingProperty = DependencyProperty.Register(
         nameof(IsConnecting), typeof(bool), typeof(FlowConfigurationView), new PropertyMetadata(false));
@@ -32,17 +34,86 @@ public partial class FlowConfigurationView : UserControl
         Editor.AddHandler(Connector.PendingConnectionCompletedEvent, new PendingConnectionEventHandler((_, _) => IsConnecting = false), true);
         DataContextChanged += (_, e) =>
         {
-            CancelConnectionDrag();
-            if (e.OldValue is FlowConfigurationViewModel oldModel) PropertyChangedEventManager.RemoveHandler(oldModel, ModelChanged, "");
+            CancelEditorInteraction();
+            if (e.OldValue is FlowConfigurationViewModel oldModel)
+            { oldModel.StopRun(); PropertyChangedEventManager.RemoveHandler(oldModel, ModelChanged, ""); }
             if (e.NewValue is FlowConfigurationViewModel newModel) PropertyChangedEventManager.AddHandler(newModel, ModelChanged, "");
         };
-        Unloaded += (_, _) => { _dragSource = null; CancelConnectionDrag(); IsConnecting = false; };
+        Unloaded += (_, _) => { CancelEditorInteraction(); Model?.StopRun(); };
     }
     private FlowConfigurationViewModel? Model => DataContext as FlowConfigurationViewModel;
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(FlowConfigurationViewModel.Tool) or nameof(FlowConfigurationViewModel.Station))
+            CancelEditorInteraction();
         if (_rewiring is not null && (Model?.Station?.Id != _rewiringStation || Model.SelectedConnection != _rewiring))
             CancelConnectionDrag();
+    }
+    private void CancelEditorInteraction()
+    {
+        EndHandPan(); CancelConnectionDrag(); _dragSource = null;
+        foreach (var connector in VisualChildren<Connector>(Editor)) connector.CancelConnecting();
+        Editor.CancelDragging(); Editor.CancelSelecting();
+        IsConnecting = false;
+    }
+    private static IEnumerable<T> VisualChildren<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) yield return match;
+            foreach (var item in VisualChildren<T>(child)) yield return item;
+        }
+    }
+    private void PanMouseDown(object sender, MouseButtonEventArgs e)
+    { e.Handled = BeginHandPan(e.GetPosition(Editor)); }
+    internal bool BeginHandPan(Point position)
+    {
+        if (Model is not { IsPanTool: true, HasStation: true } || !IsCanvasPointExposed(position)) return false;
+        EndHandPan();
+        PanSurface.Focus();
+        if (!PanSurface.CaptureMouse()) return false;
+        _panPoint = position; _handPanning = true;
+        Editor.BeginPanning();
+        return true;
+    }
+    private void PanMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_handPanning) return;
+        if (e.LeftButton != MouseButtonState.Pressed) EndHandPan();
+        else MoveHandPan(e.GetPosition(Editor));
+        e.Handled = true;
+    }
+    internal void MoveHandPan(Point position)
+    {
+        if (!_handPanning) return;
+        Editor.UpdatePanning((position - _panPoint) / Editor.ViewportZoom);
+        _panPoint = position;
+    }
+    private void PanMouseUp(object sender, MouseButtonEventArgs e) { EndHandPan(); e.Handled = true; }
+    private void PanLostCapture(object sender, MouseEventArgs e) => EndHandPan();
+    internal void EndHandPan()
+    {
+        if (!_handPanning) return;
+        _handPanning = false; Editor.EndPanning();
+        PanSurface.ReleaseMouseCapture();
+    }
+    private void PanMouseWheel(object sender, MouseWheelEventArgs e)
+    { ZoomHandTool(e.GetPosition(Editor), e.Delta); e.Handled = true; }
+    internal void ZoomHandTool(Point position, int delta)
+    {
+        if (Model?.IsPanTool != true) return;
+        Editor.ZoomAtPosition(Math.Pow(1.2, delta / 120.0), new Point(
+            Editor.ViewportLocation.X + position.X / Editor.ViewportZoom,
+            Editor.ViewportLocation.Y + position.Y / Editor.ViewportZoom));
+        if (_handPanning) _panPoint = position;
+    }
+    private bool IsCanvasPointExposed(Point position)
+    {
+        if (!new Rect(Editor.RenderSize).Contains(position)) return false;
+        foreach (var overlay in new FrameworkElement[] { LibraryPanel, PropertiesPanel, CanvasToolbar })
+            if (overlay.IsHitTestVisible && new Rect(overlay.TranslatePoint(new Point(), Editor), overlay.RenderSize).Contains(position)) return false;
+        return true;
     }
     private void ConnectionHandleStarted(object sender, DragStartedEventArgs e)
     {
@@ -54,7 +125,7 @@ public partial class FlowConfigurationView : UserControl
     internal bool BeginConnectionDrag(FlowConnectionViewModel connection, bool sourceEnd)
     {
         CancelConnectionDrag();
-        if (Model is not { Station: { } station } model || !model.Connections.Contains(connection)) return false;
+        if (Model is not { Station: { } station, IsSelectTool: true } model || !model.Connections.Contains(connection)) return false;
         model.SelectedConnection = connection;
         _rewiring = connection; _rewiringSource = sourceEnd; _rewiringStation = station.Id;
         _rewiringPoint = sourceEnd ? connection.SourceAnchor : connection.TargetAnchor;
@@ -96,7 +167,7 @@ public partial class FlowConfigurationView : UserControl
     }
     private FlowPortViewModel? PortAt(Point position, bool sourceEnd)
     {
-        if (Model is not { } model || position.X < 0 || position.Y < 0 || position.X > Editor.ActualWidth || position.Y > Editor.ActualHeight) return null;
+        if (Model is not { } model || !IsCanvasPointExposed(position)) return null;
         RefreshConnectionAnchors(Editor);
         // 直接对编辑器命中测试，跳过正在捕获鼠标的浮层手柄。
         for (var hit = Editor.InputHitTest(position) as DependencyObject; hit is not null && hit != Editor; hit = VisualTreeHelper.GetParent(hit))
@@ -122,7 +193,8 @@ public partial class FlowConfigurationView : UserControl
     private void ViewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape) return;
-        if (_rewiring is not null) { CancelConnectionDrag(); e.Handled = true; }
+        if (_handPanning) { EndHandPan(); e.Handled = true; }
+        else if (_rewiring is not null) { CancelConnectionDrag(); e.Handled = true; }
         else if (!IsConnecting && Model is { IsPropertiesOpen: true } model) { model.IsPropertiesOpen = false; e.Handled = true; }
     }
     private void ActionMouseDown(object sender, MouseButtonEventArgs e)
@@ -133,7 +205,7 @@ public partial class FlowConfigurationView : UserControl
     // 一个真实的库按钮按下最多产生一次创建操作，防止 OLE 拖放结束后残留的 Button 捕获再次创建节点。
     internal DataObject? TakeLibraryDrag(FrameworkElement source, Point position)
     {
-        if (!ReferenceEquals(_dragSource, source) || source.DataContext is not FlowActionLibraryItem action) return null;
+        if (Model?.IsPanTool == true || !ReferenceEquals(_dragSource, source) || source.DataContext is not FlowActionLibraryItem action) return null;
         var offset = position - _dragStart;
         if (Math.Abs(offset.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return null;
         _dragSource = null;
@@ -150,7 +222,9 @@ public partial class FlowConfigurationView : UserControl
         finally { _dragSource = null; if (source.IsMouseCaptured) source.ReleaseMouseCapture(); }
     }
     private void EditorDragOver(object sender, DragEventArgs e)
-    { e.Effects = e.Data.GetDataPresent(ActionDataFormat) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; }
+    { e.Effects = Model?.IsSelectTool == true && IsCanvasPointExposed(e.GetPosition(Editor)) && e.Data.GetDataPresent(ActionDataFormat) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; }
+    private void OverlayDragOver(object sender, DragEventArgs e)
+    { e.Effects = DragDropEffects.None; e.Handled = true; }
     private void EditorDrop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(ActionDataFormat) is string id)
@@ -161,7 +235,7 @@ public partial class FlowConfigurationView : UserControl
     }
     internal FlowNodeViewModel? DropAction(string id, Point position)
     {
-        if (Model?.Services.Catalog.Find(id) is not { } action) return null;
+        if (Model?.IsSelectTool != true || !IsCanvasPointExposed(position) || Model.Services.Catalog.Find(id) is not { } action) return null;
         return Model.AddAction(action, new Point(Editor.ViewportLocation.X + position.X / Editor.ViewportZoom,
             Editor.ViewportLocation.Y + position.Y / Editor.ViewportZoom));
     }
@@ -172,19 +246,19 @@ public partial class FlowConfigurationView : UserControl
     private void FitClick(object sender, RoutedEventArgs e) => Editor.FitToScreen();
     private void NodeMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: FlowNodeViewModel node } && Model is { } model)
+        if (sender is FrameworkElement { DataContext: FlowNodeViewModel node } && Model is { IsSelectTool: true } model)
         { model.SelectedNode = node; model.IsPropertiesOpen = true; }
     }
     private void EditorMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left || IsConnecting) return;
+        if (Model?.IsPanTool == true || e.ChangedButton != MouseButton.Left || IsConnecting) return;
         for (var current = e.OriginalSource as DependencyObject; current is not null && current != Editor; current = VisualTreeHelper.GetParent(current))
             if (current is ItemContainer or ConnectionContainer) return;
         if (Model is { } model) { model.SelectedNode = null; model.SelectedConnection = null; model.IsPropertiesOpen = false; }
     }
     private void ResizeNode(object sender, DragDeltaEventArgs e)
     {
-        if (sender is not Thumb { DataContext: FlowNodeViewModel node, Tag: string corner }) return;
+        if (Model?.IsPanTool == true || sender is not Thumb { DataContext: FlowNodeViewModel node, Tag: string corner }) return;
         var left = corner.Contains('W'); var top = corner.Contains('N');
         var oldWidth = node.Width; var oldHeight = node.Height;
         // Thumb 提供节点局部坐标中的增量，已经包含画布缩放换算。
@@ -195,11 +269,25 @@ public partial class FlowConfigurationView : UserControl
     }
     private void IssueSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (ValidationIssues.SelectedItem is not FlowIssue { NodeId: { } id } || Model is not { } model) return;
+        if (ValidationIssues.SelectedItem is not FlowIssue { NodeId: { } id } || Model is not { IsSelectTool: true } model) return;
         var node = model.Nodes.FirstOrDefault(n => n.Model.Id == id);
         if (node is null) return;
         model.SelectedNode = node;
         Editor.BringIntoView(node.Location);
+    }
+    private void RunStepSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (RunStepList.SelectedItem is not FlowRunStepViewModel step || Model is not { IsSelectTool: true, CanLocateRunSteps: true } model) return;
+        var node = model.Nodes.FirstOrDefault(n => n.Model.Id == step.NodeId);
+        if (node is null) return;
+        model.SelectedNode = node;
+        Editor.BringIntoView(node.Location);
+    }
+    private void RunLogScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is ScrollViewer viewer && e.ExtentHeightChange > 0
+            && viewer.VerticalOffset >= viewer.ExtentHeight - viewer.ViewportHeight - e.ExtentHeightChange - 1)
+            viewer.ScrollToEnd();
     }
     private async void EditScriptClick(object sender, RoutedEventArgs e)
     {

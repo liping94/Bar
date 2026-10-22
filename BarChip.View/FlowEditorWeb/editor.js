@@ -36,7 +36,10 @@ monaco.languages.registerCompletionItemProvider('csharp', {
     const entries = before.endsWith('Context.')
       ? [['Log', 'Log("消息");'], ['GetData<T>()', 'GetData<object>()'],
          ['GetStationSettings<T>()', 'GetStationSettings<object>()'], ['WaitIfPausedAsync', 'WaitIfPausedAsync(CancellationToken)']]
-      : [['Context', 'Context'], ['Parameters', 'Parameters["Message"]'], ['CancellationToken', 'CancellationToken']];
+      : before.endsWith('Hardware.')
+        ? [['AcquireAsync', 'AcquireAsync(Context, StationDeviceKinds.SourceMeter, CancellationToken)']]
+        : [['Context', 'Context'], ['Parameters', 'Parameters["Message"]'], ['CancellationToken', 'CancellationToken'],
+           ['Hardware', 'Hardware'], ['申请工位设备', 'using (var devices = await Hardware.AcquireAsync(Context, StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer, CancellationToken)) {\n    // 在这里使用 devices.SourceMeter 和 devices.Spectrometer\n}']];
     return { suggestions: entries.map(([label, insertText]) => ({ label, insertText, range,
       kind: monaco.languages.CompletionItemKind.Snippet, detail: '流程上下文' })) };
   }

@@ -21,7 +21,8 @@ public sealed class Keithley2602B : TspInstrumentBase
         RegisterChannel(ChannelB);
     }
 
-    internal Keithley2602B(ICommunication communication)
+    /// <summary>使用已有通信对象；本仪表释放时会 Dispose 该对象，共享连接应传入借用适配器。</summary>
+    public Keithley2602B(ICommunication communication)
         : base(communication)
     {
         var commands = new TspCommandExecutor(this);
