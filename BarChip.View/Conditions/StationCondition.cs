@@ -32,6 +32,8 @@ public class ProcessCondition
    // 在读取文件之后迁移，避免验证异常被文件读取器当作反序列化失败而吞掉。
    public void NormalizeStations()
    {
+      OperationCondition ??= new();
+      OperationCondition.NormalizeMagazines();
       StationConditions ??= new();
       var ids = new HashSet<Guid>();
       foreach (var station in StationConditions)

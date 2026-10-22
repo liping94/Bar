@@ -151,13 +151,14 @@ internal static partial class Program
                     var workspace = (Grid)view.FindName("WorkArea");
                     Rect Bounds() => new(workspace.TranslatePoint(new Point(), view), workspace.RenderSize);
                     var before = Bounds();
-                    var open = page.OpenSettingsCommand.ExecuteAsync(null);
-                    await AwaitTrial(() => Descendants<OperationSettingsView>(host).Any());
+                    page.OpenSettingsCommand.Execute(null);
+                    await AwaitTrial(() => Descendants<OperationSettingsView>(host).Any(editor => editor.IsVisible));
                     view.UpdateLayout(); Assert(before == Bounds(), "打开设置改变工作区尺寸。");
                     var dialogView = Descendants<OperationSettingsView>(host).Single();
                     var draft = (OperationSettingsViewModel)dialogView.DataContext; draft.Rows = "99";
                     OperationPreview(host, "operation-wpf-settings.png");
-                    draft.CloseCommand.Execute(null); await open;
+                    draft.CloseCommand.Execute(null);
+                    Assert(!page.IsMagazineSettingsOpen, "取消未关闭料盒设置浮层。");
                     view.UpdateLayout(); Assert(before == Bounds() && page.Settings!.SlotsPerColumn == 17, "关闭设置移动工作区或提交了取消的草稿。");
                 });
             }

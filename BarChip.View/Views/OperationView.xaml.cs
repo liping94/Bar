@@ -14,6 +14,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using BarChip.View.Services;
+using BarChip.View.Uc;
 using BarChip.View.ViewModels;
 
 namespace BarChip.View.Views
@@ -57,6 +58,29 @@ namespace BarChip.View.Views
       {
          _generation++;
          CompositionTarget.Rendering -= OnFirstFrame;
+         if (DataContext is OperationViewModel page) page.CloseYieldCommand.Execute(null);
+      }
+      private void OnMagazineSlotLoaded(object sender, RoutedEventArgs e) => RevealMagazineStart((FrameworkElement)sender);
+      private void OnMagazineSlotVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+      {
+         if (e.NewValue is true) RevealMagazineStart((FrameworkElement)sender);
+      }
+      private void RevealMagazineStart(FrameworkElement slot)
+      {
+         if (slot.DataContext is not OperationBarViewModel { SlotNumber: 1 }) return;
+         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+         {
+            if (slot.IsVisible && slot.ActualWidth > 0 && slot.ActualHeight > 0) slot.BringIntoView();
+         }));
+      }
+      protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+      {
+         base.OnPropertyChanged(e);
+         if (e.Property == OperationLayout.IsCompactProperty && e.NewValue is false && DataContext is OperationViewModel page)
+         {
+            if (page.IsMagazineExpanded) page.ToggleMagazineCommand.Execute(null);
+            if (page.DockTab == 2) page.DockTab = 0;
+         }
       }
    }
 }

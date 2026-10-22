@@ -12,9 +12,10 @@ public partial class OperationViewModel
 {
    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
    private readonly Dictionary<Guid, RunJob> _jobs = new();
-   private sealed class RunJob(Guid key)
+   private sealed class RunJob(Guid key, OperationStationViewModel[] stations)
    {
       public Guid Key { get; } = key;
+      public OperationStationViewModel[] Stations { get; } = stations;
       public CancellationTokenSource Cancellation { get; } = new();
       public Dictionary<Guid, ProcessRunner<OperationRunData>> Runners { get; } = new();
       public Dictionary<Guid, OperationBarViewModel> ActiveBars { get; } = new();
@@ -31,22 +32,31 @@ public partial class OperationViewModel
       public void Log(FlowLogEntry entry) => callback(entry);
    }
    internal Task WhenIdleAsync() => Task.WhenAll(_jobs.Values.Select(j => j.Completion));
+   private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
+      bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
+         stage.StationId == station.Id && (stage.State == OperationState.Idle || includeQueued && stage.State == OperationState.Queued))));
    private bool CanStart() => IsReady && !_savingSettings && Stations.Count > 0 && (IsIndependent
-      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && b.CanSelect));
+      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b)));
    internal bool CanStartStation(OperationStationViewModel station) => IsReady && !_savingSettings && IsIndependent
-      && !_jobs.ContainsKey(station.Id) && Bars.Any(b => b.IsSelected && b.CanSelect && b.AssignedStationId == station.Id);
+      && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
+   internal bool CanPauseStation(OperationStationViewModel station) => IsIndependent
+      && _jobs.TryGetValue(station.Id, out var job) && !job.Paused && !job.Cancellation.IsCancellationRequested;
+   internal bool CanResumeStation(OperationStationViewModel station) => IsIndependent
+      && _jobs.TryGetValue(station.Id, out var job) && job.Paused && !job.Cancellation.IsCancellationRequested;
+   internal bool CanStopStation(OperationStationViewModel station) => IsIndependent
+      && _jobs.TryGetValue(station.Id, out var job) && !job.Cancellation.IsCancellationRequested;
    private bool CanPause() => _jobs.Values.Any(j => !j.Paused && !j.Cancellation.IsCancellationRequested);
    private bool CanResume() => _jobs.Values.Any(j => j.Paused && !j.Cancellation.IsCancellationRequested);
    private bool CanStop() => _jobs.Values.Any(j => !j.Cancellation.IsCancellationRequested);
 
-   [RelayCommand(CanExecute = nameof(CanStart))]
+   [RelayCommand(CanExecute = nameof(CanStart), AllowConcurrentExecutions = true)]
    private async Task StartAsync()
    {
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanStartStation).ToArray().Select(StartStationAsync));
-      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && b.CanSelect).ToArray());
+      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b)).ToArray());
    }
    internal Task StartStationAsync(OperationStationViewModel station) => CanStartStation(station)
-      ? StartJobAsync(station.Id, new[] { station }, Bars.Where(b => b.IsSelected && b.CanSelect && b.AssignedStationId == station.Id).ToArray())
+      ? StartJobAsync(station.Id, new[] { station }, PendingBars(station).ToArray())
       : Task.CompletedTask;
 
    private async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars)
@@ -56,42 +66,44 @@ public partial class OperationViewModel
       try { common = FlowEditorServices.CaptureSnapshot(_context.Condition!); }
       catch (Exception ex) { Message = ex.GetBaseException().Message; return; }
       var snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
-      var job = new RunJob(key);
-      _jobs.Add(key, job); NotifyState(); Message = "";
+      var job = new RunJob(key, stations);
       var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       job.Completion = completion.Task;
+      // 范围全工位共用，只预占本任务的工位阶段；其它独立工位仍可执行同一批孔位。
+      _jobs.Add(key, job);
+      foreach (var bar in bars)
+      {
+         if (bar.Stages.Count == 0)
+            foreach (var station in Stations) bar.Stages.Add(new(station.Id, station.Name));
+         foreach (var stage in bar.Stages.Where(s => stations.Any(station => station.Id == s.StationId))) stage.State = OperationState.Queued;
+         bar.RefreshTotals();
+      }
+      foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = "准备流程"; }
+      NotifyState(); Message = "";
       try
       {
-         var execution = await _execution.GetAsync();
+         var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
          await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token); });
          job.Cancellation.Token.ThrowIfCancellationRequested();
-         foreach (var bar in bars)
-         {
-            bar.Mode = common.OperationCondition.Mode; bar.Stages.Clear();
-            foreach (var station in stations) bar.Stages.Add(new(station.Id, station.Name));
-            bar.State = OperationState.Queued; bar.StatusText = "等待中";
-         }
-         var gates = stations.ToDictionary(s => s.Id, _ => new SemaphoreSlim(1));
-         var failedStations = new HashSet<Guid>();
-         try { await Task.WhenAll(bars.OrderBy(b => b.SlotNumber).Select(RunBarAsync)); }
-         finally { foreach (var gate in gates.Values) gate.Dispose(); }
+         // 模式控制整根 Bar 的工位流程。依次模式整根走完所有工位后才领取下一根；
+         // 独立模式每个 job 只有一个工位，使用同一份孔位范围，各自保存阶段和测量记录。
+         foreach (var bar in bars.OrderBy(b => b.SlotNumber)) await RunBarAsync(bar);
 
          async Task RunBarAsync(OperationBarViewModel bar)
          {
-            var started = false;
             try
             {
                for (var i = 0; i < stations.Length; i++)
                {
-                  var station = stations[i]; var stage = bar.Stages[i];
-                  await gates[station.Id].WaitAsync(job.Cancellation.Token);
+                  var station = stations[i]; var stage = bar.Stages.Single(s => s.StationId == station.Id);
+                  var started = false;
                   try
                   {
                      if (job.Paused && job.ResumeSignal is { } signal) await signal.Task.WaitAsync(job.Cancellation.Token);
                      job.Cancellation.Token.ThrowIfCancellationRequested();
-                     if (failedStations.Contains(station.Id)) throw new InvalidOperationException($"{station.Name} 故障，等待处理。");
-                     started = true; bar.State = stage.State = station.State = OperationState.Running;
-                     bar.StatusText = station.Name; station.BarText = $"孔位 {bar.SlotLabel} · {bar.Name}";
+                     started = true; stage.State = station.State = OperationState.Running;
+                     bar.RefreshTotals();
+                     station.BarText = $"孔位 {bar.SlotLabel} · {bar.Name}";
                      station.ChipCount = bar.ChipCount; station.ChipNumber = 0;
                      foreach (var chart in station.Charts) chart.Series = Array.Empty<OperationCurveSeries>();
                      job.ActiveBars[station.Id] = bar; NotifyState();
@@ -111,17 +123,13 @@ public partial class OperationViewModel
                      };
                      var result = await Task.Run(() => runner.RunAsync(data, job.Cancellation.Token));
                      if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
-                     if (result.State != FlowExecutionState.Completed)
-                     {
-                        failedStations.Add(station.Id);
-                        throw result.Error ?? new InvalidOperationException("流程执行失败。");
-                     }
+                     if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException("流程执行失败。");
                      stage.State = station.State = OperationState.Completed; stage.EndCompleted = true;
                      station.CurrentStep = "结束处理完成";
                   }
                   catch
                   {
-                     if (started)
+                     if (started || key == Guid.Empty && bar.Stages.Any(s => s.State == OperationState.Completed))
                      {
                         stage.State = station.State = job.Cancellation.IsCancellationRequested ? OperationState.Interrupted : OperationState.Failed;
                         station.CurrentStep = job.Cancellation.IsCancellationRequested ? "已停止" : "执行失败";
@@ -130,22 +138,26 @@ public partial class OperationViewModel
                   }
                   finally
                   {
-                     job.Runners.Remove(station.Id); job.ActiveBars.Remove(station.Id); gates[station.Id].Release();
+                     job.Runners.Remove(station.Id); job.ActiveBars.Remove(station.Id);
                   }
                }
-               bar.State = OperationState.Completed; bar.StatusText = "已完成";
             }
-            catch (OperationCanceledException) when (job.Cancellation.IsCancellationRequested)
-            { bar.State = started ? OperationState.Interrupted : OperationState.Idle; bar.StatusText = started ? "已中断" : "待测"; }
-            catch (Exception ex)
-            { bar.State = started ? OperationState.Failed : OperationState.Idle; bar.StatusText = started ? "故障" : "待测"; Message = ex.GetBaseException().Message; AddLog(bar.Name, Message); }
-            finally { if (!started) bar.Stages.Clear(); bar.RefreshTotals(); NotifyState(); }
+            finally { bar.RefreshTotals(); NotifyState(); }
          }
       }
       catch (OperationCanceledException) when (job.Cancellation.IsCancellationRequested) { }
       catch (Exception ex) { Message = ex.GetBaseException().Message; AddLog("运行", Message); }
       finally
       {
+         foreach (var bar in bars)
+         {
+            foreach (var stage in bar.Stages.Where(s => s.State == OperationState.Queued && stations.Any(station => station.Id == s.StationId)))
+               stage.State = OperationState.Idle;
+            if (bar.Stages.All(s => s.State == OperationState.Idle)) bar.Stages.Clear();
+            bar.RefreshTotals();
+         }
+         foreach (var station in stations.Where(s => s.State is OperationState.Queued or OperationState.Paused or OperationState.Stopping))
+         { station.State = OperationState.Idle; station.CurrentStep = ""; }
          _jobs.Remove(key); job.Cancellation.Dispose(); NotifyState();
          if (!IsBusy && _configurationPending) SynchronizeStations();
          completion.TrySetResult(true);
@@ -188,11 +200,15 @@ public partial class OperationViewModel
       if (paused) job.ResumeSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
       else job.ResumeSignal?.TrySetResult(true);
       foreach (var pair in job.Runners) TryControl(pair.Value.Control, paused);
+      foreach (var station in job.Stations.Where(s => !job.ActiveBars.ContainsKey(s.Id)
+         && s.State is OperationState.Queued or OperationState.Paused))
+         station.State = paused ? OperationState.Paused : OperationState.Queued;
       foreach (var pair in job.ActiveBars)
       {
          var state = paused ? OperationState.Paused : OperationState.Running;
-         pair.Value.State = state; pair.Value.Stages.Single(s => s.StationId == pair.Key).State = state;
-         Stations.Single(s => s.Id == pair.Key).State = state;
+         pair.Value.Stages.Single(s => s.StationId == pair.Key).State = state;
+         var station = job.Stations.Single(s => s.Id == pair.Key); station.State = state;
+         pair.Value.RefreshTotals();
       }
       NotifyState();
    }
@@ -200,7 +216,12 @@ public partial class OperationViewModel
    {
       job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
       foreach (var pair in job.Runners) pair.Value.Control.Stop();
-      foreach (var id in job.ActiveBars.Keys) Stations.Single(s => s.Id == id).State = OperationState.Stopping;
+      foreach (var station in job.Stations.Where(s => s.IsBusy)) station.State = OperationState.Stopping;
+      foreach (var pair in job.ActiveBars)
+      {
+         pair.Value.Stages.Single(s => s.StationId == pair.Key).State = OperationState.Stopping;
+         pair.Value.RefreshTotals();
+      }
       NotifyState();
    }
    [RelayCommand(CanExecute = nameof(CanPause))] private void Pause() { foreach (var j in _jobs.Values) SetPaused(j, true); }

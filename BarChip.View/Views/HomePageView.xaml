@@ -34,35 +34,6 @@
         <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
             <Setter Property="Margin" Value="5 0 0 0"></Setter>
         </Style>
-        <Style x:Key="HeaderModelSelectorStyle" TargetType="ToggleButton" BasedOn="{StaticResource ToggleDefault}">
-            <Setter Property="Background" Value="{DynamicResource HeaderControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlHoverBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlHoverBrush}"/></Trigger>
-                <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlActiveBrush}"/></Trigger>
-                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlActiveBrush}"/></Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="HeaderModeSelectorStyle" TargetType="ComboBox" BasedOn="{StaticResource ComboBoxExtend}">
-            <Setter Property="Background" Value="{DynamicResource HeaderControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource HeaderTextBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="ItemContainerStyle"><Setter.Value>
-                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                </Style>
-            </Setter.Value></Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlHoverBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlHoverBrush}"/></Trigger>
-                <Trigger Property="IsDropDownOpen" Value="True"><Setter Property="Background" Value="{DynamicResource HeaderControlActiveBrush}"/></Trigger>
-            </Style.Triggers>
-        </Style>
         <Style x:Key="ThemeMenuItemStyle" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
             <Setter Property="Width" Value="100"/>
             <Setter Property="Padding" Value="8,0"/>
@@ -316,19 +287,6 @@
                         </Grid>
                     </ToggleButton>
                 </StackPanel>
-                <Grid Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="测试型号:"  Foreground="{DynamicResource HeaderTextBrush}" VerticalAlignment="Center" FontSize="15"/>
-                    <ToggleButton x:Name="HeaderTestModel" Grid.Column="1" Style="{StaticResource HeaderModelSelectorStyle}" Cursor="Hand" Width="200" Height="30" HorizontalAlignment="Stretch" Margin="10 0 24 0"/>
-                    <TextBlock Grid.Column="2" Text="测试模式:"  Foreground="{DynamicResource HeaderTextBrush}" VerticalAlignment="Center" FontSize="15"/>
-                    <ComboBox x:Name="HeaderTestMode" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource HeaderModeSelectorStyle}" Width="150" Height="30" HorizontalContentAlignment="Center" Margin="10 0 0 0"
-                              ItemsSource="{Binding OperationModes}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Operation.Mode}" IsEnabled="{Binding Operation.CanEdit}"/>
-                </Grid>
                 <StackPanel Grid.Column="2" Margin="0 0 5 0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel.Resources>
                         <Style TargetType="Image">

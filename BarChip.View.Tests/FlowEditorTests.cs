@@ -174,7 +174,7 @@ internal static partial class Program
             var resize = Descendants<Thumb>(container).Single(t => Equals(t.Tag, "SE"));
             resize.RaiseEvent(new DragDeltaEventArgs(48, 24) { RoutedEvent = Thumb.DragDeltaEvent }); Layout(view);
             Assert(log.Width == 240 && log.Height == 100 && resize.Cursor == Cursors.SizeNWSE, "调整节点尺寸或光标失败。");
-            var panel = (Border)view.FindName("PropertiesPanel");
+            var panel = (FrameworkElement)view.FindName("PropertiesPanel");
             var toolbar = (Border)view.FindName("CanvasToolbar");
             Rect ToolbarBounds() => new(toolbar.TranslatePoint(new Point(), editor), toolbar.RenderSize);
             var toolbarBounds = ToolbarBounds();

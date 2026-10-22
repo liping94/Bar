@@ -65,9 +65,10 @@ internal static partial class Program
 
             stations[1].Id = stations[0].Id;
             Assert(loaded.SaveAsync().GetAwaiter().GetResult(), "重复 ID 测试文件写入失败。");
+            var invalidFile = File.ReadAllText(path);
             var invalid = new AppContext(path);
             AssertThrows<InvalidDataException>(() => invalid.InitParam.GetAwaiter().GetResult());
-            Assert(invalid.Condition?.StationConditions.Count == 2, "重复 ID 不得被吞掉并替换为空配置。");
+            Assert(invalid.Condition is null && File.ReadAllText(path) == invalidFile, "无效配置不得发布或被默认配置覆盖。");
         });
 
         var one = new ProcessCondition();
@@ -143,7 +144,10 @@ internal static partial class Program
                 Assert(saveBounds.Top < 65
                     && containerView.TranslatePoint(new Point(0, containerView.ActualHeight), settingView).Y >= settingView.ActualHeight - 24,
                     "保存按钮应位于顶部，底部仅保留面板内边距。");
-                Assert(unsaved.Visibility == Visibility.Visible && unsaved.Text == "未保存", "未保存修改没有显示状态。");
+                Assert(unsaved.Visibility == Visibility.Visible && unsaved.Text == "*", "未保存修改没有显示星号。");
+                var markerBounds = new Rect(unsaved.TranslatePoint(new Point(), settingView), unsaved.RenderSize);
+                Assert(markerBounds.Left > saveBounds.Right - 20 && markerBounds.Top < saveBounds.Top && !unsaved.IsHitTestVisible,
+                    "星号没有位于保存按钮右上角或遮挡点击。");
                 tabs.SetCurrentValue(Selector.SelectedItemProperty, container.Items[1]);
                 Layout(root);
                 var meteringView = (MeteringConditionView)ActiveView(manager, RegionConstant.ConditionRegion);
@@ -199,6 +203,7 @@ internal static partial class Program
                 Assert(Descendants<TextBlock>(notifications).Any(text => text.Text == "保存成功"), "保存未显示成功通知。");
                 Assert(!setting.HasStationChanges, "保存成功后应清除未保存状态。");
                 Assert(unsaved.Visibility == Visibility.Collapsed, "保存成功后星号仍显示。");
+                Assert(new Rect(save.TranslatePoint(new Point(), settingView), save.RenderSize) == saveBounds, "星号显隐改变保存按钮的位置或尺寸。");
                 flow.AddAction(flow.Services.Catalog.Find("builtin.log")!, new Point(230, 100));
                 Assert(setting.HasStationChanges, "流程编辑未接入父页面的未保存提示。");
                 aRow.End = 42; // 修改当前未显示的工位，保存仍应包含它。

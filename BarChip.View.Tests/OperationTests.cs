@@ -75,6 +75,8 @@ internal static partial class Program
                     var rows = page.Results.Where(r => r.Bar.Id == bar.Id).OrderBy(r => r.Time).ToArray();
                     Assert(rows.Take(3).All(r => r.StationId == page.Stations[0].Id) && rows.Skip(3).All(r => r.StationId == page.Stations[1].Id), "Bar 工位顺序错误");
                 }
+                Assert(page.Results.Reverse().Select(r => r.Bar.Id).SequenceEqual(
+                    page.Bars.Take(2).SelectMany(b => Enumerable.Repeat(b.Id, 6))), "依次测试并行推进了多根 Bar");
                 Assert(page.Logs.Count(l => l.Message == "TEST:START") == 4 && page.Logs.Count(l => l.Message == "TEST:END") == 4
                     && page.Logs.Count(l => l.Message.StartsWith("TEST:POINT:")) == 30, "开始/结束或光谱点测试次数错误");
                 Assert(page.CreateCsv().Split(Environment.NewLine).Length == 13, "CSV 丢失数据");
@@ -85,12 +87,13 @@ internal static partial class Program
                 await draft.SaveCommand.ExecuteAsync(null);
                 Assert(draft.Result, draft.ErrorMessage);
                 page.Settings!.Mode = OperationMode.Independent;
-                page.SlotInput = "1"; page.SpecifySlotsCommand.Execute(null); page.AssignmentStation = page.Stations[0]; page.AssignBarsCommand.Execute(null);
-                page.SlotInput = "2"; page.SpecifySlotsCommand.Execute(null); page.AssignmentStation = page.Stations[1]; page.AssignBarsCommand.Execute(null);
                 page.SlotInput = "1-2"; page.SpecifySlotsCommand.Execute(null);
+                Assert(page.Stations.All(s => s.PendingCount == 2 && s.StartCommand.CanExecute(null)), "独立工位没有使用同一份公共范围");
                 await page.StartCommand.ExecuteAsync(null);
-                Assert(page.CompletedBars == 2 && page.CompletedChips == 6 && page.RecordCount == 18, "独立模式仍遍历全部工位或丢失历史结果");
-                Assert(page.Bars.Take(2).All(b => b.Stages.Count == 1 && b.Stages[0].EndCompleted), "独立模式路由错误");
+                Assert(page.CompletedBars == 2 && page.CompletedChips == 6 && page.RecordCount == 24, "独立模式本站统计错误或丢失历史结果");
+                Assert(page.Bars.Take(2).All(b => b.Stages.Count == 2 && b.Stages.All(s => s.EndCompleted && s.CompletedChips == 3)), "各独立工位未测试相同范围");
+                Assert(page.Bars[2].State == OperationState.Idle && page.Bars[2].Stages.Count == 0, "独立模式启动了未选择的 Bar");
+                Assert(page.Stations.All(s => !s.StartCommand.CanExecute(null)), "已完成的工位允许重复测试相同 Bar");
                 var stationVm = page.Stations[0]; context.Condition.StationConditions.Move(0, 1);
                 Assert(ReferenceEquals(page.Stations[1], stationVm), "配置重排丢失工位状态");
                 stationVm.Model.SpectralCondition!.ConditionItems.Clear();
@@ -121,23 +124,28 @@ internal static partial class Program
             TrialTask(root, async () =>
             {
                 await page.LoadedCommand.ExecuteAsync(null);
-                page.SlotInput = "1,3"; page.SpecifySlotsCommand.Execute(null); page.AssignmentStation = page.Stations[0]; page.AssignBarsCommand.Execute(null);
-                page.SlotInput = "2"; page.SpecifySlotsCommand.Execute(null); page.AssignmentStation = page.Stations[1]; page.AssignBarsCommand.Execute(null);
-                page.SelectAllCommand.Execute(null);
+                page.SlotInput = "1,3"; page.SpecifySlotsCommand.Execute(null);
                 var a = page.Stations[0].StartCommand.ExecuteAsync(null); var b = page.Stations[1].StartCommand.ExecuteAsync(null);
                 await AwaitTrial(() => page.Stations[0].RecordCount >= 1);
                 page.Stations[0].PauseCommand.Execute(null);
+                Assert(!page.CanChooseMagazine && !page.NewMagazineTypeCommand.CanExecute(null)
+                    && !page.SwitchMagazineCommand.CanExecute(page.MagazineTypes[0]), "暂停期间仍能更换料盒规格。");
+                page.OpenSettingsCommand.Execute(null);
+                Assert(page.MagazineDraft!.IsReadOnly && !page.MagazineDraft.SaveCommand.CanExecute(null), "运行期间料盒设置未锁定。");
+                page.CloseMagazineSettingsCommand.Execute(null);
                 var mode = page.Settings!.Mode; page.Settings.Mode = OperationMode.Sequential;
-                Assert(page.Settings.Mode == mode && !page.ClearSelectionCommand.CanExecute(null), "运行范围或模式未锁定");
+                Assert(page.Settings.Mode == mode && !page.ClearSelectionCommand.CanExecute(null)
+                    && !page.Bars[0].CanSelect && !page.Bars[2].CanSelect, "公共测试范围或模式未锁定");
                 await b; await Task.Delay(280);
                 var count = page.Stations[0].RecordCount; await Task.Delay(300);
-                Assert(page.Stations[0].RecordCount == count && page.Bars[1].State == OperationState.Completed, "独立暂停影响另一工位或仍产出记录");
+                Assert(page.Stations[0].RecordCount == count && page.Bars[0].Stages[1].State == OperationState.Completed
+                    && page.Bars[2].Stages[1].State == OperationState.Completed, "独立暂停影响另一工位或仍产出记录");
                 page.Stations[0].ResumeCommand.Execute(null);
                 await AwaitTrial(() => page.Stations[0].RecordCount > count);
                 page.Stations[0].StopCommand.Execute(null); await a;
                 Assert(page.Bars[0].State == OperationState.Interrupted && page.Bars[2].State == OperationState.Idle
                     && !page.Bars[0].Stages[0].EndCompleted && page.RecordCount > 0 && !page.IsBusy, "停止未保留结果/待测 Bar 或补执行结束");
-                Assert(page.Logs.Count(l => l.Message == "TEST:END") == 1, "中断工位执行了结束脚本");
+                Assert(page.Logs.Count(l => l.Message == "TEST:END") == 2, "中断工位执行了结束脚本");
                 context.Condition.StationConditions[0].FlowConfiguration!.Nodes.Last().Script = "Context.Log(\"没有返回数据\");";
                 page.SlotInput = "3"; page.SpecifySlotsCommand.Execute(null); await page.Stations[0].StartCommand.ExecuteAsync(null);
                 Assert(page.Bars[2].State == OperationState.Failed && page.Message.Contains("未返回测量数据") && !page.Bars[2].Stages[0].EndCompleted,
@@ -151,7 +159,7 @@ internal static partial class Program
         {
             FlowResources(); var services = OperationServices();
             var context = new AppContext(path) { Condition = new() };
-            context.Condition.OperationCondition = new() { Product = "DFB-1310", Batch = "LOT-20261022", Wafer = "W08", ChipsPerBar = 24 };
+            context.Condition.OperationCondition = new() { Product = "DFB-1310", Batch = "LOT-20261022", Wafer = "W08", ChipsPerBar = 60 };
             for (var i = 0; i < 8; i++) context.Condition.StationConditions.Add(OperationStation(services, i, i == 0 ? 3 : 2));
             using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
             var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
@@ -182,7 +190,24 @@ internal static partial class Program
                 Arrange();
                 var commandBar = (Border)view.FindName("CommandBar"); var batchBar = (Border)view.FindName("BatchBar");
                 Assert(batchBar.TranslatePoint(new Point(0, batchBar.ActualHeight), view).Y - commandBar.TranslatePoint(new Point(), view).Y <= 140, "顶部超出 140 DIP。");
-                Assert(!Descendants<ComboBox>(commandBar).Any(), "首页仍重复显示模式选择器。");
+                var mode = (ComboBox)view.FindName("TestModeSelector");
+                Assert(Descendants<ComboBox>(commandBar).Single() == mode && mode.SelectedValue.Equals(page.Settings!.Mode), "模式选择器未移入首页或绑定丢失。");
+                Assert(!Descendants<TextBlock>(commandBar).Any(t => t.Text == "生产工作台"), "仍显示多余的工作台标题。");
+                foreach (var input in Descendants<TextBox>(batchBar))
+                    Assert(input.Background == view.FindResource("ControlBrush") && input.BorderThickness == new Thickness(0)
+                        && Descendants<Border>(input).All(border => border.BorderThickness == new Thickness(0)), "批次输入框未使用无边框底色样式。");
+                var stationList = (ListBox)view.FindName("StationList");
+                Assert(!Descendants<ComboBox>((FrameworkElement)stationList.Parent).Any(), "工位栏仍有状态筛选。");
+                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 60)
+                    && Descendants<Grid>(stationList).Where(grid => grid.Name == "StationTask").All(grid => !grid.IsVisible),
+                    "待机工位卡片仍占用多行或显示空任务进度。");
+                var progress = Descendants<ProgressBar>(stationList).ToArray();
+                Assert(progress.Length == 8 && progress.All(bar => bar.IsVisible && bar.ActualHeight >= 4 && bar.Value == 0),
+                    "待机工位没有保留空进度条。");
+                page.Search = "02"; Arrange();
+                Assert(stationList.Items.Cast<OperationStationViewModel>().Single() == page.Stations[1], "简化工位栏后名称搜索失效。");
+                page.Search = "不存在的工位"; Arrange(); Assert(stationList.Items.Count == 0, "无匹配名称仍显示工位。");
+                page.Search = ""; page.SelectedStation = page.Stations[0]; Arrange();
                 var magazine = Descendants<BarChip.View.Uc.UcMatrix.MatrixGrid>(view).Single(g => g.IsVisible);
                 var slots = Descendants<Border>(magazine).Where(b => Equals(b.Tag, "Slot")).ToArray();
                 var first = slots.Single(b => ((OperationBarViewModel)b.DataContext).SlotNumber == 1);
@@ -225,8 +250,21 @@ internal static partial class Program
                     page.ToggleMagazineCommand.Execute(null);
                     tabs.SelectedIndex = 0;
                 }
-                page.InspectBarCommand.Execute(page.Bars[0]); Arrange();
-                Save("operation-wpf-bar.png");
+                page.InspectBarCommand.Execute(page.Bars[0]);
+                foreach (var (width, height) in new[] { (1920, 1080), (1366, 768), (1200, 680) })
+                {
+                    Arrange(width, height);
+                    var details = (Border)view.FindName("DetailsPanel");
+                    var detailTabs = (TabControl)view.FindName("DetailTabs");
+                    var chips = (ScrollViewer)view.FindName("ChipScroll");
+                    Assert(detailTabs.TranslatePoint(new Point(), details).Y <= details.Padding.Top + 1
+                        && Descendants<TextBlock>(details).Count(text => text.Text == page.SelectedBar!.Name) == 1,
+                        "Bar 页签上方仍有重复标题行。");
+                    Assert(chips.ScrollableHeight == 0 && Descendants<Button>(chips).Count() == 60,
+                        $"{width} 下 60 颗 Chip 仍需滚动或被裁切。");
+                    Save(width == 1920 ? "operation-wpf-bar.png" : $"operation-wpf-bar-{width}.png");
+                }
+                Arrange();
                 var row = (RowDefinition)view.FindName("ResultRow"); var heightBefore = row.ActualHeight;
                 page.ToggleDockCommand.Execute(null); Arrange(); Assert(row.ActualHeight == 38, "底部折叠未释放空间");
                 page.ToggleDockCommand.Execute(null); Arrange(); Assert(row.ActualHeight == heightBefore, "底部展开未恢复空间");

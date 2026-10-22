@@ -165,7 +165,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
         RunCommand.NotifyCanExecuteChanged();
-        Status = station is null ? "请选择工位。" : "拖入 Action 编排顺序；未完成的流程也可以保存。";
+        Status = station is null ? "请选择工位。" : "";
     }
     private void Changed()
     {

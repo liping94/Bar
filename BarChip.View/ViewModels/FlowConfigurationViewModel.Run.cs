@@ -110,7 +110,7 @@ public sealed partial class FlowConfigurationViewModel
                 if (!next.TryGetValue(current.Id, out var id)) break;
                 current = map[id];
             }
-            RunSummary = "试运行中 · 真实设备 · 使用启动时的配置快照";
+            RunSummary = "试运行中";
             var process = new ProcessDefinition($"{RunStationName} · 试运行").Add(definition);
             if (common is not null) process.WithCommonSettings(common);
             var result = await Task.Run(() => new ProcessRunner<object>(process, mailbox)

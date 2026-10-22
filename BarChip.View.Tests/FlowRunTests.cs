@@ -103,8 +103,8 @@ internal static partial class Program
             Assert(changes == 0 && calls == 8 && page.RunLogs.Any(l => l.Message == "运行中编辑的新消息"), "试运行标记未保存或未创建新快照和实例");
             page.IsLibraryOpen = true; page.SelectedNode = nodes[1]; page.IsPropertiesOpen = true;
             PumpFlowTask(Task.Delay(300), view);
-            Assert(!Bounds(panel).IntersectsWith(Bounds((Border)view.FindName("LibraryPanel")))
-                && !Bounds(panel).IntersectsWith(Bounds((Border)view.FindName("PropertiesPanel"))), "运行面板遮挡了 Action 库或属性栏");
+            Assert(!Bounds(panel).IntersectsWith(Bounds((FrameworkElement)view.FindName("LibraryPanel")))
+                && !Bounds(panel).IntersectsWith(Bounds((FrameworkElement)view.FindName("PropertiesPanel"))), "运行面板遮挡了 Action 库或属性栏");
             SaveFlowPreview(view, "flow-trial-dark.png");
             TrialTask(view, () => page.Theme.SetThemeAsync(ThemeMode.Light));
             SaveFlowPreview(view, "flow-trial-light.png");

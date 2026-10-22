@@ -104,6 +104,11 @@
             <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="Padding" Value="7,5"/>
+            <!-- 参数错误由下方文本参与排版，避免默认校验浮层重复绘制。 -->
+            <Setter Property="Validation.ErrorTemplate" Value="{x:Null}"/>
+            <Style.Triggers><Trigger Property="Validation.HasError" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+            </Trigger></Style.Triggers>
         </Style>
         <Style TargetType="n:Connector">
             <Setter Property="Width" Value="14"/><Setter Property="Height" Value="14"/>
@@ -230,19 +235,17 @@
                         </Style.Triggers>
                     </Style></ContentControl.Style>
                 </ContentControl>
-                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
+                <TextBlock x:Name="ParameterError" Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid Background="{DynamicResource AppBackgroundBrush}">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Grid Margin="0,8,0,12">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBlock Text="流程配置" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,16,0"/>
-            <TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="2" Text="试运行使用工位绑定的真实设备" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="12,0"/>
-        </Grid>
-        <Grid Grid.Row="1">
+    <Grid Background="Transparent">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border x:Name="CanvasFrame" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceBrush}">
                 <Grid>
@@ -324,9 +327,9 @@
                         </WrapPanel>
                     </Border>
                     <Grid Grid.Row="0" x:Name="LibraryDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsLibraryOpen}" AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
-                        <Border x:Name="LibraryPanel" Width="220" HorizontalAlignment="Left" Margin="12,12,0,10" Padding="12">
-                            <Border.RenderTransform><TranslateTransform X="-260"/></Border.RenderTransform>
-                            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource FlowPanelSurface}"><Style.Triggers>
+                        <Grid x:Name="LibraryPanel" Width="220" HorizontalAlignment="Left" Margin="12,12,0,10" Background="Transparent">
+                            <Grid.RenderTransform><TranslateTransform X="-260"/></Grid.RenderTransform>
+                            <Grid.Style><Style TargetType="Grid"><Style.Triggers>
                                 <DataTrigger Binding="{Binding IsLibraryOpen}" Value="True">
                                     <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
                                         <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.22">
@@ -339,8 +342,10 @@
                                         </DoubleAnimation>
                                     </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
                                 </DataTrigger>
-                            </Style.Triggers></Style></Border.Style>
-                            <Grid>
+                            </Style.Triggers></Style></Grid.Style>
+                            <!-- 阴影只作用于底层背景，内容作为同级元素独立渲染。 -->
+                            <Border Style="{StaticResource FlowPanelSurface}" IsHitTestVisible="False"/>
+                            <Grid Margin="12">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <DockPanel Margin="0,0,0,8">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource FlowToolButton}" Height="30" Width="30" Content="{StaticResource ToolClose}" ToolTip="收起 Action 库" Command="{Binding CloseLibraryCommand}"/>
@@ -371,12 +376,12 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                        </Border>
+                        </Grid>
                     </Grid>
                     <Grid Grid.Row="0" x:Name="PropertiesDrawer" ClipToBounds="True" IsHitTestVisible="{Binding IsPropertiesOpen}" AllowDrop="True" DragOver="OverlayDragOver" Drop="OverlayDragOver">
-                        <Border x:Name="PropertiesPanel" Width="280" HorizontalAlignment="Right" Margin="0,12,12,10" Padding="16">
-                            <Border.RenderTransform><TranslateTransform X="320"/></Border.RenderTransform>
-                            <Border.Style><Style TargetType="Border" BasedOn="{StaticResource FlowPanelSurface}"><Style.Triggers>
+                        <Grid x:Name="PropertiesPanel" Width="280" HorizontalAlignment="Right" Margin="0,12,12,10" Background="Transparent">
+                            <Grid.RenderTransform><TranslateTransform X="320"/></Grid.RenderTransform>
+                            <Grid.Style><Style TargetType="Grid"><Style.Triggers>
                                 <DataTrigger Binding="{Binding IsPropertiesOpen}" Value="True">
                                     <DataTrigger.EnterActions><BeginStoryboard><Storyboard>
                                         <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.22">
@@ -389,8 +394,9 @@
                                         </DoubleAnimation>
                                     </Storyboard></BeginStoryboard></DataTrigger.ExitActions>
                                 </DataTrigger>
-                            </Style.Triggers></Style></Border.Style>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            </Style.Triggers></Style></Grid.Style>
+                            <Border Style="{StaticResource FlowPanelSurface}" IsHitTestVisible="False"/>
+                            <ScrollViewer Margin="16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <ContentControl Content="{Binding SelectedNode}"><ContentControl.ContentTemplate><DataTemplate>
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,16">
@@ -417,7 +423,7 @@
                                     </StackPanel>
                                 </DataTemplate></ContentControl.ContentTemplate></ContentControl>
                             </ScrollViewer>
-                        </Border>
+                        </Grid>
                     </Grid>
                 </Grid>
             </Border>
@@ -429,7 +435,6 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <DockPanel>
                         <Button DockPanel.Dock="Right"  Style="{StaticResource FlowToolButton}" Width="28" Height="28" Content="{StaticResource ToolClose}" ToolTip="收起运行面板（继续执行）" Command="{Binding CloseRunPanelCommand}"/>
-                        <TextBlock Text="真实设备" DockPanel.Dock="Right" Foreground="{DynamicResource WarningBrush}" Margin="12,0" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding RunStationName,StringFormat=试运行 · {0}}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                     <TextBlock Grid.Row="1" Text="{Binding RunSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RunSummary}" Margin="0,4,0,8" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -464,6 +469,11 @@
                 </Grid>
             </Border>
         </Grid>
+        <TextBlock Grid.Row="1" Text="{Binding Status}" ToolTip="{Binding Status}" TextTrimming="CharacterEllipsis" Margin="8,6,8,0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
         <ListBox x:Name="ValidationIssues" Grid.Row="2" Margin="8,6,8,0" ItemsSource="{Binding Issues}" MaxHeight="100" DisplayMemberPath="Message" SelectionChanged="IssueSelected" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource DangerBrush}">
             <ListBox.Style><Style TargetType="ListBox"><Style.Triggers>
                 <Trigger Property="HasItems" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger>

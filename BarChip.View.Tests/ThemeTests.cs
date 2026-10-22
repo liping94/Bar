@@ -295,31 +295,9 @@ internal static partial class Program
         if (string.IsNullOrEmpty(directory)) return;
         Directory.CreateDirectory(directory);
         var header = (FrameworkElement)home.FindName("HeaderBar");
-        var model = (ToggleButton)home.FindName("HeaderTestModel");
-        var mode = (ComboBox)home.FindName("HeaderTestMode");
-        var viewModel = (HomePageViewModel)home.DataContext;
-        var themeWasOpen = viewModel.ThemeOpen;
-        model.Content = "BAR-01";
-        mode.ItemsSource = new[] { "自动测试", "手动测试" };
-        mode.SelectedIndex = 0;
+        Assert(home.FindName("HeaderTestModel") is null && home.FindName("HeaderTestMode") is null, "测试选择器仍位于宿主标题栏。");
         Layout(root);
         Render(header, Path.Combine(directory, $"header-{name}.png"));
-        foreach (var input in new Control[] { model, mode })
-            SetControlState(input, typeof(UIElement), "IsMouseOverPropertyKey", true);
-        Layout(root);
-        Render(header, Path.Combine(directory, $"header-{name}-hover.png"));
-        foreach (var input in new Control[] { model, mode })
-            SetControlState(input, typeof(UIElement), "IsMouseOverPropertyKey", false);
-        mode.IsDropDownOpen = true;
-        Layout(root);
-        var popup = (Popup)mode.Template.FindName("PART_Popup", mode);
-        ((FrameworkElement)popup.Child).UpdateLayout();
-        Render((FrameworkElement)popup.Child, Path.Combine(directory, $"header-{name}-options.png"));
-        mode.IsDropDownOpen = false;
-        mode.ItemsSource = null;
-        model.Content = null;
-        viewModel.ThemeOpen = themeWasOpen;
-        Layout(root);
     }
 
     private static void Render(FrameworkElement element, string path)

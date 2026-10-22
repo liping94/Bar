@@ -7,8 +7,6 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
 using BarChip.PermissionControl;
-using HandyControl.Tools.Extension;
-using BarChip.View.Views;
 using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
@@ -43,8 +41,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       _context = context; _execution = execution; _hardware = hardware;
       StationView = CollectionViewSource.GetDefaultView(Stations);
       StationView.Filter = item => item is OperationStationViewModel s
-         && (string.IsNullOrWhiteSpace(Search) || s.Name.Contains(Search, StringComparison.OrdinalIgnoreCase))
-         && (StationStatusFilter == "全部" || s.StatusText == StationStatusFilter);
+         && (string.IsNullOrWhiteSpace(Search) || s.Name.Contains(Search, StringComparison.OrdinalIgnoreCase));
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
          nameof(context.StationConfigurationChanged), (_, _) =>
          {
@@ -70,18 +67,17 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationCollection<OperationFilter> ResultStations { get; } = new();
    public OperationCollection<OperationFilter> ResultBars { get; } = new();
    public IReadOnlyList<OperationModeItem> Modes => OperationModes.All;
-   public string[] StationStatuses { get; } = { "全部", "待机", "测试中", "已暂停", "已完成", "故障", "已中断" };
    public string[] Verdicts { get; } = { "全部", "OK", "NG", "未判定" };
    public string[] ComparisonKinds { get; } = { "光谱", "LIV" };
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
    public bool IsBusy => _jobs.Count > 0;
    public bool CanEdit => !IsBusy && IsReady && !_savingSettings;
+   public bool CanSelectBars => CanEdit;
    public bool IsReady => _initialized && !IsLoading && string.IsNullOrEmpty(LoadError);
    public bool IsLoading { get; private set => SetProperty(ref field, value); } = true;
    public string LoadError { get; private set => SetProperty(ref field, value); } = "";
    public string OperatorName => AccountInfo.Instance.User?.EffectiveDisplayName ?? "—";
-   public string MagazineSummary => $"{BoxColumns} 列 × {BoxRows} 孔 · {Settings?.ChipsPerBar ?? 24} Chip / Bar";
    public int BoxColumns { get; private set => SetProperty(ref field, value); } = 2;
    public int BoxRows { get; private set => SetProperty(ref field, value); } = 17;
    public bool IsSelecting { get; set => SetProperty(ref field, value); } = true;
@@ -91,12 +87,14 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public string SlotInput { get; set => SetProperty(ref field, value); } = "";
    public string Message { get; private set => SetProperty(ref field, value); } = "";
    public string Search { get; set { if (SetProperty(ref field, value)) StationView.Refresh(); } } = "";
-   public string StationStatusFilter { get; set { if (SetProperty(ref field, value)) StationView.Refresh(); } } = "全部";
-   public OperationStationViewModel? AssignmentStation { get; set => SetProperty(ref field, value); }
    public OperationStationViewModel? SelectedStation
    {
       get;
-      set { if (SetProperty(ref field, value)) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } }
+      set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RefreshBarDisplay(); RefreshCharts(); NotifyState(); RaisePropertyChanged(nameof(DetailTitle));
+      }
    }
    public OperationBarViewModel? SelectedBar
    {
@@ -104,6 +102,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       set
       {
          if (!SetProperty(ref field, value)) return;
+         if (value is not null) { value.DisplayStationId = SelectedStation?.Id; value.RefreshTotals(); }
          SelectedChip = value?.Chips.FirstOrDefault();
          RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle));
       }
@@ -128,15 +127,39 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public string ResultChip { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "";
    public string ResultVerdict { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "全部";
    public string SelectionSummary => $"已选 {Bars.Count(b => b.IsSelected)} 根 · {Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount)} Chip";
-   public int CompletedBars => Bars.Count(b => b.State == OperationState.Completed);
-   public int CompletedChips => Bars.Sum(b => b.CompletedChips);
+   private IEnumerable<OperationBarViewModel> StatisticsBars => Bars.Where(b => b.Mode == Settings?.Mode);
+   public int CompletedBars => StatisticsBars.Count(b => b.State == OperationState.Completed);
+   public int CompletedChips => StatisticsBars.Sum(b => b.CompletedChips);
+   public int OkChips => StatisticsBars.Sum(b => b.OkChips);
+   public int NgChips => StatisticsBars.Sum(b => b.NgChips);
+   public string BarMetricTitle => IsIndependent ? "本站 Bar" : "完成 Bar";
+   public string ChipMetricTitle => IsIndependent ? "本站 Chip" : "完成 Chip";
+   public string YieldMetricTitle => IsIndependent ? "本站良率 ▾" : "综合良率 ▾";
+   public string YieldTitle => IsIndependent ? $"{SelectedStation?.Name ?? "本站"} · 良率" : "综合良率";
+   public string MagazineStatusScope => IsIndependent ? $"状态 · {SelectedStation?.Name ?? "—"}" : "";
+   public bool HasYieldData => OkChips + NgChips > 0;
+   public bool IsYieldOpen { get; set => SetProperty(ref field, value); }
+   public string[] YieldChartModes { get; } = { "环形图", "柱状图" };
+   public string YieldChartMode { get; set => SetProperty(ref field, value); } = "环形图";
    public string Yield
    {
-      get { var judged = Bars.Sum(b => b.OkChips + b.NgChips); return judged == 0 ? "—" : $"{100d * Bars.Sum(b => b.OkChips) / judged:F1}%"; }
+      get { var judged = OkChips + NgChips; return judged == 0 ? "—" : $"{100d * OkChips / judged:F1}%"; }
    }
    public int RecordCount => _records.Count;
-   public string StartLabel => IsIndependent ? "全部开始" : "开始所选 Bar";
-   public string ControlScope => IsIndependent ? "全部工位" : "当前测试";
+   public string ControlScope => IsIndependent ? "全部工位" : "整线流程";
+   public string FlowSummary => IsIndependent
+      ? $"公共范围 {Bars.Count(b => b.IsSelected)} 根 Bar · 本站待测 {SelectedStation?.PendingCount ?? 0} 根"
+      : $"工位顺序 · {string.Join(" → ", Stations.Select(s => s.Name))}";
+   public string StartHint => IsIndependent ? "各工位按公共 Bar 范围独立执行本站流程" : "所选 Bar 逐根按工位顺序完成全部流程";
+
+   private void RefreshBarDisplay()
+   {
+      foreach (var bar in Bars.Concat(SelectedBar is { } selected ? new[] { selected } : Array.Empty<OperationBarViewModel>()).Distinct())
+      { bar.DisplayStationId = SelectedStation?.Id; bar.RefreshTotals(); }
+   }
+
+   [RelayCommand] private void ToggleYield() => IsYieldOpen = !IsYieldOpen;
+   [RelayCommand] private void CloseYield() => IsYieldOpen = false;
 
    [RelayCommand]
    private Task LoadedAsync() => _initialization ??= InitializeAsync(_loadVersion);
@@ -154,16 +177,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          Settings.IsLocked = true;
          if (!_initialized)
          {
-            var columns = Settings.MagazineColumns; var rows = Settings.SlotsPerColumn; var chips = Settings.ChipsPerBar;
+            var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId); var chips = Settings.ChipsPerBar;
             var mode = Settings.Mode; var box = $"{_boxSequence + 1:000}";
             var source = _context.Condition.StationConditions.ToArray();
-            var prepared = await Task.Run(() => (Bars: PrepareMagazine(columns, rows, chips, mode, box),
+            var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, chips, mode, box),
                Stations: source.Select(s => new OperationStationViewModel(s, this)).ToArray()));
             if (!_active || version != _loadVersion) return;
             PropertyChangedEventManager.RemoveHandler(Settings, OnSettingsChanged, "");
             PropertyChangedEventManager.AddHandler(Settings, OnSettingsChanged, "");
             Stations.Replace(prepared.Stations);
-            PublishMagazine(columns, rows, prepared.Bars);
+            PublishMagazine(type, prepared.Bars);
             OperationStartupMetrics.Mark("stations-magazine-published");
          }
          if (!IsBusy) SynchronizeStations(_configurationPending);
@@ -201,12 +224,12 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs args)
    {
       if (args.PropertyName != nameof(OperationCondition.Mode)) return;
-      foreach (var bar in Bars.Where(b => b.CanSelect))
+      foreach (var bar in Bars)
       {
-         bar.AssignedStationId = null; bar.AssignedStationName = ""; bar.Stages.Clear();
-         bar.Mode = Settings!.Mode; bar.StatusText = IsIndependent ? "未分配" : "待测";
+         if (!bar.HasStarted) { bar.Stages.Clear(); bar.Mode = Settings!.Mode; }
+         else if (bar.Mode != Settings!.Mode) bar.IsSelected = false;
       }
-      NotifyState(); RefreshCharts();
+      RefreshBarDisplay(); NotifyState(); RefreshCharts();
    }
    private void SynchronizeStations(bool refreshDefinitions = true)
    {
@@ -223,8 +246,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          Stations.Remove(removed);
          if (_spectralSources.Remove(removed.Id, out var previous)) CollectionChangedEventManager.RemoveHandler(previous, SpectralChanged);
-         foreach (var bar in Bars.Where(b => b.CanSelect && b.AssignedStationId == removed.Id))
-         { bar.AssignedStationId = null; bar.AssignedStationName = ""; bar.StatusText = "未分配"; }
       }
       for (var i = 0; i < source.Count; i++)
       {
@@ -243,7 +264,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          }
       }
       if (SelectedStation is null || !Stations.Contains(SelectedStation)) SelectedStation = Stations.FirstOrDefault();
-      if (AssignmentStation is not null && !Stations.Contains(AssignmentStation)) AssignmentStation = null;
       var filter = ResultStationKey;
       ResultStations.Replace(new[] { new OperationFilter("", "全部工位") }
          .Concat(Stations.Select(s => new OperationFilter(s.Id.ToString(), s.Name)))
@@ -280,63 +300,15 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
    private void HardwareChanged(object? sender, PropertyChangedEventArgs e)
    { if (_active && e.PropertyName is nameof(HardwareRuntime.Status) or nameof(HardwareRuntime.Message)) UpdateDevices(); }
-   private static OperationBarViewModel[] PrepareMagazine(int columns, int rows, int chips, OperationMode mode, string box)
-   {
-      if (columns is < 1 or > 8 || rows is < 1 or > 100 || chips is < 1 or > 1000)
-         throw new InvalidOperationException("列数应为 1–8，孔数为 1–100，Chip 数为 1–1000。");
-      return Enumerable.Range(1, columns * rows).Select(no => new OperationBarViewModel(no, chips, box)
-         { Mode = mode, StatusText = mode == OperationMode.Independent ? "未分配" : "待测" }).ToArray();
-   }
-   private void PublishMagazine(int columns, int rows, IReadOnlyList<OperationBarViewModel> bars)
-   {
-      BoxColumns = columns; BoxRows = rows; _boxSequence++;
-      Bars.Replace(bars);
-      SelectedBar = Bars.FirstOrDefault();
-      ResultBars.Replace(new[] { new OperationFilter("", "全部 Bar") }.Concat(_records.Select(r => r.Bar).Concat(Bars)
-         .DistinctBy(b => b.Id).Select(b => new OperationFilter(b.Id.ToString(), $"{b.Box} / {b.Name}"))));
-      NotifyState();
-      RaisePropertyChanged(nameof(MagazineSummary));
-   }
-
-   internal OperationSettingsViewModel CreateSettingsDraft() => new(Settings!, !CanEdit, SaveSettingsAsync);
-   [RelayCommand(CanExecute = nameof(IsReady))]
-   private async Task OpenSettingsAsync()
-   {
-      await HandyControl.Controls.Dialog.Show(new OperationSettingsView { DataContext = CreateSettingsDraft() }, "HomePage")
-         .GetResultAsync<bool>();
-   }
-   private async Task SaveSettingsAsync(OperationSettingsViewModel draft)
-   {
-      if (!CanEdit) throw new InvalidOperationException("测试期间不能修改运行设置。");
-      _savingSettings = true; NotifyState();
-      try
-      {
-         var dimensions = (draft.ColumnsValue, draft.RowsValue, draft.ChipsValue);
-         var previous = (Settings!.MagazineColumns, Settings.SlotsPerColumn, Settings.ChipsPerBar);
-         OperationBarViewModel[]? prepared = null;
-         if (previous != dimensions)
-         {
-            var mode = Settings.Mode; var box = $"{_boxSequence + 1:000}";
-            prepared = await Task.Run(() => PrepareMagazine(dimensions.Item1, dimensions.Item2, dimensions.Item3, mode, box));
-         }
-         try
-         {
-            (Settings.MagazineColumns, Settings.SlotsPerColumn, Settings.ChipsPerBar) = dimensions;
-            if (!await _context.SaveAsync()) throw new IOException("保存运行设置失败。");
-            if (prepared is not null) PublishMagazine(dimensions.Item1, dimensions.Item2, prepared);
-            RaisePropertyChanged(nameof(MagazineSummary));
-         }
-         catch { (Settings.MagazineColumns, Settings.SlotsPerColumn, Settings.ChipsPerBar) = previous; throw; }
-      }
-      finally { _savingSettings = false; NotifyState(); }
-   }
-   [RelayCommand(CanExecute = nameof(CanEdit))]
-   private void SelectAll() { foreach (var bar in Bars) bar.IsSelected = bar.CanSelect; NotifyState(); }
-   [RelayCommand(CanExecute = nameof(CanEdit))]
-   private void ClearSelection() { foreach (var bar in Bars) bar.IsSelected = false; NotifyState(); }
-   [RelayCommand(CanExecute = nameof(CanEdit))]
+   [RelayCommand(CanExecute = nameof(CanSelectBars))]
+   private void SelectAll() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = CanSelectBar(bar); NotifyState(); }
+   private bool CanSelectBar(OperationBarViewModel bar) => bar.Mode == Settings?.Mode && bar.CanSelect;
+   [RelayCommand(CanExecute = nameof(CanSelectBars))]
+   private void ClearSelection() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = false; NotifyState(); }
+   [RelayCommand(CanExecute = nameof(CanSelectBars))]
    private void SpecifySlots()
    {
+      if (!CanSelectBars) return;
       try
       {
          var selected = new HashSet<int>();
@@ -350,7 +322,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
                throw new InvalidOperationException($"孔号“{token}”无效。");
             for (var i = start; i <= end; i++) selected.Add(i);
          }
-         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !b.CanSelect)) throw new InvalidOperationException("所选孔位包含空孔或已开始测试的 Bar。");
+         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException("所选孔位包含空孔或不可继续测试的 Bar。");
          foreach (var b in Bars) b.IsSelected = selected.Contains(b.SlotNumber);
          Message = ""; NotifyState();
       }
@@ -360,20 +332,12 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private void SelectMagazine(MagazineSelection? selection)
    {
       if (selection is null) return;
-      if (selection.Mode == MagazineSelectionMode.Browse || !IsSelecting || !CanEdit)
+      if (selection.Mode == MagazineSelectionMode.Browse || !IsSelecting || !CanSelectBars)
       { InspectBar(selection.Bars.FirstOrDefault()); return; }
       if (selection.Mode == MagazineSelectionMode.Replace) foreach (var b in Bars) b.IsSelected = false;
-      foreach (var b in selection.Bars.Where(b => b.CanSelect))
+      foreach (var b in selection.Bars.Where(CanSelectBar))
          b.IsSelected = selection.Mode == MagazineSelectionMode.Toggle ? !b.IsSelected : selection.Mode != MagazineSelectionMode.Remove;
       NotifyState();
-   }
-   [RelayCommand(CanExecute = nameof(CanEdit))]
-   private void AssignBars()
-   {
-      if (!IsIndependent || AssignmentStation is null) { Message = "请选择目标工位。"; return; }
-      foreach (var b in Bars.Where(b => b.IsSelected && b.CanSelect))
-      { b.AssignedStationId = AssignmentStation.Id; b.AssignedStationName = AssignmentStation.Name; b.StatusText = $"{AssignmentStation.Name} · 待测"; }
-      Message = ""; NotifyState();
    }
    [RelayCommand]
    private void SelectStation(OperationStationViewModel? station) { SelectedStation = station; SelectedResult = null; DetailTab = 0; RefreshCharts(); }
@@ -382,7 +346,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    {
       if (bar is null || !bar.IsLoaded) return;
       SelectedResult = null; SelectedBar = bar; DetailTab = 1;
-      if (bar.Stages.FirstOrDefault() is { } stage) SelectedStation = Stations.FirstOrDefault(s => s.Id == stage.StationId) ?? SelectedStation;
+      if (bar.Mode != OperationMode.Independent && bar.Stages.FirstOrDefault() is { } stage)
+         SelectedStation = Stations.FirstOrDefault(s => s.Id == stage.StationId) ?? SelectedStation;
       RefreshCharts();
    }
    [RelayCommand] private void InspectChip(OperationChipViewModel? chip) { SelectedResult = null; SelectedChip = chip; RefreshCharts(); }
@@ -468,13 +433,24 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
    private void NotifyState()
    {
-      foreach (var property in new[] { nameof(CanEdit), nameof(IsBusy), nameof(IsIndependent), nameof(SelectionSummary),
-         nameof(CompletedBars), nameof(CompletedChips), nameof(Yield), nameof(RecordCount), nameof(StartLabel), nameof(ControlScope) }) RaisePropertyChanged(property);
+      foreach (var property in new[] { nameof(CanEdit), nameof(CanSelectBars), nameof(IsBusy), nameof(IsIndependent), nameof(SelectionSummary),
+         nameof(CompletedBars), nameof(CompletedChips), nameof(Yield), nameof(OkChips), nameof(NgChips), nameof(HasYieldData),
+         nameof(RecordCount), nameof(ControlScope), nameof(StartHint), nameof(BarMetricTitle), nameof(ChipMetricTitle),
+         nameof(YieldMetricTitle), nameof(YieldTitle), nameof(MagazineStatusScope) }) RaisePropertyChanged(property);
       if (Settings is not null) Settings.IsLocked = IsBusy || _savingSettings || !IsReady;
       foreach (var s in Stations)
-      { s.PendingCount = Bars.Count(b => b.AssignedStationId == s.Id && b.State is OperationState.Idle or OperationState.Queued); s.RefreshCommands(); }
+      {
+         var pending = IsIndependent ? PendingBars(s, true).ToArray() : Array.Empty<OperationBarViewModel>();
+         s.PendingCount = pending.Length;
+         s.PendingBars = string.Join(Environment.NewLine, pending.Select(b => $"孔位 {b.SlotLabel} · {b.Name}"));
+         s.RefreshCommands();
+      }
+      RaisePropertyChanged(nameof(FlowSummary));
       SelectAllCommand.NotifyCanExecuteChanged(); ClearSelectionCommand.NotifyCanExecuteChanged();
-      SpecifySlotsCommand.NotifyCanExecuteChanged(); AssignBarsCommand.NotifyCanExecuteChanged(); OpenSettingsCommand.NotifyCanExecuteChanged();
+      SpecifySlotsCommand.NotifyCanExecuteChanged(); OpenSettingsCommand.NotifyCanExecuteChanged();
+      NewMagazineTypeCommand.NotifyCanExecuteChanged(); SwitchMagazineCommand.NotifyCanExecuteChanged();
+      RaisePropertyChanged(nameof(CanChooseMagazine));
+      if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;
       StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
       StationView.Refresh();
    }
@@ -488,6 +464,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
    public void OnNavigatedFrom(NavigationContext navigationContext)
    {
+      IsYieldOpen = false;
+      CloseMagazineSettings();
       _active = false; _loadVersion++;
       if (!_initialized) _initialization = null;
    }

@@ -13,6 +13,7 @@
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="TestParameterStyles.xaml"/></ResourceDictionary.MergedDictionaries>
             <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}"/>
             <Style TargetType="RadioButton" BasedOn="{StaticResource ParameterStationRadio}"/>
+            <SolidColorBrush x:Key="DarkMaskBrush"  Color="Transparent"/>
         </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.InputBindings><KeyBinding Modifiers="Control" Key="S" Command="{Binding SaveDataCommand}"/></UserControl.InputBindings>
@@ -21,16 +22,17 @@
         <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="StationColumn" Width="224"/><ColumnDefinition x:Name="StationGap" Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <TextBlock Text="测试参数" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <StackPanel x:Name="SaveBar" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <TextBlock x:Name="UnsavedMarker" Text="未保存" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center"
-                       Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}"/>
+        <Grid x:Name="SaveBar" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
             <Button x:Name="SaveParametersButton" Height="34" Width="104" FontSize="13" Content="保存全部"
                     ToolTip="保存所有测试参数和工位配置" Command="{Binding SaveDataCommand}" Style="{StaticResource StationPrimaryAction}"/>
-        </StackPanel>
+            <TextBlock x:Name="UnsavedMarker" Text="*" Foreground="{DynamicResource WarningBrush}" FontSize="20" FontWeight="SemiBold"
+                       Margin="0,-7,-3,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" AutomationProperties.Name="有未保存的修改"
+                       Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}"/>
+        </Grid>
         <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <RadioButton Height="40" Content="{DynamicResource TsvMenuOther}" Padding="12,8" FontSize="13" Margin="0,0,0,16"
+                <RadioButton  Height="40" Content="{DynamicResource TsvMenuOther}" Padding="12,8" FontSize="13" Margin="0,0,0,16"
                              IsChecked="{Binding IsCommonPage,Mode=OneWay}" Command="{Binding NavigateConditionRegionCommand}" CommandParameter="CommonParamView"/>
                 <Grid Grid.Row="1" Margin="4,0,2,10">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -143,7 +145,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="80"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Border x:Name="StationSummary" Padding="4,12" Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                             <TextBlock x:Name="StationSummaryName" Text="{Binding CurrentStation.Info.Description}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentStation.Info.Description}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -151,14 +153,14 @@
                                 <TextBlock Text="{Binding CurrentStation.Info.Index,StringFormat=索引 {0}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="16,0,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                        <UniformGrid Grid.Column="1" Rows="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <ContentControl x:Name="StationSourceCard" Content="{Binding SourceMeter.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
+                        <StackPanel x:Name="StationHardwareGroup" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ContentControl x:Name="StationSourceCard" MaxWidth="180" Content="{Binding SourceMeter.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
                                             Visibility="{Binding SourceMeter.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                            <ContentControl x:Name="StationSpectrumCard" Margin="8,0,0,0" Content="{Binding Spectrometer.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
+                            <ContentControl x:Name="StationSpectrumCard" MaxWidth="180" Margin="8,0,0,0" Content="{Binding Spectrometer.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
                                             Visibility="{Binding Spectrometer.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                            <ContentControl x:Name="StationMotionCard" Margin="8,0,0,0" Content="{Binding MotionController.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
+                            <ContentControl x:Name="StationMotionCard" MaxWidth="180" Margin="8,0,0,0" Content="{Binding MotionController.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
                                             Visibility="{Binding MotionController.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                        </UniformGrid>
+                        </StackPanel>
                         <Button Grid.Column="2" x:Name="StationSummaryEdit" Width="28" Height="28" Padding="6" Style="{StaticResource StationSecondaryAction}" ToolTip="编辑当前工位"
                                 Command="{Binding ModifyStationCommand}" CommandParameter="{Binding CurrentStation}"><Image Source="{DynamicResource Edit}"/></Button>
                     </Grid>

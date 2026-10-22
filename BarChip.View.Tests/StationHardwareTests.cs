@@ -141,6 +141,7 @@ internal static partial class Program
    private static void TestStationHardwareSummary()
    {
       FlowResources();
+      BarChip.Language.LangService.Instance.SwitchLang("zh-CN");
       WithParameterFile(path => WithParameterFile(hardwarePath =>
       {
          using var hardware = new HardwareService(hardwarePath, new HardwareTestFactory());
@@ -149,6 +150,8 @@ internal static partial class Program
          spectrum.Kind = HardwareKind.Spectrometer;
          spectrum.Model = "Yokogawa AQ6360";
          var context = new AppContext(path);
+         var motion = ValidHardware("运动控制服务器");
+         motion.Kind = HardwareKind.MotionController;
          context.InitParam.GetAwaiter().GetResult();
          var bootstrapper = new NavigationBootstrapper(context, hardware);
          bootstrapper.Run();
@@ -169,7 +172,7 @@ internal static partial class Program
          {
             Complete(async () =>
             {
-               Assert(await hardware.SaveAsync(source) && await hardware.SaveAsync(spectrum), "准备硬件失败。");
+               Assert(await hardware.SaveAsync(source) && await hardware.SaveAsync(spectrum) && await hardware.SaveAsync(motion), "准备硬件失败。");
                await hardware.ConnectAsync(spectrum.Id);
             }, root);
             Request(manager, RegionConstant.MainRegion, nameof(TestSettingView));
@@ -177,7 +180,7 @@ internal static partial class Program
             var view = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion);
             var vm = (TestSettingViewModel)view.DataContext;
             Complete(() => vm.LoadedCommand.ExecuteAsync(null), root);
-            var a = vm.AddStation(new StationInfoBase { Description = "工位1", Prefix = "A", SourceMeterId = source.Id, SpectrometerId = spectrum.Id });
+            var a = vm.AddStation(new StationInfoBase { Description = "工位1", Prefix = "A", SourceMeterId = source.Id, SpectrometerId = spectrum.Id, MotionControllerId = motion.Id });
             var b = vm.AddStation(new StationInfoBase { Description = "工位2", Prefix = "B", Index = 1, SourceMeterId = source.Id });
             vm.CurrentStation = a;
             Layout(root);
@@ -193,9 +196,32 @@ internal static partial class Program
             summary.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
             Layout(root);
             Assert(summary.ActualHeight <= 80 && summary.ActualWidth >= 400 && Descendants<TextBlock>(summary).Any(t => t.Text == "已连接"), "顶部工位摘要尺寸或连接状态错误。");
+            var hardwareGroup = (StackPanel)view.FindName("StationHardwareGroup");
+            var edit = (Button)view.FindName("StationSummaryEdit");
+            Assert(edit.TranslatePoint(new Point(), summary).X - hardwareGroup.TranslatePoint(new Point(hardwareGroup.ActualWidth, 0), summary).X <= 14,
+               "硬件组没有靠右贴近编辑按钮。");
+            Assert(spectrumCard.TranslatePoint(new Point(), summary).X - card.TranslatePoint(new Point(card.ActualWidth, 0), summary).X <= 9,
+               "硬件卡片之间仍平铺留出大量空白。");
             StationSnapshot(root, "station-wpf-sidebar-dark");
             StationSnapshot(summary, "station-wpf-sidebar-detail");
             AssertRenderedContrast(summary, ThemeMode.Dark);
+
+            var conditionPage = (ConditionBaseViewModel)condition.DataContext;
+            var previousPage = conditionPage.CurrentPage;
+            conditionPage.CurrentPage = conditionPage.Items.Single(p => p.NavigateView == nameof(FlowConfigurationView)); Layout(root);
+            var flow = (FlowConfigurationView)ActiveView(manager, RegionConstant.ConditionRegion);
+            ((FlowConfigurationViewModel)flow.DataContext).IsRunPanelOpen = true;
+            PumpFlowTask(Task.Delay(250), root);
+            foreach (var (width, height) in new[] { (1920, 1080), (1366, 768), (1200, 680) })
+            {
+               MotionSnapshot(root, $"station-flow-compact-{width}", width, height);
+               Assert(!Descendants<TextBlock>(flow).Any(t => t.IsVisible && (t.Text == "真实设备" || t.Text.Contains("拖入 Action 编排顺序") || t.Text.Contains("试运行使用工位绑定"))),
+                  "流程页仍有常驻说明或真实设备徽标。");
+               Assert(hardwareGroup.TranslatePoint(new Point(hardwareGroup.ActualWidth, 0), view).X <= edit.TranslatePoint(new Point(), view).X,
+                  "三个硬件摘要与右侧编辑按钮重叠。");
+            }
+            conditionPage.CurrentPage = previousPage;
+            MotionSnapshot(root, "station-summary-compact", 1000, 700); Layout(root);
 
             Complete(() => hardware.ConnectAsync(source.Id), root);
             Assert(Descendants<TextBlock>(card).Any(t => t.Text == "已连接"), "侧栏未实时反映硬件连接变化。");

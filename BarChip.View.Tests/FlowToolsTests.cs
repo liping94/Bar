@@ -33,8 +33,8 @@ internal static partial class Program
             window.Show(); Layout(view);
             var editor = (NodifyEditor)view.FindName("Editor");
             var toolbar = (Border)view.FindName("CanvasToolbar");
-            var library = (Border)view.FindName("LibraryPanel");
-            var properties = (Border)view.FindName("PropertiesPanel");
+            var library = (FrameworkElement)view.FindName("LibraryPanel");
+            var properties = (FrameworkElement)view.FindName("PropertiesPanel");
             var panSurface = (Border)view.FindName("PanSurface");
             var panButton = (ToggleButton)view.FindName("PanToolButton");
             void TogglePanButton() => ((IToggleProvider)new ToggleButtonAutomationPeer(panButton)).Toggle();
