@@ -20,6 +20,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
 
    public HardwarePickerViewModel? SourceMeter { get; private set => SetProperty(ref field, value); }
    public HardwarePickerViewModel? Spectrometer { get; private set => SetProperty(ref field, value); }
+   public HardwarePickerViewModel? MotionController { get; private set => SetProperty(ref field, value); }
    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
 
    public void Initialize(StationInfoBase draft, HardwareService hardware)
@@ -28,8 +29,10 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Result = draft;
       SourceMeter = new HardwarePickerViewModel(hardware, HardwareKind.SourceMeter);
       Spectrometer = new HardwarePickerViewModel(hardware, HardwareKind.Spectrometer);
+      MotionController = new HardwarePickerViewModel(hardware, HardwareKind.MotionController);
       SourceMeter.Select(draft.SourceMeterId);
       Spectrometer.Select(draft.SpectrometerId);
+      MotionController.Select(draft.MotionControllerId);
       ErrorMessage = "";
    }
 
@@ -50,7 +53,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
          ErrorMessage = "请填写工位名称和有效索引。";
          return;
       }
-      if (SourceMeter?.Selected.IsMissing == true || Spectrometer?.Selected.IsMissing == true)
+      if (SourceMeter?.Selected.IsMissing == true || Spectrometer?.Selected.IsMissing == true || MotionController?.Selected.IsMissing == true)
       {
          ErrorMessage = "原设备已移除，请重新选择设备或选择“未选择”。";
          return;
@@ -59,6 +62,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Result.Prefix = Result.Prefix?.Trim() ?? "";
       if (SourceMeter is not null) Result.SourceMeterId = SourceMeter.Selected.Id;
       if (Spectrometer is not null) Result.SpectrometerId = Spectrometer.Selected.Id;
+      if (MotionController is not null) Result.MotionControllerId = MotionController.Selected.Id;
       Dispose();
       CloseAction?.Invoke();
    }
@@ -67,6 +71,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       SourceMeter?.Dispose();
       Spectrometer?.Dispose();
+      MotionController?.Dispose();
    }
 
 }

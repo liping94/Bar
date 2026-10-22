@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Threading;
+using BarChip.Share.Uc;
+using BarChip.View.Conditions;
+using BarChip.View.Constant;
+using BarChip.View.Services;
+using BarChip.View.Uc;
+using BarChip.View.ViewModels;
+using BarChip.View.Views;
+using Prism.Ioc;
+using Prism.Regions;
+using AppContext = BarChip.View.Store.AppContext;
+using NumericUpDown = HandyControl.Controls.NumericUpDown;
+
+namespace BarChip.View.Tests;
+
+internal static partial class Program
+{
+   private static void TestParameterWorkspace()
+   {
+      FlowResources();
+      BarChip.Language.LangService.Instance.SwitchLang("zh-CN");
+      WithParameterFile(path =>
+      {
+         var context = new AppContext(path) { Condition = new ProcessCondition() };
+         using var hardware = new HardwareService(path + "-hardware", new HardwareTestFactory());
+         var bootstrapper = new NavigationBootstrapper(context, hardware); bootstrapper.Run();
+         var manager = bootstrapper.Manager;
+         var root = new ContentControl(); root.SetResourceReference(Control.BackgroundProperty, "AppBackgroundBrush");
+         RegionManager.SetRegionManager(root, manager); RegionManager.SetRegionName(root, RegionConstant.MainRegion);
+         using var host = ThemeHost(root);
+         var errors = new BindingErrors(); var trace = PresentationTraceSources.DataBindingSource;
+         var level = trace.Switch.Level; trace.Switch.Level = SourceLevels.Warning; trace.Listeners.Add(errors);
+         var theme = new ThemeService(path + "-theme");
+         void Arrange(int width = 1920, int height = 1080)
+         {
+            var window = Window.GetWindow(root); window.Width = width + 32; window.Height = height + 32;
+            root.Width = width; root.Height = height;
+            root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
+            var frame = new DispatcherFrame(); root.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame); root.UpdateLayout();
+         }
+         void Shot(string name)
+         {
+            var directory = Environment.GetEnvironmentVariable("BAR_PARAMETER_PREVIEW_DIR");
+            if (string.IsNullOrWhiteSpace(directory)) return;
+            Directory.CreateDirectory(directory); Render(root, Path.Combine(directory, name + ".png"));
+         }
+         try
+         {
+            Request(manager, RegionConstant.MainRegion, nameof(TestSettingView));
+            var view = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion);
+            var vm = (TestSettingViewModel)view.DataContext;
+            Complete(() => vm.LoadedCommand.ExecuteAsync(null), root);
+            var source = ValidHardware("左台源表"); var spectrum = ValidHardware("光谱仪 AQ6360"); spectrum.Kind = BarChip.View.Models.HardwareKind.Spectrometer;
+            Complete(async () => { await hardware.SaveAsync(source); await hardware.SaveAsync(spectrum); }, root);
+            var first = vm.AddStation(new() { Description = "常温", Prefix = "N", SourceMeterId = source.Id, SpectrometerId = spectrum.Id });
+            var second = vm.AddStation(new() { Description = "高温", Prefix = "H", Index = 1 });
+            vm.AddStation(new() { Description = "工位 3", Prefix = "S", Index = 2 });
+            vm.CurrentStation = first; Arrange();
+            var page = (TestConditionView)ActiveView(manager, RegionConstant.ConditionRegion);
+            var model = (TestConditionViewModel)page.DataContext;
+            var end = (NumericUpDown)page.FindName("EndCurrent"); end.SetCurrentValue(NumericUpDown.ValueProperty, 160d);
+            Assert(first.LivCondition!.EndCurrent == 160 && vm.HasStationChanges, "LD 编辑未写入工位或未标记修改。");
+            var mode = (ComboBox)page.FindName("TimingMode"); mode.SelectedIndex = 1; Arrange();
+            Assert(!((NumericUpDown)page.FindName("PulseWidth")).IsEnabled && ((NumericUpDown)page.FindName("ContinuousPeriod")).IsEnabled, "时序模式未联动。");
+            mode.SelectedIndex = 0;
+            var card = (Border)page.FindName("LdModule");
+            foreach (var size in new[] { (1920,1080), (1366,768), (1200,800) })
+            {
+               Arrange(size.Item1, size.Item2);
+               Assert(card.ActualWidth == 560 && card.ActualHeight <= 250, "LD 模块没有保持紧凑双列布局。");
+               foreach (var input in Descendants<NumericUpDown>(card))
+               {
+                  var bounds = input.TransformToAncestor(root).TransformBounds(new Rect(input.RenderSize));
+                  Assert(bounds.Right <= root.ActualWidth && bounds.Bottom < root.ActualHeight, "LD 字段超出窗口。");
+                  Assert(input.BorderThickness == new Thickness(0), "LD 输入不应增加选中描边。");
+               }
+               Shot($"parameters-wpf-{size.Item1}");
+            }
+            Arrange();
+            var search = (TextBox)view.FindName("StationSearch"); search.Text = "高温"; Arrange();
+            var stations = (ListBox)view.FindName("StationList");
+            Assert(((ListBoxItem)stations.ItemContainerGenerator.ContainerFromIndex(0)).Visibility == Visibility.Collapsed && ReferenceEquals(vm.CurrentStation, first), "搜索不能重置选中的工位。");
+            search.Clear(); vm.CurrentStation = second; Arrange();
+            Assert(model.Parameters!.EndCurrent == 0, "LD 参数串用了其他工位。");
+            end.SetCurrentValue(NumericUpDown.ValueProperty, 200d); vm.CurrentStation = first; Arrange();
+            Assert(end.Value == 160, "切换工位没有保留 LD 草稿。");
+            Complete(vm.SaveParametersAsync, root);
+            var restored = new AppContext(path); restored.InitParam.GetAwaiter().GetResult();
+            Assert(restored.Condition!.StationConditions[0].LivCondition!.EndCurrent == 160 && restored.Condition.StationConditions[1].LivCondition!.EndCurrent == 200, "统一保存没有恢复各工位 LD 参数。");
+            Assert(!vm.HasStationChanges, "成功保存后仍显示未保存。");
+            ((ToggleButton)page.FindName("PreviewToggle")).IsChecked = true; Arrange(); Shot("parameters-wpf-preview");
+            Assert(((LivParameterPreview)page.FindName("TimingPreview")).Parameters == model.Parameters, "预览没有使用当前工位参数。");
+            ((ToggleButton)page.FindName("PreviewToggle")).IsChecked = false;
+            var conditions = (ConditionBaseView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
+            var navigation = (ConditionBaseViewModel)conditions.DataContext;
+            navigation.CurrentPage = navigation.Items[1]; Arrange();
+            var meter = (MeteringConditionView)ActiveView(manager, RegionConstant.ConditionRegion);
+            Assert(Descendants<ContainerFrame>(meter).All(c => c.ActualWidth == 420 && c.ActualHeight == 320), "原计量卡片尺寸被更改。");
+            Assert(Descendants<BarChip.View.Uc.UcMetering.Views.IthMeteringView>(meter).Count() == 4, "计量卡片没有全部使用现有编辑控件。");
+            foreach (var calculator in ((MeteringConditionViewModel)meter.DataContext).Cards) calculator.AddSectionCommand.Execute(calculator.AddFunItems[0]);
+            Arrange();
+            Shot("parameters-wpf-metering");
+            navigation.CurrentPage = navigation.Items[2]; Arrange(); Shot("parameters-wpf-spectral");
+            navigation.CurrentPage = navigation.Items[8]; Arrange(); Shot("parameters-wpf-flow");
+            navigation.CurrentPage = navigation.Items[0]; Arrange();
+            var selected = (ListBoxItem)stations.ItemContainerGenerator.ContainerFromIndex(0);
+            var radio = Descendants<RadioButton>(selected).Single();
+            AssertColor(radio.Background, "#6269B0", "项目原有工位选中底色");
+            var tab = Descendants<ListBoxItem>(conditions).First(i => i.IsSelected);
+            AssertColor(tab.Background, "#6269B0", "项目原有页签选中底色");
+            SetControlState(end, typeof(UIElement), "IsKeyboardFocusWithinPropertyKey", true); Arrange();
+            Assert(end.BorderThickness == new Thickness(0), "焦点状态新增了边框。");
+            AssertColor(end.Background, "#2F3655", "输入焦点底色");
+            SetControlState(end, typeof(UIElement), "IsKeyboardFocusWithinPropertyKey", false);
+            Complete(() => theme.SetThemeAsync(ThemeMode.Light), root); Arrange(); Shot("parameters-wpf-light");
+            AssertRenderedContrast(view, ThemeMode.Light);
+            Complete(() => theme.SetThemeAsync(ThemeMode.Dark), root); Arrange();
+            first.Info!.Description = new string('长', 60); Arrange(1200,800); Shot("parameters-wpf-long-name");
+            vm.CurrentStation = null; Arrange();
+            var common = (CommonParamView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
+            Assert(((Grid)common.Content).Children.Count == 0, "公共参数应保持留白。"); Shot("parameters-wpf-common");
+            Assert(errors.Messages.Count == 0, "测试参数绑定错误：" + string.Join("\n", errors.Messages.Take(8)));
+         }
+         finally
+         {
+            Complete(() => theme.SetThemeAsync(ThemeMode.Dark), root);
+            trace.Listeners.Remove(errors); trace.Switch.Level = level; host.RootVisual = null;
+            RegionManager.SetRegionManager(root, null); ContainerLocator.ResetContainer();
+            File.Delete(path + "-theme"); File.Delete(path + "-hardware");
+         }
+      });
+   }
+}

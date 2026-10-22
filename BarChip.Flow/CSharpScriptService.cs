@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Scripting;
 using BarChip.Hardware.Abstractions;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
+using TcpCommunication;
 
 namespace BarChip.Flow;
 
@@ -36,10 +37,10 @@ public sealed class CSharpScriptService
         _options = ScriptOptions.Default
             .AddReferences(new[] { typeof(IProcessContext).Assembly, typeof(FlowScriptGlobals).Assembly,
                 typeof(IStationHardware).Assembly, typeof(ISourceMeter).Assembly, typeof(ISpectrometer).Assembly,
-                typeof(BarChip.Common.Models.SimpleConditionItem).Assembly }
+                typeof(BarChip.Common.Models.SimpleConditionItem).Assembly, typeof(ITcpCommunicationClient).Assembly }
                 .Concat(references).Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location)).Distinct())
             .WithImports("System", "System.Collections.Generic", "System.Linq", "System.Threading", "System.Threading.Tasks", "FlowEngine",
-                "BarChip.Hardware.Abstractions", "Instrument.Interfaces", "Spectrometer.Interfaces");
+                "BarChip.Hardware.Abstractions", "Instrument.Interfaces", "Spectrometer.Interfaces", "TcpCommunication");
     }
 
     private Script<object> Create(string source) => CSharpScript.Create(source, _options, typeof(FlowScriptGlobals));

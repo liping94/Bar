@@ -6,9 +6,9 @@ using Prism.Mvvm;
 
 namespace BarChip.View.Models;
 
-public enum HardwareKind { SourceMeter, Spectrometer }
+public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2 }
 public enum HardwareConnectionMode { Lan, Serial, Gpib, Vxi11 }
-public enum HardwareConnectionStatus { Disconnected, Connecting, Connected, Disconnecting, Failed }
+public enum HardwareConnectionStatus { Disconnected, Connecting, Connected, Disconnecting, Failed, Reconnecting }
 
 /// <summary>只保存配置数据；连接会话、页面草稿和运行状态不写入配置文件。</summary>
 public class HardwareInfo : HardwareSettings
@@ -52,7 +52,8 @@ public class HardwareInfo : HardwareSettings
       if (!Enum.IsDefined(typeof(HardwareKind), Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), ConnectionMode))
          return "设备类型或连接方式无效。";
       if (Kind == HardwareKind.SourceMeter && ConnectionMode is not (HardwareConnectionMode.Lan or HardwareConnectionMode.Serial)
-          || Kind == HardwareKind.Spectrometer && ConnectionMode == HardwareConnectionMode.Serial)
+          || Kind == HardwareKind.Spectrometer && ConnectionMode == HardwareConnectionMode.Serial
+          || Kind == HardwareKind.MotionController && ConnectionMode != HardwareConnectionMode.Lan)
          return "当前设备类型不支持此连接方式。";
       return string.Join(Environment.NewLine, errors.Append(Connection.Validate()).Where(error => !string.IsNullOrEmpty(error)));
    }
@@ -148,3 +149,14 @@ public class VxiHardwareSettings : HardwareSettings
 }
 
 public sealed record HardwareChoice<T>(T Value, string Title);
+
+public static class HardwareLabels
+{
+   public static string Title(this HardwareKind kind) => kind switch
+   {
+      HardwareKind.SourceMeter => "源表",
+      HardwareKind.Spectrometer => "光谱仪",
+      HardwareKind.MotionController => "运动控制",
+      _ => "未知设备"
+   };
+}

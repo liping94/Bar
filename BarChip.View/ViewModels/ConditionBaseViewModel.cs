@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using BarChip.View.Constant;
 using BarChip.View.Models;
+using BarChip.View.Profiles;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
@@ -15,6 +16,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
 {
    private readonly AppContext _context;
    private readonly IRegionManager _manager;
+   private readonly OnDemandModuleLoader _modules;
    private IRegion? _childRegion;
    private Guid? _stationId;
    private bool _active;
@@ -22,10 +24,11 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    private ConditionPageItem? _currentPage;
    private string? _navigationError;
 
-   public ConditionBaseViewModel(AppContext context, IRegionManager manager)
+   public ConditionBaseViewModel(AppContext context, IRegionManager manager, OnDemandModuleLoader modules)
    {
       _context = context;
       _manager = manager;
+      _modules = modules;
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
    }
@@ -111,6 +114,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       }
 
       _pendingNavigation = false;
+      if (CurrentPage.NavigateView == nameof(Views.FlowConfigurationView)) _modules.Load(PrismModuleNames.FlowRuntimeModule);
       _manager.RequestNavigate(RegionConstant.ConditionRegion, CurrentPage.NavigateView, result =>
       {
          NavigationError = result.Result == true ? null : $"导航失败：{result.Error?.Message ?? "无法打开工位子页。"}";

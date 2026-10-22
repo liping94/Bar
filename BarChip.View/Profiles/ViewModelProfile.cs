@@ -12,6 +12,7 @@ public static class PrismModuleNames
    public const string MainNavigationModule = nameof(MainNavigationModule);
    public const string ConditionNavigationModule = nameof(ConditionNavigationModule);
    public const string SystemNavigationModule = nameof(SystemNavigationModule);
+   public const string FlowRuntimeModule = nameof(FlowRuntimeModule);
 }
 
 public sealed class OnDemandModuleLoader(IModuleManager moduleManager,IModuleCatalog catalog)
@@ -41,6 +42,7 @@ public class MainNavigationModule : IModule
       // RegisterForNavigation 只注册导航映射，不会立即创建 View 实例；
       // View 实例会在 RequestNavigate 到对应名称时由 Prism 创建。
       containerRegistry.RegisterForNavigation<OperationView>();
+      containerRegistry.RegisterSingleton<Services.IOperationExecutionFactory, Services.OperationExecutionFactory>();
       containerRegistry.RegisterForNavigation<TestSettingView>();
       containerRegistry.RegisterForNavigation<SystemSettingView>();
       containerRegistry.RegisterForNavigation<UserManageView>();
@@ -88,7 +90,6 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<CurvilinearView>();
       containerRegistry.RegisterForNavigation<CommonParamView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
-      Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(ConditionNavigationModule).Assembly);
       containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }
 
@@ -97,4 +98,18 @@ public class ConditionNavigationModule : IModule
       // 条件页同样不自动注册默认区域视图。
       // 默认条件页由 TestSettingViewModel.Loaded 主动导航，这样加载时机更明确。
    }
+}
+
+public sealed class FlowRuntimeModule : IModule
+{
+   public void RegisterTypes(IContainerRegistry containerRegistry)
+   {
+      Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(FlowRuntimeModule).Assembly);
+      containerRegistry.RegisterSingleton<Services.OperationExecutionService>(provider =>
+      {
+         Services.OperationStartupMetrics.Mark("execution-created");
+         return new Services.OperationExecutionService(provider.Resolve<Services.FlowEditorServices>());
+      });
+   }
+   public void OnInitialized(IContainerProvider containerProvider) { }
 }

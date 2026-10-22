@@ -20,7 +20,7 @@ public sealed class HardwareReferenceViewModel : BindableBase
 
    public Guid? Id { get; }
    public HardwareKind Kind { get; }
-   public string TypeName => Kind == HardwareKind.SourceMeter ? "源表" : "光谱仪";
+   public string TypeName => Kind.Title();
    public bool IsMissing => Id.HasValue && _configuration is null;
    public bool HasSelection => Id.HasValue;
    public bool HasStatus => HasSelection;
@@ -34,6 +34,7 @@ public sealed class HardwareReferenceViewModel : BindableBase
    {
       HardwareConnectionStatus.Connected => "已连接",
       HardwareConnectionStatus.Connecting => "连接中",
+      HardwareConnectionStatus.Reconnecting => "正在重连",
       HardwareConnectionStatus.Disconnecting => "正在断开",
       HardwareConnectionStatus.Failed => "连接失败",
       _ => "未连接"

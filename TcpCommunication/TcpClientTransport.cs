@@ -55,6 +55,8 @@ internal sealed class TcpClientTransport : IDisposable
                     cancellationToken)
                 .ConfigureAwait(false);
 
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
             _client = client;
             _stream = client.GetStream();
         }

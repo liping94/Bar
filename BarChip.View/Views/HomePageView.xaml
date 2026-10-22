@@ -326,7 +326,8 @@
                     <TextBlock Text="测试型号:"  Foreground="{DynamicResource HeaderTextBrush}" VerticalAlignment="Center" FontSize="15"/>
                     <ToggleButton x:Name="HeaderTestModel" Grid.Column="1" Style="{StaticResource HeaderModelSelectorStyle}" Cursor="Hand" Width="200" Height="30" HorizontalAlignment="Stretch" Margin="10 0 24 0"/>
                     <TextBlock Grid.Column="2" Text="测试模式:"  Foreground="{DynamicResource HeaderTextBrush}" VerticalAlignment="Center" FontSize="15"/>
-                    <ComboBox x:Name="HeaderTestMode" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource HeaderModeSelectorStyle}" Width="150" Height="30" HorizontalContentAlignment="Center" Margin="10 0 0 0"/>
+                    <ComboBox x:Name="HeaderTestMode" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource HeaderModeSelectorStyle}" Width="150" Height="30" HorizontalContentAlignment="Center" Margin="10 0 0 0"
+                              ItemsSource="{Binding OperationModes}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Operation.Mode}" IsEnabled="{Binding Operation.CanEdit}"/>
                 </Grid>
                 <StackPanel Grid.Column="2" Margin="0 0 5 0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel.Resources>

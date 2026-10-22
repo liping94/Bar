@@ -36,8 +36,18 @@ internal static partial class Program
     {
         // 不启动正式应用，不加载设备，也不读写用户的 Param 文件。
         var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        FlowResources();
         var tests = new (string Name, Action Run)[]
         {
+            ("首页 Prism 首次导航与重复进入计时", TestOperationStartup),
+            ("首页骨架、慢配置、重试与离开页面", TestOperationLoading),
+            ("首页设置草稿、取消、保存回滚与弹窗布局", TestOperationSettings),
+            ("首页图表虚拟化、可见性与绘制合并", TestOperationPlotVirtualization),
+            ("首页加载不等待硬件连接及超时提示", TestOperationHardwareLoading),
+            ("测试参数实际布局、底色选中、工位隔离和保存恢复", TestParameterWorkspace),
+            ("首页配置、光谱点、两种模式与 Bar/Chip 统计", TestOperationModes),
+            ("首页独立控制、暂停停止与结束处理边界", TestOperationControl),
+            ("首页实际 WPF、ScottPlot、响应布局与绑定", TestOperationView),
             ("卡片组合、配置引用、重复进入及其它配置保留", TestComposition),
             ("参数行增删与序号", TestRows),
             ("连续保存、派生参数行、算法反显及空参数恢复", TestPersistence),
@@ -67,6 +77,8 @@ internal static partial class Program
             ("工位、条件页签的选中悬停与图标对比度", TestThemeSelectionStates),
             ("主题偏好恢复、异常回退和保存失败提示", TestThemePersistence),
             ("标题栏主题菜单、互斥、键盘关闭和语言更新", TestThemeMenu),
+            ("运控配置、连接状态、工位快照和 Action／脚本接入", TestMotionHardwareIntegration),
+            ("运控工位选择、保存恢复和配置页面实际布局", TestMotionHardwareView),
             ("硬件配置保存、草稿隔离、失败回滚及稳定 ID", TestHardwarePersistence),
             ("硬件连接成功、失败、取消及资源释放", TestHardwareConnections),
             ("工位设备实际注入、快照、脚本和占用状态", TestStationDeviceAccess),
@@ -262,10 +274,7 @@ internal static partial class Program
 
     private static void TestViewBindings()
     {
-        Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("/BarChip.View;component/Properties/DesignTimeResources.xaml", UriKind.Relative)
-        });
+        FlowResources();
         using var listener = new BindingErrors();
         var source = PresentationTraceSources.DataBindingSource;
         var oldLevel = source.Switch.Level;
@@ -291,7 +300,7 @@ internal static partial class Program
             host.RootVisual = view;
             Layout(view);
             var cards = Descendants<IthMeteringView>(view).ToArray();
-            Assert(cards.Length == 2, "两种卡片模板均应创建编辑视图。");
+            Assert(cards.Length == 4, "四个计量卡片均应复用现有编辑视图。");
             Assert(ReferenceEquals(cards[0].DataContext, page.Cards[0])
                    && ReferenceEquals(cards[1].DataContext, page.Cards[1]), "模板不能自动创建另一份 ViewModel。");
             var frames = Descendants<ContainerFrame>(view).ToArray();
@@ -346,6 +355,7 @@ internal static partial class Program
 
     private static void TestHomeNavigation()
     {
+        FlowResources();
         var manager = DispatchProxy.Create<IRegionManager, NavigationRecorder>();
         var recorder = (NavigationRecorder)(object)manager;
         var catalog = new ModuleCatalog();
@@ -384,6 +394,7 @@ internal static partial class Program
         Assert(loaded.IsCompleted, "首页初始化未完成。");
         loaded.GetAwaiter().GetResult();
         Assert(recorder.Targets.LastOrDefault() == nameof(OperationView), "首页未导航到默认操作页。");
+        Assert(recorder.Targets.Count == 1, "初始菜单设置与选择事件重复导航。");
 
         menu.SelectedIndex = 1;
         Layout(menu);

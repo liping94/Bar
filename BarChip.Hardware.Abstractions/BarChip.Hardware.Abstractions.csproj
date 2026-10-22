@@ -8,5 +8,6 @@
     <ProjectReference Include="..\Instrument\Instrument.csproj" />
     <ProjectReference Include="..\Spectrometer\Spectrometer.csproj" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
+    <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
   </ItemGroup>
 </Project>

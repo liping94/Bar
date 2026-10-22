@@ -1,0 +1,29 @@
+<UserControl x:Class="BarChip.View.Views.OperationSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="420" Background="{DynamicResource SurfaceBrush}" Style="{StaticResource ShadowUserControl}">
+   <Grid Margin="24">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock Text="运行设置" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+      <Grid Grid.Row="1" Margin="0,24,0,8" IsEnabled="{Binding CanEdit}">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+         <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="48"/><RowDefinition Height="48"/></Grid.RowDefinitions>
+         <TextBlock Text="上料盒列数" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+         <TextBox Grid.Column="1" Height="34" Text="{Binding Columns,UpdateSourceTrigger=PropertyChanged}"/>
+         <TextBlock Grid.Row="1" Text="每列孔数" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+         <TextBox Grid.Row="1" Grid.Column="1" Height="34" Text="{Binding Rows,UpdateSourceTrigger=PropertyChanged}"/>
+         <TextBlock Grid.Row="2" Text="每根 Bar 的 Chip 数" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+         <TextBox Grid.Row="2" Grid.Column="1" Height="34" Text="{Binding Chips,UpdateSourceTrigger=PropertyChanged}"/>
+      </Grid>
+      <StackPanel Grid.Row="2">
+         <TextBlock Text="运行中 · 只读" Foreground="{DynamicResource TextMutedBrush}">
+            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsReadOnly}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+         </TextBlock>
+         <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+         <Button Content="关闭" Style="{StaticResource ButtonSecondary}" Command="{Binding CloseCommand}" Margin="0,0,8,0"/>
+         <Button Content="保存" Style="{StaticResource ButtonAccent}" Command="{Binding SaveCommand}"/>
+      </StackPanel>
+   </Grid>
+</UserControl>

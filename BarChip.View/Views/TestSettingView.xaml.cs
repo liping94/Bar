@@ -24,5 +24,13 @@ namespace BarChip.View.Views
       {
          InitializeComponent();
       }
+
+      private void ViewSizeChanged(object sender, SizeChangedEventArgs e)
+      {
+         StationColumn.Width = new GridLength(e.NewSize.Width < 1400 ? 208 : 224);
+         StationGap.Width = new GridLength(e.NewSize.Width < 1400 ? 12 : 16);
+      }
+
+      private void AddStationClicked(object sender, RoutedEventArgs e) => StationSearch.Clear();
    }
 }

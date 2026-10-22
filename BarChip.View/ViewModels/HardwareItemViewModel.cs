@@ -29,12 +29,13 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    public bool HasSavedConfiguration => _saved is not null;
    public bool CanEdit => !Runtime.IsLocked;
    public bool IsFailed => Runtime.Status == HardwareConnectionStatus.Failed;
-   public string TypeName => Draft.Kind == HardwareKind.SourceMeter ? "源表" : "光谱仪";
+   public string TypeName => Draft.Kind.Title();
    public HardwareSettings Connection => Draft.Connection;
    public string Endpoint => Draft.Endpoint;
    public string StatusText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connecting => "连接中",
+      HardwareConnectionStatus.Reconnecting => "正在重连",
       HardwareConnectionStatus.Connected => "已连接",
       HardwareConnectionStatus.Disconnecting => "正在断开",
       HardwareConnectionStatus.Failed => "连接失败",
@@ -45,13 +46,16 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    public string ConnectText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connected => "断开连接",
+      HardwareConnectionStatus.Reconnecting => "断开连接",
       HardwareConnectionStatus.Connecting => "取消连接",
       HardwareConnectionStatus.Disconnecting => "正在断开",
       _ when IsDirty => "保存并连接",
       HardwareConnectionStatus.Failed => "重新连接",
       _ => "连接设备"
    };
-   public IReadOnlyList<HardwareChoice<HardwareConnectionMode>> Modes => Draft.Kind == HardwareKind.SourceMeter
+   public IReadOnlyList<HardwareChoice<HardwareConnectionMode>> Modes => Draft.Kind == HardwareKind.MotionController
+      ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "TCP/IP") }
+      : Draft.Kind == HardwareKind.SourceMeter
       ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Serial, "串口 Serial") }
       : new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Gpib, "GPIB"), new(HardwareConnectionMode.Vxi11, "VXI-11") };
 

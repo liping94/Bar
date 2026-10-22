@@ -27,12 +27,16 @@ public partial class HomePageViewModel(
     AppContext context,
     ThemeService themeService) : BindableBase
 {
+   private Task? _initialization;
+   private string? _navigationTarget;
    public ThemeService Theme { get; } = themeService;
+   public Conditions.OperationCondition? Operation => context.Condition?.OperationCondition;
+   public IReadOnlyList<OperationModeItem> OperationModes => Enums.OperationModes.All;
 
    public MenuInfo? CurrentMenu
    {
       get;
-      set => SetProperty(ref field, value);
+      set { if (SetProperty(ref field, value)) NavigateMainRegion(value); }
    }
 
    /// <summary>
@@ -158,23 +162,12 @@ public partial class HomePageViewModel(
 
 
    [RelayCommand]
-   private async Task LoadedAsync()
-   {
-      // 参数就绪后才显示菜单并发起导航，条件页可以直接使用配置对象。
-      try
-      {
-         await context.InitParam;
-      }
-      catch (Exception ex)
-      {
-         HandyControl.Controls.Growl.Error(new HandyControl.Data.GrowlInfo
-         {
-            Message = $"配置初始化失败：{ex.Message}", Token = "HomePage", StaysOpen = true
-         });
-         return;
-      }
+   private Task LoadedAsync() => _initialization ??= InitializeAsync();
 
-      //获取菜单配置
+   private async Task InitializeAsync()
+   {
+      WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.ParametersInitialized), OnParametersInitialized);
+      // 菜单不依赖生产配置；先导航首页，让骨架有机会绘制。
       var menus = await ResourceLoader.LoadJsonFromResourceAsync<List<MenuInfo>>("BarChip.View.Settings.menus.json");
       if (menus?.Any() == true)
       {
@@ -182,19 +175,20 @@ public partial class HomePageViewModel(
          menus.ForEach(p => p.Title = LangService.Instance.GetValue(p.Title!));
          MenuInfos.AddRange(menus);
          CurrentMenu = MenuInfos?.FirstOrDefault();
-         if (CurrentMenu is not null)
-            // 首页首次加载时也走同一个导航入口。
-            // 这样默认页面和用户手动切换菜单的行为一致，都会先确保主导航模块已加载。
-            NavigateMainRegion(CurrentMenu);
       }
+      try { await context.InitParam; RaisePropertyChanged(nameof(Operation)); }
+      catch { /* 首页负责显示配置错误与重试入口。 */ }
    }
+
+   private void OnParametersInitialized(object? sender, EventArgs e)
+      => Application.Current.Dispatcher.BeginInvoke(new Action(() => RaisePropertyChanged(nameof(Operation))));
 
    [RelayCommand]
    private void MenuChanged(SelectionChangedEventArgs? args)
    {
       // 事件发生时 CommandParameter 的绑定可能尚未更新，直接使用本次新增的选中项。
       var menu = args?.AddedItems.OfType<MenuInfo>().FirstOrDefault();
-      NavigateMainRegion(menu);
+      if (menu is not null) CurrentMenu = menu;
    }
 
    [RelayCommand]
@@ -217,18 +211,24 @@ public partial class HomePageViewModel(
       if (menu is null)
          return;
 
-      CurrentMenu = menu;
       if (string.IsNullOrEmpty(menu.ViewName))
          return;
+
+      if (_navigationTarget == menu.ViewName) return;
+      _navigationTarget = menu.ViewName;
 
       // 菜单配置中的 ViewName 只是 Prism 导航名，例如 OperationView。
       // 这些导航名是在 MainNavigationModule.RegisterTypes 里注册的；
       // 因此导航前先加载 MainNavigationModule，保证 RequestNavigate 能解析到对应 View。
       // OnDemandModuleLoader 会自动去重，多次菜单切换不会重复初始化模块。
       moduleLoader.Load(PrismModuleNames.MainNavigationModule);
+      OperationStartupMetrics.Mark("main-module-ready");
 
       // 模块加载完成后再发起区域导航，Prism 会在此时按需创建目标 View。
       // 这比启动时 RegisterViewWithRegion 更适合当前菜单式界面，因为未访问的页面不会被提前创建。
-      manager.RequestNavigate(RegionConstant.MainRegion, menu.ViewName);
+      manager.RequestNavigate(RegionConstant.MainRegion, menu.ViewName, result =>
+      {
+         if (result.Result != true && _navigationTarget == menu.ViewName) _navigationTarget = null;
+      });
    }
 }

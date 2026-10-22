@@ -230,7 +230,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="GroupItem">
-                                        <uc:CustomExpander BorderBrush="{DynamicResource BorderBrush}" HeaderForeBrush="{DynamicResource OnAccentBrush}" BorderThickness="1 0 1 1" Header="{Binding Name}"  Background="{DynamicResource TitleBrush}" IsExpanded="True">
+                                        <uc:CustomExpander BorderBrush="{DynamicResource BorderBrush}" HeaderForeBrush="{DynamicResource TextPrimaryBrush}" BorderThickness="1 0 1 1" Header="{Binding Name}" Background="{DynamicResource SurfaceElevatedBrush}" IsExpanded="True">
 
                                             <ItemsPresenter/>
                                         </uc:CustomExpander>

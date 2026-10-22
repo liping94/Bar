@@ -38,5 +38,6 @@ public class StationInfoBase : BindableBase
    public Guid? SourceMeterId { get; set => SetProperty(ref field, value); }
 
    public Guid? SpectrometerId { get; set => SetProperty(ref field, value); }
+   public Guid? MotionControllerId { get; set => SetProperty(ref field, value); }
 
 }

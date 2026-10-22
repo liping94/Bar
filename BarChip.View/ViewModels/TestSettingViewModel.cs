@@ -30,6 +30,7 @@ public partial class TestSettingViewModel(
 
    public HardwarePickerViewModel SourceMeter { get; } = new(hardware, HardwareKind.SourceMeter);
    public HardwarePickerViewModel Spectrometer { get; } = new(hardware, HardwareKind.Spectrometer);
+   public HardwarePickerViewModel MotionController { get; } = new(hardware, HardwareKind.MotionController);
    public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
 
    // 直接绑定配置集合，不另存一份工位列表。
@@ -67,11 +68,12 @@ public partial class TestSettingViewModel(
    {
       SourceMeter.Select(CurrentStation?.Info?.SourceMeterId);
       Spectrometer.Select(CurrentStation?.Info?.SpectrometerId);
+      MotionController.Select(CurrentStation?.Info?.MotionControllerId);
    }
 
    private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
    {
-      if (args.PropertyName is nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId))
+      if (args.PropertyName is nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId) or nameof(StationInfo.MotionControllerId))
          RefreshHardware();
       MarkStationChanged();
    }
@@ -171,7 +173,8 @@ public partial class TestSettingViewModel(
       if (Stations?.Contains(station) != true || station.Info is not { } saved)
          return;
       if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index
-          && saved.SourceMeterId == info.SourceMeterId && saved.SpectrometerId == info.SpectrometerId)
+          && saved.SourceMeterId == info.SourceMeterId && saved.SpectrometerId == info.SpectrometerId
+          && saved.MotionControllerId == info.MotionControllerId)
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
       MarkStationChanged();

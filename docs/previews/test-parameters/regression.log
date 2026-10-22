@@ -1,0 +1,62 @@
+[PASS] 测试参数实际布局、底色选中、工位隔离和保存恢复
+[PASS] 首页配置、光谱点、两种模式与 Bar/Chip 统计
+[PASS] 首页独立控制、暂停停止与结束处理边界
+[PASS] 首页实际 WPF、ScottPlot、响应布局与绑定
+[FAIL] 卡片组合、配置引用、重复进入及其它配置保留
+System.InvalidOperationException: 应按类型复用配置。
+   at BarChip.View.Tests.Program.Assert(Boolean condition, String message) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 428
+   at BarChip.View.Tests.Program.TestComposition() in D:\git\Bar\BarChip.View.Tests\Program.cs:line 147
+   at BarChip.View.Tests.Program.Main(String[] args) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 91
+[PASS] 参数行增删与序号
+[PASS] 连续保存、派生参数行、算法反显及空参数恢复
+[FAIL] 缺失及重复配置、无效算法
+System.InvalidOperationException: 预期异常 InvalidDataException。
+   at BarChip.View.Tests.Program.AssertThrows[T](Action action) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 435
+   at BarChip.View.Tests.Program.TestInvalidConfiguration() in D:\git\Bar\BarChip.View.Tests\Program.cs:line 243
+   at BarChip.View.Tests.Program.Main(String[] args) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 91
+[PASS] 初始化任务和配置对象复用
+[PASS] 实际 WPF 模板、编辑绑定及增删命令
+[FAIL] 光谱工位切换、参数保存恢复及删除清理
+System.InvalidOperationException: 缺失的光谱模型应补齐并直接挂在当前工位上。
+   at BarChip.View.Tests.Program.Assert(Boolean condition, String message) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 428
+   at BarChip.View.Tests.Program.<>c.<TestSpectralConditions>b__50_0(String path) in D:\git\Bar\BarChip.View.Tests\SpectralTests.cs:line 33
+   at BarChip.View.Tests.Program.WithParameterFile(Action`1 action) in D:\git\Bar\BarChip.View.Tests\StationTests.cs:line 399
+   at BarChip.View.Tests.Program.TestSpectralConditions() in D:\git\Bar\BarChip.View.Tests\SpectralTests.cs:line 23
+   at BarChip.View.Tests.Program.Main(String[] args) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 91
+[FAIL] 光谱实际 WPF 模板、单值编辑及增删命令
+System.InvalidOperationException: 光谱标题未绑定。
+   at BarChip.View.Tests.Program.Assert(Boolean condition, String message) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 428
+   at BarChip.View.Tests.Program.<>c.<TestSpectralViewBindings>b__51_0(String path) in D:\git\Bar\BarChip.View.Tests\SpectralTests.cs:line 112
+   at BarChip.View.Tests.Program.WithParameterFile(Action`1 action) in D:\git\Bar\BarChip.View.Tests\StationTests.cs:line 399
+   at BarChip.View.Tests.Program.TestSpectralViewBindings() in D:\git\Bar\BarChip.View.Tests\SpectralTests.cs:line 88
+   at BarChip.View.Tests.Program.Main(String[] args) in D:\git\Bar\BarChip.View.Tests\Program.cs:line 91
+[PASS] 流程配置工位隔离、保存恢复和缺失 Action
+[PASS] 开始结束节点的界面配置、执行、状态与保存恢复
+[PASS] 流程执行工位快照、派生参数和多次执行隔离
+[PASS] 流程试运行实际按钮、顺序、快照、脚本和日志停靠
+[PASS] 流程试运行校验阻断、失败、停止及页面生命周期
+[PASS] 流程试运行等待协作停止、原生异常和构造错误
+[PASS] 流程试运行容器与工位设备服务完整链路
+[PASS] 流程实际画布、端口、属性、缩放和删除
+[PASS] 流程连线两端改接、校验回退和拖动取消
+[PASS] 流程独立浮层、手形平移和指针恢复
+[PASS] 流程特性图标、图片资源、回退与主题
+[PASS] 流程实际 Monaco 离线编辑、诊断、应用和取消
+[PASS] 首页默认导航、手动切换和空菜单事件
+[PASS] 空配置、旧文件迁移及重复 ID 检查
+[PASS] 实际 Prism 嵌套导航、工位切换、删除与全量保存
+[PASS] 重启后首工位反显与无效配置首页处理
+[PASS] 主题即时更新、页面状态、图标、权限控件和重复切换
+[PASS] 权限弹窗三页的实际控件、选中文字及深浅色对比度
+[PASS] 工位、条件页签的选中悬停与图标对比度
+[PASS] 主题偏好恢复、异常回退和保存失败提示
+[PASS] 标题栏主题菜单、互斥、键盘关闭和语言更新
+[PASS] 硬件配置保存、草稿隔离、失败回滚及稳定 ID
+[PASS] 硬件连接成功、失败、取消及资源释放
+[PASS] 工位设备实际注入、快照、脚本和占用状态
+[PASS] 硬件 TCP 会话真实建立且不发送设备命令
+[PASS] 硬件 WPF 数据模板、字段绑定、状态及主题切换
+[PASS] 工位硬件编辑、状态下拉、目录刷新与取消隔离
+[PASS] 工位硬件卡片、布局、共享选择与统一保存恢复
+[PASS] 登录页实际控件、深浅主题及认证命令
+通过 37/41

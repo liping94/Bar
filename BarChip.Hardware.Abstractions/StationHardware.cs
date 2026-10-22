@@ -1,6 +1,7 @@
 using FlowEngine;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
+using TcpCommunication;
 
 namespace BarChip.Hardware.Abstractions;
 
@@ -8,7 +9,9 @@ namespace BarChip.Hardware.Abstractions;
 public enum StationDeviceKinds
 {
     SourceMeter = 1,
-    Spectrometer = 2
+    Spectrometer = 2,
+    MotionController = 4,
+    Monitor = MotionController
 }
 
 /// <summary>运行快照中的设备引用；不包含连接或驱动对象。</summary>
@@ -17,6 +20,7 @@ public interface IStationHardwareBindings
     Guid StationId { get; }
     Guid? SourceMeterId { get; }
     Guid? SpectrometerId { get; }
+    Guid? MotionControllerId => null;
 }
 
 public interface IStationHardware
@@ -29,8 +33,19 @@ public interface IStationHardware
 /// <summary>仅在 using 作用域内使用设备；Dispose 释放独占权，不关闭共享连接。</summary>
 public interface IStationDevicesLease : IDisposable
 {
+   /// <summary>
+   /// 源表对象
+   /// </summary>
     ISourceMeter SourceMeter { get; }
+   /// <summary>
+   /// 光谱仪对象
+   /// </summary>
     ISpectrometer Spectrometer { get; }
+    /// <summary>
+    /// 运控对象
+    /// </summary>
+    ITcpCommunicationClient MotionController { get; }
+    ITcpCommunicationClient Monitor => MotionController;
 }
 
 /// <summary>无设备服务的宿主仍可编译脚本、执行不使用设备的流程。</summary>

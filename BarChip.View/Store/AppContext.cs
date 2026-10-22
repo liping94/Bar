@@ -9,17 +9,19 @@ public class AppContext
     private static readonly Lazy<AppContext> Lazy = new(() => new AppContext());
     public static AppContext Instance => Lazy.Value;
 
-    private readonly Lazy<Task> _initParam;
+    private Task? _initParam;
+    private readonly object _initGate = new();
     private readonly string _parameterPath;
+    private readonly Func<Task<ProcessCondition>>? _parameterLoader;
 
     public AppContext() : this("Param")
     {
     }
 
-    internal AppContext(string parameterPath)
+    internal AppContext(string parameterPath, Func<Task<ProcessCondition>>? parameterLoader = null)
     {
         _parameterPath = parameterPath;
-        _initParam = new Lazy<Task>(() => Task.Run(LoadParametersAsync));
+        _parameterLoader = parameterLoader;
     }
 
     public ProcessCondition? Condition { get; set; }
@@ -34,14 +36,34 @@ public class AppContext
     /// 初始化参数
     /// </summary>
     /// <returns></returns>
-    public Task InitParam => _initParam.Value;
+    public Task InitParam
+    {
+        get
+        {
+            lock (_initGate) return _initParam ??= Task.Run(LoadParametersAsync);
+        }
+    }
+
+    public Task RetryInitializationAsync()
+    {
+        lock (_initGate)
+        {
+            if (_initParam?.IsFaulted == true) _initParam = null;
+            return _initParam ??= Task.Run(LoadParametersAsync);
+        }
+    }
 
     private async Task LoadParametersAsync()
     {
         // 重复进入页面时复用配置对象，避免卡片仍持有上一份配置。
-        Condition ??= await LocalStorage.Instance.GetAsync(_parameterPath, () => new ProcessCondition());
-        Condition!.NormalizeStations();
+        var condition = Condition ?? (_parameterLoader is not null ? await _parameterLoader() :
+            await LocalStorage.Instance.GetAsync(_parameterPath, () => new ProcessCondition()));
+        condition!.NormalizeStations();
+        Condition = condition;
+        ParametersInitialized?.Invoke(this, EventArgs.Empty);
     }
+
+    public event EventHandler<EventArgs>? ParametersInitialized;
 
     public event EventHandler<StationRemovedEventArgs>? StationRemoved;
 

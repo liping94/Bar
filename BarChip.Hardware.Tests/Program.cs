@@ -10,7 +10,7 @@ using Spectrometer.Models;
 
 namespace BarChip.Hardware.Tests;
 
-internal static class Program
+internal static partial class Program
 {
     private static async Task<int> Main()
     {
@@ -23,7 +23,10 @@ internal static class Program
             ("等待期间重连不复用旧代连接", Generation),
             ("关闭时结束等待并延迟释放活动连接", Shutdown),
             ("文档三个 Action 经引擎完整执行", DocumentedActions),
-            ("脚本设备注入、仅编译、异常与取消释放", Scripts)
+            ("脚本设备注入、仅编译、异常与取消释放", Scripts),
+            ("运控真实 TCP 复用、三设备锁及 lease 生命周期", MotionRuntime),
+            ("运控 FIFO、取消、超时和自动重连不重发", MotionRecovery),
+            ("运控文档 Action 与 C# 脚本完整执行", MotionActions)
         };
         var failed = 0;
         foreach (var (name, test) in tests)
@@ -197,7 +200,8 @@ internal static class Program
         }
         graph.Connections.Add(new() { SourceId = previous.Id, TargetId = graph.Nodes[1].Id });
         var station = new FlowDefinitionBuilder(catalog, scripts).BuildStation(graph, "文档工位",
-            type => (IFlowAction)Activator.CreateInstance(type, hardware)!);
+            type => (IFlowAction)(type.GetConstructor(new[] { typeof(IStationHardware) }) is not null
+                ? Activator.CreateInstance(type, hardware)! : Activator.CreateInstance(type)!));
         Assert(sourceConnection.Commands.Count == 0 && spectrumConnection.Commands.Count == 0, "构建执行了设备操作");
         var result = await new ProcessRunner<SpectrumData>(new ProcessDefinition("文档").Add(station)).RunAsync(new SpectrumData());
         Assert(result.State == FlowExecutionState.Completed, result.Error?.ToString() ?? "执行失败");

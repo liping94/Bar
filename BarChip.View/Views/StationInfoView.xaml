@@ -6,7 +6,7 @@
              xmlns:vm="clr-namespace:BarChip.View.ViewModels"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              mc:Ignorable="d" Style="{StaticResource ShadowUserControl}"
-             Background="{DynamicResource SurfaceBrush}" Width="540" Height="Auto">
+             Background="{DynamicResource SurfaceBrush}" Width="540" Height="Auto" MaxHeight="720">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="StationHardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
@@ -62,7 +62,7 @@
     <UserControl.DataContext><vm:StationInfoViewModel/></UserControl.DataContext>
     <UserControl.InputBindings><KeyBinding Key="Escape" Command="{Binding CloseCommand}"/></UserControl.InputBindings>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Border x:Name="StationHeader" Background="{DynamicResource HeaderBrush}" CornerRadius="8,8,0,0" Padding="20,12">
             <Grid>
                 <TextBlock x:Name="StationHeaderTitle" Text="工位基本信息" FontSize="17" FontWeight="Medium" HorizontalAlignment="Left" Foreground="{DynamicResource HeaderTextBrush}"/>
@@ -71,7 +71,8 @@
                 </Button>
             </Grid>
         </Border>
-        <StackPanel Grid.Row="1" Margin="20,18,20,18">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,18,20,18">
           <Border x:Name="StationBasicGroup" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="8" Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
@@ -97,12 +98,15 @@
                     <Path Data="{StaticResource StationSourceGeometry}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" Width="14" Height="16" Stretch="Uniform" Margin="0,0,8,0"/>
                     <TextBlock Text="使用硬件" FontWeight="Medium"/>
                 </StackPanel>
-            <TextBlock Text="源表" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceSourceIcon}" Margin="0,0,8,0"/><TextBlock Text="源表" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
             <ComboBox x:Name="StationSourceMeter" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding SourceMeter.Choices}"
                       SelectedItem="{Binding SourceMeter.Selected,Mode=TwoWay}"/>
-            <TextBlock Text="光谱仪" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,18,0,8"/>
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceSpectrumIcon}" Margin="0,0,8,0"/><TextBlock Text="光谱仪" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
             <ComboBox x:Name="StationSpectrometer" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding Spectrometer.Choices}"
                       SelectedItem="{Binding Spectrometer.Selected,Mode=TwoWay}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceMotionIcon}" Margin="0,0,8,0"/><TextBlock Text="运动控制" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
+            <ComboBox x:Name="StationMotionController" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding MotionController.Choices}"
+                      SelectedItem="{Binding MotionController.Selected,Mode=TwoWay}"/>
             </StackPanel>
           </Border>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,12,0,0">
@@ -111,6 +115,7 @@
                 </Style></TextBlock.Style>
             </TextBlock>
         </StackPanel>
+        </ScrollViewer>
         <Border x:Name="StationFooter" Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="0,0,8,8" Padding="24,16">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button x:Name="StationConfirm" Width="88" Height="36" Content="确定" Command="{Binding SureCommand}" Style="{StaticResource StationPrimaryAction}" IsDefault="True"/>

@@ -25,6 +25,26 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
     private Task? _consumerTask;
     private bool _started;
     private bool _disposed;
+    private readonly object _stateSync = new();
+    private TcpConnectionState _state;
+    public TcpConnectionState State { get { lock (_stateSync) return _state; } }
+    public bool IsConnected => State == TcpConnectionState.Connected && _transport.IsConnected;
+    public event EventHandler<TcpConnectionStateChangedEventArgs>? ConnectionStateChanged;
+
+    private void SetState(TcpConnectionState state, Exception? error = null)
+    {
+        lock (_stateSync)
+        {
+            if (_state == TcpConnectionState.Disposed || _state == state) return;
+            _state = state;
+        }
+        if (ConnectionStateChanged is not { } handlers) return;
+        foreach (EventHandler<TcpConnectionStateChangedEventArgs> handler in handlers.GetInvocationList())
+        {
+            try { handler(this, new TcpConnectionStateChangedEventArgs(state, error)); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceError($"TCP 状态通知失败：{ex}"); }
+        }
+    }
 
     /// <summary>
     /// 创建 TCP/IP 通信客户端。
@@ -69,16 +89,29 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         await _connectionGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposed();
             if (!_transport.IsConnected)
             {
-                await _transport.ConnectAsync(cancellationToken).ConfigureAwait(false);
+                SetState(TcpConnectionState.Connecting);
+                await ConnectTransportAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            SetState(TcpConnectionState.Connected);
             _started = true;
             if (_consumerTask == null || _consumerTask.IsCompleted)
             {
                 _consumerTask = ConsumeAsync(_shutdown.Token);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            SetState(TcpConnectionState.Disconnected);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            SetState(TcpConnectionState.Failed, ex);
+            throw;
         }
         finally
         {
@@ -99,6 +132,15 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
             .ConfigureAwait(false);
 
         return await WaitResponseAsync<TResponse>(taskId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ConnectTransportAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
+        timeout.CancelAfter(_options.DefaultTimeout);
+        try { await _transport.ConnectAsync(timeout.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && !_shutdown.IsCancellationRequested)
+        { throw new TimeoutException("建立 TCP 连接超时。"); }
     }
 
     /// <inheritdoc />
@@ -187,13 +229,13 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
 
         _disposed = true;
+        SetState(TcpConnectionState.Disposed);
         _shutdown.Cancel();
         _requests.Writer.TryComplete();
         FailAll(new ObjectDisposedException(nameof(TcpCommunicationClient)));
         _ = _transport.DisconnectAsync();
         _transport.Dispose();
-        _shutdown.Dispose();
-        _connectionGate.Dispose();
+        // Connect/消费循环可能仍在等待或释放这些对象，不能在它们退出前销毁。
     }
 
     private async Task ConsumeAsync(CancellationToken cancellationToken)
@@ -306,6 +348,7 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         await _connectionGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            SetState(TcpConnectionState.Reconnecting);
             await _transport.DisconnectAsync().ConfigureAwait(false);
             Exception? lastException = null;
             for (var attempt = 0; attempt < _options.ReconnectAttempts; attempt++)
@@ -318,9 +361,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
                             .ConfigureAwait(false);
                     }
 
-                    await _transport.ConnectAsync(cancellationToken).ConfigureAwait(false);
+                    await ConnectTransportAsync(cancellationToken).ConfigureAwait(false);
+                    SetState(TcpConnectionState.Connected);
                     return true;
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
                 catch (Exception exception)
                 {
                     lastException = exception;
@@ -331,6 +376,7 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
                 "TCP 自动重连失败，未发送请求已全部结束。",
                 lastException));
             _started = false;
+            SetState(TcpConnectionState.Failed, lastException);
             return false;
         }
         finally

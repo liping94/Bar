@@ -9,6 +9,7 @@ using Prism.Mvvm;
 using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
 using System.Windows.Threading;
+using TcpCommunication;
 
 namespace BarChip.View.Services;
 
@@ -25,6 +26,8 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
       var error = configuration.Validate();
       if (error.Length > 0)
          throw new ArgumentException(error);
+      if (configuration.Kind == HardwareKind.MotionController)
+         throw new ArgumentException("运动控制须使用运控客户端工厂。");
       var timeout = int.Parse(configuration.Timeout);
       return configuration.ConnectionMode switch
       {
@@ -55,8 +58,8 @@ public sealed class HardwareRuntime : BindableBase
    public string DriverMessage { get; internal set => SetProperty(ref field, value); } = "";
    public ObservableCollection<string> Log { get; } = new();
    internal CancellationTokenSource? Cancellation { get; set; }
-   internal bool IsLocked => Status is HardwareConnectionStatus.Connecting or HardwareConnectionStatus.Connected
-      or HardwareConnectionStatus.Disconnecting;
+   internal bool IsLocked => IsInUse || Status is HardwareConnectionStatus.Connecting or HardwareConnectionStatus.Connected
+      or HardwareConnectionStatus.Disconnecting or HardwareConnectionStatus.Reconnecting;
 
    internal void AddLog(string message)
    {
@@ -70,6 +73,7 @@ public sealed class HardwareService : IDisposable
 {
    private readonly string _storageKey;
    private readonly IHardwareConnectionFactory _factory;
+   private readonly IMotionConnectionFactory _motionFactory;
    private readonly ObservableCollection<HardwareInfo> _devices = new();
    private readonly Dictionary<Guid, HardwareRuntime> _runtimes = new();
    private readonly SemaphoreSlim _saveGate = new(1, 1);
@@ -80,12 +84,15 @@ public sealed class HardwareService : IDisposable
 
    public HardwareService() : this(new HardwareRuntimeService(HardwareDriverRegistry.CreateBuiltIn())) { }
    public HardwareService(HardwareRuntimeService runtime) : this("Hardware", new HardwareConnectionFactory(), runtime) { }
-   internal HardwareService(string storageKey, IHardwareConnectionFactory factory, HardwareRuntimeService? runtime = null)
+   internal HardwareService(string storageKey, IHardwareConnectionFactory factory, HardwareRuntimeService? runtime = null,
+      IMotionConnectionFactory? motionFactory = null)
    {
       _storageKey = storageKey;
       _factory = factory;
+      _motionFactory = motionFactory ?? new MotionConnectionFactory();
       DeviceRuntime = runtime ?? new HardwareRuntimeService(HardwareDriverRegistry.CreateBuiltIn());
       DeviceRuntime.UsageChanged += OnUsageChanged;
+      DeviceRuntime.ConnectionChanged += OnConnectionChanged;
       Devices = new ReadOnlyObservableCollection<HardwareInfo>(_devices);
    }
 
@@ -94,8 +101,39 @@ public sealed class HardwareService : IDisposable
       => _dispatcher.CheckAccess() ? action() : _dispatcher.InvokeAsync(action).Task.Unwrap();
 
    internal static HardwareDevice Describe(HardwareInfo info) => new(info.Id,
-      info.Kind == HardwareKind.SourceMeter ? StationDeviceKinds.SourceMeter : StationDeviceKinds.Spectrometer,
+      info.Kind switch
+      {
+         HardwareKind.SourceMeter => StationDeviceKinds.SourceMeter,
+         HardwareKind.Spectrometer => StationDeviceKinds.Spectrometer,
+         HardwareKind.MotionController => StationDeviceKinds.MotionController,
+         _ => throw new ArgumentException("未知设备类型。")
+      },
       info.Name, info.Model);
+
+   private void OnConnectionChanged(object? sender, HardwareConnectionChanged args)
+   {
+      void Update()
+      {
+         if (_disposed) return;
+         // 排队的旧会话通知不能覆盖手动断开/重新连接后的状态。
+         var state = DeviceRuntime.GetMotionState(args.DeviceId);
+         if (state is null || state != args.State) return;
+         var runtime = GetRuntime(args.DeviceId);
+         runtime.Status = state switch
+         {
+            TcpConnectionState.Connected => HardwareConnectionStatus.Connected,
+            TcpConnectionState.Reconnecting => HardwareConnectionStatus.Reconnecting,
+            TcpConnectionState.Connecting => HardwareConnectionStatus.Connecting,
+            TcpConnectionState.Failed => HardwareConnectionStatus.Failed,
+            _ => HardwareConnectionStatus.Disconnected
+         };
+         runtime.Message = state == TcpConnectionState.Failed ? args.Error?.Message ?? "运控连接失败，请重新连接。" : "";
+         runtime.AddLog(state == TcpConnectionState.Connected ? "运控连接已恢复。"
+            : state == TcpConnectionState.Reconnecting ? "运控连接中断，正在重连。" : runtime.Message);
+      }
+      if (_dispatcher.CheckAccess()) Update();
+      else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
+   }
 
    private void OnUsageChanged(object? sender, HardwareUsageChanged args)
    {
@@ -116,7 +154,8 @@ public sealed class HardwareService : IDisposable
 
    private async Task LoadAsync()
    {
-      var loaded = await LocalStorage.Instance.GetAsync<List<HardwareInfo>>(_storageKey);
+      // LocalStorage 的反序列化为同步工作，不能借 async 方法名假设它已离开 UI 线程。
+      var loaded = await Task.Run(() => LocalStorage.Instance.GetAsync<List<HardwareInfo>>(_storageKey));
       var path = Path.IsPathRooted(_storageKey) ? _storageKey :
          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", _storageKey);
       if (loaded is null && File.Exists(path))
@@ -130,7 +169,8 @@ public sealed class HardwareService : IDisposable
             throw new InvalidDataException("硬件配置包含未知设备类型或连接方式。");
          info.Lan ??= new(); info.Serial ??= new(); info.Gpib ??= new(); info.Vxi ??= new();
       }
-      foreach (var info in loaded ?? new()) _devices.Add(info);
+      void Publish() { foreach (var info in loaded ?? new()) _devices.Add(info); }
+      if (_dispatcher.CheckAccess()) Publish(); else await _dispatcher.InvokeAsync(Publish);
    }
 
    public async Task<bool> SaveAsync(HardwareInfo draft)
@@ -144,6 +184,7 @@ public sealed class HardwareService : IDisposable
             throw new ArgumentException(draft.Validate().Length > 0 ? draft.Validate() : "硬件 ID 不能为空。");
          if (GetRuntime(draft.Id).IsLocked)
             throw new InvalidOperationException("请先断开设备，再保存配置。");
+         await DeviceRuntime.DisconnectAsync(draft.Id);
          var saved = draft.Copy();
          saved.Name = saved.Name.Trim(); saved.Model = saved.Model.Trim();
          var snapshot = _devices.Select(info => info.Copy()).ToList();
@@ -165,6 +206,7 @@ public sealed class HardwareService : IDisposable
       {
          if (GetRuntime(id).IsLocked)
             throw new InvalidOperationException("请先断开设备，再删除配置。");
+         await DeviceRuntime.DisconnectAsync(id);
          var index = _devices.ToList().FindIndex(info => info.Id == id);
          if (index < 0) return true;
          var snapshot = _devices.Where(info => info.Id != id).Select(info => info.Copy()).ToList();
@@ -190,6 +232,28 @@ public sealed class HardwareService : IDisposable
       runtime.AddLog($"正在连接 {configuration.Endpoint}");
       try
       {
+         // 清理已失败的旧会话；活动 lease 会在这里原子地拒绝断开。
+         await DeviceRuntime.DisconnectAsync(id);
+         if (configuration.Kind == HardwareKind.MotionController)
+         {
+            var client = _motionFactory.Create(configuration);
+            try
+            {
+               using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+               timeout.CancelAfter(int.Parse(configuration.Timeout));
+               try { await client.ConnectAsync(timeout.Token); }
+               catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+               { throw new TimeoutException("连接运动控制服务器超时。"); }
+               cancellation.Token.ThrowIfCancellationRequested();
+               if (_disposed) throw new OperationCanceledException();
+               DeviceRuntime.AttachMotion(Describe(configuration), client);
+            }
+            catch { client.Dispose(); throw; }
+            runtime.Status = HardwareConnectionStatus.Connected;
+            runtime.DriverMessage = "";
+            runtime.AddLog("运动控制服务器已连接。");
+            return;
+         }
          // Open 是同步驱动调用。取消后等待驱动返回并释放，防止迟到的成功连接泄漏或重复占用端口。
          var connection = await Task.Run(() =>
          {
@@ -247,7 +311,7 @@ public sealed class HardwareService : IDisposable
    public async Task DisconnectAsync(Guid id)
    {
       var runtime = GetRuntime(id);
-      if (runtime.Status != HardwareConnectionStatus.Connected) return;
+      if (runtime.Status is not (HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting or HardwareConnectionStatus.Failed)) return;
       // 在更改界面状态前原子地拒绝占用；设备服务负责连接的唯一释放。
       var disconnect = DeviceRuntime.DisconnectAsync(id);
       runtime.Status = HardwareConnectionStatus.Disconnecting;
@@ -286,6 +350,7 @@ public sealed class HardwareService : IDisposable
       if (_disposed) return;
       _disposed = true;
       DeviceRuntime.UsageChanged -= OnUsageChanged;
+      DeviceRuntime.ConnectionChanged -= OnConnectionChanged;
       foreach (var runtime in _runtimes.Values)
       {
          runtime.Cancellation?.Cancel();

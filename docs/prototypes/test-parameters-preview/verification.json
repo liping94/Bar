@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": [
+    "Default station, all fields and valid initial data",
+    "All ten pages render with working content and no overflow",
+    "Station drafts stay isolated; current tab survives switching",
+    "Timing mode and live preview update",
+    "Save validates other stations and navigates to invalid input",
+    "Metering and spectral point modes, offsets, add/remove",
+    "Rules, bin range validation, and unit changes",
+    "Curve manual axes, grid and cross-kind validation",
+    "Flow node editing, station isolation and zoom",
+    "Station dialog validates, cancels, edits and safely renders text",
+    "Deletion confirmation, last station empty state and add again",
+    "Many stations and long tables remain scrollable",
+    "Three desktop viewports and narrow layout",
+    "Keyboard tabs, save shortcut and offline operation"
+  ],
+  "errors": [],
+  "requests": []
+}

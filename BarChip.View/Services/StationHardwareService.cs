@@ -10,7 +10,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (requiredDevices == 0 || (requiredDevices & ~(StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer)) != 0)
+        if (requiredDevices == 0 || (requiredDevices & ~(StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer | StationDeviceKinds.MotionController)) != 0)
             throw new ArgumentOutOfRangeException(nameof(requiredDevices));
         cancellationToken.ThrowIfCancellationRequested();
         await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
@@ -25,7 +25,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                 var result = new List<HardwareDevice>();
                 void Add(StationDeviceKinds kind, Guid? id)
                 {
-                    var title = kind == StationDeviceKinds.SourceMeter ? "源表" : "光谱仪";
+                    var title = kind switch { StationDeviceKinds.SourceMeter => "源表", StationDeviceKinds.Spectrometer => "光谱仪", _ => "运动控制" };
                     if (id is null || id == Guid.Empty) throw new InvalidOperationException($"未配置{title}。");
                     var saved = hardware.Devices.SingleOrDefault(device => device.Id == id)
                         ?? throw new InvalidOperationException($"绑定的{title}（{id}）已删除或不存在。");
@@ -35,6 +35,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                 }
                 if (requiredDevices.HasFlag(StationDeviceKinds.SourceMeter)) Add(StationDeviceKinds.SourceMeter, bindings.SourceMeterId);
                 if (requiredDevices.HasFlag(StationDeviceKinds.Spectrometer)) Add(StationDeviceKinds.Spectrometer, bindings.SpectrometerId);
+                if (requiredDevices.HasFlag(StationDeviceKinds.MotionController)) Add(StationDeviceKinds.MotionController, bindings.MotionControllerId);
                 return result;
             }).ConfigureAwait(false);
             var lease = await hardware.DeviceRuntime.AcquireAsync(context, devices, cancellationToken).ConfigureAwait(false);

@@ -5,6 +5,11 @@ namespace TcpCommunication;
 /// </summary>
 public interface ITcpCommunicationClient : IDisposable
 {
+    /// <summary>最近一次连接或通信操作确认的状态；不主动发送心跳。</summary>
+    TcpConnectionState State { get; }
+    bool IsConnected { get; }
+    event EventHandler<TcpConnectionStateChangedEventArgs>? ConnectionStateChanged;
+
     /// <summary>
     /// 建立 TCP 连接。
     /// </summary>

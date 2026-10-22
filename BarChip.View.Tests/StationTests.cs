@@ -141,9 +141,9 @@ internal static partial class Program
                 var unsaved = (TextBlock)settingView.FindName("UnsavedMarker");
                 var saveBounds = new Rect(save.TranslatePoint(new Point(), settingView), save.RenderSize);
                 Assert(saveBounds.Top < 65
-                    && containerView.TranslatePoint(new Point(0, containerView.ActualHeight), settingView).Y >= settingView.ActualHeight - 1,
-                    "保存按钮没有悬浮在顶部，或底部仍保留保存操作占位。");
-                Assert(unsaved.Visibility == Visibility.Visible && unsaved.Text == "*", "未保存修改没有显示星号。");
+                    && containerView.TranslatePoint(new Point(0, containerView.ActualHeight), settingView).Y >= settingView.ActualHeight - 24,
+                    "保存按钮应位于顶部，底部仅保留面板内边距。");
+                Assert(unsaved.Visibility == Visibility.Visible && unsaved.Text == "未保存", "未保存修改没有显示状态。");
                 tabs.SetCurrentValue(Selector.SelectedItemProperty, container.Items[1]);
                 Layout(root);
                 var meteringView = (MeteringConditionView)ActiveView(manager, RegionConstant.ConditionRegion);
@@ -363,9 +363,13 @@ internal static partial class Program
             host.RootVisual = notifications;
             Complete(() => home.LoadedCommand.ExecuteAsync(null), notifications);
             Layout(notifications);
-            Assert(home.MenuInfos!.Count == 0 && ((NavigationRecorder)(object)homeManager).Targets.Count == 0,
-                "无效配置不应继续开放首页导航。");
-            Assert(Descendants<HandyControl.Controls.Growl>(notifications).Any(), "初始化失败未向用户报告。");
+            Assert(home.MenuInfos!.Count > 0 && ((NavigationRecorder)(object)homeManager).Targets.Single() == nameof(OperationView),
+                "无效配置仍应导航首页以显示失败与重试入口。");
+            using var hardware = new HardwareService(path + "-invalid-hardware", new HardwareTestFactory());
+            var operation = new OperationViewModel(duplicate, new OperationTestFactory(), hardware);
+            Complete(() => operation.LoadedCommand.ExecuteAsync(null), notifications);
+            Assert(!operation.IsLoading && operation.LoadError.Length > 0 && !operation.CanEdit && !operation.StartCommand.CanExecute(null),
+                "无效配置没有结束骨架、报告错误或仍允许启动。");
             HandyControl.Controls.Growl.SetToken(notifications, null);
         });
     }
@@ -424,6 +428,7 @@ internal sealed class NavigationBootstrapper(AppContext context, HardwareService
         catalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
         catalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
         catalog.AddModule<SystemNavigationModule>(InitializationMode.OnDemand);
+        catalog.AddModule<FlowRuntimeModule>(InitializationMode.OnDemand);
     }
 
     protected override DependencyObject CreateShell() => null!;

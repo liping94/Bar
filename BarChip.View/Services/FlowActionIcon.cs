@@ -51,7 +51,9 @@ public sealed class FlowActionIcon
             "Log" => new(Parse("M3,1 H12 L16,5 V17 H3 Z M12,1 V5 H16 M6,8 H13 M6,11 H13 M6,14 H11")),
             "Liv" => new(Parse("M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M3 12h18")),
             "Osa" => new FlowActionIcon(Parse("M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M3 12h1.5l1-4 1.5 8 1.5-6 1.5 3 1.5-2 1.5 4 1.5-5 1.5 6 1.5-4 1.5 2 1.5-1H21")),
-            "Action" or "" or null => Generic,
+            "Monitor"=>new FlowActionIcon(Parse("M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M5 16c2-6 5-8 8-8s5 3 7 7M16 12l4 3-1 4")),
+ 
+             "Action" or "" or null => Generic,
             _ => new(Generic.Geometry, warning: $"未识别内置图标“{metadata.Icon}”，已使用通用图标。")
          };
       }

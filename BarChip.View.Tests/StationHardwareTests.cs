@@ -140,6 +140,7 @@ internal static partial class Program
 
    private static void TestStationHardwareSummary()
    {
+      FlowResources();
       WithParameterFile(path => WithParameterFile(hardwarePath =>
       {
          using var hardware = new HardwareService(hardwarePath, new HardwareTestFactory());
@@ -152,7 +153,7 @@ internal static partial class Program
          var bootstrapper = new NavigationBootstrapper(context, hardware);
          bootstrapper.Run();
          var manager = bootstrapper.Manager;
-         var root = new ContentControl();
+         var root = new ContentControl { Width = 1000, Height = 700 };
          root.SetResourceReference(Control.BackgroundProperty, "BackgroundBrush");
          RegionManager.SetRegionManager(root, manager);
          RegionManager.SetRegionName(root, RegionConstant.MainRegion);
@@ -188,10 +189,10 @@ internal static partial class Program
             summary.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Collapsed);
             Layout(root);
             Assert(condition.TransformToAncestor(view).TransformBounds(new Rect(condition.RenderSize)) == originalBounds,
-               "左下角信息改变了右侧主视图的位置或尺寸。");
+               $"顶部摘要显隐改变了条件视图位置或尺寸：{originalBounds} → {condition.TransformToAncestor(view).TransformBounds(new Rect(condition.RenderSize))}。");
             summary.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
             Layout(root);
-            Assert(summary.ActualWidth <= 200 && Descendants<TextBlock>(summary).Any(t => t.Text == "已连接"), "侧栏卡片宽度或连接状态错误。");
+            Assert(summary.ActualHeight <= 80 && summary.ActualWidth >= 400 && Descendants<TextBlock>(summary).Any(t => t.Text == "已连接"), "顶部工位摘要尺寸或连接状态错误。");
             StationSnapshot(root, "station-wpf-sidebar-dark");
             StationSnapshot(summary, "station-wpf-sidebar-detail");
             AssertRenderedContrast(summary, ThemeMode.Dark);

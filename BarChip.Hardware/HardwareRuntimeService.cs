@@ -2,10 +2,12 @@ using System.Diagnostics;
 using BarChip.Hardware.Abstractions;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
+using TcpCommunication;
 
 namespace BarChip.Hardware;
 
 public sealed record HardwareUsageChanged(Guid DeviceId);
+public sealed record HardwareConnectionChanged(Guid DeviceId, TcpConnectionState State, Exception? Error);
 
 /// <summary>每条连接只有一个所有者；每个 Action 在整个操作期间独占其申请的设备。</summary>
 public sealed class HardwareRuntimeService : IDisposable
@@ -19,8 +21,39 @@ public sealed class HardwareRuntimeService : IDisposable
 
     public HardwareRuntimeService(IHardwareDriverFactory drivers) => _drivers = drivers;
     public event EventHandler<HardwareUsageChanged>? UsageChanged;
+    public event EventHandler<HardwareConnectionChanged>? ConnectionChanged;
+    public TcpConnectionState? GetMotionState(Guid id)
+    { lock (_sync) return _connections.TryGetValue(id, out var entry) ? entry.Motion?.State : null; }
     public bool IsInUse(Guid id) { lock (_sync) return _connections.TryGetValue(id, out var entry) && entry.Active; }
-    public bool SupportsDriver(HardwareDevice device) => _drivers.Supports(device.Kind, device.Model);
+    public bool SupportsDriver(HardwareDevice device) => device.Kind == StationDeviceKinds.MotionController || _drivers.Supports(device.Kind, device.Model);
+
+    /// <summary>接管已连接的运控客户端，不创建第二条 TCP 连接。</summary>
+    public void AttachMotion(HardwareDevice device, ITcpCommunicationClient client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        if (device.Id == Guid.Empty || device.Kind != StationDeviceKinds.MotionController)
+            throw new ArgumentException("设备 ID 或类型无效。", nameof(device));
+        lock (_sync)
+        {
+            ThrowIfDisposed();
+            if (!client.IsConnected) throw new InvalidOperationException("不能注册尚未连接的运控会话。");
+            if (_connections.ContainsKey(device.Id)) throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
+            var entry = new Entry(device, client);
+            _connections.Add(device.Id, entry);
+            entry.StateHandler = (_, args) =>
+            {
+                lock (_sync)
+                    if (entry.Retired || !_connections.TryGetValue(device.Id, out var current) || !ReferenceEquals(current, entry)) return;
+                if (ConnectionChanged is not { } handlers) return;
+                foreach (EventHandler<HardwareConnectionChanged> handler in handlers.GetInvocationList())
+                {
+                    try { handler(this, new(device.Id, args.State, args.Error)); }
+                    catch (Exception ex) { Trace.TraceError($"通知运控连接状态失败：{ex}"); }
+                }
+            };
+            client.ConnectionStateChanged += entry.StateHandler;
+        }
+    }
 
     /// <summary>成功后接管已经打开的连接。失败时连接仍归调用者所有。</summary>
     public void Attach(HardwareDevice device, ICommunication connection)
@@ -57,9 +90,9 @@ public sealed class HardwareRuntimeService : IDisposable
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        if (devices.Count is < 1 or > 2 || devices.Select(d => d.Kind).Distinct().Count() != devices.Count
-            || devices.Any(d => d.Kind is not (StationDeviceKinds.SourceMeter or StationDeviceKinds.Spectrometer)))
-            throw new ArgumentException("一次申请须包含一种或两种不同类型的设备。", nameof(devices));
+        if (devices.Count is < 1 or > 3 || devices.Select(d => d.Kind).Distinct().Count() != devices.Count
+            || devices.Any(d => d.Kind is not (StationDeviceKinds.SourceMeter or StationDeviceKinds.Spectrometer or StationDeviceKinds.MotionController)))
+            throw new ArgumentException("一次申请须包含一至三种不同类型的设备。", nameof(devices));
         cancellationToken.ThrowIfCancellationRequested();
         Entry[] entries;
         lock (_sync)
@@ -71,11 +104,11 @@ public sealed class HardwareRuntimeService : IDisposable
             {
                 entries = devices.OrderBy(d => d.Id).Select(device =>
                 {
-                    if (!_connections.TryGetValue(device.Id, out var entry) || !entry.Connection.IsConnected)
+                    if (!_connections.TryGetValue(device.Id, out var entry) || !entry.IsConnected)
                         throw new InvalidOperationException($"设备“{device.Name}”（{device.Id}）尚未连接。");
                     if (entry.Device.Kind != device.Kind || entry.Device.Model != device.Model)
                         throw new InvalidOperationException($"设备“{device.Name}”的连接配置与当前目录不一致，请重新连接。");
-                    if (!_drivers.Supports(device.Kind, device.Model))
+                    if (!SupportsDriver(device))
                         throw new NotSupportedException($"设备“{device.Name}”型号“{device.Model}”尚未注册测量驱动。");
                     return entry;
                 }).ToArray();
@@ -96,7 +129,7 @@ public sealed class HardwareRuntimeService : IDisposable
                     {
                         ThrowIfDisposed();
                         if (entry.Retired || !_connections.TryGetValue(entry.Device.Id, out var current)
-                            || !ReferenceEquals(current, entry) || !entry.Connection.IsConnected)
+                            || !ReferenceEquals(current, entry) || !entry.IsConnected)
                             throw new InvalidOperationException($"等待期间设备“{entry.Device.Name}”的连接已改变，请重新执行流程。");
                         entry.Active = true;
                     }
@@ -104,9 +137,9 @@ public sealed class HardwareRuntimeService : IDisposable
                 catch { entry.Gate.Release(); throw; }
                 acquired.Add(entry);
                 Notify(entry.Device.Id);
-                if (entry.Driver is null)
+                if (entry.Motion is null && entry.Driver is null)
                 {
-                    var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed), linked.Token)
+                    var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed!), linked.Token)
                         .ConfigureAwait(false);
                     if (entry.Device.Kind == StationDeviceKinds.SourceMeter ? driver is not ISourceMeter : driver is not ISpectrometer)
                     {
@@ -194,9 +227,14 @@ public sealed class HardwareRuntimeService : IDisposable
         {
             Device = device; Connection = connection; Borrowed = new BorrowedCommunication(connection);
         }
+        public Entry(HardwareDevice device, ITcpCommunicationClient motion)
+        { Device = device; Motion = motion; }
         public HardwareDevice Device { get; }
-        public ICommunication Connection { get; }
-        public BorrowedCommunication Borrowed { get; }
+        public ICommunication? Connection { get; }
+        public BorrowedCommunication? Borrowed { get; }
+        public ITcpCommunicationClient? Motion { get; }
+        public EventHandler<TcpConnectionStateChangedEventArgs>? StateHandler { get; set; }
+        public bool IsConnected => Motion?.IsConnected ?? Connection?.IsConnected == true;
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public object? Driver { get; set; }
         public bool Active { get; set; }
@@ -206,7 +244,16 @@ public sealed class HardwareRuntimeService : IDisposable
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
             try { DisposeDriver(Driver); }
-            finally { Borrowed.Retire(); Connection.Dispose(); }
+            finally
+            {
+                Borrowed?.Retire();
+                if (Motion is not null)
+                {
+                    Motion.ConnectionStateChanged -= StateHandler;
+                    Motion.Dispose();
+                }
+                Connection?.Dispose();
+            }
         }
     }
 
@@ -215,10 +262,23 @@ public sealed class HardwareRuntimeService : IDisposable
         private readonly HardwareRuntimeService _service;
         private readonly object _owner;
         private Entry[]? _entries;
+        private BorrowedMotionClient? _motion;
         public Lease(HardwareRuntimeService service, object owner, Entry[] entries)
         { _service = service; _owner = owner; _entries = entries; }
         public ISourceMeter SourceMeter => Get<ISourceMeter>(StationDeviceKinds.SourceMeter);
         public ISpectrometer Spectrometer => Get<ISpectrometer>(StationDeviceKinds.Spectrometer);
+        public ITcpCommunicationClient MotionController
+        {
+            get
+            {
+                var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
+                var entry = entries.SingleOrDefault(e => e.Device.Kind == StationDeviceKinds.MotionController)
+                    ?? throw new InvalidOperationException("此次使用权未申请运动控制设备。");
+                return _motion ??= new BorrowedMotionClient(entry.Motion!);
+            }
+        }
+        public ITcpCommunicationClient Monitor => MotionController;
+
         private T Get<T>(StationDeviceKinds kind)
         {
             var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
@@ -229,7 +289,11 @@ public sealed class HardwareRuntimeService : IDisposable
         public void Dispose()
         {
             var entries = Interlocked.Exchange(ref _entries, null);
-            if (entries is not null) _service.Release(_owner, entries);
+            if (entries is not null)
+            {
+                _motion?.Dispose();
+                _service.Release(_owner, entries);
+            }
         }
     }
 }

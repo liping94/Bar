@@ -19,6 +19,9 @@
         <DataTemplate DataType="{x:Type cards:RsMeteringViewModel}">
             <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type cards:IoMeteringViewModel}">
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+        </DataTemplate>
     </UserControl.Resources>
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

@@ -21,6 +21,8 @@ public class ConditionBase : BindableBase
 
 public class ProcessCondition
 {
+   public OperationCondition OperationCondition { get; set; } = new();
+
    /// <summary>
    /// 工位配置集合；反序列化时整体替换，不根据物理工位数量创建默认项。
    /// </summary>
@@ -58,6 +60,7 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
    Guid BarChip.Hardware.Abstractions.IStationHardwareBindings.StationId => Id;
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SourceMeterId => Info?.SourceMeterId;
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SpectrometerId => Info?.SpectrometerId;
+   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.MotionControllerId => Info?.MotionControllerId;
 
    /// <summary>当前工位的流程图；旧参数文件没有此字段时按空流程处理。</summary>
    public BarChip.Flow.FlowConfiguration? FlowConfiguration { get; set; }

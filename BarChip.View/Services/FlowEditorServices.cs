@@ -35,12 +35,18 @@ public sealed class FlowEditorServices(ActionCatalog catalog, CSharpScriptServic
 
     public static void Register(IContainerRegistry registry, params System.Reflection.Assembly[] assemblies)
     {
+        if (registry.IsRegistered<FlowEditorServices>()) return;
+        OperationStartupMetrics.Mark("flow-catalog-start");
         var catalog = new ActionCatalog(assemblies);
-        registry.RegisterSingleton<FlowEditorServices>(provider => new FlowEditorServices(catalog,
-            new CSharpScriptService(registry.IsRegistered<IStationHardware>()
+        OperationStartupMetrics.Mark("flow-catalog-ready");
+        registry.RegisterSingleton<FlowEditorServices>(provider =>
+        {
+            OperationStartupMetrics.Mark("scripts-created");
+            return new FlowEditorServices(catalog, new CSharpScriptService(registry.IsRegistered<IStationHardware>()
                 ? provider.Resolve<IStationHardware>() : UnavailableStationHardware.Instance, assemblies),
             type => (IFlowAction)provider.Resolve(type),
-            () => registry.IsRegistered<IFlowRunDataFactory>() ? provider.Resolve<IFlowRunDataFactory>().CreateData() : new FlowDebugData()));
+            () => registry.IsRegistered<IFlowRunDataFactory>() ? provider.Resolve<IFlowRunDataFactory>().CreateData() : new FlowDebugData());
+        });
         foreach (var action in catalog.Actions)
             registry.Register(action.ActionType, action.ActionType); // 每个节点解析为独立实例。
     }

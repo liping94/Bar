@@ -64,3 +64,22 @@ public sealed class CombinedReadAction(IStationHardware hardware) : IFlowAction
         await SpectrumReadAction.ReadAsync(devices, context, 4, cancellationToken);
     }
 }
+
+// 请求/响应仅为本地回显测试协议。接入真实服务器时替换为其业务 DTO。
+public sealed class MotionEchoMessage
+{
+    public int Sequence { get; set; }
+}
+
+[FlowAction("example.motion.echo", "运控通信示例", Display = "仅用于本地模拟服务器，展示当前工位运控客户端的获取方式。", SupportsScript = true)]
+public sealed class MotionEchoAction(IStationHardware hardware) : IFlowAction
+{
+    public string Name => "运控通信示例";
+    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+    {
+        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.MotionController, cancellationToken);
+        var response = await devices.MotionController.SendAndWaitAsync<MotionEchoMessage, MotionEchoMessage>(
+            new MotionEchoMessage { Sequence = 1 }, cancellationToken: cancellationToken);
+        context.Log($"运控响应：{response.Sequence}");
+    }
+}

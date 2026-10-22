@@ -106,6 +106,7 @@ namespace BarChip.App
             moduleCatalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<SystemNavigationModule>(InitializationMode.OnDemand);
+            moduleCatalog.AddModule<FlowRuntimeModule>(InitializationMode.OnDemand);
             base.ConfigureModuleCatalog(moduleCatalog);
         }
 
@@ -116,6 +117,7 @@ namespace BarChip.App
             {
                 if (r.Result == ButtonResult.OK)
                 {
+                    OperationStartupMetrics.Begin();
                     AccountInfo.Instance.User = r.Parameters.GetValue<UserAccount>("User");
                     base.OnInitialized();
                     Current.MainWindow?.Show();

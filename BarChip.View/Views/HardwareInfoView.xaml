@@ -2,29 +2,32 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-             Width="390" Background="{DynamicResource SurfaceBrush}" Style="{StaticResource ShadowUserControl}">
+             Width="420" Background="{DynamicResource SurfaceBrush}" Style="{StaticResource ShadowUserControl}">
+    <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="HardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
     <UserControl.DataContext><vm:HardwareInfoViewModel/></UserControl.DataContext>
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <TextBlock Text="添加设备" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-        <Button Grid.Row="0" HorizontalAlignment="Right" Style="{StaticResource ButtonDefault}" Command="{Binding CloseCommand}"
-                ToolTip="关闭"><Image Width="14" Height="14" Source="{DynamicResource Close}"/></Button>
-        <StackPanel Grid.Row="1" Margin="0,22,0,16">
-            <TextBlock Text="设备类型" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,7"/>
-            <ComboBox Height="36" ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}" DisplayMemberPath="Title"
-                      SelectedValuePath="Value" SelectedValue="{Binding Result.Kind,Mode=TwoWay}"/>
+    <UserControl.InputBindings><KeyBinding Key="Escape" Command="{Binding CloseCommand}"/></UserControl.InputBindings>
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border Background="{DynamicResource HeaderBrush}" CornerRadius="10,10,0,0" Padding="20,14">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Style="{StaticResource ButtonSecondary}" Width="28" Height="28" Padding="7" Command="{Binding CloseCommand}" ToolTip="关闭"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceCloseIcon}"/></Button>
+                <StackPanel Orientation="Horizontal"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceAddIcon}" Stroke="{DynamicResource HeaderTextBrush}" Margin="0,0,10,0"/><TextBlock Text="添加设备" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource HeaderTextBrush}" VerticalAlignment="Center"/></StackPanel>
+            </DockPanel>
+        </Border>
+        <StackPanel Grid.Row="1" Margin="20">
+            <TextBlock Text="选择设备类型，创建后配置连接参数" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,18"/>
+            <Border Style="{StaticResource HardwareCard}"><StackPanel>
+                <TextBlock Text="设备类型" Style="{StaticResource HardwareLabel}"/>
+                <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}" ItemTemplate="{StaticResource DeviceKindChoice}" SelectedValuePath="Value" SelectedValue="{Binding Result.Kind,Mode=TwoWay}"/>
+                <TextBlock Text="设备名称" Style="{StaticResource HardwareLabel}" Margin="0,18,0,7"/>
+                <TextBox Style="{StaticResource HardwareInput}" MaxLength="60" Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel></Border>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
         </StackPanel>
-        <StackPanel Grid.Row="2">
-            <TextBlock Text="设备名称" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,7"/>
-            <TextBox Height="36" MaxLength="60" Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}"/>
-        </StackPanel>
-        <TextBlock Grid.Row="3" Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0"/>
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="取消" Style="{StaticResource ButtonSecondary}" Command="{Binding CloseCommand}" Margin="0,0,8,0"/>
-            <Button Content="创建设备" Style="{StaticResource ButtonAccent}" Command="{Binding SureCommand}"/>
-        </StackPanel>
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="0,0,10,10" Padding="20,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消" Style="{StaticResource ButtonSecondary}" Command="{Binding CloseCommand}" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource ButtonAccent}" Command="{Binding SureCommand}" IsDefault="True"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource DeviceButtonIcon}" Data="{StaticResource DeviceAddIcon}"/><TextBlock Text="创建设备" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/></StackPanel></Button>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

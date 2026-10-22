@@ -33,7 +33,8 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    };
    public static IReadOnlyList<HardwareChoice<HardwareKind>> HardwareKinds { get; } = new[]
    {
-      new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, "源表"), new(HardwareKind.Spectrometer, "光谱仪")
+      new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, "源表"), new(HardwareKind.Spectrometer, "光谱仪"),
+      new(HardwareKind.MotionController, "运动控制")
    };
 
    public HardwareItemViewModel? CurrentDevice
@@ -109,7 +110,9 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       var info = new HardwareInfo
       {
          Kind = kind, Name = name.Trim(),
-         ConnectionMode = kind == HardwareKind.SourceMeter ? HardwareConnectionMode.Lan : HardwareConnectionMode.Gpib
+         ConnectionMode = kind == HardwareKind.Spectrometer ? HardwareConnectionMode.Gpib : HardwareConnectionMode.Lan,
+         Model = kind == HardwareKind.MotionController ? "TCP 运动控制" : "",
+         Lan = kind == HardwareKind.MotionController ? new() { IpAddress = "127.0.0.1", Port = "5000" } : new()
       };
       var item = new HardwareItemViewModel(info, hardware.GetRuntime(info.Id), isNew: true);
       Attach(item);
@@ -214,7 +217,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
             hardware.CancelConnection(item.Id);
             return;
          }
-         if (item.Runtime.Status == HardwareConnectionStatus.Connected)
+         if (item.Runtime.Status is HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting)
          {
             await hardware.DisconnectAsync(item.Id);
             return;
