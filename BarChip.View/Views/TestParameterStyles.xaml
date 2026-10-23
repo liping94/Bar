@@ -6,17 +6,6 @@
     <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="StationHardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
     <local:ParameterSearchVisibilityConverter x:Key="ParameterSearchVisibility"/>
     <!-- Reuse the project's fill-based states, without additional focus outlines. -->
-    <Style x:Key="ParameterTextInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Height" Value="32"/><Setter Property="Padding" Value="10,4"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/>
-        <Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-        </Style.Triggers>
-    </Style>
     <Style x:Key="ParameterNumberInput" TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
         <Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="13"/>
         <Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -25,17 +14,6 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="ParameterComboInput" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-        <Setter Property="Height" Value="30"/><Setter Property="Padding" Value="8,3"/><Setter Property="FontSize" Value="13"/>
-        <Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-            <Trigger Property="IsDropDownOpen" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="ParameterStationRadio" TargetType="RadioButton" BasedOn="{StaticResource RadioButtonSameAsButtonBaseStyle}">

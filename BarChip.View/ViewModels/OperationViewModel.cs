@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
@@ -21,6 +21,7 @@ namespace BarChip.View.ViewModels;
 
 public partial class OperationViewModel : BindableBase, INavigationAware
 {
+   public PlotTypeConfigurationService PlotTypes=>_context.PlotTypes;
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
@@ -68,7 +69,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationCollection<OperationFilter> ResultBars { get; } = new();
    public IReadOnlyList<OperationModeItem> Modes => OperationModes.All;
    public string[] Verdicts { get; } = { "全部", "OK", "NG", "未判定" };
-   public string[] ComparisonKinds { get; } = { "光谱", "LIV" };
+   public string[] ComparisonKinds { get; } = { "光谱", "LIV", "IRVR" };
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
    public bool IsBusy => _jobs.Count > 0;
@@ -295,8 +296,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          return $"{device.Name} · {status}";
       }
       foreach (var s in Stations)
-         s.Devices = $"{Name(s.Model.Info?.SourceMeterId)} · {Name(s.Model.Info?.SpectrometerId)}"
-            + (s.Model.Info?.MotionControllerId is { } motionId ? $" · {Name(motionId)}" : "");
+         s.Devices = s.Model.Info?.DeviceBindings is { Count: > 0 } bindings
+            ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : "未配置设备";
    }
    private void HardwareChanged(object? sender, PropertyChangedEventArgs e)
    { if (_active && e.PropertyName is nameof(HardwareRuntime.Status) or nameof(HardwareRuntime.Message)) UpdateDevices(); }
@@ -368,9 +369,10 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       var next = new List<OperationChartViewModel>();
       if (DetailTab == 2)
       {
+         var usage = ComparisonKind switch { "LIV" => "LIV", "IRVR" => "IRVR", _ => "SPECTRUM" };
          foreach (var s in Stations.Where(s => s.IsPinned))
-            foreach (var c in s.Charts.Where(c => ComparisonKind == "LIV" ? c.Key == "liv" : c.Key.StartsWith("spectrum:")))
-               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series });
+            foreach (var c in s.Charts.Where(c => c.PlotUsageKey == usage))
+               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId,PlotUsageKey=c.PlotUsageKey });
          UpdateCharts(next);
          return;
       }
@@ -381,7 +383,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          if (DetailTab == 0) next.Add(chart);
          else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
-            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>() });
+            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId,PlotUsageKey=chart.PlotUsageKey });
       }
       UpdateCharts(next);
    }
@@ -392,7 +394,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.Subtitle == p.Second.Subtitle)
          && !Charts.Any(c => Stations.Any(s => s.Charts.Contains(c))))
       {
-         for (var i = 0; i < next.Count; i++) Charts[i].Series = next[i].Series;
+         for (var i = 0; i < next.Count; i++) { Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].PlotUsageKey = next[i].PlotUsageKey; }
          return;
       }
       Charts.Replace(next);
@@ -418,11 +420,12 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          if (text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
          return '"' + text.Replace("\"", "\"\"") + '"';
       }
-      var lines = new List<string> { "时间,上料盒,孔位,Bar,Bar ID,Chip,工位,工位 ID,模式,判定,Po(mW),Vf(V),波长(nm),产品,批次,晶圆" };
+      var lines = new List<string> { "时间,上料盒,孔位,Bar,Bar ID,Chip,工位,工位 ID,模式,判定,Po(mW),Vf(V),波长(nm),产品,批次,晶圆,分档结果(JSON)" };
       lines.AddRange(FilteredRecords().Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Bar.Box,
          r.Bar.SlotNumber, r.BarName, r.Bar.Id, r.ChipNumber, r.StationName, r.StationId,
          r.Mode == OperationMode.Sequential ? "依次测试" : "独立测试", r.Verdict, r.Measurement.Power,
-         r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer }.Select(Cell))));
+         r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer,
+         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
       return string.Join(Environment.NewLine, lines);
    }
    [RelayCommand(CanExecute = nameof(CanExport))]

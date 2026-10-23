@@ -4,6 +4,8 @@ using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
+using System.Collections.ObjectModel;
+using BarChip.Hardware.Abstractions;
 
 namespace BarChip.View.ViewModels;
 
@@ -18,23 +20,24 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
 
    public Action? CloseAction { get; set; }
 
-   public HardwarePickerViewModel? SourceMeter { get; private set => SetProperty(ref field, value); }
-   public HardwarePickerViewModel? Spectrometer { get; private set => SetProperty(ref field, value); }
-   public HardwarePickerViewModel? MotionController { get; private set => SetProperty(ref field, value); }
+   public ObservableCollection<StationDeviceGroupViewModel> Groups { get; } = new();
+   public IEnumerable<StationDeviceBindingViewModel> AllBindings => Groups.SelectMany(g => g.Bindings);
+   private Func<string, IReadOnlyList<string>> _references = _ => Array.Empty<string>();
    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
 
-   public void Initialize(StationInfoBase draft, HardwareService hardware)
+   public void Initialize(StationInfoBase draft, HardwareService hardware, Func<string, IReadOnlyList<string>>? references = null)
    {
       Dispose();
-      Result = draft;
-      SourceMeter = new HardwarePickerViewModel(hardware, HardwareKind.SourceMeter);
-      Spectrometer = new HardwarePickerViewModel(hardware, HardwareKind.Spectrometer);
-      MotionController = new HardwarePickerViewModel(hardware, HardwareKind.MotionController);
-      SourceMeter.Select(draft.SourceMeterId);
-      Spectrometer.Select(draft.SpectrometerId);
-      MotionController.Select(draft.MotionControllerId);
+      Result = new StationInfoBase { Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index, DeviceBindings = draft.DeviceBindings.ToList() };
+      _references = references ?? (_ => Array.Empty<string>());
+      Groups.Clear();
+      foreach (var kind in new[] { HardwareKind.SourceMeter, HardwareKind.Spectrometer, HardwareKind.MotionController })
+         Groups.Add(new(this, hardware, kind, Result.DeviceBindings));
       ErrorMessage = "";
    }
+
+   internal IReadOnlyList<string> References(string key) => _references(key.Trim());
+   internal void ReportError(string message) => ErrorMessage = message;
 
 
    [RelayCommand]
@@ -53,25 +56,31 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
          ErrorMessage = "请填写工位名称和有效索引。";
          return;
       }
-      if (SourceMeter?.Selected.IsMissing == true || Spectrometer?.Selected.IsMissing == true || MotionController?.Selected.IsMissing == true)
+      try
       {
-         ErrorMessage = "原设备已移除，请重新选择设备或选择“未选择”。";
-         return;
+         var bindings = AllBindings.Select(b => b.ToBinding()).ToList();
+         StationDeviceKeys.Validate(bindings);
+         if (Result.DeviceBindings.Any(b => !StationDeviceKeys.IsDeviceKind(b.Kind))) throw new ArgumentException("现有配置包含未知设备类型，请修复配置。");
+         var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+         foreach (var row in AllBindings)
+         {
+            if (string.IsNullOrWhiteSpace(row.Alias) || !aliases.Add(row.Alias.Trim())) throw new ArgumentException("显示别名不能为空或在工位内重复。");
+            if (row.Picker.Selected.IsMissing) throw new ArgumentException($"Key“{row.Key}”的原设备已移除，请替换实际设备。");
+            if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
+               throw new ArgumentException($"Key“{row.OriginalKey}”正被 {string.Join("、", used)} 使用，不能直接改名；请先同步调整调用代码。");
+         }
+         Result.DeviceBindings = bindings;
       }
+      catch (ArgumentException ex) { ErrorMessage = ex.Message; return; }
       Result.Description = Result.Description.Trim();
       Result.Prefix = Result.Prefix?.Trim() ?? "";
-      if (SourceMeter is not null) Result.SourceMeterId = SourceMeter.Selected.Id;
-      if (Spectrometer is not null) Result.SpectrometerId = Spectrometer.Selected.Id;
-      if (MotionController is not null) Result.MotionControllerId = MotionController.Selected.Id;
       Dispose();
       CloseAction?.Invoke();
    }
 
    public void Dispose()
    {
-      SourceMeter?.Dispose();
-      Spectrometer?.Dispose();
-      MotionController?.Dispose();
+      foreach (var group in Groups) group.Dispose();
    }
 
 }

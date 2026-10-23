@@ -40,7 +40,7 @@
         <Setter Property="Margin" Value="0,0,0,15"/>
     </Style>
     <Style x:Key="HardwareStatus" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Runtime.Status}" Value="{x:Static models:HardwareConnectionStatus.Connected}">
@@ -58,40 +58,16 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="HardwareInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,5"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-            <Trigger Property="Validation.HasError" Value="True">
-                <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self},Path=(Validation.Errors)[0].ErrorContent}"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="HardwareCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-        <Setter Property="Height" Value="36"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="BorderThickness" Value="0"/><Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
-    </Style>
 
     <DataTemplate DataType="{x:Type models:LanHardwareSettings}">
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="IP 地址" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="LanAddress" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="LanAddress"
                          Text="{Binding IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2"><TextBlock Text="端口" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="LanPort" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="LanPort"
                          Text="{Binding Port,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -100,11 +76,11 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="GPIB 控制器编号" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="GpibBoard" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="GpibBoard"
                          Text="{Binding Board,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2"><TextBlock Text="设备地址（0–30）" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="GpibAddress" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="GpibAddress"
                          Text="{Binding Address,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -113,11 +89,11 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="IP 地址" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="VxiAddress" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="VxiAddress"
                          Text="{Binding IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2"><TextBlock Text="仪器名称" Style="{StaticResource HardwareLabel}"/>
-                <TextBox x:Name="VxiInstrument" Style="{StaticResource HardwareInput}"
+                <TextBox x:Name="VxiInstrument"
                          Text="{Binding InstrumentName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -133,13 +109,13 @@
                                 Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshPortsCommand}">
                             <Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceRefreshIcon}"/>
                         </Button>
-                        <ComboBox x:Name="SerialPort" Style="{StaticResource HardwareCombo}" IsEditable="True" IsTextSearchEnabled="False"
+                        <ComboBox x:Name="SerialPort" IsEditable="True" IsTextSearchEnabled="False"
                                   ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.SerialPorts}"
                                   Text="{Binding PortName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
                     </DockPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="2"><TextBlock Text="波特率" Style="{StaticResource HardwareLabel}"/>
-                    <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.BaudRates}"
+                    <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.BaudRates}"
                               SelectedItem="{Binding BaudRate,Mode=TwoWay}"/>
                 </StackPanel>
             </Grid>
@@ -148,18 +124,18 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="16"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <StackPanel><TextBlock Text="数据位" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.DataBits}" SelectedItem="{Binding DataBits,Mode=TwoWay}"/>
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.DataBits}" SelectedItem="{Binding DataBits,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2"><TextBlock Text="校验位" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.Parities}" DisplayMemberPath="Title"
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.Parities}" DisplayMemberPath="Title"
                                   SelectedValuePath="Value" SelectedValue="{Binding Parity,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Row="2"><TextBlock Text="停止位" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.StopBits}" DisplayMemberPath="Title"
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.StopBits}" DisplayMemberPath="Title"
                                   SelectedValuePath="Value" SelectedValue="{Binding StopBits,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="2"><TextBlock Text="流控" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.FlowControls}" DisplayMemberPath="Title"
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.FlowControls}" DisplayMemberPath="Title"
                                   SelectedValuePath="Value" SelectedValue="{Binding FlowControl,Mode=TwoWay}"/>
                     </StackPanel>
                 </Grid>

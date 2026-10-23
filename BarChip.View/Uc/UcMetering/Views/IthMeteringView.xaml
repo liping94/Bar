@@ -22,12 +22,6 @@
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"></Setter>
             <Setter Property="Background" Value="{DynamicResource InputBrush}"></Setter>
         </Style>
-        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        </Style>
         <Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
             <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>

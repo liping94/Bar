@@ -16,6 +16,7 @@ internal static partial class Program
     {
         var tests = new (string, Func<Task>)[]
         {
+            ("按 Key 租用多台同类设备、类型检查、物理锁与取消清理", KeyedDevices),
             ("型号注册、真实源表驱动与连接缓存", Reuse),
             ("未连接、未知型号、错误类型和工厂失败", Errors),
             ("同设备等待、取消及上下文防重入", Exclusivity),
@@ -248,6 +249,8 @@ internal static partial class Program
     {
         public int Calls;
         public TaskCompletionSource<bool>? Acquired;
+        public Task<IStationDevicesLease> AcquireAsync(IProcessContext context, IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
+            => runtime.AcquireAsync(context, requests.ToDictionary(r => r.Key, r => r.Kind == StationDeviceKinds.SourceMeter ? source : spectrum), cancellationToken);
         public async Task<IStationDevicesLease> AcquireAsync(IProcessContext context, StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default)
         {
             Calls++;

@@ -129,6 +129,8 @@ internal static partial class Program
     }
     private sealed class MotionTestHardware(HardwareRuntimeService runtime, HardwareDevice motion) : IStationHardware
     {
+        public Task<IStationDevicesLease> AcquireAsync(IProcessContext context, IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
+            => runtime.AcquireAsync(context, requests.ToDictionary(r => r.Key, _ => motion), cancellationToken);
         public Task<IStationDevicesLease> AcquireAsync(IProcessContext context, StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default)
             => runtime.AcquireAsync(context, new[] { motion }, cancellationToken);
     }

@@ -4,6 +4,8 @@ using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
+using System.ComponentModel;
+using BarChip.View.Models;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -13,6 +15,10 @@ public enum FlowEditorTool { Select, Pan }
 public sealed partial class FlowConfigurationViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
+    private readonly HardwareService? _hardware;
+    private StationInfo? _deviceInfo;
+    public ObservableCollection<FlowDeviceUseViewModel> DeviceUses { get; } = new();
+    public bool HasDeviceUses => DeviceUses.Count > 0;
     private FlowConfiguration? _configuration;
     private FlowNodeViewModel? _selectedNode;
     private FlowConnectionViewModel? _selectedConnection;
@@ -43,9 +49,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     public IRelayCommand TogglePanCommand { get; }
     public IRelayCommand<FlowActionLibraryItem> SelectActionCommand { get; }
     public IAsyncRelayCommand ValidateCommand { get; }
-    public FlowConfigurationViewModel(AppContext context, FlowEditorServices services, ThemeService? theme = null) : base(context)
+    public FlowConfigurationViewModel(AppContext context, FlowEditorServices services, ThemeService? theme = null, HardwareService? hardware = null) : base(context)
     {
-        _context = context; Services = services; Theme = theme ?? new ThemeService();
+        _context = context; Services = services; Theme = theme ?? new ThemeService(); _hardware = hardware;
         ConnectCommand = new RelayCommand<object?>(pair =>
         {
             if (pair is ValueTuple<object, object> connection
@@ -79,6 +85,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             if (value is not null) SelectedConnection = null;
             IsPropertiesOpen = value is not null;
             DeleteCommand.NotifyCanExecuteChanged(); TogglePropertiesCommand.NotifyCanExecuteChanged(); RaisePropertyChanged(nameof(CanShowProperties));
+            RefreshDeviceUses();
         }
     }
     public FlowConnectionViewModel? SelectedConnection
@@ -141,6 +148,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     }
     protected override void OnStationChanged(StationCondition? station)
     {
+        if (_deviceInfo is not null) PropertyChangedEventManager.RemoveHandler(_deviceInfo, DeviceInfoChanged, "");
+        _deviceInfo = station?.Info;
+        if (_deviceInfo is not null) PropertyChangedEventManager.AddHandler(_deviceInfo, DeviceInfoChanged, "");
         StopRun();
         _stationEpoch++;
         IsRunPanelOpen = false;
@@ -166,9 +176,23 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
         RunCommand.NotifyCanExecuteChanged();
         Status = station is null ? "请选择工位。" : "";
+        RefreshDeviceUses();
+    }
+    private void DeviceInfoChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(StationInfo.DeviceBindings)) RefreshDeviceUses();
+    }
+    private void RefreshDeviceUses()
+    {
+        foreach (var use in DeviceUses) use.Dispose();
+        DeviceUses.Clear();
+        if (SelectedNode is { } node && Station?.Info is { } info)
+            foreach (var request in StationDeviceUsage.Find(node.Model)) DeviceUses.Add(new(request, info.DeviceBindings, _hardware));
+        RaisePropertyChanged(nameof(HasDeviceUses));
     }
     private void Changed()
     {
+        RefreshDeviceUses();
         _revision++;
         if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
         Issues.Clear();

@@ -6,7 +6,18 @@ namespace BarChip.View.Conditions;
 /// </summary>
 public class SpectralCondition: ConditionItem
 {
-   public SpectralCondition(string? title = "光谱测")
+   public void NormalizePointIds()
+   {
+      ConditionItems ??= new();
+      var ids = new HashSet<Guid>();
+      foreach (var point in ConditionItems)
+      {
+         if (point is null) throw new System.IO.InvalidDataException("光谱配置包含空点位。");
+         if (point.PointId == Guid.Empty) point.PointId = Guid.NewGuid();
+         if (!ids.Add(point.PointId)) throw new System.IO.InvalidDataException($"光谱配置点身份重复：{point.PointId}。");
+      }
+   }
+   public SpectralCondition(string? title = "光谱测试")
    {
       Title = title;
       Type = DataType.Osa;

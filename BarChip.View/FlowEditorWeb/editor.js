@@ -37,9 +37,12 @@ monaco.languages.registerCompletionItemProvider('csharp', {
       ? [['Log', 'Log("消息");'], ['GetData<T>()', 'GetData<object>()'],
          ['GetStationSettings<T>()', 'GetStationSettings<object>()'], ['WaitIfPausedAsync', 'WaitIfPausedAsync(CancellationToken)']]
       : before.endsWith('Hardware.')
-        ? [['AcquireAsync', 'AcquireAsync(Context, StationDeviceKinds.SourceMeter, CancellationToken)']]
+        ? [['AcquireAsync', 'AcquireAsync(Context, new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1") }, CancellationToken)']]
+        : before.endsWith('devices.')
+          ? [['GetSourceMeter', 'GetSourceMeter("smu1")'], ['GetSpectrometer', 'GetSpectrometer("osa1")'], ['GetMotionController', 'GetMotionController("motion1")']]
         : [['Context', 'Context'], ['Parameters', 'Parameters["Message"]'], ['CancellationToken', 'CancellationToken'],
-           ['Hardware', 'Hardware'], ['申请工位设备', 'using (var devices = await Hardware.AcquireAsync(Context, StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer, CancellationToken)) {\n    // 在这里使用 devices.SourceMeter 和 devices.Spectrometer\n}']];
+           ['Hardware', 'Hardware'], ['申请工位设备', 'using (var devices = await Hardware.AcquireAsync(Context, new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1") }, CancellationToken)) {\n    var meter = devices.GetSourceMeter("smu1");\n    // 在此使用整台源表；Key 在工位中配置。\n}'],
+           ['申请两台源表', 'using (var devices = await Hardware.AcquireAsync(Context, new[] {\n    new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"),\n    new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu2")\n}, CancellationToken)) {\n    var meter1 = devices.GetSourceMeter("smu1");\n    var meter2 = devices.GetSourceMeter("smu2");\n}']];
     return { suggestions: entries.map(([label, insertText]) => ({ label, insertText, range,
       kind: monaco.languages.CompletionItemKind.Snippet, detail: '流程上下文' })) };
   }

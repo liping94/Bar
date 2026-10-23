@@ -53,6 +53,8 @@ public class ProcessCondition
          station.Info ??= new StationInfo { Index = i };
          station.Info.Description ??= $"工位{i + 1}";
          station.Info.Prefix ??= "";
+         station.SpectralCondition?.NormalizePointIds();
+         (station.Classification ??= new()).Normalize();
       }
    }
 }
@@ -63,11 +65,16 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SourceMeterId => Info?.SourceMeterId;
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SpectrometerId => Info?.SpectrometerId;
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.MotionControllerId => Info?.MotionControllerId;
+   IReadOnlyList<BarChip.Hardware.Abstractions.StationDeviceBinding> BarChip.Hardware.Abstractions.IStationHardwareBindings.DeviceBindings
+      => Info?.DeviceBindings ?? new();
 
    /// <summary>当前工位的流程图；旧参数文件没有此字段时按空流程处理。</summary>
    public BarChip.Flow.FlowConfiguration? FlowConfiguration { get; set; }
 
    public Guid Id { get; set; }
+
+   /// <summary>当前工位的属性启用状态及十档范围，由测试参数统一保存。</summary>
+   public Classification Classification { get; set; } = new();
 
    public StationInfo? Info { get; set; }
 

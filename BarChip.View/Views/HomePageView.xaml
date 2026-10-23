@@ -238,7 +238,6 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="40"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="40"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -598,8 +597,8 @@
             <Border Margin="8" Grid.Column="1" Padding="10" Grid.Row="1" >
                 <ContentControl   prism:RegionManager.RegionName="{x:Static constant:RegionConstant.MainRegion}"/>
             </Border>
-            <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"></Grid>
-            <StackPanel Grid.Row="0" Grid.Column="0" Grid.RowSpan="3" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" hc:Growl.Token="HomePage"/>
+          
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" hc:Growl.Token="HomePage"/>
         </Grid>
     </hc:DialogContainer>
 

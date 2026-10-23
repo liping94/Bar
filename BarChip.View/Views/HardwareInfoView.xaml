@@ -17,9 +17,9 @@
             <TextBlock Text="选择设备类型，创建后配置连接参数" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,18"/>
             <Border Style="{StaticResource HardwareCard}"><StackPanel>
                 <TextBlock Text="设备类型" Style="{StaticResource HardwareLabel}"/>
-                <ComboBox Style="{StaticResource HardwareCombo}" ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}" ItemTemplate="{StaticResource DeviceKindChoice}" SelectedValuePath="Value" SelectedValue="{Binding Result.Kind,Mode=TwoWay}"/>
+                <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}" ItemTemplate="{StaticResource DeviceKindChoice}" SelectedValuePath="Value" SelectedValue="{Binding Result.Kind,Mode=TwoWay}"/>
                 <TextBlock Text="设备名称" Style="{StaticResource HardwareLabel}" Margin="0,18,0,7"/>
-                <TextBox Style="{StaticResource HardwareInput}" MaxLength="60" Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox MaxLength="60" Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel></Border>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
         </StackPanel>

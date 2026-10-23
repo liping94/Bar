@@ -27,6 +27,7 @@ public sealed class HardwareReferenceViewModel : BindableBase
    public bool HasModel => !string.IsNullOrEmpty(Model);
    public string Name => _configuration?.Name ?? (IsMissing ? "原设备已移除" : "未选择");
    public string Model => _configuration?.Model ?? "";
+   public string Endpoint => _configuration?.Endpoint ?? (IsMissing ? Id.ToString()! : "");
    public HardwareConnectionStatus Status => IsMissing ? HardwareConnectionStatus.Failed
       : _runtime?.Status ?? HardwareConnectionStatus.Disconnected;
    public string StatusText => IsMissing ? "不可用" : _runtime?.IsInUse == true ? "流程使用中"
@@ -51,7 +52,7 @@ public sealed class HardwareReferenceViewModel : BindableBase
          _runtime = runtime;
          if (_runtime is not null) PropertyChangedEventManager.AddHandler(_runtime, OnRuntimeChanged, "");
       }
-      foreach (var property in new[] { nameof(Name), nameof(Model), nameof(HasModel), nameof(IsMissing),
+      foreach (var property in new[] { nameof(Name), nameof(Model), nameof(Endpoint), nameof(HasModel), nameof(IsMissing),
          nameof(Status), nameof(StatusText), nameof(Detail) })
          RaisePropertyChanged(property);
    }

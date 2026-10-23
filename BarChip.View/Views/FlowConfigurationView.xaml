@@ -99,17 +99,6 @@
             <EventSetter Event="DragDelta" Handler="ConnectionHandleMoved"/>
             <EventSetter Event="DragCompleted" Handler="ConnectionHandleCompleted"/>
         </Style>
-        <Style x:Key="FlowInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="Padding" Value="7,5"/>
-            <!-- 参数错误由下方文本参与排版，避免默认校验浮层重复绘制。 -->
-            <Setter Property="Validation.ErrorTemplate" Value="{x:Null}"/>
-            <Style.Triggers><Trigger Property="Validation.HasError" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-            </Trigger></Style.Triggers>
-        </Style>
         <Style TargetType="n:Connector">
             <Setter Property="Width" Value="14"/><Setter Property="Height" Value="14"/>
             <Setter Property="Cursor" Value="Cross"/>
@@ -223,7 +212,7 @@
                 <ContentControl Content="{Binding}">
                     <ContentControl.Style><Style TargetType="ContentControl">
                         <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
-                            <TextBox Style="{StaticResource FlowInput}" Text="{Binding Value,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                            <TextBox Text="{Binding Value,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
                         </DataTemplate></Setter.Value></Setter>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsBoolean}" Value="True"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
@@ -235,11 +224,6 @@
                         </Style.Triggers>
                     </Style></ContentControl.Style>
                 </ContentControl>
-                <TextBlock x:Name="ParameterError" Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-                        <DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                    </Style.Triggers></Style></TextBlock.Style>
-                </TextBlock>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -351,7 +335,7 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource FlowToolButton}" Height="30" Width="30" Content="{StaticResource ToolClose}" ToolTip="收起 Action 库" Command="{Binding CloseLibraryCommand}"/>
                                     <TextBlock Text="ACTION 库" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
-                                <TextBox x:Name="ActionSearch" Grid.Row="1" Style="{StaticResource FlowInput}" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索名称和用法" Margin="0,0,0,10"/>
+                                <TextBox x:Name="ActionSearch" Grid.Row="1" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索名称和用法" Margin="0,0,0,10"/>
                                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <ItemsControl ItemsSource="{Binding Actions}">
                                         <ItemsControl.ItemTemplate><DataTemplate>
@@ -406,7 +390,7 @@
                                             <TextBlock Text="节点属性" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                         </DockPanel>
                                         <TextBlock Text="名称" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBox x:Name="NodeName" Style="{StaticResource FlowInput}" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox x:Name="NodeName" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"/>
                                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,12,0,18"/>
                                         <StackPanel Visibility="{Binding IsBoundary,Converter={StaticResource FlowVisible}}" Margin="0,0,0,12">
                                             <TextBlock Text="处理 Action" Margin="0,0,0,6"/>
@@ -414,6 +398,25 @@
                                                       SelectedValue="{Binding BoundaryActionId,Mode=TwoWay}" AutomationProperties.Name="开始或结束节点的处理 Action"/>
                                         </StackPanel>
                                         <ItemsControl ItemsSource="{Binding Parameters}"/>
+                                        <StackPanel Margin="0,6,0,14" Visibility="{Binding DataContext.HasDeviceUses,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource FlowVisible}}">
+                                            <TextBlock Text="脚本中的设备 Key" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="对应整台设备，实际设备在工位中配置。" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,8" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <ItemsControl ItemsSource="{Binding DataContext.DeviceUses,RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                <ItemsControl.ItemTemplate><DataTemplate>
+                                                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="5" Padding="8" Margin="0,0,0,8">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Key}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Alias}" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Summary.Picker.Selected.Name}" FontSize="11" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Summary.Picker.Selected.Endpoint}" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            <TextBlock Text="{Binding Summary.Picker.Selected.StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            <TextBlock Text="{Binding Error}" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate></ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="脚本仅展示可识别的字面量 Key；动态引用在执行时校验。" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
                                         <StackPanel Visibility="{Binding SupportsScript,Converter={StaticResource FlowVisible}}">
                                             <TextBlock Text="执行方式" Margin="0,0,0,6" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <ComboBox ItemsSource="{x:Static vm:FlowNodeViewModel.Modes}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Mode}"/>

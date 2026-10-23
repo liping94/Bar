@@ -177,8 +177,9 @@ internal static partial class Program
                 using (var editor = new StationInfoViewModel())
                 {
                     editor.Initialize(mapper.Map<StationInfoBase>(original), hardware);
-                    Assert(editor.MotionController!.Choices.Count == 2 && editor.MotionController.Selected.Id == motion.Id, "工位运控未按类型筛选或反显");
-                    editor.MotionController.Selected = editor.MotionController.Choices.Single(c => c.Id is null); editor.CloseCommand.Execute(null);
+                    var group = editor.Groups.Single(g => g.Kind == HardwareKind.MotionController);
+                    Assert(group.Choices.Count == 1 && group.Bindings.Single().DeviceId == motion.Id, "工位运控未按类型筛选或反显");
+                    group.Bindings.Single().RemoveCommand.Execute(null); editor.CloseCommand.Execute(null);
                     Assert(original.MotionControllerId == motion.Id && editor.Result is null, "取消污染了工位运控选择");
                 }
                 var dialog = new StationInfoView();
@@ -187,7 +188,7 @@ internal static partial class Program
                 {
                     editor.Initialize(mapper.Map<StationInfoBase>(original), hardware); Layout(dialog);
                     MotionSnapshot(dialog, "station-motion-picker", 540, 700);
-                    Assert(((ComboBox)dialog.FindName("StationMotionController")).SelectedItem == editor.MotionController!.Selected, "运控选择框未绑定");
+                    Assert(Descendants<TextBox>(dialog).Any(t => t.Text == "motion1"), "运控 Key 未显示");
                     editor.SureCommand.Execute(null); Assert(editor.Result!.MotionControllerId == motion.Id, "运控选择未返回");
                 }
                 var add = new HardwareInfoView();
@@ -200,13 +201,13 @@ internal static partial class Program
                 var first = stations.AddStation(mapper.Map<StationInfoBase>(original));
                 var second = stations.AddStation(new() { Description = "工位 02", Index = 1, MotionControllerId = motion.Id });
                 stations.CurrentStation = first; Layout(root);
-                Assert(stations.MotionController.Selected.Id == motion.Id && ((ContentControl)settings.FindName("StationMotionCard")).Visibility == Visibility.Visible, "工位摘要缺少运控");
+                Assert(stations.DeviceSummaries.Any(s => s.Binding.Key == "motion1" && s.Binding.DeviceId == motion.Id), "工位摘要缺少运控");
                 MotionSnapshot(root, "station-motion-summary", 1366, 768);
                 Complete(stations.SaveParametersAsync, root);
                 stations.UpdateStation(first, new() { Description = original.Description, SourceMeterId = source.Id, SpectrometerId = spectrum.Id });
                 Assert(stations.HasStationChanges && first.Info!.MotionControllerId is null, "仅修改运控绑定未标记配置变更");
                 stations.CurrentStation = first; Layout(root);
-                Assert(((ContentControl)settings.FindName("StationMotionCard")).Visibility == Visibility.Collapsed, "未绑定运控仍显示占位");
+                Assert(!stations.DeviceSummaries.Any(s => s.Binding.Key == "motion1"), "未绑定运控仍显示占位");
                 var restored = new AppContext(parameterPath); restored.InitParam.GetAwaiter().GetResult();
                 Assert(restored.Condition!.StationConditions.All(s => s.Info!.MotionControllerId == motion.Id), "工位保存恢复丢失共享运控 ID");
                 Assert(JsonConvert.DeserializeObject<StationInfo>("{\"Description\":\"旧工位\"}")!.MotionControllerId is null, "旧配置默认绑定了运控");

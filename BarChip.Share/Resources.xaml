@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:hc="https://handyorg.github.io/handycontrol">
     <!-- 运行时和设计器共用入口。ThemeService 刷新皮肤、调色板、画刷和图标，保留控件样式及视图实例。 -->
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml"/>
@@ -14,4 +15,24 @@
         <ResourceDictionary Source="/BarChip.Share;component/DrawingImages.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Window.xaml"/>
     </ResourceDictionary.MergedDictionaries>
+    <Style TargetType="ComboBox" BasedOn="{StaticResource    ComboBoxExtend}">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="35"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="hc:BorderElement.CornerRadius" Value="6"/>
+        <!-- 配置下拉项 ComboBoxItem 样式 -->
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource ComboBoxItemBaseStyle}">
+                    <!-- 建议设置 MinHeight，32 或 35 体验较好 -->
+                    <Setter Property="MinHeight" Value="35"/>
+                    <!-- 文字垂直居中 -->
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <!-- 调整项内文字的左右和上下边距 -->
+                    <Setter Property="Padding" Value="10,0"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

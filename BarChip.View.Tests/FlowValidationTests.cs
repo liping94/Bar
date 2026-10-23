@@ -25,9 +25,6 @@ internal static partial class Program
             PumpFlowTask(Task.Delay(260), view);
             var input = Descendants<TextBox>(view).Single(t => ReferenceEquals(t.DataContext, parameter)
                 && BindingOperations.GetBinding(t, TextBox.TextProperty)?.Path.Path == "Value");
-            var error = Descendants<TextBlock>(view).Single(t => t.Name == "ParameterError");
-            var next = Descendants<TextBlock>(view).Single(t => t.Text == "执行方式");
-            Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), view), element.RenderSize);
             foreach (var mode in new[] { ThemeMode.Dark, ThemeMode.Light })
             {
                 Complete(() => theme.SetThemeAsync(mode), view);
@@ -37,18 +34,17 @@ internal static partial class Program
                     Assert(parameter.Value == text, "属性输入未通过原绑定写回。");
                     if (text == "3")
                     {
-                        Assert(!Validation.GetHasError(input) && error.Visibility == Visibility.Collapsed,
+                        Assert(!Validation.GetHasError(input) && Validation.GetErrors(input).Count == 0,
                             "修正数值后校验状态或错误提示未消失。");
                         continue;
                     }
-                    Assert(Validation.GetHasError(input) && Validation.GetErrorTemplate(input) is null,
-                        "校验被关闭或仍使用重复绘制错误文字的默认浮层。");
-                    Assert(error.IsVisible && error.Text == parameter.Error
-                        && Descendants<TextBlock>(view).Count(t => t.IsVisible && t.Text == parameter.Error) == 1,
-                        "参数错误文字未显示一次。");
-                    Assert(Bounds(error).Top >= Bounds(input).Bottom && Bounds(error).Bottom <= Bounds(next).Top,
-                        "错误提示与输入框或下一个属性重叠。");
-                    Assert(input.BorderBrush == view.FindResource("DangerBrush"), "输入框未保留错误红边。");
+                    AssertDefaultInputStyle(input);
+                    Assert(Validation.GetHasError(input) && Validation.GetErrorTemplate(input) is not null,
+                        "未使用默认输入框的校验反馈。");
+                    Assert(Validation.GetErrors(input).Single().ErrorContent?.ToString() == parameter.Error,
+                        "默认校验提示丢失了参数错误信息。");
+                    Assert(!Descendants<TextBlock>(view).Any(t => t.Name == "ParameterError"),
+                        "仍额外绘制自定义参数错误文字。");
                     if (text == "6") OperationPreview(view, $"flow-value-error-{mode.ToString().ToLowerInvariant()}.png");
                 }
             }

@@ -1,14 +1,25 @@
 ﻿namespace BarChip.Common.Models;
 
-public class ConditionBaseItem
+public class ConditionBaseItem : System.ComponentModel.INotifyPropertyChanged, IGradePoint
 {
-   public string? Name { get; set; }
+   private string? _name;
+   private Guid _pointId = Guid.NewGuid();
+   private AddFunItem? _addFunItem;
+   public Guid PointId { get => _pointId; set => Set(ref _pointId, value); }
+   public string? Name { get => _name; set => Set(ref _name, value); }
 
    public int Index { get; set; }
 
-   public AddFunItem? AddFunItem { get; set; }
+   public AddFunItem? AddFunItem { get => _addFunItem; set => Set(ref _addFunItem, value); }
 
    public bool DisplayIndex { get; set; } = false;
+
+   public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+   protected void Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+   {
+      if (EqualityComparer<T>.Default.Equals(field, value)) return;
+      field = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+   }
 }
 
 /// <summary>
@@ -16,7 +27,8 @@ public class ConditionBaseItem
 /// </summary>
 public class CustomConditionItem : ConditionBaseItem
 {
-   public double Value { get; set; }
+   private double _value;
+   public double Value { get => _value; set => Set(ref _value, value); }
 }
 
 /// <summary>
@@ -45,5 +57,6 @@ public class ExtendConditionItem : SimpleConditionItem
 /// </summary>
 public class SingleConditionWithIth : CustomConditionItem
 {
-   public bool IthEnable { get; set; }
+   private bool _ithEnable;
+   public bool IthEnable { get => _ithEnable; set => Set(ref _ithEnable, value); }
 }

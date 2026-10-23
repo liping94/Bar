@@ -10,9 +10,10 @@ public sealed class SourceIdentityAction(IStationHardware hardware) : IFlowActio
     public string Name => "读取源表标识";
     public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.SourceMeter, cancellationToken);
+        using var devices = await hardware.AcquireAsync(context,
+            new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1") }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        context.Log(devices.SourceMeter.Commands.Query("*IDN?"));
+        context.Log(devices.GetSourceMeter("smu1").Commands.Query("*IDN?"));
     }
 }
 
@@ -25,7 +26,8 @@ public sealed class SpectrumReadAction(IStationHardware hardware) : IFlowAction
 
     public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.Spectrometer, cancellationToken);
+        using var devices = await hardware.AcquireAsync(context,
+            new[] { new StationDeviceRequest(StationDeviceKinds.Spectrometer, "osa1") }, cancellationToken);
         await ReadAsync(devices, context, PointCount, cancellationToken);
     }
 
@@ -37,7 +39,7 @@ public sealed class SpectrumReadAction(IStationHardware hardware) : IFlowAction
         var power = new double[count];
         var error = "";
         // 现有驱动接口没有取消参数：等待驱动完成后再释放使用权，不能提前让下一个流程使用设备。
-        var success = await devices.Spectrometer.GetOsaSourceData((uint)count, wavelength, power, ref error);
+        var success = await devices.GetSpectrometer("osa1").GetOsaSourceData((uint)count, wavelength, power, ref error);
         token.ThrowIfCancellationRequested();
         if (!success) throw new InvalidOperationException($"光谱数据读取失败：{error}");
         context.GetData<SpectrumData>().Wavelength = wavelength;
@@ -59,8 +61,9 @@ public sealed class CombinedReadAction(IStationHardware hardware) : IFlowAction
     public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         using var devices = await hardware.AcquireAsync(context,
-            StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer, cancellationToken);
-        context.Log(devices.SourceMeter.Commands.Query("*IDN?"));
+            new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"),
+                new StationDeviceRequest(StationDeviceKinds.Spectrometer, "osa1") }, cancellationToken);
+        context.Log(devices.GetSourceMeter("smu1").Commands.Query("*IDN?"));
         await SpectrumReadAction.ReadAsync(devices, context, 4, cancellationToken);
     }
 }
@@ -77,8 +80,9 @@ public sealed class MotionEchoAction(IStationHardware hardware) : IFlowAction
     public string Name => "运控通信示例";
     public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        using var devices = await hardware.AcquireAsync(context, StationDeviceKinds.MotionController, cancellationToken);
-        var response = await devices.MotionController.SendAndWaitAsync<MotionEchoMessage, MotionEchoMessage>(
+        using var devices = await hardware.AcquireAsync(context,
+            new[] { new StationDeviceRequest(StationDeviceKinds.MotionController, "motion1") }, cancellationToken);
+        var response = await devices.GetMotionController("motion1").SendAndWaitAsync<MotionEchoMessage, MotionEchoMessage>(
             new MotionEchoMessage { Sequence = 1 }, cancellationToken: cancellationToken);
         context.Log($"运控响应：{response.Sequence}");
     }

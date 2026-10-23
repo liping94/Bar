@@ -21,6 +21,7 @@ public interface IStationHardwareBindings
     Guid? SourceMeterId { get; }
     Guid? SpectrometerId { get; }
     Guid? MotionControllerId => null;
+    IReadOnlyList<StationDeviceBinding> DeviceBindings => StationDeviceKeys.FromLegacy(SourceMeterId, SpectrometerId, MotionControllerId);
 }
 
 public interface IStationHardware
@@ -28,11 +29,18 @@ public interface IStationHardware
     /// <summary>一次申请本 Action 需要的全部设备。未连接时失败，占用时等待；禁止嵌套申请。</summary>
     Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
         StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default);
+
+    Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("此设备服务尚不支持按 Key 申请设备。");
 }
 
 /// <summary>仅在 using 作用域内使用设备；Dispose 释放独占权，不关闭共享连接。</summary>
 public interface IStationDevicesLease : IDisposable
 {
+    ISourceMeter GetSourceMeter(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
+    ISpectrometer GetSpectrometer(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
+    ITcpCommunicationClient GetMotionController(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
    /// <summary>
    /// 源表对象
    /// </summary>
@@ -55,5 +63,8 @@ public sealed class UnavailableStationHardware : IStationHardware
     private UnavailableStationHardware() { }
     public Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
         StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default)
+        => Task.FromException<IStationDevicesLease>(new InvalidOperationException("宿主未注册 IStationHardware 设备服务。"));
+    public Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
         => Task.FromException<IStationDevicesLease>(new InvalidOperationException("宿主未注册 IStationHardware 设备服务。"));
 }

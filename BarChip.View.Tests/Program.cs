@@ -39,13 +39,40 @@ internal static partial class Program
         FlowResources();
         var tests = new (string Name, Action Run)[]
         {
+            ("CSV 表头预览与真实导出一致", TestCsvExportPreviewParity),
+            ("CSV 编辑、撤销、校验与持久化", TestCsvDesignerEditingPersistence),
+            ("CSV 无边框界面、悬浮抽屉、全屏与主题", TestCsvDesignerView),
+            ("CSV 公共参数导航与草稿恢复", TestCsvDesignerNavigation),
+            ("分档元数据及按稳定点位身份读取测试结果", TestClassificationMetadata),
+            ("分档十档边界、NG、冲突和配置快照", TestClassificationEvaluation),
+            ("分档集合每点独立匹配及缺失/重复数据", TestClassificationCollectionEvaluation),
+            ("分档结果上报、点位身份与跨 Chip 快照隔离", TestClassificationResultCapture),
+            ("分档实际脚本、运行记录、CSV 和主题明细", TestClassificationOperation),
+            ("分档集合展开、过滤、排序、删除与工位隔离", TestClassificationPointLifecycle),
+            ("分档统一保存、旧文件迁移与非法配置阻断", TestClassificationPersistence),
+            ("分档实际 WPF 控件、下拉过滤、范围输入与深浅主题", TestClassificationView),
+            ("分档鼠标命中、下拉选择、选中底色及表头对齐", TestClassificationInteraction),
+            ("分档 Prism 导航、修改标记与保存全部", TestClassificationNavigation),
+            ("曲线类型持久化、快照隔离、版本冲突与保存失败", TestCurvilinearLibrary),
+            ("曲线类型草稿、任意多轴、删除迁移及复制", TestCurvilinearDrafts),
+            ("曲线配置多图同步、数据隔离、独立轴和手动范围", TestCurvilinearRendering),
+            ("曲线编辑器实际 WPF、绑定、主题和截图", TestCurvilinearView),
+            ("公共参数曲线坐标的 Prism 子导航及草稿保留", TestCurvilinearNavigation),
+            ("曲线类型编辑器保存后首页实际曲线同步更新", TestCurvilinearHomepage),
+            ("图表应用关系持久化、数据契约、冲突与回滚", TestCurvilinearUsageBindings),
+            ("设备 Key 旧文件迁移、显式清空、草稿与快照隔离", TestStationKeysMigration),
+            ("多源表 Key 执行、工位隔离、设备替换与脚本", TestStationKeyExecution),
+            ("流程 Key 只读解析、设备刷新与 WPF 绑定", TestStationKeyFlowView),
             ("首页 Prism 首次导航与重复进入计时", TestOperationStartup),
             ("首页骨架、慢配置、重试与离开页面", TestOperationLoading),
             ("首页设置草稿、取消、保存回滚与弹窗布局", TestOperationSettings),
             ("首页图表虚拟化、可见性与绘制合并", TestOperationPlotVirtualization),
+            ("曲线逐点及批次追加、快照隔离与并发采集", TestOperationStreamingBuffers),
+            ("IRVR 实时 WPF、暂停停止、历史隔离与最终记录", TestOperationStreamingView),
             ("首页加载不等待硬件连接及超时提示", TestOperationHardwareLoading),
             ("测试参数实际布局、底色选中、工位隔离和保存恢复", TestParameterWorkspace),
             ("首页配置、光谱点、两种模式与 Bar/Chip 统计", TestOperationModes),
+            ("首页 LIV、光谱与 IRVR 图表及配置同步", TestOperationChartConfiguration),
             ("首页独立控制、暂停停止与结束处理边界", TestOperationControl),
             ("首页整根 Bar 工位顺序、结束边界与故障阻断", TestOperationFlowOrder),
             ("首页公共 Bar 范围、工位独立进度与实际 WPF 显示", TestOperationSharedRange),
@@ -68,7 +95,7 @@ internal static partial class Program
             ("流程试运行等待协作停止、原生异常和构造错误", TestFlowRunStopWait),
             ("流程试运行容器与工位设备服务完整链路", TestFlowRunHardware),
             ("流程实际画布、端口、属性、缩放和删除", TestFlowView),
-            ("流程参数错误单次显示、自动排版与恢复", TestFlowParameterValidation),
+            ("流程参数默认校验反馈与恢复", TestFlowParameterValidation),
             ("流程连线两端改接、校验回退和拖动取消", TestFlowReconnect),
             ("流程独立浮层、手形平移和指针恢复", TestFlowTools),
             ("流程特性图标、图片资源、回退与主题", TestFlowIcons),
@@ -90,6 +117,8 @@ internal static partial class Program
             ("硬件 TCP 会话真实建立且不发送设备命令", TestHardwareTcp),
             ("硬件 WPF 数据模板、字段绑定、状态及主题切换", TestHardwareView),
             ("工位硬件编辑、状态下拉、目录刷新与取消隔离", TestStationHardwareEditor),
+            ("真实工位弹窗文字对比度、滚轮隔离与下拉关闭", TestStationDialogInteraction),
+            ("新增工位实际入口、底层列表背景及主题切换", TestStationAddBackground),
             ("工位硬件卡片、布局、共享选择与统一保存恢复", TestStationHardwareSummary),
             ("登录页实际控件、深浅主题及认证命令", TestLoginView)
         };
@@ -439,6 +468,16 @@ internal static partial class Program
     {
         if (!condition)
             throw new InvalidOperationException(message);
+    }
+
+    private static void AssertDefaultInputStyle(Control input)
+    {
+        Assert(input.ReadLocalValue(FrameworkElement.StyleProperty) == DependencyProperty.UnsetValue
+            && ReferenceEquals(input.Style, Application.Current.FindResource(input.GetType())),
+            $"{input.Name} 未使用 HandyControl 默认输入控件样式。");
+        foreach (var property in new[] { Control.TemplateProperty, Control.BackgroundProperty, Control.ForegroundProperty,
+            Control.BorderBrushProperty, Control.BorderThicknessProperty })
+            Assert(input.ReadLocalValue(property) == DependencyProperty.UnsetValue, $"{input.Name} 仍覆盖 {property.Name}。");
     }
 
     private static void AssertThrows<T>(Action action) where T : Exception

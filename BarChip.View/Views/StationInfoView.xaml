@@ -6,7 +6,7 @@
              xmlns:vm="clr-namespace:BarChip.View.ViewModels"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              mc:Ignorable="d" Style="{StaticResource ShadowUserControl}"
-             Background="{DynamicResource SurfaceBrush}" Width="540" Height="Auto" MaxHeight="720">
+             Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}" Width="540" Height="Auto" MaxHeight="720">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="StationHardwareTemplates.xaml"/></ResourceDictionary.MergedDictionaries>
@@ -16,23 +16,10 @@
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="FontSize" Value="14"/>
             </Style>
-            <Style x:Key="StationTextInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="10,6"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="hc:BorderElement.CornerRadius" Value="6"/>
-                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-                </Style.Triggers>
-            </Style>
             <Style x:Key="StationNumberInput" TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
                 <Setter Property="Height" Value="36"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="hc:BorderElement.CornerRadius" Value="6"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -71,7 +58,8 @@
                 </Button>
             </Grid>
         </Border>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="StationScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      PreviewMouseWheel="StationScrollPreviewMouseWheel" ScrollChanged="StationScrollChanged">
         <StackPanel Margin="20,18,20,18">
           <Border x:Name="StationBasicGroup" Background="{DynamicResource AppBackgroundBrush}" CornerRadius="8" Padding="14">
             <Grid>
@@ -84,9 +72,9 @@
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <TextBlock Text="名称" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBox Grid.Column="1" x:Name="StationName" Style="{StaticResource StationTextInput}" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Grid.Column="1" x:Name="StationName" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}"/>
                 <TextBlock Grid.Row="2" Text="前缀" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBox Grid.Row="2" Grid.Column="1" x:Name="StationPrefix" Style="{StaticResource StationTextInput}" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="StationPrefix" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}"/>
                 <TextBlock Grid.Row="4" Text="索引" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 <hc:NumericUpDown Grid.Row="4" Grid.Column="1" x:Name="StationIndex" Minimum="0" Maximum="2147483647" DecimalPlaces="0"
                                   Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationNumberInput}"/>
@@ -98,28 +86,23 @@
                     <Path Data="{StaticResource StationSourceGeometry}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" Width="14" Height="16" Stretch="Uniform" Margin="0,0,8,0"/>
                     <TextBlock Text="使用硬件" FontWeight="Medium"/>
                 </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceSourceIcon}" Margin="0,0,8,0"/><TextBlock Text="源表" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
-            <ComboBox x:Name="StationSourceMeter" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding SourceMeter.Choices}"
-                      SelectedItem="{Binding SourceMeter.Selected,Mode=TwoWay}"/>
-            <StackPanel Orientation="Horizontal" Margin="0,18,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceSpectrumIcon}" Margin="0,0,8,0"/><TextBlock Text="光谱仪" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
-            <ComboBox x:Name="StationSpectrometer" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding Spectrometer.Choices}"
-                      SelectedItem="{Binding Spectrometer.Selected,Mode=TwoWay}"/>
-            <StackPanel Orientation="Horizontal" Margin="0,18,0,8"><Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceMotionIcon}" Margin="0,0,8,0"/><TextBlock Text="运动控制" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
-            <ComboBox x:Name="StationMotionController" Style="{StaticResource StationHardwareCombo}" ItemsSource="{Binding MotionController.Choices}"
-                      SelectedItem="{Binding MotionController.Selected,Mode=TwoWay}"/>
+            <TextBlock Text="Key 对应整台设备，在工位内唯一、区分大小写。Action 按 Key 获取；更换硬件可保留 Key。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12"/>
+            <ItemsControl x:Name="StationDeviceGroups" ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource StationDeviceGroupEditor}"/>
             </StackPanel>
           </Border>
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,12,0,0">
-                <TextBlock.Style><Style TargetType="TextBlock">
-                    <Style.Triggers><DataTrigger Binding="{Binding ErrorMessage}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                </Style></TextBlock.Style>
-            </TextBlock>
         </StackPanel>
         </ScrollViewer>
         <Border x:Name="StationFooter" Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="0,0,8,8" Padding="24,16">
+            <StackPanel>
+                <TextBlock x:Name="StationError" Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style><Style TargetType="TextBlock">
+                        <Style.Triggers><DataTrigger Binding="{Binding ErrorMessage}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                    </Style></TextBlock.Style>
+                </TextBlock>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button x:Name="StationConfirm" Width="88" Height="36" Content="确定" Command="{Binding SureCommand}" Style="{StaticResource StationPrimaryAction}" IsDefault="True"/>
                 <Button x:Name="StationCancel" Width="88" Height="36" Content="取消" Command="{Binding CloseCommand}" Margin="10,0,0,0"/>
+            </StackPanel>
             </StackPanel>
         </Border>
     </Grid>

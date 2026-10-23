@@ -22,7 +22,12 @@ public class AppContext
     {
         _parameterPath = parameterPath;
         _parameterLoader = parameterLoader;
+        PlotTypes = new Services.PlotTypeConfigurationService(parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types");
+        CsvDesigner = new Services.CsvDesignerStore(parameterPath == "Param" ? "CsvHeaderDesigner.json" : parameterPath + "-csv-designer");
     }
+
+    public Services.PlotTypeConfigurationService PlotTypes { get; }
+    public Services.CsvDesignerStore CsvDesigner { get; }
 
     public ProcessCondition? Condition { get; set; }
 
@@ -91,6 +96,12 @@ public class AppContext
     public async Task<bool> SaveAsync()
     {
         await InitParam;
+        foreach (var station in Condition!.StationConditions)
+        {
+            var errors = Services.ClassificationService.Validate(station);
+            if (errors.Count > 0)
+                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的分档配置未完成：{errors[0]}");
+        }
         return await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);
     }
 

@@ -83,7 +83,7 @@ internal static partial class Program
                 var mode = (ComboBox)view.FindName("TestModeSelector");
                 var model = (ToggleButton)view.FindName("TestModelSelector");
                 var modelToggle = (IToggleProvider)new ToggleButtonAutomationPeer(model).GetPattern(PatternInterface.Toggle);
-                Assert(Descendants<ToggleButton>(mode).First().ActualWidth == mode.ActualWidth, "下拉框继承了全局小按钮宽度，背景没有铺满。");
+                AssertDefaultInputStyle(mode);
                 mode.SelectedValue = OperationMode.Independent; Arrange();
                 Assert(page.Settings!.Mode == OperationMode.Independent, "页面模式选择器没有更新配置。");
                 Assert(!page.HasYieldData, "独立模式良率混入了依次模式的历史统计。");
@@ -103,14 +103,11 @@ internal static partial class Program
                     modelToggle.Toggle(); Arrange();
                     Assert(model.IsChecked == false && model.Background == view.FindResource("ControlBrush"), "测试型号取消选中未恢复主题底色。");
                     var batchBar = (Border)view.FindName("BatchBar");
-                    Assert(Descendants<TextBox>(batchBar).All(input => !Equals(input.Background, batchBar.Background)),
-                        "批次输入底色与面板相同，无法辨识输入区域。");
+                    foreach (var input in Descendants<TextBox>(batchBar)) AssertDefaultInputStyle(input);
                     mode.IsDropDownOpen = true; Arrange();
-                    var selectorBody = Descendants<Border>(mode).Single(border => border.Name == "SelectorBody");
-                    Assert(selectorBody.BorderThickness == new Thickness(0) && selectorBody.Background == view.FindResource("ControlBrush"),
-                        "模式下拉展开后显示边框或改变底色。");
+                    AssertDefaultInputStyle(mode);
                     var popup = (Popup)mode.Template.FindName("PART_Popup", mode);
-                    Assert(popup.Child is Border border && Equals(border.Background, view.FindResource("PopupBrush")), "模式下拉未使用当前主题弹层色。");
+                    Assert(popup.IsOpen && popup.Child is FrameworkElement, "模式下拉没有正常展开。");
                     OperationPreview((FrameworkElement)popup.Child, $"operation-mode-{current}.png");
                     mode.IsDropDownOpen = false;
                     trigger.Command.Execute(null); display.SelectedItem = "环形图"; Arrange();

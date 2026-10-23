@@ -31,6 +31,7 @@ public partial class TestSettingViewModel(
    public HardwarePickerViewModel SourceMeter { get; } = new(hardware, HardwareKind.SourceMeter);
    public HardwarePickerViewModel Spectrometer { get; } = new(hardware, HardwareKind.Spectrometer);
    public HardwarePickerViewModel MotionController { get; } = new(hardware, HardwareKind.MotionController);
+   public ObservableCollection<StationDeviceSummaryViewModel> DeviceSummaries { get; } = new();
    public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
 
    // 直接绑定配置集合，不另存一份工位列表。
@@ -69,11 +70,14 @@ public partial class TestSettingViewModel(
       SourceMeter.Select(CurrentStation?.Info?.SourceMeterId);
       Spectrometer.Select(CurrentStation?.Info?.SpectrometerId);
       MotionController.Select(CurrentStation?.Info?.MotionControllerId);
+      foreach (var summary in DeviceSummaries) summary.Dispose();
+      DeviceSummaries.Clear();
+      foreach (var binding in CurrentStation?.Info?.DeviceBindings ?? new()) DeviceSummaries.Add(new(binding, hardware));
    }
 
    private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
    {
-      if (args.PropertyName is nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId) or nameof(StationInfo.MotionControllerId))
+      if (args.PropertyName is nameof(StationInfo.DeviceBindings) or nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId) or nameof(StationInfo.MotionControllerId))
          RefreshHardware();
       MarkStationChanged();
    }
@@ -162,7 +166,9 @@ public partial class TestSettingViewModel(
       if (station is null || Stations?.Contains(station) != true)
          return;
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
-         .Initialize<StationInfoViewModel>(vm => vm.Initialize(mapper.Map<StationInfoBase>(station.Info), hardware))
+         .Initialize<StationInfoViewModel>(vm => vm.Initialize(mapper.Map<StationInfoBase>(station.Info), hardware,
+            key => station.FlowConfiguration?.Nodes.Where(n => BarChip.Flow.StationDeviceUsage.Find(n).Any(r => r.Key == key))
+               .Select(n => n.Name).Distinct().ToArray() ?? Array.Empty<string>()))
          .GetResultAsync<StationInfoBase?>();
       if (info is not null)
          UpdateStation(station, info);
@@ -173,8 +179,7 @@ public partial class TestSettingViewModel(
       if (Stations?.Contains(station) != true || station.Info is not { } saved)
          return;
       if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index
-          && saved.SourceMeterId == info.SourceMeterId && saved.SpectrometerId == info.SpectrometerId
-          && saved.MotionControllerId == info.MotionControllerId)
+          && saved.DeviceBindings.SequenceEqual(info.DeviceBindings))
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
       MarkStationChanged();

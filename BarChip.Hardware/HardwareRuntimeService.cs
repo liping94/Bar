@@ -86,13 +86,33 @@ public sealed class HardwareRuntimeService : IDisposable
     }
 
     /// <summary>调用者先按工位快照解析设备；owner 使用本次 IProcessContext，禁止其嵌套或并发申请。</summary>
-    public async Task<IStationDevicesLease> AcquireAsync(object owner, IReadOnlyCollection<HardwareDevice> devices,
+    public Task<IStationDevicesLease> AcquireAsync(object owner, IReadOnlyCollection<HardwareDevice> devices,
+        CancellationToken cancellationToken = default)
+        => AcquireCoreAsync(owner, devices, new Dictionary<string, Guid>(StringComparer.Ordinal), cancellationToken);
+
+    /// <summary>Key 已由工位快照解析；所有锁仍以实际设备 ID 为粒度。</summary>
+    public Task<IStationDevicesLease> AcquireAsync(object owner, IReadOnlyDictionary<string, HardwareDevice> devices,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(devices);
+        var keys = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        foreach (var pair in devices)
+        {
+            if (pair.Value is null) throw new ArgumentException($"Key“{pair.Key}”的设备为空。", nameof(devices));
+            if (!keys.TryAdd(StationDeviceKeys.Normalize(pair.Key), pair.Value.Id))
+                throw new ArgumentException($"重复设备 Key：{pair.Key}。", nameof(devices));
+        }
+        return AcquireCoreAsync(owner, devices.Values.ToArray(), keys, cancellationToken);
+    }
+
+    private async Task<IStationDevicesLease> AcquireCoreAsync(object owner, IReadOnlyCollection<HardwareDevice> devices,
+        IReadOnlyDictionary<string, Guid> keys, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(owner);
-        if (devices.Count is < 1 or > 3 || devices.Select(d => d.Kind).Distinct().Count() != devices.Count
-            || devices.Any(d => d.Kind is not (StationDeviceKinds.SourceMeter or StationDeviceKinds.Spectrometer or StationDeviceKinds.MotionController)))
-            throw new ArgumentException("一次申请须包含一至三种不同类型的设备。", nameof(devices));
+        ArgumentNullException.ThrowIfNull(devices);
+        if (devices.Count == 0 || devices.Any(d => d is null || d.Id == Guid.Empty || !StationDeviceKeys.IsDeviceKind(d.Kind))
+            || devices.Select(d => d.Id).Distinct().Count() != devices.Count)
+            throw new ArgumentException("一次申请须包含有效设备；同一实际设备不能重复申请。", nameof(devices));
         cancellationToken.ThrowIfCancellationRequested();
         Entry[] entries;
         lock (_sync)
@@ -150,7 +170,7 @@ public sealed class HardwareRuntimeService : IDisposable
                 }
             }
             linked.Token.ThrowIfCancellationRequested();
-            return new Lease(this, owner, acquired.ToArray());
+            return new Lease(this, owner, acquired.ToArray(), keys);
         }
         catch
         {
@@ -262,36 +282,54 @@ public sealed class HardwareRuntimeService : IDisposable
         private readonly HardwareRuntimeService _service;
         private readonly object _owner;
         private Entry[]? _entries;
-        private BorrowedMotionClient? _motion;
-        public Lease(HardwareRuntimeService service, object owner, Entry[] entries)
-        { _service = service; _owner = owner; _entries = entries; }
+        private readonly IReadOnlyDictionary<string, Guid> _keys;
+        private readonly Dictionary<Guid, BorrowedMotionClient> _motion = new();
+        public Lease(HardwareRuntimeService service, object owner, Entry[] entries, IReadOnlyDictionary<string, Guid> keys)
+        { _service = service; _owner = owner; _entries = entries; _keys = keys; }
         public ISourceMeter SourceMeter => Get<ISourceMeter>(StationDeviceKinds.SourceMeter);
         public ISpectrometer Spectrometer => Get<ISpectrometer>(StationDeviceKinds.Spectrometer);
-        public ITcpCommunicationClient MotionController
-        {
-            get
-            {
-                var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
-                var entry = entries.SingleOrDefault(e => e.Device.Kind == StationDeviceKinds.MotionController)
-                    ?? throw new InvalidOperationException("此次使用权未申请运动控制设备。");
-                return _motion ??= new BorrowedMotionClient(entry.Motion!);
-            }
-        }
+        public ISourceMeter GetSourceMeter(string key) => (ISourceMeter)GetEntry(key, StationDeviceKinds.SourceMeter).Driver!;
+        public ISpectrometer GetSpectrometer(string key) => (ISpectrometer)GetEntry(key, StationDeviceKinds.Spectrometer).Driver!;
+        public ITcpCommunicationClient GetMotionController(string key) => Motion(GetEntry(key, StationDeviceKinds.MotionController));
+        public ITcpCommunicationClient MotionController => Motion(GetSingle(StationDeviceKinds.MotionController));
         public ITcpCommunicationClient Monitor => MotionController;
+
+        private ITcpCommunicationClient Motion(Entry entry)
+        {
+            if (!_motion.TryGetValue(entry.Device.Id, out var client))
+                _motion.Add(entry.Device.Id, client = new BorrowedMotionClient(entry.Motion!));
+            return client;
+        }
+
+        private Entry GetEntry(string key, StationDeviceKinds kind)
+        {
+            var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
+            key = StationDeviceKeys.Normalize(key);
+            if (!_keys.TryGetValue(key, out var id)) throw new InvalidOperationException($"此次租用未申请设备 Key“{key}”。");
+            var entry = entries.Single(e => e.Device.Id == id);
+            if (entry.Device.Kind != kind) throw new InvalidOperationException($"Key“{key}”的设备不是 {kind}。");
+            return entry;
+        }
+
+        private Entry GetSingle(StationDeviceKinds kind)
+        {
+            var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
+            var matches = entries.Where(entry => entry.Device.Kind == kind).ToArray();
+            if (matches.Length == 0) throw new InvalidOperationException($"此次使用权未申请 {kind}。");
+            if (matches.Length > 1) throw new InvalidOperationException($"此次申请了多台 {kind}，请按设备 Key 获取。");
+            return matches[0];
+        }
 
         private T Get<T>(StationDeviceKinds kind)
         {
-            var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
-            var entry = entries.SingleOrDefault(entry => entry.Device.Kind == kind)
-                ?? throw new InvalidOperationException($"此次使用权未申请 {kind}。");
-            return (T)entry.Driver!;
+            return (T)GetSingle(kind).Driver!;
         }
         public void Dispose()
         {
             var entries = Interlocked.Exchange(ref _entries, null);
             if (entries is not null)
             {
-                _motion?.Dispose();
+                foreach (var motion in _motion.Values) motion.Dispose();
                 _service.Release(_owner, entries);
             }
         }

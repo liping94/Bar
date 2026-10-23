@@ -14,6 +14,22 @@ namespace FileOperation.Csv;
 
 public class CsvExport : ICsvExport
 {
+    /// <summary>
+    /// 使用与实际导出相同的校验和展开规则生成只读布局。
+    /// testResultCount 为 null 表示普通导出，非负数表示聚合导出。
+    /// </summary>
+    public IReadOnlyList<CsvHeaderColumn> PreviewHeaders(
+        CsvProfile profile,
+        int? testResultCount = null,
+        IReadOnlyDictionary<string, string?>? headerConditions = null)
+    {
+        var layout = testResultCount.HasValue
+            ? CreateAggregateLayout(profile, testResultCount.Value, headerConditions)
+            : CreateNormalLayout(profile);
+        return Array.AsReadOnly(layout.Columns
+            .Select(c => new CsvHeaderColumn(c.Header, c.PropertyName, c.TestResultIndex)).ToArray());
+    }
+
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> FileLocks =
         new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 

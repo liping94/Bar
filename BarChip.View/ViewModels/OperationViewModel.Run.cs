@@ -97,6 +97,7 @@ public partial class OperationViewModel
                {
                   var station = stations[i]; var stage = bar.Stages.Single(s => s.StationId == station.Id);
                   var started = false;
+                  DispatcherTimer? curveTimer = null;
                   try
                   {
                      if (job.Paused && job.ResumeSignal is { } signal) await signal.Task.WaitAsync(job.Cancellation.Token);
@@ -117,6 +118,19 @@ public partial class OperationViewModel
                      var records = new Callback<OperationChipMeasurement>(m => OnUi(() => RecordMeasurement(station, bar, stage, common, m)));
                      var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records, job.Cancellation.Token));
                      job.Runners[station.Id] = runner;
+                     // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
+                     // 定时器与本次工位/Bar 运行同生共灭，没有跨 Chip、跨任务滞留的预览回调。
+                     long curveVersion = -1;
+                     curveTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
+                     curveTimer.Tick += (_, _) =>
+                     {
+                        if (job.Cancellation.IsCancellationRequested || data.CaptureCurveUpdate(ref curveVersion) is not { } update) return;
+                        foreach (var chart in station.Charts)
+                           chart.Series = update.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
+                        // 历史页继续显示选中的完成记录，预览不新增记录，也不影响良率。
+                        if (DetailTab == 2) RefreshCharts();
+                     };
+                     curveTimer.Start();
                      runner.Control.StateChanged += (_, state) =>
                      {
                         if (state == FlowExecutionState.Running && job.Paused) TryControl(runner.Control, true);
@@ -138,6 +152,7 @@ public partial class OperationViewModel
                   }
                   finally
                   {
+                     curveTimer?.Stop();
                      job.Runners.Remove(station.Id); job.ActiveBars.Remove(station.Id);
                   }
                }
@@ -168,7 +183,8 @@ public partial class OperationViewModel
    {
       var row = new OperationResultRow(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
-         measurement, station.Charts.Select(c => new OperationChartViewModel(c.Key, c.Title, c.Subtitle, c.XLabel, c.YLabel)).ToArray());
+         measurement, station.Charts.Select(c => new OperationChartViewModel(c.Key, c.Title, c.Subtitle, c.XLabel, c.YLabel)
+            { PlotUsageKey = c.PlotUsageKey, PlotConfigId = c.PlotConfigId }).ToArray());
       _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
       stage.CompletedChips++; station.ChipNumber = measurement.ChipNumber; station.RecordCount++;
       var judged = _records.Where(r => r.StationId == station.Id && r.Measurement.Passed.HasValue).ToArray();

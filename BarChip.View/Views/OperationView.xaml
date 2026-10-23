@@ -11,6 +11,33 @@
    <UserControl.InputBindings><KeyBinding Key="Escape" Command="{Binding CloseOverlaysCommand}"/></UserControl.InputBindings>
    <UserControl.Resources>
       <BooleanToVisibilityConverter x:Key="Visible"/>
+      <DataTemplate x:Key="GradeResultTemplate">
+         <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="10,8" Margin="0,0,0,6">
+            <StackPanel>
+               <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="16,0,0,0"/>
+                  <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+               </DockPanel>
+               <TextBlock Text="{Binding StatusText}" Margin="0,5,0,0" Foreground="{DynamicResource TextMutedBrush}" Visibility="{Binding IsMatched,Converter={StaticResource Visible}}"/>
+               <TextBlock Text="NG" Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" Visibility="{Binding IsNG,Converter={StaticResource Visible}}"/>
+               <TextBlock Text="{Binding StatusText}" Margin="0,5,0,0" Foreground="{DynamicResource WarningBrush}" Visibility="{Binding NeedsAttention,Converter={StaticResource Visible}}"/>
+               <ItemsControl ItemsSource="{Binding MatchedIntervals}" Margin="0,4,0,0">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                     <StackPanel Margin="0,2,12,2">
+                        <StackPanel Orientation="Horizontal">
+                           <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Grade.Color}" Margin="0,0,5,0"/>
+                           <TextBlock Text="{Binding Grade.Number,StringFormat=第 {0} 档 · }" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                           <TextBlock Text="{Binding Grade.Name}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                        <TextBlock Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="17,2,0,0"><Run Text="["/><Run Text="{Binding Min}"/><Run Text=", "/><Run Text="{Binding Max}"/><Run Text=")"/></TextBlock>
+                     </StackPanel>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+               </ItemsControl>
+               <TextBlock Text="{Binding Message}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+            </StackPanel>
+         </Border>
+      </DataTemplate>
       <Style x:Key="Surface" TargetType="Border">
          <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
          <Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="14"/>
@@ -39,8 +66,10 @@
                   <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" ToolTip="{Binding Title}"/>
                   <TextBlock Grid.Column="1" Text="{Binding Subtitle}" Style="{StaticResource Muted}" Margin="8,0,0,0"/>
                </Grid>
-               <uc:OperationPlot Grid.Row="1" Series="{Binding Series}" XLabel="{Binding XLabel}" YLabel="{Binding YLabel}"
+               <uc:OperationPlot x:Name="ChartPlot" Grid.Row="1" Series="{Binding Series}" XLabel="{Binding XLabel}" YLabel="{Binding YLabel}" UseBasicStyleWhenMissingConfiguration="True"
+                  UsageKey="{Binding PlotUsageKey}" ConfigurationId="{Binding PlotConfigId}" ConfigurationService="{Binding DataContext.PlotTypes,RelativeSource={RelativeSource AncestorType=UserControl}}"
                   Surface="{DynamicResource SurfaceAltBrush}" AxisBrush="{DynamicResource TextMutedBrush}" LineBrush="{DynamicResource AccentTextBrush}"/>
+               <TextBlock Grid.Row="1" Text="{Binding ErrorText,ElementName=ChartPlot}" Foreground="{DynamicResource WarningBrush}" FontSize="10" VerticalAlignment="Bottom" TextWrapping="Wrap" IsHitTestVisible="False"/>
                <TextBlock Grid.Row="1" Text="暂无数据" HorizontalAlignment="Center" IsHitTestVisible="False">
                   <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasData}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                </TextBlock>
@@ -64,21 +93,6 @@
             </ControlTemplate>
          </Setter.Value></Setter>
       </Style>
-      <Style TargetType="TextBox">
-         <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-         <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8,5"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-      </Style>
-      <Style x:Key="BatchInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
-            <Border x:Name="InputBody" Background="{TemplateBinding Background}" CornerRadius="4">
-               <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
-            </Border>
-            <ControlTemplate.Triggers>
-               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="InputBody" Property="Opacity" Value=".5"/></Trigger>
-            </ControlTemplate.Triggers>
-         </ControlTemplate></Setter.Value></Setter>
-      </Style>
       <Style x:Key="ModelSelector" TargetType="ToggleButton" BasedOn="{StaticResource ToggleDefault}">
          <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
          <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -87,45 +101,6 @@
             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
             <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
          </Style.Triggers>
-      </Style>
-      <Style x:Key="OperationSelector" TargetType="ComboBox">
-         <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-         <Setter Property="Height" Value="30"/><Setter Property="Padding" Value="10,4"/>
-         <Setter Property="BorderThickness" Value="0"/>
-         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
-         <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="Padding" Value="10,7"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
-               <Border x:Name="ItemBody" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
-               <ControlTemplate.Triggers>
-                  <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBody" Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
-                  <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBody" Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
-               </ControlTemplate.Triggers>
-            </ControlTemplate></Setter.Value></Setter>
-         </Style></Setter.Value></Setter>
-         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-            <Grid>
-               <ToggleButton Style="{x:Null}" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}" ClickMode="Press">
-                  <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-                     <Border x:Name="SelectorBody" Background="{Binding Background,RelativeSource={RelativeSource AncestorType=ComboBox}}" CornerRadius="4">
-                        <Path Data="M0,0 L4,4 8,0" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                     </Border>
-                  </ControlTemplate></ToggleButton.Template>
-               </ToggleButton>
-               <ContentPresenter Margin="10,0,28,0" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" VerticalAlignment="Center" IsHitTestVisible="False"/>
-               <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
-                  <Border Background="{DynamicResource PopupBrush}" CornerRadius="6" Padding="4" Margin="0,4,0,0" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
-                     <ScrollViewer MaxHeight="240" CanContentScroll="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
-                  </Border>
-               </Popup>
-            </Grid>
-            <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
-         </ControlTemplate></Setter.Value></Setter>
-      </Style>
-      <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-         <Setter Property="MinHeight" Value="30"/><Setter Property="Margin" Value="0,0,6,0"/>
       </Style>
       <Style TargetType="ProgressBar">
          <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
@@ -166,7 +141,7 @@
             <StackPanel Grid.Row="1" Margin="0,0,0,10">
                <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <ComboBox x:Name="MagazineTypeSelector" Style="{StaticResource OperationSelector}" ItemsSource="{Binding MagazineTypes}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedMagazineType}" IsEnabled="{Binding CanChooseMagazine}" AutomationProperties.Name="料盒类型"/>
+                  <ComboBox x:Name="MagazineTypeSelector" ItemsSource="{Binding MagazineTypes}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedMagazineType}" IsEnabled="{Binding CanChooseMagazine}" AutomationProperties.Name="料盒类型"/>
                   <Button Grid.Column="1" Content="设置" Command="{Binding OpenSettingsCommand}" Padding="8,5" Margin="6,0"/>
                   <Button Grid.Column="2" Content="＋" Command="{Binding NewMagazineTypeCommand}" Padding="6,5" Margin="0" ToolTip="新增料盒类型"/>
                </Grid>
@@ -252,7 +227,7 @@
                <TextBlock Text="测试型号" Style="{StaticResource Muted}" Margin="12,0,8,0"/>
                <ToggleButton x:Name="TestModelSelector" Style="{StaticResource ModelSelector}" Width="128" Height="30" Content="—" IsEnabled="{Binding CanEdit}" AutomationProperties.Name="测试型号"/>
                <TextBlock Text="测试模式" Style="{StaticResource Muted}" Margin="16,0,8,0"/>
-               <ComboBox x:Name="TestModeSelector" Style="{StaticResource OperationSelector}" Width="130" ItemsSource="{Binding Modes}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Settings.Mode}" IsEnabled="{Binding CanEdit}" AutomationProperties.Name="测试模式"/>
+               <ComboBox x:Name="TestModeSelector" Width="130" ItemsSource="{Binding Modes}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Settings.Mode}" IsEnabled="{Binding CanEdit}" AutomationProperties.Name="测试模式"/>
             </StackPanel>
             <StackPanel Grid.Column="2" x:Name="RunControls" Orientation="Horizontal" VerticalAlignment="Center">
                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Grid.RowSpan" Value="2"/>
@@ -272,9 +247,9 @@
             <TextBlock Text="公共批次" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,18,0"/>
             <Grid Grid.Column="1" Margin="0,0,12,0">
                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BatchInput}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
-               <DockPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BatchInput}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
-               <DockPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BatchInput}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
+               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
+               <DockPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
+               <DockPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
                <DockPanel Grid.Column="3"><TextBlock Text="操作员" Style="{StaticResource Muted}" Margin="0,0,10,0"/><TextBlock  Text="{Binding OperatorName}" ToolTip="{Binding OperatorName}"/></DockPanel>
             </Grid>
          </Grid>
@@ -373,17 +348,7 @@
                   <TabItem Header="Bar / Chip">
                      <StackPanel Margin="0,8,0,3">
                         <DockPanel><TextBlock Text="{Binding SelectedBar.Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding SelectedBar.ChipSummary}" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>
-                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,8">
-                           <ItemsControl ItemsSource="{Binding SelectedBar.Stages}">
-                              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                              <ItemsControl.ItemTemplate><DataTemplate>
-                                 <Button Command="{Binding DataContext.InspectStageCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Padding="10,5">
-                                    <StackPanel><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding StatusText}" FontSize="10" Style="{StaticResource StateText}"/><TextBlock Text="{Binding CompletedChips,StringFormat=已测 {0}}" FontSize="10" Style="{StaticResource Muted}"/></StackPanel>
-                                 </Button>
-                              </DataTemplate></ItemsControl.ItemTemplate>
-                           </ItemsControl>
-                        </ScrollViewer>
-                        <ScrollViewer x:Name="ChipScroll" MaxHeight="120" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="ChipScroll" MaxHeight="120" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                            <ItemsControl ItemsSource="{Binding SelectedBar.Chips}">
                               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                               <ItemsControl.ItemTemplate><DataTemplate>
@@ -436,8 +401,8 @@
                         <DockPanel Margin="0,0,0,6">
                            <Button DockPanel.Dock="Right" Content="导出 CSV" Command="{Binding ExportCommand}" Margin="0" Padding="10,5"/>
                            <WrapPanel>
-                              <ComboBox ItemsSource="{Binding ResultStations}" SelectedValuePath="Key" DisplayMemberPath="Name" SelectedValue="{Binding ResultStationKey}" Width="115"/>
-                              <ComboBox ItemsSource="{Binding ResultBars}" SelectedValuePath="Key" DisplayMemberPath="Name" SelectedValue="{Binding ResultBarKey}" Width="120"/>
+                              <ComboBox ItemsSource="{Binding ResultStations}" SelectedValuePath="Key" DisplayMemberPath="Name" SelectedValue="{Binding ResultStationKey}" Width="115" Margin="0,0,6,0"/>
+                              <ComboBox ItemsSource="{Binding ResultBars}" SelectedValuePath="Key" DisplayMemberPath="Name" SelectedValue="{Binding ResultBarKey}" Width="120" Margin="0,0,6,0"/>
                               <TextBox Text="{Binding ResultChip,UpdateSourceTrigger=PropertyChanged}" Width="55" ToolTip="Chip 编号" Margin="0,0,6,0"/>
                               <ComboBox ItemsSource="{Binding Verdicts}" SelectedItem="{Binding ResultVerdict}" Width="80"/>
                            </WrapPanel>
@@ -450,6 +415,25 @@
                               <DataGridTextColumn Header="Bar" Binding="{Binding BarName}" Width="*"/>
                               <DataGridTextColumn Header="Chip" Binding="{Binding ChipNumber}" Width="55"/>
                               <DataGridTextColumn Header="判定" Binding="{Binding Verdict}" Width="65"/>
+                              <DataGridTemplateColumn Header="属性分档" Width="170">
+                                 <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding GradeSummary}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="6,0" ToolTipService.ShowDuration="60000">
+                                       <TextBlock.ToolTip>
+                                          <ToolTip Background="{DynamicResource PopupBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderThickness="0" Padding="12">
+                                             <ToolTip.Template><ControlTemplate TargetType="ToolTip">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+                                             </ControlTemplate></ToolTip.Template>
+                                             <StackPanel Width="360">
+                                                <TextBlock Text="属性分档明细" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                                <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                   <ItemsControl ItemsSource="{Binding GradeResults}" ItemTemplate="{StaticResource GradeResultTemplate}"/>
+                                                </ScrollViewer>
+                                             </StackPanel>
+                                          </ToolTip>
+                                       </TextBlock.ToolTip>
+                                    </TextBlock>
+                                 </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                              </DataGridTemplateColumn>
                               <DataGridTextColumn Header="Po / mW" Binding="{Binding Power}" Width="80"/>
                               <DataGridTextColumn Header="Vf / V" Binding="{Binding Voltage}" Width="70"/>
                               <DataGridTextColumn Header="λ / nm" Binding="{Binding Wavelength}" Width="80"/>
@@ -548,7 +532,7 @@
                <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition/><RowDefinition Height="32"/></Grid.RowDefinitions>
                <DockPanel>
                   <Button x:Name="YieldClose" DockPanel.Dock="Right" Content="×" Command="{Binding CloseYieldCommand}" Width="28" Padding="0" Margin="8,0,0,0" Background="Transparent" FontSize="21" ToolTip="关闭"/>
-                  <ComboBox x:Name="YieldModeSelector" DockPanel.Dock="Right" Style="{StaticResource OperationSelector}" Width="96" ItemsSource="{Binding YieldChartModes}" SelectedItem="{Binding YieldChartMode}" AutomationProperties.Name="良率图表类型"/>
+                  <ComboBox x:Name="YieldModeSelector" DockPanel.Dock="Right" Width="96" ItemsSource="{Binding YieldChartModes}" SelectedItem="{Binding YieldChartMode}" AutomationProperties.Name="良率图表类型"/>
                   <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding YieldTitle}" FontWeight="SemiBold" FontSize="15"/><TextBlock Text="{Binding Yield}" Foreground="{DynamicResource SuccessBrush}" Margin="10,0,0,0" FontSize="17"/></StackPanel>
                </DockPanel>
                <uc:OperationYieldPlot x:Name="YieldChart" Grid.Row="1" Margin="0,8" OkCount="{Binding OkChips}" NgCount="{Binding NgChips}" DisplayMode="{Binding YieldChartMode}"

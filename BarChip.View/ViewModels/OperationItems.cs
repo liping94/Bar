@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using BarChip.Flow;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Services;
@@ -19,9 +20,12 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    public string Subtitle { get; } = subtitle;
    public string XLabel { get; } = xLabel;
    public string YLabel { get; } = yLabel;
+   public string PlotUsageKey {get;set=>SetProperty(ref field,value);} = key=="liv"?"LIV":key.StartsWith("spectrum:")?"SPECTRUM":"";
+   /// <summary>非空时显式覆盖公共应用关系，通常由公共曲线配置统一选择。</summary>
+   public string PlotConfigId {get;set=>SetProperty(ref field,value);} = "";
    public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasData)); } } = Array.Empty<OperationCurveSeries>();
    public bool HasData => Series.Any(s => s.X.Length > 0 && s.X.Length == s.Y.Length);
-   public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel) { Series = Series };
+   public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel) { Series = Series,PlotConfigId=PlotConfigId,PlotUsageKey=PlotUsageKey };
 
    public static IReadOnlyList<OperationChartViewModel> FromConfiguration(StationCondition station)
    {
@@ -31,6 +35,18 @@ public sealed class OperationChartViewModel(string key, string title, string sub
       foreach (var point in OperationExecutionService.SpectralPoints(station))
          items.Add(new(point.Key, point.Name,
             $"{point.Value:G} {(point.IsPower ? "mW" : "mA")}{(point.IthEnabled ? " + Ith" : "")}", "nm", "dBm"));
+      if (station.FlowConfiguration?.Nodes.Any(
+             n => n.GetActionId() == "builtin.irvr") == true)
+      {
+         items.Add(new OperationChartViewModel(
+            "irvr", "IRVR", station.Info?.Description ?? "",
+            "反向电压 (V)", "反向电流 (μA)")
+         {
+            PlotUsageKey = "IRVR",
+            PlotConfigId = ""
+         });
+      }
+
       return items;
    }
 }
@@ -191,6 +207,15 @@ public sealed record OperationResultRow(DateTimeOffset Time, Guid StationId, str
    public string Power => Measurement.Power?.ToString("F3") ?? "—";
    public string Voltage => Measurement.Voltage?.ToString("F3") ?? "—";
    public string Wavelength => Measurement.Wavelength?.ToString("F2") ?? "—";
+   public IReadOnlyList<GradeResultPresentation> GradeResults { get; } = Measurement.Grades.Select(g => new GradeResultPresentation(g)).ToArray();
+   public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",
+      GradeResults.GroupBy(g => g.Result.Status).Select(group => group.Key switch
+      {
+         GradeMatchStatus.Matched => $"{group.Count()} 项已分档",
+         GradeMatchStatus.NG => $"{group.Count()} 项 NG",
+         GradeMatchStatus.Conflict => $"{group.Count()} 项冲突",
+         _ => $"{group.Count()} 项无效"
+      }));
 }
 
 public sealed record OperationFilter(string Key, string Name);

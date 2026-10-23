@@ -61,8 +61,7 @@
                 <web:WebView2 x:Name="Browser" />
             </Border>
             <TextBox x:Name="Diagnostics" Grid.Row="3" MaxHeight="100" MinHeight="32" IsReadOnly="True" TextWrapping="Wrap"
-                 VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
-                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="16,10,16,10"/>
+                 VerticalScrollBarVisibility="Auto" Margin="16,10,16,10"/>
             <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,0,24,16">
                 <Button Width="80" x:Name="CheckButton" Content="检查" IsEnabled="False" Click="CheckClick"/>
                 <Button Width="80" x:Name="ApplyButton" Content="应用" IsEnabled="False" Click="ApplyClick"/>

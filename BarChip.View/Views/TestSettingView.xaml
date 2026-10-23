@@ -6,7 +6,7 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
-             Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+             Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
              FontFamily="Microsoft YaHei UI" FontSize="13" SizeChanged="ViewSizeChanged">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -18,7 +18,7 @@
     </UserControl.Resources>
     <UserControl.InputBindings><KeyBinding Modifiers="Control" Key="S" Command="{Binding SaveDataCommand}"/></UserControl.InputBindings>
     <hc:Interaction.Triggers><hc:EventTrigger EventName="Loaded"><hc:EventToCommand Command="{Binding LoadedCommand}"/></hc:EventTrigger></hc:Interaction.Triggers>
-    <Grid Margin="8,0,8,8">
+    <Grid>
         <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="StationColumn" Width="224"/><ColumnDefinition x:Name="StationGap" Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <TextBlock Text="测试参数" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -29,7 +29,7 @@
                        Margin="0,-7,-3,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" AutomationProperties.Name="有未保存的修改"
                        Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}"/>
         </Grid>
-        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12">
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <RadioButton  Height="40" Content="{DynamicResource TsvMenuOther}" Padding="12,8" FontSize="13" Margin="0,0,0,16"
@@ -42,7 +42,7 @@
                     <Button HorizontalAlignment="Right" Width="26" Height="26" Command="{Binding AddStationCommand}" Click="AddStationClicked" ToolTip="新增工位"><Image Source="{DynamicResource AddUser}" Width="16" Height="16"/></Button>
                 </Grid>
                 <Grid Grid.Row="2" Margin="0,0,0,12">
-                    <TextBox x:Name="StationSearch" Style="{StaticResource ParameterTextInput}" ToolTip="搜索工位名称"/>
+                    <TextBox x:Name="StationSearch" ToolTip="搜索工位名称" Style="{StaticResource StationTextInput}"/>
                     <TextBlock Text="搜索工位名称" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
                             <DataTrigger Binding="{Binding Text,ElementName=StationSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
@@ -142,7 +142,10 @@
         </Border>
         <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12,0,12,12">
             <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="80"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition><RowDefinition.Style><Style TargetType="RowDefinition"><Setter Property="Height" Value="80"/><Style.Triggers><DataTrigger Binding="{Binding IsCommonPage}" Value="True"><Setter Property="Height" Value="12"/></DataTrigger></Style.Triggers></Style></RowDefinition.Style></RowDefinition>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
                 <Border x:Name="StationSummary" Padding="4,12" Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
@@ -153,14 +156,20 @@
                                 <TextBlock Text="{Binding CurrentStation.Info.Index,StringFormat=索引 {0}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="16,0,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                        <StackPanel x:Name="StationHardwareGroup" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <ContentControl x:Name="StationSourceCard" MaxWidth="180" Content="{Binding SourceMeter.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
-                                            Visibility="{Binding SourceMeter.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                            <ContentControl x:Name="StationSpectrumCard" MaxWidth="180" Margin="8,0,0,0" Content="{Binding Spectrometer.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
-                                            Visibility="{Binding Spectrometer.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                            <ContentControl x:Name="StationMotionCard" MaxWidth="180" Margin="8,0,0,0" Content="{Binding MotionController.Selected}" ContentTemplate="{StaticResource ParameterDeviceChip}"
-                                            Visibility="{Binding MotionController.Selected.HasSelection,Converter={StaticResource StationHardwareVisibility}}"/>
-                        </StackPanel>
+                        <ScrollViewer x:Name="StationHardwareGroup" Grid.Column="1" MaxWidth="540" MaxHeight="56" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ItemsControl ItemsSource="{Binding DeviceSummaries}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="4" Padding="6,3" Margin="0,2,6,2" MaxWidth="240">
+                                        <Border.ToolTip><StackPanel><TextBlock Text="{Binding Label}"/><TextBlock Text="{Binding Picker.Selected.Name}"/><TextBlock Text="{Binding Picker.Selected.Endpoint}"/></StackPanel></Border.ToolTip>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Label}" FontSize="11" MaxWidth="148" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <ContentControl DataContext="{Binding Picker.Selected}" Style="{StaticResource StationHardwareStatus}" Margin="5,0,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
                         <Button Grid.Column="2" x:Name="StationSummaryEdit" Width="28" Height="28" Padding="6" Style="{StaticResource StationSecondaryAction}" ToolTip="编辑当前工位"
                                 Command="{Binding ModifyStationCommand}" CommandParameter="{Binding CurrentStation}"><Image Source="{DynamicResource Edit}"/></Button>
                     </Grid>

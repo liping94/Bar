@@ -110,6 +110,35 @@ internal static partial class Program
             });
         });
     }
+
+    private static void TestOperationChartConfiguration()
+    {
+        WithParameterFile(path =>
+        {
+            var services = OperationServices();
+            var station = OperationStation(services, 0, 2);
+            var context = new AppContext(path) { Condition = new() };
+            context.Condition.StationConditions.Add(station);
+            using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
+            var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
+            var root = new Grid(); Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
+            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "spectrum:0", "spectrum:1" }), "光谱点没有生成首页图表。");
+            var liv = services.Catalog.Find("builtin.liv")!.CreateNode(0, 0);
+            var irvr = services.Catalog.Find("builtin.irvr")!.CreateNode(0, 0);
+            station.FlowConfiguration!.Nodes.Add(liv); station.FlowConfiguration.Nodes.Add(irvr);
+            context.NotifyStationConfigurationChanged(station.Id);
+            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "liv", "spectrum:0", "spectrum:1", "irvr" }), "LIV、光谱和 IRVR 不能同时显示。");
+            Assert(page.Charts.Select(c => c.PlotUsageKey).SequenceEqual(new[] { "LIV", "SPECTRUM", "SPECTRUM", "IRVR" }), "图表丢失公共曲线配置关联。");
+            station.FlowConfiguration.Nodes.Add(services.Catalog.Find("builtin.liv")!.CreateNode(0, 0));
+            context.NotifyStationConfigurationChanged(station.Id);
+            Assert(page.Charts.Count(c => c.Key == "liv") == 1, "多个 LIV 节点重复创建同一数据图表。");
+            station.FlowConfiguration.Nodes.Remove(liv);
+            station.FlowConfiguration.Nodes.Remove(station.FlowConfiguration.Nodes.Last());
+            station.SpectralCondition!.ConditionItems.RemoveAt(1);
+            context.NotifyStationConfigurationChanged(station.Id);
+            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "spectrum:0", "irvr" }), "删除节点或光谱点后首页图表没有同步。");
+        });
+    }
     private static void TestOperationControl()
     {
         WithParameterFile(path =>
@@ -126,7 +155,14 @@ internal static partial class Program
                 await page.LoadedCommand.ExecuteAsync(null);
                 page.SlotInput = "1,3"; page.SpecifySlotsCommand.Execute(null);
                 var a = page.Stations[0].StartCommand.ExecuteAsync(null); var b = page.Stations[1].StartCommand.ExecuteAsync(null);
-                await AwaitTrial(() => page.Stations[0].RecordCount >= 1);
+                // 首次并行启动包含两个脚本的冷编译；暂停/恢复的后续等待仍使用原来的 8 秒限制。
+                try { await AwaitTrial(() => page.Stations[0].RecordCount >= 1, 30); }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException($"独立启动失败：Mode={page.Settings?.Mode}；Message={page.Message}；"
+                        + $"A={a.Status}/{page.Stations[0].State}，B={b.Status}/{page.Stations[1].State}；"
+                        + string.Join(" | ", page.Logs.Select(l => l.Message)), ex);
+                }
                 page.Stations[0].PauseCommand.Execute(null);
                 Assert(!page.CanChooseMagazine && !page.NewMagazineTypeCommand.CanExecute(null)
                     && !page.SwitchMagazineCommand.CanExecute(page.MagazineTypes[0]), "暂停期间仍能更换料盒规格。");
@@ -194,8 +230,8 @@ internal static partial class Program
                 Assert(Descendants<ComboBox>(commandBar).Single() == mode && mode.SelectedValue.Equals(page.Settings!.Mode), "模式选择器未移入首页或绑定丢失。");
                 Assert(!Descendants<TextBlock>(commandBar).Any(t => t.Text == "生产工作台"), "仍显示多余的工作台标题。");
                 foreach (var input in Descendants<TextBox>(batchBar))
-                    Assert(input.Background == view.FindResource("ControlBrush") && input.BorderThickness == new Thickness(0)
-                        && Descendants<Border>(input).All(border => border.BorderThickness == new Thickness(0)), "批次输入框未使用无边框底色样式。");
+                    AssertDefaultInputStyle(input);
+                foreach (var input in Descendants<ComboBox>(view)) AssertDefaultInputStyle(input);
                 var stationList = (ListBox)view.FindName("StationList");
                 Assert(!Descendants<ComboBox>((FrameworkElement)stationList.Parent).Any(), "工位栏仍有状态筛选。");
                 Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 60)

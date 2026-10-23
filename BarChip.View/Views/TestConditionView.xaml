@@ -31,7 +31,7 @@
        <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="38"/><RowDefinition Height="38"/><RowDefinition Height="38"/><RowDefinition Height="38"/></Grid.RowDefinitions>
        <TextBlock Text="时序条件" Foreground="{DynamicResource AccentTextBrush}"/>
        <TextBlock Grid.Row="1" Text="时序模式"/>
-       <ComboBox x:Name="TimingMode" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" SelectedValue="{Binding Parameters.TimingMode,Mode=TwoWay}" Style="{StaticResource ParameterComboInput}">
+       <ComboBox   x:Name="TimingMode" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" SelectedValue="{Binding Parameters.TimingMode,Mode=TwoWay}">
         <ComboBoxItem Content="脉冲模式" Tag="{x:Static conditions:LivTimingMode.Pulse}"/><ComboBoxItem Content="连续模式" Tag="{x:Static conditions:LivTimingMode.Continuous}"/>
        </ComboBox>
        <TextBlock Grid.Row="2" Text="脉冲宽度"/><hc:NumericUpDown Grid.Row="2" Grid.Column="1" x:Name="PulseWidth" Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ParameterNumberInput}" Minimum="0" IsEnabled="{Binding Parameters.IsPulse}"/><TextBlock Grid.Row="2" Grid.Column="2" Text="μs" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="5,0,0,0"/>

@@ -1,4 +1,4 @@
-﻿using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Abstractions;
 using FlowEngine;
 
 namespace BarChip.Flow.Actions;
@@ -11,7 +11,10 @@ public class OsaScanAction(IStationHardware hardware) : IFlowAction
    {
       cancellationToken.ThrowIfCancellationRequested();
       using var devices = await hardware.AcquireAsync(context,
-         StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer, cancellationToken);
-      context.Log($"工位:{context.Station.Name}-光谱仪:{devices.Spectrometer}");
+         new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, StationDeviceKeys.SourceMeter),
+            new StationDeviceRequest(StationDeviceKinds.Spectrometer, StationDeviceKeys.Spectrometer) }, cancellationToken);
+      var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
+      var spectrometer = devices.GetSpectrometer(StationDeviceKeys.Spectrometer);
+      context.Log($"工位:{context.Station.Name}-源表 Key:smu1-光谱仪 Key:osa1:{spectrometer}");
    }
 }

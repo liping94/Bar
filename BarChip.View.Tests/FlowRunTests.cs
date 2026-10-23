@@ -31,9 +31,9 @@ internal static partial class Program
         page.IsPropertiesOpen = false; page.IsLibraryOpen = false;
         return nodes;
     }
-    private static async Task AwaitTrial(Func<bool> condition)
+    private static async Task AwaitTrial(Func<bool> condition, int timeoutSeconds = 8)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(8);
+        var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
         while (!condition() && DateTime.UtcNow < deadline) await Task.Delay(15);
         Assert(condition(), "等待试运行状态超时");
     }

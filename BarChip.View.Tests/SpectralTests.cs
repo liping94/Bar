@@ -42,7 +42,7 @@ internal static partial class Program
             power.Name = "光功率";
             power.Value = 7.5;
             card.Condition.Title = "自定义光谱";
-            Assert(current.Name == "Spectral0" && power.GetType() == typeof(CustomConditionItem),
+            Assert(current.Name == "Osa0" && power.GetType() == typeof(CustomConditionItem),
                 "光谱行应使用光谱名称，功率行不应包含 Ith。");
 
             NavigatePage(page, b.Id);
