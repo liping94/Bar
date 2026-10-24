@@ -105,7 +105,9 @@
                   </StackPanel>
                   <Button x:Name="ExpandChartButton" Grid.Column="1" Command="{Binding DataContext.ExpandChartCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                           CommandParameter="{Binding}" Padding="9,7" Margin="0" ToolTip="放大查看此图表&#10;卡片：滚轮滚动列表，Ctrl + 滚轮缩放&#10;放大后：直接滚轮缩放" AutomationProperties.Name="放大查看图表">
-                     <StackPanel Orientation="Horizontal"><Path Style="{StaticResource DockIcon}" Data="{StaticResource DockFullscreenIcon}" Margin="0,0,6,0"/><TextBlock Text="放大"/></StackPanel>
+                     <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource DockIcon}" Data="{StaticResource DockFullscreenIcon}" />
+                            </StackPanel>
                   </Button>
                </Grid>
                <uc:OperationPlot x:Name="ChartPlot" Grid.Row="1" Series="{Binding Series}" XLabel="{Binding XLabel}" YLabel="{Binding YLabel}" UseBasicStyleWhenMissingConfiguration="True" RequireControlForZoom="True"
@@ -289,9 +291,13 @@
             <TextBlock Text="公共批次" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,18,0"/>
             <Grid Grid.Column="1" Margin="0,0,12,0">
                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
-               <DockPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
-               <DockPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
+               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox BorderThickness="0" Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
+                    <DockPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                        <TextBox BorderThickness="0" Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
+                    <DockPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                        <TextBox  BorderThickness="0" Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
                <DockPanel Grid.Column="3"><TextBlock Text="操作员" Style="{StaticResource Muted}" Margin="0,0,10,0"/><TextBlock  Text="{Binding OperatorName}" ToolTip="{Binding OperatorName}"/></DockPanel>
             </Grid>
          </Grid>
@@ -331,7 +337,7 @@
             </RowDefinition>
             <RowDefinition x:Name="ResultRow" Height="{Binding DockHeight,Mode=TwoWay}" MinHeight="38"/>
          </Grid.RowDefinitions>
-         <Border x:Name="StationStrip" Grid.Row="0" Style="{StaticResource Surface}" Padding="9,5" Margin="0,0,10,8">
+         <Border x:Name="StationStrip" Grid.Row="0" Style="{StaticResource Surface}" Padding="9,5" Margin="0,0,0,8">
             <Grid>
                <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                <StackPanel VerticalAlignment="Center" Margin="3,0,10,0">
