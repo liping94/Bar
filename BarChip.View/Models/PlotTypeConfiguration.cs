@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using BarChip.Flow;
 
 namespace BarChip.View.Models;
 
 public enum PlotAxisDirection { X, Y }
 public enum PlotAxisPosition { Bottom, Top, Left, Right }
+public enum PlotAxisTitleDisplay { AlongAxis, HorizontalAbove }
 public enum PlotLineStyle { Solid, Dash, Dot, DashDot }
 public enum PlotMarker { None, Circle, Square, Diamond }
 public enum PlotLegendPosition { TopLeft, TopRight, BottomLeft, BottomRight }
@@ -16,6 +16,7 @@ public sealed record PlotAxisDefinition
     public PlotAxisDirection Direction { get; init; }
     public PlotAxisPosition Position { get; init; }
     public string Title { get; init; } = "X";
+    public PlotAxisTitleDisplay TitleDisplay { get; init; }
     public string Color { get; init; } = "#A6AEF5";
     public bool AutoRange { get; init; } = true;
     public double Minimum { get; init; }
@@ -47,10 +48,10 @@ public sealed record PlotSeriesDefinition
 /// <summary>共享的是参数值；轴对象、数据数组和运行视口始终属于各图表实例。</summary>
 public sealed record PlotTypeDefinition
 {
-    public string ConfigId { get; init; } = "LIV";
-    public string Name { get; init; } = "LIV 特性曲线";
+    public string ConfigId { get; init; } = "";
+    public string Name { get; init; } = "";
     public long Revision { get; init; }
-    public string Title { get; init; } = "LIV 特性曲线";
+    public string Title { get; init; } = "";
     public string Subtitle { get; init; } = "";
     public bool ShowTitle { get; init; }
     public bool ShowLegend { get; init; } = true;
@@ -59,31 +60,20 @@ public sealed record PlotTypeDefinition
     public bool ShowMinorGrid { get; init; }
     public PlotAxisDefinition[] Axes { get; init; } = [];
     public PlotSeriesDefinition[] Series { get; init; } = [];
-    public PlotTypeDefinition Snapshot() => this with { Axes = Axes.Select(a => a with { }).ToArray(), Series = Series.Select(s => s with { }).ToArray() };
+    public string[] ActionIds { get; init; } = [];
+    public bool ComparisonEnabled { get; init; } = true;
+    public PlotTypeDefinition Snapshot() => this with
+    {
+        Axes = Axes.Select(a => a with { }).ToArray(),
+        Series = Series.Select(s => s with { }).ToArray(),
+        ActionIds = ActionIds?.ToArray() ?? []
+    };
 }
 
 public sealed record PlotTypeLibrary
 {
-    public int Version { get; init; } = 1;
+    public int Version { get; init; } = 3;
     public PlotTypeDefinition[] Types { get; init; } = [];
-    public Dictionary<string, string> UsageBindings { get; init; } = new();
-    public long BindingsRevision { get; init; }
-}
-
-/// <summary>实际业务图的数据契约；新增显示场景时在这里注册可用数据键。</summary>
-public sealed record PlotUsage(string Key, string Name, string[] Sources)
-{
-    public static IReadOnlyList<PlotUsage> All { get; } =
-    [new("LIV", "首页 LIV", ["power", "voltage"]), new("SPECTRUM", "首页光谱", ["intensity"]),
-    new("IRVR","首页 IRVR",[OperationCurveSources.ReverseCurrent])];
-    public string DataHint => Key switch
-    {
-       "LIV" => "power · 光功率 / voltage · 正向电压",
-       "SPECTRUM" => "intensity · 光谱强度",
-       "IRVR" => "reverseCurrent · 反向电流",
-       _ => string.Join(" / ", Sources)
-    };
-
 }
 
 public static class PlotConfigurationRules
@@ -98,12 +88,13 @@ public static class PlotConfigurationRules
         if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return "类型名称不能为空，且不超过 60 字。";
         if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return "图表标题或副标题过长。";
         if (!Enum.IsDefined(type.LegendPosition)) return "图例位置无效。";
-        if (type.Axes is null || type.Series is null || type.Axes.Length > 100 || type.Series.Length > 100) return "每种类型最多支持 100 根轴和 100 条 Series。";
+        if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return "每种类型最多支持 100 根轴、100 条 Series 和 100 个图表 Key。";
+        if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return "图表 Key 无效或重复。";
         if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return "配置包含空项。";
         if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return "轴或 Series 的 ID 重复。";
         foreach (var a in type.Axes)
         {
-            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return "坐标轴位置与方向不匹配。";
+            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return "坐标轴位置、标题显示方式或方向不匹配。";
             if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return "轴标题或颜色无效。";
             if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return $"{a.Id.ToUpperInvariant()} 的最小值必须小于最大值。";
             if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return "刻度参数无效。";
@@ -116,40 +107,11 @@ public static class PlotConfigurationRules
         }
         return null;
     }
-}
-
-/// <summary>仅在用户选择新建模板时使用，不向配置库自动添加任何类型。</summary>
-public static class PlotTypeTemplates
-{
-    public static PlotTypeDefinition Create(string id, string name, string template = "EMPTY")
+    public static string? ValidateChartBindings(IEnumerable<PlotTypeDefinition> types)
     {
-        if (template == "EMPTY") return new() { ConfigId = id, Name = name, Title = name };
-        var x = new PlotAxisDefinition { Id = "x1", Title = "X", Direction = PlotAxisDirection.X, Position = PlotAxisPosition.Bottom };
-        var y = new PlotAxisDefinition { Id = "y1", Title = "Y", Direction = PlotAxisDirection.Y, Position = PlotAxisPosition.Left };
-        var s = new PlotSeriesDefinition();
-        if (template == "LIV") return new()
-        {
-            ConfigId = id,
-            Name = name,
-            Title = name,
-            Subtitle = "电流扫描 · 光功率与正向电压",
-            Axes = [x with { Title = "电流 (mA)", Maximum = 120 }, y with { Title = "光功率 (mW)", Maximum = 120, TickInterval = 30 }, y with { Id = "y2", Title = "正向电压 (V)", Position = PlotAxisPosition.Right, Color = "#69C7AD", Maximum = 3, TickInterval = .5, Grid = false }],
-            Series = [s with { Name = "光功率", SourceKey = "power" }, s with { Id = "s2", Name = "正向电压", SourceKey = "voltage", YAxisId = "y2", Color = "#69C7AD" }]
-        };
-        if (template == "IRVR") return new()
-        {
-            ConfigId = id,
-            Name = name,
-            Title = name,
-            Subtitle = "反向电压扫描 · 反向电流",
-            Axes =
-            [
-                x with { Title = "反向电压 (V)", Maximum = 5, TickInterval = 1, TickFormat = "F1" },
-                y with { Title = "反向电流 (μA)", Maximum = 3, TickInterval = .5, TickFormat = "F2", Color = "#69C7AD" }
-            ],
-            Series = [s with { Name = "反向电流", SourceKey = OperationCurveSources.ReverseCurrent, Color = "#69C7AD" }]
-        };
-        if (template == "SPECTRUM") return new() { ConfigId = id, Name = name, Title = name, Subtitle = "波长扫描 · 光谱强度", Axes = [x with { Title = "波长 (nm)", Minimum = 850, Maximum = 852, TickInterval = .5 }, y with { Title = "光强 (dBm)", Minimum = -80, Maximum = 0, Color = "#73C8E5" }], Series = [s with { Name = "光谱强度", SourceKey = "intensity", Color = "#73C8E5" }] };
-        return new() { ConfigId = id, Name = name, Title = name, Subtitle = "通用示例数据 · 自定义坐标轴与 Series", Axes = [x, y], Series = [s with { Color = template == "SOA" ? "#E5B975" : "#73C8E5" }] };
+        var duplicate = types.SelectMany(type => type.ActionIds.Select(key => (Key: key, Type: type.Name)))
+            .GroupBy(item => item.Key, StringComparer.Ordinal)
+            .FirstOrDefault(group => group.Count() > 1);
+        return duplicate is null ? null : $"图表 Key {duplicate.Key} 已关联到多个曲线类型：{string.Join("、", duplicate.Select(item => item.Type))}。";
     }
 }

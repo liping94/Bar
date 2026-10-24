@@ -410,6 +410,8 @@ internal static partial class Program
         {
             File.Delete(path);
             File.Delete(path + ".tmp");
+            File.Delete(path + "-plot-types");
+            File.Delete(path + "-plot-types.tmp");
             Directory.Delete(directory);
         }
     }

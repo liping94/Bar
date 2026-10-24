@@ -1,4 +1,5 @@
 using BarChip.Common.Models;
+using System.Text.RegularExpressions;
 
 namespace BarChip.Flow;
 
@@ -28,6 +29,12 @@ public sealed record OperationCurveSeries(string Name, double[] X, double[] Y, b
          throw new ArgumentException("曲线必须包含等长、非空且有效的坐标数据。");
       return this with { X = (double[])X.Clone(), Y = (double[])Y.Clone() };
    }
+}
+
+/// <summary>与同批其它列共用 X 的一列 Y 数据；SourceKey 匹配 Series 的数据键，坐标轴由配置决定。</summary>
+public sealed record OperationCurveChannel(string SourceKey, double[] Y)
+{
+   public string? Name { get; init; }
 }
 
 /// <summary>测试中的曲线预览快照，不代表一颗 Chip 已完成，不参与结果统计。</summary>
@@ -73,6 +80,31 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public double? Voltage { get; set; }
    public double? Wavelength { get; set; }
    public ResultItem Result { get; private set; } = new();
+   public string? CurrentActionId { get; private set; }
+   public Guid CurrentNodeId { get; private set; }
+   public int ScanNumber { get; private set; } = 1;
+   public string CurrentChartKey => CurrentActionId is { } id
+      ? OperationChartIdentity.Create(id, CurrentNodeId, ScanNumber, SpectralPoint?.PointId)
+      : throw new InvalidOperationException("当前没有正在执行的 Action 节点。");
+
+   public void BeginAction(string actionId, Guid nodeId, int scanNumber = 1)
+   {
+      if (string.IsNullOrWhiteSpace(actionId) || nodeId == Guid.Empty || scanNumber < 1)
+         throw new ArgumentException("Action、节点和扫描序号必须有效。");
+      CurrentActionId = actionId; CurrentNodeId = nodeId; ScanNumber = scanNumber;
+   }
+   public void EndAction() { CurrentActionId = null; CurrentNodeId = Guid.Empty; ScanNumber = 1; SpectralPoint = null; }
+   public void RecordCurrentCurves(IReadOnlyList<OperationCurveSeries> series) => RecordCurves(CurrentChartKey, series);
+   /// <summary>用共用 X 和多列 Y 替换当前图。每列需有唯一 SourceKey，Y 必须与 X 等长且数值有限。</summary>
+   public void RecordCurrentCurves(double[] x, IReadOnlyList<OperationCurveChannel> channels)
+      => RecordCurves(CurrentChartKey, CreateSharedXSeries(x, channels));
+   public void AppendCurrentCurvePoint(string sourceKey, double x, double y, string? name = null)
+      => AppendCurvePoint(CurrentChartKey, sourceKey, x, y, name);
+   public void AppendCurrentCurvePoints(string sourceKey, double[] x, double[] y, string? name = null)
+      => AppendCurvePoints(CurrentChartKey, sourceKey, x, y, name);
+   /// <summary>整批追加共用 X 的多列 Y；校验失败不修改任意一列，成功后统一发布版本更新。</summary>
+   public void AppendCurrentCurvePoints(double[] x, IReadOnlyList<OperationCurveChannel> channels)
+      => AppendSharedXPoints(CurrentChartKey, x, channels);
 
    public void BeginChip(int chipNumber)
    {
@@ -80,6 +112,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       lock (_curveSync)
       {
          ChipNumber = chipNumber;
+         EndAction();
          SpectralPoint = null;
          Passed = null;
          Power = Voltage = Wavelength = null;
@@ -111,17 +144,18 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public void RecordSpectrum(double[] wavelength, double[] intensity)
    {
       if (SpectralPoint is null) throw new InvalidOperationException("当前没有正在执行的光谱点。");
-      RecordCurves(SpectralPoint.Key,
+      RecordCurves(CurrentChartKey,
          [new OperationCurveSeries(SpectralPoint.Name, wavelength, intensity) { SourceKey = "intensity" }]);
    }
 
    public void RecordLiv(double[] current, double[] power, double[] voltage)
    {
-      RecordCurves("liv",
-      [
-         new OperationCurveSeries("Po (mW)", current, power) { SourceKey = "power" },
-         new OperationCurveSeries("Vf (V)", current, voltage, true) { SourceKey = "voltage" }
-      ]);
+      var channels = new OperationCurveChannel[]
+      {
+         new("power", power) { Name = "Po (mW)" },
+         new("voltage", voltage) { Name = "Vf (V)" }
+      };
+      RecordCurrentCurves(current, channels);
    }
 
    /// <summary>一次性替换此图的 IRVR 数据；边采集边显示请使用 AppendIrvrPoint。</summary>
@@ -163,14 +197,76 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
+   /// <summary>Append several Y channels against one validated X batch as one atomic update.</summary>
+   public void AppendCurvePoints(string chartKey, double[] x, IReadOnlyList<OperationCurveChannel> channels)
+      => AppendSharedXPoints(chartKey, x, channels);
+
+   private void AppendSharedXPoints(string chartKey, double[] x, IReadOnlyList<OperationCurveChannel> channels)
+   {
+      ValidateKeys(chartKey);
+      ValidateSharedX(x, channels);
+      var xCopy = (double[])x.Clone();
+      var channelCopies = channels.Select(channel => channel with { Y = (double[])channel.Y.Clone() }).ToArray();
+      ValidateSharedX(xCopy, channelCopies);
+      lock (_curveSync)
+      {
+         EnsureChip();
+         var existing = _curves.GetValueOrDefault(chartKey) ?? [];
+         foreach (var channel in channelCopies)
+         {
+            var series = existing.FirstOrDefault(item => item.SourceKey == channel.SourceKey);
+            if (series is not null && (series.RightAxis || channel.Name is not null && channel.Name != series.Name))
+               throw new ArgumentException($"数据键 {channel.SourceKey} 已存在，但名称不同；请先清空或替换曲线。", nameof(channels));
+         }
+         foreach (var channel in channelCopies)
+         {
+            var buffer = GetOrAddSeries(chartKey, channel.SourceKey, channel.Name, false);
+            buffer.X.AddRange(xCopy); buffer.Y.AddRange(channel.Y);
+         }
+         _curveVersion++;
+      }
+   }
+
+   private static OperationCurveSeries[] CreateSharedXSeries(double[] x, IReadOnlyList<OperationCurveChannel> channels)
+   {
+      ValidateSharedX(x, channels);
+      return channels.Select(channel => new OperationCurveSeries(
+         channel.Name ?? channel.SourceKey, x, channel.Y) { SourceKey = channel.SourceKey }).ToArray();
+   }
+
+   private static void ValidateSharedX(double[] x, IReadOnlyList<OperationCurveChannel> channels)
+   {
+      ArgumentNullException.ThrowIfNull(x);
+      ArgumentNullException.ThrowIfNull(channels);
+      if (x.Length == 0 || x.Any(value => !double.IsFinite(value)))
+         throw new ArgumentException("共用 X 必须是非空且全部为有限数值的数组。", nameof(x));
+      if (channels.Count == 0) throw new ArgumentException("至少需要提交一个 Y 数据列。", nameof(channels));
+      if (channels.Any(channel => channel is null)) throw new ArgumentException("数据列不能包含空项。", nameof(channels));
+      var keys = channels.Select(channel => channel.SourceKey).ToArray();
+      if (keys.Any(key => key is null || !Regex.IsMatch(key, @"^[A-Za-z][A-Za-z0-9_.-]{0,63}$")))
+         throw new ArgumentException("每列必须提供有效的 SourceKey（字母开头，仅含字母、数字、点、下划线和连字符）。", nameof(channels));
+      if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Length)
+         throw new ArgumentException("同一批数据的 SourceKey 不能重复。", nameof(channels));
+      foreach (var channel in channels)
+      {
+         if (channel.Y is null || channel.Y.Length != x.Length)
+            throw new ArgumentException($"数据键 {channel.SourceKey} 的 Y 长度必须与共用 X 长度相同。", nameof(channels));
+         if (channel.Y.Any(value => !double.IsFinite(value)))
+            throw new ArgumentException($"数据键 {channel.SourceKey} 的 Y 必须全部为有限数值。", nameof(channels));
+      }
+   }
+
    /// <summary>通用整图替换入口；所有 Series 校验通过后才替换，后续仍可追加。</summary>
    public void RecordCurves(string chartKey, IReadOnlyList<OperationCurveSeries> series)
    {
       ValidateKeys(chartKey);
       ArgumentNullException.ThrowIfNull(series);
       if (series.Count == 0) throw new ArgumentException("曲线集合不能为空。", nameof(series));
-      var keys = series.Where(s => s.SourceKey is not null).Select(s => s.SourceKey).ToArray();
-      if (keys.Distinct().Count() != keys.Length) throw new ArgumentException("同一张图的数据键不能重复。", nameof(series));
+      if (series.Any(item => item is null)) throw new ArgumentException("曲线集合不能包含空项。", nameof(series));
+      var keys = series.Where(s => !string.IsNullOrWhiteSpace(s.SourceKey)).Select(s => s.SourceKey!).ToArray();
+      if (keys.Length != series.Count) throw new ArgumentException("每条曲线都必须提供 SourceKey。", nameof(series));
+      if (keys.Any(key => !Regex.IsMatch(key, @"^[A-Za-z][A-Za-z0-9_.-]{0,63}$"))) throw new ArgumentException("曲线 SourceKey 格式无效。", nameof(series));
+      if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Length) throw new ArgumentException("同一张图的数据键不能重复。", nameof(series));
       var buffers = series.Select(s =>
       {
          var snapshot = s.Snapshot();
@@ -224,6 +320,8 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          throw new ArgumentException("图表键不能为空。", nameof(chartKey));
       if (sourceKey is not null && string.IsNullOrWhiteSpace(sourceKey))
          throw new ArgumentException("数据键不能为空。", nameof(sourceKey));
+      if (sourceKey is not null && !Regex.IsMatch(sourceKey, @"^[A-Za-z][A-Za-z0-9_.-]{0,63}$"))
+         throw new ArgumentException("数据键格式无效，需以字母开头，仅含字母、数字、点、下划线和连字符。", nameof(sourceKey));
    }
 
    /// <summary>显示层定时读取独立快照；版本未变化时不复制数组。每个读取方维护自己的 version（初值 -1）。</summary>

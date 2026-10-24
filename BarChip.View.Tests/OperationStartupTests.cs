@@ -31,12 +31,15 @@ internal static partial class Program
             for (var i = 0; i < 8; i++)
             {
                 var station = new StationCondition { Info = new() { Index = i, Description = $"工位 {i + 1:00}" } };
+                station.FlowConfiguration = BarChip.Flow.FlowConfiguration.CreateEmpty();
+                station.FlowConfiguration.Nodes.Add(new() { ActionId = "builtin.osa", Name = "光谱扫描" });
                 for (var point = 0; point < 4; point++) station.SpectralCondition!.ConditionItems.Add(
                     new SingleConditionWithIth { Name = $"光谱 {point + 1}", Value = 100 + point * 50 });
                 condition.StationConditions.Add(station);
             }
             File.WriteAllText(path, JsonConvert.SerializeObject(condition, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto }));
             var context = new AppContext(path);
+            SeedOperationPlotTypes(context);
             using var hardware = new HardwareService(path + "-hardware", new HardwareTestFactory());
             var bootstrapper = new OperationBootstrapper(context, hardware);
             bootstrapper.Run();
@@ -47,6 +50,7 @@ internal static partial class Program
             var host = new Window { Content = root, Width = 1920, Height = 1080, Left = -32000, Top = -32000,
                 ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
             var home = new HomePageViewModel(manager, bootstrapper.Container.Resolve<OnDemandModuleLoader>(), context, new ThemeService(path + "-theme"));
+            var plotsBeforeStartup = OperationPlot.CreatedCount;
             var clock = Stopwatch.StartNew();
             OperationStartupMetrics.Begin();
             double firstFrame = 0, lastTick = 0, maxGap = 0, afterSkeletonGap = 0;
@@ -76,7 +80,7 @@ internal static partial class Program
                     Console.WriteLine($"[STARTUP] first-frame={firstFrame:F1}ms ready={clock.Elapsed.TotalMilliseconds:F1}ms max-ui-gap={maxGap:F1}ms empty-plots={Descendants<ScottPlot.WPF.WpfPlot>(view).Count()}");
                     Console.WriteLine("[STAGES] " + string.Join(", ", OperationStartupMetrics.Snapshot().OrderBy(s => s.Value).Select(s => $"{s.Key}={s.Value:F1}ms")));
                     Console.WriteLine($"[STARTUP] after-skeleton-max-ui-gap={afterSkeletonGap:F1}ms");
-                    Assert(OperationPlot.CreatedCount == 0, "空数据首屏创建了 ScottPlot。");
+                    Assert(OperationPlot.CreatedCount == plotsBeforeStartup, "空数据首屏创建了 ScottPlot。");
                     Assert(!bootstrapper.Container.IsRegistered<OperationExecutionService>() && !bootstrapper.Container.IsRegistered<FlowEditorServices>(), "首页提前加载了流程或脚本服务。");
                     Assert(OperationStartupMetrics.Snapshot()["skeleton-frame"] < OperationStartupMetrics.Snapshot()["configuration-ready"], "初始化早于骨架首帧。");
                     var bars = page.Bars.ToArray();

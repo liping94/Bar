@@ -13,7 +13,7 @@ public class LivScanAction(IStationHardware hardware) : IFlowAction
    [FlowParameter("执行次数", DefaultValue = 1, Description = "Liv扫描循环扫描次数", Order = 1, Maximum = 5, Minimum = 1, Required = true)]
    public int? ActionTimes { get; set; } = 1;
 
-   public  Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+   public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
       //using var devices = await hardware.AcquireAsync(context,
       //   new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, StationDeviceKeys.SourceMeter) }, cancellationToken);
@@ -28,19 +28,18 @@ public class LivScanAction(IStationHardware hardware) : IFlowAction
       const int count = 1000;
       var voltage = new double[count];
       var current = new double[count];
+      var power = new double[count];
 
       for (int i = 0; i < count; i++)
       {
          cancellationToken.ThrowIfCancellationRequested();
+         if (i % 100 == 0) await context.WaitIfPausedAsync(cancellationToken);
 
-         // 电压 0～5 V，模拟电流单位 μA。
-         double v = 5.0 * i / (count - 1);
-         voltage[i] = v;
-         current[i] = 0.01 + 0.02 * (Math.Exp(v) - 1);
+         // 演示数据：电流 mA、光功率 mW、正向电压 V；实际仪器接入时替换采样。
+         current[i] = 100.0 * i / (count - 1);
+         power[i] = Math.Max(0, current[i] - 20) * .55;
+         voltage[i] = .8 + current[i] * .012;
       }
-
-      data.RecordIrvr("liv", voltage, current);
-
-      return Task.CompletedTask;
+      data.RecordCurrentCurves(current, [new OperationCurveChannel("voltage",voltage),new OperationCurveChannel("po",power)]);
    }
 }

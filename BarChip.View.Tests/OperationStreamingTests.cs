@@ -90,8 +90,9 @@ internal static partial class Program
             TrialTask(view, async () =>
             {
                 await page.LoadedCommand.ExecuteAsync(null);
-                var config = await context.PlotTypes.SaveAsync(PlotTypeTemplates.Create("IRVR_LIVE", "IRVR 实时", "IRVR"));
-                await context.PlotTypes.SaveUsageBindingsAsync(new Dictionary<string, string> { ["IRVR"] = config.ConfigId }, context.PlotTypes.BindingsRevision);
+                var draft = PlotTestFixtures.Create("IRVR_LIVE", "IRVR 实时", "IRVR") with { ActionIds = ["builtin.irvr"] };
+                draft.Axes[1] = draft.Axes[1] with { TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove };
+                var config = await context.PlotTypes.SaveAsync(draft);
                 var station = page.Stations.Single(); var chart = station.Charts.Single();
                 chart.PlotConfigId = config.ConfigId;
                 page.SelectedStation = station;
@@ -109,27 +110,31 @@ internal static partial class Program
                     var plot = Descendants<OperationPlot>(view).Single(p => p.IsVisible && ReferenceEquals(p.DataContext, chart));
                     Assert(plot.ConfiguredAxes is not null && plot.ErrorText.Length == 0
                         && plot.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "采集中未按 IRVR 配置绘制实际 ScottPlot。");
+                    Assert(plot.HorizontalTitles.Count == 1, "实时图未渲染横排标题。");
                     await Task.Delay(180);
                     Assert(chart.Series[0].X.Length == count && page.RecordCount == 0, "暂停后仍追加数据或创建记录。");
                     page.ResumeCommand.Execute(null);
                     await AwaitTrial(() => page.RecordCount == 1 && chart.Series.Count > 0 && chart.Series[0].X.Length < 1000);
                     page.PauseCommand.Execute(null); await Task.Delay(200);
                     var history = page.Results.Single();
-                    Assert(history.Measurement.Curves["irvr"][0].X.Length == 1000 && chart.Series[0].X.Length < 1000,
+                    Assert(history.Measurement.Curves[chart.Key][0].X.Length == 1000 && chart.Series[0].X.Length < 1000,
                         "完成快照丢点或下一颗 Chip 累积了上一颗数据。");
                     page.SelectedResult = history; page.DetailTab = 1;
-                    Assert(page.Charts.Single().PlotUsageKey == "IRVR" && page.Charts.Single().PlotConfigId == config.ConfigId,
+                    Assert(page.Charts.Single().HistoricalConfiguration?.ConfigId == config.ConfigId && page.Charts.Single().PlotConfigId == config.ConfigId,
                         "历史丢失了 IRVR 配置关联。");
+                    PlotLayout(view, 1920, 1080);
+                    var historicalPlot = Descendants<OperationPlot>(view).Single(p => p.IsVisible && p.PlotControl is not null);
+                    Assert(historicalPlot.HorizontalTitles.Count == 1, "历史图未恢复横排标题快照。");
                     var historicalSeries = page.Charts.Single().Series;
                     page.ResumeCommand.Execute(null); await Task.Delay(300);
                     Assert(ReferenceEquals(page.Charts.Single().Series, historicalSeries) && historicalSeries[0].X.Length == 1000,
                         "正在浏览的历史数据被实时预览覆盖。");
-                    page.PinStationCommand.Execute(station); page.ComparisonKind = "IRVR"; page.DetailTab = 2;
+                    page.PinStationCommand.Execute(station); page.ComparisonKind = config.ConfigId; page.DetailTab = 2;
                     await Task.Delay(180);
                     Assert(page.Charts.Single().Series[0].X.Length == chart.Series[0].X.Length, "IRVR 对比页没有跟随实时数据。");
                     await run;
                     Assert(page.Message == "" && page.RecordCount == 2
-                        && page.Results.All(r => r.Measurement.Curves["irvr"][0].X.Length == 1000), "最终记录点数不完整：" + page.Message);
+                        && page.Results.All(r => r.Measurement.Curves[chart.Key][0].X.Length == 1000), "最终记录点数不完整：" + page.Message);
 
                     page.DetailTab = 0; page.SlotInput = "2"; page.SpecifySlotsCommand.Execute(null);
                     run = page.StartCommand.ExecuteAsync(null);
@@ -145,7 +150,7 @@ internal static partial class Program
                     await AwaitTrial(() => chart.HasData && !ReferenceEquals(chart.Series, stoppedSeries));
                     Assert(chart.Series[0].X[0] == 0 && chart.Series[0].X.Length < 1000, "新 Bar 混入旧任务点或滞留回调。");
                     await run;
-                    Assert(page.RecordCount == 4 && page.Results.All(r => r.Measurement.Curves["irvr"][0].X.Length == 1000),
+                    Assert(page.RecordCount == 4 && page.Results.All(r => r.Measurement.Curves[chart.Key][0].X.Length == 1000),
                         "重新运行后的最终结果错误。");
                 }
                 finally

@@ -14,7 +14,9 @@ internal sealed class ConfiguredPlotRenderer
 {
     private readonly List<IAxis> _additional = new();
     private Dictionary<string, IAxis> _axes = new();
+    private HorizontalAxisTitles? _horizontalTitles;
     internal IReadOnlyDictionary<string, IAxis> Axes => _axes;
+    internal IReadOnlyList<HorizontalAxisTitles.Entry> HorizontalTitles => _horizontalTitles?.Entries ?? [];
     internal string MissingSources { get; private set; } = "";
     private static readonly Lazy<string> Font = new(ResolveFont);
     private static string ResolveFont()
@@ -29,10 +31,16 @@ internal sealed class ConfiguredPlotRenderer
         }
         return Fonts.Detect("曲线坐标光功率");
     }
-    internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading, string usageKey)
+    internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading)
     {
         var previous = _axes.ToDictionary(p => p.Key, p => (p.Value.Min, p.Value.Max));
         plot.Clear(); foreach (var axis in _additional) plot.Axes.Remove(axis); _additional.Clear(); _axes = new();
+        if (_horizontalTitles is not null)
+        {
+            plot.Axes.Remove(_horizontalTitles);
+            plot.RenderManager.RenderActions.Remove(_horizontalTitles);
+        }
+        _horizontalTitles = new();
         plot.Axes.CustomGrids.Clear(); plot.Axes.DefaultGrid.IsVisible = false;
         var heading = showHeading && configuration.ShowTitle
             ? string.Join("\n", new[] { configuration.Title, configuration.Subtitle }.Where(t => !string.IsNullOrWhiteSpace(t))) : "";
@@ -43,7 +51,7 @@ internal sealed class ConfiguredPlotRenderer
         plot.Axes.Title.Label.FontSize = 12;
         plot.Axes.Title.Label.ForeColor = foreground;
         var standard = new Dictionary<PlotAxisPosition, IAxis> { { PlotAxisPosition.Bottom, plot.Axes.Bottom }, { PlotAxisPosition.Top, plot.Axes.Top }, { PlotAxisPosition.Left, plot.Axes.Left }, { PlotAxisPosition.Right, plot.Axes.Right } };
-        foreach (var a in standard.Values) a.IsVisible = false;
+        foreach (var a in standard.Values) { a.IsVisible = false; a.MinimumSize = 0; }
         var used = new HashSet<PlotAxisPosition>();
         foreach (var definition in configuration.Axes)
         {
@@ -51,15 +59,37 @@ internal sealed class ConfiguredPlotRenderer
             if (used.Add(definition.Position)) a = standard[definition.Position];
             else { a = definition.Position switch { PlotAxisPosition.Bottom => plot.Axes.AddBottomAxis(), PlotAxisPosition.Top => plot.Axes.AddTopAxis(), PlotAxisPosition.Left => plot.Axes.AddLeftAxis(), _ => plot.Axes.AddRightAxis() }; _additional.Add(a); }
             _axes.Add(definition.Id, a); a.IsVisible = definition.Visible;
-            var panel = (AxisBase)a; panel.LabelText = definition.Title; panel.LabelFontName = Font.Value; panel.LabelFontSize = 12; panel.LabelBold = false;
+            var panel = (AxisBase)a;
+            var horizontalTitle = definition.Direction == PlotAxisDirection.Y && definition.TitleDisplay == PlotAxisTitleDisplay.HorizontalAbove;
+            panel.LabelText = horizontalTitle ? "" : definition.Title;
+            panel.LabelRotation = definition.Position switch { PlotAxisPosition.Left => 270, PlotAxisPosition.Right => 90, _ => 0 };
+            panel.LabelAlignment = Alignment.MiddleCenter;
+            panel.LabelFontName = Font.Value; panel.LabelFontSize = 12; panel.LabelBold = false;
+            if (horizontalTitle && definition.Visible && !string.IsNullOrWhiteSpace(definition.Title))
+                _horizontalTitles.Add(definition.Id, a, definition.Title, Font.Value, Color.FromHex(definition.Color));
             a.TickLabelStyle.FontName = Font.Value; a.TickLabelStyle.FontSize = 10;
             panel.Color(Color.FromHex(definition.Color));
             a.TickGenerator = definition.AutomaticTicks ? new NumericAutomatic { LabelFormatter = v => definition.ShowLabels ? v.ToString(definition.TickFormat, CultureInfo.InvariantCulture) : "", MinorTickGenerator = new EvenlySpacedMinorTickGenerator(Math.Max(0, definition.MinorDivisions - 1)) } : new ConfiguredTicks(definition);
         }
-        var sources = data.Where(s => s.X.Length > 0 && s.X.Length == s.Y.Length && s.X.All(double.IsFinite) && s.Y.All(double.IsFinite))
-            .GroupBy(s => s.SourceKey ?? LegacyKey(s, usageKey.Length > 0 ? usageKey : configuration.ConfigId, data.Count)).ToDictionary(g => g.Key, g => g.First());
+        if (_horizontalTitles.Entries.Count > 0) _horizontalTitles.Attach(plot, _axes.Values);
+        var keyedData = data.Where(series => !string.IsNullOrWhiteSpace(series.SourceKey)).ToArray();
+        var duplicateKeys = keyedData.GroupBy(series => series.SourceKey!, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
+        var sources = keyedData.Where(series => !duplicateKeys.Contains(series.SourceKey) && series.X is { Length: > 0 } && series.Y is not null && series.X.Length == series.Y.Length && series.X.All(double.IsFinite) && series.Y.All(double.IsFinite))
+            .GroupBy(series => series.SourceKey!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var missing = configuration.Series.Where(s => s.Visible && !sources.ContainsKey(s.SourceKey)).Select(s => s.SourceKey).Distinct().ToArray();
-        MissingSources = data.Count > 0 && missing.Length > 0 ? "缺少有效数据：" + string.Join("、", missing) : "";
+        var issues = new List<string>();
+        if (duplicateKeys.Length > 0) issues.Add("数据键重复：" + string.Join("、", duplicateKeys));
+        if (data.Count > keyedData.Length) issues.Add("曲线数据缺少 SourceKey");
+        foreach (var source in keyedData)
+        {
+            if (source.X is null || source.Y is null || source.X.Length != source.Y.Length)
+                issues.Add($"数据键 {source.SourceKey} 的 X/Y 长度不匹配");
+            else if (source.X.Length == 0) issues.Add($"数据键 {source.SourceKey} 的数据为空");
+            else if (!source.X.All(double.IsFinite) || !source.Y.All(double.IsFinite))
+                issues.Add($"数据键 {source.SourceKey} 包含非有限数值");
+        }
+        if (missing.Length > 0 && data.Count > 0) issues.Add("缺少有效数据：" + string.Join("、", missing));
+        MissingSources = string.Join("；", issues);
         foreach (var s in configuration.Series.Where(s => s.Visible))
         {
             if (!sources.TryGetValue(s.SourceKey, out var source) || !_axes.TryGetValue(s.XAxisId, out var x) || !_axes.TryGetValue(s.YAxisId, out var y)) continue;
@@ -97,7 +127,6 @@ internal sealed class ConfiguredPlotRenderer
         plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
         if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
     }
-    private static string LegacyKey(OperationCurveSeries s, string id, int count) => id == "LIV" ? s.Name switch { "Po (mW)" => "power", "Vf (V)" => "voltage", _ => "" } : id == "SPECTRUM" && count == 1 ? "intensity" : "";
 }
 
 /// <summary>固定主刻度 + 次刻度；范围变化时重算，并限制过密刻度的绘制成本。</summary>

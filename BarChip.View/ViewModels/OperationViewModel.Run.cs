@@ -106,7 +106,12 @@ public partial class OperationViewModel
                      bar.RefreshTotals();
                      station.BarText = $"孔位 {bar.SlotLabel} · {bar.Name}";
                      station.ChipCount = bar.ChipCount; station.ChipNumber = 0;
-                     foreach (var chart in station.Charts) chart.Series = Array.Empty<OperationCurveSeries>();
+                     foreach (var chart in station.Charts)
+                     {
+                        chart.Series = Array.Empty<OperationCurveSeries>();
+                        chart.IsMeasurementComplete = false;
+                        chart.HistoricalConfiguration = chart.ConfigurationSnapshot?.Snapshot();
+                     }
                      job.ActiveBars[station.Id] = bar; NotifyState();
                      var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
                         OperationExecutionService.SpectralPoints(snapshots[i]));
@@ -126,7 +131,10 @@ public partial class OperationViewModel
                      {
                         if (job.Cancellation.IsCancellationRequested || data.CaptureCurveUpdate(ref curveVersion) is not { } update) return;
                         foreach (var chart in station.Charts)
+                        {
                            chart.Series = update.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
+                           chart.IsMeasurementComplete = update.ChipNumber <= station.ChipNumber;
+                        }
                         // 历史页继续显示选中的完成记录，预览不新增记录，也不影响良率。
                         if (DetailTab == 2) RefreshCharts();
                      };
@@ -174,17 +182,20 @@ public partial class OperationViewModel
          foreach (var station in stations.Where(s => s.State is OperationState.Queued or OperationState.Paused or OperationState.Stopping))
          { station.State = OperationState.Idle; station.CurrentStep = ""; }
          _jobs.Remove(key); job.Cancellation.Dispose(); NotifyState();
-         if (!IsBusy && _configurationPending) SynchronizeStations();
+         foreach (var station in stations)
+            foreach (var chart in station.Charts) chart.HistoricalConfiguration = null;
+         if (!IsBusy && _configurationPending) OnPlotTypesChanged();
+         RefreshCharts();
          completion.TrySetResult(true);
       }
    }
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStage stage,
       ProcessCondition common, OperationChipMeasurement measurement)
    {
+      foreach (var chart in station.Charts) chart.IsMeasurementComplete = true;
       var row = new OperationResultRow(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
-         measurement, station.Charts.Select(c => new OperationChartViewModel(c.Key, c.Title, c.Subtitle, c.XLabel, c.YLabel)
-            { PlotUsageKey = c.PlotUsageKey, PlotConfigId = c.PlotConfigId }).ToArray());
+         measurement, station.Charts.Select(c => c.Copy()).ToArray());
       _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
       stage.CompletedChips++; station.ChipNumber = measurement.ChipNumber; station.RecordCount++;
       var judged = _records.Where(r => r.StationId == station.Id && r.Measurement.Passed.HasValue).ToArray();

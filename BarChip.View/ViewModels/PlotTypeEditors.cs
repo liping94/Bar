@@ -19,7 +19,7 @@ public sealed class PlotAxisEditor : PlotPropertyEditor
 {
     public PlotAxisEditor(PlotAxisDefinition axis)
     {
-        Id = axis.Id; Direction = axis.Direction; Title = axis.Title; Position = axis.Position; Color = axis.Color;
+        Id = axis.Id; Direction = axis.Direction; Title = axis.Title; TitleDisplay = axis.TitleDisplay; Position = axis.Position; Color = axis.Color;
         AutoRange = axis.AutoRange; Minimum = N(axis.Minimum); Maximum = N(axis.Maximum); AutomaticTicks = axis.AutomaticTicks;
         TickInterval = N(axis.TickInterval); TickFormat = axis.TickFormat; MinorDivisions = axis.MinorDivisions;
         ShowLabels = axis.ShowLabels; Visible = axis.Visible; Grid = axis.Grid;
@@ -29,6 +29,8 @@ public sealed class PlotAxisEditor : PlotPropertyEditor
     public string Token => Id.ToUpperInvariant();
     public PlotAxisDirection Direction { get; }
     public string Title { get; set => SetProperty(ref field, value); }
+    public PlotAxisTitleDisplay TitleDisplay { get; set => SetProperty(ref field, value); }
+    public bool IsYAxis => Direction == PlotAxisDirection.Y;
     public PlotAxisPosition Position { get; set => SetProperty(ref field, value); }
     public string Color { get; set => SetProperty(ref field, value); }
     public bool AutoRange { get; set => SetProperty(ref field, value); }
@@ -57,7 +59,7 @@ public sealed class PlotAxisEditor : PlotPropertyEditor
         _ => ""
     };
     public override string Error => new[] { nameof(Title), nameof(Color), nameof(Minimum), nameof(Maximum), nameof(TickInterval) }.Select(n => this[n]).FirstOrDefault(s => s.Length > 0) ?? "";
-    public PlotAxisDefinition Snapshot() => new() { Id = Id, Direction = Direction, Position = Position, Title = Title, Color = Color, AutoRange = AutoRange, Minimum = D(Minimum), Maximum = D(Maximum), AutomaticTicks = AutomaticTicks, TickInterval = D(TickInterval), TickFormat = TickFormat, MinorDivisions = MinorDivisions, ShowLabels = ShowLabels, Visible = Visible, Grid = Grid };
+    public PlotAxisDefinition Snapshot() => new() { Id = Id, Direction = Direction, Position = Position, Title = Title, TitleDisplay = TitleDisplay, Color = Color, AutoRange = AutoRange, Minimum = D(Minimum), Maximum = D(Maximum), AutomaticTicks = AutomaticTicks, TickInterval = D(TickInterval), TickFormat = TickFormat, MinorDivisions = MinorDivisions, ShowLabels = ShowLabels, Visible = Visible, Grid = Grid };
 }
 
 public sealed class PlotSeriesEditor : PlotPropertyEditor
@@ -90,13 +92,13 @@ public sealed class PlotSeriesEditor : PlotPropertyEditor
 public sealed class PlotTypeEditor : BindableBase
 {
     private bool _restoring;
-    private readonly Dictionary<string, OperationCurveSeries> _previewSources = new();
     public PlotTypeEditor(PlotTypeDefinition definition, bool isNew = false)
     {
         Saved = isNew ? null : definition.Snapshot(); ConfigId = definition.ConfigId; Restore(definition); IsDirty = isNew;
         Axes.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotAxisEditor a in e.OldItems) a.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotAxisEditor a in e.NewItems) a.PropertyChanged += ChildChanged; Edited(); };
         Series.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotSeriesEditor s in e.OldItems) s.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotSeriesEditor s in e.NewItems) s.PropertyChanged += ChildChanged; Edited(); };
-        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle) or nameof(ShowLegend) or nameof(LegendPosition) or nameof(ShowGrid) or nameof(ShowMinorGrid)) Edited(); };
+        ActionIds.CollectionChanged += (_, _) => Edited();
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle) or nameof(ShowLegend) or nameof(LegendPosition) or nameof(ShowGrid) or nameof(ShowMinorGrid) or nameof(ComparisonEnabled)) Edited(); };
     }
     public event EventHandler? EditedEvent;
     public PlotTypeDefinition? Saved { get; private set; }
@@ -109,10 +111,12 @@ public sealed class PlotTypeEditor : BindableBase
     public PlotLegendPosition LegendPosition { get; set => SetProperty(ref field, value); }
     public bool ShowGrid { get; set => SetProperty(ref field, value); }
     public bool ShowMinorGrid { get; set => SetProperty(ref field, value); }
+    public bool ComparisonEnabled { get; set => SetProperty(ref field, value); } = true;
     public bool IsDirty { get; private set => SetProperty(ref field, value); }
     public string Status => Saved is null ? "新建草稿" : IsDirty ? "未保存修改" : $"已保存 v{Saved.Revision}";
     public ObservableCollection<PlotAxisEditor> Axes { get; } = new();
     public ObservableCollection<PlotSeriesEditor> Series { get; } = new();
+    public ObservableCollection<string> ActionIds { get; } = new();
     public IEnumerable<PlotAxisEditor> XAxes => Axes.Where(a => a.Direction == PlotAxisDirection.X);
     public IEnumerable<PlotAxisEditor> YAxes => Axes.Where(a => a.Direction == PlotAxisDirection.Y);
     public string Summary => $"{XAxes.Count()} X 轴 · {YAxes.Count()} Y 轴 · {Series.Count} Series";
@@ -124,37 +128,70 @@ public sealed class PlotTypeEditor : BindableBase
         foreach (var p in new[] { nameof(Status), nameof(Error), nameof(XAxes), nameof(YAxes), nameof(Summary) }) RaisePropertyChanged(p);
         EditedEvent?.Invoke(this, EventArgs.Empty);
     }
-    public PlotTypeDefinition Snapshot() => new() { ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle, ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(), Series = Series.Select(s => s.Snapshot()).ToArray() };
+    public PlotTypeDefinition Snapshot() => new() { ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle, ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(), Series = Series.Select(s => s.Snapshot()).ToArray(), ActionIds = ActionIds.ToArray(), ComparisonEnabled = ComparisonEnabled };
     public void AcceptSaved(PlotTypeDefinition saved) { Saved = saved.Snapshot(); IsDirty = false; RaisePropertyChanged(nameof(Status)); }
     public void Restore(PlotTypeDefinition definition)
     {
         _restoring = true;
         foreach (var a in Axes) a.PropertyChanged -= ChildChanged; foreach (var s in Series) s.PropertyChanged -= ChildChanged;
-        Axes.Clear(); Series.Clear(); Name = definition.Name; Title = definition.Title; Subtitle = definition.Subtitle; ShowTitle = definition.ShowTitle; ShowLegend = definition.ShowLegend; LegendPosition = definition.LegendPosition; ShowGrid = definition.ShowGrid; ShowMinorGrid = definition.ShowMinorGrid;
+        Axes.Clear(); Series.Clear(); ActionIds.Clear(); Name = definition.Name; Title = definition.Title; Subtitle = definition.Subtitle; ShowTitle = definition.ShowTitle; ShowLegend = definition.ShowLegend; LegendPosition = definition.LegendPosition; ShowGrid = definition.ShowGrid; ShowMinorGrid = definition.ShowMinorGrid;
         foreach (var a in definition.Axes) { var item = new PlotAxisEditor(a); Axes.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
         foreach (var s in definition.Series) { var item = new PlotSeriesEditor(s); Series.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
+        foreach (var id in definition.ActionIds ?? []) ActionIds.Add(id);
+        ComparisonEnabled = definition.ComparisonEnabled;
         _restoring = false; IsDirty = false; foreach (var p in new[] { nameof(Status), nameof(Error), nameof(XAxes), nameof(YAxes), nameof(Summary) }) RaisePropertyChanged(p);
     }
     public IReadOnlyList<OperationCurveSeries> PreviewData()
     {
-        foreach (var s in Series)
+        var result = new Dictionary<string, OperationCurveSeries>(StringComparer.Ordinal);
+        foreach (var series in Series)
         {
-            if (_previewSources.ContainsKey(s.SourceKey)) continue;
-            var x = Axes.FirstOrDefault(a => a.Id == s.XAxisId)?.Snapshot(); var y = Axes.FirstOrDefault(a => a.Id == s.YAxisId)?.Snapshot(); if (x is null || y is null) continue;
+            if (result.ContainsKey(series.SourceKey)) continue;
+            var x = Axes.FirstOrDefault(axis => axis.Id == series.XAxisId)?.Snapshot(); var y = Axes.FirstOrDefault(axis => axis.Id == series.YAxisId)?.Snapshot(); if (x is null || y is null) continue;
             var xs = Enumerable.Range(0, 81).Select(i => x.Minimum + (x.Maximum - x.Minimum) * i / 80).ToArray();
-            var ys = Enumerable.Range(0, 81).Select(i => { double t = i / 80d; return ConfigId == "SPECTRUM" ? -70 + 58 * Math.Exp(-Math.Pow((t - .5) / .09, 2)) : y.Minimum + (y.Maximum - y.Minimum) * (s.SourceKey == "power" ? Math.Max(0, (t - .16) * .96) : s.SourceKey == "voltage" ? (i == 0 ? 0 : .35 + .27 * Math.Sqrt(t) + .18 * t) : s.SourceKey == "reverseCurrent" ? .01 + .95 * (Math.Exp(5 * t) - 1) / (Math.Exp(5) - 1) : .48 + .3 * Math.Sin(t * 5.5)); }).ToArray();
-            _previewSources[s.SourceKey] = new(s.Name, xs, ys) { SourceKey = s.SourceKey };
+            var span = y.Maximum - y.Minimum;
+            var ys = Enumerable.Range(0, 81).Select(i =>
+            {
+                var t = i / 80d;
+                var normalized = .5 + .35 * Math.Sin((t * 2.5 + result.Count * .23) * Math.PI);
+                return y.Minimum + span * normalized;
+            }).ToArray();
+            result[series.SourceKey] = new(series.Name, xs, ys) { SourceKey = series.SourceKey };
         }
-        return Series.Select(s => s.SourceKey).Distinct().Where(_previewSources.ContainsKey).Select(k => _previewSources[k]).ToArray();
+        return result.Values.ToArray();
     }
 }
 
 public sealed record PlotChoice<T>(T Value, string Name);
 
-public sealed class PlotUsageEditor(PlotUsage usage, string configId) : BindableBase
+public sealed class PlotActionChoice(string id, string name, bool available, bool associated,
+    string ownerName, Action<PlotActionChoice, bool> changed) : BindableBase
 {
-    public string Key => usage.Key;
-    public string Name => usage.Name;
-    public string DataHint => usage.DataHint;
-    public string ConfigId { get; set => SetProperty(ref field, value); } = configId;
+    private bool _setting;
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    public bool IsAvailable { get; } = available;
+    public string OwnerName { get; } = ownerName;
+    public bool IsAssociated
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value) || _setting) return;
+            changed(this, value);
+            RaisePropertyChanged(nameof(IsEnabled));
+            RaisePropertyChanged(nameof(Status));
+        }
+    } = associated;
+    public bool IsEnabled => OwnerName.Length == 0 || IsAssociated;
+    public string Status => OwnerName.Length > 0 ? $"已关联 · {OwnerName}" : !IsAvailable ? "程序集未加载" : IsAssociated ? "已关联" : "可关联";
+
+    public void SetAssociation(bool value)
+    {
+        _setting = true;
+        IsAssociated = value;
+        _setting = false;
+        RaisePropertyChanged(nameof(IsEnabled));
+        RaisePropertyChanged(nameof(Status));
+    }
 }

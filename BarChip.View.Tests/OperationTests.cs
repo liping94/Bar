@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using BarChip.Flow;
 using BarChip.Flow.Actions;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
+using BarChip.View.Models;
 using BarChip.View.Services;
 using BarChip.View.Uc;
 using BarChip.View.ViewModels;
@@ -17,6 +19,16 @@ namespace BarChip.View.Tests;
 
 internal static partial class Program
 {
+    private static void SeedOperationPlotTypes(AppContext context)
+    {
+        Complete(async () =>
+        {
+            await context.PlotTypes.InitializeAsync();
+            foreach (var (id, action) in new[] { ("SPECTRUM", "builtin.osa"), ("LIV", "builtin.liv"), ("IRVR", "builtin.irvr") })
+                if (context.PlotTypes.Find(id) is null)
+                    await context.PlotTypes.SaveAsync(PlotTestFixtures.Create(id, id, id) with { ActionIds = [action] });
+        }, new Grid());
+    }
     private static FlowEditorServices OperationServices() => new(new ActionCatalog(typeof(DelayAction).Assembly),
         new CSharpScriptService(typeof(OperationRunData).Assembly, typeof(StationCondition).Assembly), type => (IFlowAction)Activator.CreateInstance(type)!);
 
@@ -53,6 +65,7 @@ internal static partial class Program
             context.Condition.StationConditions.Add(OperationStation(services, 0));
             context.Condition.StationConditions.Add(OperationStation(services, 1, 3));
             using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
+            SeedOperationPlotTypes(context);
             var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
             TrialTask(root, async () =>
             {
@@ -106,7 +119,6 @@ internal static partial class Program
                     for (var i = 0; i < count; i++) context.Condition.StationConditions.Add(OperationStation(services, i, i % 4));
                     Assert(page.Stations.Count == count && page.Stations.All(s => s.Charts.Count == s.Model.SpectralCondition!.ConditionItems.Count), "任意工位数量或图表配置错误");
                 }
-                page.Search = "不存在的工位"; Assert(page.StationView.IsEmpty, "搜索无结果仍显示工位"); page.Search = "";
             });
         });
     }
@@ -119,24 +131,28 @@ internal static partial class Program
             var station = OperationStation(services, 0, 2);
             var context = new AppContext(path) { Condition = new() };
             context.Condition.StationConditions.Add(station);
+            SeedOperationPlotTypes(context);
             using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
             var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
             var root = new Grid(); Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
-            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "spectrum:0", "spectrum:1" }), "光谱点没有生成首页图表。");
+            Assert(page.Charts.Count == 2 && page.Charts.All(c => c.ActionId == "builtin.osa") && page.Charts.Select(c => c.Key).Distinct().Count() == 2, "光谱点没有生成独立首页图表。");
             var liv = services.Catalog.Find("builtin.liv")!.CreateNode(0, 0);
             var irvr = services.Catalog.Find("builtin.irvr")!.CreateNode(0, 0);
             station.FlowConfiguration!.Nodes.Add(liv); station.FlowConfiguration.Nodes.Add(irvr);
             context.NotifyStationConfigurationChanged(station.Id);
-            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "liv", "spectrum:0", "spectrum:1", "irvr" }), "LIV、光谱和 IRVR 不能同时显示。");
-            Assert(page.Charts.Select(c => c.PlotUsageKey).SequenceEqual(new[] { "LIV", "SPECTRUM", "SPECTRUM", "IRVR" }), "图表丢失公共曲线配置关联。");
+            Assert(page.Charts.Select(c => c.ActionId).SequenceEqual(new[] { "builtin.osa", "builtin.osa", "builtin.liv", "builtin.irvr" }), "LIV、光谱和 IRVR 不能按节点顺序同时显示。");
+            Assert(page.Charts.Select(c => c.PlotConfigId).SequenceEqual(new[] { "SPECTRUM", "SPECTRUM", "LIV", "IRVR" }), "图表丢失公共曲线配置关联。");
             station.FlowConfiguration.Nodes.Add(services.Catalog.Find("builtin.liv")!.CreateNode(0, 0));
             context.NotifyStationConfigurationChanged(station.Id);
-            Assert(page.Charts.Count(c => c.Key == "liv") == 1, "多个 LIV 节点重复创建同一数据图表。");
+            Assert(page.Charts.Count(c => c.ActionId == "builtin.liv") == 2 && page.Charts.Select(c => c.Key).Distinct().Count() == 5, "多个 LIV 节点未生成独立图表。");
+            liv.Parameters["ActionTimes"] = "3";
+            context.NotifyStationConfigurationChanged(station.Id);
+            Assert(page.Charts.Count(c => c.NodeId == liv.Id) == 3 && page.Charts.Select(c => c.Key).Distinct().Count() == 7, "LIV 执行次数没有生成独立实例。");
             station.FlowConfiguration.Nodes.Remove(liv);
             station.FlowConfiguration.Nodes.Remove(station.FlowConfiguration.Nodes.Last());
             station.SpectralCondition!.ConditionItems.RemoveAt(1);
             context.NotifyStationConfigurationChanged(station.Id);
-            Assert(page.Charts.Select(c => c.Key).SequenceEqual(new[] { "spectrum:0", "irvr" }), "删除节点或光谱点后首页图表没有同步。");
+            Assert(page.Charts.Select(c => c.ActionId).SequenceEqual(new[] { "builtin.osa", "builtin.irvr" }), "删除节点或光谱点后首页图表没有同步。");
         });
     }
     private static void TestOperationControl()
@@ -197,6 +213,7 @@ internal static partial class Program
             var context = new AppContext(path) { Condition = new() };
             context.Condition.OperationCondition = new() { Product = "DFB-1310", Batch = "LOT-20261022", Wafer = "W08", ChipsPerBar = 60 };
             for (var i = 0; i < 8; i++) context.Condition.StationConditions.Add(OperationStation(services, i, i == 0 ? 3 : 2));
+            SeedOperationPlotTypes(context);
             using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
             var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
             var view = new OperationView { DataContext = page, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
@@ -233,17 +250,30 @@ internal static partial class Program
                     AssertDefaultInputStyle(input);
                 foreach (var input in Descendants<ComboBox>(view)) AssertDefaultInputStyle(input);
                 var stationList = (ListBox)view.FindName("StationList");
+                var stationStrip = (Border)view.FindName("StationStrip");
+                Assert(!Descendants<TextBox>(stationStrip).Any(), "工位栏仍显示搜索框。");
                 Assert(!Descendants<ComboBox>((FrameworkElement)stationList.Parent).Any(), "工位栏仍有状态筛选。");
-                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 60)
+                Assert(Descendants<StackPanel>(stationList).Any(panel => panel.Orientation == Orientation.Horizontal)
+                    && ScrollViewer.GetHorizontalScrollBarVisibility(stationList) == ScrollBarVisibility.Auto,
+                    "工位卡片未改为横向平铺并支持滚动。");
+                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 50)
                     && Descendants<Grid>(stationList).Where(grid => grid.Name == "StationTask").All(grid => !grid.IsVisible),
                     "待机工位卡片仍占用多行或显示空任务进度。");
+                Assert(stationStrip.ActualWidth > 1000 && stationStrip.ActualHeight < 70,
+                    "工位横向区域没有延伸到主测试区域。");
                 var progress = Descendants<ProgressBar>(stationList).ToArray();
-                Assert(progress.Length == 8 && progress.All(bar => bar.IsVisible && bar.ActualHeight >= 4 && bar.Value == 0),
+                Assert(progress.Length == 8 && progress.All(bar => bar.IsVisible && bar.ActualHeight >= 3 && bar.Value == 0),
                     "待机工位没有保留空进度条。");
-                page.Search = "02"; Arrange();
-                Assert(stationList.Items.Cast<OperationStationViewModel>().Single() == page.Stations[1], "简化工位栏后名称搜索失效。");
-                page.Search = "不存在的工位"; Arrange(); Assert(stationList.Items.Count == 0, "无匹配名称仍显示工位。");
-                page.Search = ""; page.SelectedStation = page.Stations[0]; Arrange();
+                Assert(stationList.Items.Count == page.Stations.Count, "工位列表没有显示全部工位。");
+                var dockMaximizeButton = (Button)view.FindName("DockMaximizeButton");
+                var dockToggleButton = (Button)view.FindName("DockToggleButton");
+                Assert(dockMaximizeButton.Content is System.Windows.Shapes.Path && dockToggleButton.Content is System.Windows.Shapes.Path
+                    && !string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(dockMaximizeButton))
+                    && !string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(dockToggleButton)),
+                    "抽屉全屏和收起按钮没有使用带无障碍名称的图标。");
+                page.SelectedStation = page.Stations[1]; Arrange();
+                Assert(ReferenceEquals(stationList.SelectedItem, page.Stations[1]), "横向工位卡片选中状态没有同步。");
+                page.SelectedStation = page.Stations[0]; Arrange();
                 var magazine = Descendants<BarChip.View.Uc.UcMatrix.MatrixGrid>(view).Single(g => g.IsVisible);
                 var slots = Descendants<Border>(magazine).Where(b => Equals(b.Tag, "Slot")).ToArray();
                 var first = slots.Single(b => ((OperationBarViewModel)b.DataContext).SlotNumber == 1);
@@ -301,9 +331,33 @@ internal static partial class Program
                     Save(width == 1920 ? "operation-wpf-bar.png" : $"operation-wpf-bar-{width}.png");
                 }
                 Arrange();
-                var row = (RowDefinition)view.FindName("ResultRow"); var heightBefore = row.ActualHeight;
-                page.ToggleDockCommand.Execute(null); Arrange(); Assert(row.ActualHeight == 38, "底部折叠未释放空间");
-                page.ToggleDockCommand.Execute(null); Arrange(); Assert(row.ActualHeight == heightBefore, "底部展开未恢复空间");
+                var row = (RowDefinition)view.FindName("ResultRow");
+                var splitter = (GridSplitter)view.FindName("DockSplitter");
+                var heightBefore = row.ActualHeight;
+                splitter.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+                splitter.RaiseEvent(new DragDeltaEventArgs(0, -80) { RoutedEvent = Thumb.DragDeltaEvent });
+                splitter.RaiseEvent(new DragCompletedEventArgs(0, -80, false) { RoutedEvent = Thumb.DragCompletedEvent });
+                Arrange();
+                Assert(row.ActualHeight > heightBefore && page.DockHeight.IsAbsolute,
+                    "拖动分隔条没有调整并保存记录抽屉高度。");
+                heightBefore = row.ActualHeight;
+                page.ToggleDockMaximizeCommand.Execute(null); Arrange();
+                var workArea = (Grid)view.FindName("WorkArea");
+                Assert(page.IsDockMaximized && row.Height.IsStar && row.ActualHeight > heightBefore
+                    && workArea.RowDefinitions[0].ActualHeight == 0 && workArea.RowDefinitions[1].ActualHeight == 0,
+                    "记录抽屉没有占满工作区，或上方工位和测试区域没有让出空间。");
+                Assert(Equals(((System.Windows.Shapes.Path)dockMaximizeButton.Content).Data, view.FindResource("DockRestoreIcon")),
+                    "全屏后全屏按钮没有切换为还原图标。");
+                Save("operation-wpf-dock-fullscreen.png");
+                page.ToggleDockMaximizeCommand.Execute(null); Arrange();
+                Assert(!page.IsDockMaximized && Math.Abs(row.ActualHeight - heightBefore) < 1,
+                    "全屏还原没有恢复记录抽屉的自定义高度。");
+                page.ToggleDockCommand.Execute(null); Arrange();
+                Assert(row.ActualHeight == 38 && Equals(((System.Windows.Shapes.Path)dockToggleButton.Content).Data, view.FindResource("DockExpandIcon")),
+                    "底部折叠没有释放空间或展开图标没有更新。");
+                page.ToggleDockCommand.Execute(null); Arrange();
+                Assert(row.ActualHeight == heightBefore && Equals(((System.Windows.Shapes.Path)dockToggleButton.Content).Data, view.FindResource("DockCollapseIcon")),
+                    "底部展开没有恢复自定义高度或收起图标没有更新。");
                 page.DetailTab = 0;
                 var theme = new ThemeService(path + "-theme");
                 TrialTask(view, () => theme.SetThemeAsync(ThemeMode.Light)); Arrange(); Save("operation-wpf-light.png");

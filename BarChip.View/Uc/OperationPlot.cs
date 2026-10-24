@@ -25,7 +25,6 @@ public sealed class OperationPlot : ContentControl
    private ConfiguredPlotRenderer? _renderer;
    public static readonly DependencyProperty ConfigurationProperty=DependencyProperty.Register(nameof(Configuration),typeof(PlotTypeDefinition),typeof(OperationPlot),new PropertyMetadata(null,DataChanged));
    public static readonly DependencyProperty ConfigurationIdProperty=DependencyProperty.Register(nameof(ConfigurationId),typeof(string),typeof(OperationPlot),new PropertyMetadata("",ConfigurationBindingChanged));
-   public static readonly DependencyProperty UsageKeyProperty=DependencyProperty.Register(nameof(UsageKey),typeof(string),typeof(OperationPlot),new PropertyMetadata("",ConfigurationBindingChanged));
    public static readonly DependencyProperty ConfigurationServiceProperty=DependencyProperty.Register(nameof(ConfigurationService),typeof(PlotTypeConfigurationService),typeof(OperationPlot),new PropertyMetadata(null,ConfigurationBindingChanged));
    public static readonly DependencyProperty ViewportRequestProperty=DependencyProperty.Register(nameof(ViewportRequest),typeof(PlotViewportRequest),typeof(OperationPlot),new PropertyMetadata(null,ViewportChanged));
    public static readonly DependencyProperty RenderEmptyProperty=DependencyProperty.Register(nameof(RenderEmpty),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,DataChanged));
@@ -34,7 +33,6 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty UseBasicStyleWhenMissingConfigurationProperty=DependencyProperty.Register(nameof(UseBasicStyleWhenMissingConfiguration),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,ConfigurationBindingChanged));
    public PlotTypeDefinition? Configuration {get=>(PlotTypeDefinition?)GetValue(ConfigurationProperty);set=>SetValue(ConfigurationProperty,value);}
    public string ConfigurationId {get=>(string)GetValue(ConfigurationIdProperty);set=>SetValue(ConfigurationIdProperty,value);}
-   public string UsageKey {get=>(string)GetValue(UsageKeyProperty);set=>SetValue(UsageKeyProperty,value);}
    internal string EffectiveConfigurationId => _resolvedId;
    public PlotTypeConfigurationService? ConfigurationService {get=>(PlotTypeConfigurationService?)GetValue(ConfigurationServiceProperty);set=>SetValue(ConfigurationServiceProperty,value);}
    public PlotViewportRequest? ViewportRequest {get=>(PlotViewportRequest?)GetValue(ViewportRequestProperty);set=>SetValue(ViewportRequestProperty,value);}
@@ -43,6 +41,7 @@ public sealed class OperationPlot : ContentControl
    public string ErrorText {get=>(string)GetValue(ErrorTextProperty);private set=>SetValue(ErrorTextProperty,value);}
    public bool UseBasicStyleWhenMissingConfiguration {get=>(bool)GetValue(UseBasicStyleWhenMissingConfigurationProperty);set=>SetValue(UseBasicStyleWhenMissingConfigurationProperty,value);}
    internal IReadOnlyDictionary<string,ScottPlot.IAxis>? ConfiguredAxes=>_renderer?.Axes;
+   internal IReadOnlyList<HorizontalAxisTitles.Entry> HorizontalTitles => _renderer?.HorizontalTitles ?? [];
    internal static int CreatedCount { get; private set; }
    internal static int LiveCount { get; private set; }
    internal int DrawCount { get; private set; }
@@ -106,7 +105,7 @@ public sealed class OperationPlot : ContentControl
       if(!IsLoaded)return;
       var store=ConfigurationService;
       _resolvedId = ConfigurationId;
-      if(store is null||(ConfigurationId.Length == 0 && UsageKey.Length == 0)){if(Configuration is null&&(ConfigurationId.Length>0 || UsageKey.Length>0))ErrorText="未提供曲线配置库。";Schedule(true);return;}
+      if(store is null||ConfigurationId.Length == 0){if(Configuration is null&&ConfigurationId.Length>0)ErrorText="未提供曲线配置库。";Schedule(true);return;}
       _subscribedStore=store;store.Changed+=StoreChanged;
       try
       {
@@ -121,13 +120,13 @@ public sealed class OperationPlot : ContentControl
    {
       Dispatcher.BeginInvoke(new Action(()=>
       {
-         if(!IsLoaded||sender!=_subscribedStore||(!e.BindingsChanged&&e.ConfigId!=_resolvedId))return;
+         if(!IsLoaded||sender!=_subscribedStore||(!e.AllTypesChanged&&e.ConfigId!=_resolvedId))return;
          ResolveConfiguration();UpdateConfigurationStatus();Schedule(true);
       }));
    }
    private void ResolveConfiguration()
    {
-      _resolvedId = ConfigurationId.Length > 0 ? ConfigurationId : _subscribedStore?.ResolveUsage(UsageKey) ?? "";
+      _resolvedId = ConfigurationId;
       _resolvedConfiguration = _subscribedStore?.Find(_resolvedId);
    }
    private void UpdateConfigurationStatus() => ErrorText = _resolvedConfiguration is not null || _resolvedId.Length == 0 ? "" :
@@ -163,8 +162,8 @@ public sealed class OperationPlot : ContentControl
       _pending = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
       {
          _pending = null;
-         if (!InViewport() || (!RenderEmpty&&Series?.Any(s => s.X.Length > 0 && s.X.Length == s.Y.Length) != true)) { Release(); return; }
-         if(Configuration is null&&(ConfigurationId.Length>0||UsageKey.Length>0)&&_resolvedConfiguration is null
+         if (!InViewport() || (!RenderEmpty && Series?.Count is not > 0)) { Release(); return; }
+         if(Configuration is null&&ConfigurationId.Length>0&&_resolvedConfiguration is null
             && !(_configurationLoaded&&(_resolvedId.Length==0||UseBasicStyleWhenMissingConfiguration))){Release();return;}
          if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)Release();
          var scale = _autoscale || _plot is null; _autoscale = false;
@@ -182,7 +181,7 @@ public sealed class OperationPlot : ContentControl
       {
          if(PlotConfigurationRules.Validate(configuration) is { } error){ErrorText=error;return;}
          _renderer??=new ConfiguredPlotRenderer();
-         _renderer.Draw(plot,configuration,Series??Array.Empty<OperationCurveSeries>(),Color(Surface),Color(AxisBrush),autoscale,ShowConfigurationHeading,UsageKey);
+         _renderer.Draw(plot,configuration,Series??Array.Empty<OperationCurveSeries>(),Color(Surface),Color(AxisBrush),autoscale,ShowConfigurationHeading);
          ErrorText=_renderer.MissingSources;_plot.Refresh();DrawCount++;OperationStartupMetrics.Mark("first-plot-drawn");return;
       }
       plot.Clear();

@@ -1,10 +1,9 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Threading;
 using BarChip.PermissionControl;
 using BarChip.Flow;
@@ -35,14 +34,21 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private bool _active = true;
    private int _loadVersion;
    private bool _savingSettings;
+   private bool _isDockExpanded = true;
+   private bool _isDockMaximized;
+   private GridLength _dockHeight = new(210);
+   private GridLength _expandedDockHeight = new(210);
    private readonly HashSet<HardwareRuntime> _deviceStates = new();
 
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware)
    {
       _context = context; _execution = execution; _hardware = hardware;
-      StationView = CollectionViewSource.GetDefaultView(Stations);
-      StationView.Filter = item => item is OperationStationViewModel s
-         && (string.IsNullOrWhiteSpace(Search) || s.Name.Contains(Search, StringComparison.OrdinalIgnoreCase));
+      WeakEventManager<PlotTypeConfigurationService, PlotTypeChangedEventArgs>.AddHandler(context.PlotTypes,
+         nameof(context.PlotTypes.Changed), (_, _) =>
+         {
+            if (_dispatcher.CheckAccess()) OnPlotTypesChanged();
+            else _dispatcher.BeginInvoke(new Action(OnPlotTypesChanged));
+         });
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
          nameof(context.StationConfigurationChanged), (_, _) =>
          {
@@ -59,7 +65,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
 
    public OperationCollection<OperationStationViewModel> Stations { get; } = new();
-   public ICollectionView StationView { get; }
    public OperationCollection<OperationBarViewModel> Bars { get; } = new();
    public ObservableCollection<OperationResultRow> Results { get; } = new();
    public ObservableCollection<OperationLog> Logs { get; } = new();
@@ -69,7 +74,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationCollection<OperationFilter> ResultBars { get; } = new();
    public IReadOnlyList<OperationModeItem> Modes => OperationModes.All;
    public string[] Verdicts { get; } = { "全部", "OK", "NG", "未判定" };
-   public string[] ComparisonKinds { get; } = { "光谱", "LIV", "IRVR" };
+   public string[] ComparisonKinds => PlotTypes.GetAll().Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0).Select(t => t.ConfigId).ToArray();
+   public IReadOnlyList<PlotChoice<string>> ComparisonChoices => PlotTypes.GetAll().Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0)
+      .Select(t => new PlotChoice<string>(t.ConfigId, t.Name)).ToArray();
+   private void OnPlotTypesChanged()
+   {
+      if (IsBusy) { _configurationPending = true; return; }
+      RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
+      if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
+      if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
+   }
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
    public bool IsBusy => _jobs.Count > 0;
@@ -82,12 +96,34 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public int BoxColumns { get; private set => SetProperty(ref field, value); } = 2;
    public int BoxRows { get; private set => SetProperty(ref field, value); } = 17;
    public bool IsSelecting { get; set => SetProperty(ref field, value); } = true;
-   public bool IsDockExpanded { get; set => SetProperty(ref field, value); } = true;
+   public bool IsDockExpanded
+   {
+      get => _isDockExpanded;
+      set
+      {
+         if (_isDockExpanded == value) return;
+         if (!value && !_isDockMaximized && !IsMagazineExpanded && DockHeight.IsAbsolute && DockHeight.Value > 38)
+            _expandedDockHeight = DockHeight;
+         if (!SetProperty(ref _isDockExpanded, value)) return;
+         if (value && !_isDockMaximized && !IsMagazineExpanded) DockHeight = _expandedDockHeight;
+         else if (!value) DockHeight = new GridLength(38);
+      }
+   }
+   public bool IsDockMaximized { get => _isDockMaximized; private set => SetProperty(ref _isDockMaximized, value); }
+   public GridLength DockHeight
+   {
+      get => _dockHeight;
+      set
+      {
+         if (!SetProperty(ref _dockHeight, value)) return;
+         if (value.IsAbsolute && value.Value > 38 && IsDockExpanded && !IsDockMaximized && !IsMagazineExpanded)
+            _expandedDockHeight = value;
+      }
+   }
    public bool IsMagazineExpanded { get; private set => SetProperty(ref field, value); }
    public int DockTab { get; set => SetProperty(ref field, value); }
    public string SlotInput { get; set => SetProperty(ref field, value); } = "";
    public string Message { get; private set => SetProperty(ref field, value); } = "";
-   public string Search { get; set { if (SetProperty(ref field, value)) StationView.Refresh(); } } = "";
    public OperationStationViewModel? SelectedStation
    {
       get;
@@ -111,7 +147,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationChipViewModel? SelectedChip { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } }
    public int DetailTab { get; set { if (SetProperty(ref field, value)) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } } }
    public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? "曲线对比" : SelectedStation?.Name ?? "工位";
-   public string ComparisonKind { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } } = "光谱";
+   public string ComparisonKind { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } } = "";
    public OperationResultRow? SelectedResult
    {
       get;
@@ -172,6 +208,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          IsLoading = true; LoadError = "";
          await Dispatcher.Yield(DispatcherPriority.Background);
          await _context.InitParam;
+         await PlotTypes.InitializeAsync();
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
          Settings = _context.Condition!.OperationCondition ??= new();
@@ -192,6 +229,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          }
          if (!IsBusy) SynchronizeStations(_configurationPending);
          _initialized = true; IsLoading = false;
+         RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
+         if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
          RaisePropertyChanged(nameof(IsReady)); RaisePropertyChanged(nameof(OperatorName));
          NotifyState();
          OperationStartupMetrics.Mark("dashboard-ready");
@@ -362,17 +401,49 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 2;
       RefreshCharts();
    }
-   [RelayCommand] private void ToggleDock() { IsMagazineExpanded = false; IsDockExpanded = !IsDockExpanded; }
-   [RelayCommand] private void ToggleMagazine() { IsMagazineExpanded = !IsMagazineExpanded; IsDockExpanded = true; DockTab = 2; }
+   [RelayCommand]
+   private void ToggleDock()
+   {
+      IsMagazineExpanded = false;
+      if (IsDockMaximized)
+      {
+         IsDockMaximized = false;
+         DockHeight = _expandedDockHeight;
+      }
+      IsDockExpanded = !IsDockExpanded;
+   }
+   [RelayCommand]
+   private void ToggleDockMaximize()
+   {
+      IsMagazineExpanded = false;
+      if (!IsDockExpanded) IsDockExpanded = true;
+      if (IsDockMaximized)
+      {
+         IsDockMaximized = false;
+         DockHeight = _expandedDockHeight;
+         return;
+      }
+      if (DockHeight.IsAbsolute && DockHeight.Value > 38) _expandedDockHeight = DockHeight;
+      IsDockMaximized = true;
+      DockHeight = new GridLength(1, GridUnitType.Star);
+   }
+   [RelayCommand]
+   private void ToggleMagazine()
+   {
+      if (IsDockMaximized) { IsDockMaximized = false; DockHeight = _expandedDockHeight; }
+      IsMagazineExpanded = !IsMagazineExpanded;
+      IsDockExpanded = true;
+      DockHeight = IsMagazineExpanded ? new GridLength(1, GridUnitType.Star) : _expandedDockHeight;
+      DockTab = 2;
+   }
    private void RefreshCharts()
    {
       var next = new List<OperationChartViewModel>();
       if (DetailTab == 2)
       {
-         var usage = ComparisonKind switch { "LIV" => "LIV", "IRVR" => "IRVR", _ => "SPECTRUM" };
          foreach (var s in Stations.Where(s => s.IsPinned))
-            foreach (var c in s.Charts.Where(c => c.PlotUsageKey == usage))
-               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId,PlotUsageKey=c.PlotUsageKey });
+            foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
+               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId, IsMeasurementComplete = c.IsMeasurementComplete, ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration });
          UpdateCharts(next);
          return;
       }
@@ -383,7 +454,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          if (DetailTab == 0) next.Add(chart);
          else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
-            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId,PlotUsageKey=chart.PlotUsageKey });
+            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId,
+              IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot?.Snapshot() });
       }
       UpdateCharts(next);
    }
@@ -394,7 +466,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.Subtitle == p.Second.Subtitle)
          && !Charts.Any(c => Stations.Any(s => s.Charts.Contains(c))))
       {
-         for (var i = 0; i < next.Count; i++) { Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].PlotUsageKey = next[i].PlotUsageKey; }
+         for (var i = 0; i < next.Count; i++) { Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; }
          return;
       }
       Charts.Replace(next);
@@ -455,7 +527,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       RaisePropertyChanged(nameof(CanChooseMagazine));
       if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;
       StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
-      StationView.Refresh();
    }
    public bool IsNavigationTarget(NavigationContext navigationContext) => true;
    public void OnNavigatedTo(NavigationContext navigationContext)

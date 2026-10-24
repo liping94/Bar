@@ -46,6 +46,8 @@ internal static partial class Program
         for (var i = 0; i < stations; i++)
         {
             var station = new StationCondition { Info = new() { Index = i, Description = $"工位 {i + 1:00}" } };
+            station.FlowConfiguration = FlowConfiguration.CreateEmpty();
+            station.FlowConfiguration.Nodes.Add(new() { ActionId = "builtin.osa", Name = "光谱扫描" });
             for (var p = 0; p < points; p++) station.SpectralCondition!.ConditionItems.Add(new SingleConditionWithIth
                 { Name = $"光谱 {p + 1:00}", Value = 100 + p * 50 });
             condition.StationConditions.Add(station);
@@ -61,6 +63,7 @@ internal static partial class Program
             var factory = new OperationTestFactory();
             var gate = new TaskCompletionSource<ProcessCondition>(TaskCreationOptions.RunContinuationsAsynchronously);
             var context = new AppContext(path, () => gate.Task);
+            SeedOperationPlotTypes(context);
             var page = new OperationViewModel(context, factory, hardware);
             var view = new OperationView { DataContext = page, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             var host = new Window { Width = 1920, Height = 1080, Content = view, Left = -32000, Top = -32000,
@@ -171,7 +174,9 @@ internal static partial class Program
         WithParameterFile(path =>
         {
             using var hardware = new HardwareService(path + "-hardware", new HardwareTestFactory());
-            var page = new OperationViewModel(new AppContext(path) { Condition = OperationConfiguration(32, 32) }, new OperationTestFactory(), hardware);
+            var context = new AppContext(path) { Condition = OperationConfiguration(32, 32) };
+            SeedOperationPlotTypes(context);
+            var page = new OperationViewModel(context, new OperationTestFactory(), hardware);
             var view = new OperationView { DataContext = page };
             var host = new Window { Content = view, Width = 1366, Height = 768, Left = -32000, Top = -32000,
                 ShowActivated = false, ShowInTaskbar = false };

@@ -4,6 +4,7 @@ using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Services;
+using BarChip.View.Models;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 
@@ -20,42 +21,32 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    public string Subtitle { get; } = subtitle;
    public string XLabel { get; } = xLabel;
    public string YLabel { get; } = yLabel;
-   public string PlotUsageKey {get;set=>SetProperty(ref field,value);} = key=="liv"?"LIV":key.StartsWith("spectrum:")?"SPECTRUM":"";
    /// <summary>非空时显式覆盖公共应用关系，通常由公共曲线配置统一选择。</summary>
    public string PlotConfigId {get;set=>SetProperty(ref field,value);} = "";
-   public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasData)); } } = Array.Empty<OperationCurveSeries>();
+   public string ActionId { get; init; } = "";
+   public Guid NodeId { get; init; }
+   public int ScanNumber { get; init; } = 1;
+   public bool ComparisonEnabled { get; set; } = true;
+   public string ComparisonName { get; set; } = "";
+   public PlotTypeDefinition? ConfigurationSnapshot { get; set; }
+   public PlotTypeDefinition? HistoricalConfiguration { get; set => SetProperty(ref field, value); }
+   public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(HasData)); RaisePropertyChanged(nameof(EmptyMessage)); } } } = Array.Empty<OperationCurveSeries>();
+   public bool IsMeasurementComplete { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(EmptyMessage)); } }
+   public string EmptyMessage => IsMeasurementComplete ? "本次未返回曲线数据，请检查 Action 的数据提交" : "等待采集数据";
    public bool HasData => Series.Any(s => s.X.Length > 0 && s.X.Length == s.Y.Length);
-   public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel) { Series = Series,PlotConfigId=PlotConfigId,PlotUsageKey=PlotUsageKey };
+   public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
+   { Series = Series, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
+     ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };
 
-   public static IReadOnlyList<OperationChartViewModel> FromConfiguration(StationCondition station)
-   {
-      var items = new List<OperationChartViewModel>();
-      if (station.FlowConfiguration?.Nodes.Any(n => n.GetActionId() == "builtin.liv") == true)
-         items.Add(new("liv", "LIV", station.Info?.Description ?? "", "mA", "mW"));
-      foreach (var point in OperationExecutionService.SpectralPoints(station))
-         items.Add(new(point.Key, point.Name,
-            $"{point.Value:G} {(point.IsPower ? "mW" : "mA")}{(point.IthEnabled ? " + Ith" : "")}", "nm", "dBm"));
-      if (station.FlowConfiguration?.Nodes.Any(
-             n => n.GetActionId() == "builtin.irvr") == true)
-      {
-         items.Add(new OperationChartViewModel(
-            "irvr", "IRVR", station.Info?.Description ?? "",
-            "反向电压 (V)", "反向电流 (μA)")
-         {
-            PlotUsageKey = "IRVR",
-            PlotConfigId = ""
-         });
-      }
-
-      return items;
-   }
 }
 
 public sealed class OperationStationViewModel : BindableBase
 {
+   private readonly OperationViewModel _owner;
    public OperationStationViewModel(StationCondition model, OperationViewModel owner)
    {
       Model = model;
+      _owner = owner;
       StartCommand = new AsyncRelayCommand(() => owner.StartStationAsync(this), () => owner.CanStartStation(this));
       PauseCommand = new RelayCommand(() => owner.PauseStation(this), () => owner.CanPauseStation(this));
       ResumeCommand = new RelayCommand(() => owner.ResumeStation(this), () => owner.CanResumeStation(this));
@@ -107,10 +98,28 @@ public sealed class OperationStationViewModel : BindableBase
    public void Synchronize()
    {
       RaisePropertyChanged(nameof(Name)); RaisePropertyChanged(nameof(Number));
-      var definitions = OperationChartViewModel.FromConfiguration(Model);
-      if (Charts.Select(c => (c.Key, c.Title, c.Subtitle)).SequenceEqual(definitions.Select(c => (c.Key, c.Title, c.Subtitle)))) return;
+      var definitions = OperationChartInstances.Create(Model, _owner.PlotTypes.GetAll(), _owner.PlotTypes.ActionCatalog);
+      var previous = Charts.ToDictionary(c => c.Key);
       Charts.Clear();
-      foreach (var chart in definitions) Charts.Add(chart);
+      foreach (var chart in definitions)
+      {
+         if (previous.TryGetValue(chart.Key, out var existing))
+         {
+            if (existing.Title == chart.Title && existing.Subtitle == chart.Subtitle
+                && existing.XLabel == chart.XLabel && existing.YLabel == chart.YLabel)
+            {
+               existing.PlotConfigId = chart.PlotConfigId;
+               existing.ConfigurationSnapshot = chart.ConfigurationSnapshot;
+               existing.ComparisonEnabled = chart.ComparisonEnabled;
+               existing.ComparisonName = chart.ComparisonName;
+               Charts.Add(existing);
+               continue;
+            }
+            chart.Series = existing.Series;
+            chart.IsMeasurementComplete = existing.IsMeasurementComplete;
+         }
+         Charts.Add(chart);
+      }
    }
 }
 

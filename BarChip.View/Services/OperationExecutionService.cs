@@ -49,12 +49,12 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       var station = new StationDefinition(source.Name).WithSettings(snapshot);
       station.Add(actions.First().Second);
       station.Add(new ChipLoopAction(actions.Where(a => a.First.Kind == FlowNodeKind.Action)
-         .Select(a => (a.First.GetActionId(), a.Second)).ToArray(), measurements, grading));
+         .Select(a => (a.First, a.Second)).ToArray(), measurements, grading));
       station.Add(actions.Last().Second);
       return new ProcessRunner<OperationRunData>(new ProcessDefinition(source.Name).WithCommonSettings(common).Add(station), logger);
    }
 
-   private sealed class ChipLoopAction((string Id, IFlowAction Action)[] actions,
+   private sealed class ChipLoopAction((FlowNode Node, IFlowAction Action)[] actions,
       IProgress<OperationChipMeasurement> measurements, GradeEvaluationPlan grading) : IFlowAction
    {
       public string Name => "Chip 测试";
@@ -66,28 +66,37 @@ public sealed class OperationExecutionService(FlowEditorServices services)
             await context.WaitIfPausedAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             data.BeginChip(chip);
-            foreach (var (id, action) in actions)
+            foreach (var (node, action) in actions)
             {
-               var actionContext = new ActionContext(context, action);
-               await context.WaitIfPausedAsync(cancellationToken);
-               cancellationToken.ThrowIfCancellationRequested();
-               if (id == "builtin.osa")
+               var id = node.GetActionId();
+               for (var scan = 1; scan <= OperationChartIdentity.ScanCount(node); scan++)
                {
-                  foreach (var point in data.SpectralPoints)
+                  data.BeginAction(id, node.Id, scan);
+                  try
                   {
+                     var actionContext = new ActionContext(context, action);
                      await context.WaitIfPausedAsync(cancellationToken);
                      cancellationToken.ThrowIfCancellationRequested();
-                     data.SpectralPoint = point;
-                     await action.ExecuteAsync(actionContext, cancellationToken);
-                     cancellationToken.ThrowIfCancellationRequested();
-                     if (!data.HasCurve(point.Key)) throw new InvalidOperationException($"光谱点“{point.Name}”未返回测量数据。");
+                     if (id == "builtin.osa")
+                     {
+                        foreach (var point in data.SpectralPoints)
+                        {
+                           await context.WaitIfPausedAsync(cancellationToken);
+                           cancellationToken.ThrowIfCancellationRequested();
+                           data.SpectralPoint = point;
+                           await action.ExecuteAsync(actionContext, cancellationToken);
+                           cancellationToken.ThrowIfCancellationRequested();
+                           if (!data.HasCurve(data.CurrentChartKey)) throw new InvalidOperationException($"光谱点“{point.Name}”未返回测量数据。");
+                        }
+                        data.SpectralPoint = null;
+                     }
+                     else
+                     {
+                        await action.ExecuteAsync(actionContext, cancellationToken);
+                        if (id == "builtin.liv" && !data.HasCurve(data.CurrentChartKey)) throw new InvalidOperationException("LIV 未返回测量数据。");
+                     }
                   }
-                  data.SpectralPoint = null;
-               }
-               else
-               {
-                  await action.ExecuteAsync(actionContext, cancellationToken);
-                  if (id == "builtin.liv" && !data.HasCurve("liv")) throw new InvalidOperationException("LIV 未返回测量数据。");
+                  finally { data.EndAction(); }
                }
             }
             cancellationToken.ThrowIfCancellationRequested();

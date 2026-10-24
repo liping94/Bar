@@ -61,7 +61,7 @@ internal static partial class Program
             File.WriteAllText(path + "-plot-types", "{\"Version\":1,\"Types\":[]}");
             var empty = new PlotTypeConfigurationService(path + "-plot-types"); Complete(empty.InitializeAsync, root);
             Assert(empty.GetAll().Count == 0, "已保存的空配置库必须保持为空。");
-            var draft = PlotTypeTemplates.Create("LIV", "LIV 特性曲线", "LIV");
+            var draft = PlotTestFixtures.Create("LIV", "LIV 特性曲线", "LIV");
             draft.Axes[0] = draft.Axes[0] with { Title = "独立快照", Maximum = 240, AutoRange = false };
             Assert(store.Find("LIV") is null, "新建草稿不应提前进入配置库。");
             var notifications = 0; store.Changed += (_, _) => notifications++;
@@ -90,8 +90,15 @@ internal static partial class Program
     private static void CreatePlotDraft(CurvilinearViewModel page, string template)
     {
         page.NewTypeCommand.Execute(null);
-        page.SelectedTemplate = template;
+        page.TypeName = template;
         page.ConfirmTypeCommand.Execute(null);
+        var selected = page.SelectedType!;
+        if (template == "EMPTY") return;
+        var fixture = PlotTestFixtures.Create(selected.ConfigId, template, template);
+        foreach (var axis in fixture.Axes) selected.Axes.Add(new PlotAxisEditor(axis));
+        foreach (var series in fixture.Series) selected.Series.Add(new PlotSeriesEditor(series));
+        page.SelectedAxis = selected.Axes.FirstOrDefault();
+        page.SelectedSeries = selected.Series.FirstOrDefault();
     }
 
     private static void TestCurvilinearDrafts()
@@ -101,10 +108,11 @@ internal static partial class Program
             var page = new CurvilinearViewModel(new AppContext(path)); var root = new Border();
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
             Assert(page.Types.Count == 0 && page.SelectedType is null && page.PreviewSeries.Count == 0, "首次进入编辑器必须为空。");
-            page.NewTypeCommand.Execute(null); page.SelectedTemplate = "LIV"; page.CloseDialogsCommand.Execute(null);
-            Assert(page.Types.Count == 0, "取消模板选择不应创建配置。");
-            page.NewTypeCommand.Execute(null); page.TypeId = "CUSTOM"; page.TypeName = "空白类型"; page.ConfirmTypeCommand.Execute(null);
+            page.NewTypeCommand.Execute(null); page.CloseDialogsCommand.Execute(null);
+            Assert(page.Types.Count == 0, "取消空白类型创建不应创建配置。");
+            page.NewTypeCommand.Execute(null); page.TypeName = "空白类型"; page.ConfirmTypeCommand.Execute(null);
             Assert(page.SelectedType!.Axes.Count == 0 && page.SelectedType.Series.Count == 0, "空白配置不应自动填充坐标轴或 Series。");
+            Assert(page.SelectedType.ConfigId.StartsWith("plot-", StringComparison.Ordinal) && page.SelectedType.ConfigId.Length == 37, "新类型应由系统生成隐藏且稳定的 ConfigId。");
             page.ConfirmDiscardCommand.Execute(null);
             Assert(page.Types.Count == 0 && page.SelectedType is null && page.PreviewConfiguration is null, "撤销最后一个草稿应恢复空状态。");
             CreatePlotDraft(page, "LIV");
@@ -124,13 +132,13 @@ internal static partial class Program
             Assert(liv.Series.Count == 3 && copy.SourceKey == liv.Series[0].SourceKey, "复制 Series 应复用数据键并独立设置样式。");
             page.SelectedSeries = copy; page.DeleteSeriesCommand.Execute(null);
             Complete(() => page.SaveCommand.ExecuteAsync(null), root);
-            Assert(!liv.IsDirty && page.Store.Find("LIV")!.Axes.Length == 4, "配置保存失败。");
-            page.CopyTypeCommand.Execute(null); page.TypeId = "LIV_TEST"; page.TypeName = "复用测试"; page.ConfirmTypeCommand.Execute(null);
-            Assert(page.SelectedType!.ConfigId == "LIV_TEST" && page.SelectedType.IsDirty, "复制类型失败。");
+            Assert(!liv.IsDirty && page.Store.Find(liv.ConfigId)!.Axes.Length == 4, "配置保存失败。");
+            page.CopyTypeCommand.Execute(null); page.TypeName = "复用测试"; page.ConfirmTypeCommand.Execute(null);
+            Assert(page.SelectedType!.ConfigId != liv.ConfigId && page.SelectedType.IsDirty, "复制类型应生成新的内部 ID。");
             page.SelectedType.Axes[0].Title = "副本标题";
             Assert(liv.Axes[0].Title != "副本标题", "复制类型仍共享可变轴编辑器。");
             page.ConfirmDiscardCommand.Execute(null);
-            Assert(page.Types.All(t => t.ConfigId != "LIV_TEST"), "撤销新草稿未移除类型。");
+            Assert(page.SelectedType == liv && page.Types.Count == 2, "撤销新草稿未移除类型。");
         });
     }
 
@@ -140,7 +148,7 @@ internal static partial class Program
         {
             var store = new AppContext(path).PlotTypes;
             var panel = new StackPanel();
-            Complete(() => store.SaveAsync(PlotTypeTemplates.Create("LIV", "LIV 特性曲线", "LIV")), panel);
+            Complete(() => store.SaveAsync(PlotTestFixtures.Create("LIV", "LIV 特性曲线", "LIV")), panel);
             OperationCurveSeries Source(double offset) => new("数据", [0, 1, 2], [offset, offset + 1, offset + 2]) { SourceKey = "power" };
             var a = new OperationPlot { Width = 600, Height = 280, ConfigurationService = store, ConfigurationId = "LIV", Series = [Source(1)] };
             var b = new OperationPlot { Width = 600, Height = 280, ConfigurationService = store, ConfigurationId = "LIV", Series = [Source(100)] };
@@ -162,12 +170,11 @@ internal static partial class Program
             a.ViewportRequest = new(1, .8); var zoom = a.ConfiguredAxes["y3"].Max;
             a.Surface = System.Windows.Media.Brushes.White; PlotLayout(panel);
             Assert(a.ConfiguredAxes["y3"].Max == zoom, "换主题导致用户视口丢失。");
-            Complete(() => store.SaveAsync(PlotTypeTemplates.Create("CUSTOM", "共享自定义", "LIV") with { Series = [PlotTypeTemplates.Create("CUSTOM", "共享自定义", "LIV").Series[0] with { Width = 6 }] }), panel);
-            a.UsageKey = b.UsageKey = "LIV"; a.ConfigurationId = b.ConfigurationId = ""; PlotLayout(panel);
-            Complete(() => store.SaveUsageBindingsAsync(new Dictionary<string,string> { ["LIV"] = "CUSTOM" }, 0), panel); PlotLayout(panel);
-            Assert(a.EffectiveConfigurationId == "CUSTOM" && b.EffectiveConfigurationId == "CUSTOM" && b.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "应用关系修改必须通知所有引用此业务类型的图表。");
+            var custom = PlotTestFixtures.Create("CUSTOM", "共享自定义", "LIV") with { Series = [PlotTestFixtures.Create("CUSTOM", "共享自定义", "LIV").Series[0] with { Width = 6 }] };
+            Complete(() => store.SaveAsync(custom), panel); PlotLayout(panel);
+            a.ConfigurationId = b.ConfigurationId = "CUSTOM"; PlotLayout(panel);
+            Assert(a.EffectiveConfigurationId == "CUSTOM" && b.EffectiveConfigurationId == "CUSTOM" && b.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "按 ConfigId 的类型更新没有通知实际图表。");
             Assert(!ReferenceEquals(a.ConfiguredAxes!["y1"], b.ConfiguredAxes!["y1"]), "应用关系不能导致实际图共享轴实例。");
-            a.UsageKey = b.UsageKey = "";
             a.ConfigurationId = "missing"; PlotLayout(panel);
             Assert(a.PlotControl is null && a.ErrorText.Contains("missing"), "配置丢失仍显示旧曲线。");
             a.ConfigurationId = ""; PlotLayout(panel);
@@ -196,6 +203,10 @@ internal static partial class Program
                 Assert(((Border)view.FindName("EmptyState")).IsVisible && page.Types.Count == 0, "未配置时应显示空状态。");
                 PlotPreview(view, "curvilinear-empty.png");
                 CreatePlotDraft(page, "LIV"); PlotLayout(view);
+                foreach (var name in new[] { "NewTypeButton", "RenameTypeButton", "CopyTypeButton", "DiscardTypeButton", "ImportTypesButton", "ExportTypesButton" })
+                    Assert(((Button)view.FindName(name)).IsVisible, "类型操作不能藏在三点菜单中：" + name);
+                foreach (var name in new[] { "WorkspaceToolbar", "TypesPanel", "AxesPanel", "ChartPanel", "SeriesPanel" })
+                    AssertColor(((Border)view.FindName(name)).Background, "#252B35", "工作区面板底色应统一");
                 page.OpenInspectorCommand.Execute("0"); PlotLayout(view);
                 var title = (TextBox)view.FindName("AxisTitleInput"); title.SetCurrentValue(TextBox.TextProperty, "输入绑定验证");
                 Assert(page.SelectedAxis!.Title == "输入绑定验证", "轴标题没有更新 ViewModel。");
@@ -207,53 +218,75 @@ internal static partial class Program
                 Assert(page.SelectedType!.Series[0].YAxisId == page.SelectedAxis.Id, "Series 表格未绑定选择的 Y 轴。");
                 page.SelectedAxis.Title = "新增坐标轴"; page.SelectedAxis.Color = "#E58FA8";
                 page.SelectedAxis.AutoRange = false; page.SelectedAxis.Maximum = "150"; page.SelectedAxis.AutomaticTicks = false; page.SelectedAxis.TickInterval = "30";
+                var titleDisplay = Descendants<ComboBox>(view).Single(box => BindingOperations.GetBinding(box, Selector.SelectedValueProperty)?.Path.Path == "TitleDisplay");
+                titleDisplay.SetCurrentValue(Selector.SelectedValueProperty, PlotAxisTitleDisplay.HorizontalAbove); PlotLayout(view);
+                Assert(page.SelectedAxis.TitleDisplay == PlotAxisTitleDisplay.HorizontalAbove && plot.HorizontalTitles.Count == 1, "标题显示选项未更新实际预览。");
+                page.SelectedAxis = page.SelectedType.XAxes.First(); PlotLayout(view);
+                Assert(!titleDisplay.IsVisible, "X 轴不应显示 Y 轴标题布局选项。");
+                page.SelectedAxis = page.SelectedType.YAxes.Last(); PlotLayout(view);
                 PlotLayout(view, 1920, 1080); PlotPreview(view, "curvilinear-wpf-1920.png");
                 PlotLayout(view); PlotPreview(view, "curvilinear-wpf-1366.png");
-                Assert(plot.ActualWidth > 300 && plot.ActualHeight > 150, "预览面积不足。");
+                Assert(plot.ActualWidth > 280 && plot.ActualHeight > 150, "预览面积不足。");
                 var drawer = (Grid)view.FindName("InspectorDrawer");
                 var plotWidth = plot.ActualWidth;
-                Assert(drawer.IsVisible && drawer.TranslatePoint(new Point(), view).X < plot.TranslatePoint(new Point(plot.ActualWidth, 0), view).X, "属性抽屉应覆盖预览，不能占用布局列。");
+                Assert(drawer.IsVisible && drawer.TranslatePoint(new Point(), view).X >= plot.TranslatePoint(new Point(plot.ActualWidth, 0), view).X, "宽屏属性抽屉应为预览让出版面。");
                 page.CloseInspectorCommand.Execute(null); PlotLayout(view);
-                Assert(!drawer.IsVisible && plot.ActualWidth == plotWidth, "关闭抽屉不应重新挤压图表布局。");
+                Assert(!drawer.IsVisible && plot.ActualWidth > plotWidth, "关闭抽屉应恢复预览宽度。");
                 PlotPreview(view, "curvilinear-expanded.png");
                 page.OpenInspectorCommand.Execute("0"); PlotLayout(view);
-                page.InspectorTab = 1; PlotLayout(view); PlotPreview(view, "curvilinear-series.png");
+                page.InspectorTab = 1; PlotLayout(view);
+                var drawerXAxis = (ComboBox)view.FindName("SeriesXAxisSelector");
+                var drawerYAxis = (ComboBox)view.FindName("SeriesYAxisSelector");
+                var originalXAxis = page.SelectedSeries!.XAxisId;
+                var originalYAxis = page.SelectedSeries.YAxisId;
+                drawerXAxis.SetCurrentValue(Selector.SelectedValueProperty, page.SelectedType.XAxes.Last().Id);
+                drawerYAxis.SetCurrentValue(Selector.SelectedValueProperty, page.SelectedType.YAxes.First().Id); PlotLayout(view);
+                Assert(page.SelectedSeries.XAxisId == page.SelectedType.XAxes.Last().Id
+                    && page.SelectedSeries.YAxisId == page.SelectedType.YAxes.First().Id
+                    && Equals(ySelector.SelectedValue, page.SelectedSeries.YAxisId), "Series 抽屉与表格的轴绑定没有同步。");
+                drawerXAxis.SetCurrentValue(Selector.SelectedValueProperty, originalXAxis);
+                drawerYAxis.SetCurrentValue(Selector.SelectedValueProperty, originalYAxis); PlotLayout(view);
+                Assert(Descendants<Border>(drawer).Any(b => b.Effect is System.Windows.Media.Effects.DropShadowEffect && b.BorderThickness == new Thickness(0)), "属性抽屉应使用阴影而非边框分隔。");
+                PlotPreview(view, "curvilinear-series.png");
                 page.InspectorTab = 2; PlotLayout(view); PlotPreview(view, "curvilinear-chart.png");
                 page.OpenColorCommand.Execute("series"); PlotLayout(view); page.CloseDialogsCommand.Execute(null);
-                page.NewTypeCommand.Execute(null); page.SelectedTemplate = "SPECTRUM"; PlotLayout(view); PlotPreview(view, "curvilinear-new-type.png"); page.CloseDialogsCommand.Execute(null);
+                page.NewTypeCommand.Execute(null); PlotLayout(view); PlotPreview(view, "curvilinear-new-type.png");
+                Assert(Descendants<TextBox>(view).Where(input => input.IsVisible).All(input =>
+                    BindingOperations.GetBinding(input, TextBox.TextProperty)?.Path.Path is not ("TypeId" or "ConfigId")), "新建对话框仍显示内部 ID 输入。");
+                Assert(!Descendants<ComboBox>(view).Any(box => box.IsVisible && BindingOperations.GetBinding(box, Selector.SelectedItemProperty)?.Path.Path == "SelectedTemplate"), "新建对话框仍有模板选项。");
+                page.CloseDialogsCommand.Execute(null);
                 page.InspectorTab = 0;
                 PlotLayout(view,640,450);
                 var viewport=(ScrollViewer)view.FindName("EditorViewport");
                 Assert(viewport.ScrollableWidth>0&&viewport.ScrollableHeight>0,"小窗口应能滚动访问完整编辑器。");
                 var theme = new ThemeService(path + "-theme");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Light), view); PlotLayout(view); PlotPreview(view, "curvilinear-wpf-light.png");
-                AssertColor(view.Background, "#F4F6FA", "曲线编辑器浅色背景");
+                AssertColor(view.Background, "#FFFFFF", "曲线编辑器沿用外层页面背景");
                 AssertColor(plot.Surface, "#EDF1F7", "ScottPlot 浅色背景");
+                foreach (var name in new[] { "WorkspaceToolbar", "TypesPanel", "AxesPanel", "ChartPanel", "SeriesPanel" })
+                    AssertColor(((Border)view.FindName(name)).Background, "#EDF1F7", "浅色工作区面板底色应统一");
                 Assert(page.SelectedAxis.Title == "新增坐标轴" && page.SelectedType.Series[0].YAxisId == page.SelectedAxis.Id, "切换主题丢失编辑状态。");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Dark), view); PlotLayout(view);
                 Complete(() => page.SaveCommand.ExecuteAsync(null), view); Assert(!page.SelectedType.IsDirty, "保存按钮命令未提交配置。");
-                page.OpenUsageCommand.Execute(null); PlotLayout(view); PlotPreview(view, "curvilinear-usage.png");
-                var usage = (Grid)view.FindName("UsageDrawer");
-                var selector = Descendants<ComboBox>(usage).First();
-                selector.SetCurrentValue(Selector.SelectedValueProperty, ""); PlotLayout(view);
-                Assert(page.UsageBindings[0].ConfigId == "", "应用关系下拉框未更新草稿。");
-                page.CloseUsageCommand.Execute(null);
+                page.OpenInspectorCommand.Execute("3"); PlotLayout(view); PlotPreview(view, "curvilinear-sources.png");
+                page.PickActionsCommand.Execute(null); PlotLayout(view);
+                var picker = (Grid)view.FindName("ActionPickerDialog");
+                var sourceToggle = Descendants<CheckBox>(picker).Single(c => (c.DataContext as PlotActionChoice)?.Id == "builtin.liv");
+                sourceToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true); PlotLayout(view);
+                Assert(page.SelectedType.ActionIds.SequenceEqual(new[] { "builtin.liv" }) && page.SelectedType.IsDirty, "来源选择器未更新关联草稿。");
+                PlotPreview(view, "curvilinear-action-picker.png");
+                page.CloseActionPickerCommand.Execute(null);
+                Complete(() => page.SaveCommand.ExecuteAsync(null), view);
                 page.NewTypeCommand.Execute(null); PlotLayout(view);
-                var templateSelector = Descendants<ComboBox>(view).Single(box =>
-                    BindingOperations.GetBinding(box, Selector.SelectedValueProperty)?.Path.Path == "SelectedTemplate");
-                templateSelector.SetCurrentValue(Selector.SelectedValueProperty, "IRVR"); PlotLayout(view);
-                Assert(page.SelectedTemplate == "IRVR" && page.TypeId == "IRVR" && page.TypeName == "IRVR 特性曲线", "创建方式选择 IRVR 后未填写类型信息。");
-                PlotPreview(view, "curvilinear-irvr-template.png");
-                page.CloseDialogsCommand.Execute(null);
-                Assert(page.Types.All(t => t.ConfigId != "IRVR") && page.Store.Find("IRVR") is null, "取消 IRVR 模板不应创建配置。");
                 CreatePlotDraft(page, "IRVR"); PlotLayout(view);
                 Assert(page.SelectedType!.Series.Single().SourceKey == "reverseCurrent" && plot.ConfiguredAxes!.Count == 2
                     && plot.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "IRVR 模板未创建有效的轴、数据键和实际预览曲线。");
                 Complete(() => page.SaveCommand.ExecuteAsync(null), view);
-                page.OpenUsageCommand.Execute(null);
-                page.UsageBindings.Single(u => u.Key == "IRVR").ConfigId = "IRVR";
-                Complete(() => page.SaveUsageCommand.ExecuteAsync(null), view);
-                Assert(page.Store.ResolveUsage("IRVR") == "IRVR" && page.UsageError.Length == 0, "新建 IRVR 模板无法应用到实际 IRVR 业务图。");
+                page.PickActionsCommand.Execute(null);
+                page.ActionChoices.Single(c => c.Id == "builtin.irvr").IsAssociated = true;
+                page.CloseActionPickerCommand.Execute(null);
+                Complete(() => page.SaveCommand.ExecuteAsync(null), view);
+                Assert(page.Store.FindForAction("builtin.irvr")?.ConfigId == page.SelectedType.ConfigId && page.ErrorMessage.Length == 0, "IRVR 图表 Key 未保存关联。");
                 Assert(errors.Messages.Count == 0, "曲线页绑定错误：" + string.Join("\n", errors.Messages));
             }
             finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
@@ -269,7 +302,7 @@ internal static partial class Program
             var root = new ContentControl();
             root.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BarChip.Language;component/Languages/zh-CN.xaml", UriKind.Relative) });
             RegionManager.SetRegionManager(root, manager); RegionManager.SetRegionName(root, RegionConstant.MainRegion);
-            using var host = new HwndSource(new HwndSourceParameters("CommonParameterNavigation") { Width = 1920, Height = 1080, PositionX = -32000, PositionY = -32000, WindowStyle = unchecked((int)0x80000000) });
+            using var host = ThemeHost(root);
             host.RootVisual = root; PlotLayout(root); Request(manager, RegionConstant.MainRegion, nameof(TestSettingView)); PlotLayout(root);
             var settingView = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion); var setting = (TestSettingViewModel)settingView.DataContext;
             var common = (CommonParamView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
@@ -279,9 +312,21 @@ internal static partial class Program
             Assert(page.Types.Count == 0, "公共参数导航不能隐式创建曲线配置。");
             PlotPreview(root, "curvilinear-common-empty.png");
             CreatePlotDraft(page, "LIV"); PlotLayout(root);
+            page.SelectedType!.YAxes.First().TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
+            page.SelectedType.YAxes.Last().TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
+            page.SelectedType.YAxes.Last().Position = PlotAxisPosition.Left;
+            page.AddAxisCommand.Execute("Y"); page.SelectedAxis!.Title = "背光 (mW)";
+            page.SelectedAxis.TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
+            page.CloseInspectorCommand.Execute(null); PlotLayout(root);
             PlotLayout(root, 1920, 1080); PlotPreview(root, "curvilinear-common-1920.png");
             PlotLayout(root); PlotPreview(root, "curvilinear-common-1366.png");
             page.OpenInspectorCommand.Execute("0"); PlotLayout(root); PlotPreview(root, "curvilinear-common-drawer.png");
+            var theme = new ThemeService(path + "-theme");
+            Complete(() => theme.SetThemeAsync(ThemeMode.Light), root); PlotLayout(root);
+            AssertColor(view.Background, "#FFFFFF", "嵌入公共参数页的浅色背景");
+            page.CloseInspectorCommand.Execute(null); PlotLayout(root); PlotPreview(root, "curvilinear-common-light.png");
+            page.OpenInspectorCommand.Execute("0"); PlotLayout(root);
+            Complete(() => theme.SetThemeAsync(ThemeMode.Dark), root); PlotLayout(root);
             page.SelectedAxis!.Title = "跨导航草稿";
             foreach (var button in Descendants<Button>(view).Where(b => b.IsVisible))
             {
@@ -303,10 +348,7 @@ internal static partial class Program
         WithPlotFile(path =>
         {
             var context = new AppContext(path) { Condition = OperationConfiguration(1, 1) };
-            context.Condition.StationConditions[0].FlowConfiguration = new()
-            {
-                Nodes = [new() { ActionId = "builtin.liv", Name = "LIV 扫描" }]
-            };
+            context.Condition.StationConditions[0].FlowConfiguration!.Nodes.Add(new() { ActionId = "builtin.liv", Name = "LIV 扫描" });
             using var hardware = new HardwareService(path + "-hardware", new HardwareTestFactory());
             var page = new OperationViewModel(context, new OperationTestFactory(), hardware);
             var view = new OperationView { DataContext = page };
@@ -315,20 +357,25 @@ internal static partial class Program
             try
             {
                 Complete(() => page.LoadedCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
-                var chart = page.Stations[0].Charts.Single(c => c.Key.StartsWith("spectrum:"));
+                Assert(page.Charts.Count == 0, "未关联的 Action 不应自动生成图表。");
+                var editor = new CurvilinearViewModel(context); Complete(() => editor.LoadedCommand.ExecuteAsync(null), view);
+                CreatePlotDraft(editor, "SPECTRUM");
+                editor.SelectedType!.ActionIds.Add("builtin.osa"); var spectrumId = editor.SelectedType.ConfigId;
+                Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
+                var chart = page.Stations[0].Charts.Single(c => c.ActionId == "builtin.osa");
                 chart.Series = [new OperationCurveSeries("测量数据", [850, 851, 852], [-60, -15, -55]) { SourceKey = "intensity" }];
                 PlotLayout(view, 1920, 1080);
                 var actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && p.PlotControl is not null);
-                Assert(actual.UsageKey == "SPECTRUM" && ReferenceEquals(actual.ConfigurationService, context.PlotTypes), "首页实际曲线未接入应用公共类型库。");
-                Assert(context.PlotTypes.GetAll().Count == 0 && actual.ConfiguredAxes is null && actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "没有配置时首页必须仍以基础样式绘制测量数据。");
-                var editor = new CurvilinearViewModel(context); Complete(() => editor.LoadedCommand.ExecuteAsync(null), view);
-                CreatePlotDraft(editor, "SPECTRUM");
+                Assert(actual.ConfigurationId == spectrumId && ReferenceEquals(actual.ConfigurationService, context.PlotTypes), "首页实际曲线未接入公共类型库。");
+                Assert(actual.ConfiguredAxes is not null && actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "关联后未使用公共类型绘制测量数据。");
                 editor.SelectedType.Title = "光谱配置同步验证";
                 editor.SelectedType.ShowTitle = true;
                 editor.SelectedType.Axes[0].Title = "更新波长 (nm)";
                 editor.SelectedType.Series[0].Width = "4";
                 editor.SelectedType.Series[0].Color = "#E58FA8";
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
+                chart = page.Stations[0].Charts.Single(c => c.ActionId == "builtin.osa");
+                actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && ReferenceEquals(p.DataContext, chart));
                 var line = actual.PlotControl!.Plot.GetPlottables<Scatter>().Single();
                 Assert(line.LineWidth == 4 && ((ScottPlot.AxisPanels.AxisBase)actual.ConfiguredAxes!["x1"]).LabelText == "更新波长 (nm)", "编辑器保存后首页实际曲线没有更新。");
                 Assert(actual.PlotControl.Plot.Axes.Title.Label.Text.Contains("光谱配置同步验证"), "图表标题没有应用到实际曲线。");
@@ -336,17 +383,13 @@ internal static partial class Program
                 chart.PlotConfigId = "EA"; PlotLayout(view, 1920, 1080);
                 Assert(actual.ConfiguredAxes is null && actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "切换到未配置类型应清理已配置的轴并使用基础样式。");
                 CreatePlotDraft(editor, "EA"); Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
+                chart.PlotConfigId = editor.SelectedType!.ConfigId; PlotLayout(view, 1920, 1080);
                 Assert(actual.ErrorText.Contains("curve1") && !actual.PlotControl!.Plot.GetPlottables<Scatter>().Any(), "不匹配的数据键不应显示为其它 Series。");
                 var run = new OperationRunData(Guid.NewGuid(), Guid.NewGuid(), "LIV 测试", 1, 1, []);
-                run.BeginChip(1); run.RecordLiv([0, 20, 40], [0, 8, 25], [0, 1.2, 1.8]);
-                chart.PlotConfigId = "";
-                var livChart = page.Stations[0].Charts.Single(c => c.Key == "liv");
-                Assert(livChart.PlotUsageKey == "LIV", "实际 LIV 图必须使用 LIV 应用关系。");
-                livChart.Series = run.Capture().Curves["liv"];
-                PlotLayout(view, 1920, 1080);
-                actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && ReferenceEquals(p.DataContext, livChart));
-                Assert(actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 2 && actual.ConfiguredAxes is null, "未配置 LIV 时两条测量曲线也应显示。");
+                run.BeginChip(1); run.BeginAction("builtin.liv", Guid.NewGuid()); run.RecordLiv([0, 20, 40], [0, 8, 25], [0, 1.2, 1.8]);
+                chart.PlotConfigId = spectrumId;
                 CreatePlotDraft(editor, "LIV");
+                editor.SelectedType!.ActionIds.Add("builtin.liv"); var livId = editor.SelectedType.ConfigId;
                 editor.SelectedType!.Name = "自定义 LIV 显示名";
                 editor.AddAxisCommand.Execute("X"); var currentAxis = editor.SelectedAxis!;
                 editor.AddAxisCommand.Execute("Y"); var powerAxis = editor.SelectedAxis!;
@@ -354,63 +397,63 @@ internal static partial class Program
                 editor.SelectedType.Series[0].XAxisId = currentAxis.Id; editor.SelectedType.Series[0].YAxisId = powerAxis.Id;
                 editor.SelectedType.Series[0].Width = "5";
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
+                var livChart = page.Stations[0].Charts.Single(c => c.ActionId == "builtin.liv");
+                livChart.Series = run.Capture().Curves[run.CurrentChartKey]; PlotLayout(view, 1920, 1080);
+                actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && ReferenceEquals(p.DataContext, livChart));
                 var livLines = actual.PlotControl!.Plot.GetPlottables<Scatter>().ToArray();
                 Assert(livLines.Length == 2 && livLines[0].LineWidth == 5 && ReferenceEquals(livLines[0].Axes.XAxis, actual.ConfiguredAxes![currentAxis.Id]) && ReferenceEquals(livLines[0].Axes.YAxis, actual.ConfiguredAxes[powerAxis.Id]) && ReferenceEquals(livLines[1].Axes.YAxis, actual.ConfiguredAxes["y2"]), "LIV 应按配置 ID 和 power/voltage 数据键匹配，各自绑定所选轴，不依赖显示名称。");
                 Assert(actual.ConfiguredAxes![powerAxis.Id].Max == 60 && actual.ErrorText.Length == 0, "首页 LIV 未应用配置范围或保留了缺失配置提示。");
                 PlotPreview(view, "curvilinear-liv-applied.png");
-                editor.NewTypeCommand.Execute(null); editor.TypeId = "MY_LIV"; editor.TypeName = "自定义显示配置"; editor.ConfirmTypeCommand.Execute(null);
+                editor.NewTypeCommand.Execute(null); editor.TypeName = "自定义显示配置"; editor.ConfirmTypeCommand.Execute(null); var customId = editor.SelectedType!.ConfigId;
                 editor.AddAxisCommand.Execute("X"); editor.AddAxisCommand.Execute("Y"); editor.AddSeriesCommand.Execute(null);
                 editor.SelectedSeries!.SourceKey = "power"; editor.SelectedSeries.Name = "自定义光功率"; editor.SelectedSeries.Width = "6";
+                editor.SelectedType.YAxes.Single().TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
-                Assert(actual.EffectiveConfigurationId == "LIV", "新建独立配置不能提前改变实际图的应用关系。");
-                editor.OpenUsageCommand.Execute(null); editor.UsageBindings.Single(u => u.Key == "LIV").ConfigId = "MY_LIV";
-                editor.CloseUsageCommand.Execute(null); PlotLayout(view, 1920, 1080);
-                Assert(actual.EffectiveConfigurationId == "LIV", "取消应用设置不应改变首页。");
-                editor.OpenUsageCommand.Execute(null); editor.UsageBindings.Single(u => u.Key == "LIV").ConfigId = "MY_LIV";
-                Complete(() => editor.SaveUsageCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
-                Assert(editor.UsageError.Length == 0 && actual.EffectiveConfigurationId == "MY_LIV" && actual.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "自定义空白配置保存应用关系后未更新实际 LIV。");
-                livChart.Series = run.Capture().Curves["liv"].Select(s => s with { SourceKey = null }).ToArray(); PlotLayout(view, 1920, 1080);
-                Assert(actual.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6 && actual.ErrorText.Length == 0, "历史 LIV 标准名称应按业务类型兼容自定义显示配置。");
+                Assert(actual.EffectiveConfigurationId == livId, "新建独立配置不能提前改变实际图的应用关系。");
+                editor.SelectedType.ActionIds.Add("builtin.liv"); PlotLayout(view, 1920, 1080);
+                Assert(actual.EffectiveConfigurationId == livId, "未保存关联不应改变首页。");
+                Complete(() => editor.SaveCommand.ExecuteAsync(null), view);
+                Assert(editor.ErrorMessage.Contains("多个"), "跨类型重复关联必须阻止保存。");
+                Complete(() => context.PlotTypes.SaveAsync(context.PlotTypes.Find(livId)! with { ActionIds = [] }), view);
+                Assert(page.Stations[0].Charts.All(c => c.ActionId != "builtin.liv"), "解除关联后仍生成图表。");
+                Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
+                livChart = page.Stations[0].Charts.Single(c => c.ActionId == "builtin.liv");
+                livChart.Series = run.Capture().Curves[run.CurrentChartKey]; PlotLayout(view, 1920, 1080);
+                actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && ReferenceEquals(p.DataContext, livChart));
+                Assert(editor.ErrorMessage.Length == 0 && actual.EffectiveConfigurationId == customId && actual.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "切换 Action 关联未更新实际 LIV。");
+                Assert(actual.HorizontalTitles.Count == 1, "首页未使用横排 Y 轴标题。");
                 var copy = livChart.Copy();
-                Assert(copy.PlotUsageKey == "LIV" && copy.PlotConfigId == "", "复制图表必须保留业务应用键。");
+                Assert(copy.ActionId == "builtin.liv" && copy.PlotConfigId == customId && copy.ConfigurationSnapshot!.ConfigId == customId, "复制图表必须保留来源与配置快照。");
                 PlotPreview(view, "curvilinear-custom-applied.png");
                 page.DetailTab = 1; PlotLayout(view, 1920, 1080);
-                Assert(page.Charts.Single(c => c.Key == "liv").PlotUsageKey == "LIV", "历史页重建图表丢失应用键。");
-                page.PinStationCommand.Execute(page.Stations[0]); page.ComparisonKind = "LIV"; page.DetailTab = 2; PlotLayout(view, 1920, 1080);
+                Assert(page.Charts.Single(c => c.Key == livChart.Key).PlotConfigId == customId, "历史页重建图表丢失配置 ID。");
+                page.PinStationCommand.Execute(page.Stations[0]); page.ComparisonKind = customId; page.DetailTab = 2; PlotLayout(view, 1920, 1080);
                 var comparison = Descendants<OperationPlot>(view).Single(p => p.IsVisible && p.PlotControl is not null);
-                Assert(comparison.UsageKey == "LIV" && comparison.EffectiveConfigurationId == "MY_LIV" && comparison.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "对比页未使用当前公共应用关系。");
+                Assert(comparison.EffectiveConfigurationId == customId && comparison.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "对比页未使用当前公共类型。");
+                Assert(comparison.HorizontalTitles.Count == 1, "对比页未使用相同的横排标题布局。");
                 Assert(errors.Messages.Count == 0, "首页类型配置绑定错误：" + string.Join("\n", errors.Messages));
             }
             finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
         });
     }
 
-    private static void TestCurvilinearUsageBindings()
+    private static void TestCurvilinearBindings()
     {
         WithPlotFile(path =>
         {
             var store = new PlotTypeConfigurationService(path + "-plot-types"); var root = new Border();
-            Complete(() => store.SaveAsync(PlotTypeTemplates.Create("CUSTOM", "自定义 LIV", "LIV")), root);
-            Complete(() => store.SaveAsync(PlotTypeTemplates.Create("SPECTRUM", "光谱", "SPECTRUM")), root);
-            var updates = 0; store.Changed += (_, e) => { if(e.BindingsChanged) updates++; };
-            var binding = new Dictionary<string,string> { ["LIV"] = "CUSTOM", ["SPECTRUM"] = "" };
-            Complete(() => store.SaveUsageBindingsAsync(binding, 0), root);
-            Assert(store.ResolveUsage("LIV") == "CUSTOM" && store.ResolveUsage("SPECTRUM") == "" && updates == 1, "应用关系未提交或基础样式选择无效。");
-            binding["LIV"] = "SPECTRUM";
-            Assert(store.ResolveUsage("LIV") == "CUSTOM", "调用方修改字典污染生效关系。");
-            AssertThrows<ArgumentException>(() => Complete(() => store.SaveUsageBindingsAsync(binding, 1), root));
-            binding["LIV"] = "missing";
-            AssertThrows<ArgumentException>(() => Complete(() => store.SaveUsageBindingsAsync(binding, 1), root));
-            binding["LIV"] = "CUSTOM";
-            AssertThrows<InvalidOperationException>(() => Complete(() => store.SaveUsageBindingsAsync(binding, 0), root));
+            var draft = PlotTestFixtures.Create("CUSTOM", "自定义", "LIV") with { ActionIds = ["builtin.liv"] };
+            Complete(() => store.SaveAsync(draft), root);
+            var before = File.ReadAllText(path + "-plot-types");
+            AssertThrows<ArgumentException>(() => Complete(() => store.SaveAsync(draft with { ConfigId = "OTHER" }), root));
+            Assert(File.ReadAllText(path + "-plot-types") == before, "关联冲突不能覆盖已有配置。");
             using (var locked = new FileStream(path + "-plot-types", FileMode.Open, FileAccess.Read, FileShare.Read))
-                AssertThrows<IOException>(() => Complete(() => store.SaveUsageBindingsAsync(new Dictionary<string,string> { ["LIV"] = "" }, 1), root));
-            Assert(store.BindingsRevision == 1 && updates == 1 && store.ResolveUsage("LIV") == "CUSTOM", "保存失败改变了应用关系。");
-            Complete(() => store.SaveAsync(store.Find("CUSTOM")! with { Name = "保存参数后保留关系" }), root);
+                AssertThrows<IOException>(() => Complete(() => store.SaveAsync(store.Find("CUSTOM")! with { ActionIds = [] }), root));
+            Assert(store.FindForAction("builtin.liv")?.ConfigId == "CUSTOM", "失败的保存改变了关联。");
+            Complete(() => store.SaveAsync(store.Find("CUSTOM")! with { Name = "重命名" }), root);
             var restored = new PlotTypeConfigurationService(path + "-plot-types"); Complete(restored.InitializeAsync, root);
-            Assert(restored.ResolveUsage("LIV") == "CUSTOM" && restored.ResolveUsage("SPECTRUM") == "" && restored.BindingsRevision == 1, "重启或保存类型丢失应用关系。");
-            AssertThrows<ArgumentException>(() => Complete(() => store.SaveAsync(store.Find("CUSTOM")! with { Series = [] }), root));
-            Assert(store.Find("CUSTOM")!.Series.Length == 2, "无效类型修改破坏已应用的显示配置。");
+            Assert(restored.FindForAction("builtin.liv")?.Name == "重命名", "重命名或重启丢失稳定 ID 与关联。");
+            Assert(!File.ReadAllText(path + "-plot-types").Contains("UsageBindings"), "新版不能写入旧场景字段。");
         });
     }
 }

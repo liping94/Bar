@@ -89,7 +89,11 @@ public partial class OperationViewModel
       IsMagazineSettingsOpen = true;
    }
    [RelayCommand]
-   private void CloseOverlays() { CloseYield(); CloseMagazineSettings(); }
+   private void CloseOverlays()
+   {
+      if (IsDockMaximized) ToggleDockMaximize();
+      CloseYield(); CloseMagazineSettings();
+   }
    [RelayCommand]
    private void CloseMagazineSettings()
    {

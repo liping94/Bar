@@ -62,7 +62,7 @@ data.SetVerdict(passed);
 ## 加载路径与诊断
 
 - 菜单通过 `CurrentMenu` 的单一入口导航，首次选择事件不再重复请求页面；菜单不等配置读取完成才显示。
-- 首页在第一次 `CompositionTarget.Rendering` 时保留静态骨架，随后在 Dispatcher 后台优先级启动初始化。配置加载任务复用；上料盒、Chip 和工位卡片数据在后台准备，再在 UI 线程批量发布。重复 Loaded 不换盒、不清结果。
+- 首页在第一次 `CompositionTarget.Rendering` 时显示骨架屏，系统允许界面动画时播放主题适配的流光效果；随后在 Dispatcher 后台优先级启动初始化。配置加载任务复用；上料盒、Chip 和工位卡片数据在后台准备，再在 UI 线程批量发布。重复 Loaded 不换盒、不清结果。
 - `AppContext` 只发布规范化成功的配置；失败后结束骨架并显示原因和重试命令。导航版本号丢弃离开页面后的旧加载回调，返回后重新完成尚未结束的初始化。
 - `FlowRuntimeModule` 为按需模块；`MainNavigationModule` 和普通条件页不扫描 Action 目录或构造脚本服务。打开流程编辑页时加载该模块；首页仅注入 `IOperationExecutionFactory`，真正开始测试才获取执行服务。Action 仍为瞬态注册，每个节点独立实例。
 - 硬件目录反序列化在后台执行，目录集合在 UI 线程发布。首页可操作状态不等待连接；已绑定设备的连接中、连接失败及原因会更新到工位设备信息。

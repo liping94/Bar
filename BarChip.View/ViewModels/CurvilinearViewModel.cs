@@ -17,12 +17,19 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     private bool _initialized;
     private string _typeDialogMode = "new", _colorTarget = "axis";
     private int _viewportSequence;
-    private long _bindingsRevision;
-    public CurvilinearViewModel(AppContext context)
+    private readonly ActionCatalog _actionCatalog;
+    private readonly AppContext _context;
+    public CurvilinearViewModel(AppContext context, FlowEditorServices? flowServices = null)
     {
         Store = context.PlotTypes;
+        _context = context;
+        _actionCatalog = flowServices?.Catalog ?? Store.ActionCatalog;
+        Store.ActionCatalog = _actionCatalog;
         TypeView = CollectionViewSource.GetDefaultView(Types);
-        TypeView.Filter = o => o is PlotTypeEditor t && (!OnlyDirty || t.IsDirty) && (string.IsNullOrWhiteSpace(Search) || $"{t.ConfigId} {t.Name}".Contains(Search, StringComparison.OrdinalIgnoreCase));
+        TypeView.Filter = o => o is PlotTypeEditor t && (!OnlyDirty || t.IsDirty) && (string.IsNullOrWhiteSpace(Search) || t.Name.Contains(Search, StringComparison.OrdinalIgnoreCase));
+        ActionChoiceView = CollectionViewSource.GetDefaultView(ActionChoices);
+        ActionChoiceView.Filter = o => o is not PlotActionChoice choice || string.IsNullOrWhiteSpace(ActionSearch)
+            || $"{choice.Id} {choice.Name}".Contains(ActionSearch, StringComparison.OrdinalIgnoreCase);
     }
     public PlotTypeConfigurationService Store { get; }
     public ObservableCollection<PlotTypeEditor> Types { get; } = new();
@@ -34,24 +41,25 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     public string Message { get; private set => SetProperty(ref field, value); } = "正在加载公共曲线类型…";
     public string ErrorMessage { get; private set { if(SetProperty(ref field, value)) RaisePropertyChanged(nameof(Notice)); } } = "";
     public string Notice => ErrorMessage.Length > 0 ? ErrorMessage : SelectedType?.Error ?? "";
-    public PlotTypeEditor? SelectedType { get; set { if (SetProperty(ref field, value)) { SelectedAxis = value?.Axes.FirstOrDefault(); SelectedSeries = value?.Series.FirstOrDefault(); InspectorTab = 0; IsInspectorOpen = false; IsMoreOpen = false; UpdatePreview(); RefreshCommands(); RaisePropertyChanged(nameof(UsageSummary)); } } }
+    public PlotTypeEditor? SelectedType { get; set { if (SetProperty(ref field, value)) { SelectedAxis = value?.Axes.FirstOrDefault(); SelectedSeries = value?.Series.FirstOrDefault(); InspectorTab = 0; IsInspectorOpen = false; RefreshActionChoices(); UpdatePreview(); RefreshCommands(); RaisePropertyChanged(nameof(ActionSummary)); } } }
     public PlotAxisEditor? SelectedAxis { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(AxisBindings)); RefreshCommands(); } } }
     public PlotSeriesEditor? SelectedSeries { get; set { if (SetProperty(ref field, value)) { if (value is not null) InspectorTab = 1; RefreshCommands(); } } }
     public int InspectorTab { get; set => SetProperty(ref field, value); }
     public bool IsInspectorOpen { get; set => SetProperty(ref field, value); }
-    public bool IsMoreOpen { get; set => SetProperty(ref field, value); }
-    public bool IsUsageOpen { get; set => SetProperty(ref field, value); }
-    public string UsageError { get; private set => SetProperty(ref field, value); } = "";
-    public ObservableCollection<PlotUsageEditor> UsageBindings { get; } = new();
-    public IReadOnlyList<PlotChoice<string>> SavedTypeChoices { get; private set => SetProperty(ref field, value); } = [];
-    public string UsageSummary
-    {
-        get
-        {
-            var usages = PlotUsage.All.Where(u => SelectedType is not null && Store.ResolveUsage(u.Key) == SelectedType.ConfigId && Store.Find(SelectedType.ConfigId) is not null).Select(u => u.Name).ToArray();
-            return usages.Length == 0 ? "尚未应用 · 在“图表应用”中选择" : "应用于 " + string.Join("、", usages);
-        }
-    }
+    public string ActionSearch { get; set { if (SetProperty(ref field, value)) ActionChoiceView.Refresh(); } } = "";
+    public ObservableCollection<PlotActionChoice> ActionChoices { get; } = new();
+    public ICollectionView ActionChoiceView { get; }
+    public IEnumerable<PlotActionChoice> AssociatedActions => ActionChoices.Where(c => c.IsAssociated);
+    public bool IsActionPickerOpen { get; set => SetProperty(ref field, value); }
+    [RelayCommand] private void PickActions() { ActionSearch = ""; RefreshActionChoices(); IsActionPickerOpen = true; }
+    [RelayCommand] private void CloseActionPicker() => IsActionPickerOpen = false;
+    [RelayCommand] private void RemoveAction(PlotActionChoice choice) => choice.IsAssociated = false;
+    public string ActionCatalogSummary => $"已扫描 {_actionCatalog.Actions.Count(action => !action.IsBoundary)} 个 Action Key，按需选择采集来源";
+    public string ActionCatalogDiagnostics => _actionCatalog is null ? "" : string.Join(Environment.NewLine, _actionCatalog.Diagnostics);
+    public string ActionSummary => SelectedType is null || SelectedType.ActionIds.Count == 0
+        ? "未关联 Action Key"
+        : string.Join(" · ", SelectedType.ActionIds.Take(3).Select(ChartKeyName))
+            + (SelectedType.ActionIds.Count > 3 ? $" +{SelectedType.ActionIds.Count - 3}" : "");
     public string AxisBindings => SelectedType is null || SelectedAxis is null ? "" : string.Join("、", SelectedType.Series.Where(s => s.XAxisId == SelectedAxis.Id || s.YAxisId == SelectedAxis.Id).Select(s => s.Name));
     public PlotTypeDefinition? PreviewConfiguration { get; private set => SetProperty(ref field, value); }
     public IReadOnlyList<OperationCurveSeries> PreviewSeries { get; private set => SetProperty(ref field, value); } = Array.Empty<OperationCurveSeries>();
@@ -59,21 +67,6 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     public bool IsTypeDialogOpen { get; private set => SetProperty(ref field, value); }
     public string TypeDialogTitle { get; private set => SetProperty(ref field, value); } = "";
     public string TypeName { get; set => SetProperty(ref field, value); } = "";
-    public string TypeId { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(TypeBindingHint)); } } = "";
-    public bool IsTypeIdReadOnly => _typeDialogMode == "rename";
-    public bool IsNewType => _typeDialogMode == "new";
-    public string SelectedTemplate
-    {
-        get;
-        set
-        {
-            if (!SetProperty(ref field, value) || !IsNewType) return;
-            TypeId = value == "EMPTY" ? "" : UniqueId(value);
-            TypeName = value switch { "LIV" => "LIV 特性曲线", "IRVR" => "IRVR 特性曲线", "SPECTRUM" => "光谱曲线", "EA" => "EA 曲线表", "SOA" => "SOA 曲线表", _ => "" };
-        }
-    } = "EMPTY";
-    public string TypeBindingHint => "创建并保存后，在“图表应用”中选择哪种实际图表使用它。ID 用于识别配置，Series 数据键用于匹配测量数据。";
-    public static IReadOnlyList<PlotChoice<string>> Templates { get; } = [new("EMPTY", "空白配置"), new("LIV", "LIV · 电流 / 光功率 / 电压"), new("IRVR", "IRVR · 反向电压 / 反向电流"), new("SPECTRUM", "光谱 · 波长 / 光谱强度"), new("EA", "EA · 通用模板"), new("SOA", "SOA · 通用模板"),new("IRVR", "IRVR · 反向电压 / 反向电流")];
     public string DialogError { get; private set => SetProperty(ref field, value); } = "";
     public bool IsDeleteAxisOpen { get; private set => SetProperty(ref field, value); }
     public bool IsDiscardOpen { get; private set => SetProperty(ref field, value); }
@@ -83,6 +76,7 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     public bool IsColorOpen { get; set => SetProperty(ref field, value); }
     public string ColorDraft { get; set => SetProperty(ref field, value); } = "#A6AEF5";
     public static IReadOnlyList<PlotChoice<PlotLegendPosition>> LegendPositions { get; } = [new(PlotLegendPosition.TopLeft, "左上"), new(PlotLegendPosition.TopRight, "右上"), new(PlotLegendPosition.BottomLeft, "左下"), new(PlotLegendPosition.BottomRight, "右下")];
+    public static IReadOnlyList<PlotChoice<PlotAxisTitleDisplay>> AxisTitleDisplays { get; } = [new(PlotAxisTitleDisplay.AlongAxis, "沿轴竖排"), new(PlotAxisTitleDisplay.HorizontalAbove, "轴上方横排")];
     public static IReadOnlyList<PlotChoice<PlotLineStyle>> LineStyles { get; } = [new(PlotLineStyle.Solid, "实线"), new(PlotLineStyle.Dash, "虚线"), new(PlotLineStyle.Dot, "点线"), new(PlotLineStyle.DashDot, "点划线")];
     public static IReadOnlyList<PlotChoice<PlotMarker>> Markers { get; } = [new(PlotMarker.None, "无"), new(PlotMarker.Circle, "圆形"), new(PlotMarker.Square, "方形"), new(PlotMarker.Diamond, "菱形")];
     public static IReadOnlyList<PlotChoice<string>> Formats { get; } = [new("G5", "自动"), new("F0", "整数"), new("F1", "1 位小数"), new("F2", "2 位小数"), new("F3", "3 位小数"), new("E2", "科学计数")];
@@ -97,7 +91,43 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
         finally { IsBusy = false; RaisePropertyChanged(nameof(CanEdit)); }
     }
     private void AddEditor(PlotTypeEditor type) { Types.Add(type); type.EditedEvent += OnEdited; }
-    private void OnEdited(object? sender, EventArgs e) { ErrorMessage = ""; TypeView.Refresh(); if (ReferenceEquals(sender, SelectedType)) UpdatePreview(); RefreshCommands(); }
+    private void OnEdited(object? sender, EventArgs e) { ErrorMessage = ""; TypeView.Refresh(); if (ReferenceEquals(sender, SelectedType)) { RaisePropertyChanged(nameof(ActionSummary)); UpdatePreview(); } RefreshCommands(); }
+    private void RefreshActionChoices()
+    {
+        ActionChoices.Clear();
+        if (SelectedType is null) return;
+        var actions = _actionCatalog.Actions.Where(action => !action.IsBoundary).ToArray();
+        foreach (var action in actions)
+        {
+            var owner = Types.FirstOrDefault(type => type != SelectedType && type.ActionIds.Contains(action.Id, StringComparer.Ordinal));
+            ActionChoices.Add(new(action.Id, action.Name, true, SelectedType.ActionIds.Contains(action.Id, StringComparer.Ordinal), owner?.Name ?? "",
+                (choice, associated) => SetActionAssociation(choice, associated)));
+        }
+        foreach (var id in SelectedType.ActionIds.Where(id => actions.All(action => action.Id != id)))
+            ActionChoices.Add(new(id, id, false, true, "", (choice, associated) => SetActionAssociation(choice, associated)));
+        ActionChoiceView.Refresh();
+        RaisePropertyChanged(nameof(AssociatedActions));
+    }
+    private string ChartKeyName(string key)
+    {
+        var names = _actionCatalog.Actions.Where(action => action.Id == key).Select(action => action.Name).ToArray();
+        return names.Length == 0 ? key : string.Join(" / ", names);
+    }
+    private void SetActionAssociation(PlotActionChoice choice, bool associated)
+    {
+        if (SelectedType is null) return;
+        var owner = Types.FirstOrDefault(type => type != SelectedType && type.ActionIds.Contains(choice.Id, StringComparer.Ordinal));
+        if (associated && owner is not null)
+        {
+            ErrorMessage = $"{choice.Id} 已关联到“{owner.Name}”，请先解除原关联。";
+            choice.SetAssociation(false);
+            return;
+        }
+        if (associated && !SelectedType.ActionIds.Contains(choice.Id, StringComparer.Ordinal)) SelectedType.ActionIds.Add(choice.Id);
+        else if (!associated && SelectedType.ActionIds.Contains(choice.Id, StringComparer.Ordinal)) SelectedType.ActionIds.Remove(choice.Id);
+        RaisePropertyChanged(nameof(ActionSummary));
+        RaisePropertyChanged(nameof(AssociatedActions));
+    }
     private void UpdatePreview()
     {
         RaisePropertyChanged(nameof(Notice));
@@ -120,13 +150,14 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     {
         SaveCommand.NotifyCanExecuteChanged(); NewTypeCommand.NotifyCanExecuteChanged(); CopyTypeCommand.NotifyCanExecuteChanged(); RenameTypeCommand.NotifyCanExecuteChanged(); DiscardCommand.NotifyCanExecuteChanged();
         AddAxisCommand.NotifyCanExecuteChanged(); DeleteAxisCommand.NotifyCanExecuteChanged(); AddSeriesCommand.NotifyCanExecuteChanged(); DeleteSeriesCommand.NotifyCanExecuteChanged(); CopySeriesCommand.NotifyCanExecuteChanged(); ExportCommand.NotifyCanExecuteChanged();
-        OpenInspectorCommand.NotifyCanExecuteChanged(); OpenUsageCommand.NotifyCanExecuteChanged(); SaveUsageCommand.NotifyCanExecuteChanged();
+        CopyAxisCommand.NotifyCanExecuteChanged(); ImportCommand.NotifyCanExecuteChanged(); PreviewInstancesCommand.NotifyCanExecuteChanged();
+        OpenInspectorCommand.NotifyCanExecuteChanged();
     }
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
         if (!CanSave()) return; var type = SelectedType!; IsBusy = true; ErrorMessage = "";
-        try { var saved = await Store.SaveAsync(type.Snapshot()); type.AcceptSaved(saved); TypeView.Refresh(); RaisePropertyChanged(nameof(UsageSummary)); Message = $"已保存 {type.Name} · v{saved.Revision}，引用该配置的图表已收到更新。"; }
+        try { var saved = await Store.SaveAsync(type.Snapshot()); type.AcceptSaved(saved); TypeView.Refresh(); RaisePropertyChanged(nameof(ActionSummary)); Message = $"已保存 {type.Name} · v{saved.Revision}，新配置将在空闲时应用，运行和历史保留本次快照。"; }
         catch (Exception ex) { ErrorMessage = ex.GetBaseException().Message; }
         finally { IsBusy = false; }
     }
@@ -135,65 +166,57 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     [RelayCommand(CanExecute = nameof(HasType))] private void RenameType() => OpenType("rename");
     private void OpenType(string mode)
     {
-        IsMoreOpen = false;
+
         if (mode == "copy" && SelectedType!.Error.Length > 0) { ErrorMessage = "请先修正当前类型参数。"; return; }
         _typeDialogMode = mode; TypeDialogTitle = mode == "rename" ? "重命名类型" : mode == "copy" ? "复制为新类型" : "新增曲线类型";
-        SelectedTemplate = "EMPTY"; RaisePropertyChanged(nameof(IsNewType));
         TypeName = mode == "rename" ? SelectedType!.Name : mode == "copy" ? SelectedType!.Name + " 副本" : "";
-        TypeId = mode == "rename" ? SelectedType!.ConfigId : mode == "copy" ? UniqueId(SelectedType!.ConfigId + "_COPY") : ""; DialogError = ""; RaisePropertyChanged(nameof(IsTypeIdReadOnly)); IsTypeDialogOpen = true;
+        DialogError = ""; IsTypeDialogOpen = true;
     }
-    private string UniqueId(string prefix) { var id = prefix; var n = 1; while (Types.Any(t => t.ConfigId.Equals(id, StringComparison.OrdinalIgnoreCase))) id = prefix + n++; return id; }
+    private string NewConfigId()
+    {
+        string id;
+        do { id = $"plot-{Guid.NewGuid():N}"; }
+        while (Types.Any(type => type.ConfigId.Equals(id, StringComparison.OrdinalIgnoreCase)) || Store.Find(id) is not null);
+        return id;
+    }
     [RelayCommand]
     private void ConfirmType()
     {
-        var id = TypeId.Trim().ToUpperInvariant(); var name = TypeName.Trim();
-        if (!PlotConfigurationRules.ValidId(id) || name.Length is < 1 or > 60) { DialogError = "请输入有效的配置 ID 和 1–60 字的名称。"; return; }
+        var name = TypeName.Trim();
+        if (name.Length is < 1 or > 60) { DialogError = "请输入 1–60 字的类型名称。"; return; }
         if (_typeDialogMode == "rename") SelectedType!.Name = name;
         else
         {
-            if (Types.Count >= 100 || Types.Any(t => t.ConfigId.Equals(id, StringComparison.OrdinalIgnoreCase))) { DialogError = "配置 ID 已存在，或已达到类型上限。"; return; }
-            var definition = _typeDialogMode == "copy" ? SelectedType!.Snapshot() with { ConfigId = id, Name = name, Title = name, Revision = 0 } : PlotTypeTemplates.Create(id, name, SelectedTemplate);
+            if (Types.Count >= 100) { DialogError = "已达到类型上限。"; return; }
+            var id = NewConfigId();
+            var definition = _typeDialogMode == "copy"
+                ? SelectedType!.Snapshot() with { ConfigId = id, Name = name, Title = name, Revision = 0, ActionIds = [] }
+                : new PlotTypeDefinition { ConfigId = id, Name = name, Title = name };
             var editor = new PlotTypeEditor(definition, true); AddEditor(editor); Search = ""; OnlyDirty = false; SelectedType = editor;
         }
         IsTypeDialogOpen = false; RefreshCommands();
     }
-    [RelayCommand] private void CloseDialogs() { IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; }
-    [RelayCommand] private void CloseOverlays() { CloseDialogs(); IsInspectorOpen = false; IsUsageOpen = false; IsMoreOpen = false; }
-    [RelayCommand] private void ToggleMore() => IsMoreOpen = !IsMoreOpen;
+    [RelayCommand] private void CloseDialogs() { IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; IsInstancesOpen = false; IsActionPickerOpen = false; }
+    [RelayCommand] private void CloseOverlays()
+    {
+        if (IsActionPickerOpen || IsTypeDialogOpen || IsDeleteAxisOpen || IsDiscardOpen || IsHelpOpen || IsColorOpen || IsInstancesOpen) { CloseDialogs(); return; }
+        IsInspectorOpen = false;
+    }
     [RelayCommand] private void CloseInspector() { IsInspectorOpen = false; IsColorOpen = false; }
     [RelayCommand(CanExecute = nameof(HasType))] private void OpenInspector(string? tab)
     {
         if (int.TryParse(tab, out var index)) InspectorTab = index;
-        IsUsageOpen = false; IsInspectorOpen = true; IsMoreOpen = false;
+        IsInspectorOpen = true;
+        if (InspectorTab == 3) RefreshActionChoices();
     }
-    [RelayCommand(CanExecute = nameof(CanEdit))] private void OpenUsage()
-    {
-        IsInspectorOpen = false; IsMoreOpen = false; UsageError = "";
-        _bindingsRevision = Store.BindingsRevision;
-        SavedTypeChoices = new[] { new PlotChoice<string>("", "基础样式（不引用配置）") }.Concat(Store.GetAll().Select(t => new PlotChoice<string>(t.ConfigId, $"{t.Name} · {t.ConfigId}"))).ToArray();
-        UsageBindings.Clear();
-        foreach (var usage in PlotUsage.All) UsageBindings.Add(new(usage, Store.Find(Store.ResolveUsage(usage.Key))?.ConfigId ?? ""));
-        IsUsageOpen = true;
-    }
-    [RelayCommand(CanExecute = nameof(CanEdit))] private async Task SaveUsageAsync()
-    {
-        IsBusy = true; UsageError = "";
-        try
-        {
-            await Store.SaveUsageBindingsAsync(UsageBindings.ToDictionary(u => u.Key, u => u.ConfigId), _bindingsRevision);
-            RaisePropertyChanged(nameof(UsageSummary)); IsUsageOpen = false; Message = "图表应用关系已保存，首页及对比图已更新。";
-        }
-        catch(Exception ex) { UsageError = ex.GetBaseException().Message; }
-        finally { IsBusy = false; }
-    }
-    [RelayCommand] private void CloseUsage() => IsUsageOpen = false;
-    [RelayCommand(CanExecute = nameof(HasType))] private void Discard() { IsMoreOpen = false; IsDiscardOpen = true; }
+    [RelayCommand(CanExecute = nameof(HasType))] private void Discard() { IsDiscardOpen = true; }
     [RelayCommand]
     private void ConfirmDiscard()
     {
         if (SelectedType is not { } type) return; var saved = Store.Find(type.ConfigId);
         if (saved is null) { type.EditedEvent -= OnEdited; Types.Remove(type); SelectedType = Types.FirstOrDefault(); }
         else { type.Restore(saved); type.AcceptSaved(saved); SelectedAxis = type.Axes.FirstOrDefault(); SelectedSeries = type.Series.FirstOrDefault(); InspectorTab = 0; UpdatePreview(); }
+        RefreshActionChoices(); RaisePropertyChanged(nameof(ActionSummary));
         IsDiscardOpen = false; TypeView.Refresh(); RefreshCommands();
     }
     [RelayCommand(CanExecute = nameof(HasType))]
@@ -203,6 +226,33 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
         var isX = direction == "X"; var prefix = isX ? "x" : "y"; var n = 1; while (type.Axes.Any(a => a.Id == prefix + n)) n++;
         var axis = new PlotAxisEditor(new() { Id = prefix + n, Direction = isX ? PlotAxisDirection.X : PlotAxisDirection.Y, Position = isX ? PlotAxisPosition.Bottom : (n % 2 == 0 ? PlotAxisPosition.Right : PlotAxisPosition.Left), Title = $"{direction} 轴 {n}", Grid = false });
         type.Axes.Add(axis); SelectedAxis = axis; OpenInspector("0");
+    }
+    [RelayCommand(CanExecute = nameof(HasAxis))]
+    private void CopyAxis()
+    {
+        if (SelectedAxis!.Error.Length > 0 || SelectedType!.Axes.Count >= 100) return;
+        var source = SelectedAxis.Snapshot();
+        var prefix = source.Direction == PlotAxisDirection.X ? "x" : "y";
+        var number = 1; while (SelectedType.Axes.Any(a => a.Id == prefix + number)) number++;
+        var copy = new PlotAxisEditor(source with { Id = prefix + number, Title = source.Title[..Math.Min(55, source.Title.Length)] + " 副本" });
+        SelectedType.Axes.Add(copy); SelectedAxis = copy; OpenInspector("0");
+    }
+    [RelayCommand] private void RefreshSources() { RefreshActionChoices(); RaisePropertyChanged(nameof(ActionSummary)); }
+    public bool IsInstancesOpen { get; private set => SetProperty(ref field, value); }
+    public ObservableCollection<PlotChoice<string>> InstancePreview { get; } = new();
+    [RelayCommand(CanExecute = nameof(HasType))]
+    private async Task PreviewInstancesAsync()
+    {
+        InstancePreview.Clear();
+        try
+        {
+            await _context.InitParam;
+            foreach (var station in _context.Condition?.StationConditions ?? [])
+                foreach (var item in OperationChartInstances.Create(station, [SelectedType!.Snapshot()], _actionCatalog))
+                    InstancePreview.Add(new(item.Key, $"{station.Info?.Description} · {item.Title}"));
+            IsInstancesOpen = true;
+        }
+        catch (Exception ex) { ErrorMessage = ex.GetBaseException().Message; }
     }
     [RelayCommand] private void SelectAxis(PlotAxisEditor? axis) { SelectedAxis = axis; OpenInspector("0"); }
     [RelayCommand] private void SelectSeries(PlotSeriesEditor? series) { SelectedSeries = series; OpenInspector("1"); }
@@ -240,15 +290,33 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     [RelayCommand] private void OpenColor(string target) { _colorTarget = target; ColorDraft = (target == "axis" ? SelectedAxis?.Color : SelectedSeries?.Color) ?? "#A6AEF5"; IsColorOpen = true; }
     [RelayCommand] private void ConfirmColor() { if (PlotConfigurationRules.ValidColor(ColorDraft)) { if (_colorTarget == "axis" && SelectedAxis is not null) SelectedAxis.Color = ColorDraft; else if (SelectedSeries is not null) SelectedSeries.Color = ColorDraft; } IsColorOpen = false; }
     [RelayCommand] private void Zoom(string action) => ViewportRequest = new(++_viewportSequence, action == "in" ? .8 : action == "out" ? 1.25 : 0);
-    [RelayCommand] private void Help() { IsMoreOpen = false; IsHelpOpen = true; }
+    [RelayCommand] private void Help() { IsHelpOpen = true; }
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ExportAsync()
     {
-        IsMoreOpen = false;
-        try { if (await PlotConfigurationExport.ExportAsync(Store.Snapshot())) Message = "已导出类型及应用关系；草稿和测量数据不包含在文件中。"; }
+
+        try { if (await PlotConfigurationExport.ExportAsync(Store.Snapshot())) Message = "已导出曲线类型、坐标轴、Series 和 Action 关联；不包含草稿和测量数据。"; }
         catch (Exception ex) { ErrorMessage = "导出失败：" + ex.GetBaseException().Message; }
+    }
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ImportAsync()
+    {
+
+        if (Types.Any(t => t.IsDirty)) { ErrorMessage = "请先保存或撤销当前草稿，再导入配置库。"; return; }
+        try
+        {
+            var library = await PlotConfigurationExport.ReadImportAsync();
+            if (library is null) return;
+            IsBusy = true;
+            await Store.ImportAsync(library);
+            foreach (var type in Store.GetAll().Where(t => Types.All(e => e.ConfigId != t.ConfigId))) AddEditor(new(type));
+            SelectedType ??= Types.FirstOrDefault(); RefreshActionChoices();
+            Message = "配置库已导入。"; ErrorMessage = "";
+        }
+        catch (Exception ex) { ErrorMessage = "导入失败：" + ex.GetBaseException().Message; }
+        finally { IsBusy = false; }
     }
     public bool IsNavigationTarget(NavigationContext context) => true;
     public void OnNavigatedTo(NavigationContext context) { }
-    public void OnNavigatedFrom(NavigationContext context) => CloseOverlays();
+    public void OnNavigatedFrom(NavigationContext context) { CloseDialogs(); IsInspectorOpen = false; }
 }
