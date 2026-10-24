@@ -91,6 +91,7 @@ public partial class OperationViewModel
    [RelayCommand]
    private void CloseOverlays()
    {
+      if (IsChartExpanded) { CloseChart(); return; }
       if (IsDockMaximized) ToggleDockMaximize();
       CloseYield(); CloseMagazineSettings();
    }

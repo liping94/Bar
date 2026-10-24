@@ -187,7 +187,7 @@ internal static partial class Program
                 {
                     await page.LoadedCommand.ExecuteAsync(null); await Task.Delay(60);
                     var list = (ListBox)view.FindName("ChartList");
-                    Assert(page.ChartRows.Count == 16 && Descendants<OperationPlot>(list).Count() < 12 && !Descendants<ScottPlot.WPF.WpfPlot>(list).Any(), "空图未虚拟化或实例化了 ScottPlot。");
+                    Assert(page.ChartRows.Count == (32 + page.ChartColumnCount - 1) / page.ChartColumnCount && Descendants<OperationPlot>(list).Count() < 12 && !Descendants<ScottPlot.WPF.WpfPlot>(list).Any(), "空图未虚拟化或实例化了 ScottPlot。");
                     var data = new[] { new OperationCurveSeries("记录", new[] { 1d, 2, 3 }, new[] { 4d, 5, 6 }) };
                     foreach (var chart in page.Charts) chart.Series = data;
                     await Task.Delay(100);

@@ -34,6 +34,7 @@ namespace BarChip.View.Views
       }
       private void OnLoaded(object sender, RoutedEventArgs e)
       {
+         UpdateChartColumns();
          if (_rendered) QueueInitialization();
          else { CompositionTarget.Rendering -= OnFirstFrame; CompositionTarget.Rendering += OnFirstFrame; }
       }
@@ -58,7 +59,13 @@ namespace BarChip.View.Views
       {
          _generation++;
          CompositionTarget.Rendering -= OnFirstFrame;
-         if (DataContext is OperationViewModel page) page.CloseYieldCommand.Execute(null);
+         if (DataContext is OperationViewModel page) { page.CloseYieldCommand.Execute(null); page.CloseChartCommand.Execute(null); }
+      }
+      private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
+      private void UpdateChartColumns()
+      {
+         if (DataContext is OperationViewModel page && ChartList.ActualWidth > 0)
+            page.ChartColumnCount = Math.Clamp((int)((ChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth) / 400), 1, 3);
       }
       private void OnMagazineSlotLoaded(object sender, RoutedEventArgs e) => RevealMagazineStart((FrameworkElement)sender);
       private void OnMagazineSlotVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)

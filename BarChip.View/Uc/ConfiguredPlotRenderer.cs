@@ -13,6 +13,7 @@ namespace BarChip.View.Uc;
 internal sealed class ConfiguredPlotRenderer
 {
     private readonly List<IAxis> _additional = new();
+    private readonly List<ConfiguredAxisBounds> _bounds = new();
     private Dictionary<string, IAxis> _axes = new();
     private HorizontalAxisTitles? _horizontalTitles;
     internal IReadOnlyDictionary<string, IAxis> Axes => _axes;
@@ -34,6 +35,8 @@ internal sealed class ConfiguredPlotRenderer
     internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading)
     {
         var previous = _axes.ToDictionary(p => p.Key, p => (p.Value.Min, p.Value.Max));
+        foreach (var rule in _bounds) plot.Axes.Rules.Remove(rule);
+        _bounds.Clear();
         plot.Clear(); foreach (var axis in _additional) plot.Axes.Remove(axis); _additional.Clear(); _axes = new();
         if (_horizontalTitles is not null)
         {
@@ -59,6 +62,11 @@ internal sealed class ConfiguredPlotRenderer
             if (used.Add(definition.Position)) a = standard[definition.Position];
             else { a = definition.Position switch { PlotAxisPosition.Bottom => plot.Axes.AddBottomAxis(), PlotAxisPosition.Top => plot.Axes.AddTopAxis(), PlotAxisPosition.Left => plot.Axes.AddLeftAxis(), _ => plot.Axes.AddRightAxis() }; _additional.Add(a); }
             _axes.Add(definition.Id, a); a.IsVisible = definition.Visible;
+            if (!definition.AutoRange)
+            {
+                var rule = new ConfiguredAxisBounds(a, definition.Minimum, definition.Maximum);
+                _bounds.Add(rule); plot.Axes.Rules.Add(rule);
+            }
             var panel = (AxisBase)a;
             var horizontalTitle = definition.Direction == PlotAxisDirection.Y && definition.TitleDisplay == PlotAxisTitleDisplay.HorizontalAbove;
             panel.LabelText = horizontalTitle ? "" : definition.Title;
@@ -114,6 +122,7 @@ internal sealed class ConfiguredPlotRenderer
             }
             axis.Range.Set(min, max);
         }
+        ConstrainRanges();
         plot.FigureBackground.Color = surface; plot.DataBackground.Color = surface;
         foreach (var definition in configuration.Axes.Where(a => a.Grid && a.Visible && configuration.ShowGrid))
         {
@@ -126,6 +135,27 @@ internal sealed class ConfiguredPlotRenderer
         plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = ScottPlot.Colors.Transparent;
         plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
         if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
+    }
+    internal void ConstrainRanges()
+    {
+        foreach (var rule in _bounds) rule.Constrain();
+    }
+}
+
+/// <summary>手动范围同时作为交互边界；平移到边界时保留当前缩放跨度。</summary>
+internal sealed class ConfiguredAxisBounds(IAxis axis, double minimum, double maximum) : IAxisRule
+{
+    public void Apply(RenderPack rp, bool beforeLayout) => Constrain();
+    internal void Constrain()
+    {
+        var span = axis.Max - axis.Min;
+        if (!double.IsFinite(axis.Min) || !double.IsFinite(axis.Max) || span <= 0 || span >= maximum - minimum)
+            axis.Range.Set(minimum, maximum);
+        else
+        {
+            var start = Math.Clamp(axis.Min, minimum, maximum - span);
+            axis.Range.Set(start, Math.Min(maximum, start + span));
+        }
     }
 }
 

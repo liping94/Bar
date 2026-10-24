@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Threading;
 using BarChip.Flow;
 using BarChip.View.Services;
@@ -17,6 +18,7 @@ public sealed class OperationPlot : ContentControl
    private ScrollContentPresenter? _viewport;
    private DispatcherOperation? _pending;
    private bool _autoscale;
+   private bool _userViewport;
    private PlotTypeConfigurationService? _subscribedStore;
    private PlotTypeDefinition? _resolvedConfiguration;
    private bool _configurationLoaded;
@@ -28,6 +30,8 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty ConfigurationServiceProperty=DependencyProperty.Register(nameof(ConfigurationService),typeof(PlotTypeConfigurationService),typeof(OperationPlot),new PropertyMetadata(null,ConfigurationBindingChanged));
    public static readonly DependencyProperty ViewportRequestProperty=DependencyProperty.Register(nameof(ViewportRequest),typeof(PlotViewportRequest),typeof(OperationPlot),new PropertyMetadata(null,ViewportChanged));
    public static readonly DependencyProperty RenderEmptyProperty=DependencyProperty.Register(nameof(RenderEmpty),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,DataChanged));
+   public static readonly DependencyProperty RequireControlForZoomProperty = DependencyProperty.Register(nameof(RequireControlForZoom), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
+   public bool RequireControlForZoom { get => (bool)GetValue(RequireControlForZoomProperty); set => SetValue(RequireControlForZoomProperty, value); }
    public static readonly DependencyProperty ShowConfigurationHeadingProperty=DependencyProperty.Register(nameof(ShowConfigurationHeading),typeof(bool),typeof(OperationPlot),new PropertyMetadata(true,DataChanged));
    public static readonly DependencyProperty ErrorTextProperty=DependencyProperty.Register(nameof(ErrorText),typeof(string),typeof(OperationPlot),new PropertyMetadata(""));
    public static readonly DependencyProperty UseBasicStyleWhenMissingConfigurationProperty=DependencyProperty.Register(nameof(UseBasicStyleWhenMissingConfiguration),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,ConfigurationBindingChanged));
@@ -52,6 +56,53 @@ public sealed class OperationPlot : ContentControl
       SizeChanged += (_, _) => Schedule(false);
       IsVisibleChanged += (_, _) => Schedule(false);
       DataContextChanged += (_, _) => { Release(); Schedule(true); };
+   }
+
+   protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+   {
+      base.OnPreviewMouseWheel(e);
+      HandleMouseWheel(e, Keyboard.Modifiers);
+   }
+
+   internal void HandleMouseWheel(MouseWheelEventArgs e, ModifierKeys modifiers)
+   {
+      // 截断隧道路由，避免 ScottPlot 和外层 ScrollViewer 同时消费一次滚轮。
+      e.Handled = true;
+      if (RequireControlForZoom && !modifiers.HasFlag(ModifierKeys.Control))
+      {
+         _scroller?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+         { RoutedEvent = Mouse.MouseWheelEvent, Source = _scroller });
+         return;
+      }
+      if (_plot is not null) ZoomAt(e.Delta, _plot.GetPlotPixelPosition(e));
+   }
+
+   protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+   {
+      base.OnPreviewMouseDown(e);
+      if (_plot is not null && e.ChangedButton is MouseButton.Left or MouseButton.Right) _userViewport = true;
+   }
+
+   internal void ZoomAt(int delta, ScottPlot.Pixel pixel)
+   {
+      if (_plot is null || delta == 0) return;
+      var plot = _plot.Plot;
+      var rect = plot.RenderManager.LastRender.DataRect;
+      if (rect.Width <= 0 || rect.Height <= 0) return;
+      var x = Math.Clamp((pixel.X / plot.ScaleFactor - rect.Left) / rect.Width, 0, 1);
+      var y = Math.Clamp((rect.Bottom - pixel.Y / plot.ScaleFactor) / rect.Height, 0, 1);
+      var factor = Math.Pow(.85, Math.Clamp(delta / 120d, -10, 10));
+      foreach (var axis in _renderer?.Axes.Values ?? plot.Axes.GetAxes())
+      {
+         var span = axis.Max - axis.Min;
+         var anchor = axis.Min + span * (axis is ScottPlot.IXAxis ? x : y);
+         var min = anchor - (anchor - axis.Min) * factor;
+         var max = anchor + (axis.Max - anchor) * factor;
+         if (double.IsFinite(min) && double.IsFinite(max) && max > min) axis.Range.Set(min, max);
+      }
+      _userViewport = true;
+      _renderer?.ConstrainRanges();
+      _plot.Refresh();
    }
 
    private void OnLoaded(object sender, RoutedEventArgs e)
@@ -94,6 +145,7 @@ public sealed class OperationPlot : ContentControl
       _plot.Plot.Dispose();
       _plot = null; LiveCount--;
       _renderer=null;
+      _userViewport = false;
    }
 
    private static void ConfigurationBindingChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)=>((OperationPlot)d).BindConfiguration();
@@ -134,8 +186,10 @@ public sealed class OperationPlot : ContentControl
    private static void ViewportChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)
    {
       var control=(OperationPlot)d;if(control._plot is null||e.NewValue is not PlotViewportRequest request)return;
-      if(request.Scale==0){control.Schedule(true);return;}
+      if(request.Scale==0){control._userViewport=false;control.Schedule(true);return;}
       foreach(var a in control._renderer?.Axes.Values??Enumerable.Empty<ScottPlot.IAxis>()){var center=(a.Min+a.Max)/2;var half=(a.Max-a.Min)*request.Scale/2;a.Range.Set(center-half,center+half);}
+      control._userViewport=true;
+      control._renderer?.ConstrainRanges();
       control._plot.Refresh();
    }
 
@@ -153,7 +207,12 @@ public sealed class OperationPlot : ContentControl
    public Brush AxisBrush { get => (Brush)GetValue(AxisBrushProperty); set => SetValue(AxisBrushProperty, value); }
    public Brush LineBrush { get => (Brush)GetValue(LineBrushProperty); set => SetValue(LineBrushProperty, value); }
    internal WpfPlot? PlotControl => _plot;
-   private static void DataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((OperationPlot)d).Schedule(true);
+   private static void DataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+   {
+      var control = (OperationPlot)d;
+      if (e.Property != SeriesProperty) control._userViewport = false;
+      control.Schedule(!control._userViewport);
+   }
    private static void ThemeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((OperationPlot)d).Schedule(false);
    private void Schedule(bool autoscale)
    {

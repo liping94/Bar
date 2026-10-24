@@ -12,7 +12,7 @@ namespace BarChip.View.ViewModels;
 
 public enum OperationState { Idle, Queued, Running, Paused, Stopping, Completed, Interrupted, Failed }
 
-public sealed record OperationChartRow(OperationChartViewModel Left, OperationChartViewModel? Right);
+public sealed record OperationChartRow(IReadOnlyList<OperationChartViewModel> Charts);
 
 public sealed class OperationChartViewModel(string key, string title, string subtitle, string xLabel, string yLabel) : BindableBase
 {

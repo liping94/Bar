@@ -470,8 +470,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          return;
       }
       Charts.Replace(next);
-      ChartRows.Replace(Enumerable.Range(0, (next.Count + 1) / 2)
-         .Select(i => new OperationChartRow(next[i * 2], i * 2 + 1 < next.Count ? next[i * 2 + 1] : null)));
+      RebuildChartRows();
+      if (ExpandedChart is not null && !Charts.Contains(ExpandedChart)) CloseChart();
    }
    private IEnumerable<OperationResultRow> FilteredRecords() => _records.Where(r =>
       (string.IsNullOrEmpty(ResultStationKey) || r.StationId.ToString() == ResultStationKey)
@@ -538,6 +538,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
    public void OnNavigatedFrom(NavigationContext navigationContext)
    {
+      CloseChart();
       IsYieldOpen = false;
       CloseMagazineSettings();
       _active = false; _loadVersion++;

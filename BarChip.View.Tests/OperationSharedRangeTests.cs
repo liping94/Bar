@@ -77,7 +77,7 @@ internal static partial class Program
                         var details = (FrameworkElement)view.FindName("DetailsPanel");
                         Assert(controls.IsVisible && controls.TransformToAncestor(details).TransformBounds(new Rect(controls.RenderSize)).Right <= details.ActualWidth,
                             "本站控制区横向溢出");
-                        Assert(((TextBlock)view.FindName("FlowSummary")).Text == "公共范围 2 根 Bar · 本站待测 1 根", "未显示公共范围和本站进度");
+                        Assert(Equals(controls.ToolTip, "公共范围 2 根 Bar · 本站待测 1 根"), "本站操作提示丢失公共范围和本站进度");
                         OperationPreview(view, $"operation-independent-{width}.png");
                     }
                     Arrange();

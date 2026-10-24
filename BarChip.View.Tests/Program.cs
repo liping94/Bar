@@ -72,6 +72,8 @@ internal static partial class Program
             ("首页骨架、慢配置、重试与离开页面", TestOperationLoading),
             ("首页设置草稿、取消、保存回滚与弹窗布局", TestOperationSettings),
             ("首页图表虚拟化、可见性与绘制合并", TestOperationPlotVirtualization),
+            ("首页卡片比例、单图放大、实时同步与滚轮分流", TestOperationChartInteraction),
+            ("手动轴多轴缩放平移边界与自动范围切换", TestOperationChartBounds),
             ("曲线逐点及批次追加、快照隔离与并发采集", TestOperationStreamingBuffers),
             ("IRVR 实时 WPF、暂停停止、历史隔离与最终记录", TestOperationStreamingView),
             ("首页加载不等待硬件连接及超时提示", TestOperationHardwareLoading),
