@@ -45,7 +45,7 @@
                 </Setter.Value></Setter>
                 <Style.Triggers>
                     <Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
-                    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
                     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
                 </Style.Triggers>
             </Style>
@@ -122,7 +122,7 @@
                                 </ControlTemplate>
                             </Setter.Value></Setter>
                             <Style.Triggers>
-                                <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
                                 <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/></Trigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
                                 <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/></Trigger>
@@ -225,7 +225,7 @@
                                     <Setter Property="Background" Value="Transparent"/>
                                     <Style.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/></Trigger>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></DataTrigger>
                                         <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
                                     </Style.Triggers>
                                 </Style></Border.Style>

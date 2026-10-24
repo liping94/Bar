@@ -47,11 +47,11 @@ internal static partial class Program
             {
                 var mode = i % 2 == 0 ? ThemeMode.Light : ThemeMode.Dark;
                 Complete(() => theme.SetThemeAsync(mode), view);
-                AssertColor(view.Background, mode == ThemeMode.Light ? "#FFFFFF" : "#1F242D", "已打开视图背景");
-                AssertColor(input.Foreground, mode == ThemeMode.Light ? "#202634" : "#E9EDF5", "已打开输入框文字");
+                AssertColor(view.Background, mode == ThemeMode.Light ? "#FFFFFF" : "#222222", "已打开视图背景");
+                AssertColor(input.Foreground, mode == ThemeMode.Light ? "#25282D" : "#E8E8EA", "已打开输入框文字");
                 var drawing = (DrawingGroup)((DrawingImage)image.Source).Drawing;
                 AssertColor(((GeometryDrawing)drawing.Children[1]).Brush,
-                    mode == ThemeMode.Light ? "#FFFFFF" : "#E9EDF5", "语言矢量图标");
+                    mode == ThemeMode.Light ? "#25282D" : "#E8E8EA", "语言矢量图标");
                 Assert(ReferenceEquals(model, view.DataContext) && input.Text == "尚未保存的主题测试", "切换主题丢失了页面状态或输入。");
                 Assert(DictionaryCount(Application.Current.Resources) == count, "重复切换累积资源字典。");
             }
@@ -60,11 +60,11 @@ internal static partial class Program
             var login = new LoginView();
             host.RootVisual = login;
             Layout(login);
-            AssertColor(((Grid)login.Content).Background, "#F4F6FA", "新打开登录页背景");
+            AssertColor(((Grid)login.Content).Background, "#F5F6F8", "新打开登录页背景");
             foreach (var button in Descendants<Button>(login).Where(button => button.Content is string))
                 AssertContrast(button.Foreground, button.Background, "浅色登录按钮");
-            AssertColor((Brush)login.FindResource("HeaderBrush"), "#6269B0", "浅色标题栏必须为蓝紫色");
-            AssertColor((Brush)login.FindResource("HeaderTextBrush"), "#FFFFFF", "浅色标题栏文字与图标");
+            AssertColor((Brush)login.FindResource("HeaderBrush"), "#FAFAFB", "浅色标题栏中性底色");
+            AssertColor((Brush)login.FindResource("HeaderTextBrush"), "#25282D", "浅色标题栏文字与图标");
             var dialog = new DialogHostView();
             AssertColor(dialog.Background, "#FFFFFF", "新打开弹窗背景");
             dialog.Close();
@@ -81,11 +81,11 @@ internal static partial class Program
                         var permissions = new PermissionManagementView();
                         host.RootVisual = permissions;
                         Layout(permissions);
-                        AssertColor(permissions.Background, "#F4F6FA", "权限页面背景");
-                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#202634", "权限局部系统文字色");
+                        AssertColor(permissions.Background, "#F5F6F8", "权限页面背景");
+                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#25282D", "权限局部系统文字色");
                         Complete(() => theme.SetThemeAsync(ThemeMode.Dark), permissions);
-                        AssertColor(permissions.Background, "#171B22", "已打开权限页面背景");
-                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#E9EDF5", "权限局部系统文字色更新");
+                        AssertColor(permissions.Background, "#181818", "已打开权限页面背景");
+                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#E8E8EA", "权限局部系统文字色更新");
                     }
                     finally { PermissionControlRuntime.ClearConfiguredStore(); }
                 }
@@ -157,6 +157,12 @@ internal static partial class Program
             using var host = ThemeHost(root);
             Complete(theme.InitializeAsync, root);
             Complete(() => model.LoadedCommand.ExecuteAsync(null), root);
+            var workspace = (ContentControl)home.FindName("MainWorkspace");
+            Layout(root);
+            Assert(workspace.Margin == new Thickness(0) && workspace.Padding == new Thickness(0), "主工作区仍有重复的外围留白。");
+            var workspaceBounds = workspace.TransformToAncestor(root).TransformBounds(new Rect(workspace.RenderSize));
+            Assert(Math.Abs(workspaceBounds.Right - root.ActualWidth) <= 1
+                && Math.Abs(workspaceBounds.Bottom - root.ActualHeight) <= 1, "主工作区没有延伸到窗口右下边缘。");
             var toggle = (ToggleButton)home.FindName("ThemeToggle");
             var popup = (Popup)home.FindName("ThemePopup");
             var dark = (Button)home.FindName("ThemeDarkItem");

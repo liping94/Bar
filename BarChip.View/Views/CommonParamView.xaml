@@ -24,7 +24,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <ListBox Grid.Row="0" SelectedItem="{Binding CurrentPage,Mode=TwoWay}" Background="Transparent" BorderThickness="0" Padding="0,0,0,12" d:ItemsSource="{d:SampleData ItemCount=2}"
+        <ListBox Grid.Row="0" SelectedItem="{Binding CurrentPage,Mode=TwoWay}" Background="Transparent" BorderThickness="0" Padding="0,0,0,8" d:ItemsSource="{d:SampleData ItemCount=2}"
                  ItemsSource="{Binding Items}" VerticalAlignment="Center"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
@@ -33,36 +33,8 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Margin" Value="0,0,4,0"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                    <Setter Property="Height" Value="34"/>
-                    <Setter Property="FontSize" Value="12"/>
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                    <Setter Property="Padding" Value="10 3"/>
-                    <Setter Property="Cursor" Value="Hand"></Setter>
-                    <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"></Setter>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border Background="{TemplateBinding Background}" Padding="10,4" CornerRadius="6" Cursor="Hand">
-                                    <TextBlock   VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"
-                                                Text="{Binding  Title}"
-                                    />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter  Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource WorkspaceTabItem}">
+                    <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"/>
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>

@@ -16,7 +16,7 @@
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
     </UserControl.InputBindings>
-    <Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="8" Background="{DynamicResource SurfaceBrush}">
+    <Border CornerRadius="8" Background="{DynamicResource SurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -57,7 +57,7 @@
                 <TextBlock Text="可用：Context · Parameters · CancellationToken · Hardware     检查只编译；设备使用权请用 using 释放。"
                        TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,8,0,0"/>
             </StackPanel>
-            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="16,0">
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" Padding="4" CornerRadius="6" Margin="16,0">
                 <web:WebView2 x:Name="Browser" />
             </Border>
             <TextBox x:Name="Diagnostics" Grid.Row="3" MaxHeight="100" MinHeight="32" IsReadOnly="True" TextWrapping="Wrap"

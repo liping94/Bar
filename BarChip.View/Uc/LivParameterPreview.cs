@@ -10,11 +10,17 @@ namespace BarChip.View.Uc;
 public sealed class LivParameterPreview : FrameworkElement
 {
    public static readonly DependencyProperty ParametersProperty = DependencyProperty.Register(nameof(Parameters), typeof(LivCondition), typeof(LivParameterPreview), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
-   public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(LivParameterPreview), new FrameworkPropertyMetadata(Brushes.SlateBlue, FrameworkPropertyMetadataOptions.AffectsRender));
+   public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(LivParameterPreview), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
    public static readonly DependencyProperty TextBrushProperty = DependencyProperty.Register(nameof(TextBrush), typeof(Brush), typeof(LivParameterPreview), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
    public LivCondition? Parameters { get => (LivCondition?)GetValue(ParametersProperty); set => SetValue(ParametersProperty, value); }
    public Brush LineBrush { get => (Brush)GetValue(LineBrushProperty); set => SetValue(LineBrushProperty, value); }
    public Brush TextBrush { get => (Brush)GetValue(TextBrushProperty); set => SetValue(TextBrushProperty, value); }
+
+   public LivParameterPreview()
+   {
+      SetResourceReference(LineBrushProperty, "AccentTextBrush");
+      SetResourceReference(TextBrushProperty, "TextSecondaryBrush");
+   }
 
    private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {

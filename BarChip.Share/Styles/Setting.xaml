@@ -11,10 +11,10 @@
     Brush 使用速查（以下是推荐搭配，控件状态需由 Style / Trigger 设置）：
     1. 普通按钮：Background = ControlBrush，Foreground = TextPrimaryBrush。
     2. 普通按钮悬浮：Background = AccentSoftBrush，Foreground = TextPrimaryBrush。
-    3. 实心选中项：Background = SelectionBrush，Foreground = SelectionTextBrush；选中后悬浮保留这组配色。
+    3. 选中项：Background = SelectionBrush，Foreground = SelectionTextBrush；浅蓝底色与主按钮的蓝底白字分开，选中后悬浮保留配色。
     4. 主操作按钮：Background = TitleBrush，Foreground = OnAccentBrush。
-    5. 柔和选中项：Background = AccentSoftBrush，Foreground = AccentTextBrush。
-    6. 普通标题 / 正文：Foreground = TextPrimaryBrush；蓝紫色强调文字用 AccentTextBrush。
+    5. 内容行选中：Background = SelectionSurfaceBrush，保留语义文字并使用 AccentTextBrush 标记。
+    6. 普通标题 / 正文：Foreground = TextPrimaryBrush；蓝色标记及链接用 AccentTextBrush。
     使用 DynamicResource 引用统一颜色资源，例如：Background="{DynamicResource ControlBrush}"。
     普通 Button 没有持续选中状态；选中搭配用于 ToggleButton、RadioButton、列表项等。
     现有 ButtonDefault 样式默认透明、尺寸为 30×30，悬浮使用 ButtonHoverBrush；上述推荐不会自动改写样式。
@@ -27,7 +27,10 @@
     <SolidColorBrush x:Key="SurfaceAltBrush" Color="{DynamicResource ThemeSurfaceAltColor}"/>
     <!-- 浮起层背景：用于需要与周围面板区分的上层区域 Background。 -->
     <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="{DynamicResource ThemeSurfaceElevatedColor}"/>
-    <!-- 普通按钮默认背景：用于 Background；文字 Foreground 搭配 TextPrimaryBrush，边框搭配 BorderBrush。 -->
+    <!-- 卡片内部的分组正文和标题底色，代替细线围框。 -->
+    <SolidColorBrush x:Key="SectionBrush" Color="{DynamicResource ThemeSectionColor}"/>
+    <SolidColorBrush x:Key="SectionHeaderBrush" Color="{DynamicResource ThemeSectionHeaderColor}"/>
+    <!-- 普通按钮默认背景：用于 Background，搭配 TextPrimaryBrush；通过底色区分，不加围框。 -->
     <SolidColorBrush x:Key="ControlBrush" Color="{DynamicResource ThemeControlColor}"/>
     <!-- 输入控件背景：用于 TextBox、PasswordBox、ComboBox 的 Background；文字搭配 TextPrimaryBrush。 -->
     <SolidColorBrush x:Key="InputBrush" Color="{DynamicResource ThemeInputColor}"/>
@@ -41,13 +44,16 @@
     <SolidColorBrush x:Key="HeaderControlBrush" Color="{DynamicResource ThemeHeaderControlColor}"/>
     <SolidColorBrush x:Key="HeaderControlHoverBrush" Color="{DynamicResource ThemeHeaderControlHoverColor}"/>
     <SolidColorBrush x:Key="HeaderControlActiveBrush" Color="{DynamicResource ThemeHeaderControlActiveColor}"/>
-    <!-- 通用边框与分隔线：用于 BorderBrush、线条 Stroke；不用于正文文字。 -->
+    <!-- 有语义的描边及控件库箭头；普通容器和输入区不使用围框。 -->
     <SolidColorBrush x:Key="BorderBrush" Color="{DynamicResource ThemeBorderColor}"/>
-    <!-- 蓝紫色实心强调背景：用于确定、保存、登录等主按钮 Background，前景搭配 OnAccentBrush。名称为历史保留，普通标题文字用 TextPrimaryBrush，蓝紫色文字用 AccentTextBrush。 -->
+    <SolidColorBrush x:Key="DividerBrush" Color="{DynamicResource ThemeDividerColor}"/>
+    <SolidColorBrush x:Key="CanvasGridBrush" Color="{DynamicResource ThemeCanvasGridColor}"/>
+    <SolidColorBrush x:Key="DiagramLineBrush" Color="{DynamicResource ThemeDiagramLineColor}"/>
+    <!-- 克制蓝主操作背景：用于确定、保存、登录。名称为历史保留；标题栏和分组标题使用中性底色。 -->
     <SolidColorBrush x:Key="TitleBrush" Color="{DynamicResource TitleColor}"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource ThemeAccentHoverColor}"/>
     <SolidColorBrush x:Key="AccentPressedBrush" Color="{DynamicResource ThemeAccentPressedColor}"/>
-    <!-- 蓝紫色强调文字：用于链接、强调标题、柔和选中项的 Foreground；适合普通面板或 AccentSoftBrush 背景。 -->
+    <!-- 链接、选中标记及强调文字；正文和普通标题继续使用中性文字色。 -->
     <SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource ThemeAccentTextColor}"/>
     <!-- 主要文字前景：用于正文、标签、页面标题、普通按钮及输入框的 Foreground。 -->
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{DynamicResource ThemeTextPrimaryColor}"/>
@@ -67,15 +73,19 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="{DynamicResource ThemeSuccessColor}"/>
     <!-- 警告状态前景：用于警告、注意事项的文字 Foreground 或图标 Fill；小字使用前需检查实际背景对比度。 -->
     <SolidColorBrush x:Key="WarningBrush" Color="{DynamicResource ThemeWarningColor}"/>
-    <!-- 历史信息强调色：与实心强调色同源；新增蓝紫色提示文字优先用 AccentTextBrush。 -->
+    <!-- 历史信息强调色：与实心强调色同源；新增强调文字优先用 AccentTextBrush。 -->
     <SolidColorBrush x:Key="InfoBrush" Color="{DynamicResource ThemeInfoColor}"/>
-    <!-- 实心选中背景：用于单选项、切换按钮、列表项的选中 Background；文字搭配 SelectionTextBrush，选中后悬浮应保留这组配色。 -->
+    <!-- 浅蓝选中背景：用于单选项、切换按钮、列表项；配合 SelectionTextBrush，不能搭配主按钮白字。 -->
     <SolidColorBrush x:Key="SelectionBrush" Color="{DynamicResource ThemeSelectionColor}"/>
-    <!-- 实心选中前景：用于 SelectionBrush 背景上的文字 Foreground 或图标 Fill；不用于柔和选中背景。 -->
+    <!-- 选中前景：浅色主题为深蓝，深色主题为浅蓝；用于选中项文字与图标。 -->
     <SolidColorBrush x:Key="SelectionTextBrush" Color="{DynamicResource ThemeSelectionTextColor}"/>
+    <!-- 导航和数据行的选中填充；配合 AccentTextBrush 标记，不与悬停底色混用。 -->
+    <SolidColorBrush x:Key="SelectionSurfaceBrush" Color="{DynamicResource ThemeSelectionSurfaceColor}"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource ThemeSelectionColor}"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource ThemeSelectionTextColor}"/>
     <!-- 实心强调底色上的前景：用于 TitleBrush 背景上的白色文字 Foreground 或图标 Fill；不搭配 AccentSoftBrush。 -->
     <SolidColorBrush x:Key="OnAccentBrush" Color="{DynamicResource ThemeOnAccentColor}"/>
-    <!-- 柔和蓝紫色背景：用于普通按钮悬浮 Background、轻量选中背景；文字搭配 TextPrimaryBrush 或 AccentTextBrush。 -->
+    <!-- 柔和蓝色背景：用于普通按钮悬浮 Background、焦点背景；文字搭配 TextPrimaryBrush 或 AccentTextBrush。 -->
     <SolidColorBrush x:Key="AccentSoftBrush" Color="{DynamicResource ThemeAccentSoftColor}"/>
     <!-- 普通单色图标前景：用于矢量图标 Fill、Stroke；实心强调背景上的图标用 OnAccentBrush。 -->
     <SolidColorBrush x:Key="ThemeIconBrush" Color="{DynamicResource ThemeIconColor}"/>
@@ -104,5 +114,28 @@
     <!-- HandyControl 主色兼容键；实心主按钮背景优先用 TitleBrush，前景用 OnAccentBrush。 -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="{DynamicResource ThemeAccentColor}"/>
 
+    <Style x:Key="WorkspaceTabItem" TargetType="ListBoxItem">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Margin" Value="0,0,4,0"/><Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Height" Value="34"/><Setter Property="FontSize" Value="12"/>
+        <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Grid>
+                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                    <TextBlock Text="{Binding Title}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Border>
+                <Border x:Name="ActiveMark" Height="2" Margin="8,0" VerticalAlignment="Bottom" Background="{DynamicResource AccentTextBrush}" Visibility="Collapsed"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/><Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
+                    <Setter TargetName="ActiveMark" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ActiveMark" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <DropShadowEffect x:Key="ShadowEffect" Color="{DynamicResource ThemeShadowColor}" BlurRadius="5" ShadowDepth="0" Opacity="0.3"/>
 </ResourceDictionary>

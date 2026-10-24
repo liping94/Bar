@@ -154,7 +154,7 @@ internal static partial class Program
             SaveFlowPreview(view, "flow-icons-light.png");
             Assert(dark != light && Descendants<Image>(view).Any(i => ReferenceEquals(i.Source, picture.Image)), $"图标未跟随主题或图片未展示：{dark} → {light}，图片 {Descendants<Image>(view).Count(i => ReferenceEquals(i.Source, picture.Image))}");
             var title = Descendants<TextBlock>(view).First(t => ReferenceEquals(t.DataContext, node) && t.Text == node.Name);
-            AssertColor(title.Foreground, "#202634", "浅色流程节点标题");
+            AssertColor(title.Foreground, "#25282D", "浅色流程节点标题");
         }
         finally { PumpFlowTask(theme.SetThemeAsync(ThemeMode.Dark), view); if (File.Exists(themePath)) File.Delete(themePath); }
     }

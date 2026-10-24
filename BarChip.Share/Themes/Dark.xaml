@@ -5,48 +5,52 @@
         默认调色板，由统一资源入口加载；ThemeService 可替换为 Light.xaml。兼容别名定义在文件末尾。
     -->
     <!-- 应用/页面背景：内容面板外层的工作区底色。 -->
-    <Color x:Key="ThemeBackgroundColor">#171B22</Color>
+    <Color x:Key="ThemeBackgroundColor">#181818</Color>
     <!-- 主面板/卡片背景：主要内容容器、弹窗主体。 -->
-    <Color x:Key="ThemeSurfaceColor">#1F242D</Color>
-    <!-- 次级面板背景：卡片、登录面板、选中 Tab 填充、分组区域。 -->
-    <Color x:Key="ThemeSurfaceAltColor">#252B35</Color>
+    <Color x:Key="ThemeSurfaceColor">#222222</Color>
+    <!-- 次级面板背景：卡片、登录面板、分组区域。 -->
+    <Color x:Key="ThemeSurfaceAltColor">#252525</Color>
     <!-- 抬高层背景：次级按钮、比主面板略突出的区域。 -->
-    <Color x:Key="ThemeSurfaceElevatedColor">#2B323D</Color>
+    <Color x:Key="ThemeSurfaceElevatedColor">#3A3A3A</Color>
+    <!-- 内部分组与标题分别使用相邻层级的中性底色。 -->
+    <Color x:Key="ThemeSectionColor">#252525</Color>
+    <Color x:Key="ThemeSectionHeaderColor">#303030</Color>
     <!-- 控件底色：无边框按钮、导航项、条件页签等需要从背景中浮出来的区域。 -->
-    <Color x:Key="ThemeControlColor">#2B323D</Color>
+    <Color x:Key="ThemeControlColor">#303030</Color>
     <!-- 输入控件背景：文本框、密码框、下拉框、可编辑字段。 -->
-    <Color x:Key="ThemeInputColor">#29313C</Color>
+    <Color x:Key="ThemeInputColor">#303030</Color>
     <!-- 侧边栏背景：左侧导航栏。 -->
-    <Color x:Key="ThemeSidebarColor">#151920</Color>
+    <Color x:Key="ThemeSidebarColor">#141414</Color>
     <!-- 标题栏背景：主窗口、弹窗的顶部栏。 -->
-    <Color x:Key="ThemeHeaderColor">#11151B</Color>
+    <Color x:Key="ThemeHeaderColor">#141414</Color>
     <!-- 标题栏文字/图标：直接放在标题栏上的文字和图标。 -->
-    <Color x:Key="ThemeHeaderTextColor">#E9EDF5</Color>
+    <Color x:Key="ThemeHeaderTextColor">#E8E8EA</Color>
     <!-- 标题栏内的选择控件：与标题栏协调的默认、悬停和展开底色。 -->
-    <Color x:Key="ThemeHeaderControlColor">#252B35</Color>
-    <Color x:Key="ThemeHeaderControlHoverColor">#303845</Color>
-    <Color x:Key="ThemeHeaderControlActiveColor">#394254</Color>
-    <!-- 边框/分隔线：面板边框、分隔线、输入框边框。 -->
-    <Color x:Key="ThemeBorderColor">#536176</Color>
-    <!-- 品牌/操作强调色：主按钮、选中导航、激活 Tab 下划线。 -->
-    <Color x:Key="ThemeAccentColor">#6269b0</Color>
-    <!-- 实心按钮交互时加深底色，持续保持白字可读。 -->
-    <Color x:Key="ThemeAccentHoverColor">#535B9F</Color>
-    <Color x:Key="ThemeAccentPressedColor">#454D8C</Color>
-    <!-- 强调文字专用：深色背景上提亮文字，不改变蓝紫色按钮的白字搭配。 -->
-    <Color x:Key="ThemeAccentTextColor">#ADB5F4</Color>
+    <Color x:Key="ThemeHeaderControlColor">#252525</Color>
+    <Color x:Key="ThemeHeaderControlHoverColor">#303030</Color>
+    <Color x:Key="ThemeHeaderControlActiveColor">#383838</Color>
+    <!-- 保留描边和数值步进箭头的可见性；分隔线单独弱化。 -->
+    <Color x:Key="ThemeBorderColor">#A3A9B2</Color>
+    <Color x:Key="ThemeDividerColor">#363636</Color>
+    <!-- 蓝色只用于主操作；导航、工位和页签使用独立的低亮度选中填充。 -->
+    <Color x:Key="ThemeAccentColor">#2F6FC2</Color>
+    <!-- 实心按钮悬停和按下的底色，持续保持白字可读。 -->
+    <Color x:Key="ThemeAccentHoverColor">#3576C4</Color>
+    <Color x:Key="ThemeAccentPressedColor">#265CA1</Color>
+    <!-- 强调文字单独提亮，保证选中标记及链接清晰。 -->
+    <Color x:Key="ThemeAccentTextColor">#8CBCF8</Color>
     <!-- 主文字：标签、标题、普通正文。 -->
-    <Color x:Key="ThemeTextPrimaryColor">#E9EDF5</Color>
+    <Color x:Key="ThemeTextPrimaryColor">#E8E8EA</Color>
     <!-- 次级文字：辅助说明、版权文字、描述信息。 -->
-    <Color x:Key="ThemeTextSecondaryColor">#C1C8D4</Color>
+    <Color x:Key="ThemeTextSecondaryColor">#B5B5B9</Color>
     <!-- 弱化文字：低优先级提示、弱化的元信息。 -->
-    <Color x:Key="ThemeTextMutedColor">#9BA6B8</Color>
+    <Color x:Key="ThemeTextMutedColor">#B5B5B9</Color>
     <!-- 悬停覆盖色：按钮、列表行鼠标悬停时使用，包含透明度。 -->
     <Color x:Key="ThemeHoverColor">#26FFFFFF</Color>
     <!-- 透明色：需要保留父级背景、只用于命中区域或清除系统默认高亮的地方。 -->
     <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
     <!-- 弹出层背景：语言、用户菜单等 Popup/下拉面板。 -->
-    <Color x:Key="ThemePopupColor">#222832</Color>
+    <Color x:Key="ThemePopupColor">#252525</Color>
     <!-- 阴影颜色：窗口、弹窗、菜单、面板阴影。 -->
     <Color x:Key="ThemeShadowColor">#000000</Color>
     <!-- 错误/危险色：校验错误、危险状态、删除类状态。 -->
@@ -55,17 +59,21 @@
     <Color x:Key="ThemeSuccessColor">#4ADE80</Color>
     <!-- 警告色：注意、警告、需处理状态。 -->
     <Color x:Key="ThemeWarningColor">#FBBF24</Color>
-    <!-- 强调色上的文字：主按钮、选中行上的文字颜色。 -->
+    <!-- 实心强调色上的文字及图标：主按钮和复选框勾选标记。 -->
     <Color x:Key="ThemeOnAccentColor">#FFFFFF</Color>
-    <!-- 柔和强调底色：轻量选中、弱悬停背景。 -->
-    <Color x:Key="ThemeAccentSoftColor">#2F3655</Color>
+    <!-- 柔和强调底色：输入焦点、弱悬停背景。 -->
+    <Color x:Key="ThemeAccentSoftColor">#202C3D</Color>
     <!-- 单色图标色：共享 DrawingImages.xaml 中的矢量图标。 -->
-    <Color x:Key="ThemeIconColor">#E8ECF5</Color>
+    <Color x:Key="ThemeIconColor">#E8E8EA</Color>
     <!-- 兼容颜色键：保留现有 Brush 和视图引用，无需启动代码赋值。 -->
-    <!-- 以下三个颜色与 ThemeAccentColor 保持一致：实心强调、信息强调、实心选中。 -->
-    <Color x:Key="TitleColor">#6269b0</Color>
-    <Color x:Key="ThemeInfoColor">#6269b0</Color>
-    <Color x:Key="ThemeSelectionColor">#6269b0</Color>
-    <!-- 实心选中项文字：与 ThemeOnAccentColor 保持一致。 -->
-    <Color x:Key="ThemeSelectionTextColor">#FFFFFF</Color>
+    <!-- 主操作保留强调色；持续选中使用更克制的独立底色。 -->
+    <Color x:Key="TitleColor">#2F6FC2</Color>
+    <Color x:Key="ThemeInfoColor">#2F6FC2</Color>
+    <Color x:Key="ThemeSelectionColor">#25364C</Color>
+    <!-- 内容行和导航的选中填充；文字保留内容自身的语义颜色。 -->
+    <Color x:Key="ThemeSelectionSurfaceColor">#25364C</Color>
+    <!-- 选中项专用前景；与主按钮白字独立，保持浅蓝底色上的可读性。 -->
+    <Color x:Key="ThemeSelectionTextColor">#DEEAFB</Color>
+    <Color x:Key="ThemeCanvasGridColor">#363636</Color>
+    <Color x:Key="ThemeDiagramLineColor">#A3A9B2</Color>
 </ResourceDictionary>

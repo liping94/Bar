@@ -33,40 +33,17 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Margin" Value="0,0,4,0"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                    <Setter Property="Height" Value="34"/>
-                    <Setter Property="FontSize" Value="12"/>
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                    <Setter Property="Padding" Value="10 3"/>
-                    <Setter Property="Cursor" Value="Hand"></Setter>
-                    <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"></Setter>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border Background="{TemplateBinding Background}" Padding="10,4" CornerRadius="6" Cursor="Hand">
-                                    <TextBlock   VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"
-                                                Text="{Binding  Title}"
-                                    />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter  Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource WorkspaceTabItem}">
+                    <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"/>
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>
-        <TextBlock Grid.Row="1" Text="{Binding NavigationError}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="10,0"/>
+        <TextBlock Grid.Row="1" Text="{Binding NavigationError}" Foreground="{DynamicResource DangerBrush}" Margin="10,0">
+            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                <DataTrigger Binding="{Binding NavigationError}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                <DataTrigger Binding="{Binding NavigationError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
         <ContentControl Grid.Row="2" Margin="0"
                           prism:RegionManager.RegionName="{x:Static constant:RegionConstant.ConditionRegion}" />
     </Grid>

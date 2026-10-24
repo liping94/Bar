@@ -146,8 +146,8 @@ internal static partial class Program
                 foreach (var width in new[] { 1920, 1366, 1000 })
                 {
                     MotionSnapshot(root, $"station-keys-summary-{width}", width, 768);
-                    var group = (ScrollViewer)view.FindName("StationHardwareGroup"); var edit = (Button)view.FindName("StationSummaryEdit");
-                    Assert(group.TranslatePoint(new Point(group.ActualWidth, 0), view).X <= edit.TranslatePoint(new Point(), view).X, "摘要覆盖编辑按钮");
+                    var group = (ScrollViewer)view.FindName("StationHardwareGroup");
+                    Assert(group.TranslatePoint(new Point(group.ActualWidth, 0), view).X <= view.ActualWidth, "硬件状态超出工作区");
                 }
                 var id = station.Id; var info = station.Info; var conditions = station.LivCondition;
                 var changed = new StationInfoBase { Description = station.Info!.Description, DeviceBindings = station.Info.DeviceBindings.Select(b => b.Key == "smu2" ? b with { Alias = "新别名" } : b).ToList() };

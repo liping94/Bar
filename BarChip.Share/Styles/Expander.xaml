@@ -3,7 +3,9 @@
                     xmlns:uc="clr-namespace:BarChip.Share.Uc">
     <Style TargetType="uc:CustomExpander">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="HeaderForeBrush" Value="{DynamicResource OnAccentBrush}"/>
+        <Setter Property="HeaderForeBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SectionHeaderBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="Template">
@@ -19,7 +21,7 @@
                         <ToggleButton Grid.Row="0" x:Name="HeaderSite" Width="{Binding RelativeSource={RelativeSource AncestorType=Expander},Path=ActualWidth}"
                                 IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                 MinWidth="0" MinHeight="0"
-                                Background="{TemplateBinding Background}"
+                                Background="{TemplateBinding Background}" BorderThickness="0"
                                 Foreground="{Binding RelativeSource={RelativeSource TemplatedParent},Path=HeaderForeBrush}" Cursor="Hand">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
@@ -50,6 +52,12 @@
                                         </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
                                             <Setter TargetName="Arrow" Property="RenderTransform">
                                                 <Setter.Value>
@@ -66,7 +74,7 @@
                         </ToggleButton>
 
                         <!-- 内容部分 -->
-                        <Border CornerRadius="0 0 5 5" x:Name="ExpandSite" Grid.Row="1" Visibility="Collapsed" BorderThickness="{TemplateBinding BorderThickness}" Padding="10" BorderBrush="{TemplateBinding BorderBrush}" Background="{DynamicResource SurfaceAltBrush}">
+                        <Border CornerRadius="0 0 5 5" x:Name="ExpandSite" Grid.Row="1" Visibility="Collapsed" BorderThickness="0" Padding="10" Background="{DynamicResource SectionBrush}">
                             <ContentPresenter />
                         </Border>
                     </Grid>

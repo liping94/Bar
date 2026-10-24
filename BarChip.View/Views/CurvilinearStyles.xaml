@@ -19,8 +19,8 @@
         <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,16,0,4"/>
     </Style>
     <Style x:Key="PlotPanel" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
-        <Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="4"/>
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
         <Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/>
@@ -74,9 +74,9 @@
                 <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </StackPanel>
             <ControlTemplate.Triggers>
-                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource TitleBrush}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource TitleBrush}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
@@ -103,11 +103,13 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+                <Grid>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+                    <Border x:Name="TypeSelectionMark" Width="3" Margin="0,7" CornerRadius="1.5" HorizontalAlignment="Left" Background="{DynamicResource AccentTextBrush}" Visibility="Collapsed"/>
+                </Grid>
                 <ControlTemplate.Triggers>
-                   
-                    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter TargetName="TypeSelectionMark" Property="Visibility" Value="Visible"/></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style></Setter.Value></Setter>
@@ -130,10 +132,10 @@
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
                     <Setter TargetName="SelectionMark" Property="Visibility" Value="Visible"/>
                 </Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowBody" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowBody" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
@@ -147,7 +149,7 @@
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NameBody" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NameBody" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NameBody" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
                 <Trigger Property="IsPressed" Value="True"><Setter TargetName="NameBody" Property="Opacity" Value=".75"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
@@ -158,7 +160,7 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
             </DataTrigger>
             <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
@@ -172,7 +174,7 @@
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
             <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}" Margin="2"><ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/></Border>
             <ControlTemplate.Triggers>
-                <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></Trigger>
                 <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>

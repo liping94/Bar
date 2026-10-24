@@ -300,9 +300,9 @@ internal static partial class Program
                         Assert(lastNameHost.ScrollableWidth < 1, $"默认档位名称被裁切：输入宽度={lastGradeName.ActualWidth}，内容宽度={lastNameHost.ViewportWidth}，内部间距={lastNameHost.Padding}。");
                         Assert(Descendants<TextBox>(view).All(t => t.BorderThickness == new Thickness(0)), "输入框仍有边框。");
                         Assert(Descendants<DataGridCell>(view).All(c => c.BorderThickness == new Thickness(0)), "表格仍有边框。");
-                        AssertColor(input.Foreground, mode == ThemeMode.Light ? "#202634" : "#E9EDF5", "范围文本主题色");
+                        AssertColor(input.Foreground, mode == ThemeMode.Light ? "#25282D" : "#E8E8EA", "范围文本主题色");
                         AssertColor(Descendants<TextBlock>((ListBox)view.FindName("PropertyTree")).First(t => t.Text == leaf.DisplayName).Foreground,
-                            mode == ThemeMode.Light ? "#202634" : "#E9EDF5", "属性列表主题色");
+                            mode == ThemeMode.Light ? "#25282D" : "#E8E8EA", "属性列表主题色");
                         ClassificationPreview(view, $"{mode.ToString().ToLowerInvariant()}-{width}");
                     }
                 }

@@ -18,11 +18,9 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     private string _typeDialogMode = "new", _colorTarget = "axis";
     private int _viewportSequence;
     private readonly ActionCatalog _actionCatalog;
-    private readonly AppContext _context;
     public CurvilinearViewModel(AppContext context, FlowEditorServices? flowServices = null)
     {
         Store = context.PlotTypes;
-        _context = context;
         _actionCatalog = flowServices?.Catalog ?? Store.ActionCatalog;
         Store.ActionCatalog = _actionCatalog;
         TypeView = CollectionViewSource.GetDefaultView(Types);
@@ -144,13 +142,14 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     }
     private bool CanSave() => CanEdit && SelectedType?.IsDirty == true && SelectedType.Error.Length == 0;
     private bool HasType() => CanEdit && SelectedType is not null;
+    private bool CanDiscard() => HasType() && SelectedType!.IsDirty;
     private bool HasAxis() => HasType() && SelectedAxis is not null;
     private bool HasSeries() => HasType() && SelectedSeries is not null;
     private void RefreshCommands()
     {
         SaveCommand.NotifyCanExecuteChanged(); NewTypeCommand.NotifyCanExecuteChanged(); CopyTypeCommand.NotifyCanExecuteChanged(); RenameTypeCommand.NotifyCanExecuteChanged(); DiscardCommand.NotifyCanExecuteChanged();
         AddAxisCommand.NotifyCanExecuteChanged(); DeleteAxisCommand.NotifyCanExecuteChanged(); AddSeriesCommand.NotifyCanExecuteChanged(); DeleteSeriesCommand.NotifyCanExecuteChanged(); CopySeriesCommand.NotifyCanExecuteChanged(); ExportCommand.NotifyCanExecuteChanged();
-        CopyAxisCommand.NotifyCanExecuteChanged(); ImportCommand.NotifyCanExecuteChanged(); PreviewInstancesCommand.NotifyCanExecuteChanged();
+        CopyAxisCommand.NotifyCanExecuteChanged(); ImportCommand.NotifyCanExecuteChanged();
         OpenInspectorCommand.NotifyCanExecuteChanged();
     }
     [RelayCommand(CanExecute = nameof(CanSave))]
@@ -196,10 +195,10 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
         }
         IsTypeDialogOpen = false; RefreshCommands();
     }
-    [RelayCommand] private void CloseDialogs() { IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; IsInstancesOpen = false; IsActionPickerOpen = false; }
+    [RelayCommand] private void CloseDialogs() { IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; IsActionPickerOpen = false; }
     [RelayCommand] private void CloseOverlays()
     {
-        if (IsActionPickerOpen || IsTypeDialogOpen || IsDeleteAxisOpen || IsDiscardOpen || IsHelpOpen || IsColorOpen || IsInstancesOpen) { CloseDialogs(); return; }
+        if (IsActionPickerOpen || IsTypeDialogOpen || IsDeleteAxisOpen || IsDiscardOpen || IsHelpOpen || IsColorOpen) { CloseDialogs(); return; }
         IsInspectorOpen = false;
     }
     [RelayCommand] private void CloseInspector() { IsInspectorOpen = false; IsColorOpen = false; }
@@ -209,7 +208,7 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
         IsInspectorOpen = true;
         if (InspectorTab == 3) RefreshActionChoices();
     }
-    [RelayCommand(CanExecute = nameof(HasType))] private void Discard() { IsDiscardOpen = true; }
+    [RelayCommand(CanExecute = nameof(CanDiscard))] private void Discard() { IsDiscardOpen = true; }
     [RelayCommand]
     private void ConfirmDiscard()
     {
@@ -238,22 +237,6 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
         SelectedType.Axes.Add(copy); SelectedAxis = copy; OpenInspector("0");
     }
     [RelayCommand] private void RefreshSources() { RefreshActionChoices(); RaisePropertyChanged(nameof(ActionSummary)); }
-    public bool IsInstancesOpen { get; private set => SetProperty(ref field, value); }
-    public ObservableCollection<PlotChoice<string>> InstancePreview { get; } = new();
-    [RelayCommand(CanExecute = nameof(HasType))]
-    private async Task PreviewInstancesAsync()
-    {
-        InstancePreview.Clear();
-        try
-        {
-            await _context.InitParam;
-            foreach (var station in _context.Condition?.StationConditions ?? [])
-                foreach (var item in OperationChartInstances.Create(station, [SelectedType!.Snapshot()], _actionCatalog))
-                    InstancePreview.Add(new(item.Key, $"{station.Info?.Description} · {item.Title}"));
-            IsInstancesOpen = true;
-        }
-        catch (Exception ex) { ErrorMessage = ex.GetBaseException().Message; }
-    }
     [RelayCommand] private void SelectAxis(PlotAxisEditor? axis) { SelectedAxis = axis; OpenInspector("0"); }
     [RelayCommand] private void SelectSeries(PlotSeriesEditor? series) { SelectedSeries = series; OpenInspector("1"); }
     [RelayCommand(CanExecute = nameof(HasAxis))]
@@ -302,7 +285,7 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     private async Task ImportAsync()
     {
 
-        if (Types.Any(t => t.IsDirty)) { ErrorMessage = "请先保存或撤销当前草稿，再导入配置库。"; return; }
+        if (Types.Any(t => t.IsDirty)) { ErrorMessage = "请先保存草稿，或在图表属性中放弃修改，再导入配置库。"; return; }
         try
         {
             var library = await PlotConfigurationExport.ReadImportAsync();

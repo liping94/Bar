@@ -40,8 +40,8 @@ internal static partial class Program
    {
       var header = (Border)view.FindName("StationHeader");
       var title = (TextBlock)view.FindName("StationHeaderTitle");
-      AssertColor(header.Background, mode == ThemeMode.Light ? "#6269B0" : "#11151B", "工位弹窗标题栏");
-      AssertColor(title.Foreground, mode == ThemeMode.Light ? "#FFFFFF" : "#E9EDF5", "工位弹窗标题文字");
+      AssertColor(header.Background, mode == ThemeMode.Light ? "#FAFAFB" : "#141414", "工位弹窗标题栏");
+      AssertColor(title.Foreground, mode == ThemeMode.Light ? "#25282D" : "#E8E8EA", "工位弹窗标题文字");
       AssertContrast(title.Foreground, header.Background, "标题栏文字");
       foreach (var name in new[] { "StationName", "StationPrefix", "StationIndex" })
       {

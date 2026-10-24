@@ -4,10 +4,10 @@ using BarChip.Hardware.Abstractions;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction("builtin.liv", "Liv扫描", Display = "源表加电扫描", SupportsScript = true,Icon = "Liv")]
+[FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true,Icon = "Liv")]
 public class LivScanAction(IStationHardware hardware) : IFlowAction
 {
-   public string Name => "Liv扫描";
+   public string Name => "Liv测试";
 
 
    [FlowParameter("执行次数", DefaultValue = 1, Description = "Liv扫描循环扫描次数", Order = 1, Maximum = 5, Minimum = 1, Required = true)]

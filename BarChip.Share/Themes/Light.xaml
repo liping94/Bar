@@ -2,37 +2,41 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- 浅色主题。与 Dark.xaml 保持完全相同的颜色键和兼容别名。 -->
     <!-- 页面工作区背景。 -->
-    <Color x:Key="ThemeBackgroundColor">#F4F6FA</Color>
+    <Color x:Key="ThemeBackgroundColor">#F5F6F8</Color>
     <!-- 主面板、卡片及弹窗正文背景。 -->
     <Color x:Key="ThemeSurfaceColor">#FFFFFF</Color>
     <!-- 次级分组背景。 -->
-    <Color x:Key="ThemeSurfaceAltColor">#EDF1F7</Color>
+    <Color x:Key="ThemeSurfaceAltColor">#F0F1F3</Color>
     <!-- 浮起区域背景。 -->
-    <Color x:Key="ThemeSurfaceElevatedColor">#E5EAF2</Color>
+    <Color x:Key="ThemeSurfaceElevatedColor">#E0E4EA</Color>
+    <!-- 内部分组与分组标题用独立实色区分，避免层层描边。 -->
+    <Color x:Key="ThemeSectionColor">#F5F6F8</Color>
+    <Color x:Key="ThemeSectionHeaderColor">#E9ECF0</Color>
     <!-- 普通控件背景。 -->
-    <Color x:Key="ThemeControlColor">#E5EAF2</Color>
+    <Color x:Key="ThemeControlColor">#E9ECF0</Color>
     <!-- 输入框背景。 -->
-    <Color x:Key="ThemeInputColor">#FFFFFF</Color>
+    <Color x:Key="ThemeInputColor">#E9ECF0</Color>
     <!-- 侧栏背景。 -->
-    <Color x:Key="ThemeSidebarColor">#EDF1F7</Color>
+    <Color x:Key="ThemeSidebarColor">#F0F1F3</Color>
     <!-- 窗口标题栏背景及前景。 -->
-    <Color x:Key="ThemeHeaderColor">#6269B0</Color>
-    <Color x:Key="ThemeHeaderTextColor">#FFFFFF</Color>
-    <!-- 标题栏内的选择控件使用蓝紫底色，保持标题栏白字可读。 -->
-    <Color x:Key="ThemeHeaderControlColor">#535B9F</Color>
-    <Color x:Key="ThemeHeaderControlHoverColor">#4B5394</Color>
-    <Color x:Key="ThemeHeaderControlActiveColor">#454D8C</Color>
-    <!-- 控件边框、分隔线。 -->
-    <Color x:Key="ThemeBorderColor">#8794A8</Color>
-    <!-- 蓝紫色实心强调背景及强调文字。 -->
-    <Color x:Key="ThemeAccentColor">#6269B0</Color>
-    <Color x:Key="ThemeAccentHoverColor">#535B9F</Color>
-    <Color x:Key="ThemeAccentPressedColor">#454D8C</Color>
-    <Color x:Key="ThemeAccentTextColor">#4F579A</Color>
+    <Color x:Key="ThemeHeaderColor">#FAFAFB</Color>
+    <Color x:Key="ThemeHeaderTextColor">#25282D</Color>
+    <!-- 标题栏及其控件使用中性底色，前景随主题切换。 -->
+    <Color x:Key="ThemeHeaderControlColor">#E9ECF0</Color>
+    <Color x:Key="ThemeHeaderControlHoverColor">#E0E4EA</Color>
+    <Color x:Key="ThemeHeaderControlActiveColor">#D4DAE2</Color>
+    <!-- 保留描边和数值步进箭头的可见性；分隔线单独弱化。 -->
+    <Color x:Key="ThemeBorderColor">#727984</Color>
+    <Color x:Key="ThemeDividerColor">#DCE0E5</Color>
+    <!-- 克制蓝主操作背景与强调文字；选中填充单独使用浅蓝。 -->
+    <Color x:Key="ThemeAccentColor">#2867C7</Color>
+    <Color x:Key="ThemeAccentHoverColor">#2057AD</Color>
+    <Color x:Key="ThemeAccentPressedColor">#19498E</Color>
+    <Color x:Key="ThemeAccentTextColor">#2867C7</Color>
     <!-- 正文、辅助说明、弱提示文字。 -->
-    <Color x:Key="ThemeTextPrimaryColor">#202634</Color>
-    <Color x:Key="ThemeTextSecondaryColor">#505C70</Color>
-    <Color x:Key="ThemeTextMutedColor">#657185</Color>
+    <Color x:Key="ThemeTextPrimaryColor">#25282D</Color>
+    <Color x:Key="ThemeTextSecondaryColor">#5E6570</Color>
+    <Color x:Key="ThemeTextMutedColor">#5E6570</Color>
     <!-- 浅色背景上的悬浮遮罩及透明命中区域。 -->
     <Color x:Key="ThemeHoverColor">#14000000</Color>
     <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
@@ -40,17 +44,20 @@
     <Color x:Key="ThemePopupColor">#FFFFFF</Color>
     <Color x:Key="ThemeShadowColor">#000000</Color>
     <!-- 错误、成功、警告状态前景。 -->
-    <Color x:Key="ThemeDangerColor">#C93645</Color>
-    <Color x:Key="ThemeSuccessColor">#16803C</Color>
-    <Color x:Key="ThemeWarningColor">#946200</Color>
+    <Color x:Key="ThemeDangerColor">#B52E40</Color>
+    <Color x:Key="ThemeSuccessColor">#126B38</Color>
+    <Color x:Key="ThemeWarningColor">#805600</Color>
     <!-- 实心强调背景上的前景。 -->
     <Color x:Key="ThemeOnAccentColor">#FFFFFF</Color>
     <!-- 柔和选中背景及普通矢量图标前景。 -->
-    <Color x:Key="ThemeAccentSoftColor">#E9EBF8</Color>
-    <Color x:Key="ThemeIconColor">#202634</Color>
-    <!-- 兼容别名：与强调背景和强调前景保持同色。 -->
-    <Color x:Key="TitleColor">#6269B0</Color>
-    <Color x:Key="ThemeInfoColor">#6269B0</Color>
-    <Color x:Key="ThemeSelectionColor">#6269B0</Color>
-    <Color x:Key="ThemeSelectionTextColor">#FFFFFF</Color>
+    <Color x:Key="ThemeAccentSoftColor">#EDF3FC</Color>
+    <Color x:Key="ThemeIconColor">#25282D</Color>
+    <!-- 兼容别名：主操作蓝色、选中底色和选中文字分别管理。 -->
+    <Color x:Key="TitleColor">#2867C7</Color>
+    <Color x:Key="ThemeInfoColor">#2867C7</Color>
+    <Color x:Key="ThemeSelectionColor">#E2EDFB</Color>
+    <Color x:Key="ThemeSelectionSurfaceColor">#E2EDFB</Color>
+    <Color x:Key="ThemeSelectionTextColor">#204F89</Color>
+    <Color x:Key="ThemeCanvasGridColor">#DCE0E5</Color>
+    <Color x:Key="ThemeDiagramLineColor">#727984</Color>
 </ResourceDictionary>

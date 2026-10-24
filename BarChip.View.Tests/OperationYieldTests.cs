@@ -134,7 +134,7 @@ internal static partial class Program
                     foreach (var next in new[] { OperationMode.Sequential, OperationMode.Independent, OperationMode.Sequential })
                     {
                         mode.SelectedValue = next; Arrange(width, height);
-                        Assert(buttons.Select(button => button.Content).SequenceEqual(new[] { "开始", "暂停", "继续", "停止" })
+                        Assert(buttons.Select(button => button.Content).SequenceEqual(new[] { "开始", "复测", "暂停", "继续", "停止" })
                             && positions.SequenceEqual(buttons.Select(ButtonBounds)), $"{width} 下切换模式改变了按钮文字或位置。");
                         Assert(modelBounds == model.TransformToAncestor(view).TransformBounds(new Rect(model.RenderSize)),
                             $"{width} 下切换模式导致测试型号水平移动。");

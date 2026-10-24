@@ -4,7 +4,7 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
-    x:Name="Root" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+    x:Name="Root" Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
     FontFamily="Microsoft YaHei UI" FontSize="12" UseLayoutRounding="True">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -14,7 +14,7 @@
                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                         <Setter Property="Background" Value="Transparent"/>
                         <Style.Triggers><DataTrigger Value="True"><DataTrigger.Binding><MultiBinding Converter="{StaticResource PlotSelected}"><Binding/><Binding Path="DataContext.SelectedAxis" RelativeSource="{RelativeSource AncestorType=UserControl}"/></MultiBinding></DataTrigger.Binding>
-                            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
                         </DataTrigger></Style.Triggers>
                     </Style></Button.Style>
                     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="27"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -29,33 +29,21 @@
     <UserControl.InputBindings><KeyBinding Key="Escape" Command="{Binding CloseOverlaysCommand}"/><KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}"/></UserControl.InputBindings>
     <hc:Interaction.Triggers><hc:EventTrigger EventName="Loaded"><hc:EventToCommand Command="{Binding LoadedCommand}"/></hc:EventTrigger><hc:EventTrigger EventName="Unloaded"><hc:EventToCommand Command="{Binding CloseOverlaysCommand}"/></hc:EventTrigger></hc:Interaction.Triggers>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="100"/><RowDefinition/></Grid.RowDefinitions>
-        <ScrollViewer x:Name="ToolbarViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
-                <Border x:Name="WorkspaceToolbar" Width="{Binding ViewportWidth,ElementName=ToolbarViewport}" MinWidth="760" Height="90" Style="{StaticResource PlotPanel}" Padding="12,10">
-                    <Grid><Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="8"/><RowDefinition Height="30"/></Grid.RowDefinitions>
-                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Grid Margin="0,0,12,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding SelectedType.Name,TargetNullValue=曲线坐标}" FontSize="16" FontWeight="SemiBold" MaxWidth="220" ToolTip="{Binding SelectedType.Name}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding ActionSummary}" Style="{StaticResource PlotMuted}" Margin="12,0,0,0" ToolTip="{Binding ActionSummary}"/>
-                            </Grid>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="SourceSummaryButton" Content="来源设置" Command="{Binding OpenInspectorCommand}" CommandParameter="3" Margin="0,0,8,0" ToolTip="关联 Action 与对比设置"/>
-                                <Button Content="实例预览" Command="{Binding PreviewInstancesCommand}" Margin="0,0,8,0"/>
-                                <Button x:Name="SaveTypeButton" Content="保存配置" Command="{Binding SaveCommand}" Style="{StaticResource PlotPrimary}" ToolTip="保存当前类型 · Ctrl+S"/>
-                            </StackPanel>
-                        </Grid>
-                        <DockPanel Grid.Row="2" LastChildFill="False">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button x:Name="ImportTypesButton" Content="导入配置库" Command="{Binding ImportCommand}" Margin="0,0,8,0"/>
-                                <Button x:Name="ExportTypesButton" Content="导出配置库" Command="{Binding ExportCommand}"/>
-                            </StackPanel>
-                            <Button x:Name="NewTypeButton" Content="＋ 新增类型" Command="{Binding NewTypeCommand}" Margin="0,0,8,0"/>
-                            <Button x:Name="RenameTypeButton" Content="重命名" Command="{Binding RenameTypeCommand}" Margin="0,0,8,0"/>
-                            <Button x:Name="CopyTypeButton" Content="复制类型" Command="{Binding CopyTypeCommand}" Margin="0,0,8,0"/>
-                            <Button x:Name="DiscardTypeButton" Content="撤销修改" Command="{Binding DiscardCommand}"/>
-                        </DockPanel>
-                    </Grid>
-                </Border>
+        <Grid.RowDefinitions><RowDefinition Height="52"/><RowDefinition/></Grid.RowDefinitions>
+        <ScrollViewer x:Name="ToolbarViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+            <Border x:Name="WorkspaceToolbar" Width="{Binding ViewportWidth,ElementName=ToolbarViewport}" MinWidth="760" Height="44" Style="{StaticResource PlotPanel}" Padding="10,7">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="NewTypeButton" Content="＋ 新增类型" Command="{Binding NewTypeCommand}" Margin="0,0,8,0"/>
+                        <Button x:Name="CopyTypeButton" Content="复制类型" Command="{Binding CopyTypeCommand}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button x:Name="ImportTypesButton" Content="导入" Command="{Binding ImportCommand}" ToolTip="导入曲线配置库" Style="{StaticResource PlotLink}" Margin="0,0,8,0"/>
+                        <Button x:Name="ExportTypesButton" Content="导出" Command="{Binding ExportCommand}" ToolTip="导出已保存的曲线配置库" Style="{StaticResource PlotLink}" Margin="0,0,16,0"/>
+                        <Button x:Name="SaveTypeButton" Content="保存当前类型" Command="{Binding SaveCommand}" Style="{StaticResource PlotPrimary}" ToolTip="保存当前类型 · Ctrl+S"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </ScrollViewer>
         <ScrollViewer x:Name="EditorViewport" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <Grid Width="{Binding ViewportWidth,ElementName=EditorViewport}" Height="{Binding ViewportHeight,ElementName=EditorViewport}" MinWidth="760" MinHeight="420">
@@ -101,7 +89,7 @@
                             <Border x:Name="ChartPanel" Style="{StaticResource PlotPanel}"><Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition/></Grid.RowDefinitions>
                                 <DockPanel Margin="12,4"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="自适应" Command="{Binding ZoomCommand}" CommandParameter="fit" Style="{StaticResource PlotLink}" ToolTip="恢复预览范围；滚轮缩放，拖动平移"/><Button Content="图表属性" Command="{Binding OpenInspectorCommand}" CommandParameter="2" Margin="4,0,0,0"/></StackPanel><TextBlock Text="{Binding SelectedType.Title}" FontWeight="SemiBold" ToolTip="{Binding SelectedType.Subtitle}"/><TextBlock Text="示例" Style="{StaticResource PlotMuted}" Margin="8,0"/></DockPanel>
-                                <uc:OperationPlot x:Name="PreviewPlot" Grid.Row="1" Margin="6,0,6,6" RenderEmpty="True" Configuration="{Binding PreviewConfiguration}" Series="{Binding PreviewSeries}" ViewportRequest="{Binding ViewportRequest}" Surface="{DynamicResource SurfaceAltBrush}" AxisBrush="{DynamicResource TextSecondaryBrush}"/>
+                                <uc:OperationPlot x:Name="PreviewPlot" Grid.Row="1" Margin="6,0,6,6" RenderEmpty="True" Configuration="{Binding PreviewConfiguration}" Series="{Binding PreviewSeries}" ViewportRequest="{Binding ViewportRequest}" Surface="{DynamicResource SurfaceBrush}" AxisBrush="{DynamicResource TextSecondaryBrush}"/>
                             </Grid></Border>
                             <Border x:Name="SeriesPanel" Grid.Row="2" Style="{StaticResource PlotPanel}"><Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="24"/><RowDefinition/></Grid.RowDefinitions>
@@ -169,6 +157,8 @@
                                         <UniformGrid Columns="2"><Button Content="复制 Series" Command="{Binding DataContext.CopySeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,4,0"/><Button Content="删除 Series" Foreground="{DynamicResource DangerBrush}" Command="{Binding DataContext.DeleteSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"/></UniformGrid>
                                     </StackPanel></ScrollViewer></TabItem>
                                     <TabItem Header="图表"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel DataContext="{Binding SelectedType}">
+                                        <TextBlock Text="类型名称" Style="{StaticResource PlotLabel}"/>
+                                        <TextBox x:Name="TypeNameInput" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" MaxLength="60" ToolTip="修改左侧列表中的类型名称"/>
                                         <TextBlock Text="图表显示" FontWeight="SemiBold" Margin="0,8,0,0"/>
                                         <CheckBox Content="显示图表标题和副标题" IsChecked="{Binding ShowTitle,Mode=TwoWay}" Margin="0,12,0,0"/>
                                         <TextBlock Text="默认隐藏，腾出更多绘图区空间。保存后应用到首页。" Style="{StaticResource PlotMuted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
@@ -177,6 +167,7 @@
                                         <TextBlock Text="图例与网格" Style="{StaticResource PlotSection}"/><CheckBox Content="显示图例" IsChecked="{Binding ShowLegend}" Margin="0,8,0,0"/>
                                         <TextBlock Text="图例位置" Style="{StaticResource PlotLabel}"/><ComboBox ItemsSource="{x:Static vm:CurvilinearViewModel.LegendPositions}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding LegendPosition,Mode=TwoWay}"/>
                                         <CheckBox Content="显示主网格" IsChecked="{Binding ShowGrid}" Margin="0,16,0,0"/><CheckBox Content="显示次网格" IsChecked="{Binding ShowMinorGrid}" Margin="0,12,0,0"/>
+                                        <Button x:Name="DiscardTypeButton" Content="放弃当前修改" Command="{Binding DataContext.DiscardCommand,RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Margin="0,18,0,0"/>
                                         <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Margin="0,22,0,0" Padding="10"><TextBlock Text="保存后，所有引用此类型的实际图表同步更新。每张图仍使用自己的测量数据。" Style="{StaticResource PlotMuted}" TextWrapping="Wrap" LineHeight="19"/></Border>
                                     </StackPanel></ScrollViewer></TabItem>
                                     <TabItem Header="来源"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
@@ -210,17 +201,6 @@
                 <Button Grid.Row="3" Content="完成" Command="{Binding CloseActionPickerCommand}" Style="{StaticResource PlotPrimary}" HorizontalAlignment="Right" Margin="0,12,0,0"/>
             </Grid></Border>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="20" Visibility="{Binding IsInstancesOpen,Converter={StaticResource PlotVisible}}" uc:PlotOverlayFocus.IsActive="{Binding IsInstancesOpen}" KeyboardNavigation.TabNavigation="Cycle">
-            <Border Background="{DynamicResource AppBackgroundBrush}" Opacity=".86"/>
-            <Border Style="{StaticResource PlotDialog}" Width="540" MaxHeight="460"><Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel Margin="0,0,0,14"><Button DockPanel.Dock="Right" Content="×" Command="{Binding CloseDialogsCommand}" Style="{StaticResource PlotLink}" AutomationProperties.Name="关闭实例预览"/><TextBlock Text="运行实例预览" FontSize="17" FontWeight="SemiBold"/></DockPanel>
-                <Grid Grid.Row="1"><ListBox ItemsSource="{Binding InstancePreview}" Style="{StaticResource PlotList}"><ListBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Name}" TextWrapping="Wrap"/><TextBlock Text="{Binding Value}" Style="{StaticResource PlotMuted}" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
-                    <TextBlock Text="当前工位流程中没有已关联的节点。" Margin="0,15"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource PlotMuted}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding InstancePreview.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-                </Grid>
-                <TextBlock Grid.Row="2" Text="{Binding InstancePreview.Count,StringFormat=当前类型 · {0} 个实例}" Style="{StaticResource PlotMuted}" Margin="0,14,0,0"/>
-            </Grid></Border>
-        </Grid>
         <Grid Grid.RowSpan="2" Panel.ZIndex="20" Visibility="{Binding IsTypeDialogOpen,Converter={StaticResource PlotVisible}}" uc:PlotOverlayFocus.IsActive="{Binding IsTypeDialogOpen}" KeyboardNavigation.TabNavigation="Cycle" Background="Transparent"><Border Background="{DynamicResource AppBackgroundBrush}" Opacity=".86"/>
             <Border Style="{StaticResource PlotDialog}"><StackPanel>
                 <TextBlock Text="{Binding TypeDialogTitle}" FontSize="17" FontWeight="SemiBold"/>
@@ -237,14 +217,14 @@
             </StackPanel></Border>
         </Grid>
         <Grid Grid.RowSpan="2" Panel.ZIndex="20" Visibility="{Binding IsDiscardOpen,Converter={StaticResource PlotVisible}}" uc:PlotOverlayFocus.IsActive="{Binding IsDiscardOpen}" KeyboardNavigation.TabNavigation="Cycle" Background="Transparent"><Border Background="{DynamicResource AppBackgroundBrush}" Opacity=".86"/>
-            <Border Style="{StaticResource PlotDialog}"><StackPanel><TextBlock Text="撤销当前类型的修改" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="将恢复到上次保存的参数；未保存的新类型将被移除。" TextWrapping="Wrap" Margin="0,16,0,20"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="保留修改" Command="{Binding CloseDialogsCommand}" Margin="0,0,8,0"/><Button Content="撤销修改" Command="{Binding ConfirmDiscardCommand}" Style="{StaticResource PlotPrimary}"/></StackPanel>
+            <Border Style="{StaticResource PlotDialog}"><StackPanel><TextBlock Text="放弃当前类型的修改" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="将恢复到上次保存的参数；未保存的新类型将被移除。" TextWrapping="Wrap" Margin="0,16,0,20"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="保留修改" Command="{Binding CloseDialogsCommand}" Margin="0,0,8,0"/><Button Content="放弃修改" Command="{Binding ConfirmDiscardCommand}" Style="{StaticResource PlotPrimary}"/></StackPanel>
             </StackPanel></Border>
         </Grid>
         <Grid Grid.RowSpan="2" Panel.ZIndex="20" Visibility="{Binding IsHelpOpen,Converter={StaticResource PlotVisible}}" uc:PlotOverlayFocus.IsActive="{Binding IsHelpOpen}" KeyboardNavigation.TabNavigation="Cycle" Background="Transparent"><Border Background="{DynamicResource AppBackgroundBrush}" Opacity=".86"/>
             <Border Style="{StaticResource PlotDialog}" Width="460"><StackPanel><TextBlock Text="曲线类型如何使用" FontSize="17" FontWeight="SemiBold"/>
-                <TextBlock Text="1. 输入名称，新建空白曲线类型。&#10;&#10;2. 添加 X / Y 轴，点击轴编辑范围、刻度、标题布局与样式。&#10;&#10;3. 每列 Y 数据添加一条 Series，填写 SourceKey 并选择 X / Y 轴；多条 Series 可以共用轴。&#10;&#10;4. 在“来源”选择已发现的 Action Key，保存配置。" TextWrapping="Wrap" LineHeight="22" Margin="0,16,0,12"/>
-                <TextBlock Text="同条件多次 LIV：在流程节点设置执行次数。不同条件：使用多个节点。每次采集单独成图，共用本类型样式。实例预览读取当前工位流程。&#10;&#10;新 Action 通过特性声明身份，并通过统一接口提交数据；SourceKey 必须与 Series 数据键一致。" Style="{StaticResource PlotMuted}" TextWrapping="Wrap" LineHeight="20"/>
+                <TextBlock Text="1. 输入名称，新建空白曲线类型。&#10;&#10;2. 添加 X / Y 轴，点击轴编辑范围、刻度、标题布局与样式。&#10;&#10;3. 每列 Y 数据添加一条 Series，填写 SourceKey 并选择 X / Y 轴；多条 Series 可以共用轴。&#10;&#10;4. 打开“图表属性”的“来源”页，选择已发现的 Action Key，保存当前类型。类型名称与放弃修改位于“图表”页。" TextWrapping="Wrap" LineHeight="22" Margin="0,16,0,12"/>
+                <TextBlock Text="同条件多次 LIV：在流程节点设置执行次数。不同条件：使用多个节点。每次采集单独成图，共用本类型样式。&#10;&#10;新 Action 通过特性声明身份，并通过统一接口提交数据；SourceKey 必须与 Series 数据键一致。" Style="{StaticResource PlotMuted}" TextWrapping="Wrap" LineHeight="20"/>
                 <Button Content="知道了" Command="{Binding CloseDialogsCommand}" Style="{StaticResource PlotPrimary}" HorizontalAlignment="Right" Margin="0,20,0,0"/>
             </StackPanel></Border>
         </Grid>

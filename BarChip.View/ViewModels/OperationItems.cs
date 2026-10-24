@@ -48,6 +48,7 @@ public sealed class OperationStationViewModel : BindableBase
       Model = model;
       _owner = owner;
       StartCommand = new AsyncRelayCommand(() => owner.StartStationAsync(this), () => owner.CanStartStation(this));
+      RetestCommand = new AsyncRelayCommand(() => owner.RetestStationAsync(this), () => owner.CanRetestStation(this));
       PauseCommand = new RelayCommand(() => owner.PauseStation(this), () => owner.CanPauseStation(this));
       ResumeCommand = new RelayCommand(() => owner.ResumeStation(this), () => owner.CanResumeStation(this));
       StopCommand = new RelayCommand(() => owner.StopStation(this), () => owner.CanStopStation(this));
@@ -87,12 +88,13 @@ public sealed class OperationStationViewModel : BindableBase
    public bool IsPinned { get; set => SetProperty(ref field, value); }
    public ObservableCollection<OperationChartViewModel> Charts { get; } = new();
    public IAsyncRelayCommand StartCommand { get; }
+   public IAsyncRelayCommand RetestCommand { get; }
    public IRelayCommand PauseCommand { get; }
    public IRelayCommand ResumeCommand { get; }
    public IRelayCommand StopCommand { get; }
    public void RefreshCommands()
    {
-      StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
+      StartCommand.NotifyCanExecuteChanged(); RetestCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
       ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
    }
    public void Synchronize()
@@ -160,10 +162,8 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
    public OperationMode Mode { get; internal set; }
    public OperationState State { get; internal set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(CanSelect)); } }
    public bool HasStarted => Stages.Any(s => s.State is not (OperationState.Idle or OperationState.Queued));
-   public bool CanSelect => IsLoaded && (Mode == OperationMode.Independent
-      ? Stages.Count == 0 || (Stages.Any(s => s.State == OperationState.Idle)
-         && Stages.All(s => s.State is not (OperationState.Queued or OperationState.Running or OperationState.Paused or OperationState.Stopping)))
-      : State == OperationState.Idle);
+   public bool CanSelect => IsLoaded && Stages.All(s => s.State is not
+      (OperationState.Queued or OperationState.Running or OperationState.Paused or OperationState.Stopping));
    public string StatusText { get; internal set => SetProperty(ref field, value); } = "待测";
    public double Progress { get; internal set => SetProperty(ref field, value); }
    public ObservableCollection<OperationBarStage> Stages { get; } = new();

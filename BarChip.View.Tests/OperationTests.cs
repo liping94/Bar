@@ -291,9 +291,16 @@ internal static partial class Program
                 page.IsSelecting = true; page.DetailTab = 0; Arrange();
                 Assert(page.Charts.Count == 3 && !Descendants<ScottPlot.WPF.WpfPlot>(view).Any(), "光谱卡片数量错误或空图实例化 ScottPlot");
                 Save("operation-wpf-empty.png");
-                var x = Enumerable.Range(0, 161).Select(i => 1296 + i * .05).ToArray();
-                foreach (var chart in page.Stations[0].Charts) chart.Series = new[] { new OperationCurveSeries("测试夹具", x, x.Select(v => -60 + 48 * Math.Exp(-Math.Pow((v - 1300) / .5, 2)) + Math.Sin(v * 35) * .5).ToArray()) };
+                var x = Enumerable.Range(0, 161).Select(i => 850 + i * .0125).ToArray();
+                foreach (var chart in page.Stations[0].Charts) chart.Series = new[] { new OperationCurveSeries("测试夹具", x, x.Select(v => -60 + 48 * Math.Exp(-Math.Pow((v - 851) / .2, 2)) + Math.Sin(v * 35) * .5).ToArray()) { SourceKey = "intensity" } };
                 Arrange(); Save("operation-wpf-1920.png");
+                foreach (var chart in Descendants<OperationPlot>(view).Where(chart => chart.IsVisible))
+                {
+                    Assert(chart.PlotControl is not null && chart.PlotControl.Plot.GetPlottables<ScottPlot.Plottables.Scatter>().Count() == 1,
+                        "首页视觉检查应包含实际绘制的测量曲线。");
+                    var card = Descendants<Border>(view).Single(border => border.Name == "ChartCardBody" && ReferenceEquals(border.DataContext, chart.DataContext));
+                    Assert(Equals(chart.Surface, card.Background), "首页曲线与卡片底色不同，形成了嵌套色圈。");
+                }
                 page.PinStationCommand.Execute(page.Stations[0]); page.PinStationCommand.Execute(page.Stations[1]); Arrange();
                 Assert(page.Charts.Count == 5, "对比丢失光谱点");
                 Save("operation-wpf-compare.png");

@@ -54,7 +54,7 @@
                                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
                                 <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
                             </Trigger>

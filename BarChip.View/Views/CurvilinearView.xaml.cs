@@ -36,7 +36,7 @@ namespace BarChip.View.Views
       private void OnEditorChanged(object? sender, PropertyChangedEventArgs e)
       {
          if (e.PropertyName is nameof(CurvilinearViewModel.IsInspectorOpen) or nameof(CurvilinearViewModel.IsActionPickerOpen)
-             or nameof(CurvilinearViewModel.IsInstancesOpen) or nameof(CurvilinearViewModel.IsTypeDialogOpen)
+             or nameof(CurvilinearViewModel.IsTypeDialogOpen)
              or nameof(CurvilinearViewModel.IsDeleteAxisOpen) or nameof(CurvilinearViewModel.IsDiscardOpen) or nameof(CurvilinearViewModel.IsHelpOpen))
             UpdateDrawerLayout();
       }
@@ -44,7 +44,7 @@ namespace BarChip.View.Views
       {
          if (EditorViewport is null || DataContext is not CurvilinearViewModel page) return;
          var docked = ActualWidth >= 1200;
-         var modal = page.IsActionPickerOpen || page.IsInstancesOpen || page.IsTypeDialogOpen
+         var modal = page.IsActionPickerOpen || page.IsTypeDialogOpen
             || page.IsDeleteAxisOpen || page.IsDiscardOpen || page.IsHelpOpen;
          EditorViewport.Margin = new Thickness(0, 0, docked && page.IsInspectorOpen ? 352 : 0, 0);
          DrawerScrim.Visibility = page.IsInspectorOpen && !docked ? Visibility.Visible : Visibility.Collapsed;

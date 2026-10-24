@@ -5,10 +5,10 @@
 
     <Style TargetType="uc:ContainerFrame">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-        <Setter Property="TitleBackground" Value="{DynamicResource TitleBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="TitleBackground" Value="{DynamicResource SectionHeaderBrush}" />
         <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="100" />
         <Setter Property="MaxHeight" Value="400" />

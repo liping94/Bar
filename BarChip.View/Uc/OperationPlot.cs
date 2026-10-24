@@ -51,6 +51,9 @@ public sealed class OperationPlot : ContentControl
    internal int DrawCount { get; private set; }
    public OperationPlot()
    {
+      SetResourceReference(SurfaceProperty, "SurfaceBrush");
+      SetResourceReference(AxisBrushProperty, "TextSecondaryBrush");
+      SetResourceReference(LineBrushProperty, "AccentTextBrush");
       Loaded += OnLoaded;
       Unloaded += OnUnloaded;
       SizeChanged += (_, _) => Schedule(false);
@@ -199,7 +202,7 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty YLabelProperty = DependencyProperty.Register(nameof(YLabel), typeof(string), typeof(OperationPlot), new PropertyMetadata("", DataChanged));
    public static readonly DependencyProperty SurfaceProperty = DependencyProperty.Register(nameof(Surface), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Transparent, ThemeChanged));
    public static readonly DependencyProperty AxisBrushProperty = DependencyProperty.Register(nameof(AxisBrush), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Gray, ThemeChanged));
-   public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.SlateBlue, ThemeChanged));
+   public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Transparent, ThemeChanged));
    public IReadOnlyList<OperationCurveSeries>? Series { get => (IReadOnlyList<OperationCurveSeries>?)GetValue(SeriesProperty); set => SetValue(SeriesProperty, value); }
    public string XLabel { get => (string)GetValue(XLabelProperty); set => SetValue(XLabelProperty, value); }
    public string YLabel { get => (string)GetValue(YLabelProperty); set => SetValue(YLabelProperty, value); }

@@ -154,7 +154,7 @@ internal static partial class Program
                     var tooltip = (ToolTip)summary.ToolTip; tooltip.PlacementTarget = summary; tooltip.IsOpen = true; PlotLayout(view, 1920, 1080); tooltip.UpdateLayout();
                     Assert(Descendants<TextBlock>(tooltip).Any(t => t.Text == "优选") && Descendants<TextBlock>(tooltip).Any(t => t.Text == "档位冲突"), "分档浮层未展示匹配名称和冲突信息。");
                     AssertColor(Descendants<TextBlock>(tooltip).First(t => t.Text == "档位冲突" && t.IsVisible).Foreground,
-                        mode == ThemeMode.Light ? "#946200" : "#FBBF24", "分档冲突主题色");
+                        mode == ThemeMode.Light ? "#805600" : "#FBBF24", "分档冲突主题色");
                     Assert(Descendants<Border>(tooltip).Where(b => b.IsVisible).All(b => b.BorderThickness == new Thickness(0)), "分档明细仍有装饰边框。");
                     Assert(Descendants<Border>(tooltip).Any(b => b.Background is System.Windows.Media.SolidColorBrush brush
                         && brush.Color.ToString() == "#FF8B93DC"), "分档颜色未使用判档快照。");

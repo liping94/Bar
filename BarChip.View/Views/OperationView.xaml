@@ -50,7 +50,7 @@
       </DataTemplate>
       <Style x:Key="Surface" TargetType="Border">
          <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-         <Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="14"/>
+         <Setter Property="CornerRadius" Value="4"/><Setter Property="Padding" Value="14"/>
       </Style>
       <Style TargetType="TextBlock">
          <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -94,7 +94,7 @@
          </Style.Triggers>
       </Style>
       <DataTemplate x:Key="ChartCard">
-         <Border x:Name="ChartCardBody" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="10" Margin="0,0,8,8"
+         <Border x:Name="ChartCardBody" Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="10" Margin="0,0,8,8"
                  Height="{Binding ActualWidth,RelativeSource={RelativeSource Self},Converter={StaticResource ChartHeight}}">
             <Grid>
                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
@@ -112,7 +112,7 @@
                </Grid>
                <uc:OperationPlot x:Name="ChartPlot" Grid.Row="1" Series="{Binding Series}" XLabel="{Binding XLabel}" YLabel="{Binding YLabel}" UseBasicStyleWhenMissingConfiguration="True" RequireControlForZoom="True"
                   ConfigurationId="{Binding PlotConfigId}" Configuration="{Binding HistoricalConfiguration}" ConfigurationService="{Binding DataContext.PlotTypes,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                  Surface="{DynamicResource SurfaceAltBrush}" AxisBrush="{DynamicResource TextMutedBrush}" LineBrush="{DynamicResource AccentTextBrush}"/>
+                  Surface="{DynamicResource SurfaceBrush}" AxisBrush="{DynamicResource TextMutedBrush}" LineBrush="{DynamicResource AccentTextBrush}"/>
                <TextBlock Grid.Row="1" Text="{Binding ErrorText,ElementName=ChartPlot}" Foreground="{DynamicResource WarningBrush}" FontSize="10" VerticalAlignment="Bottom" TextWrapping="Wrap" IsHitTestVisible="False"/>
                <TextBlock Grid.Row="1" Text="{Binding EmptyMessage}" TextWrapping="Wrap" Margin="16" HorizontalAlignment="Center" IsHitTestVisible="False">
                   <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Muted}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasData}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
@@ -222,13 +222,14 @@
                                  <Style TargetType="Border">
                                     <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
                                     <Style.Triggers>
-                                       <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></DataTrigger>
+                                       <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></DataTrigger>
                                        <DataTrigger Binding="{Binding IsLoaded}" Value="False"><Setter Property="Opacity" Value=".35"/></DataTrigger>
                                     </Style.Triggers>
                                  </Style>
                               </Border.Style>
                               <Grid>
                                  <Grid.ColumnDefinitions><ColumnDefinition Width="23"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                 <Border Width="3" Margin="-7,2,0,2" Grid.ColumnSpan="2" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource AccentTextBrush}" Visibility="{Binding IsSelected,Converter={StaticResource Visible}}" IsHitTestVisible="False"/>
                                  <TextBlock Text="{Binding SlotLabel}" Style="{StaticResource Muted}" VerticalAlignment="Top"/>
                                  <StackPanel Grid.Column="1">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"/>
@@ -244,7 +245,7 @@
          </Grid>
       </DataTemplate>
    </UserControl.Resources>
-   <Grid Margin="16,12">
+   <Grid Margin="16,8,16,12">
       <Grid.RowDefinitions>
          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
       </Grid.RowDefinitions>
@@ -279,25 +280,25 @@
                </Style></StackPanel.Style>
                <TextBlock Text="{Binding ControlScope}" Style="{StaticResource Muted}" Width="56" TextAlignment="Right" Margin="12,0"/>
                <Button x:Name="StartButton" Content="开始" Width="60" Command="{Binding StartCommand}" ToolTip="{Binding StartHint}" Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentTextBrush}"/>
+               <Button x:Name="RetestButton" Content="复测" Width="60" Command="{Binding RetestCommand}" ToolTip="复测所选范围内已完成、已中断或故障的 Bar；保留历史记录" AutomationProperties.Name="复测所选 Bar"/>
                <Button Content="暂停" Width="60" Command="{Binding PauseCommand}"/><Button Content="继续" Width="60" Command="{Binding ResumeCommand}"/>
                <Button Content="停止" Width="60" Command="{Binding StopCommand}" Foreground="{DynamicResource DangerBrush}" Margin="0"/>
             </StackPanel>
          </Grid>
       </Border>
       <Border x:Name="BatchBar" Grid.Row="1" Style="{StaticResource Surface}" Height="46" Padding="14,6" Margin="0,0,0,10">
-         <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity=".12"/></Border.Effect>
          <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition MaxWidth="1000"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <TextBlock Text="公共批次" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,18,0"/>
             <Grid Grid.Column="1" Margin="0,0,12,0">
                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox BorderThickness="0" Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
+               <DockPanel Margin="0,0,10,0"><TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/><TextBox Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="产品" ToolTip="{Binding Settings.Product}"/></DockPanel>
                     <DockPanel Grid.Column="1" Margin="0,0,10,0">
                         <TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
-                        <TextBox BorderThickness="0" Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
+                        <TextBox Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="批次" ToolTip="{Binding Settings.Batch}"/></DockPanel>
                     <DockPanel Grid.Column="2" Margin="0,0,10,0">
                         <TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
-                        <TextBox  BorderThickness="0" Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
+                        <TextBox Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}" MaxLength="48" AutomationProperties.Name="晶圆" ToolTip="{Binding Settings.Wafer}"/></DockPanel>
                <DockPanel Grid.Column="3"><TextBlock Text="操作员" Style="{StaticResource Muted}" Margin="0,0,10,0"/><TextBlock  Text="{Binding OperatorName}" ToolTip="{Binding OperatorName}"/></DockPanel>
             </Grid>
          </Grid>
@@ -348,8 +349,11 @@
                   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
                      <Setter Property="Width" Value="188"/><Setter Property="Height" Value="48"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,7,0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Card" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="8,3"><ContentPresenter/></Border>
-                        <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger></ControlTemplate.Triggers>
+                        <Grid>
+                           <Border x:Name="Card" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="4" Padding="8,3"><ContentPresenter/></Border>
+                           <Border x:Name="SelectionMark" Width="3" Margin="0,7" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource AccentTextBrush}" Visibility="Collapsed"/>
+                        </Grid>
+                        <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter TargetName="SelectionMark" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
                      </ControlTemplate></Setter.Value></Setter>
                   </Style></ListBox.ItemContainerStyle>
                   <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -383,7 +387,7 @@
                </ListBox>
             </Grid>
          </Border>
-         <Border Grid.Row="1" Style="{StaticResource Surface}" Padding="14" x:Name="DetailsPanel" ClipToBounds="True">
+         <Border Grid.Row="1" Background="Transparent" Padding="0" x:Name="DetailsPanel" ClipToBounds="True">
             <Grid>
                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                <TabControl x:Name="DetailTabs" SelectedIndex="{Binding DetailTab}" Margin="0,0,0,8">
@@ -426,7 +430,9 @@
                   <TextBlock Text="{Binding SelectedStation.CurrentStep}" ToolTip="{Binding SelectedStation.CurrentStep}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0"/>
                   <StackPanel x:Name="StationRunControls" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsIndependent,Converter={StaticResource Visible}}" ToolTip="{Binding FlowSummary}">
                      <TextBlock Text="本站" Style="{StaticResource Muted}" Margin="8,0"/>
-                     <Button Content="开始" Width="52" Padding="10,5" Command="{Binding SelectedStation.StartCommand}"/><Button Content="暂停" Width="52" Padding="10,5" Command="{Binding SelectedStation.PauseCommand}"/>
+                     <Button Content="开始" Width="52" Padding="10,5" Command="{Binding SelectedStation.StartCommand}"/>
+                     <Button x:Name="StationRetestButton" Content="复测" Width="52" Padding="10,5" Command="{Binding SelectedStation.RetestCommand}" ToolTip="仅复测本站所选 Bar，保留其它工位结果和历史记录" AutomationProperties.Name="本站复测所选 Bar"/>
+                     <Button Content="暂停" Width="52" Padding="10,5" Command="{Binding SelectedStation.PauseCommand}"/>
                      <Button Content="继续" Width="52" Padding="10,5" Command="{Binding SelectedStation.ResumeCommand}"/><Button Content="停止" Width="52" Padding="10,5" Command="{Binding SelectedStation.StopCommand}"/>
                   </StackPanel>
                </Grid>

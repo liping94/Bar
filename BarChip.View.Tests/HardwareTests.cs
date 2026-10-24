@@ -184,7 +184,7 @@ internal static partial class Program
             Snapshot("hardware-wpf-lan");
             var modeList = (ListBox)view.FindName("ConnectionModes");
             AssertColor(Descendants<TextBlock>(modeList).First(text => text.Text == "网口 LAN").Foreground,
-               "#E9EDF5", "连接方式的深色主题文字");
+               "#E8E8EA", "连接方式的深色主题文字");
             modeList.SelectedValue = HardwareConnectionMode.Serial;
             Layout(view);
             Assert(item.Draft.ConnectionMode == HardwareConnectionMode.Serial
@@ -220,7 +220,7 @@ internal static partial class Program
                Complete(() => theme.SetThemeAsync(ThemeMode.Light), view);
                Snapshot("hardware-wpf-light");
                Complete(() => theme.SetThemeAsync(ThemeMode.Dark), view);
-               AssertColor(view.Background, "#171B22", "硬件页主题切换");
+               AssertColor(view.Background, "#181818", "硬件页主题切换");
             }
             finally { File.Delete(path + ".theme"); }
             Layout(view);

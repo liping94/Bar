@@ -8,7 +8,7 @@
         <BooleanToVisibilityConverter x:Key="FlowVisible"/>
         <DataTemplate x:Key="FlowActionIconTemplate">
             <Grid Width="18" Height="18" ToolTip="{Binding Warning}">
-                <Path Data="{Binding Geometry}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" Stretch="Uniform"/>
+                <Path Data="{Binding Geometry}" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Stretch="Uniform"/>
                 <Image Source="{Binding Image}" Stretch="Uniform" Visibility="{Binding HasImage,Converter={StaticResource FlowVisible}}"/>
             </Grid>
         </DataTemplate>
@@ -27,7 +27,7 @@
         <Geometry x:Key="ToolStop">M3,3 H17 V17 H3 Z</Geometry>
         <Geometry x:Key="ToolLogs">M2,3 H18 V17 H2 Z M5,7 H15 M5,10 H15 M5,13 H11</Geometry>
         <Style x:Key="FlowPanelSurface" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Effect"><Setter.Value>
@@ -86,7 +86,7 @@
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
                 <Grid Background="Transparent">
                     <Path x:Name="HandleGlyph" Data="{StaticResource FlowInputGeometry}" Stretch="Fill" Margin="1"
-                          Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2"/>
+                          Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource DiagramLineBrush}" StrokeThickness="2"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                     <Trigger Property="Tag" Value="Source">
@@ -107,7 +107,7 @@
                 <ControlTemplate TargetType="n:Connector">
                     <Grid Background="Transparent">
                         <Path x:Name="PortGlyph" Data="{StaticResource FlowInputGeometry}" Stretch="Fill" Margin="1"
-                              Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2"/>
+                              Fill="{DynamicResource SurfaceBrush}" Stroke="{DynamicResource DiagramLineBrush}" StrokeThickness="2"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsInput}" Value="False">
@@ -141,12 +141,16 @@
         </Style>
         <DataTemplate x:Key="FlowNodeTemplate">
             <Grid Width="{Binding Width}" Height="{Binding Height}" Cursor="SizeAll" MouseLeftButtonDown="NodeMouseDown">
-                <Border Margin="6,0" Padding="12" CornerRadius="8" BorderThickness="1">
+                <Border x:Name="FlowNodeSurface" Margin="6,0" Padding="12" CornerRadius="8">
                     <Border.Style><Style TargetType="Border">
-                        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-                        <Style.Triggers><DataTrigger Binding="{Binding IsMissing}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+                        <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=n:ItemContainer}}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsMissing}" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
                         </DataTrigger></Style.Triggers>
                     </Style></Border.Style>
                     <Grid>
@@ -168,7 +172,7 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Border Margin="5,0" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False">
+                <Border x:Name="FlowNodeSelectionMark" Margin="6,10,0,10" Width="3" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource AccentTextBrush}" IsHitTestVisible="False">
                     <Border.Style><Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers><DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=n:ItemContainer}}" Value="True">
@@ -192,7 +196,7 @@
             <n:Connection Source="{Binding SourceAnchor}" Target="{Binding TargetAnchor}"
                           n:BaseConnection.IsSelectable="True" Cursor="Hand" OutlineBrush="Transparent" OutlineThickness="6" ArrowEnds="End">
                 <n:Connection.Style><Style TargetType="n:Connection">
-                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}"/><Setter Property="StrokeThickness" Value="2"/>
+                    <Setter Property="Stroke" Value="{DynamicResource DiagramLineBrush}"/><Setter Property="StrokeThickness" Value="2"/>
                     <Style.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter Property="StrokeThickness" Value="3"/></Trigger>
                         <Trigger Property="n:BaseConnection.IsSelected" Value="True">
@@ -255,7 +259,7 @@
                         </Style></n:NodifyEditor.Style>
                         <n:NodifyEditor.Background>
                             <DrawingBrush TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,24,24" Viewbox="0,0,24,24" ViewboxUnits="Absolute" Transform="{Binding ViewportTransform,ElementName=Editor}">
-                                <DrawingBrush.Drawing><GeometryDrawing Brush="{DynamicResource BorderBrush}" Geometry="M 0,0 h 2 v 2 h -2 Z"/></DrawingBrush.Drawing>
+                                <DrawingBrush.Drawing><GeometryDrawing Brush="{DynamicResource CanvasGridBrush}" Geometry="M 0,0 h 1 v 1 h -1 Z"/></DrawingBrush.Drawing>
                             </DrawingBrush>
                         </n:NodifyEditor.Background>
                         <n:NodifyEditor.ItemContainerStyle><Style TargetType="n:ItemContainer">

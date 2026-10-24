@@ -2,7 +2,7 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction("builtin.irvr","IRVR测试", Display = "IRVR测试",SupportsScript = true,Icon = "Liv")]
+[FlowAction("builtin.irvr","IRVR测试", Display = "IRVR测试",SupportsScript = true,Icon = "IrVr")]
 public class IrVrAction : IFlowAction
 {
    public string Name => "irvr测试";

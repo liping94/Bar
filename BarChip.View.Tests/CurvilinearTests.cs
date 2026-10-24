@@ -203,10 +203,10 @@ internal static partial class Program
                 Assert(((Border)view.FindName("EmptyState")).IsVisible && page.Types.Count == 0, "未配置时应显示空状态。");
                 PlotPreview(view, "curvilinear-empty.png");
                 CreatePlotDraft(page, "LIV"); PlotLayout(view);
-                foreach (var name in new[] { "NewTypeButton", "RenameTypeButton", "CopyTypeButton", "DiscardTypeButton", "ImportTypesButton", "ExportTypesButton" })
-                    Assert(((Button)view.FindName(name)).IsVisible, "类型操作不能藏在三点菜单中：" + name);
+                foreach (var name in new[] { "NewTypeButton", "CopyTypeButton", "ImportTypesButton", "ExportTypesButton", "SaveTypeButton" })
+                    Assert(((Button)view.FindName(name)).IsVisible, "必要的曲线操作不可见：" + name);
                 foreach (var name in new[] { "WorkspaceToolbar", "TypesPanel", "AxesPanel", "ChartPanel", "SeriesPanel" })
-                    AssertColor(((Border)view.FindName(name)).Background, "#252B35", "工作区面板底色应统一");
+                    AssertColor(((Border)view.FindName(name)).Background, "#222222", "工作区面板底色应统一");
                 page.OpenInspectorCommand.Execute("0"); PlotLayout(view);
                 var title = (TextBox)view.FindName("AxisTitleInput"); title.SetCurrentValue(TextBox.TextProperty, "输入绑定验证");
                 Assert(page.SelectedAxis!.Title == "输入绑定验证", "轴标题没有更新 ViewModel。");
@@ -249,6 +249,9 @@ internal static partial class Program
                 Assert(Descendants<Border>(drawer).Any(b => b.Effect is System.Windows.Media.Effects.DropShadowEffect && b.BorderThickness == new Thickness(0)), "属性抽屉应使用阴影而非边框分隔。");
                 PlotPreview(view, "curvilinear-series.png");
                 page.InspectorTab = 2; PlotLayout(view); PlotPreview(view, "curvilinear-chart.png");
+                var typeName = (TextBox)view.FindName("TypeNameInput");
+                typeName.SetCurrentValue(TextBox.TextProperty, "重命名后的曲线类型"); PlotLayout(view);
+                Assert(page.SelectedType.Name == "重命名后的曲线类型" && page.SelectedType.IsDirty, "属性中的类型名称未更新当前草稿。");
                 page.OpenColorCommand.Execute("series"); PlotLayout(view); page.CloseDialogsCommand.Execute(null);
                 page.NewTypeCommand.Execute(null); PlotLayout(view); PlotPreview(view, "curvilinear-new-type.png");
                 Assert(Descendants<TextBox>(view).Where(input => input.IsVisible).All(input =>
@@ -261,10 +264,10 @@ internal static partial class Program
                 Assert(viewport.ScrollableWidth>0&&viewport.ScrollableHeight>0,"小窗口应能滚动访问完整编辑器。");
                 var theme = new ThemeService(path + "-theme");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Light), view); PlotLayout(view); PlotPreview(view, "curvilinear-wpf-light.png");
-                AssertColor(view.Background, "#FFFFFF", "曲线编辑器沿用外层页面背景");
-                AssertColor(plot.Surface, "#EDF1F7", "ScottPlot 浅色背景");
+                AssertColor(view.Background, "#F5F6F8", "曲线编辑器沿用外层页面背景");
+                AssertColor(plot.Surface, "#FFFFFF", "ScottPlot 浅色背景");
                 foreach (var name in new[] { "WorkspaceToolbar", "TypesPanel", "AxesPanel", "ChartPanel", "SeriesPanel" })
-                    AssertColor(((Border)view.FindName(name)).Background, "#EDF1F7", "浅色工作区面板底色应统一");
+                    AssertColor(((Border)view.FindName(name)).Background, "#FFFFFF", "浅色工作区面板底色应统一");
                 Assert(page.SelectedAxis.Title == "新增坐标轴" && page.SelectedType.Series[0].YAxisId == page.SelectedAxis.Id, "切换主题丢失编辑状态。");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Dark), view); PlotLayout(view);
                 Complete(() => page.SaveCommand.ExecuteAsync(null), view); Assert(!page.SelectedType.IsDirty, "保存按钮命令未提交配置。");
@@ -295,20 +298,28 @@ internal static partial class Program
 
     private static void TestCurvilinearNavigation()
     {
+        BarChip.Language.LangService.Instance.SwitchLang("zh-CN");
         WithPlotFile(path =>
         {
             var context = new AppContext(path); context.InitParam.GetAwaiter().GetResult();
             var bootstrapper = new NavigationBootstrapper(context); bootstrapper.Run(); var manager = bootstrapper.Manager;
-            var root = new ContentControl();
+            var theme = new ThemeService(path + "-theme");
+            var homeModel = ThemeHome(theme);
+            var home = new HomePageView { DataContext = homeModel };
+            var root = (FrameworkElement)home.Content;
+            home.Content = null; root.Resources = home.Resources; root.DataContext = homeModel;
             root.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BarChip.Language;component/Languages/zh-CN.xaml", UriKind.Relative) });
-            RegionManager.SetRegionManager(root, manager); RegionManager.SetRegionName(root, RegionConstant.MainRegion);
+            RegionManager.SetRegionManager(root, manager);
             using var host = ThemeHost(root);
+            Complete(() => homeModel.LoadedCommand.ExecuteAsync(null), root);
+            homeModel.CurrentMenu = homeModel.MenuInfos!.Single(menu => menu.ViewName == nameof(TestSettingView));
             host.RootVisual = root; PlotLayout(root); Request(manager, RegionConstant.MainRegion, nameof(TestSettingView)); PlotLayout(root);
             var settingView = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion); var setting = (TestSettingViewModel)settingView.DataContext;
             var common = (CommonParamView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
             var view = (CurvilinearView)ActiveView(manager, RegionConstant.CommonParameterRegion); var page = (CurvilinearViewModel)view.DataContext;
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root); PlotLayout(root);
             Assert(context.Condition!.StationConditions.Count == 0 && ((CommonParamViewModel)common.DataContext).CurrentPage!.Title == "曲线坐标", "公共曲线配置不应依赖工位。");
+            Assert(!((Button)settingView.FindName("SaveParametersButton")).IsVisible, "公共参数仍显示不能保存当前曲线草稿的工位保存按钮。");
             Assert(page.Types.Count == 0, "公共参数导航不能隐式创建曲线配置。");
             PlotPreview(root, "curvilinear-common-empty.png");
             CreatePlotDraft(page, "LIV"); PlotLayout(root);
@@ -318,13 +329,28 @@ internal static partial class Program
             page.AddAxisCommand.Execute("Y"); page.SelectedAxis!.Title = "背光 (mW)";
             page.SelectedAxis.TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
             page.CloseInspectorCommand.Execute(null); PlotLayout(root);
-            PlotLayout(root, 1920, 1080); PlotPreview(root, "curvilinear-common-1920.png");
-            PlotLayout(root); PlotPreview(root, "curvilinear-common-1366.png");
+            void AssertWorkspaceAlignment()
+            {
+                var stationPanel = (Border)settingView.FindName("StationPanel");
+                var bottom = stationPanel.TranslatePoint(new Point(0, stationPanel.ActualHeight), root).Y;
+                foreach (var name in new[] { "TypesPanel", "AxesPanel", "SeriesPanel" })
+                {
+                    var panel = (Border)view.FindName(name);
+                    var panelBottom = panel.TranslatePoint(new Point(0, panel.ActualHeight), root).Y;
+                    Assert(Math.Abs(panelBottom - bottom) <= 1, $"{name} 底部未与工位栏对齐：{panelBottom} / {bottom}。");
+                }
+                Assert(common.TranslatePoint(new Point(), root).Y <= 96, "公共参数顶部仍有多余的空白行。");
+                var chartPanel = (Border)view.FindName("ChartPanel");
+                var preview = (OperationPlot)view.FindName("PreviewPlot");
+                Assert(Equals(preview.Surface, chartPanel.Background), "图表与所属面板底色不同，产生了嵌套色圈。");
+            }
+            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-1920.png");
+            PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-1366.png");
             page.OpenInspectorCommand.Execute("0"); PlotLayout(root); PlotPreview(root, "curvilinear-common-drawer.png");
-            var theme = new ThemeService(path + "-theme");
             Complete(() => theme.SetThemeAsync(ThemeMode.Light), root); PlotLayout(root);
-            AssertColor(view.Background, "#FFFFFF", "嵌入公共参数页的浅色背景");
-            page.CloseInspectorCommand.Execute(null); PlotLayout(root); PlotPreview(root, "curvilinear-common-light.png");
+            AssertColor(view.Background, "#F5F6F8", "嵌入公共参数页的浅色背景");
+            page.CloseInspectorCommand.Execute(null); PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-light.png");
+            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-light-1920.png");
             page.OpenInspectorCommand.Execute("0"); PlotLayout(root);
             Complete(() => theme.SetThemeAsync(ThemeMode.Dark), root); PlotLayout(root);
             page.SelectedAxis!.Title = "跨导航草稿";
@@ -340,6 +366,7 @@ internal static partial class Program
             Assert(station.Items.All(i => i.NavigateView != nameof(CurvilinearView)), "工位页签仍然包含曲线配置。");
             setting.NavigateConditionRegionCommand.Execute(nameof(CommonParamView)); PlotLayout(root);
             Assert(ReferenceEquals(view, ActiveView(manager, RegionConstant.CommonParameterRegion)) && page.SelectedAxis.Title == "跨导航草稿", "公共子导航未复用视图或丢失草稿。");
+            home.Close();
         });
     }
 

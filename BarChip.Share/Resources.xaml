@@ -7,6 +7,7 @@
         <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Themes/Dark.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Setting.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/ComboBox.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Button.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/CheckBox.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Radio.xaml"/>
@@ -17,22 +18,75 @@
     </ResourceDictionary.MergedDictionaries>
     <Style TargetType="ComboBox" BasedOn="{StaticResource    ComboBoxExtend}">
         <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Height" Value="35"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="hc:BorderElement.CornerRadius" Value="6"/>
-        <!-- 配置下拉项 ComboBoxItem 样式 -->
-        <Setter Property="ItemContainerStyle">
-            <Setter.Value>
-                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource ComboBoxItemBaseStyle}">
-                    <!-- 建议设置 MinHeight，32 或 35 体验较好 -->
-                    <Setter Property="MinHeight" Value="35"/>
-                    <!-- 文字垂直居中 -->
-                    <Setter Property="VerticalContentAlignment" Value="Center"/>
-                    <!-- 调整项内文字的左右和上下边距 -->
-                    <Setter Property="Padding" Value="10,0"/>
-                    <Setter Property="Cursor" Value="Hand"/>
-                </Style>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource ComboBoxOption}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+            <Trigger Property="IsDropDownOpen" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- 保留控件库的编辑、校验、键盘与滚轮行为，只统一底色及状态。 -->
+    <Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Padding" Value="3"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource SelectionSurfaceBrush}"/>
+        <Setter Property="SelectionOpacity" Value="1"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource PasswordBoxBaseStyle}">
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource SelectionSurfaceBrush}"/>
+        <Setter Property="SelectionOpacity" Value="1"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource NumericUpDownBaseStyle}">
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBox" BasedOn="{StaticResource ListBoxBaseStyle}">
+        <Setter Property="Background" Value="{DynamicResource SectionBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="TreeView" BasedOn="{StaticResource {x:Type TreeView}}">
+        <Setter Property="Background" Value="{DynamicResource SectionBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="DataGrid" BasedOn="{StaticResource DataGridBaseStyle}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="AlternatingRowBackground" Value="{DynamicResource SurfaceAltBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="GridLinesVisibility" Value="None"/>
     </Style>
 </ResourceDictionary>

@@ -6,7 +6,7 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
-             Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+             Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
              FontFamily="Microsoft YaHei UI" FontSize="13" SizeChanged="ViewSizeChanged">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -18,21 +18,22 @@
     </UserControl.Resources>
     <UserControl.InputBindings><KeyBinding Modifiers="Control" Key="S" Command="{Binding SaveDataCommand}"/></UserControl.InputBindings>
     <hc:Interaction.Triggers><hc:EventTrigger EventName="Loaded"><hc:EventToCommand Command="{Binding LoadedCommand}"/></hc:EventTrigger></hc:Interaction.Triggers>
-    <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid x:Name="ParameterWorkspace" Margin="16,8,16,12">
+        <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition x:Name="StationColumn" Width="224"/><ColumnDefinition x:Name="StationGap" Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <TextBlock Text="测试参数" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <Grid x:Name="SaveBar" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <TextBlock Text="测试参数" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <Grid x:Name="SaveBar" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+              Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
             <Button x:Name="SaveParametersButton" Height="34" Width="104" FontSize="13" Content="保存全部"
                     ToolTip="保存所有测试参数和工位配置" Command="{Binding SaveDataCommand}" Style="{StaticResource StationPrimaryAction}"/>
             <TextBlock x:Name="UnsavedMarker" Text="*" Foreground="{DynamicResource WarningBrush}" FontSize="20" FontWeight="SemiBold"
                        Margin="0,-7,-3,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" AutomationProperties.Name="有未保存的修改"
                        Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}"/>
         </Grid>
-        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12">
+        <Border x:Name="StationPanel" Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="12">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <RadioButton  Height="40" Content="{DynamicResource TsvMenuOther}" Padding="12,8" FontSize="13" Margin="0,0,0,16"
+                <RadioButton HorizontalContentAlignment="Center"  Height="34" Content="{DynamicResource TsvMenuOther}" Padding="12,6" FontSize="13" Margin="0,0,0,14"
                              IsChecked="{Binding IsCommonPage,Mode=OneWay}" Command="{Binding NavigateConditionRegionCommand}" CommandParameter="CommonParamView"/>
                 <Grid Grid.Row="1" Margin="4,0,2,10">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -78,6 +79,7 @@
                                                  IsChecked="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsSelected,Mode=TwoWay}">
                                         <RadioButton.Template>
                                             <ControlTemplate TargetType="RadioButton">
+                                                <Grid>
                                                 <Border Background="{TemplateBinding Background}" Padding="12,8" CornerRadius="6">
                                                     <Grid><Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="22"/></Grid.RowDefinitions>
                                                         <Grid.ColumnDefinitions>
@@ -122,6 +124,11 @@
 </Grid>
                                                     </Grid>
                                                 </Border>
+                                                <Border x:Name="StationSelectionMark" Width="3" Margin="0,10" CornerRadius="1.5" HorizontalAlignment="Left" Background="{DynamicResource AccentTextBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="StationSelectionMark" Property="Visibility" Value="Visible"/></Trigger>
+                                                </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </RadioButton.Template>
 
@@ -129,7 +136,7 @@
 
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                            <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -140,23 +147,18 @@
             </ListBox>
             </Grid>
         </Border>
-        <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12,0,12,12">
+        <Grid x:Name="ParameterContent" Grid.Row="1" Grid.Column="2">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition><RowDefinition.Style><Style TargetType="RowDefinition"><Setter Property="Height" Value="80"/><Style.Triggers><DataTrigger Binding="{Binding IsCommonPage}" Value="True"><Setter Property="Height" Value="12"/></DataTrigger></Style.Triggers></Style></RowDefinition.Style></RowDefinition>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <Border x:Name="StationSummary" Padding="4,12" Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                            <TextBlock x:Name="StationSummaryName" Text="{Binding CurrentStation.Info.Description}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentStation.Info.Description}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock Text="{Binding CurrentStation.Info.Prefix,StringFormat=前缀 {0}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" MaxWidth="180" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentStation.Info.Prefix}"/>
-                                <TextBlock Text="{Binding CurrentStation.Info.Index,StringFormat=索引 {0}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="16,0,0,0"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <ScrollViewer x:Name="StationHardwareGroup" Grid.Column="1" MaxWidth="540" MaxHeight="56" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                <Border x:Name="StationSummary" Padding="0,0,0,8">
+                    <Border.Style><Style TargetType="Border"><Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCommonPage}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        <DataTrigger Binding="{Binding DeviceSummaries.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers></Style></Border.Style>
+                        <ScrollViewer x:Name="StationHardwareGroup" MaxHeight="64" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                             <ItemsControl ItemsSource="{Binding DeviceSummaries}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate><DataTemplate>
@@ -170,13 +172,10 @@
                                 </DataTemplate></ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                        <Button Grid.Column="2" x:Name="StationSummaryEdit" Width="28" Height="28" Padding="6" Style="{StaticResource StationSecondaryAction}" ToolTip="编辑当前工位"
-                                Command="{Binding ModifyStationCommand}" CommandParameter="{Binding CurrentStation}"><Image Source="{DynamicResource Edit}"/></Button>
-                    </Grid>
                 </Border>
                 <ContentControl Grid.Row="1" prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}"/>
             </Grid>
-        </Border>
+        </Grid>
         <StackPanel Grid.RowSpan="2" Grid.ColumnSpan="3" VerticalAlignment="Center" HorizontalAlignment="Center" hc:Growl.Token="TestSetting"/>
     </Grid>
 </UserControl>

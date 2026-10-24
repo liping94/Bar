@@ -108,17 +108,31 @@ internal static partial class Program
             foreach (var calculator in ((MeteringConditionViewModel)meter.DataContext).Cards) calculator.AddSectionCommand.Execute(calculator.AddFunItems[0]);
             Arrange();
             Shot("parameters-wpf-metering");
+            foreach (var themeMode in new[] { ThemeMode.Light, ThemeMode.Dark })
+            {
+               Complete(() => theme.SetThemeAsync(themeMode), root); Arrange();
+               AssertRenderedContrast(meter, themeMode);
+               foreach (var input in Descendants<NumericUpDown>(meter))
+                  Assert(input.Template is not null && input.ActualHeight >= 24 && input.BorderThickness == new Thickness(0),
+                     "计量输入缺少可见的编辑区域，或仍使用细线框。");
+               foreach (var group in Descendants<CustomExpander>(meter))
+               {
+                  Assert(group.BorderThickness == new Thickness(0), "计量分组仍使用围框。");
+                  Assert(!Equals(group.Background, group.FindResource("SectionBrush")), "计量标题和正文未通过底色区分。");
+               }
+               Shot($"parameters-wpf-metering-{themeMode.ToString().ToLowerInvariant()}");
+            }
             navigation.CurrentPage = navigation.Items[2]; Arrange(); Shot("parameters-wpf-spectral");
-            navigation.CurrentPage = navigation.Items[8]; Arrange(); Shot("parameters-wpf-flow");
+            navigation.CurrentPage = navigation.Items.Single(i => i.NavigateView == nameof(FlowConfigurationView)); Arrange(); Shot("parameters-wpf-flow");
             navigation.CurrentPage = navigation.Items[0]; Arrange();
             var selected = (ListBoxItem)stations.ItemContainerGenerator.ContainerFromIndex(0);
             var radio = Descendants<RadioButton>(selected).Single();
-            AssertColor(radio.Background, "#6269B0", "项目原有工位选中底色");
+            AssertColor(radio.Background, "#25364C", "工位选中使用克制的独立底色");
             var tab = Descendants<ListBoxItem>(conditions).First(i => i.IsSelected);
-            AssertColor(tab.Background, "#6269B0", "项目原有页签选中底色");
+            AssertColor(tab.Background, "#25364C", "页签选中使用独立底色");
             SetControlState(end, typeof(UIElement), "IsKeyboardFocusWithinPropertyKey", true); Arrange();
             Assert(end.BorderThickness == new Thickness(0), "焦点状态新增了边框。");
-            AssertColor(end.Background, "#2F3655", "输入焦点底色");
+            AssertColor(end.Background, "#202C3D", "输入焦点底色");
             SetControlState(end, typeof(UIElement), "IsKeyboardFocusWithinPropertyKey", false);
             Complete(() => theme.SetThemeAsync(ThemeMode.Light), root); Arrange(); Shot("parameters-wpf-light");
             AssertRenderedContrast(view, ThemeMode.Light);
@@ -126,7 +140,8 @@ internal static partial class Program
             first.Info!.Description = new string('长', 60); Arrange(1200,800); Shot("parameters-wpf-long-name");
             vm.CurrentStation = null; Arrange();
             var common = (CommonParamView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
-            Assert(((Grid)common.Content).Children.Count == 0, "公共参数应保持留白。"); Shot("parameters-wpf-common");
+            Assert(Descendants<ContentControl>(common).Any(c => RegionManager.GetRegionName(c) == RegionConstant.CommonParameterRegion),
+               "公共参数未显示当前的子导航工作区。"); Shot("parameters-wpf-common");
             Assert(errors.Messages.Count == 0, "测试参数绑定错误：" + string.Join("\n", errors.Messages.Take(8)));
          }
          finally

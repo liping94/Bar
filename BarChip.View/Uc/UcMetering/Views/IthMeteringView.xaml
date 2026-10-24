@@ -208,9 +208,13 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border Padding="5,3">
+                                <Border x:Name="ConditionRow" Background="{DynamicResource ControlBrush}" CornerRadius="4" Padding="6,7" Margin="0,4,0,2">
                                     <ContentPresenter/>
                                 </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ConditionRow" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ConditionRow" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
+                                </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Setter.Value>
                     </Setter>
@@ -224,7 +228,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="GroupItem">
-                                        <uc:CustomExpander BorderBrush="{DynamicResource BorderBrush}" HeaderForeBrush="{DynamicResource TextPrimaryBrush}" BorderThickness="1 0 1 1" Header="{Binding Name}" Background="{DynamicResource SurfaceElevatedBrush}" IsExpanded="True">
+                                        <uc:CustomExpander Header="{Binding Name}" IsExpanded="True">
 
                                             <ItemsPresenter/>
                                         </uc:CustomExpander>

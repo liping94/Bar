@@ -26,10 +26,27 @@ public static class MagazineSelectionBehavior
       public bool Dragging;
       public SelectionAdorner Adorner { get; } = new(owner);
    }
-   private sealed class SelectionAdorner(UIElement owner) : Adorner(owner)
+   private sealed class SelectionAdorner : Adorner
    {
+      private static readonly DependencyProperty FillProperty = DependencyProperty.Register("Fill", typeof(Brush),
+         typeof(SelectionAdorner), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
+      private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush),
+         typeof(SelectionAdorner), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
+
+      public SelectionAdorner(UIElement owner) : base(owner)
+      {
+         SetResourceReference(FillProperty, "SelectionSurfaceBrush");
+         SetResourceReference(OutlineProperty, "AccentTextBrush");
+      }
+
       public Rect Rectangle;
-      protected override void OnRender(DrawingContext dc) => dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(40, 130, 140, 240)), new Pen(Brushes.MediumSlateBlue, 1), Rectangle);
+      protected override void OnRender(DrawingContext dc)
+      {
+         dc.PushOpacity(.55);
+         dc.DrawRectangle((Brush)GetValue(FillProperty), null, Rectangle);
+         dc.Pop();
+         dc.DrawRectangle(null, new Pen((Brush)GetValue(OutlineProperty), 1), Rectangle);
+      }
    }
    private static IEnumerable<FrameworkElement> Slots(DependencyObject root)
    {

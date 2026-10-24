@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:uc="clr-namespace:BarChip.Share.Uc">
     <Style TargetType="uc:LineRadioButton">
-        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -46,8 +46,8 @@
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource TransparentBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
                             <Setter TargetName="ActiveLine" Property="Opacity" Value="1"/>
                             <Setter TargetName="Title" Property="FontWeight" Value="Bold"/>
                         </Trigger>
@@ -63,7 +63,7 @@
     <Style x:Key="SegmentLineRadioButton" TargetType="uc:LineRadioButton">
         <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="MinHeight" Value="30"/>
         <Setter Property="Padding" Value="14 6"/>
@@ -87,14 +87,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{Binding RelativeSource={RelativeSource TemplatedParent},Path=FillBrush}"/>
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{Binding RelativeSource={RelativeSource TemplatedParent},Path=FillBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
                             <Setter TargetName="Title" Property="FontWeight" Value="Bold"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -109,8 +107,8 @@
     <Style TargetType="uc:ImageRadioButton">
         <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-        <Setter Property="CheckedBrush" Value="{DynamicResource TitleBrush}"/>
-        <Setter Property="CheckedForeground" Value="{DynamicResource OnAccentBrush}"/>
+        <Setter Property="CheckedBrush" Value="{DynamicResource SelectionBrush}"/>
+        <Setter Property="CheckedForeground" Value="{DynamicResource SelectionTextBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>

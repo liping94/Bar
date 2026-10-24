@@ -30,15 +30,18 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                            <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource SelectionBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource TitleBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource TitleBrush}"/>
                             <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="{x:Null}">
-                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource TitleBrush}"/>
                             <Setter TargetName="Mark" Property="Data" Value="M 0 3 L 9 3"/>
                             <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
                         </Trigger>

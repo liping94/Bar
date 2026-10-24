@@ -36,9 +36,16 @@ public partial class OperationViewModel
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
          stage.StationId == station.Id && (stage.State == OperationState.Idle || includeQueued && stage.State == OperationState.Queued))));
    private bool CanStart() => IsReady && !_savingSettings && Stations.Count > 0 && (IsIndependent
-      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b)));
+      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle));
    internal bool CanStartStation(OperationStationViewModel station) => IsReady && !_savingSettings && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
+   private IEnumerable<OperationBarViewModel> RetestBars(OperationStationViewModel? station = null) => Bars.Where(bar =>
+      bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && bar.Stages.Any(stage =>
+         (station is null || stage.StationId == station.Id)
+         && stage.State is OperationState.Completed or OperationState.Interrupted or OperationState.Failed));
+   private bool CanRetest() => IsReady && !_savingSettings && !IsBusy && Stations.Count > 0 && RetestBars().Any();
+   internal bool CanRetestStation(OperationStationViewModel station) => IsReady && !_savingSettings && IsIndependent
+      && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && RetestBars(station).Any();
    internal bool CanPauseStation(OperationStationViewModel station) => IsIndependent
       && _jobs.TryGetValue(station.Id, out var job) && !job.Paused && !job.Cancellation.IsCancellationRequested;
    internal bool CanResumeStation(OperationStationViewModel station) => IsIndependent
@@ -53,8 +60,18 @@ public partial class OperationViewModel
    private async Task StartAsync()
    {
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanStartStation).ToArray().Select(StartStationAsync));
-      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b)).ToArray());
+      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle).ToArray());
    }
+   [RelayCommand(CanExecute = nameof(CanRetest))]
+   private async Task RetestAsync()
+   {
+      if (!CanRetest()) return;
+      if (IsIndependent) await Task.WhenAll(Stations.Where(CanRetestStation).ToArray().Select(RetestStationAsync));
+      else await StartJobAsync(Guid.Empty, Stations.ToArray(), RetestBars().ToArray());
+   }
+   internal Task RetestStationAsync(OperationStationViewModel station) => CanRetestStation(station)
+      ? StartJobAsync(station.Id, new[] { station }, RetestBars(station).ToArray())
+      : Task.CompletedTask;
    internal Task StartStationAsync(OperationStationViewModel station) => CanStartStation(station)
       ? StartJobAsync(station.Id, new[] { station }, PendingBars(station).ToArray())
       : Task.CompletedTask;
@@ -71,11 +88,16 @@ public partial class OperationViewModel
       job.Completion = completion.Task;
       // 范围全工位共用，只预占本任务的工位阶段；其它独立工位仍可执行同一批孔位。
       _jobs.Add(key, job);
+      var queuedStates = new Dictionary<OperationBarStage, OperationState>();
       foreach (var bar in bars)
       {
          if (bar.Stages.Count == 0)
             foreach (var station in Stations) bar.Stages.Add(new(station.Id, station.Name));
-         foreach (var stage in bar.Stages.Where(s => stations.Any(station => station.Id == s.StationId))) stage.State = OperationState.Queued;
+         foreach (var stage in bar.Stages.Where(s => stations.Any(station => station.Id == s.StationId)))
+         {
+            queuedStates[stage] = stage.State;
+            stage.State = OperationState.Queued;
+         }
          bar.RefreshTotals();
       }
       foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = "准备流程"; }
@@ -102,6 +124,9 @@ public partial class OperationViewModel
                   {
                      if (job.Paused && job.ResumeSignal is { } signal) await signal.Task.WaitAsync(job.Cancellation.Token);
                      job.Cancellation.Token.ThrowIfCancellationRequested();
+                     // 仅在该阶段真正开始时重置最新结果；历史记录与其它独立工位保持原样。
+                     stage.CompletedChips = 0; stage.EndCompleted = false;
+                     foreach (var chip in bar.Chips) chip.Records.Remove(station.Id);
                      started = true; stage.State = station.State = OperationState.Running;
                      bar.RefreshTotals();
                      station.BarText = $"孔位 {bar.SlotLabel} · {bar.Name}";
@@ -175,7 +200,7 @@ public partial class OperationViewModel
          foreach (var bar in bars)
          {
             foreach (var stage in bar.Stages.Where(s => s.State == OperationState.Queued && stations.Any(station => station.Id == s.StationId)))
-               stage.State = OperationState.Idle;
+               stage.State = queuedStates[stage];
             if (bar.Stages.All(s => s.State == OperationState.Idle)) bar.Stages.Clear();
             bar.RefreshTotals();
          }
@@ -198,7 +223,8 @@ public partial class OperationViewModel
          measurement, station.Charts.Select(c => c.Copy()).ToArray());
       _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
       stage.CompletedChips++; station.ChipNumber = measurement.ChipNumber; station.RecordCount++;
-      var judged = _records.Where(r => r.StationId == station.Id && r.Measurement.Passed.HasValue).ToArray();
+      var judged = _records.Where(r => r.StationId == station.Id)
+         .GroupBy(r => (r.Bar.Id, r.ChipNumber)).Select(g => g.Last()).Where(r => r.Measurement.Passed.HasValue).ToArray();
       station.Yield = judged.Length == 0 ? "—" : $"{100d * judged.Count(r => r.Measurement.Passed == true) / judged.Length:F1}%";
       foreach (var chart in station.Charts) chart.Series = measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
       bar.RefreshTotals(); RefreshResults();

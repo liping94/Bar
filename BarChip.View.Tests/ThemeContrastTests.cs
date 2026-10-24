@@ -71,7 +71,7 @@ internal static partial class Program
                                 foreach (var listItem in Descendants<ListBoxItem>(view).Where(item => item.IsSelected && item.GetType() == typeof(ListBoxItem)))
                                 {
                                     foreach (var text in Descendants<TextBlock>(listItem))
-                                        AssertColor(text.Foreground, "#FFFFFF", "权限列表选中文字");
+                                        AssertColor(text.Foreground, mode == ThemeMode.Light ? "#204F89" : "#DEEAFB", "权限列表选中文字");
                                 }
                                 if (tab == 1 && mode == ThemeMode.Dark)
                                 {
@@ -162,19 +162,20 @@ internal static partial class Program
                     Complete(() => theme.SetThemeAsync(mode), root);
                     var selected = (ListBoxItem)stations.ItemContainerGenerator.ContainerFromIndex(0);
                     var radio = Descendants<RadioButton>(selected).Single();
-                    AssertColor(radio.Foreground, "#FFFFFF", "选中工位文字");
-                    AssertColor(Descendants<TextBlock>(radio).Single(t => t.Name == "Title").Foreground, "#FFFFFF", "工位模板标题");
+                    var selectedText = mode == ThemeMode.Light ? "#204F89" : "#DEEAFB";
+                    AssertColor(radio.Foreground, selectedText, "选中工位文字");
+                    AssertColor(Descendants<TextBlock>(radio).Single(t => t.Name == "Title").Foreground, selectedText, "工位模板标题");
                     foreach (var icon in Descendants<Image>(radio))
                     {
                         var drawing = (DrawingGroup)((DrawingImage)icon.Source).Drawing;
                         foreach (var geometry in drawing.Children.OfType<GeometryDrawing>())
-                            if (geometry.Brush is not null) AssertColor(geometry.Brush, "#FFFFFF", "选中工位操作图标");
+                            if (geometry.Brush is not null) AssertColor(geometry.Brush, selectedText, "选中工位操作图标");
                     }
                     var tab = Descendants<ListBoxItem>(conditions).First(item => item.IsSelected);
                     SetControlState(tab, typeof(UIElement), "IsMouseOverPropertyKey", true);
                     Layout(root);
-                    AssertColor(tab.Foreground, "#FFFFFF", "选中后悬停的条件页签文字");
-                    AssertColor(tab.Background, "#6269B0", "选中后悬停的条件页签底色");
+                    AssertColor(tab.Foreground, selectedText, "选中后悬停的条件页签文字");
+                    AssertColor(tab.Background, mode == ThemeMode.Dark ? "#25364C" : "#E2EDFB", "选中后悬停的条件页签底色");
                     SaveContrastPreview(root, $"stations-{mode.ToString().ToLowerInvariant()}");
                     SetControlState(tab, typeof(UIElement), "IsMouseOverPropertyKey", false);
                 }
