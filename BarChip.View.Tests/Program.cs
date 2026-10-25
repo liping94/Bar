@@ -71,6 +71,7 @@ internal static partial class Program
             ("首页 Prism 首次导航与重复进入计时", TestOperationStartup),
             ("首页骨架、慢配置、重试与离开页面", TestOperationLoading),
             ("测试型号迁移、模块复制、切换与删除约束", TestModelPersistence),
+            ("测试型号弹窗紧凑布局与模块折叠", TestModelDialogCompactLayout),
             ("型号切换通知、工位重绑定与加载失败回退", TestModelSwitching),
             ("型号切换重建实时曲线并保留会话历史", TestOperationModelSwitch),
             ("SQLite 测试记录、复测去重与日期统计", TestProductionRecordSqlite),

@@ -49,6 +49,9 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
     public string Search { get; set { if (SetProperty(ref field, value)) ModelView.Refresh(); } } = "";
     public bool IsCreating { get; private set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(IsDetail)); } }
     public bool IsDetail => !IsCreating;
+    public bool IsOperationExpanded { get; set => SetProperty(ref field, value); } = true;
+    public bool IsTestExpanded { get; set => SetProperty(ref field, value); }
+    public bool IsCommonExpanded { get; set => SetProperty(ref field, value); }
     public bool IsDeleteConfirmOpen { get; private set => SetProperty(ref field, value); }
     public bool IsUnsavedOpen { get; private set => SetProperty(ref field, value); }
     public bool IsBusy { get; private set => SetProperty(ref field, value); }
@@ -56,12 +59,19 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
     public string NewName { get; set => SetProperty(ref field, value); } = "";
     public string NewCode { get; set => SetProperty(ref field, value); } = "";
     public string SelectedCount => $"已选 {AllModules.Count(item => item.IsSelected)} 项";
+    public string OperationGroupTitle => $"运行与工位  ·  {OperationModules.Count(item => item.IsSelected)} / {OperationModules.Count}";
+    public string TestGroupTitle => $"工位测试参数  ·  {TestModules.Count(item => item.IsSelected)} / {TestModules.Count}";
+    public string CommonGroupTitle => $"公共参数  ·  {CommonModules.Count(item => item.IsSelected)} / {CommonModules.Count}";
     public string SourceHint => SelectedSource is null ? "空白创建时不复制参数。"
         : $"来源有 {AllModules.Count(item => item.IsAvailable)} 项已保存模块可选。";
     public string DetailTitle => SelectedModel?.Name ?? "请选择型号";
     public string DetailCode => SelectedModel?.Code ?? "";
     public string DetailStations => $"{SelectedModel?.StationCount ?? 0} 个工位";
     public string DetailModules => $"{CountFlags(SelectedModel?.Available ?? ModelCopyModule.None)} 项已保存模块";
+    public string DetailSummary => SelectedModel is null ? ""
+        : $"运行与工位 {CountGroup(SelectedModel.Available, OperationModules)} 项 · " +
+          $"工位测试 {CountGroup(SelectedModel.Available, TestModules)} 项 · " +
+          $"公共参数 {CountGroup(SelectedModel.Available, CommonModules)} 项";
     public string DetailUpdated => SelectedModel?.Info.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd") ?? "";
     public bool CanDelete => SelectedModel is { IsCurrent: false } && Models.Count > 1 && !IsBusy;
     public bool CanUse => SelectedModel is { IsCurrent: false } && !IsBusy;
@@ -75,7 +85,7 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
             IsCreating = false;
             IsDeleteConfirmOpen = false;
             foreach (var name in new[] { nameof(DetailTitle), nameof(DetailCode), nameof(DetailStations),
-                nameof(DetailModules), nameof(DetailUpdated), nameof(CanDelete), nameof(CanUse) }) RaisePropertyChanged(name);
+                nameof(DetailModules), nameof(DetailSummary), nameof(DetailUpdated), nameof(CanDelete), nameof(CanUse) }) RaisePropertyChanged(name);
         }
     }
 
@@ -157,6 +167,9 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
         NewName = NewCode = "";
         SelectedSource = Models.FirstOrDefault(item => item.IsCurrent);
         UpdateSource();
+        IsOperationExpanded = true;
+        IsTestExpanded = false;
+        IsCommonExpanded = false;
         IsCreating = true;
         Error = "";
     }
@@ -204,6 +217,9 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
         try { station.IsRequired = required; if (required) station.IsSelected = true; }
         finally { _updatingModules = false; }
         RaisePropertyChanged(nameof(SelectedCount));
+        RaisePropertyChanged(nameof(OperationGroupTitle));
+        RaisePropertyChanged(nameof(TestGroupTitle));
+        RaisePropertyChanged(nameof(CommonGroupTitle));
         RaisePropertyChanged(nameof(SourceHint));
     }
 
@@ -264,4 +280,6 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
 
     [RelayCommand] private void Close() { Result = false; CloseAction?.Invoke(); }
     private static int CountFlags(ModelCopyModule modules) => Enum.GetValues<ModelCopyModule>().Count(value => value != ModelCopyModule.None && modules.HasFlag(value));
+    private static int CountGroup(ModelCopyModule available, IEnumerable<ModelModuleItem> group) =>
+        group.Count(item => available.HasFlag(item.Module));
 }

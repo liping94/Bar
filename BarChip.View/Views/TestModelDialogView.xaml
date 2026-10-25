@@ -6,208 +6,469 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.TestModelDialogView"
-    mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:TestModelDialogViewModel}"
-    Width="1060" Height="730" MaxHeight="850"
+    Width="790"
+    Height="560"
+    Style="{StaticResource ShadowUserControl}"
     Background="{DynamicResource SurfaceBrush}"
-    Foreground="{DynamicResource TextPrimaryBrush}">
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    FontSize="13"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance vm:TestModelDialogViewModel}">
     <UserControl.DataContext>
         <vm:TestModelDialogViewModel/>
     </UserControl.DataContext>
     <hc:Interaction.Triggers>
-        <hc:EventTrigger EventName="Loaded"><hc:EventToCommand Command="{Binding LoadedCommand}"/></hc:EventTrigger>
+        <hc:EventTrigger EventName="Loaded">
+            <hc:EventToCommand Command="{Binding LoadedCommand}"/>
+        </hc:EventTrigger>
     </hc:Interaction.Triggers>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
-        <Style x:Key="ModelAction" TargetType="Button" BasedOn="{StaticResource ButtonAccent}">
-            <Setter Property="MinHeight" Value="35"/>
-            <Setter Property="Padding" Value="14,0"/>
-        </Style>
-        <Style x:Key="ModelSecondary" TargetType="Button">
-            <Setter Property="MinHeight" Value="35"/>
-            <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Style x:Key="ModelPrimary" TargetType="Button" BasedOn="{StaticResource ButtonAccent}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="13,4"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
-        <Style x:Key="ModelInput" TargetType="TextBox">
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Style x:Key="ModelSecondary" TargetType="Button" BasedOn="{StaticResource ButtonSecondary}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="11,4"/>
             <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="ModelSmallAction" TargetType="Button" BasedOn="{StaticResource ButtonSecondary}">
+            <Setter Property="Height" Value="27"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+        <Style x:Key="ModelHeaderClose" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
+        </Style>
+        <Style x:Key="ModelInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
+        </Style>
+        <Style x:Key="ModelListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border
+                            x:Name="ItemSurface"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="5"
+                            Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <DataTemplate x:Key="ModuleEditor">
-            <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" Padding="6,8" Margin="0,1">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                        <TextBlock Text="  必需" Foreground="{DynamicResource AccentTextBrush}"
-                                   Visibility="{Binding IsRequired,Converter={StaticResource Visible}}"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            <CheckBox
+                IsChecked="{Binding IsSelected}"
+                IsEnabled="{Binding CanSelect}"
+                ToolTip="{Binding Description}"
+                Height="32"
+                Margin="3,1"
+                Padding="5,0,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Title}" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock
+                        Text=" · 必需"
+                        FontSize="10"
+                        Foreground="{DynamicResource AccentTextBrush}"
+                        VerticalAlignment="Center"
+                        Visibility="{Binding IsRequired,Converter={StaticResource Visible}}"/>
                 </StackPanel>
             </CheckBox>
         </DataTemplate>
-        <Style x:Key="GroupBorder" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="7"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+        <Style x:Key="ModelGroup" TargetType="Expander">
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border Background="{DynamicResource SectionBrush}" CornerRadius="6">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ToggleButton
+                                    x:Name="HeaderToggle"
+                                    Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"
+                                    Content="{TemplateBinding Header}"
+                                    Background="{DynamicResource SectionHeaderBrush}"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    BorderThickness="0"
+                                    Cursor="Hand">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border
+                                                x:Name="HeaderSurface"
+                                                Background="{TemplateBinding Background}"
+                                                CornerRadius="6"
+                                                Padding="11,7">
+                                                <DockPanel>
+                                                    <Path
+                                                        x:Name="Arrow"
+                                                        DockPanel.Dock="Right"
+                                                        Data="M 1,1 L 5,5 L 9,1"
+                                                        Width="10"
+                                                        Height="7"
+                                                        Stretch="Uniform"
+                                                        Stroke="{DynamicResource TextSecondaryBrush}"
+                                                        StrokeThickness="1.5"
+                                                        VerticalAlignment="Center"
+                                                        RenderTransformOrigin="0.5,0.5">
+                                                        <Path.RenderTransform>
+                                                            <RotateTransform Angle="-90"/>
+                                                        </Path.RenderTransform>
+                                                    </Path>
+                                                    <ContentPresenter VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Arrow" Property="RenderTransform">
+                                                        <Setter.Value>
+                                                            <RotateTransform Angle="0"/>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter
+                                    x:Name="ExpandSite"
+                                    Grid.Row="1"
+                                    ContentSource="Content"
+                                    Margin="7,5,7,7"
+                                    Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,14">
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" Content="×" Command="{Binding CloseCommand}"
-                        Width="34" Height="34" FontSize="20" Background="Transparent" BorderThickness="0"
-                        Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.Name="关闭型号管理"/>
-                <StackPanel>
-                    <TextBlock Text="测试型号" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock Text="选择已保存型号，或从现有型号复制指定参数来新增"
-                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Background="{DynamicResource HeaderBrush}" Padding="18,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="测试型号" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource HeaderTextBrush}"/>
+                    <TextBlock Text="选择已保存型号，或按模块复制创建新型号"
+                               FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                 </StackPanel>
-            </DockPanel>
+                <Button Grid.Column="1" Command="{Binding CloseCommand}" Style="{StaticResource ModelHeaderClose}"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="关闭"
+                        AutomationProperties.Name="关闭型号管理">
+                    <Path Data="M 0,0 L 10,10 M 0,10 L 10,0" Width="11" Height="11"
+                          Stroke="{DynamicResource HeaderTextBrush}" StrokeThickness="1.6" Stretch="Uniform"/>
+                </Button>
+            </Grid>
         </Border>
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="0,0,1,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="214"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource SurfaceAltBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="92"/><RowDefinition Height="*"/><RowDefinition Height="66"/></Grid.RowDefinitions>
-                    <StackPanel Margin="16,15,16,8">
-                        <TextBlock Text="已保存型号" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                        <TextBox Style="{StaticResource ModelInput}" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="搜索名称或编码" AutomationProperties.Name="搜索型号名称或编码"/>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="78"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="52"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="12,10,12,6">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Models.Count}"
+                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
+                            <TextBlock Text="已保存型号" FontWeight="SemiBold" FontSize="12"/>
+                        </DockPanel>
+                        <Grid>
+                            <TextBox
+                                Style="{StaticResource ModelInput}"
+                                Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="搜索型号名称或编码"/>
+                            <TextBlock Text="搜索名称或编码" FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="9,0,0,0" VerticalAlignment="Center"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Search}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
                     </StackPanel>
-                    <ListBox Grid.Row="1" ItemsSource="{Binding ModelView}" SelectedItem="{Binding SelectedModel}"
-                             Background="Transparent" BorderThickness="0" Margin="8,0,8,8" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="10"/>
-                                <Setter Property="Margin" Value="0,2"/>
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
+                    <ListBox
+                        Grid.Row="1"
+                        ItemsSource="{Binding ModelView}"
+                        SelectedItem="{Binding SelectedModel}"
+                        ItemContainerStyle="{StaticResource ModelListItem}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Margin="7,0,7,6"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CurrentLabel}"
-                                               Foreground="{DynamicResource AccentTextBrush}" FontSize="11"/>
-                                    <StackPanel>
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Subtitle}" FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
-                                    </StackPanel>
-                                </DockPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding CurrentLabel}"
+                                                   Foreground="{DynamicResource AccentTextBrush}" FontSize="10" Margin="5,0,0,0"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="10"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,13">
-                        <Button Content="＋  新增型号" Command="{Binding StartCreateCommand}" Style="{StaticResource ModelSecondary}"/>
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="12,9">
+                        <Button Content="＋ 新增型号" Command="{Binding StartCreateCommand}" Style="{StaticResource ModelSecondary}"
+                                HorizontalAlignment="Stretch"/>
                     </Border>
                 </Grid>
             </Border>
             <Grid Grid.Column="1">
-                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="70"/></Grid.RowDefinitions>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,21">
-                    <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="54"/>
+                </Grid.RowDefinitions>
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="18,15,18,12">
                         <StackPanel Visibility="{Binding IsDetail,Converter={StaticResource Visible}}">
-                            <TextBlock Text="型号详情" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock Text="{Binding DetailTitle}" FontSize="23" FontWeight="SemiBold" Margin="0,8,0,0"/>
-                            <TextBlock Text="{Binding DetailCode}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,20"/>
-                            <UniformGrid Columns="3" Margin="0,0,0,18">
-                                <StackPanel><TextBlock Text="工位" Foreground="{DynamicResource TextSecondaryBrush}"/><TextBlock Text="{Binding DetailStations}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
-                                <StackPanel><TextBlock Text="已保存模块" Foreground="{DynamicResource TextSecondaryBrush}"/><TextBlock Text="{Binding DetailModules}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
-                                <StackPanel><TextBlock Text="最近修改" Foreground="{DynamicResource TextSecondaryBrush}"/><TextBlock Text="{Binding DetailUpdated}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel>
-                            </UniformGrid>
-                            <TextBlock Text="已保存内容" FontWeight="SemiBold" Margin="0,4,0,8"/>
-                            <Border Style="{StaticResource GroupBorder}"><TextBlock Text="运行与工位 · 工位测试参数 · 公共参数可按模块复制" TextWrapping="Wrap"/></Border>
-                            <TextBlock Text="生产批次、晶圆号和操作员属于本次生产记录，不作为型号参数复制。设备绑定复制后需核对实际硬件。"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            <TextBlock Text="{Binding DetailTitle}" FontSize="19" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding DetailCode}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="12" Margin="0,3,0,14"/>
+                            <Border Background="{DynamicResource SectionBrush}" CornerRadius="6" Padding="13,10">
+                                <UniformGrid Columns="3">
+                                    <StackPanel>
+                                        <TextBlock Text="工位" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding DetailStations}" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="配置模块" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding DetailModules}" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="最近修改" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding DetailUpdated}" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                            </Border>
+                            <TextBlock Text="已保存内容" FontWeight="SemiBold" Margin="0,18,0,6"/>
+                            <TextBlock Text="{Binding DetailSummary}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="生产批次与操作员不随型号复制；复制设备绑定后请核对实际硬件。"
+                                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,13,0,0"/>
                         </StackPanel>
                         <StackPanel Visibility="{Binding IsCreating,Converter={StaticResource Visible}}">
-                            <TextBlock Text="新增型号" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold"/>
-                            <TextBlock Text="建立新的测试型号" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,6"/>
-                            <TextBlock Text="输入信息，再决定从哪个型号复制哪些已保存参数。" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <Grid Margin="0,22,0,18">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <StackPanel><TextBlock Text="型号名称 *" Margin="0,0,0,7"/><TextBox Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModelInput}" AutomationProperties.Name="新型号名称"/></StackPanel>
-                                <StackPanel Grid.Column="2"><TextBlock Text="型号编码 *" Margin="0,0,0,7"/><TextBox Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModelInput}" AutomationProperties.Name="新型号编码"/></StackPanel>
+                            <TextBlock Text="新增测试型号" FontSize="18" FontWeight="SemiBold"/>
+                            <Grid Margin="0,13,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="型号名称 *" FontSize="11" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource ModelInput}" AutomationProperties.Name="新型号名称"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="型号编码 *" FontSize="11" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource ModelInput}" AutomationProperties.Name="新型号编码"/>
+                                </StackPanel>
                             </Grid>
-                            <TextBlock Text="复制来源" Margin="0,0,0,7"/>
+                            <TextBlock Text="复制来源" FontSize="11" Margin="0,0,0,5"/>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="空白创建" Command="{Binding CreateBlankCommand}"
                                         Style="{StaticResource ModelSecondary}" Margin="8,0,0,0"
                                         AutomationProperties.Name="不复制参数，空白创建"/>
                                 <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedSource}"
-                                          DisplayMemberPath="Name" Height="36" Background="{DynamicResource ControlBrush}"
+                                          DisplayMemberPath="Name" Height="32"
                                           AutomationProperties.Name="选择复制来源"/>
                             </DockPanel>
-                            <TextBlock Text="{Binding SourceHint}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,7,0,19"/>
-                            <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="{Binding SourceHint}" FontSize="10"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,11"/>
+                            <DockPanel Margin="0,0,0,8">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="推荐" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,4,0"/>
-                                    <Button Content="全选" Command="{Binding SelectAllCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,4,0"/>
-                                    <Button Content="清空" Command="{Binding ClearModulesCommand}" Style="{StaticResource ModelSecondary}"/>
+                                    <Button Content="推荐" Command="{Binding SelectRecommendedCommand}"
+                                            Style="{StaticResource ModelSmallAction}" Margin="0,0,5,0"/>
+                                    <Button Content="全选" Command="{Binding SelectAllCommand}"
+                                            Style="{StaticResource ModelSmallAction}" Margin="0,0,5,0"/>
+                                    <Button Content="清空" Command="{Binding ClearModulesCommand}"
+                                            Style="{StaticResource ModelSmallAction}"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="复制范围" FontWeight="SemiBold"/><TextBlock Text="{Binding SelectedCount}" Foreground="{DynamicResource AccentTextBrush}" Margin="10,0,0,0"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="复制范围" FontWeight="SemiBold" FontSize="12"/>
+                                    <TextBlock Text="{Binding SelectedCount}" Foreground="{DynamicResource AccentTextBrush}"
+                                               FontSize="11" Margin="8,0,0,0"/>
+                                </StackPanel>
                             </DockPanel>
-                            <Border Style="{StaticResource GroupBorder}"><StackPanel><TextBlock Text="运行与工位" FontWeight="SemiBold" Margin="0,0,0,5"/><ItemsControl ItemsSource="{Binding OperationModules}" ItemTemplate="{StaticResource ModuleEditor}"/></StackPanel></Border>
-                            <Border Style="{StaticResource GroupBorder}"><StackPanel><TextBlock Text="工位测试参数" FontWeight="SemiBold" Margin="0,0,0,5"/><ItemsControl ItemsSource="{Binding TestModules}" ItemTemplate="{StaticResource ModuleEditor}"/></StackPanel></Border>
-                            <Border Style="{StaticResource GroupBorder}"><StackPanel><TextBlock Text="公共参数" FontWeight="SemiBold" Margin="0,0,0,5"/><ItemsControl ItemsSource="{Binding CommonModules}" ItemTemplate="{StaticResource ModuleEditor}"/></StackPanel></Border>
-                            <TextBlock Text="勾选任一工位测试模块时，自动包含工位结构；未勾选的模块采用新型号默认值。"
-                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                            <Expander Header="{Binding OperationGroupTitle}" Style="{StaticResource ModelGroup}"
+                                      IsExpanded="{Binding IsOperationExpanded,Mode=TwoWay}">
+                                <ItemsControl ItemsSource="{Binding OperationModules}" ItemTemplate="{StaticResource ModuleEditor}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </Expander>
+                            <Expander Header="{Binding TestGroupTitle}" Style="{StaticResource ModelGroup}"
+                                      IsExpanded="{Binding IsTestExpanded,Mode=TwoWay}">
+                                <ItemsControl ItemsSource="{Binding TestModules}" ItemTemplate="{StaticResource ModuleEditor}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </Expander>
+                            <Expander Header="{Binding CommonGroupTitle}" Style="{StaticResource ModelGroup}"
+                                      IsExpanded="{Binding IsCommonExpanded,Mode=TwoWay}">
+                                <ItemsControl ItemsSource="{Binding CommonModules}" ItemTemplate="{StaticResource ModuleEditor}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </Expander>
+                            <TextBlock Text="选择工位测试参数时，会自动包含工位结构。"
+                                       Foreground="{DynamicResource TextMutedBrush}" FontSize="10" Margin="1,4,0,0"/>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
-                <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="26,13">
+                <TextBlock
+                    Grid.Row="1"
+                    Text="{Binding Error}"
+                    Foreground="{DynamicResource DangerBrush}"
+                    TextWrapping="Wrap"
+                    FontSize="11"
+                    Margin="18,2,18,5">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}"
+                        BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="17,10">
                     <Grid>
-                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsDetail,Converter={StaticResource Visible}}">
-                            <Button Content="删除型号" Command="{Binding AskDeleteCommand}" IsEnabled="{Binding CanDelete}"
-                                    Style="{StaticResource ModelSecondary}" Foreground="{DynamicResource DangerBrush}"/>
-                            <Button Content="以此型号新增" Command="{Binding CopySelectedCommand}" Style="{StaticResource ModelSecondary}" Margin="360,0,8,0"/>
-                            <Button Content="使用此型号" Command="{Binding UseCommand}" IsEnabled="{Binding CanUse}" Style="{StaticResource ModelAction}"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding IsCreating,Converter={StaticResource Visible}}">
-                            <Button Content="取消" Command="{Binding CancelCreateCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,8,0"/>
-                            <Button Content="创建型号" Command="{Binding CreateCommand}" Style="{StaticResource ModelAction}"/>
+                        <Grid Visibility="{Binding IsDetail,Converter={StaticResource Visible}}">
+                            <Button Content="删除" Command="{Binding AskDeleteCommand}" IsEnabled="{Binding CanDelete}"
+                                    Style="{StaticResource ModelSecondary}" Foreground="{DynamicResource DangerBrush}"
+                                    HorizontalAlignment="Left"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="以此新增" Command="{Binding CopySelectedCommand}"
+                                        Style="{StaticResource ModelSecondary}" Margin="0,0,7,0"/>
+                                <Button Content="使用型号" Command="{Binding UseCommand}" IsEnabled="{Binding CanUse}"
+                                        Style="{StaticResource ModelPrimary}"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                    Visibility="{Binding IsCreating,Converter={StaticResource Visible}}">
+                            <Button Content="取消" Command="{Binding CancelCreateCommand}"
+                                    Style="{StaticResource ModelSecondary}" Margin="0,0,7,0"/>
+                            <Button Content="创建型号" Command="{Binding CreateCommand}"
+                                    Style="{StaticResource ModelPrimary}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
-                <TextBlock Grid.Row="1" Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}"
-                           VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-22,0,0" TextWrapping="Wrap"/>
             </Grid>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="20" Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource Visible}}">
+        <Grid Grid.RowSpan="2" Panel.ZIndex="20"
+              Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource Visible}}">
             <Border Background="#AA000000"/>
-            <Border Width="430" Height="180" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="24">
+            <Border Width="380" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="20">
                 <StackPanel>
-                    <TextBlock Text="删除测试型号？" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Text="该型号及其已保存参数将被删除，此操作无法撤销。" TextWrapping="Wrap" Margin="0,13,0,22"/>
+                    <TextBlock Text="删除测试型号？" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="该型号及已保存参数将被删除，此操作无法撤销。"
+                               TextWrapping="Wrap" Margin="0,10,0,17"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="取消" Command="{Binding CancelDeleteCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,8,0"/>
-                        <Button Content="确认删除" Command="{Binding ConfirmDeleteCommand}" Style="{StaticResource ModelAction}"/>
+                        <Button Content="取消" Command="{Binding CancelDeleteCommand}"
+                                Style="{StaticResource ModelSecondary}" Margin="0,0,7,0"/>
+                        <Button Content="确认删除" Command="{Binding ConfirmDeleteCommand}"
+                                Style="{StaticResource ModelPrimary}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>
-        <Grid Grid.RowSpan="2" Panel.ZIndex="21" Visibility="{Binding IsUnsavedOpen,Converter={StaticResource Visible}}">
+        <Grid Grid.RowSpan="2" Panel.ZIndex="21"
+              Visibility="{Binding IsUnsavedOpen,Converter={StaticResource Visible}}">
             <Border Background="#AA000000"/>
-            <Border Width="490" Height="205" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="24">
+            <Border Width="435" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="20">
                 <StackPanel>
-                    <TextBlock Text="当前型号有未保存修改" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock Text="请选择保存修改后切换、放弃修改后切换，或继续编辑当前型号。"
-                               TextWrapping="Wrap" Margin="0,13,0,25"/>
+                    <TextBlock Text="当前型号有未保存修改" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="保存修改、放弃修改，或返回继续编辑当前型号。"
+                               TextWrapping="Wrap" Margin="0,10,0,17"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="取消" Command="{Binding CancelSwitchCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,8,0"/>
-                        <Button Content="放弃并切换" Command="{Binding DiscardAndSwitchCommand}" Style="{StaticResource ModelSecondary}" Margin="0,0,8,0"/>
-                        <Button Content="保存并切换" Command="{Binding SaveAndSwitchCommand}" Style="{StaticResource ModelAction}"/>
+                        <Button Content="取消" Command="{Binding CancelSwitchCommand}"
+                                Style="{StaticResource ModelSecondary}" Margin="0,0,7,0"/>
+                        <Button Content="放弃并切换" Command="{Binding DiscardAndSwitchCommand}"
+                                Style="{StaticResource ModelSecondary}" Margin="0,0,7,0"/>
+                        <Button Content="保存并切换" Command="{Binding SaveAndSwitchCommand}"
+                                Style="{StaticResource ModelPrimary}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

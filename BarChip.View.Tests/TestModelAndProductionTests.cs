@@ -4,6 +4,7 @@ using BarChip.View.Models;
 using BarChip.View.Services;
 using BarChip.View.Store;
 using BarChip.View.ViewModels;
+using BarChip.View.Views;
 using Newtonsoft.Json;
 using AppContext = BarChip.View.Store.AppContext;
 
@@ -11,6 +12,74 @@ namespace BarChip.View.Tests;
 
 internal static partial class Program
 {
+    private static void TestModelDialogCompactLayout()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "bar-model-dialog-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var legacy = Path.Combine(folder, "legacy");
+            Directory.CreateDirectory(legacy);
+            var existing = new ProcessCondition();
+            existing.StationConditions.Add(new StationCondition());
+            existing.StationConditions.Add(new StationCondition());
+            existing.NormalizeStations();
+            File.WriteAllText(Path.Combine(legacy, "Param"), JsonConvert.SerializeObject(existing,
+                new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto }));
+            var store = new TestModelStore(Path.Combine(folder, "models"), legacy);
+            var context = new AppContext("Param", modelStore: store);
+            var vm = new TestModelDialogViewModel(context);
+            var view = new TestModelDialogView { DataContext = vm };
+            var host = new System.Windows.Window
+            {
+                Content = view, Width = 820, Height = 590, Left = -32000, Top = -32000,
+                WindowStartupLocation = System.Windows.WindowStartupLocation.Manual,
+                ShowActivated = false, ShowInTaskbar = false,
+                WindowStyle = System.Windows.WindowStyle.None
+            };
+            try
+            {
+                host.Show();
+                TrialTask(view, async () =>
+                {
+                    await vm.LoadedCommand.ExecuteAsync(null);
+                    await AwaitTrial(() => vm.Models.Count == 1 || vm.Error.Length > 0);
+                });
+                Assert(vm.Models.Count == 1, $"型号列表未加载：{vm.Error}");
+                OperationPreview(host, "model-dialog-detail.png");
+                vm.StartCreateCommand.Execute(null);
+                view.UpdateLayout();
+                Assert(view.ActualWidth <= 800 && view.ActualHeight <= 570,
+                    "型号管理弹窗仍占用过大的屏幕空间。");
+                var groups = Descendants<System.Windows.Controls.Expander>(view).ToArray();
+                Assert(groups.Length == 3 && groups[0].IsExpanded && groups.Skip(1).All(g => !g.IsExpanded),
+                    "复制模块没有按分组收起。");
+                OperationPreview(host, "model-dialog-compact.png");
+                if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BAR_FLOW_PREVIEW_DIR")))
+                {
+                    var theme = new ThemeService(Path.Combine(folder, "theme"));
+                    TrialTask(view, async () => { await theme.SetThemeAsync(ThemeMode.Light); });
+                    view.UpdateLayout();
+                    OperationPreview(host, "model-dialog-light.png");
+                    TrialTask(view, async () => { await theme.SetThemeAsync(ThemeMode.Dark); });
+                }
+                vm.CreateBlankCommand.Execute(null);
+                Assert(vm.SelectedSource is null && vm.SelectedCount == "已选 0 项",
+                    "空白创建没有清除复制来源与模块。");
+                vm.SelectedSource = vm.Models.Single();
+                vm.TestModules[0].IsSelected = true;
+                Assert(vm.OperationModules.Single(m => m.Module == ModelCopyModule.Stations) is
+                    { IsSelected: true, IsRequired: true }, "选择工位测试参数没有自动包含工位结构。");
+                groups[1].IsExpanded = true;
+                vm.CancelCreateCommand.Execute(null);
+                vm.StartCreateCommand.Execute(null);
+                Assert(!vm.IsTestExpanded && !vm.IsCommonExpanded && vm.IsOperationExpanded,
+                    "再次新增时没有恢复紧凑的默认折叠状态。");
+            }
+            finally { host.Close(); }
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
     private sealed class FailingProductionStore : IProductionRecordStore
     {
         public bool FailWrites { get; set; } = true;
