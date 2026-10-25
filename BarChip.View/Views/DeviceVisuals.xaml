@@ -1,6 +1,7 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:models="clr-namespace:BarChip.View.Models">
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="clr-namespace:BarChip.View.Models">
     <Geometry x:Key="DeviceSourceIcon">M11,1 L3,10 H9 L7,19 L17,7 H11 Z</Geometry>
     <Geometry x:Key="DeviceSpectrumIcon">M1,11 H4 L7,3 L10,17 L13,8 L16,11 H19</Geometry>
     <Geometry x:Key="DeviceMotionIcon">M10,1 V19 M1,10 H19 M6,5 L10,1 L14,5 M15,6 L19,10 L15,14 M6,15 L10,19 L14,15 M5,6 L1,10 L5,14</Geometry>
@@ -24,51 +25,92 @@
     <Geometry x:Key="DeviceClockIcon">M10,1 A9,9 0 1 1 9.99,1 Z M10,5 V10 L14,12</Geometry>
     <Geometry x:Key="DeviceInfoIcon">M10,1 A9,9 0 1 1 9.99,1 Z M10,5 V6 M10,9 V15</Geometry>
     <Style x:Key="DeviceIcon" TargetType="Path">
-        <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/>
-        <Setter Property="Stretch" Value="Uniform"/><Setter Property="StrokeThickness" Value="1.5"/>
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="StrokeThickness" Value="1.5"/>
         <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}"/>
-        <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/>
-        <Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
     </Style>
     <!-- DataContext is the device kind, allowing the same vector in lists, dialogs and station chips. -->
     <Style x:Key="DeviceKindIcon" TargetType="Path" BasedOn="{StaticResource DeviceIcon}">
         <Setter Property="Data" Value="{StaticResource DeviceSourceIcon}"/>
         <Style.Triggers>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareKind.Spectrometer}"><Setter Property="Data" Value="{StaticResource DeviceSpectrumIcon}"/></DataTrigger>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareKind.MotionController}"><Setter Property="Data" Value="{StaticResource DeviceMotionIcon}"/></DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareKind.Spectrometer}">
+                <Setter Property="Data" Value="{StaticResource DeviceSpectrumIcon}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareKind.MotionController}">
+                <Setter Property="Data" Value="{StaticResource DeviceMotionIcon}"/>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="DeviceModeIcon" TargetType="Path" BasedOn="{StaticResource DeviceIcon}">
         <Setter Property="Data" Value="{StaticResource DeviceLanIcon}"/>
         <Style.Triggers>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Serial}"><Setter Property="Data" Value="{StaticResource DeviceSerialIcon}"/></DataTrigger>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Gpib}"><Setter Property="Data" Value="{StaticResource DeviceGpibIcon}"/></DataTrigger>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Vxi11}"><Setter Property="Data" Value="{StaticResource DeviceVxiIcon}"/></DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Serial}">
+                <Setter Property="Data" Value="{StaticResource DeviceSerialIcon}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Gpib}">
+                <Setter Property="Data" Value="{StaticResource DeviceGpibIcon}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareConnectionMode.Vxi11}">
+                <Setter Property="Data" Value="{StaticResource DeviceVxiIcon}"/>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="DeviceButtonIcon" TargetType="Path" BasedOn="{StaticResource DeviceIcon}">
         <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
-        <Setter Property="Margin" Value="0,0,7,0"/><Setter Property="Width" Value="14"/><Setter Property="Height" Value="14"/>
+        <Setter Property="Margin" Value="0,0,7,0"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="Height" Value="14"/>
     </Style>
     <DataTemplate x:Key="DeviceKindChoice">
-        <StackPanel Orientation="Horizontal"><Path Style="{StaticResource DeviceKindIcon}" DataContext="{Binding Value}" Margin="0,0,8,0"/>
-            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/></StackPanel>
+        <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource DeviceKindIcon}" DataContext="{Binding Value}" Margin="0,0,8,0"/>
+            <TextBlock
+                Text="{Binding Title}"
+                Foreground="{DynamicResource TextPrimaryBrush}"
+                VerticalAlignment="Center"/>
+        </StackPanel>
     </DataTemplate>
     <Style x:Key="SettingsTab" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/><Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,0,6,0"/>
-        <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="13"/>
-        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Body" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                <ContentPresenter VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
-                <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="Opacity" Value=".8"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value=".4"/></Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate></Setter.Value></Setter>
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="14,9"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border
+                        x:Name="Body"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="6"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Body" Property="Opacity" Value=".8"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Body" Property="Opacity" Value=".4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

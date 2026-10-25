@@ -14,17 +14,18 @@ using Newtonsoft.Json.Linq;
 using Prism.Mvvm;
 using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
+using BarChip.View.Store;
 
 namespace BarChip.View.ViewModels;
 
-public partial class CsvDesignerViewModel : BindableBase, INavigationAware
+public partial class CsvDesignerViewModel : BindableBase, INavigationAware, IModelDraft
 {
     private readonly CsvDesignerStore _store;
     private readonly Stack<string> _undo = new(), _redo = new();
     private Dictionary<string, string?> _conditions = new(StringComparer.Ordinal);
     private bool _applying, _initialized;
     private string _lastState = "", _savedState = "", _editKey = "";
-    public CsvDesignerViewModel(AppContext context) : this(context.CsvDesigner) { }
+    public CsvDesignerViewModel(AppContext context) : this(context.CsvDesigner) => context.RegisterModelDraft(this);
     internal CsvDesignerViewModel(CsvDesignerStore store)
     {
         _store = store;
@@ -44,6 +45,30 @@ public partial class CsvDesignerViewModel : BindableBase, INavigationAware
     public bool IsBusy { get; private set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(CanEdit)); RefreshCommands(); } } }
     public bool CanEdit => _initialized && !IsBusy;
     public bool IsDirty { get; private set => SetProperty(ref field, value); }
+    public bool HasUnsavedChanges => _initialized && IsDirty;
+
+    public async Task SavePendingAsync()
+    {
+        if (!HasUnsavedChanges) return;
+        var saved = Capture();
+        await _store.SaveAsync(Snapshot());
+        _savedState = saved;
+        IsDirty = Capture() != saved;
+        RaisePropertyChanged(nameof(SaveStatus));
+    }
+
+    public async Task ReloadForModelAsync()
+    {
+        var state = await _store.LoadAsync() ?? Example(true);
+        _undo.Clear(); _redo.Clear();
+        Apply(state);
+        _savedState = Capture();
+        _initialized = true;
+        IsDirty = false;
+        IsPreviewOpen = IsPreviewFullscreen = IsConditionsOpen = false;
+        RaisePropertyChanged(nameof(CanEdit));
+        RefreshCommands();
+    }
     public string SaveStatus => IsDirty ? "未保存" : "已保存";
     public string Error { get; private set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasError)); } } = "";
     public bool HasError => Error.Length > 0;

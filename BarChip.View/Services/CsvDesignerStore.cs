@@ -10,8 +10,19 @@ namespace BarChip.View.Services;
 public sealed class CsvDesignerStore(string storageKey)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    public string FilePath { get; } = Path.IsPathRooted(storageKey) ? storageKey : Path.Combine(
+    public string FilePath { get; private set; } = Path.IsPathRooted(storageKey) ? storageKey : Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", storageKey);
+
+    public async Task SetScopeAsync(string storageKey)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            FilePath = Path.IsPathRooted(storageKey) ? storageKey : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", storageKey);
+        }
+        finally { _gate.Release(); }
+    }
 
     public async Task<CsvDesignerState?> LoadAsync()
     {

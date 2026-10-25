@@ -114,6 +114,8 @@ public partial class TestSettingViewModel(
          {
             WeakEventManager<AppContext, Store.StationConfigurationChangedEventArgs>.AddHandler(
                context, nameof(context.StationConfigurationChanged), OnStationConfigurationChanged);
+            WeakEventManager<AppContext, Store.ActiveModelChangedEventArgs>.AddHandler(
+               context, nameof(context.ActiveModelChanged), OnActiveModelChanged);
             Stations = context.Condition!.StationConditions;
             CurrentStation = Stations.FirstOrDefault();
             _initialized = true;
@@ -135,6 +137,24 @@ public partial class TestSettingViewModel(
       {
          Growl.Error(new GrowlInfo { Message = $"初始化失败：{ex.Message}", WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
       }
+   }
+
+   private void OnActiveModelChanged(object? sender, Store.ActiveModelChangedEventArgs args)
+   {
+      if (!_initialized) return;
+      _changingStations = true;
+      try
+      {
+         CurrentStation = null;
+         Stations = context.Condition!.StationConditions;
+         CurrentStation = Stations.FirstOrDefault();
+         _stationVersion = 0;
+         HasStationChanges = false;
+      }
+      finally { _changingStations = false; }
+      foreach (var name in new[] { RegionConstant.TestSettingContentRegion, RegionConstant.ConditionRegion })
+         if (manager.Regions.ContainsRegionWithName(name)) manager.Regions[name].NavigationService.Journal.Clear();
+      NavigateSelection();
    }
 
    [RelayCommand(CanExecute = nameof(CanEdit))]

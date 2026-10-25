@@ -1,73 +1,136 @@
-<UserControl Padding="5"  x:Class="BarChip.View.Views.ClassificationView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:hc="https://handyorg.github.io/handycontrol" xmlns:vm="clr-namespace:BarChip.View.ViewModels" Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Microsoft YaHei UI" FontSize="12">
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Padding="5"
+    x:Class="BarChip.View.Views.ClassificationView"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    FontFamily="Microsoft YaHei UI"
+    FontSize="12"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance vm:ClassificationViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="ClassificationStyles.xaml" />
+                <ResourceDictionary Source="ClassificationStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <DataTemplate x:Key="GradeHeaderTemplate">
                 <Grid Margin="1,8">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="20" />
-                        <RowDefinition Height="28" />
-                        <RowDefinition Height="34" />
+                        <RowDefinition Height="20"/>
+                        <RowDefinition Height="28"/>
+                        <RowDefinition Height="34"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding Number,StringFormat={}{0:00}}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Button Grid.Row="1" Width="22" Height="22" MinHeight="22" Padding="0" HorizontalAlignment="Center" Background="{Binding Color}" Command="{Binding DataContext.OpenColorPickerCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" ToolTip="选择档位颜色" AutomationProperties.Name="选择档位颜色" />
-                    <TextBox BorderThickness="0" Padding="0,3" Grid.Row="2" Margin="0,6,0,0"  Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" MaxLength="20" AutomationProperties.Name="档位名称" />
+                    <TextBlock
+                        Text="{Binding Number,StringFormat={}{0:00}}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <Button
+                        Grid.Row="1"
+                        Width="22"
+                        Height="22"
+                        MinHeight="22"
+                        Padding="0"
+                        HorizontalAlignment="Center"
+                        Background="{Binding Color}"
+                        Command="{Binding DataContext.OpenColorPickerCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        CommandParameter="{Binding}"
+                        ToolTip="选择档位颜色"
+                        AutomationProperties.Name="选择档位颜色"/>
+                    <TextBox
+                        BorderThickness="0"
+                        Padding="0,3"
+                        Grid.Row="2"
+                        Margin="0,6,0,0"
+                        Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
+                        TextAlignment="Center"
+                        MaxLength="20"
+                        AutomationProperties.Name="档位名称"/>
                 </Grid>
             </DataTemplate>
             <DataTemplate x:Key="GradeRangeTemplate">
-                <StackPanel Margin="3,8" IsEnabled="{Binding DataContext.CanEditRange,RelativeSource={RelativeSource AncestorType=DataGridRow}}">
-                    <TextBox BorderThickness="0" Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" AutomationProperties.Name="最小值 Min" ToolTip="最小值 Min" />
-                    <TextBox BorderThickness="0" Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" Margin="0,6,0,0" AutomationProperties.Name="最大值 Max" ToolTip="最大值 Max" />
+                <StackPanel
+                    Margin="3,8"
+                    IsEnabled="{Binding DataContext.CanEditRange,RelativeSource={RelativeSource AncestorType=DataGridRow}}">
+                    <TextBox
+                        BorderThickness="0"
+                        Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}"
+                        TextAlignment="Center"
+                        AutomationProperties.Name="最小值 Min"
+                        ToolTip="最小值 Min"/>
+                    <TextBox
+                        BorderThickness="0"
+                        Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}"
+                        TextAlignment="Center"
+                        Margin="0,6,0,0"
+                        AutomationProperties.Name="最大值 Max"
+                        ToolTip="最大值 Max"/>
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid x:Name="Root" >
+    <Grid x:Name="Root">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid Grid.Row="1" IsEnabled="{Binding HasStation}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.24*" MinWidth="240" MaxWidth="300" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="0.24*" MinWidth="240" MaxWidth="300"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Margin="0,2,0,12">
-                        <TextBlock Text="分档属性" FontSize="15" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding PropertySummary}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,5,0,0" />
+                        <TextBlock Text="分档属性" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock
+                            Text="{Binding PropertySummary}"
+                            Foreground="{DynamicResource AccentTextBrush}"
+                            Margin="0,5,0,0"/>
                     </StackPanel>
                     <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="4" Padding="10,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="36"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="属性" />
-                            <TextBlock Grid.Column="1" Text="启用" HorizontalAlignment="Center" />
+                            <TextBlock Text="属性"/>
+                            <TextBlock Grid.Column="1" Text="启用" HorizontalAlignment="Center"/>
                         </Grid>
                     </Border>
-                    <ListBox x:Name="PropertyTree" Grid.Row="2" Margin="0,5,0,0" ItemsSource="{Binding VisibleGradeNodes}" BorderThickness="0" Background="Transparent" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListBox
+                        x:Name="PropertyTree"
+                        Grid.Row="2"
+                        Margin="0,5,0,0"
+                        ItemsSource="{Binding VisibleGradeNodes}"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        Padding="0"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
-                                            <ContentPresenter />
+                                            <ContentPresenter/>
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
@@ -76,37 +139,63 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,2">
-                                    <Button Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}" Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" Background="{DynamicResource SurfaceAltBrush}" Padding="0,8" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding PropertyName}">
+                                    <Button
+                                        Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}"
+                                        Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                        CommandParameter="{Binding}"
+                                        Background="{DynamicResource SurfaceAltBrush}"
+                                        Padding="0,8"
+                                        HorizontalContentAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding PropertyName}">
                                         <StackPanel Orientation="Horizontal" Margin="{Binding Indent}">
-                                            <TextBlock Text="{Binding Chevron}" Width="17" />
-                                            <TextBlock Text="{Binding PropertyName}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding DisplayName}" Style="{StaticResource GradeMuted}" Margin="8,0,0,0" />
+                                            <TextBlock Text="{Binding Chevron}" Width="17"/>
+                                            <TextBlock Text="{Binding PropertyName}" FontWeight="SemiBold"/>
+                                            <TextBlock
+                                                Text="{Binding DisplayName}"
+                                                Style="{StaticResource GradeMuted}"
+                                                Margin="8,0,0,0"/>
                                         </StackPanel>
                                     </Button>
-                                    <Border x:Name="Leaf" Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}" CornerRadius="4" Padding="0,6">
+                                    <Border
+                                        x:Name="Leaf"
+                                        Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}"
+                                        CornerRadius="4"
+                                        Padding="0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="36" />
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="36"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis" Margin="{Binding Indent}" />
-                                            <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SelectionLabel}" />
+                                            <TextBlock
+                                                Text="{Binding DisplayName}"
+                                                VerticalAlignment="Center"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                ToolTip="{Binding DisplayName}"
+                                                TextTrimming="CharacterEllipsis"
+                                                Margin="{Binding Indent}"/>
+                                            <CheckBox
+                                                Grid.Column="1"
+                                                IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                AutomationProperties.Name="{Binding SelectionLabel}"/>
                                         </Grid>
                                     </Border>
                                 </Grid>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsEnabled}" Value="True">
-                                        <Setter TargetName="Leaf" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                        <Setter
+                                            TargetName="Leaf"
+                                            Property="Background"
+                                            Value="{DynamicResource AccentSoftBrush}"/>
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <StackPanel Grid.Row="3" Margin="0,12,0,0">
-                        <TextBlock Text="{Binding SourceSummary}" Style="{StaticResource GradeMuted}" />
+                        <TextBlock Text="{Binding SourceSummary}" Style="{StaticResource GradeMuted}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="全部启用" Command="{Binding EnableAllCommand}" />
-                            <Button Content="全部停用" Command="{Binding DisableAllCommand}" Margin="8,0,0,0" />
+                            <Button Content="全部启用" Command="{Binding EnableAllCommand}"/>
+                            <Button Content="全部停用" Command="{Binding DisableAllCommand}" Margin="8,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -114,56 +203,110 @@
             <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,12">
-                        <Button DockPanel.Dock="Right" Content="＋ 添加判断项" Command="{Binding AddRuleCommand}" />
+                        <Button DockPanel.Dock="Right" Content="＋ 添加判断项" Command="{Binding AddRuleCommand}"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="档位范围" FontSize="15" FontWeight="SemiBold" />
-                            <TextBlock Text="10 档" Foreground="{DynamicResource TextMutedBrush}" Margin="12,0" />
+                            <TextBlock Text="档位范围" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="10 档" Foreground="{DynamicResource TextMutedBrush}" Margin="12,0"/>
                         </StackPanel>
                     </DockPanel>
                     <Grid Grid.Row="2">
-                        <DataGrid x:Name="ClassificationTable" ItemsSource="{Binding Rules}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserResizeColumns="False" CanUserSortColumns="False" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" Background="{DynamicResource SurfaceBrush}" FrozenColumnCount="1" RowHeight="86" ColumnHeaderHeight="100" CellStyle="{StaticResource GradeCell}" RowStyle="{StaticResource GradeRow}" ColumnHeaderStyle="{StaticResource GradeColumnHeader}" IsReadOnly="True" EnableRowVirtualization="True" EnableColumnVirtualization="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <DataGrid
+                            x:Name="ClassificationTable"
+                            ItemsSource="{Binding Rules}"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            CanUserReorderColumns="False"
+                            CanUserResizeColumns="False"
+                            CanUserSortColumns="False"
+                            HeadersVisibility="Column"
+                            GridLinesVisibility="None"
+                            BorderThickness="0"
+                            Background="{DynamicResource SurfaceBrush}"
+                            FrozenColumnCount="1"
+                            RowHeight="86"
+                            ColumnHeaderHeight="100"
+                            CellStyle="{StaticResource GradeCell}"
+                            RowStyle="{StaticResource GradeRow}"
+                            ColumnHeaderStyle="{StaticResource GradeColumnHeader}"
+                            IsReadOnly="True"
+                            EnableRowVirtualization="True"
+                            EnableColumnVirtualization="False"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Width="200" >
+                                <DataGridTemplateColumn Width="200">
                                     <DataGridTemplateColumn.Header>
-                                        <TextBlock Text="选择判断项" HorizontalAlignment="Center" />
+                                        <TextBlock Text="选择判断项" HorizontalAlignment="Center"/>
                                     </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Grid Margin="2,8,4,6">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="26" />
-                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="26"/>
+                                                    <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Grid.RowDefinitions>
-                                                    <RowDefinition Height="34" />
-                                                    <RowDefinition Height="18" />
+                                                    <RowDefinition Height="34"/>
+                                                    <RowDefinition Height="18"/>
                                                 </Grid.RowDefinitions>
-                                                <CheckBox Grid.RowSpan="2" IsChecked="{Binding IsEnabled,Mode=TwoWay}" AutomationProperties.Name="启用判断项" />
-                                                <ComboBox x:Name="MetricInput" Grid.Column="1" Grid.RowSpan="2" ItemsSource="{Binding DataContext.AvailableMetrics,RelativeSource={RelativeSource AncestorType=DataGrid}}" DisplayMemberPath="SelectionLabel" SelectedItem="{Binding SelectedMetric,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEnabled}" ToolTip="{Binding SelectedMetric.SelectionLabel}" FontSize="11" AutomationProperties.Name="判断项" />
-                                                <TextBlock Grid.RowSpan="2" Grid.ColumnSpan="2" VerticalAlignment="Bottom" Margin="0 0 0 -13" HorizontalAlignment="Center"  Text="{Binding SelectionHint}" Foreground="{DynamicResource WarningBrush}" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectionHint}" />
+                                                <CheckBox
+                                                    Grid.RowSpan="2"
+                                                    IsChecked="{Binding IsEnabled,Mode=TwoWay}"
+                                                    AutomationProperties.Name="启用判断项"/>
+                                                <ComboBox
+                                                    x:Name="MetricInput"
+                                                    Grid.Column="1"
+                                                    Grid.RowSpan="2"
+                                                    ItemsSource="{Binding DataContext.AvailableMetrics,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    DisplayMemberPath="SelectionLabel"
+                                                    SelectedItem="{Binding SelectedMetric,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    ToolTip="{Binding SelectedMetric.SelectionLabel}"
+                                                    FontSize="11"
+                                                    AutomationProperties.Name="判断项"/>
+                                                <TextBlock
+                                                    Grid.RowSpan="2"
+                                                    Grid.ColumnSpan="2"
+                                                    VerticalAlignment="Bottom"
+                                                    Margin="0 0 0 -13"
+                                                    HorizontalAlignment="Center"
+                                                    Text="{Binding SelectionHint}"
+                                                    Foreground="{DynamicResource WarningBrush}"
+                                                    FontSize="10"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip="{Binding SelectionHint}"/>
                                             </Grid>
-                                            
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="30" MinWidth="30" MaxWidth="30">
                                     <DataGridTemplateColumn.Header>
-                                        <TextBlock Text="范围" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock Text="范围" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="0,8">
                                                 <Border Height="28">
-                                                    <TextBlock Text="Min" FontFamily="Consolas" Foreground="{DynamicResource  TextPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <TextBlock
+                                                        Text="Min"
+                                                        FontFamily="Consolas"
+                                                        Foreground="{DynamicResource  TextPrimaryBrush}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"/>
                                                 </Border>
                                                 <Border Height="28" Margin="0,6,0,0">
-                                                    <TextBlock Text="Max" FontFamily="Consolas" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <TextBlock
+                                                        Text="Max"
+                                                        FontFamily="Consolas"
+                                                        Foreground="{DynamicResource TextPrimaryBrush}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"/>
                                                 </Border>
                                             </StackPanel>
                                         </DataTemplate>
@@ -172,127 +315,226 @@
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[0],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[0],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[0]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[0]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[1],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[1],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[1]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[1]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[2],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[2],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[2]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[2]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[3],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[3],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[3]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[3]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[4],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[4],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[4]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[4]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[5],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[5],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[5]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[5]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[6],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[6],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[6]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[6]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[7],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[7],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[7]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[7]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[8],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[8],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[8]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[8]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="*" MinWidth="0">
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding DataContext.Settings.Grades[9],RelativeSource={RelativeSource AncestorType=DataGrid}}" ContentTemplate="{StaticResource GradeHeaderTemplate}" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding DataContext.Settings.Grades[9],RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                ContentTemplate="{StaticResource GradeHeaderTemplate}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.HeaderTemplate>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Content="{Binding Ranges[9]}" ContentTemplate="{StaticResource GradeRangeTemplate}" Focusable="False" />
+                                            <ContentControl
+                                                HorizontalContentAlignment="Stretch"
+                                                VerticalContentAlignment="Center"
+                                                Content="{Binding Ranges[9]}"
+                                                ContentTemplate="{StaticResource GradeRangeTemplate}"
+                                                Focusable="False"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Width="50">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Height="25" Width="25" Background="Transparent"  MinHeight="25"  Padding="0" Command="{Binding DataContext.RemoveRuleCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" ToolTip="删除判断项" AutomationProperties.Name="删除判断项" >
+                                            <Button
+                                                Height="25"
+                                                Width="25"
+                                                Background="Transparent"
+                                                MinHeight="25"
+                                                Padding="0"
+                                                Command="{Binding DataContext.RemoveRuleCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="删除判断项"
+                                                AutomationProperties.Name="删除判断项">
                                                 <Image Source="{StaticResource DeleteUser}"/>
                                             </Button>
                                         </DataTemplate>
@@ -300,35 +542,56 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock Text="启用左侧属性后，点击“添加判断项”。" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False">
+                        <TextBlock
+                            Text="启用左侧属性后，点击“添加判断项”。"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasRules}" Value="False">
-                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Setter Property="Visibility" Value="Visible"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
-                    <TextBlock Grid.Row="3" Text="更换判断项会清空该行范围；停用属性或删除点位会保留原范围。" TextWrapping="Wrap" Style="{StaticResource GradeMuted}" Margin="0,10,0,0" />
+                    <TextBlock
+                        Grid.Row="3"
+                        Text="更换判断项会清空该行范围；停用属性或删除点位会保留原范围。"
+                        TextWrapping="Wrap"
+                        Style="{StaticResource GradeMuted}"
+                        Margin="0,10,0,0"/>
                 </Grid>
             </Border>
         </Grid>
-        <Border Grid.Row="2" Visibility="{Binding HasError,Converter={StaticResource GradeVisible}}" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="12,9" Margin="0,10,0,0">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+        <Border
+            Grid.Row="2"
+            Visibility="{Binding HasError,Converter={StaticResource GradeVisible}}"
+            Background="{DynamicResource SurfaceAltBrush}"
+            CornerRadius="5"
+            Padding="12,9"
+            Margin="0,10,0,0">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"/>
         </Border>
-        <Popup IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}" Placement="Center" PlacementTarget="{Binding ElementName=Root}" StaysOpen="False" AllowsTransparency="True">
+        <Popup
+            IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"
+            Placement="Center"
+            PlacementTarget="{Binding ElementName=Root}"
+            StaysOpen="False"
+            AllowsTransparency="True">
             <Border Background="{DynamicResource PopupBrush}" CornerRadius="8" Padding="12">
                 <hc:ColorPicker SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
                     <hc:Interaction.Triggers>
                         <hc:EventTrigger EventName="Confirmed">
-                            <hc:InvokeCommandAction Command="{Binding ConfirmColorCommand}" />
+                            <hc:InvokeCommandAction Command="{Binding ConfirmColorCommand}"/>
                         </hc:EventTrigger>
                         <hc:EventTrigger EventName="Canceled">
-                            <hc:InvokeCommandAction Command="{Binding CancelColorCommand}" />
+                            <hc:InvokeCommandAction Command="{Binding CancelColorCommand}"/>
                         </hc:EventTrigger>
                     </hc:Interaction.Triggers>
                 </hc:ColorPicker>

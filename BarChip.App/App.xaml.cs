@@ -67,6 +67,7 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
             containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
             containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
+            containerRegistry.RegisterSingleton<IProductionRecordStore, SqliteProductionRecordStore>();
             containerRegistry.RegisterInstance(_themeService);
             containerRegistry.RegisterInstance(_hardwareService);
             containerRegistry.RegisterInstance(_hardwareDrivers);

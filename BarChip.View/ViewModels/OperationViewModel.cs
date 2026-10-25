@@ -24,6 +24,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
+   private readonly IProductionRecordStore _productionRecords;
    private readonly List<OperationResultRow> _records = new();
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
@@ -34,15 +35,19 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private bool _active = true;
    private int _loadVersion;
    private bool _savingSettings;
+   private bool _switchingModel;
+   private bool _persistenceFailed;
    private bool _isDockExpanded = true;
    private bool _isDockMaximized;
    private GridLength _dockHeight = new(210);
    private GridLength _expandedDockHeight = new(210);
    private readonly HashSet<HardwareRuntime> _deviceStates = new();
 
-   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware)
+   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
+      IProductionRecordStore? productionRecords = null)
    {
       _context = context; _execution = execution; _hardware = hardware;
+      _productionRecords = productionRecords ?? new InMemoryProductionRecordStore();
       WeakEventManager<PlotTypeConfigurationService, PlotTypeChangedEventArgs>.AddHandler(context.PlotTypes,
          nameof(context.PlotTypes.Changed), (_, _) =>
          {
@@ -53,6 +58,12 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          nameof(context.StationConfigurationChanged), (_, _) =>
          {
             if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
+         });
+      WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context,
+         nameof(context.ActiveModelChanged), (_, args) =>
+         {
+            if (_dispatcher.CheckAccess()) OnActiveModelChanged(args);
+            else _dispatcher.BeginInvoke(new Action(() => OnActiveModelChanged(args)));
          });
       _dispatcher.ShutdownStarted += (_, _) =>
       {
@@ -87,7 +98,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
    public bool IsBusy => _jobs.Count > 0;
-   public bool CanEdit => !IsBusy && IsReady && !_savingSettings;
+   public bool CanEdit => !IsBusy && IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed;
    public bool CanSelectBars => CanEdit;
    public bool IsReady => _initialized && !IsLoading && string.IsNullOrEmpty(LoadError);
    public bool IsLoading { get; private set => SetProperty(ref field, value); } = true;
@@ -164,24 +175,20 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public string ResultChip { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "";
    public string ResultVerdict { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "全部";
    public string SelectionSummary => $"已选 {Bars.Count(b => b.IsSelected)} 根 · {Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount)} Chip";
-   private IEnumerable<OperationBarViewModel> StatisticsBars => Bars.Where(b => b.Mode == Settings?.Mode);
-   public int CompletedBars => StatisticsBars.Count(b => b.State == OperationState.Completed);
-   public int CompletedChips => StatisticsBars.Sum(b => b.CompletedChips);
-   public int OkChips => StatisticsBars.Sum(b => b.OkChips);
-   public int NgChips => StatisticsBars.Sum(b => b.NgChips);
-   public string BarMetricTitle => IsIndependent ? "本站 Bar" : "完成 Bar";
-   public string ChipMetricTitle => IsIndependent ? "本站 Chip" : "完成 Chip";
-   public string YieldMetricTitle => IsIndependent ? "本站良率 ▾" : "综合良率 ▾";
-   public string YieldTitle => IsIndependent ? $"{SelectedStation?.Name ?? "本站"} · 良率" : "综合良率";
+   public int CompletedBars => TodaySummary.CompletedBars;
+   public int CompletedChips => TodaySummary.TotalChips;
+   public int OkChips => TodaySummary.OkChips;
+   public int NgChips => TodaySummary.NgChips;
+   public string BarMetricTitle => "今日完成 Bar";
+   public string ChipMetricTitle => "今日完成 Chip";
+   public string YieldMetricTitle => "今日良率 ▾";
+   public string YieldTitle => "设备生产良率";
    public string MagazineStatusScope => IsIndependent ? $"状态 · {SelectedStation?.Name ?? "—"}" : "";
    public bool HasYieldData => OkChips + NgChips > 0;
    public bool IsYieldOpen { get; set => SetProperty(ref field, value); }
    public string[] YieldChartModes { get; } = { "环形图", "柱状图" };
    public string YieldChartMode { get; set => SetProperty(ref field, value); } = "环形图";
-   public string Yield
-   {
-      get { var judged = OkChips + NgChips; return judged == 0 ? "—" : $"{100d * OkChips / judged:F1}%"; }
-   }
+   public string Yield => TodaySummary.Yield;
    public int RecordCount => _records.Count;
    public string ControlScope => IsIndependent ? "全部工位" : "整线流程";
    public string FlowSummary => IsIndependent
@@ -195,7 +202,15 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       { bar.DisplayStationId = SelectedStation?.Id; bar.RefreshTotals(); }
    }
 
-   [RelayCommand] private void ToggleYield() => IsYieldOpen = !IsYieldOpen;
+   [RelayCommand]
+   private void ToggleYield()
+   {
+      if (IsYieldOpen) return;
+      RangeStart = DateTime.Today;
+      RangeEnd = DateTime.Today.AddDays(1).AddSeconds(-1);
+      IsYieldOpen = true;
+      _ = QueryRangeSummaryAsync();
+   }
    [RelayCommand] private void CloseYield() => IsYieldOpen = false;
 
    [RelayCommand]
@@ -209,6 +224,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          await Dispatcher.Yield(DispatcherPriority.Background);
          await _context.InitParam;
          await PlotTypes.InitializeAsync();
+         await _productionRecords.InitializeAsync();
+         await RefreshTodaySummaryAsync();
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
          Settings = _context.Condition!.OperationCondition ??= new();
@@ -512,7 +529,11 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          nameof(CompletedBars), nameof(CompletedChips), nameof(Yield), nameof(OkChips), nameof(NgChips), nameof(HasYieldData),
          nameof(RecordCount), nameof(ControlScope), nameof(StartHint), nameof(BarMetricTitle), nameof(ChipMetricTitle),
          nameof(YieldMetricTitle), nameof(YieldTitle), nameof(MagazineStatusScope) }) RaisePropertyChanged(property);
-      if (Settings is not null) Settings.IsLocked = IsBusy || _savingSettings || !IsReady;
+      RaisePropertyChanged(nameof(CanOpenModels));
+      OpenModelDialogCommand.NotifyCanExecuteChanged();
+      RaisePropertyChanged(nameof(CanRetryProductionStorage));
+      RetryProductionStorageCommand.NotifyCanExecuteChanged();
+      if (Settings is not null) Settings.IsLocked = IsBusy || _savingSettings || _switchingModel || !IsReady;
       foreach (var s in Stations)
       {
          var pending = IsIndependent ? PendingBars(s, true).ToArray() : Array.Empty<OperationBarViewModel>();
@@ -539,7 +560,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public void OnNavigatedFrom(NavigationContext navigationContext)
    {
       CloseChart();
-      IsYieldOpen = false;
       CloseMagazineSettings();
       _active = false; _loadVersion++;
       if (!_initialized) _initialization = null;

@@ -1,57 +1,78 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:uc="clr-namespace:BarChip.Share.Uc" xmlns:ct="clr-namespace:BarChip.Share.Converters">
-    <ct:TitleRadiusConverter x:Key="TitleRadiusConverter" />
-
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc"
+    xmlns:ct="clr-namespace:BarChip.Share.Converters">
+    <ct:TitleRadiusConverter x:Key="TitleRadiusConverter"/>
     <Style TargetType="uc:ContainerFrame">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="TitleBackground" Value="{DynamicResource SectionHeaderBrush}" />
-        <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="VerticalAlignment" Value="Stretch" />
-        <Setter Property="MinHeight" Value="100" />
-        <Setter Property="MaxHeight" Value="400" />
-        <Setter Property="MinWidth" Value="100" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="TitleBackground" Value="{DynamicResource SectionHeaderBrush}"/>
+        <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="MinHeight" Value="100"/>
+        <Setter Property="MaxHeight" Value="400"/>
+        <Setter Property="MinWidth" Value="100"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="uc:ContainerFrame">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border CornerRadius="{TemplateBinding  TitleRadius}"
-                                Height="{Binding RelativeSource={RelativeSource TemplatedParent},Path=TitleHeight}"
-                                Grid.Row="0"
-                                Background="{Binding RelativeSource={RelativeSource TemplatedParent},Path=TitleBackground}">
-                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center"
-                                       Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Title}"
-                                       Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" />
+                        <Border
+                            CornerRadius="{TemplateBinding  TitleRadius}"
+                            Height="{Binding RelativeSource={RelativeSource TemplatedParent},Path=TitleHeight}"
+                            Grid.Row="0"
+                            Background="{Binding RelativeSource={RelativeSource TemplatedParent},Path=TitleBackground}">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Title}"
+                                Foreground="{TemplateBinding Foreground}"
+                                FontWeight="SemiBold"/>
                         </Border>
-                        <Button x:Name="CloseButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent},Path=CloseCommand}"
-                                CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent},Path=CloseParameter}"
-                                Grid.Row="0" Margin="0 0 10 0"
-                                Height="25" Width="25" VerticalAlignment="Center" HorizontalAlignment="Right">
-                            <Image Source="{DynamicResource SingleDelete}" />
+                        <Button
+                            x:Name="CloseButton"
+                            Command="{Binding RelativeSource={RelativeSource TemplatedParent},Path=CloseCommand}"
+                            CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent},Path=CloseParameter}"
+                            Grid.Row="0"
+                            Margin="0 0 10 0"
+                            Height="25"
+                            Width="25"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right">
+                            <Image Source="{DynamicResource SingleDelete}"/>
                         </Button>
-                        <Border Background="{TemplateBinding BodyBrush}" CornerRadius="{TemplateBinding BodyRadius}"
-                                Grid.Row="1" BorderBrush="{TemplateBinding BorderBrush}"
-                                Padding="{TemplateBinding Padding}">
-                            <ScrollViewer x:Name="ScrollViewer" Padding="{TemplateBinding Padding}"
-                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                          SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality">
-                                <ContentPresenter Content="{TemplateBinding Content}" />
+                        <Border
+                            Background="{TemplateBinding BodyBrush}"
+                            CornerRadius="{TemplateBinding BodyRadius}"
+                            Grid.Row="1"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            Padding="{TemplateBinding Padding}">
+                            <ScrollViewer
+                                x:Name="ScrollViewer"
+                                Padding="{TemplateBinding Padding}"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled"
+                                SnapsToDevicePixels="True"
+                                RenderOptions.BitmapScalingMode="HighQuality">
+                                <ContentPresenter Content="{TemplateBinding Content}"/>
                             </ScrollViewer>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="ShowCloseTool" Value="False">
-                            <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <Trigger Property="ScrollEnable" Value="False">
-                            <Setter TargetName="ScrollViewer" Property="VerticalScrollBarVisibility" Value="Disabled"></Setter>
-                            <Setter TargetName="ScrollViewer" Property="HorizontalScrollBarVisibility" Value="Disabled"></Setter>
+                            <Setter TargetName="ScrollViewer" Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                            <Setter
+                                TargetName="ScrollViewer"
+                                Property="HorizontalScrollBarVisibility"
+                                Value="Disabled"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

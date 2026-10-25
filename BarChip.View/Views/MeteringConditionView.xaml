@@ -1,26 +1,28 @@
-<UserControl x:Class="BarChip.View.Views.MeteringConditionView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-             xmlns:hc="https://handyorg.github.io/handycontrol"
-             xmlns:prism="http://prismlibrary.com/"
-             xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
-             xmlns:cards="clr-namespace:BarChip.View.Uc.UcMetering.ViewModels"
-             xmlns:cardViews="clr-namespace:BarChip.View.Uc.UcMetering.Views"
-             d:DataContext="{d:DesignInstance vm:MeteringConditionViewModel}"
-             mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:prism="http://prismlibrary.com/"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:cards="clr-namespace:BarChip.View.Uc.UcMetering.ViewModels"
+    xmlns:cardViews="clr-namespace:BarChip.View.Uc.UcMetering.Views"
+    x:Class="BarChip.View.Views.MeteringConditionView"
+    d:DataContext="{d:DesignInstance vm:MeteringConditionViewModel}"
+    mc:Ignorable="d"
+    d:DesignHeight="450"
+    d:DesignWidth="800">
     <UserControl.Resources>
         <DataTemplate DataType="{x:Type cards:IthMeteringViewModel}">
-            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False"/>
         </DataTemplate>
         <DataTemplate DataType="{x:Type cards:RsMeteringViewModel}">
-            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False"/>
         </DataTemplate>
         <DataTemplate DataType="{x:Type cards:IoMeteringViewModel}">
-            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False" />
+            <cardViews:IthMeteringView prism:ViewModelLocator.AutoWireViewModel="False"/>
         </DataTemplate>
     </UserControl.Resources>
     <Grid>
@@ -28,22 +30,28 @@
             <ItemsControl ItemsSource="{Binding Cards}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel />
+                        <WrapPanel/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <uc:ContainerFrame Title="{Binding Condition.Title}"
-                                           Width="420" Height="320" Margin="6" Padding="8"
-                                           ShowCloseTool="False">
-                            <ContentControl Content="{Binding}" />
+                        <uc:ContainerFrame
+                            Title="{Binding Condition.Title}"
+                            Width="420"
+                            Height="320"
+                            Margin="6"
+                            Padding="8"
+                            ShowCloseTool="False">
+                            <ContentControl Content="{Binding}"/>
                         </uc:ContainerFrame>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <hc:SimpleStackPanel Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center"
-                             hc:Growl.Token="Metering" />
+        <hc:SimpleStackPanel
+            Orientation="Vertical"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Center"
+            hc:Growl.Token="Metering"/>
     </Grid>
-
 </UserControl>

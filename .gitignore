@@ -8,6 +8,11 @@
 *.ps*
 **/ratio*/
 **/docs/
+**/.codex*/
+**/design/
+**/tools/
+
+
 
 
 

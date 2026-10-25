@@ -65,8 +65,8 @@ internal static partial class Program
                     Assert(bar.State == OperationState.Paused && bar.CompletedChips == bar.Stages[1].CompletedChips
                         && bar.CompletedChips > pausedCount && bar.Progress == 100d * bar.Stages[1].CompletedChips / bar.ChipCount,
                         "切换工位后上料盒仍显示另一工位的进度");
-                    Assert(page.CompletedChips == page.Stations[1].RecordCount && page.CompletedBars == 0 && page.YieldTitle.Contains(page.Stations[1].Name),
-                        "独立统计混合了不同工位的测量记录");
+                    Assert(page.CompletedChips >= page.Stations[1].RecordCount && page.CompletedBars == 0 && page.YieldTitle.Contains("设备"),
+                        "设备统计没有包含已测 Chip，或误将未完工的 Bar 计为完成");
                     page.SelectedStation = page.Stations[0];
                     Assert(firstVerdicts.SequenceEqual(bar.Chips.Select(c => c.Verdict)), "其它工位覆盖了本站 Chip 判定");
                     page.SelectedStation = page.Stations[1];
@@ -82,8 +82,8 @@ internal static partial class Program
                     }
                     Arrange();
                     page.Stations[1].ResumeCommand.Execute(null); page.Stations[2].ResumeCommand.Execute(null); await others;
-                    Assert(page.CompletedBars == 2 && page.CompletedChips == 12 && page.Yield == "83.3%" && page.Stations[0].State == OperationState.Paused,
-                        "本站完成仍等待其它独立工位，或统计被其它工位影响");
+                    Assert(page.CompletedBars == 0 && page.CompletedChips == 12 && page.Yield == "83.3%" && page.Stations[0].State == OperationState.Paused,
+                        "未完成全部工位时 Bar 状态被提前计为完成，或 Chip 统计错误");
                     foreach (var station in page.Stations.Skip(1))
                         Assert(page.Results.Where(r => r.StationId == station.Id).Select(r => r.Bar.Id).Distinct().OrderBy(id => id).SequenceEqual(selected.OrderBy(id => id)),
                             "独立工位没有执行相同的公共 Bar 范围");
@@ -93,8 +93,8 @@ internal static partial class Program
                         && page.Bars[2].Stages[0].State == OperationState.Idle, "停止清除了其它工位结果或未开始的本站任务");
                     Assert(page.Logs.Count(l => l.Message == "TEST:END") == 4, "停止补执行了结束处理");
                     page.SelectedStation = page.Stations[0];
-                    Assert(page.CompletedBars == 0 && page.CompletedChips == pausedCount && page.Stations[0].PendingCount == 1,
-                        "本站统计混入其它工位已经完成的 Bar/Chip");
+                    Assert(page.CompletedBars == 0 && page.CompletedChips == 12 && page.Stations[0].RecordCount == pausedCount
+                        && page.Stations[0].PendingCount == 1, "切换工位影响设备统计或本站进度");
                     page.InspectBarCommand.Execute(page.Bars[2]);
                     Assert(page.SelectedStation == page.Stations[0] && page.SelectedBar!.Chips.All(c => c.Verdict == "待测")
                         && page.Charts.All(c => !c.HasData), "查看未测本站时显示了其它工位数据");

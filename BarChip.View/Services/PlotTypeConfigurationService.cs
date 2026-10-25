@@ -11,6 +11,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PlotTypeDefinition[] _types = [];
     private bool _loaded;
+    private string _storageKey = storageKey;
 
     public BarChip.Flow.ActionCatalog ActionCatalog { get; set; } = new(typeof(PlotTypeConfigurationService).Assembly, typeof(BarChip.Flow.OperationRunData).Assembly);
     public event EventHandler<PlotTypeChangedEventArgs>? Changed;
@@ -26,8 +27,8 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         try
         {
             if (_loaded) return;
-            var document = await LocalStorage.Instance.GetAsync<Newtonsoft.Json.Linq.JObject>(storageKey);
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", storageKey);
+            var document = await LocalStorage.Instance.GetAsync<Newtonsoft.Json.Linq.JObject>(_storageKey);
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", _storageKey);
             if (document is null && File.Exists(path))
                 throw new InvalidDataException("曲线类型配置文件无法读取，请修复文件后重新加载。");
 
@@ -39,7 +40,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
             else if (version is 1 or 2)
             {
                 var empty = new PlotTypeLibrary { Version = CurrentVersion, Types = [] };
-                if (!await LocalStorage.Instance.WriteAsync(storageKey, empty))
+                if (!await LocalStorage.Instance.WriteAsync(_storageKey, empty))
                     throw new IOException("无法初始化空曲线类型库，请检查配置文件是否被占用。");
                 _types = [];
             }
@@ -56,6 +57,23 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         }
         finally { _gate.Release(); }
     }
+
+    /// <summary>Apply a validated model library while preserving the service instance bound by existing views.</summary>
+    public async Task SetScopeAsync(string key, PlotTypeConfigurationService prepared, bool notify = true)
+    {
+        await prepared.InitializeAsync();
+        await _gate.WaitAsync();
+        try
+        {
+            _storageKey = key;
+            _types = prepared.GetAll().Select(type => type.Snapshot()).ToArray();
+            _loaded = true;
+        }
+        finally { _gate.Release(); }
+        if (notify) Notify(new("", 0, true));
+    }
+
+    public void NotifyScopeChanged() => Notify(new("", 0, true));
 
     public async Task<PlotTypeDefinition> SaveAsync(PlotTypeDefinition draft)
     {
@@ -121,7 +139,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     private async Task WriteAsync(PlotTypeDefinition[] types, string failureMessage)
     {
         var library = new PlotTypeLibrary { Version = CurrentVersion, Types = types.Select(type => type.Snapshot()).ToArray() };
-        if (!await LocalStorage.Instance.WriteAsync(storageKey, library)) throw new IOException(failureMessage);
+        if (!await LocalStorage.Instance.WriteAsync(_storageKey, library)) throw new IOException(failureMessage);
     }
 
     private void Notify(PlotTypeChangedEventArgs args)

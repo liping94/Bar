@@ -26,6 +26,12 @@ public abstract class StationPageViewModel : BindableBase, INavigationAware
       // 包含已导航离开的页面；弱事件不会让配置根对象长期持有页面。
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
+      WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(
+         context, nameof(context.ActiveModelChanged), (_, _) =>
+         {
+            if (Station is { } station && context.Condition?.StationConditions.Contains(station) != true)
+               ClearStation(station.Id);
+         });
    }
 
    private void OnStationRemoved(object? sender, StationRemovedEventArgs args) => ClearStation(args.StationId);

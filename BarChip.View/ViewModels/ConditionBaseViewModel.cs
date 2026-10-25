@@ -31,6 +31,17 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       _modules = modules;
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
+      WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(
+         context, nameof(context.ActiveModelChanged), (_, _) =>
+         {
+            if (_stationId is { } id && context.Condition?.StationConditions.All(s => s.Id != id) == true)
+            {
+               _stationId = null;
+               _pendingNavigation = false;
+               _childRegion?.NavigationService.Journal.Clear();
+               ClearVisiblePage();
+            }
+         });
    }
 
    public ObservableCollection<ConditionPageItem> Items { get; } = [

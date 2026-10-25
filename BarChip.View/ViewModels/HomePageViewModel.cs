@@ -167,6 +167,9 @@ public partial class HomePageViewModel(
    private async Task InitializeAsync()
    {
       WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.ParametersInitialized), OnParametersInitialized);
+      WeakEventManager<AppContext, BarChip.View.Store.ActiveModelChangedEventArgs>.AddHandler(context,
+         nameof(context.ActiveModelChanged), (_, _) => Application.Current.Dispatcher.BeginInvoke(
+            new Action(() => RaisePropertyChanged(nameof(Operation)))));
       // 菜单不依赖生产配置；先导航首页，让骨架有机会绘制。
       var menus = await ResourceLoader.LoadJsonFromResourceAsync<List<MenuInfo>>("BarChip.View.Settings.menus.json");
       if (menus?.Any() == true)

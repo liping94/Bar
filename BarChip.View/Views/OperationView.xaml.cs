@@ -59,7 +59,7 @@ namespace BarChip.View.Views
       {
          _generation++;
          CompositionTarget.Rendering -= OnFirstFrame;
-         if (DataContext is OperationViewModel page) { page.CloseYieldCommand.Execute(null); page.CloseChartCommand.Execute(null); }
+         if (DataContext is OperationViewModel page) page.CloseChartCommand.Execute(null);
       }
       private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
       private void UpdateChartColumns()

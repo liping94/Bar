@@ -1,5 +1,6 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- 浅色主题。与 Dark.xaml 保持完全相同的颜色键和兼容别名。 -->
     <!-- 页面工作区背景。 -->
     <Color x:Key="ThemeBackgroundColor">#F5F6F8</Color>
@@ -58,6 +59,7 @@
     <Color x:Key="ThemeSelectionColor">#E2EDFB</Color>
     <Color x:Key="ThemeSelectionSurfaceColor">#E2EDFB</Color>
     <Color x:Key="ThemeSelectionTextColor">#204F89</Color>
+    <Color x:Key="ThemeTextSelectionColor">#2867C7</Color>
     <Color x:Key="ThemeCanvasGridColor">#DCE0E5</Color>
     <Color x:Key="ThemeDiagramLineColor">#727984</Color>
 </ResourceDictionary>

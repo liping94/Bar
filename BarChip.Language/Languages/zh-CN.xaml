@@ -1,6 +1,7 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!--LoginView-->
     <sys:String x:Key="LvTitle">用户登录</sys:String>
     <sys:String x:Key="LvSystemName">BAR 条测试系统</sys:String>
@@ -17,7 +18,6 @@
     <sys:String x:Key="LvAdmin">管理员</sys:String>
     <!--AboutUsView-->
     <sys:String x:Key="AuvTitle">关于</sys:String>
-
     <!--HomePage-->
     <sys:String x:Key="ThemeSwitch">切换主题</sys:String>
     <sys:String x:Key="ThemeDark">深色</sys:String>
@@ -30,7 +30,6 @@
     <sys:String x:Key="HpSetting">系统配置</sys:String>
     <sys:String x:Key="HpCalibration">系统校准</sys:String>
     <sys:String x:Key="HpUsers">用户管理</sys:String>
-
     <!--TestSettingView-->
     <sys:String x:Key="TsvMenuTest">测试条件</sys:String>
     <sys:String x:Key="TsvMenuMetering">计量点条件</sys:String>
@@ -46,16 +45,12 @@
     <sys:String x:Key="TsvSure">确认</sys:String>
     <sys:String x:Key="TsvCancel">取消</sys:String>
     <sys:String x:Key="TsvSaveData">保存数据</sys:String>
-
     <!--TestConditionView-->
     <sys:String x:Key="TcvLeftStation">左载台</sys:String>
     <sys:String x:Key="TcvRightStation">右载台</sys:String>
-    
     <!--Language-->
     <sys:String x:Key="Chinese">中文</sys:String>
     <sys:String x:Key="English">英文</sys:String>
     <sys:String x:Key="LanguageSwitchTip">语言切换成功，重启软件生效</sys:String>
     <sys:String x:Key="Sure">确定</sys:String>
-
-
 </ResourceDictionary>

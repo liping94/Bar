@@ -8,11 +8,12 @@ using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
+using BarChip.View.Store;
 
 namespace BarChip.View.ViewModels;
 
 /// <summary>公共类型编辑器，不接收工位参数，不持有 ScottPlot 控件。</summary>
-public partial class CurvilinearViewModel : BindableBase, INavigationAware
+public partial class CurvilinearViewModel : BindableBase, INavigationAware, IModelDraft
 {
     private bool _initialized;
     private string _typeDialogMode = "new", _colorTarget = "axis";
@@ -21,6 +22,7 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
     public CurvilinearViewModel(AppContext context, FlowEditorServices? flowServices = null)
     {
         Store = context.PlotTypes;
+        context.RegisterModelDraft(this);
         _actionCatalog = flowServices?.Catalog ?? Store.ActionCatalog;
         Store.ActionCatalog = _actionCatalog;
         TypeView = CollectionViewSource.GetDefaultView(Types);
@@ -30,6 +32,33 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware
             || $"{choice.Id} {choice.Name}".Contains(ActionSearch, StringComparison.OrdinalIgnoreCase);
     }
     public PlotTypeConfigurationService Store { get; }
+    public bool HasUnsavedChanges => Types.Any(type => type.IsDirty);
+
+    public async Task SavePendingAsync()
+    {
+        foreach (var type in Types.Where(type => type.IsDirty).ToArray())
+        {
+            if (type.Error.Length > 0) throw new InvalidOperationException($"曲线类型“{type.Name}”配置无效：{type.Error}");
+            var saved = await Store.SaveAsync(type.Snapshot());
+            type.AcceptSaved(saved);
+        }
+        TypeView.Refresh();
+        RefreshCommands();
+    }
+
+    public async Task ReloadForModelAsync()
+    {
+        await Store.InitializeAsync();
+        foreach (var type in Types) type.EditedEvent -= OnEdited;
+        Types.Clear();
+        foreach (var type in Store.GetAll()) AddEditor(new(type));
+        _initialized = true;
+        SelectedType = Types.FirstOrDefault();
+        CloseDialogs();
+        TypeView.Refresh();
+        RaisePropertyChanged(nameof(CanEdit));
+        RefreshCommands();
+    }
     public ObservableCollection<PlotTypeEditor> Types { get; } = new();
     public ICollectionView TypeView { get; }
     public string Search { get; set { if (SetProperty(ref field, value)) TypeView.Refresh(); } } = "";

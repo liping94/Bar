@@ -103,7 +103,8 @@ internal static partial class Program
                 page.SlotInput = "1-2"; page.SpecifySlotsCommand.Execute(null);
                 Assert(page.Stations.All(s => s.PendingCount == 2 && s.StartCommand.CanExecute(null)), "独立工位没有使用同一份公共范围");
                 await page.StartCommand.ExecuteAsync(null);
-                Assert(page.CompletedBars == 2 && page.CompletedChips == 6 && page.RecordCount == 24, "独立模式本站统计错误或丢失历史结果");
+                Assert(page.CompletedBars == 4 && page.CompletedChips == 12 && page.RecordCount == 24,
+                    $"设备累计统计错误或丢失历史结果：Bar={page.CompletedBars}, Chip={page.CompletedChips}, 记录={page.RecordCount}");
                 Assert(page.Bars.Take(2).All(b => b.Stages.Count == 2 && b.Stages.All(s => s.EndCompleted && s.CompletedChips == 3)), "各独立工位未测试相同范围");
                 Assert(page.Bars[2].State == OperationState.Idle && page.Bars[2].Stages.Count == 0, "独立模式启动了未选择的 Bar");
                 Assert(page.Stations.All(s => !s.StartCommand.CanExecute(null)), "已完成的工位允许重复测试相同 Bar");

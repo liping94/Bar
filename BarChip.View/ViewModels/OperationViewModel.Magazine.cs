@@ -93,7 +93,7 @@ public partial class OperationViewModel
    {
       if (IsChartExpanded) { CloseChart(); return; }
       if (IsDockMaximized) ToggleDockMaximize();
-      CloseYield(); CloseMagazineSettings();
+      CloseMagazineSettings();
    }
    [RelayCommand]
    private void CloseMagazineSettings()

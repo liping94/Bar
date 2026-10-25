@@ -77,31 +77,26 @@ internal static partial class Program
                 Assert(Math.Abs(plot.PlotControl!.Plot.Axes.GetLimits().HorizontalSpan - 2.4) < .01,
                     "柱状图残留环形图等比例坐标约束。");
                 OperationPreview(view, "operation-yield-bars-dark.png");
-                ((Button)view.FindName("YieldDismiss")).Command.Execute(null); Arrange();
+                ((Button)view.FindName("YieldClose")).Command.Execute(null); Arrange();
                 Assert(!page.IsYieldOpen && plot.PlotControl is null && Bounds() == before, "关闭浮层没有释放图表或改变布局。");
 
                 var mode = (ComboBox)view.FindName("TestModeSelector");
-                var model = (ToggleButton)view.FindName("TestModelSelector");
-                var modelToggle = (IToggleProvider)new ToggleButtonAutomationPeer(model).GetPattern(PatternInterface.Toggle);
+                var model = (Button)view.FindName("TestModelSelector");
                 AssertDefaultInputStyle(mode);
                 mode.SelectedValue = OperationMode.Independent; Arrange();
                 Assert(page.Settings!.Mode == OperationMode.Independent, "页面模式选择器没有更新配置。");
-                Assert(!page.HasYieldData, "独立模式良率混入了依次模式的历史统计。");
+                Assert(page.HasYieldData, "切换测试模式后丢失了设备生产统计。");
                 page.SlotInput = "3"; page.SpecifySlotsCommand.Execute(null);
                 TrialTask(view, () => page.StartCommand.ExecuteAsync(null)); Arrange();
-                Assert(page.OkChips == 2 && page.NgChips == 1 && page.CompletedBars == 1 && page.CompletedChips == 3,
-                    "独立模式没有按当前工位统计，或将多个工位的记录相加。");
+                Assert(page.OkChips == 6 && page.NgChips == 3 && page.CompletedBars == 3 && page.CompletedChips == 9,
+                    $"切换模式后设备统计没有累计：{page.CompletedBars}/{page.CompletedChips}/{page.OkChips}/{page.NgChips}");
                 var theme = new ThemeService(path + "-theme");
                 foreach (var current in new[] { ThemeMode.Light, ThemeMode.Dark })
                 {
                     TrialTask(view, () => theme.SetThemeAsync(current)); Arrange();
-                    modelToggle.Toggle(); Arrange();
-                    Assert(model.IsChecked == true && model.Background == view.FindResource("ControlBrush")
-                        && model.Foreground == view.FindResource("TextPrimaryBrush") && model.BorderThickness == new Thickness(0),
-                        "测试型号选中后改变底色或显示边框。");
+                    Assert(!model.IsEnabled && model.BorderThickness == new Thickness(0),
+                        "未启用型号库的隔离测试环境不应打开型号弹窗。");
                     OperationPreview(view, $"operation-model-selected-{current}.png");
-                    modelToggle.Toggle(); Arrange();
-                    Assert(model.IsChecked == false && model.Background == view.FindResource("ControlBrush"), "测试型号取消选中未恢复主题底色。");
                     var batchBar = (Border)view.FindName("BatchBar");
                     foreach (var input in Descendants<TextBox>(batchBar)) AssertDefaultInputStyle(input);
                     mode.IsDropDownOpen = true; Arrange();
@@ -146,7 +141,7 @@ internal static partial class Program
                     page.CloseYieldCommand.Execute(null); Arrange(width, height);
                 }
                 page.ToggleYieldCommand.Execute(null); Arrange(); page.OnNavigatedFrom(null!); Arrange();
-                Assert(!page.IsYieldOpen && plot.PlotControl is null, "离开页面仍保留良率图表。");
+                Assert(page.IsYieldOpen, "导航切换不应关闭设备生产统计弹窗。");
                 Assert(!errors.Messages.Any(), "良率/模式控件绑定错误：" + string.Join("\n", errors.Messages));
             }
             finally

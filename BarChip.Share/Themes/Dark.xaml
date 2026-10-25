@@ -1,5 +1,6 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         深色主题调色板。
         默认调色板，由统一资源入口加载；ThemeService 可替换为 Light.xaml。兼容别名定义在文件末尾。
@@ -74,6 +75,8 @@
     <Color x:Key="ThemeSelectionSurfaceColor">#25364C</Color>
     <!-- 选中项专用前景；与主按钮白字独立，保持浅蓝底色上的可读性。 -->
     <Color x:Key="ThemeSelectionTextColor">#DEEAFB</Color>
+    <!-- 文本框选区绘制在文字上方，使用较亮的独立蓝色配合半透明覆盖。 -->
+    <Color x:Key="ThemeTextSelectionColor">#4A8DD9</Color>
     <Color x:Key="ThemeCanvasGridColor">#363636</Color>
     <Color x:Key="ThemeDiagramLineColor">#A3A9B2</Color>
 </ResourceDictionary>
