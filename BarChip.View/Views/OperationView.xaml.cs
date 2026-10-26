@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ using System.Windows.Threading;
 using BarChip.View.Services;
 using BarChip.View.Uc;
 using BarChip.View.ViewModels;
+using Dialog = HandyControl.Controls.Dialog;
 
 namespace BarChip.View.Views
 {
@@ -26,14 +28,21 @@ namespace BarChip.View.Views
    {
       private bool _rendered;
       private int _generation;
+      private static readonly DependencyPropertyDescriptor DialogClosedProperty =
+         DependencyPropertyDescriptor.FromProperty(Dialog.IsClosedProperty, typeof(Dialog));
+      private OperationViewModel? _chartPage;
+      private Dialog? _chartDialog;
+      private IInputElement? _chartReturnFocus;
       public OperationView()
       {
          OperationStartupMetrics.Mark("view-construction-start");
          InitializeComponent();
+         DataContextChanged += (_, _) => { if (IsLoaded) ObserveChartPage(); };
          OperationStartupMetrics.Mark("view-construction-end");
       }
       private void OnLoaded(object sender, RoutedEventArgs e)
       {
+         ObserveChartPage();
          UpdateChartColumns();
          if (_rendered) QueueInitialization();
          else { CompositionTarget.Rendering -= OnFirstFrame; CompositionTarget.Rendering += OnFirstFrame; }
@@ -59,7 +68,66 @@ namespace BarChip.View.Views
       {
          _generation++;
          CompositionTarget.Rendering -= OnFirstFrame;
-         if (DataContext is OperationViewModel page) page.CloseChartCommand.Execute(null);
+         DetachChartPage();
+      }
+      private void ObserveChartPage()
+      {
+         if (ReferenceEquals(_chartPage, DataContext)) return;
+         DetachChartPage();
+         _chartPage = DataContext as OperationViewModel;
+         if (_chartPage is null) return;
+         _chartPage.PropertyChanged += OnChartPageChanged;
+         SynchronizeChartDialog();
+      }
+      private void DetachChartPage()
+      {
+         _chartPage?.CloseChartCommand.Execute(null);
+         _chartDialog?.Close();
+         if (_chartPage is not null) _chartPage.PropertyChanged -= OnChartPageChanged;
+         _chartPage = null;
+      }
+      private void OnChartPageChanged(object? sender, PropertyChangedEventArgs e)
+      {
+         if (e.PropertyName == nameof(OperationViewModel.ExpandedChart)) SynchronizeChartDialog();
+      }
+      private void SynchronizeChartDialog()
+      {
+         var chart = _chartPage?.ExpandedChart;
+         if (chart is null) { _chartDialog?.Close(); return; }
+         if (_chartDialog?.Content is ExpandedChartView { DataContext: ExpandedChartViewModel current }
+             && ReferenceEquals(current.Chart, chart)) return;
+
+         var returnFocus = _chartReturnFocus ?? Keyboard.FocusedElement;
+         _chartDialog?.Close();
+         var model = new ExpandedChartViewModel(chart, _chartPage!.PlotTypes);
+         var content = new ExpandedChartView { DataContext = model };
+         _chartReturnFocus = returnFocus;
+         _chartDialog = Dialog.Show(content, "HomePage");
+         _chartDialog.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+         _chartDialog.VerticalContentAlignment = VerticalAlignment.Stretch;
+         model.CloseAction = _chartDialog.Close;
+         // IsClosed also covers a dialog closed before its first Loaded event.
+         DialogClosedProperty.AddValueChanged(_chartDialog, OnChartDialogClosed);
+      }
+      private void OnChartDialogClosed(object? sender, EventArgs e)
+      {
+         if (sender is not Dialog { IsClosed: true } dialog) return;
+         DialogClosedProperty.RemoveValueChanged(dialog, OnChartDialogClosed);
+         var content = (ExpandedChartView)dialog.Content;
+         var model = (ExpandedChartViewModel)content.DataContext;
+         model.CloseAction = null;
+         content.DataContext = null;
+         dialog.Content = null;
+         if (!ReferenceEquals(_chartDialog, dialog)) return;
+         _chartDialog = null;
+         if (ReferenceEquals(_chartPage?.ExpandedChart, model.Chart)) _chartPage!.CloseChartCommand.Execute(null);
+         var returnFocus = _chartReturnFocus;
+         _chartReturnFocus = null;
+         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+         {
+            if (IsLoaded && _chartDialog is null && returnFocus is UIElement { IsVisible: true, IsEnabled: true } previous)
+               previous.Focus();
+         }));
       }
       private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
       private void UpdateChartColumns()

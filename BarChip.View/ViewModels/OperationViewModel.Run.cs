@@ -12,10 +12,6 @@ public partial class OperationViewModel
 {
    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
    private readonly Dictionary<Guid, RunJob> _jobs = new();
-   private sealed record PendingProductionRecord(OperationStationViewModel Station, OperationBarViewModel Bar,
-      OperationBarStage Stage, ProcessCondition Common, OperationChipMeasurement Measurement, ProductionTestRecord Persistent);
-   private readonly List<PendingProductionRecord> _pendingRecords = new();
-   private readonly List<(Guid BarId, DateTimeOffset Time)> _pendingCompletedBars = new();
    private sealed class RunJob(Guid key, OperationStationViewModel[] stations)
    {
       public Guid Key { get; } = key;
@@ -39,16 +35,16 @@ public partial class OperationViewModel
    private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
          stage.StationId == station.Id && (stage.State == OperationState.Idle || includeQueued && stage.State == OperationState.Queued))));
-   private bool CanStart() => IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed && Stations.Count > 0 && (IsIndependent
+   private bool CanStart() => IsReady && !_savingSettings && !_switchingModel && Stations.Count > 0 && (IsIndependent
       ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle));
-   internal bool CanStartStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed && IsIndependent
+   internal bool CanStartStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
    private IEnumerable<OperationBarViewModel> RetestBars(OperationStationViewModel? station = null) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && bar.Stages.Any(stage =>
          (station is null || stage.StationId == station.Id)
          && stage.State is OperationState.Completed or OperationState.Interrupted or OperationState.Failed));
-   private bool CanRetest() => IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed && !IsBusy && Stations.Count > 0 && RetestBars().Any();
-   internal bool CanRetestStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed && IsIndependent
+   private bool CanRetest() => IsReady && !_savingSettings && !_switchingModel && !IsBusy && Stations.Count > 0 && RetestBars().Any();
+   internal bool CanRetestStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && RetestBars(station).Any();
    internal bool CanPauseStation(OperationStationViewModel station) => IsIndependent
       && _jobs.TryGetValue(station.Id, out var job) && !job.Paused && !job.Cancellation.IsCancellationRequested;
@@ -151,15 +147,9 @@ public partial class OperationViewModel
                      var logger = new RunLogger(entry => OnUi(() => AddLog(station.Name, entry.Message)));
                      var records = new Callback<OperationChipMeasurement>(m =>
                      {
-                        ProductionTestRecord? persisted = null;
-                        OnUi(() => persisted = CreateProductionRecord(station, bar, common, m));
-                        try { _productionRecords.Append(persisted!); }
-                        catch (Exception ex)
-                        {
-                           OnUi(() => { _pendingRecords.Add(new(station, bar, stage, common, m, persisted!)); OnProductionRecordFailed(ex); });
-                           throw;
-                        }
-                        OnUi(() => RecordMeasurement(station, bar, stage, common, m, persisted!));
+                        // This callback used to write SQLite before updating the UI.
+                        // ResultItem persistence is now explicitly controlled by the caller; this path is session-only.
+                        OnUi(() => RecordMeasurement(station, bar, stage, common, m));
                      });
                      var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records, job.Cancellation.Token));
                      job.Runners[station.Id] = runner;
@@ -210,8 +200,8 @@ public partial class OperationViewModel
                bar.RefreshTotals(); NotifyState();
                if (bar.Stages.Count > 0 && bar.Stages.All(s => s.State == OperationState.Completed))
                {
-                  try { await Task.Run(() => _productionRecords.MarkBarCompleted(bar.Id, DateTimeOffset.UtcNow)); OnProductionRecordSaved(); }
-                  catch (Exception ex) { _pendingCompletedBars.Add((bar.Id, DateTimeOffset.UtcNow)); OnProductionRecordFailed(ex); }
+                  _productionStatistics.MarkBarCompleted(bar.Id, DateTimeOffset.UtcNow);
+                  OnSessionResultsChanged();
                }
             }
          }
@@ -219,7 +209,7 @@ public partial class OperationViewModel
       catch (OperationCanceledException) when (job.Cancellation.IsCancellationRequested) { }
       catch (Exception ex)
       {
-         if (!_persistenceFailed) Message = ex.GetBaseException().Message;
+         Message = ex.GetBaseException().Message;
          AddLog("运行", Message);
       }
       finally
@@ -241,24 +231,16 @@ public partial class OperationViewModel
          completion.TrySetResult(true);
       }
    }
-   private ProductionTestRecord CreateProductionRecord(OperationStationViewModel station, OperationBarViewModel bar,
-      ProcessCondition common, OperationChipMeasurement measurement) => new(
-      Guid.NewGuid(), DateTimeOffset.UtcNow, _context.ActiveModel?.Id ?? Guid.Empty, _context.ActiveModel?.Code ?? "DEFAULT",
-      bar.Id, bar.Box, bar.SlotNumber, bar.Name, measurement.ChipNumber, bar.ChipCount,
-      bar.Mode == OperationMode.Independent ? new[] { station.Id } : common.StationConditions.Select(s => s.Id).ToArray(),
-      station.Id, station.Name, (int)bar.Mode, measurement.Passed,
-      measurement.Power, measurement.Voltage, measurement.Wavelength, common.OperationCondition.Product,
-      common.OperationCondition.Batch, common.OperationCondition.Wafer,
-      Newtonsoft.Json.JsonConvert.SerializeObject(measurement.Grades));
-
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStage stage,
-      ProcessCondition common, OperationChipMeasurement measurement, ProductionTestRecord persisted)
+      ProcessCondition common, OperationChipMeasurement measurement)
    {
       foreach (var chart in station.Charts) chart.IsMeasurementComplete = true;
-      var row = new OperationResultRow(persisted.TimeUtc.ToLocalTime(), station.Id, station.Name, bar, measurement.ChipNumber,
+      var row = new OperationResultRow(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
          measurement, station.Charts.Select(c => c.Copy()).ToArray());
       _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
+      _productionStatistics.Append(row, bar.Mode == OperationMode.Independent
+         ? new[] { station.Id } : common.StationConditions.Select(s => s.Id));
       stage.CompletedChips++; station.ChipNumber = measurement.ChipNumber; station.RecordCount++;
       var judged = _records.Where(r => r.StationId == station.Id)
          .GroupBy(r => (r.Bar.Id, r.ChipNumber)).Select(g => g.Last()).Where(r => r.Measurement.Passed.HasValue).ToArray();
@@ -267,7 +249,7 @@ public partial class OperationViewModel
       bar.RefreshTotals(); RefreshResults();
       if (DetailTab != 0) RefreshCharts();
       NotifyState();
-      OnProductionRecordSaved();
+      OnSessionResultsChanged();
    }
    private void AddLog(string station, string message)
    {

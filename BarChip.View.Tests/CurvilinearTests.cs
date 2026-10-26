@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -125,12 +128,20 @@ internal static partial class Program
             page.AddAxisCommand.Execute("Y"); var y3 = page.SelectedAxis!;
             liv.Series[0].XAxisId = x2.Id; liv.Series[0].YAxisId = y3.Id;
             Assert(page.PreviewConfiguration!.Axes.Length == 5, "不能添加超过双 Y 轴的配置。");
-            page.DeleteAxisCommand.Execute(null); Assert(page.IsDeleteAxisOpen, "被使用的轴删除前必须迁移绑定。");
+            page.SelectedAxis = first;
+            page.DeleteAxisCommand.Execute(y3);
+            Assert(page.IsDeleteAxisOpen && page.SelectedAxis == y3, "删除未选中的轴必须针对该行迁移绑定。");
             page.ReplacementAxis = liv.YAxes.First(); page.ConfirmDeleteAxisCommand.Execute(null);
             Assert(!liv.Axes.Contains(y3) && liv.Series[0].YAxisId == page.ReplacementAxis.Id, "迁移或删除坐标轴失败。");
-            page.CopySeriesCommand.Execute(null); var copy = page.SelectedSeries!;
-            Assert(liv.Series.Count == 3 && copy.SourceKey == liv.Series[0].SourceKey, "复制 Series 应复用数据键并独立设置样式。");
-            page.SelectedSeries = copy; page.DeleteSeriesCommand.Execute(null);
+            var sourceSeries = liv.Series[1];
+            page.SelectedSeries = liv.Series[0];
+            page.CopySeriesCommand.Execute(sourceSeries); var copy = page.SelectedSeries!;
+            Assert(liv.Series.Count == 3 && copy.SourceKey == sourceSeries.SourceKey && copy.Id != sourceSeries.Id,
+                "复制未选中的 Series 应复制该行数据键并生成独立身份。");
+            page.SelectedSeries = liv.Series[0]; page.DeleteSeriesCommand.Execute(copy);
+            Assert(liv.Series.Count == 2 && liv.Series.Contains(sourceSeries) && page.SelectedSeries == liv.Series[0],
+                "删除未选中的 Series 不应误删或切换当前项。");
+            Assert(!page.DeleteSeriesCommand.CanExecute(copy), "已删除的行不应继续允许操作。");
             Complete(() => page.SaveCommand.ExecuteAsync(null), root);
             Assert(!liv.IsDirty && page.Store.Find(liv.ConfigId)!.Axes.Length == 4, "配置保存失败。");
             page.CopyTypeCommand.Execute(null); page.TypeName = "复用测试"; page.ConfirmTypeCommand.Execute(null);
@@ -213,6 +224,34 @@ internal static partial class Program
                 page.AddAxisCommand.Execute("X"); page.AddAxisCommand.Execute("Y"); PlotLayout(view);
                 var plot = (OperationPlot)view.FindName("PreviewPlot"); Assert(plot.ConfiguredAxes!.Count == 5, "实际 WPF 预览没有绘制新增坐标轴。");
                 var table = (ListBox)view.FindName("SeriesList");
+                var selectedSeries = page.SelectedSeries!;
+                var rowSource = page.SelectedType!.Series.Last();
+                var copyButton = Descendants<Button>(table).Single(button => button.Command == page.CopySeriesCommand && button.DataContext == rowSource);
+                Assert(copyButton.IsVisible && AutomationProperties.GetName(copyButton).Contains(rowSource.Name), "行内复制按钮应可见且说明操作对象。");
+                ((IInvokeProvider)new ButtonAutomationPeer(copyButton)).Invoke(); PlotLayout(view);
+                var rowCopy = page.SelectedSeries!;
+                Assert(rowCopy != rowSource && rowCopy.SourceKey == rowSource.SourceKey && page.SelectedType.Series.Count == 3,
+                    "实际行内按钮复制了选中行而非所在行。");
+                page.SelectedSeries = selectedSeries; PlotLayout(view);
+                var deleteButton = Descendants<Button>(table).Single(button => button.Command == page.DeleteSeriesCommand && button.DataContext == rowCopy);
+                ((IInvokeProvider)new ButtonAutomationPeer(deleteButton)).Invoke(); PlotLayout(view);
+                Assert(!page.SelectedType.Series.Contains(rowCopy) && page.SelectedType.Series.Count == 2 && page.SelectedSeries == selectedSeries,
+                    "实际行内删除按钮误删或切换了选中行。");
+                ((IInvokeProvider)new ButtonAutomationPeer(copyButton)).Invoke(); PlotLayout(view);
+                var selectedCopy = page.SelectedSeries!;
+                var selectedDelete = Descendants<Button>(table).Single(button => button.Command == page.DeleteSeriesCommand && button.DataContext == selectedCopy);
+                ((IInvokeProvider)new ButtonAutomationPeer(selectedDelete)).Invoke(); PlotLayout(view);
+                Assert(!page.SelectedType.Series.Contains(selectedCopy) && page.SelectedSeries == selectedSeries,
+                    "删除选中行后应选择剩余行，不能因列表的双向绑定清空属性面板。");
+                var selectedAxis = page.SelectedAxis!;
+                page.AddAxisCommand.Execute("X"); var unusedAxis = page.SelectedAxis!;
+                page.SelectedAxis = selectedAxis; PlotLayout(view);
+                var axesPanel = (Border)view.FindName("AxesPanel");
+                var axisDelete = Descendants<Button>(axesPanel).Single(button => button.Command == page.DeleteAxisCommand && button.DataContext == unusedAxis);
+                ((IInvokeProvider)new ButtonAutomationPeer(axisDelete)).Invoke(); PlotLayout(view);
+                Assert(!page.SelectedType.Axes.Contains(unusedAxis) && page.SelectedAxis == selectedAxis && !page.IsDeleteAxisOpen,
+                    "未引用轴的行内删除不应删除选中轴或打开迁移弹窗。");
+                page.InspectorTab = 0; PlotLayout(view);
                 var ySelector = Descendants<ComboBox>(table).First(box => BindingOperations.GetBinding(box, Selector.SelectedValueProperty)?.Path.Path == "YAxisId");
                 ySelector.SetCurrentValue(Selector.SelectedValueProperty, page.SelectedAxis!.Id); PlotLayout(view);
                 Assert(page.SelectedType!.Series[0].YAxisId == page.SelectedAxis.Id, "Series 表格未绑定选择的 Y 轴。");

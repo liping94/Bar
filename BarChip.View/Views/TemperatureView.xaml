@@ -4,13 +4,165 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-    xmlns:local="clr-namespace:BarChip.View.Views"
+    xmlns:conditions="clr-namespace:BarChip.View.Conditions"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.TemperatureView"
+    x:Name="Root"
     d:DataContext="{d:DesignInstance vm:TemperatureViewModel}"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800">
-    <Grid>
-            
+    d:DesignWidth="800"
+    FontSize="12">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="TestParameterStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="TemperatureVisible"/>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="TemperatureNumber" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Padding" Value="8,4"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="FontFamily" Value="Consolas"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="TemperatureControlledRow" TargetType="Grid">
+                <Setter Property="IsEnabled" Value="{Binding IsControlled}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsControlled}" Value="False">
+                        <Setter Property="Opacity" Value="0.45"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="TemperatureHint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelColorCommand}"/>
+    </UserControl.InputBindings>
+    <Grid Visibility="{Binding HasStation,Converter={StaticResource TemperatureVisible}}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <uc:ContainerFrame x:Name="TemperatureCard" Title="载台温度参数" TitleHeight="40"
+                               Margin="6" Padding="0" Width="380" MaxHeight="Infinity"
+                               HorizontalAlignment="Left" VerticalAlignment="Top" ShowCloseTool="False">
+                <StackPanel>
+                    <StackPanel Margin="16">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="94"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="温控模式"/>
+                            <ComboBox x:Name="TemperatureMode" Grid.Column="1" Height="32"
+                                      AutomationProperties.Name="温控模式"
+                                      SelectedValuePath="Tag" SelectedValue="{Binding Parameters.Mode,Mode=TwoWay}">
+                                <ComboBoxItem Content="控温" Tag="{x:Static conditions:TemperatureControlMode.Controlled}"/>
+                                <ComboBoxItem Content="不控温" Tag="{x:Static conditions:TemperatureControlMode.Uncontrolled}"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid Style="{StaticResource TemperatureControlledRow}" Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="94"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="20"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="目标温度"/>
+                            <TextBox x:Name="TargetTemperature" Grid.Column="1" Style="{StaticResource TemperatureNumber}"
+                                     AutomationProperties.Name="目标温度（℃）"
+                                     Text="{Binding TargetTemperature,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Grid.Column="2" Text="℃" HorizontalAlignment="Right" Style="{StaticResource TemperatureHint}"/>
+                        </Grid>
+                        <Grid Style="{StaticResource TemperatureControlledRow}" Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="94"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="20"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="允许误差"/>
+                            <TextBox x:Name="LowerTolerance" Grid.Column="1" Style="{StaticResource TemperatureNumber}"
+                                     TextAlignment="Center" AutomationProperties.Name="温度误差下限（℃）"
+                                     Text="{Binding LowerTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Grid.Column="2" Text="～" HorizontalAlignment="Center" Style="{StaticResource TemperatureHint}"/>
+                            <TextBox x:Name="UpperTolerance" Grid.Column="3" Style="{StaticResource TemperatureNumber}"
+                                     TextAlignment="Center" AutomationProperties.Name="温度误差上限（℃）"
+                                     Text="{Binding UpperTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Grid.Column="4" Text="℃" HorizontalAlignment="Right" Style="{StaticResource TemperatureHint}"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="94"/>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="温度显示颜色"/>
+                            <Button x:Name="TemperatureColorButton" Grid.Column="1" Height="32" Width="32" Padding="5"
+                                    Style="{StaticResource ButtonDefault}" Command="{Binding OpenColorPickerCommand}"
+                                    AutomationProperties.Name="温度显示颜色" ToolTip="选择首页实际温度的显示颜色">
+                                <Border Background="{Binding DisplayBrush}" CornerRadius="3" Width="22" Height="22"/>
+                            </Button>
+                            <TextBlock Grid.Column="2" Text="{Binding ColorHex}" FontFamily="Consolas" Margin="10,0,0,0" Style="{StaticResource TemperatureHint}"/>
+                        </Grid>
+                        <Border x:Name="TemperaturePreview" Background="{DynamicResource SurfaceBrush}" CornerRadius="5" Padding="12">
+                            <Grid>
+                                <TextBlock Text="首页实际温度 · 示例" Style="{StaticResource TemperatureHint}"/>
+                                <TextBlock x:Name="TemperaturePreviewValue" HorizontalAlignment="Right" FontFamily="Consolas"
+                                           FontSize="22" Foreground="{Binding PreviewBrush}" AutomationProperties.Name="温度颜色预览，示例值 25.0 摄氏度">
+                                    <Run Text="25.0"/><Run Text=" ℃" FontSize="12"/>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                        <TextBlock x:Name="TemperatureError" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,12,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasError,Converter={StaticResource TemperatureVisible}}"/>
+                    </StackPanel>
+                    <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="0,0,8,8" Padding="16,12">
+                        <Grid>
+                            <TextBlock Text="允许温度范围" Style="{StaticResource TemperatureHint}"
+                                       Visibility="{Binding IsControlled,Converter={StaticResource TemperatureVisible}}"/>
+                            <TextBlock x:Name="TemperatureRange" Text="{Binding RangeSummary}" HorizontalAlignment="Right" FontSize="11"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </uc:ContainerFrame>
+        </ScrollViewer>
+        <Popup x:Name="TemperatureColorPopup" IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"
+               Placement="Bottom" PlacementTarget="{Binding ElementName=TemperatureColorButton}"
+               StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{DynamicResource PopupBrush}" CornerRadius="8" Padding="12">
+                <Border.InputBindings>
+                    <KeyBinding Key="Escape" Command="{Binding CancelColorCommand}"/>
+                </Border.InputBindings>
+                <hc:ColorPicker SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
+                    <hc:Interaction.Triggers>
+                        <hc:EventTrigger EventName="Confirmed">
+                            <hc:InvokeCommandAction Command="{Binding ConfirmColorCommand}"/>
+                        </hc:EventTrigger>
+                        <hc:EventTrigger EventName="Canceled">
+                            <hc:InvokeCommandAction Command="{Binding CancelColorCommand}"/>
+                        </hc:EventTrigger>
+                    </hc:Interaction.Triggers>
+                </hc:ColorPicker>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

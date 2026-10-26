@@ -21,7 +21,9 @@ public enum ModelCopyModule
     Grade = 1 << 7,
     Flow = 1 << 8,
     Plots = 1 << 9,
-    Csv = 1 << 10
+    Csv = 1 << 10,
+    Qualification = 1 << 11,
+    Temperature = 1 << 12
 }
 
 public sealed class TestModelInfo
@@ -140,7 +142,7 @@ public sealed class TestModelStore
             if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException("空白创建不能复制参数。");
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv | ModelCopyModule.Metering |
-                ModelCopyModule.Spectrum | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Flow)) != 0)
+                ModelCopyModule.Spectrum | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
                 throw new ArgumentException("复制范围包含来源型号未保存的模块。");
@@ -211,6 +213,8 @@ public sealed class TestModelStore
         if (condition.StationConditions.Any(s => s.SpectralCondition is not null)) modules |= ModelCopyModule.Spectrum;
         if (condition.StationConditions.Any(s => s.EaCondition is not null)) modules |= ModelCopyModule.Ea;
         if (condition.StationConditions.Any(s => s.Classification is not null)) modules |= ModelCopyModule.Grade;
+        if (condition.StationConditions.Any(s => s.Qualification is not null)) modules |= ModelCopyModule.Qualification;
+        if (condition.StationConditions.Any(s => s.TemperatureCondition is not null)) modules |= ModelCopyModule.Temperature;
         if (condition.StationConditions.Any(s => s.FlowConfiguration is not null)) modules |= ModelCopyModule.Flow;
         if (File.Exists(package.PlotPath)) modules |= ModelCopyModule.Plots;
         if (File.Exists(package.CsvPath)) modules |= ModelCopyModule.Csv;
@@ -276,6 +280,8 @@ public sealed class TestModelStore
             if (modules.HasFlag(ModelCopyModule.Spectrum)) station.SpectralCondition = old.SpectralCondition;
             if (modules.HasFlag(ModelCopyModule.Ea)) station.EaCondition = old.EaCondition;
             if (modules.HasFlag(ModelCopyModule.Grade)) station.Classification = old.Classification;
+            if (modules.HasFlag(ModelCopyModule.Qualification)) station.Qualification = old.Qualification;
+            if (modules.HasFlag(ModelCopyModule.Temperature)) station.TemperatureCondition = old.TemperatureCondition;
             if (modules.HasFlag(ModelCopyModule.Flow)) station.FlowConfiguration = old.FlowConfiguration;
             target.StationConditions.Add(station);
         }

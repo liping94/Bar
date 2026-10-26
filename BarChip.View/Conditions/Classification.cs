@@ -42,6 +42,13 @@ public sealed class ClassificationGrade : BindableBase
 
 public sealed class ClassificationRule : BindableBase
 {
+    /// <summary>
+    /// 获取或设置本行是否参与参数分档，同时控制本行属性与范围的编辑状态。
+    /// </summary>
+    /// <remarks>
+    /// 为 false 时保留目标及各档范围，跳过本行的属性、范围校验，不将本行加入分档计划。
+    /// 此状态与左侧属性是否可选相互独立。
+    /// </remarks>
     public bool IsEnabled { get; set => SetProperty(ref field, value); } = true;
     public GradeMetricTarget? Target { get; set => SetProperty(ref field, value); }
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]

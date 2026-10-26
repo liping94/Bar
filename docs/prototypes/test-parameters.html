@@ -87,6 +87,39 @@
 .original-toolbar button.active{color:var(--accent);background:#6269b033;border-color:var(--primary)}
 .original-toolbar span{font-size:12px;width:44px;text-align:center}.original-toolbar button:disabled{opacity:.35}
 @media(max-width:760px){.page-bar{padding:16px 0;gap:12px;min-height:0}.context{padding:12px 16px}.page-content{padding:14px}.page-content.retained-pane{overflow:auto;padding:0 6px 10px}.retained-wrap{min-width:432px}.spectral-wrap{min-width:300px}.page-content.flow-pane{overflow:auto}.retained-flow{min-width:700px;min-height:560px}.original-canvas{min-height:500px}.station-list{min-height:92px}.station-select{padding:12px}.liv-groups{grid-template-columns:1fr;gap:18px}.liv-field{grid-template-columns:90px minmax(0,1fr)}.liv-preview-grid{grid-template-columns:1fr}.liv-preview .preview svg{height:110px}.tabs{margin:0 16px}.page-actions{width:100%}}
+/* Temperature settings belong to the selected station. Keep the small form compact. */
+.temperature-card{width:380px;max-width:100%;background:var(--alt);border-radius:8px;overflow:hidden}
+.temperature-card header{height:42px;padding:0 16px;display:flex;align-items:center;background:#ffffff03}
+.temperature-card h3{font-size:13px;font-weight:600}
+.temperature-body{padding:16px;display:grid;gap:14px}
+.temperature-row{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;font-size:12px}
+.temperature-row>label,.temperature-row>span{color:var(--text)}
+.temperature-card input,.temperature-card select{width:100%;min-width:0;height:32px;padding:6px 9px;border:1px solid transparent;border-radius:4px;background:var(--input);font-size:12px}
+.temperature-card select{cursor:pointer;color-scheme:dark}
+.temperature-number{display:flex;align-items:center;gap:7px;min-width:0}
+.temperature-unit{color:var(--muted);font-size:11px;flex:none}
+.temperature-range{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}
+.temperature-range>span{text-align:center;color:var(--muted)}
+.temperature-range input{text-align:center;padding-inline:4px}
+.temperature-card input:disabled{opacity:.4;cursor:not-allowed}
+.temperature-row.disabled>label,.temperature-row.disabled>span,.temperature-row.disabled .temperature-unit{opacity:.45}
+.temperature-summary{margin:0;padding:12px 16px;background:#00000012;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);min-height:42px}
+.temperature-summary strong{font-family:Consolas,monospace;font-size:13px;font-weight:400;color:var(--text)}
+.temperature-summary.off{justify-content:flex-start}
+.temperature-error{grid-column:2;color:var(--red);font-size:11px;line-height:1.6;margin:0}
+.temperature-card input[aria-invalid=true]{border-color:var(--red)}
+.temperature-help{font-size:11px;color:var(--muted);margin:0 0 0 94px;line-height:1.6}
+.temperature-color-controls{display:flex;align-items:center;gap:10px;min-width:0}
+.temperature-card input[type=color]{width:44px;flex:none;padding:4px;cursor:pointer}
+.temperature-card input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.temperature-card input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+.temperature-card input[type=color]::-moz-color-swatch{border:0;border-radius:3px}
+.temperature-color-code{font:12px Consolas,monospace;color:var(--muted)}
+.temperature-color-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:5px;background:var(--surface)}
+.temperature-color-preview>span{font-size:11px;color:var(--muted)}
+.temperature-color-preview strong{font:500 22px Consolas,monospace;white-space:nowrap;font-variant-numeric:tabular-nums}
+.temperature-color-preview small{font-size:12px}
+@media(prefers-reduced-motion:reduce){.temperature-card *{transition:none}}
 </style>
 </head>
 <body>
@@ -121,9 +154,9 @@ const units={Po:'mW',Vf:'V',Ith:'mA',Iop:'mA',Rs:'Ω','λp':'nm',SMSR:'dB'};
 const paramOptions=Object.keys(units).map(k=>[k,`${k} · ${units[k]}`]);
 let serial=20;const uid=()=>`demo-${++serial}`;
 const row=(name,mode='current',start=40,end=80)=>({id:uid(),name,mode,start,end,value:80,ith:false,ithStart:false,ithEnd:false});
-function station(name,prefix,index){return{id:uid(),name,prefix,index,smu:index===1?'smu-right':'smu-left',osa:'osa-444',liv:{start:0,end:160,step:1,mpd:5,mode:'pulse',width:100,period:1000,continuous:1000},metering:{Ith:{algo:'linear',rows:[row('Ith0')]},Rs:{algo:'two',rows:[row('Rs0','current',100,150)]},Iop:{rows:[row('Iop0')]},PoBpo:{rows:[row('PoBpo0')]}},spectral:{rows:[row('Osa0')]},flow:{nodes:[{id:'start',name:'开始',action:'builtin.start',mode:'builtin',type:'boundary',x:40,y:120},{id:'end',name:'结束',action:'builtin.end',mode:'builtin',type:'boundary',x:560,y:120}],connections:[]}};}
+function station(name,prefix,index){return{id:uid(),name,prefix,index,smu:index===1?'smu-right':'smu-left',osa:'osa-444',liv:{start:0,end:160,step:1,mpd:5,mode:'pulse',width:100,period:1000,continuous:1000},temp:{mode:'controlled',target:index===1?70:25,lower:-1,upper:1,displayColor:'#65d9ac'},metering:{Ith:{algo:'linear',rows:[row('Ith0')]},Rs:{algo:'two',rows:[row('Rs0','current',100,150)]},Iop:{rows:[row('Iop0')]},PoBpo:{rows:[row('PoBpo0')]}},spectral:{rows:[row('Osa0')]},flow:{nodes:[{id:'start',name:'开始',action:'builtin.start',mode:'builtin',type:'boundary',x:40,y:120},{id:'end',name:'结束',action:'builtin.end',mode:'builtin',type:'boundary',x:560,y:120}],connections:[]}};}
 let data={common:{},stations:[station('常温','N',0),station('高温','H',1),station('工位 3','S',2)]};
-let saved=clone(data),selected=data.stations[0].id,active='liv',query='',error=null,editing=null,deleteTarget=null,flowSelected=null,zoom=1,showPreview=false,libraryOpen=true,propertiesOpen=false,flowPan=false,librarySelection=null;
+let saved=clone(data),selected=data.stations[0].id,active=tabs.some(([id])=>id===location.hash.slice(1))?location.hash.slice(1):'liv',query='',error=null,editing=null,deleteTarget=null,flowSelected=null,zoom=1,showPreview=false,libraryOpen=true,propertiesOpen=false,flowPan=false,librarySelection=null;
 const current=()=>data.stations.find(s=>s.id===selected);
 let flowOffset={x:0,y:0},flowDrag=null;
 const root=()=>selected==='common'?data.common:current();
@@ -154,11 +187,11 @@ function renderContext(){
 }
 function renderPage(keepScroll=false){
  const page=$('#pageContent'),scroll=page.scrollTop;closePointMenu();renderContext();
- const blank=selected==='common'||['ea','temp','qualification','classification','curves'].includes(active);
+ const blank=selected==='common'||['ea','qualification','classification','curves'].includes(active);
  page.className=`page-content ${blank?'empty-pane':active==='flow'?'flow-pane':['metering','spectral'].includes(active)?'retained-pane':''}`;
  page.innerHTML=selected==='common'?'':!current()?`<div class="empty">${icon('grid')}<button type="button" class="primary" data-action="add-station">${icon('plus')}新增工位</button></div>`:({liv:livPage,metering:meteringPage,spectral:spectralPage,ea:eaPage,temp:tempPage,qualification:qualificationPage,classification:classificationPage,curves:curvesPage,flow:flowPage}[active])();
- if(error&&error.station===selected&&error.page===active){page.insertAdjacentHTML('afterbegin',`<div class="validation" role="alert">${esc(error.message)}</div>`);const target=[...page.querySelectorAll('[data-path]')].find(el=>el.dataset.path===error.path);if(target){target.classList.add('invalid');target.setAttribute('aria-invalid','true');}}
- page.scrollTop=keepScroll?scroll:0;refreshPreviews();
+ if(error&&error.station===selected&&error.page===active){if(active!=='temp')page.insertAdjacentHTML('afterbegin',`<div class="validation" role="alert">${esc(error.message)}</div>`);const target=[...page.querySelectorAll('[data-path]')].find(el=>el.dataset.path===error.path);if(target){target.classList.add('invalid');target.setAttribute('aria-invalid','true');}}
+ page.scrollTop=keepScroll?scroll:0;refreshPreviews();refreshTemperatureSummary();
 }
 function livField(path,label,unit='',opts={}){return `<label class="liv-field ${opts.disabled?'disabled':''}"><span>${label}</span>${opts.options?select(path,get(current(),path),opts.options,label):input(path,get(current(),path),{label,unit,disabled:opts.disabled})}</label>`;}
 function livPage(){const v=current().liv;return `<div class="liv-modules"><section class="liv-module"><header class="liv-module-head"><h3>LD 加电条件</h3><button type="button" data-action="toggle-preview" aria-expanded="${showPreview}" aria-controls="timingPreview" title="展开或收起时序预览">${icon('chart')}预览</button></header><div class="liv-groups"><div class="liv-group"><h4>加电条件</h4>${livField('liv.start','起点电流','mA')}${livField('liv.end','终点电流','mA')}${livField('liv.step','步进电流','mA')}${livField('liv.mpd','MPD 反偏压','V')}</div><div class="liv-group"><h4>时序条件</h4>${livField('liv.mode','时序模式','',{options:[['pulse','脉冲模式'],['continuous','连续模式']]})}${livField('liv.width','脉冲宽度','μs',{disabled:v.mode!=='pulse'})}${livField('liv.period','脉冲周期','μs',{disabled:v.mode!=='pulse'})}${livField('liv.continuous','连续周期','μs',{disabled:v.mode!=='continuous'})}</div></div><div class="liv-preview" id="timingPreview" ${showPreview?'':'hidden'}></div></section></div>`;}
@@ -189,7 +222,32 @@ function commonPage(){return '';}
 
 
 function eaPage(){return '';}
-function tempPage(){return '';}
+function tempPage(){
+ const v=current().temp,off=v.mode==='uncontrolled',issue=error?.station===selected&&error.page==='temp'?error:null;
+ const number=(key,label)=>`<input id="temperature-${key}" type="number" step="any" data-path="temp.${key}" value="${esc(v[key])}" aria-label="${label}" ${off?'disabled':''} ${issue?.path===`temp.${key}`?'aria-invalid="true" aria-describedby="temperature-error"':key==='target'?'':'aria-describedby="temperature-help"'}>`;
+ const message=keys=>keys.some(key=>issue?.path===`temp.${key}`)?`<p id="temperature-error" class="temperature-error" role="alert">${esc(issue.message)}</p>`:'';
+ return `<section class="temperature-card" aria-labelledby="temperature-title">
+  <header><h3 id="temperature-title">载台温度参数</h3></header>
+  <div class="temperature-body">
+   <div class="temperature-row"><label for="temperature-mode">温控模式</label><select id="temperature-mode" data-path="temp.mode">${optionHtml([['controlled','控温'],['uncontrolled','不控温']],v.mode)}</select></div>
+   <div class="temperature-row ${off?'disabled':''}"><label for="temperature-target">目标温度</label><div class="temperature-number">${number('target','目标温度（℃）')}<span class="temperature-unit">℃</span></div>${message(['target'])}</div>
+   <div class="temperature-row ${off?'disabled':''}"><span id="temperature-range-label">允许误差</span><div class="temperature-range" role="group" aria-labelledby="temperature-range-label">${number('lower','温度误差下限（℃）')}<span aria-hidden="true">～</span>${number('upper','温度误差上限（℃）')}<span class="temperature-unit">℃</span></div>${message(['lower','upper'])}</div>
+   <p class="temperature-help" id="temperature-help">相对目标温度的偏差，下限 ～ 上限。</p>
+   <div class="temperature-row"><label for="temperature-color">温度显示颜色</label><div class="temperature-color-controls"><input id="temperature-color" type="color" data-path="temp.displayColor" value="${esc(v.displayColor)}" aria-describedby="temperature-color-caption" title="选择首页实际温度的显示颜色"><output id="temperature-color-value" class="temperature-color-code" for="temperature-color"></output></div></div>
+   <div class="temperature-color-preview"><span id="temperature-color-caption">首页实际温度 · 示例</span><strong id="temperature-color-sample">25.0 <small>℃</small></strong></div>
+  </div>
+  <p id="temperatureSummary" class="temperature-summary" role="status" aria-live="polite"></p>
+ </section>`;
+}
+function refreshTemperatureSummary(){
+ const el=$('#temperatureSummary');if(!el||!current())return;const v=current().temp,off=v.mode==='uncontrolled';
+ $('#temperature-color-value').textContent=v.displayColor.toUpperCase();
+ $('#temperature-color-sample').style.color=v.displayColor;
+ el.classList.toggle('off',off);
+ if(off){el.textContent='当前工位不控温，已填写的参数保留。';return;}
+ const valid=[v.target,v.lower,v.upper].every(num)&&+v.lower<=+v.upper;
+ el.innerHTML=valid?`<span>允许温度范围</span><strong>${fmt(+v.target + +v.lower,4)} ～ ${fmt(+v.target + +v.upper,4)} ℃</strong>`:'<span>填写有效参数后显示允许温度范围。</span>';
+}
 function qualificationPage(){return '';}
 function classificationPage(){return '';}
 function curvesPage(){return '';}
@@ -218,6 +276,11 @@ function validateAll(){
   if(+v.step<=0)return fail('step','步进电流必须大于 0。');if(+v.end<+v.start)return fail('end','终点电流不能小于起点电流。');
   if(v.mode==='pulse'){for(const [key,label] of [['width','脉冲宽度'],['period','脉冲周期']])if(!num(v[key])||+v[key]<=0)return fail(key,`${label}必须大于 0。`);if(+v.width>+v.period)return fail('period','脉冲周期不能小于脉冲宽度。');}
   else if(!num(v.continuous)||+v.continuous<=0)return fail('continuous','连续周期必须大于 0。');
+  if(s.temp.mode==='controlled'){
+   const failTemperature=(key,message)=>({station:s.id,page:'temp',path:`temp.${key}`,message});
+   for(const [key,label] of [['target','目标温度'],['lower','温度误差下限'],['upper','温度误差上限']])if(!num(s.temp[key]))return failTemperature(key,`${label}必须是有效数字。`);
+   if(+s.temp.lower>+s.temp.upper)return failTemperature('upper','误差上限不能小于下限。');
+  }
  }
  return null;
 }
@@ -233,10 +296,10 @@ function timingPreview(){const v=current().liv,valid=[v.start,v.end,v.step].ever
 
 let toastTimer;function toast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('visible');toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3000);}
 
-function clearError(){if(error&&error.station===selected){error=null;$('.validation')?.remove();$$('.invalid').forEach(el=>{el.classList.remove('invalid');el.removeAttribute('aria-invalid');});}}
-function handleInput(e){const el=e.target;if(!el.matches('input[data-path],select[data-path],textarea[data-path]')||!el.closest('#pageContent'))return;const obj=root();if(!obj)return;set(obj,el.dataset.path,el.type==='checkbox'?el.checked:el.value);clearError();updateDirty();refreshPreviews();}
+function clearError(){if(error&&error.station===selected){error=null;$('.validation')?.remove();$('#temperature-error')?.remove();$$('.invalid').forEach(el=>{el.classList.remove('invalid');el.removeAttribute('aria-invalid');if(el.getAttribute('aria-describedby')==='temperature-error')el.removeAttribute('aria-describedby');});}}
+function handleInput(e){const el=e.target;if(!el.matches('input[data-path],select[data-path],textarea[data-path]')||!el.closest('#pageContent'))return;const obj=root();if(!obj)return;set(obj,el.dataset.path,el.type==='checkbox'?el.checked:el.value);clearError();updateDirty();refreshPreviews();refreshTemperatureSummary();}
 document.addEventListener('input',handleInput);
-document.addEventListener('change',e=>{const el=e.target;if(!el.matches('[data-path]')||!el.closest('#pageContent'))return;if(el.matches('select')||el.type==='checkbox'){handleInput(e);if(el.matches('select'))renderPage(true);}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.matches('[data-path]')||!el.closest('#pageContent'))return;if(el.matches('select')||el.type==='checkbox'||el.type==='color'){handleInput(e);if(el.matches('select')){renderPage(true);if(el.dataset.path==='temp.mode')$('#temperature-mode')?.focus();}}});
 
 $('#stationSearch').addEventListener('input',e=>{query=e.target.value;renderStations();});
 function showStation(id=null){editing=id;const s=data.stations.find(v=>v.id===id)||{name:`工位 ${data.stations.length+1}`,prefix:'',index:Math.max(-1,...data.stations.map(v=>+v.index))+1,smu:'',osa:''};$('#stationDialogTitle').textContent=id?'编辑工位':'新增工位';$('#deleteStationButton').hidden=!id;const f=(name,label,opts)=>`<label class="form-field ${name==='name'?'wide':''}"><span class="field-label">${label}</span>${opts?`<select name="${name}">${optionHtml(opts,s[name])}</select>`:`<div class="input-wrap"><input name="${name}" type="${name==='index'?'number':'text'}" value="${esc(s[name])}" ${name==='index'?'step="1" min="0"':''}></div>`}</label>`;$('#stationFields').innerHTML=f('name','工位名称')+f('prefix','前缀')+f('index','索引')+f('smu','源表',devices.smu)+f('osa','光谱仪',devices.osa);$('#stationErrors').textContent='';$('#stationDialog').showModal();}

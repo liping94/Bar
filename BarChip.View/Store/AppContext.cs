@@ -182,9 +182,15 @@ public class AppContext
         await InitParam;
         foreach (var station in Condition!.StationConditions)
         {
+            var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError();
+            if (temperatureError is not null)
+                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的温度条件未完成：{temperatureError}");
             var errors = Services.ClassificationService.Validate(station);
             if (errors.Count > 0)
                 throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的分档配置未完成：{errors[0]}");
+            var qualificationErrors = Services.QualificationService.Validate(station);
+            if (qualificationErrors.Count > 0)
+                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的合格条件未完成：{qualificationErrors[0]}");
         }
         var saved = Models is not null && ActiveModel is not null
             ? await SaveModelConditionAsync() : await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);

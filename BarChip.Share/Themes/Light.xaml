@@ -17,6 +17,7 @@
     <Color x:Key="ThemeControlColor">#E9ECF0</Color>
     <!-- 输入框背景。 -->
     <Color x:Key="ThemeInputColor">#E9ECF0</Color>
+    <Color x:Key="ThemeCheckBoxColor">#7C8591</Color>
     <!-- 侧栏背景。 -->
     <Color x:Key="ThemeSidebarColor">#F0F1F3</Color>
     <!-- 窗口标题栏背景及前景。 -->

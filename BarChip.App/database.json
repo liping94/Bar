@@ -1,0 +1,12 @@
+{
+  "Database": {
+    "DefaultConnection": "LocalSqlite",
+    "Connections": {
+      "LocalSqlite": {
+        "Provider": "SQLite",
+        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords.db",
+        "CommandTimeoutSeconds": 30
+      }
+    }
+  }
+}

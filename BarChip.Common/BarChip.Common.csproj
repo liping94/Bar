@@ -8,4 +8,7 @@
     <RootNamespace>BarChip.Common</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../BarChip.Data.Abstractions/BarChip.Data.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

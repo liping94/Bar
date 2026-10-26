@@ -39,15 +39,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel>
-                <TextBlock Text="硬件配置" FontSize="22" FontWeight="SemiBold"/>
-                <TextBlock
-                    Text="管理设备连接，为每个工位分配测试与运动控制设备"
-                    Foreground="{DynamicResource TextSecondaryBrush}"
-                    FontSize="12"
-                    Margin="0,5,0,0"
-                    TextWrapping="Wrap"/>
-            </StackPanel>
+            <TextBlock Text="硬件配置" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <Button
                 Grid.Column="1"
                 Style="{StaticResource ButtonAccent}"

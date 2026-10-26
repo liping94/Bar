@@ -22,7 +22,7 @@
     </UserControl.Resources>
     <Grid>
         <WrapPanel>
-            <ContentControl MinWidth="200" MinHeight="50" Content="{Binding SpectralMetering}"/>
+            <ContentControl MinWidth="300" MinHeight="50" Content="{Binding SpectralMetering}"/>
         </WrapPanel>
     </Grid>
 </UserControl>

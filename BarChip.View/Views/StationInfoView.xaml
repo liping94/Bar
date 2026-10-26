@@ -188,7 +188,7 @@
                             <TextBlock Text="使用硬件" FontWeight="Medium"/>
                         </StackPanel>
                         <TextBlock
-                            Text="Key 对应整台设备，在工位内唯一、区分大小写。Action 按 Key 获取；更换硬件可保留 Key。"
+                            Text="Key 区分大小写，工位内唯一"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource TextSecondaryBrush}"

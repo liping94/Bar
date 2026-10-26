@@ -173,7 +173,8 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware, IMod
     private bool HasType() => CanEdit && SelectedType is not null;
     private bool CanDiscard() => HasType() && SelectedType!.IsDirty;
     private bool HasAxis() => HasType() && SelectedAxis is not null;
-    private bool HasSeries() => HasType() && SelectedSeries is not null;
+    private bool CanDeleteAxis(PlotAxisEditor? axis) => HasType() && (axis ?? SelectedAxis) is { } target && SelectedType!.Axes.Contains(target);
+    private bool CanEditSeries(PlotSeriesEditor? series) => HasType() && (series ?? SelectedSeries) is { } target && SelectedType!.Series.Contains(target);
     private void RefreshCommands()
     {
         SaveCommand.NotifyCanExecuteChanged(); NewTypeCommand.NotifyCanExecuteChanged(); CopyTypeCommand.NotifyCanExecuteChanged(); RenameTypeCommand.NotifyCanExecuteChanged(); DiscardCommand.NotifyCanExecuteChanged();
@@ -268,11 +269,14 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware, IMod
     [RelayCommand] private void RefreshSources() { RefreshActionChoices(); RaisePropertyChanged(nameof(ActionSummary)); }
     [RelayCommand] private void SelectAxis(PlotAxisEditor? axis) { SelectedAxis = axis; OpenInspector("0"); }
     [RelayCommand] private void SelectSeries(PlotSeriesEditor? series) { SelectedSeries = series; OpenInspector("1"); }
-    [RelayCommand(CanExecute = nameof(HasAxis))]
-    private void DeleteAxis()
+    [RelayCommand(CanExecute = nameof(CanDeleteAxis))]
+    private void DeleteAxis(PlotAxisEditor? axis)
     {
-        var type = SelectedType!; var a = SelectedAxis!;
-        if (!type.Series.Any(s => s.XAxisId == a.Id || s.YAxisId == a.Id)) { RemoveAxis(); return; }
+        axis ??= SelectedAxis;
+        if (!CanDeleteAxis(axis)) return;
+        var type = SelectedType!; var a = axis!;
+        if (!type.Series.Any(s => s.XAxisId == a.Id || s.YAxisId == a.Id)) { RemoveAxis(a); return; }
+        SelectedAxis = a;
         if (!ReplacementAxes.Any()) { ErrorMessage = "此轴仍被 Series 使用。请先添加同方向的替代轴，或删除绑定的 Series。"; return; }
         ReplacementAxis = ReplacementAxes.First(); RaisePropertyChanged(nameof(ReplacementAxes)); IsDeleteAxisOpen = true;
     }
@@ -281,9 +285,14 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware, IMod
     {
         if (SelectedType is null || SelectedAxis is null || ReplacementAxis is null || !ReplacementAxes.Contains(ReplacementAxis)) return;
         foreach (var s in SelectedType.Series) { if (s.XAxisId == SelectedAxis.Id) s.XAxisId = ReplacementAxis.Id; if (s.YAxisId == SelectedAxis.Id) s.YAxisId = ReplacementAxis.Id; }
-        RemoveAxis(); IsDeleteAxisOpen = false;
+        RemoveAxis(SelectedAxis); IsDeleteAxisOpen = false;
     }
-    private void RemoveAxis() { SelectedType!.Axes.Remove(SelectedAxis!); SelectedAxis = SelectedType.Axes.FirstOrDefault(); UpdatePreview(); }
+    private void RemoveAxis(PlotAxisEditor axis)
+    {
+        SelectedType!.Axes.Remove(axis);
+        if (SelectedAxis == axis) SelectedAxis = SelectedType.Axes.FirstOrDefault();
+        UpdatePreview();
+    }
     private bool CanAddSeries() => HasType() && SelectedType!.XAxes.Any() && SelectedType.YAxes.Any();
     [RelayCommand(CanExecute = nameof(CanAddSeries))]
     private void AddSeries()
@@ -291,13 +300,23 @@ public partial class CurvilinearViewModel : BindableBase, INavigationAware, IMod
         var type = SelectedType!; if (type.Series.Count >= 100) return; var n = 1; while (type.Series.Any(s => s.Id == "s" + n)) n++;
         var item = new PlotSeriesEditor(new() { Id = "s" + n, Name = "曲线 " + n, SourceKey = "curve" + n, XAxisId = type.XAxes.First().Id, YAxisId = type.YAxes.First().Id, Color = n % 2 == 0 ? "#69C7AD" : "#A6AEF5" }); type.Series.Add(item); SelectedSeries = item; OpenInspector("1");
     }
-    [RelayCommand(CanExecute = nameof(HasSeries))] private void DeleteSeries() { SelectedType!.Series.Remove(SelectedSeries!); SelectedSeries = SelectedType.Series.FirstOrDefault(); }
-    [RelayCommand(CanExecute = nameof(HasSeries))]
-    private void CopySeries()
+    [RelayCommand(CanExecute = nameof(CanEditSeries))]
+    private void DeleteSeries(PlotSeriesEditor? series)
     {
-        if (SelectedSeries!.Error.Length > 0) { ErrorMessage = "请先修正当前 Series 参数。"; return; }
+        series ??= SelectedSeries;
+        if (!CanEditSeries(series)) return;
+        var wasSelected = SelectedSeries == series;
+        SelectedType!.Series.Remove(series!);
+        if (wasSelected) SelectedSeries = SelectedType.Series.FirstOrDefault();
+    }
+    [RelayCommand(CanExecute = nameof(CanEditSeries))]
+    private void CopySeries(PlotSeriesEditor? series)
+    {
+        series ??= SelectedSeries;
+        if (!CanEditSeries(series)) return;
+        if (series!.Error.Length > 0) { ErrorMessage = "请先修正此 Series 参数。"; return; }
         var type = SelectedType!; if (type.Series.Count >= 100) return; var n = 1; while (type.Series.Any(s => s.Id == "s" + n)) n++;
-        var item = new PlotSeriesEditor(SelectedSeries!.Snapshot() with { Id = "s" + n, Name = SelectedSeries.Name[..Math.Min(55, SelectedSeries.Name.Length)] + " 副本" }); type.Series.Add(item); SelectedSeries = item;
+        var item = new PlotSeriesEditor(series.Snapshot() with { Id = "s" + n, Name = series.Name[..Math.Min(55, series.Name.Length)] + " 副本" }); type.Series.Add(item); SelectedSeries = item;
     }
     [RelayCommand] private void OpenColor(string target) { _colorTarget = target; ColorDraft = (target == "axis" ? SelectedAxis?.Color : SelectedSeries?.Color) ?? "#A6AEF5"; IsColorOpen = true; }
     [RelayCommand] private void ConfirmColor() { if (PlotConfigurationRules.ValidColor(ColorDraft)) { if (_colorTarget == "axis" && SelectedAxis is not null) SelectedAxis.Color = ColorDraft; else if (SelectedSeries is not null) SelectedSeries.Color = ColorDraft; } IsColorOpen = false; }

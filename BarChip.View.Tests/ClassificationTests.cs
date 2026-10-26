@@ -43,10 +43,15 @@ internal static partial class Program
     private sealed class EnumGrade { [Grade("枚举")] public DayOfWeek Day { get; set; } }
     private sealed class CyclicGrade { [Grade("循环")] public CyclicGrade? Child { get; set; } }
 
+    private static int ExpectedGradePropertyCount(int points)
+        => typeof(ResultItem).GetProperties().Count(p => p.PropertyType == typeof(double?) && p.IsDefined(typeof(GradeAttribute), true))
+           + points * typeof(OsaPoint).GetProperties().Count(p => p.PropertyType == typeof(double?) && p.IsDefined(typeof(GradeAttribute), true));
+
     private static void TestClassificationMetadata()
     {
         var members = GradeMetadata.Describe(typeof(ResultItem));
-        Assert(members.Count == 10 && members.Count(m => m.CollectionPath == nameof(ResultItem.OsaPoints)) == 2, "应发现八个标量和两个集合元素属性。");
+        Assert(members.Count == ExpectedGradePropertyCount(1) && members.Any(m => m.MemberPath == nameof(OsaPoint.CenterWavelength))
+            && members.Any(m => m.MemberPath == nameof(OsaPoint.PeakPower)), "应发现全部标记属性，包括新增的 OSA 成员。");
         AssertThrows<InvalidOperationException>(() => GradeMetadata.Describe(typeof(InvalidGrade)));
         AssertThrows<InvalidOperationException>(() => GradeMetadata.Describe(typeof(EnumGrade)));
         AssertThrows<InvalidOperationException>(() => GradeMetadata.Describe(typeof(CyclicGrade)));
@@ -73,7 +78,7 @@ internal static partial class Program
     {
         var context = CreateContext(); var page = ClassificationPage(context);
         var station = page.Station!; var points = station.SpectralCondition!.ConditionItems;
-        Assert(page.GradeProperties.Count == 14 && page.AvailableMetrics.Count == 0 && page.Rules.Count == 0, "目录应从配置点展开，初始无启用项及示例规则。");
+        Assert(page.GradeProperties.Count == ExpectedGradePropertyCount(3) && page.AvailableMetrics.Count == 0 && page.Rules.Count == 0, "目录应从配置点展开，初始无启用项及示例规则。");
         var point = points[0]; var id = point.PointId;
         var leaf = page.GradeProperties.First(p => p.Definition!.Target.PointId == id);
         leaf.IsEnabled = true; page.AddRuleCommand.Execute(null); var rule = page.Rules.Single();
@@ -185,12 +190,10 @@ internal static partial class Program
 
                 var tree = (ListBox)view.FindName("PropertyTree");
                 var check = Descendants<CheckBox>(tree).Single(c => ReferenceEquals(c.DataContext, leaf));
-                foreach (var label in Descendants<TextBlock>(tree).Where(t => ReferenceEquals(t.DataContext, leaf)))
-                {
-                    var labelCenter = label.TranslatePoint(new Point(0, label.ActualHeight / 2), view).Y;
-                    var checkCenter = check.TranslatePoint(new Point(0, check.ActualHeight / 2), view).Y;
-                    Assert(Math.Abs(labelCenter - checkCenter) < 1, "左侧子项文字和启用框没有垂直居中。");
-                }
+                var label = Descendants<StackPanel>(tree).Single(t => t.Name == "PropertyLabel" && ReferenceEquals(t.DataContext, leaf));
+                var labelCenter = label.TranslatePoint(new Point(0, label.ActualHeight / 2), view).Y;
+                var checkCenter = check.TranslatePoint(new Point(0, check.ActualHeight / 2), view).Y;
+                Assert(Math.Abs(labelCenter - checkCenter) < 1, "左侧两行属性说明和启用框没有垂直居中。");
                 var header = Descendants<DataGridColumnHeader>(table).First(h => h.Column?.DisplayIndex == 2);
                 var name = Descendants<TextBox>(header).Single();
                 var min = Descendants<TextBox>(table).First(t => ReferenceEquals(t.DataContext, page.Rules[0].Ranges[0]));
@@ -275,8 +278,10 @@ internal static partial class Program
                 var nameInput = Descendants<TextBox>(view).Single(t => ReferenceEquals(t.DataContext, page.Settings!.Grades[0]));
                 nameInput.SetCurrentValue(TextBox.TextProperty, "优选");
                 Assert(page.Settings!.Grades[0].Name == "优选", "表头名称没有回写配置。");
-                page.OpenColorPickerCommand.Execute(page.Settings!.Grades[0]); PlotLayout(view, 1920, 900);
+                var colorButton = Descendants<Button>(view).Single(b => ReferenceEquals(b.CommandParameter, page.Settings!.Grades[0]));
+                ((IInvokeProvider)new ButtonAutomationPeer(colorButton)).Invoke(); PlotLayout(view, 1920, 900);
                 var picker = Descendants<Popup>(view).Single(p => p.IsOpen && !ReferenceEquals(p, popup));
+                Assert(ReferenceEquals(picker.PlacementTarget, colorButton), "选色器没有定位到点击的档位色块。");
                 var color = Descendants<HandyControl.Controls.ColorPicker>(picker.Child).Single();
                 Assert(ReferenceEquals(color.DataContext, page), "颜色浮层没有继承 ViewModel。");
                 page.ColorDraft = new SolidColorBrush(Colors.CornflowerBlue); page.ConfirmColorCommand.Execute(null);
@@ -323,6 +328,62 @@ internal static partial class Program
         var lastHeader = Descendants<DataGridColumnHeader>(table).Single(h => h.Column?.DisplayIndex == 11);
         Assert(lastHeader.TranslatePoint(new Point(lastHeader.ActualWidth, 0), table).X <= table.ActualWidth + 1,
             "第十档表头被裁切。");
+    }
+
+    private static void TestClassificationColorPlacement()
+    {
+        var context = CreateContext(); var page = ClassificationPage(context);
+        var view = new ClassificationView { DataContext = page }; using var host = ThemeHost(view);
+        var window = Window.GetWindow(view)!;
+        var popup = (Popup)view.FindName("GradeColorPopup");
+        var panel = (FrameworkElement)popup.Child;
+        // Keep both native windows invisible while testing real on-screen coordinates.
+        window.Opacity = 0; panel.Opacity = 0;
+        var area = SystemParameters.WorkArea;
+        var width = (int)Math.Min(1366, area.Width - 20); var height = (int)Math.Min(650, area.Height - 20);
+        window.Left = area.Left + 10; window.Top = area.Top + 10;
+        PlotLayout(view, width, height);
+        var dpi = VisualTreeHelper.GetDpi(view);
+        var workArea = new Rect(area.X * dpi.DpiScaleX, area.Y * dpi.DpiScaleY, area.Width * dpi.DpiScaleX, area.Height * dpi.DpiScaleY);
+        Rect Bounds(FrameworkElement element) => new(element.PointToScreen(new Point()),
+            element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight)));
+        Button Open(int index)
+        {
+            var button = Descendants<Button>(view).Single(b => ReferenceEquals(b.CommandParameter, page.Settings!.Grades[index]));
+            ((IInvokeProvider)new ButtonAutomationPeer(button)).Invoke(); PlotLayout(view, width, height);
+            Assert(popup.IsOpen && ReferenceEquals(popup.PlacementTarget, button), "档位选色器未跟随实际点击目标。");
+            var bounds = Bounds(panel);
+            Assert(bounds.Left >= workArea.Left - 2 && bounds.Top >= workArea.Top - 2
+                && bounds.Right <= workArea.Right + 2 && bounds.Bottom <= workArea.Bottom + 2,
+                $"选色器超出屏幕可用区域：{bounds} / {workArea}。");
+            return button;
+        }
+        foreach (var index in new[] { 0, 4, 9 })
+        {
+            var button = Open(index);
+            Assert(Math.Abs(Bounds(panel).Top - Bounds(button).Bottom) < 3,
+                "有足够下方空间时选色器没有紧贴色块下方。");
+            page.CancelColorCommand.Execute(null); PlotLayout(view, width, height);
+        }
+        // Put the last swatch near the screen corner: native Popup must flip/clamp.
+        var last = Descendants<Button>(view).Single(b => ReferenceEquals(b.CommandParameter, page.Settings!.Grades[9]));
+        window.Left += (workArea.Right - Bounds(last).Right) / dpi.DpiScaleX - 20;
+        window.Top += (workArea.Bottom - Bounds(last).Bottom) / dpi.DpiScaleY - 20;
+        PlotLayout(view, width, height);
+        last = Open(9);
+        Assert(Bounds(panel).Bottom <= Bounds(last).Top + 2,
+            $"下方空间不足时选色器没有向上避让：弹窗 {Bounds(panel)}，色块 {Bounds(last)}。");
+        window.Left -= 10; PlotLayout(view, width, height);
+        Assert(!popup.IsOpen && !page.IsColorPickerOpen, "移动窗口后选色器留在旧位置。");
+        Open(0); window.Width += 10; Layout(view);
+        Assert(!popup.IsOpen, "调整窗口大小后选色器留在旧位置。");
+        PlotLayout(view, width, height); Open(4);
+        var original = page.Settings!.Grades[4].Color; page.ColorDraft = Brushes.Red;
+        NavigatePage(page, context.Condition!.StationConditions[1].Id); page.ConfirmColorCommand.Execute(null); PlotLayout(view, width, height);
+        Assert(!popup.IsOpen && context.Condition.StationConditions[0].Classification.Grades[4].Color == original,
+            "切换工位后仍能提交旧颜色草稿。");
+        Open(0); host.RootVisual = null; Layout(view);
+        Assert(!popup.IsOpen, "离开页面未关闭选色器。");
     }
 
     private static void TestClassificationNavigation()

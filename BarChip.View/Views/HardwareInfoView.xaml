@@ -58,11 +58,6 @@
             </DockPanel>
         </Border>
         <StackPanel Grid.Row="1" Margin="20">
-            <TextBlock
-                Text="选择设备类型，创建后配置连接参数"
-                Foreground="{DynamicResource TextMutedBrush}"
-                FontSize="12"
-                Margin="0,0,0,18"/>
             <Border Style="{StaticResource HardwareCard}">
                 <StackPanel>
                     <TextBlock Text="设备类型" Style="{StaticResource HardwareLabel}"/>

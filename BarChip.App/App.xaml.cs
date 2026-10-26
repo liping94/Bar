@@ -20,6 +20,8 @@ using Prism.DryIoc;
 using Serilog;
 using BarChip.View.Profiles;
 using BarChip.View.Services;
+using BarChip.Data;
+using BarChip.Data.Abstractions;
 using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.ViewModels;
@@ -35,6 +37,7 @@ namespace BarChip.App
     {
         private IPermissionService? _permissionService;
         private IPermissionStore? _permissionStore;
+        private DatabaseServiceFactory? _databaseFactory;
         private readonly ThemeService _themeService = new();
         private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
         private readonly HardwareService _hardwareService;
@@ -67,7 +70,10 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
             containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
             containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
-            containerRegistry.RegisterSingleton<IProductionRecordStore, SqliteProductionRecordStore>();
+            var databaseOptions = DatabaseConfiguration.Load();
+            _databaseFactory = new DatabaseServiceFactory(databaseOptions);
+            containerRegistry.RegisterInstance(databaseOptions);
+            containerRegistry.RegisterInstance<IDatabaseServiceFactory>(_databaseFactory);
             containerRegistry.RegisterInstance(_themeService);
             containerRegistry.RegisterInstance(_hardwareService);
             containerRegistry.RegisterInstance(_hardwareDrivers);
@@ -145,6 +151,7 @@ namespace BarChip.App
             try
             {
                 _hardwareService.Dispose();
+                _databaseFactory?.Dispose();
                 _permissionService?.Dispose();
                 _permissionStore?.Dispose();
                 Log.CloseAndFlush();
@@ -153,6 +160,7 @@ namespace BarChip.App
             {
                 _permissionService = null;
                 _permissionStore = null;
+                _databaseFactory = null;
                 base.OnExit(e);
             }
         }

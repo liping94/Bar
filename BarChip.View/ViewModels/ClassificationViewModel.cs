@@ -29,9 +29,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     public ObservableCollection<ClassificationRuleEditor> Rules { get; } = new();
     public bool HasStation => Station is not null;
     public bool HasRules => Rules.Count > 0;
-    public string SourceSummary => $"来自当前工位光谱测试配置 · {_pointSource?.Count ?? 0} 个点";
     public string PropertySummary => $"{GradeProperties.Count} 项属性 · 已启用 {AvailableMetrics.Count} 项";
-    public string SyncSummary => AvailableMetrics.Count > 0 ? $"判断项已同步 {AvailableMetrics.Count} 个启用属性" : "请在左侧启用需要分档的属性";
     public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
     public bool HasError => ErrorMessage.Length > 0;
     public bool IsColorPickerOpen { get; set => SetProperty(ref field, value); }
@@ -40,7 +38,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     protected override void OnStationChanged(StationCondition? station)
     {
         Detach(); _nodes.Clear(); _roots.Clear(); GradeProperties.Clear(); AvailableMetrics.Clear(); VisibleGradeNodes.Clear();
-        foreach (var rule in Rules) rule.Dispose(); Rules.Clear(); IsColorPickerOpen = false;
+        foreach (var rule in Rules) rule.Dispose(); Rules.Clear(); CancelColor();
         Settings = station is null ? null : station.Classification ??= new();
         if (Settings is not null)
         {
@@ -170,7 +168,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     }
     private void RefreshState()
     {
-        foreach (var name in new[] { nameof(HasStation), nameof(HasRules), nameof(SourceSummary), nameof(PropertySummary), nameof(SyncSummary), nameof(HasError) }) RaisePropertyChanged(name);
+        foreach (var name in new[] { nameof(HasStation), nameof(HasRules), nameof(PropertySummary), nameof(HasError) }) RaisePropertyChanged(name);
         AddRuleCommand.NotifyCanExecuteChanged(); EnableAllCommand.NotifyCanExecuteChanged(); DisableAllCommand.NotifyCanExecuteChanged();
     }
     private bool CanAdd() => HasStation && AvailableMetrics.Count > 0;

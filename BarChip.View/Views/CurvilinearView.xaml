@@ -21,15 +21,9 @@
                 <ResourceDictionary Source="CurvilinearStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <DataTemplate x:Key="AxisItem">
-                <Button
-                    Command="{Binding DataContext.SelectAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    CommandParameter="{Binding}"
-                    Margin="0,0,0,5"
-                    Padding="6,8"
-                    HorizontalContentAlignment="Stretch"
-                    ToolTip="{Binding DisplayName}">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Border Margin="0,0,0,5" CornerRadius="5">
+                    <Border.Style>
+                        <Style TargetType="Border">
                             <Setter Property="Background" Value="Transparent"/>
                             <Style.Triggers>
                                 <DataTrigger Value="True">
@@ -45,34 +39,55 @@
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </Button.Style>
+                    </Border.Style>
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="27"/>
                             <ColumnDefinition/>
+                            <ColumnDefinition Width="36"/>
                         </Grid.ColumnDefinitions>
-                        <Border
-                            Background="{DynamicResource ControlBrush}"
-                            CornerRadius="3"
-                            Width="23"
-                            Height="24"
-                            VerticalAlignment="Top">
-                            <TextBlock
-                                VerticalAlignment="Center "
-                                Text="{Binding Token}"
-                                FontSize="10"
-                                Foreground="{Binding Color,Converter={StaticResource PlotColor}}"
-                                HorizontalAlignment="Center"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="5,0,0,0">
-                            <TextBlock Text="{Binding Title}" FontSize="11"/>
-                            <TextBlock
-                                Text="{Binding PositionText}"
-                                Style="{StaticResource PlotMuted}"
-                                Margin="0,4,0,0"/>
-                        </StackPanel>
+                        <Button
+                            Command="{Binding DataContext.SelectAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Style="{StaticResource PlotSeriesName}"
+                            Padding="6,8"
+                            HorizontalContentAlignment="Stretch"
+                            ToolTip="{Binding DisplayName}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="27"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Background="{DynamicResource ControlBrush}"
+                                    CornerRadius="3"
+                                    Width="23"
+                                    Height="24"
+                                    VerticalAlignment="Top">
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Token}"
+                                        FontSize="10"
+                                        Foreground="{Binding Color,Converter={StaticResource PlotColor}}"
+                                        HorizontalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                    <TextBlock Text="{Binding Title}" FontSize="11"/>
+                                    <TextBlock
+                                        Text="{Binding PositionText}"
+                                        Style="{StaticResource PlotMuted}"
+                                        Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                        <Button
+                            Grid.Column="1"
+                            Command="{Binding DataContext.DeleteAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Style="{StaticResource PlotRowDelete}"
+                            ToolTip="删除此坐标轴；有绑定时先迁移 Series"
+                            AutomationProperties.Name="{Binding DisplayName,StringFormat=删除坐标轴 {0}}"/>
                     </Grid>
-                </Button>
+                </Border>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -139,7 +154,7 @@
                             Content="保存当前类型"
                             Command="{Binding SaveCommand}"
                             Style="{StaticResource PlotPrimary}"
-                            ToolTip="保存当前类型 · Ctrl+S"/>
+                            ToolTip="更新所有关联图表 · Ctrl+S"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -286,17 +301,11 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TextBlock
-                                Text="创建坐标轴与 Series，在属性的“来源”中关联 Action Key。"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap"
-                                LineHeight="23"
-                                Margin="0,12,0,20"/>
                             <Button
                                 Content="＋ 新增曲线类型"
                                 Command="{Binding NewTypeCommand}"
                                 Style="{StaticResource PlotPrimary}"
+                                Margin="0,16,0,0"
                                 HorizontalAlignment="Center"
                                 Padding="18,9"/>
                             <Button
@@ -439,11 +448,13 @@
                                             <ColumnDefinition/>
                                             <ColumnDefinition/>
                                             <ColumnDefinition Width="32"/>
+                                            <ColumnDefinition Width="80"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="名称 / 数据键" Style="{StaticResource PlotMuted}"/>
                                         <TextBlock Grid.Column="1" Text="X 轴" Style="{StaticResource PlotMuted}"/>
                                         <TextBlock Grid.Column="2" Text="Y 轴" Style="{StaticResource PlotMuted}"/>
                                         <TextBlock Grid.Column="3" Text="显示" Style="{StaticResource PlotMuted}"/>
+                                        <TextBlock Grid.Column="4" Text="操作" Style="{StaticResource PlotMuted}" Margin="8,0,0,0" HorizontalAlignment="Center"/>
                                     </Grid>
                                     <ListBox
                                         Grid.Row="2"
@@ -460,7 +471,8 @@
                                                         <ColumnDefinition/>
                                                         <ColumnDefinition/>
                                                         <ColumnDefinition/>
-                                                        <ColumnDefinition Width="28"/>
+                                                        <ColumnDefinition Width="32"/>
+                                                        <ColumnDefinition Width="80"/>
                                                     </Grid.ColumnDefinitions>
                                                     <Button
                                                         Command="{Binding DataContext.SelectSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -509,6 +521,22 @@
                                                         IsChecked="{Binding Visible}"
                                                         ToolTip="显示此 Series"
                                                         HorizontalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="8,0,0,0">
+                                                        <Button
+                                                            Command="{Binding DataContext.CopySeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource PlotRowAction}"
+                                                            Content="{StaticResource PlotCopyIcon}"
+                                                            Margin="0,0,8,0"
+                                                            ToolTip="复制此 Series"
+                                                            AutomationProperties.Name="{Binding Name,StringFormat=复制 Series {0}}"/>
+                                                        <Button
+                                                            Command="{Binding DataContext.DeleteSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource PlotRowDelete}"
+                                                            ToolTip="删除此 Series"
+                                                            AutomationProperties.Name="{Binding Name,StringFormat=删除 Series {0}}"/>
+                                                    </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -580,16 +608,7 @@
                     <TabItem Header="坐标轴">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel DataContext="{Binding SelectedAxis}">
-                                <DockPanel Margin="0,4,0,0">
-                                    <Button
-                                        DockPanel.Dock="Right"
-                                        Content="删除轴"
-                                        Command="{Binding DataContext.DeleteAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        Style="{StaticResource PlotLink}"
-                                        Foreground="{DynamicResource DangerBrush}"
-                                        ToolTip="删除当前坐标轴；有绑定时先迁移 Series"/>
-                                    <TextBlock Text="{Binding Token,StringFormat=当前坐标轴 · {0}}" FontWeight="SemiBold"/>
-                                </DockPanel>
+                                <TextBlock Text="{Binding Token,StringFormat=当前坐标轴 · {0}}" FontWeight="SemiBold" Margin="0,4,0,0"/>
                                 <TextBlock Text="标题" Style="{StaticResource PlotLabel}"/>
                                 <TextBox
                                     x:Name="AxisTitleInput"
@@ -714,11 +733,6 @@
                                 <TextBox
                                     Text="{Binding SourceKey,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
                                     MaxLength="64"/>
-                                <TextBlock
-                                    Text="一个 SourceKey 对应一列曲线数据；轴选择决定显示量程，不决定数据列数。"
-                                    Style="{StaticResource PlotMuted}"
-                                    TextWrapping="Wrap"
-                                    Margin="0,5,0,0"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/>
@@ -784,16 +798,6 @@
                                     TickFrequency="5"
                                     IsSnapToTickEnabled="True"/>
                                 <CheckBox Content="显示此 Series" IsChecked="{Binding Visible}" Margin="0,15,0,15"/>
-                                <UniformGrid Columns="2">
-                                    <Button
-                                        Content="复制 Series"
-                                        Command="{Binding DataContext.CopySeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        Margin="0,0,4,0"/>
-                                    <Button
-                                        Content="删除 Series"
-                                        Foreground="{DynamicResource DangerBrush}"
-                                        Command="{Binding DataContext.DeleteSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                </UniformGrid>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
@@ -811,11 +815,6 @@
                                     Content="显示图表标题和副标题"
                                     IsChecked="{Binding ShowTitle,Mode=TwoWay}"
                                     Margin="0,12,0,0"/>
-                                <TextBlock
-                                    Text="默认隐藏，腾出更多绘图区空间。保存后应用到首页。"
-                                    Style="{StaticResource PlotMuted}"
-                                    TextWrapping="Wrap"
-                                    Margin="0,6,0,0"/>
                                 <TextBlock Text="标题" Style="{StaticResource PlotLabel}"/>
                                 <TextBox Text="{Binding Title,UpdateSourceTrigger=PropertyChanged}" MaxLength="80"/>
                                 <TextBlock Text="副标题" Style="{StaticResource PlotLabel}"/>
@@ -840,17 +839,6 @@
                                     Command="{Binding DataContext.DiscardCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     HorizontalAlignment="Left"
                                     Margin="0,18,0,0"/>
-                                <Border
-                                    Background="{DynamicResource SurfaceAltBrush}"
-                                    CornerRadius="5"
-                                    Margin="0,22,0,0"
-                                    Padding="10">
-                                    <TextBlock
-                                        Text="保存后，所有引用此类型的实际图表同步更新。每张图仍使用自己的测量数据。"
-                                        Style="{StaticResource PlotMuted}"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"/>
-                                </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

@@ -3,7 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="6,0,0,0"/>
@@ -12,7 +13,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Grid Background="Transparent">
+                    <Grid Background="{TemplateBinding Background}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
@@ -23,7 +24,7 @@
                             Height="16"
                             CornerRadius="3"
                             VerticalAlignment="Center"
-                            Background="{TemplateBinding Background}"
+                            Background="{DynamicResource CheckBoxBrush}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}">
                             <Path
@@ -46,17 +47,21 @@
                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <!-- 悬停和焦点只强调描边，避免取消勾选后仍显示蓝色填充。 -->
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter
                                 TargetName="CheckBorder"
-                                Property="Background"
-                                Value="{DynamicResource SurfaceElevatedBrush}"/>
+                                Property="BorderBrush"
+                                Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="BorderThickness" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter
                                 TargetName="CheckBorder"
-                                Property="Background"
-                                Value="{DynamicResource AccentSoftBrush}"/>
+                                Property="BorderBrush"
+                                Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="CheckBorder" Property="BorderThickness" Value="1"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter

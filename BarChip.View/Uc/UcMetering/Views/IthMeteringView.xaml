@@ -22,7 +22,6 @@
         <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
         </Style>
         <Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
             <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
@@ -324,12 +323,13 @@
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border
                                     x:Name="ConditionRow"
-                                    Background="{DynamicResource ControlBrush}"
+                                    Background="{DynamicResource SurfaceBrush}"
                                     CornerRadius="4"
                                     Padding="6,7"
                                     Margin="0,4,0,2">

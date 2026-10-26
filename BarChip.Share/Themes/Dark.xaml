@@ -20,6 +20,8 @@
     <Color x:Key="ThemeControlColor">#303030</Color>
     <!-- 输入控件背景：文本框、密码框、下拉框、可编辑字段。 -->
     <Color x:Key="ThemeInputColor">#303030</Color>
+    <!-- 未选中复选框也必须能从参数行和控件底色中辨认出来。 -->
+    <Color x:Key="ThemeCheckBoxColor">#818A98</Color>
     <!-- 侧边栏背景：左侧导航栏。 -->
     <Color x:Key="ThemeSidebarColor">#141414</Color>
     <!-- 标题栏背景：主窗口、弹窗的顶部栏。 -->

@@ -102,7 +102,8 @@ public sealed class ClassificationRuleEditor : BindableBase, IDisposable
     }
     public bool CanEditRange => IsEnabled && SelectedMetric is not null;
     public bool HasMissingSelection => Model.Target is not null && SelectedMetric is null;
-    public string SelectionHint => HasMissingSelection ? "属性停用或点位缺失 · 原范围保留" : Model.Target is null ? "请选择判断项" : "";
+    public string SelectionHint => !IsEnabled ? "不参与分档 · 配置保留"
+        : HasMissingSelection ? "属性停用或点位缺失 · 原范围保留" : Model.Target is null ? "请选择判断项" : "";
     public string PropertyPath => SelectedMetric?.PropertyPath ?? (Model.Target is { } target ? $"{target.CollectionPath ?? ""}{(target.PointId is null ? "" : "[缺失点位]")}{(target.CollectionPath is null ? "" : ".")}{target.MemberPath}" : "");
     public void Refresh()
     {

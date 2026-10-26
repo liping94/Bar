@@ -79,7 +79,6 @@
                         <Border
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1"
                             CornerRadius="6">
                             <Path
                                 Data="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}"
@@ -964,13 +963,8 @@
                                                     <TextBlock
                                                         Text="脚本中的设备 Key"
                                                         FontWeight="SemiBold"
-                                                        Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                    <TextBlock
-                                                        Text="对应整台设备，实际设备在工位中配置。"
-                                                        FontSize="11"
-                                                        TextWrapping="Wrap"
-                                                        Margin="0,6,0,8"
-                                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        Foreground="{DynamicResource TextPrimaryBrush}"
+                                                        Margin="0,0,0,8"/>
                                                     <ItemsControl ItemsSource="{Binding DataContext.DeviceUses,RelativeSource={RelativeSource AncestorType=UserControl}}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
@@ -1015,7 +1009,7 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                     <TextBlock
-                                                        Text="脚本仅展示可识别的字面量 Key；动态引用在执行时校验。"
+                                                        Text="动态 Key 在运行时校验"
                                                         FontSize="11"
                                                         TextWrapping="Wrap"
                                                         Foreground="{DynamicResource TextSecondaryBrush}"/>

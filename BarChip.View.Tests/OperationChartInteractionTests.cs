@@ -25,7 +25,10 @@ internal static partial class Program
             SeedOperationPlotTypes(context);
             var page = new OperationViewModel(context, new OperationTestFactory(), hardware);
             var view = new OperationView { DataContext = page };
-            using var host = ThemeHost(view);
+            var dialogHost = new HandyControl.Controls.DialogContainer { Child = view };
+            using var host = ThemeHost(dialogHost);
+            var window = Window.GetWindow(dialogHost);
+            HandyControl.Controls.Dialog.SetToken(window, "HomePage");
             var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
             var theme = new ThemeService(path + "-theme");
             try
@@ -33,12 +36,19 @@ internal static partial class Program
                 Complete(() => page.LoadedCommand.ExecuteAsync(null), view);
                 PlotLayout(view, 1920, 1080);
                 var list = (ListBox)view.FindName("ChartList");
-                var large = (OperationPlot)view.FindName("ExpandedChartPlot");
                 var chart = page.Charts[0];
                 var button = Descendants<Button>(list).First(b => b.Name == "ExpandChartButton");
                 ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(button)
                     .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)).Invoke();
                 PlotLayout(view, 1920, 1080);
+                var dialog = Descendants<HandyControl.Controls.Dialog>(window).Single();
+                var expanded = (ExpandedChartView)dialog.Content;
+                var model = (ExpandedChartViewModel)expanded.DataContext;
+                var large = (OperationPlot)expanded.FindName("ExpandedChartPlot");
+                Assert(!view.IsEnabled && !dialog.IsClosed && !Descendants<HandyControl.Controls.Dialog>(view).Any(),
+                    "放大图应使用主窗口 HomePage 容器，不能限制在 OperationView 内。");
+                page.ExpandChartCommand.Execute(chart); PlotLayout(view, 1920, 1080);
+                Assert(ReferenceEquals(Descendants<HandyControl.Controls.Dialog>(window).Single(), dialog), "重复放大创建了多个弹窗。");
                 Assert(page.IsChartExpanded && large.PlotControl is null, "空图不能放大或创建了无效图表。");
                 var x = Enumerable.Range(0, 101).Select(i => 850 + i * .02).ToArray();
                 OperationCurveSeries Data(double offset) => new("光谱", x, x.Select(v => -65 + 55 * Math.Exp(-Math.Pow((v - 851) / .18, 2)) + offset).ToArray()) { SourceKey = "intensity" };
@@ -52,13 +62,20 @@ internal static partial class Program
                 Assert(range.Max - range.Min < smallMax - small.ConfiguredAxes["x1"].Min && small.ConfiguredAxes["x1"].Max == smallMax, "放大图缩放影响了卡片。");
                 chart.Series = [Data(1)]; PlotLayout(view, 1920, 1080);
                 Assert(large.ConfiguredAxes["x1"].Min == range.Min && large.ConfiguredAxes["x1"].Max == range.Max && ReferenceEquals(large.Series, chart.Series), "实时采样重置放大视口或数据停止更新。");
-                page.ResetExpandedChartCommand.Execute(null); PlotLayout(view, 1920, 1080);
+                model.ResetViewCommand.Execute(null); PlotLayout(view, 1920, 1080);
                 Assert(large.ConfiguredAxes["x1"].Max == smallMax, "重置视图未恢复数据范围。");
-                PlotPreview(view, "operation-chart-expanded-dark.png");
+                PlotPreview(window, "operation-chart-expanded-dark.png");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Light), view); PlotLayout(view, 1920, 1080);
-                PlotPreview(view, "operation-chart-expanded-light.png");
-                page.CloseOverlaysCommand.Execute(null); PlotLayout(view, 1920, 1080);
-                Assert(!page.IsChartExpanded && large.PlotControl is null, "关闭浮层未释放图表。");
+                PlotPreview(window, "operation-chart-expanded-light.png");
+                PlotLayout(view, 700, 500);
+                Assert(expanded.ActualWidth <= view.ActualWidth && expanded.ActualHeight <= view.ActualHeight && large.ActualHeight > 100,
+                    "放大弹窗没有跟随主窗口尺寸调整。");
+                var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(expanded), Environment.TickCount, Key.Escape)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                expanded.RaiseEvent(escape); PlotLayout(view, 1920, 1080);
+                Assert(escape.Handled && !page.IsChartExpanded && large.PlotControl is null && dialog.IsClosed && dialogHost.Child.IsEnabled,
+                    "Esc 关闭 Dialog 未释放图表或恢复背景内容。");
+                Assert(model.CloseAction is null && dialog.Content is null, "关闭弹窗后仍保留内容或关闭回调。");
                 Complete(() => theme.SetThemeAsync(ThemeMode.Dark), view); PlotLayout(view, 1920, 1080);
 
                 foreach (var width in new[] { 1920, 1366, 980 })
@@ -83,15 +100,63 @@ internal static partial class Program
                 small.HandleMouseWheel(new(Mouse.PrimaryDevice, Environment.TickCount, 120) { RoutedEvent = Mouse.PreviewMouseWheelEvent }, ModifierKeys.Control); PlotLayout(view);
                 Assert(scroller.VerticalOffset == offset && small.ConfiguredAxes["x1"].Max - small.ConfiguredAxes["x1"].Min < before.Max - before.Min, "Ctrl 滚轮没有缩放或同时滚动列表。");
                 page.ExpandChartCommand.Execute(chart); PlotLayout(view);
+                expanded = Descendants<ExpandedChartView>(window).Single();
+                large = (OperationPlot)expanded.FindName("ExpandedChartPlot");
                 var largeSpan = large.ConfiguredAxes!["x1"].Max - large.ConfiguredAxes["x1"].Min;
                 large.PlotControl!.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120) { RoutedEvent = Mouse.PreviewMouseWheelEvent }); PlotLayout(view);
                 Assert(large.ConfiguredAxes["x1"].Max - large.ConfiguredAxes["x1"].Min < largeSpan && scroller.VerticalOffset == offset, "放大图滚轮未独立缩放。");
                 page.OnNavigatedFrom(null!); PlotLayout(view);
-                Assert(!page.IsChartExpanded && large.PlotControl is null, "导航离开未关闭放大图。");
+                Assert(!page.IsChartExpanded && large.PlotControl is null && !Descendants<HandyControl.Controls.Dialog>(window).Any(), "导航离开未关闭放大图。");
+
+                // 在首次布局前关闭，随后重新打开，不应留下未完成的弹窗或延迟回调。
+                page.ExpandChartCommand.Execute(chart);
+                page.CloseChartCommand.Execute(null);
+                page.ExpandChartCommand.Execute(chart); PlotLayout(view);
+                dialog = Descendants<HandyControl.Controls.Dialog>(window).Single();
+                expanded = (ExpandedChartView)dialog.Content;
+                large = (OperationPlot)expanded.FindName("ExpandedChartPlot");
+                Assert(page.IsChartExpanded && large.PlotControl is not null, "快速关闭并重新打开后状态失效。");
+                dialog.Close(); PlotLayout(view);
+                Assert(!page.IsChartExpanded && large.PlotControl is null && dialogHost.Child.IsEnabled,
+                    "直接关闭 HandyControl Dialog 未同步首页状态。");
+
+                page.ExpandChartCommand.Execute(chart); PlotLayout(view);
+                large = (OperationPlot)Descendants<ExpandedChartView>(window).Single().FindName("ExpandedChartPlot");
+                dialogHost.Child = null; PlotLayout(dialogHost);
+                Assert(!page.IsChartExpanded && large.PlotControl is null && HandyControl.Controls.Dialog.GetToken(window) == "HomePage",
+                    "卸载页面未释放图表，或错误注销了主窗口公共 token。");
+                dialogHost.Child = view; PlotLayout(view);
+                page.ExpandChartCommand.Execute(chart); PlotLayout(view);
+                Assert(Descendants<ExpandedChartView>(window).Count() == 1, "页面重新加载后无法打开图表。");
+
+                view.Width = 700; view.Height = 500;
+                view.HorizontalAlignment = HorizontalAlignment.Left;
+                view.VerticalAlignment = VerticalAlignment.Top;
+                PlotLayout(dialogHost, 1366, 768);
+                dialog = Descendants<HandyControl.Controls.Dialog>(window).Single();
+                expanded = (ExpandedChartView)dialog.Content;
+                var origin = expanded.TranslatePoint(new Point(), dialogHost);
+                Assert(Math.Abs(dialog.ActualWidth - dialogHost.ActualWidth) < 1 && dialog.ActualWidth > view.ActualWidth
+                    && Math.Abs(origin.X + expanded.ActualWidth / 2 - dialogHost.ActualWidth / 2) < 1,
+                    "工作区较小时，放大弹窗仍被局部宽度限制或未在主窗口居中。");
+                PlotPreview(window, "operation-chart-homepage-host.png");
+
+                large = (OperationPlot)expanded.FindName("ExpandedChartPlot");
+                var replacement = HandyControl.Controls.Dialog.Show(new Border { Width = 300, Height = 180 }, "HomePage");
+                PlotLayout(dialogHost, 1366, 768);
+                Assert(!page.IsChartExpanded && large.PlotControl is null && !replacement.IsClosed,
+                    "打开其他 HomePage 弹窗后，旧图表状态或资源没有清理。");
+                dialogHost.Child = null; PlotLayout(dialogHost);
+                Assert(!replacement.IsClosed && HandyControl.Controls.Dialog.GetToken(window) == "HomePage",
+                    "页面卸载关闭了其他 HomePage 弹窗或注销了公共 token。");
+                replacement.Close();
                 Assert(errors.Messages.Count == 0, string.Join(Environment.NewLine, errors.Messages));
             }
             finally
             {
+                page.CloseChartCommand.Execute(null);
+                HandyControl.Controls.Dialog.Close("HomePage");
+                HandyControl.Controls.Dialog.SetToken(window, null);
                 PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);
                 Complete(() => theme.SetThemeAsync(ThemeMode.Dark), view);
             }

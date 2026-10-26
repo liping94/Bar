@@ -24,8 +24,6 @@ public partial class OperationViewModel
       private set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(IsChartExpanded)); }
    }
    public bool IsChartExpanded => ExpandedChart is not null;
-   public PlotViewportRequest? ExpandedChartViewport { get; private set => SetProperty(ref field, value); }
-   private int _chartViewportVersion;
    [RelayCommand]
    private void ExpandChart(OperationChartViewModel? chart)
    {
@@ -33,6 +31,4 @@ public partial class OperationViewModel
    }
    [RelayCommand]
    private void CloseChart() => ExpandedChart = null;
-   [RelayCommand]
-   private void ResetExpandedChart() => ExpandedChartViewport = new(++_chartViewportVersion, 0);
 }

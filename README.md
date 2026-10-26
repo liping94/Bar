@@ -2,6 +2,8 @@
 
 软件功能结构图见 [SOFTWARE_ARCHITECTURE.md](SOFTWARE_ARCHITECTURE.md)。
 
+业务注入 `IDatabaseServiceFactory`，自行调用 `Create(DatabaseProvider.SQLite)` 等枚举入口选择 SQLite、SQL Server、Oracle 或 LiteDB，返回固定连接的统一 `IDataService`。实例公开 `Provider` / `ConnectionName`，用 `InsertAsync<T>` 等泛型方法操作不同实体。接口、公共实体特性和配置示例见 [多数据库存储使用说明](BarChip.Data/README.md)。写入时机由业务决定，生产页仅统计本次运行结果。
+
 BarChip 是一个面向 Bar 芯片测试场景的 WPF 工业软件。项目采用 Prism 区域导航和按需模块加载组织页面，使用 HandyControl 构建桌面界面，内置登录、权限配置、多语言、统一深色主题、本地参数持久化和测试条件配置等能力。
 
 当前解决方案统一使用 `BarChip.*` 项目命名，启动程序显示名称为 `PSS BAR`。

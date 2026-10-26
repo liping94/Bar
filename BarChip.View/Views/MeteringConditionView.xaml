@@ -38,7 +38,7 @@
                         <uc:ContainerFrame
                             Title="{Binding Condition.Title}"
                             Width="420"
-                            Height="320"
+                            Height="Auto"
                             Margin="6"
                             Padding="8"
                             ShowCloseTool="False">

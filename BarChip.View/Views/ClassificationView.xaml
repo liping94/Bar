@@ -38,6 +38,7 @@
                         Padding="0"
                         HorizontalAlignment="Center"
                         Background="{Binding Color}"
+                        Click="GradeColorClick"
                         Command="{Binding DataContext.OpenColorPickerCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         CommandParameter="{Binding}"
                         ToolTip="选择档位颜色"
@@ -166,12 +167,10 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="36"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock
-                                                Text="{Binding DisplayName}"
+                                            <ContentPresenter
+                                                Content="{Binding}"
+                                                ContentTemplate="{StaticResource GradePropertyLabelTemplate}"
                                                 VerticalAlignment="Center"
-                                                Foreground="{DynamicResource TextPrimaryBrush}"
-                                                ToolTip="{Binding DisplayName}"
-                                                TextTrimming="CharacterEllipsis"
                                                 Margin="{Binding Indent}"/>
                                             <CheckBox
                                                 Grid.Column="1"
@@ -191,12 +190,9 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="3" Margin="0,12,0,0">
-                        <TextBlock Text="{Binding SourceSummary}" Style="{StaticResource GradeMuted}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="全部启用" Command="{Binding EnableAllCommand}"/>
-                            <Button Content="全部停用" Command="{Binding DisableAllCommand}" Margin="8,0,0,0"/>
-                        </StackPanel>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="全部启用" Command="{Binding EnableAllCommand}"/>
+                        <Button Content="全部停用" Command="{Binding DisableAllCommand}" Margin="8,0,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -204,9 +200,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Content="＋ 添加判断项" Command="{Binding AddRuleCommand}"/>
@@ -215,7 +209,7 @@
                             <TextBlock Text="10 档" Foreground="{DynamicResource TextMutedBrush}" Margin="12,0"/>
                         </StackPanel>
                     </DockPanel>
-                    <Grid Grid.Row="2">
+                    <Grid Grid.Row="1">
                         <DataGrid
                             x:Name="ClassificationTable"
                             ItemsSource="{Binding Rules}"
@@ -242,7 +236,7 @@
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Width="200">
                                     <DataGridTemplateColumn.Header>
-                                        <TextBlock Text="选择判断项" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="判断项" HorizontalAlignment="Center" ToolTip="更换判断项会清空范围"/>
                                     </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -257,8 +251,9 @@
                                                 </Grid.RowDefinitions>
                                                 <CheckBox
                                                     Grid.RowSpan="2"
-                                                    IsChecked="{Binding IsEnabled,Mode=TwoWay}"
-                                                    AutomationProperties.Name="启用判断项"/>
+                                                    IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    ToolTip="勾选后参与参数分档；取消勾选保留配置，不参与分档。"
+                                                    AutomationProperties.Name="参与分档"/>
                                                 <ComboBox
                                                     x:Name="MetricInput"
                                                     Grid.Column="1"
@@ -543,7 +538,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock
-                            Text="启用左侧属性后，点击“添加判断项”。"
+                            Text="暂无判断项"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Foreground="{DynamicResource TextMutedBrush}"
@@ -560,12 +555,6 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
-                    <TextBlock
-                        Grid.Row="3"
-                        Text="更换判断项会清空该行范围；停用属性或删除点位会保留原范围。"
-                        TextWrapping="Wrap"
-                        Style="{StaticResource GradeMuted}"
-                        Margin="0,10,0,0"/>
                 </Grid>
             </Border>
         </Grid>
@@ -579,9 +568,10 @@
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"/>
         </Border>
         <Popup
+            x:Name="GradeColorPopup"
             IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"
-            Placement="Center"
-            PlacementTarget="{Binding ElementName=Root}"
+            Placement="Bottom"
+            Closed="GradeColorPopupClosed"
             StaysOpen="False"
             AllowsTransparency="True">
             <Border Background="{DynamicResource PopupBrush}" CornerRadius="8" Padding="12">

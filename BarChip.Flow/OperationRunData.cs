@@ -46,7 +46,10 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
    double? Power, double? Voltage, double? Wavelength)
 {
    public ResultItem Result { get; init; } = new();
+   /// <summary>获取捕获测量记录时保存的属性分档明细。</summary>
    public IReadOnlyList<GradeMatchResult> Grades { get; init; } = [];
+   /// <summary>获取捕获测量记录时保存的合格性判定；尚未记录判定时为 <see langword="null"/>。</summary>
+   public QualificationEvaluationResult? Qualification { get; init; }
 }
 
 /// <summary>生产流程的业务数据。Action 或脚本通过 Context.GetData&lt;OperationRunData&gt;() 上报测量值。</summary>
@@ -80,6 +83,10 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public double? Voltage { get; set; }
    public double? Wavelength { get; set; }
    public ResultItem Result { get; private set; } = new();
+   /// <summary>获取当前 Chip 最近记录的合格性判定；开始新 Chip 后重置为 <see langword="null"/>。</summary>
+   public QualificationEvaluationResult? Qualification { get; private set; }
+   /// <summary>获取当前 Chip 最近记录的只读分档明细；开始新 Chip 后重置为空集合。</summary>
+   public IReadOnlyList<GradeMatchResult> Grades { get; private set; } = Array.Empty<GradeMatchResult>();
    public string? CurrentActionId { get; private set; }
    public Guid CurrentNodeId { get; private set; }
    public int ScanNumber { get; private set; } = 1;
@@ -117,6 +124,8 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          Passed = null;
          Power = Voltage = Wavelength = null;
          Result = new();
+         Qualification = null;
+         Grades = Array.Empty<GradeMatchResult>();
          _curves.Clear();
          _curveVersion++;
       }
@@ -339,11 +348,51 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    private Dictionary<string, IReadOnlyList<OperationCurveSeries>> SnapshotCurves()
       => _curves.ToDictionary(p => p.Key, p => (IReadOnlyList<OperationCurveSeries>)p.Value.Select(s => s.Snapshot()).ToArray());
 
+   /// <summary>
+   /// 将一次合格性结论合并到当前 Chip 的总体结论。
+   /// </summary>
+   /// <param name="passed">本次结论；<see langword="true"/> 表示合格，<see langword="false"/> 表示不合格。</param>
+   /// <remarks>
+   /// 当前结论已经为不合格时保持不变；否则使用本次结论。开始新 Chip 时由 BeginChip 重置结论。
+   /// </remarks>
    public void SetVerdict(bool passed) => Passed = Passed == false ? false : passed;
+
+   /// <summary>
+   /// 替换当前 Chip 的合格性及分档明细，并合并合格性结论。
+   /// </summary>
+   /// <param name="qualification">当前测试结果对应的合格性判定及逐条规则明细。</param>
+   /// <param name="grades">当前测试结果对应的属性分档明细。</param>
+   /// <remarks>
+   /// 必须先调用 <see cref="BeginChip"/>。本方法保存合格性结果引用，并复制分档集合为只读列表，
+   /// 不对列表内对象执行深复制。未配置合格规则时保留现有结论；已有的不合格结论不会被合格结果覆盖。
+   /// 分档状态不参与 Chip 结论合并。本方法只更新内存中的运行数据，不执行文件或数据库持久化。
+   /// </remarks>
+   /// <exception cref="ArgumentNullException">
+   /// <paramref name="qualification"/> 或 <paramref name="grades"/> 为 <see langword="null"/>。
+   /// </exception>
+   /// <exception cref="InvalidOperationException">尚未调用 BeginChip 开始当前 Chip。</exception>
+   public void RecordEvaluation(QualificationEvaluationResult qualification, IReadOnlyList<GradeMatchResult> grades)
+   {
+      ArgumentNullException.ThrowIfNull(qualification); ArgumentNullException.ThrowIfNull(grades);
+      lock (_curveSync)
+      {
+         EnsureChip();
+         Qualification = qualification;
+         Grades = Array.AsReadOnly(grades.ToArray());
+         if (qualification.Passed is { } passed) SetVerdict(passed);
+      }
+   }
    public bool HasCurve(string key) { lock (_curveSync) return _curves.ContainsKey(key); }
+   /// <summary>
+   /// 捕获当前 Chip 的测量数据、总体结论和已记录的判定明细。
+   /// </summary>
+   /// <returns>包含测试结果及曲线副本的测量记录，附带当前合格性和分档结果。</returns>
+   /// <remarks>
+   /// 本方法不重新执行判定。测试结果和曲线生成独立快照；合格性与分档明细沿用已记录的对象引用。
+   /// </remarks>
    public OperationChipMeasurement Capture()
    {
       lock (_curveSync)
-         return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength) { Result = Result.Snapshot() };
+         return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength) { Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification };
    }
 }

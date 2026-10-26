@@ -6,6 +6,7 @@ using BarChip.PermissionControl.ViewModels;
 using BarChip.PermissionControl.Views;
 using Prism.Mvvm;
 using Prism.Regions;
+using Prism.Ioc;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -112,17 +113,23 @@ public partial class HomePageViewModel(
    /// </summary>
    /// <param name="operation">菜单操作类型 详情查看枚举UserOperation</param>
    [RelayCommand]
-   private void PopupItemClick(UserOperation operation)
+   private async Task PopupItemClickAsync(UserOperation operation)
    {
-      switch (operation)
+      CloseHeaderMenus();
+      if (operation is not (UserOperation.ChangeAccount or UserOperation.ModifyPassword)) return;
+      AccountDialogViewModel? model = null;
+      try
       {
-         case UserOperation.ChangeAccount:
-            break;
-         case UserOperation.ModifyPassword:
-            break;
+         model = ContainerLocator.Container.Resolve<AccountDialogViewModel>();
+         model.Initialize(operation);
+         await Dialog.Show(new AccountDialogView { DataContext = model }, "HomePage").GetResultAsync<bool>();
       }
-
-      PopupOpen = false;
+      catch
+      {
+         HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         { Message = "无法打开账号操作，请稍后重试。", Token = "HomePage" });
+      }
+      finally { model?.ClearSensitiveData(); }
    }
 
    [RelayCommand]

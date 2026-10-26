@@ -33,6 +33,7 @@
     <SolidColorBrush x:Key="ControlBrush" Color="{DynamicResource ThemeControlColor}"/>
     <!-- 输入控件背景：用于 TextBox、PasswordBox、ComboBox 的 Background；文字搭配 TextPrimaryBrush。 -->
     <SolidColorBrush x:Key="InputBrush" Color="{DynamicResource ThemeInputColor}"/>
+    <SolidColorBrush x:Key="CheckBoxBrush" Color="{DynamicResource ThemeCheckBoxColor}"/>
     <!-- 侧边导航栏背景：用于侧栏容器的 Background。 -->
     <SolidColorBrush x:Key="SidebarBrush" Color="{DynamicResource ThemeSidebarColor}"/>
     <!-- 窗口或弹窗标题栏背景：用于 Background；标题文字、图标搭配 HeaderTextBrush。 -->

@@ -80,30 +80,16 @@ internal static partial class Program
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
 
-    private sealed class FailingProductionStore : IProductionRecordStore
+    private static void TestProductionSessionStatistics()
     {
-        public bool FailWrites { get; set; } = true;
-        public Task InitializeAsync() => Task.CompletedTask;
-        public void Append(ProductionTestRecord record)
-        {
-            if (FailWrites) throw new IOException("模拟磁盘写入失败");
-        }
-        public void MarkBarCompleted(Guid barId, DateTimeOffset timeUtc) { }
-        public Task<ProductionSummary> QueryAsync(DateTimeOffset startUtc, DateTimeOffset endUtcExclusive) =>
-            Task.FromResult(new ProductionSummary(0, 0, 0, 0, 0));
-    }
-
-    private static void TestProductionWriteFailure()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "bar-write-test-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(Path.GetTempPath(), "bar-session-test-" + Guid.NewGuid().ToString("N"));
         FlowResources();
         var services = OperationServices();
         var context = new AppContext(path) { Condition = new() };
         context.Condition.OperationCondition = new() { ChipsPerBar = 1, SlotsPerColumn = 1, MagazineColumns = 1 };
         context.Condition.StationConditions.Add(OperationStation(services, 0));
         using var hardware = new HardwareService(path + "-hw", new HardwareTestFactory());
-        var store = new FailingProductionStore();
-        var page = new OperationViewModel(context, new OperationTestFactory(services), hardware, store);
+        var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
         var root = new System.Windows.Controls.Grid();
         TrialTask(root, async () =>
         {
@@ -111,13 +97,21 @@ internal static partial class Program
             page.SlotInput = "1";
             page.SpecifySlotsCommand.Execute(null);
             await page.StartCommand.ExecuteAsync(null);
-            Assert(page.CanRetryProductionStorage && !page.StartCommand.CanExecute(null) &&
-                page.Message.Contains("测试记录写入失败") && page.RecordCount == 0,
-                "写库失败没有明确提示并阻止继续开始测试。");
-            store.FailWrites = false;
-            await page.RetryProductionStorageCommand.ExecuteAsync(null);
-            Assert(!page.CanRetryProductionStorage && page.RecordCount == 1,
-                "重试写库成功后，未入库的结果未恢复至当前会话记录。");
+            Assert(page.RecordCount == 1 && page.TodaySummary.TotalChips == 1 && page.TodaySummary.CompletedBars == 1,
+                "移除自动入库后，本次运行结果或统计缺失。");
+            var id = page.Results.Single().Measurement.Result.Id;
+            Assert(id != Guid.Empty, "ResultItem 缺少可持久化的身份。");
+            await page.RetestCommand.ExecuteAsync(null);
+            Assert(page.RecordCount == 2 && page.TodaySummary.TotalChips == 1 && page.TodaySummary.CompletedBars == 1,
+                "本次运行复测没有保留历史并去重统计。");
+            Assert(page.Results.Select(r => r.Measurement.Result.Id).Distinct().Count() == 2,
+                "两次测试不应复用同一个 ResultItem 主键。");
+            await page.QueryRangeSummaryCommand.ExecuteAsync(null);
+            Assert(page.RangeSummary.TotalChips == 1, "会话时间范围统计错误。");
+            var reopened = new OperationViewModel(context, new OperationTestFactory(services), hardware);
+            await reopened.LoadedCommand.ExecuteAsync(null);
+            Assert(reopened.TodaySummary.TotalChips == 0 && reopened.RecordCount == 0,
+                "新会话不应自动读取旧数据库或上次运行结果。");
         });
     }
 
@@ -184,8 +178,7 @@ internal static partial class Program
             var target = store.CreateAsync("空测试参数", "EMPTY-TEST", context.ActiveModel!.Id,
                 ModelCopyModule.Stations).GetAwaiter().GetResult();
             using var hardware = new HardwareService(Path.Combine(folder, "hardware"), new HardwareTestFactory());
-            var page = new OperationViewModel(context, new OperationTestFactory(services), hardware,
-                new InMemoryProductionRecordStore());
+            var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
             var root = new System.Windows.Controls.Grid();
             TrialTask(root, async () =>
             {
@@ -255,60 +248,4 @@ internal static partial class Program
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
 
-    private static void TestProductionRecordSqlite()
-    {
-        var folder = Path.Combine(Path.GetTempPath(), "bar-production-test-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        var database = Path.Combine(folder, "production.db");
-        try
-        {
-            var store = new SqliteProductionRecordStore(database);
-            store.InitializeAsync().GetAwaiter().GetResult();
-            var bar = Guid.NewGuid(); var station = Guid.NewGuid(); var model = Guid.NewGuid();
-            var today = DateTimeOffset.Now.Date;
-            ProductionTestRecord Record(bool passed, int second) => new(Guid.NewGuid(),
-                new DateTimeOffset(today.AddHours(10).AddSeconds(second)).ToUniversalTime(), model, "BAR-TEST",
-                bar, "001", 1, "B001", 1, 1, new[] { station }, station, "工位一", 0, passed,
-                12.3, 3.4, 640, "产品", "批次", "晶圆", "[]");
-            store.Append(Record(true, 0));
-            store.Append(Record(false, 1)); // A retest replaces the outcome, not the event.
-            store.MarkBarCompleted(bar, new DateTimeOffset(today.AddHours(10).AddSeconds(2)).ToUniversalTime());
-            var start = new DateTimeOffset(today).ToUniversalTime();
-            var end = new DateTimeOffset(today.AddDays(1)).ToUniversalTime();
-            var summary = store.QueryAsync(start, end).GetAwaiter().GetResult();
-            Assert(summary.CompletedBars == 1 && summary.TotalChips == 1 && summary.OkChips == 0 && summary.NgChips == 1,
-                "复测未按最新判定去重，或完成 Bar 统计错误。");
-            var restored = new SqliteProductionRecordStore(database);
-            restored.InitializeAsync().GetAwaiter().GetResult();
-            Assert(restored.QueryAsync(start, end).GetAwaiter().GetResult() == summary,
-                "SQLite 重启后未恢复统计数据。");
-            Assert(restored.QueryAsync(end, end.AddDays(1)).GetAwaiter().GetResult().TotalChips == 0,
-                "日期区间边界错误。");
-            store.Append(new ProductionTestRecord(Guid.NewGuid(), end.AddHours(10), model, "BAR-TEST", bar,
-                "001", 1, "B001", 1, 1, new[] { station }, station, "工位一", 0, true,
-                12.3, 3.4, 640, "产品", "批次", "晶圆", "[]"));
-            Assert(store.QueryAsync(start, end).GetAwaiter().GetResult().NgChips == 1,
-                "次日复测不应改写前一天所选范围的统计。");
-            Assert(store.QueryAsync(end, end.AddDays(1)).GetAwaiter().GetResult().OkChips == 1,
-                "次日复测没有计入次日统计。");
-            var partialBar = Guid.NewGuid(); var otherStation = Guid.NewGuid();
-            store.Append(new ProductionTestRecord(Guid.NewGuid(), start.AddHours(11), model, "BAR-TEST", partialBar,
-                "001", 2, "B002", 1, 1, new[] { station, otherStation }, station, "工位一", 0, true,
-                null, null, null, "产品", "批次", "晶圆", "[]"));
-            var partial = store.QueryAsync(start, end).GetAwaiter().GetResult();
-            Assert(partial.TotalChips == 2 && partial.UnjudgedChips == 1 && partial.NgChips == 1,
-                "工位测试尚未完成的 Chip 应计入未判定。");
-            var invalidDatabase = Path.Combine(folder, "directory-as-database");
-            Directory.CreateDirectory(invalidDatabase);
-            var failed = false;
-            try { new SqliteProductionRecordStore(invalidDatabase).InitializeAsync().GetAwaiter().GetResult(); }
-            catch { failed = true; }
-            Assert(failed, "数据库不可写时必须明确失败。");
-        }
-        finally
-        {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
-        }
-    }
 }

@@ -23,6 +23,11 @@ namespace BarChip.View.Views
       public TemperatureView()
       {
          InitializeComponent();
+         Unloaded += (_, _) =>
+         {
+            if (DataContext is ViewModels.TemperatureViewModel viewModel)
+               viewModel.CancelColorCommand.Execute(null);
+         };
       }
    }
 }

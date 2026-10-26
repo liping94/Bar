@@ -62,6 +62,7 @@ public partial class OperationViewModel
         SelectedResult = null;
         SelectedStation = null;
         DetailTab = 0;
+        foreach (var station in Stations) station.Temperature.Dispose();
         Stations.Clear(); Charts.Clear(); ChartRows.Clear();
         Settings = _context.Condition!.OperationCondition;
         PropertyChangedEventManager.AddHandler(Settings, OnSettingsChanged, "");
@@ -81,7 +82,7 @@ public partial class OperationViewModel
         {
             var start = new DateTimeOffset(day).ToUniversalTime();
             var end = new DateTimeOffset(day.AddDays(1)).ToUniversalTime();
-            var summary = await _productionRecords.QueryAsync(start, end);
+            var summary = await _productionStatistics.QueryAsync(start, end);
             TodaySummary = summary;
             _todayDate = day;
             foreach (var name in new[] { nameof(CompletedBars), nameof(CompletedChips), nameof(OkChips), nameof(NgChips),
@@ -105,47 +106,15 @@ public partial class OperationViewModel
         {
             var start = new DateTimeOffset(DateTime.SpecifyKind(RangeStart, DateTimeKind.Local)).ToUniversalTime();
             var end = new DateTimeOffset(DateTime.SpecifyKind(RangeEnd, DateTimeKind.Local)).AddSeconds(1).ToUniversalTime();
-            RangeSummary = await _productionRecords.QueryAsync(start, end);
+            RangeSummary = await _productionStatistics.QueryAsync(start, end);
         }
         catch (Exception ex) { StatisticsError = "统计查询失败：" + ex.GetBaseException().Message; }
     }
 
-    private void OnProductionRecordSaved()
+    private void OnSessionResultsChanged()
     {
         _ = RefreshTodaySummaryAsync();
         if (IsYieldOpen) _ = QueryRangeSummaryAsync();
     }
 
-    private void OnProductionRecordFailed(Exception error)
-    {
-        _persistenceFailed = true;
-        Message = "测试记录写入失败，已停止后续测试：" + error.GetBaseException().Message;
-        NotifyState();
-    }
-
-    public bool CanRetryProductionStorage => _persistenceFailed;
-    [RelayCommand(CanExecute = nameof(CanRetryProductionStorage))]
-    private async Task RetryProductionStorageAsync()
-    {
-        try
-        {
-            await _productionRecords.InitializeAsync();
-            foreach (var pending in _pendingRecords.ToArray())
-            {
-                await Task.Run(() => _productionRecords.Append(pending.Persistent));
-                _pendingRecords.Remove(pending);
-                RecordMeasurement(pending.Station, pending.Bar, pending.Stage, pending.Common, pending.Measurement, pending.Persistent);
-            }
-            foreach (var pending in _pendingCompletedBars.ToArray())
-            {
-                await Task.Run(() => _productionRecords.MarkBarCompleted(pending.BarId, pending.Time));
-                _pendingCompletedBars.Remove(pending);
-            }
-            _persistenceFailed = false;
-            Message = "";
-            NotifyState();
-            OnProductionRecordSaved();
-        }
-        catch (Exception ex) { OnProductionRecordFailed(ex); }
-    }
 }

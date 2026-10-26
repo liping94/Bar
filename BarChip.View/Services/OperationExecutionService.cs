@@ -25,14 +25,19 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       if (points.Any(p => !double.IsFinite(p.Value))) throw new InvalidOperationException("光谱点数值无效。");
       var gradingErrors = ClassificationService.Validate(station);
       if (gradingErrors.Count != 0) throw new InvalidOperationException($"分档配置无效：{gradingErrors[0]}");
+      var qualificationErrors = QualificationService.Validate(station);
+      if (qualificationErrors.Count != 0) throw new InvalidOperationException($"合格条件无效：{qualificationErrors[0]}");
    }
 
    public ProcessRunner<OperationRunData> CreateRunner(StationCondition snapshot, ProcessCondition common,
       IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
       IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken)
    {
+      // Action 通过工位接口创建计划时，也必须读取本次运行自己的配置快照。
+      snapshot = FlowEditorServices.CaptureSnapshot(snapshot);
       Validate(snapshot, cancellationToken);
       var grading = ClassificationService.CreatePlan(snapshot);
+      var qualification = QualificationService.CreatePlan(snapshot);
       var source = services.BuildStation(snapshot, services.CreateAction, progress, cancellationToken);
       var graph = snapshot.FlowConfiguration!;
       var nodes = graph.Nodes.ToDictionary(n => n.Id);
@@ -49,13 +54,13 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       var station = new StationDefinition(source.Name).WithSettings(snapshot);
       station.Add(actions.First().Second);
       station.Add(new ChipLoopAction(actions.Where(a => a.First.Kind == FlowNodeKind.Action)
-         .Select(a => (a.First, a.Second)).ToArray(), measurements, grading));
+         .Select(a => (a.First, a.Second)).ToArray(), measurements, grading, qualification));
       station.Add(actions.Last().Second);
       return new ProcessRunner<OperationRunData>(new ProcessDefinition(source.Name).WithCommonSettings(common).Add(station), logger);
    }
 
    private sealed class ChipLoopAction((FlowNode Node, IFlowAction Action)[] actions,
-      IProgress<OperationChipMeasurement> measurements, GradeEvaluationPlan grading) : IFlowAction
+      IProgress<OperationChipMeasurement> measurements, GradeEvaluationPlan grading, QualificationEvaluationPlan qualification) : IFlowAction
    {
       public string Name => "Chip 测试";
       public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
@@ -100,8 +105,8 @@ public sealed class OperationExecutionService(FlowEditorServices services)
                }
             }
             cancellationToken.ThrowIfCancellationRequested();
-            var measurement = data.Capture();
-            measurements.Report(measurement with { Grades = grading.Evaluate(measurement.Result) });
+            data.RecordEvaluation(data.Result.EvaluateQualification(qualification), data.Result.EvaluateGrades(grading));
+            measurements.Report(data.Capture());
          }
       }
    }

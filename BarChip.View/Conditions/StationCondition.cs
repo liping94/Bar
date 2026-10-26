@@ -55,11 +55,15 @@ public class ProcessCondition
          station.Info.Prefix ??= "";
          station.SpectralCondition?.NormalizePointIds();
          (station.Classification ??= new()).Normalize();
+         (station.Qualification ??= new()).Normalize();
+         station.TemperatureCondition ??= new();
+         station.Calibration ??= new();
+         station.Calibration.NormalizeWavelengthOffsets(station.SpectralCondition?.ConditionItems?.ToArray() ?? Array.Empty<BarChip.Common.Models.ConditionBaseItem>());
       }
    }
 }
 
-public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBindings
+public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBindings, BarChip.Common.Models.IResultEvaluationSettings
 {
    Guid BarChip.Hardware.Abstractions.IStationHardwareBindings.StationId => Id;
    Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SourceMeterId => Info?.SourceMeterId;
@@ -75,6 +79,25 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
 
    /// <summary>当前工位的属性启用状态及十档范围，由测试参数统一保存。</summary>
    public Classification Classification { get; set; } = new();
+
+   /// <summary>当前工位的合格条件；与分档各自维护可选属性和判断行。</summary>
+   public Qualification Qualification { get; set; } = new();
+   /// <inheritdoc cref="BarChip.Common.Models.IResultEvaluationSettings.CreateQualificationPlan" />
+   /// <remarks>
+   /// 创建时验证并规范化合格配置及光谱点标识；后续配置变更不影响返回的规则快照。
+   /// </remarks>
+   /// <exception cref="InvalidOperationException">合格规则验证失败，或属性元数据及集合来源无效。</exception>
+   /// <exception cref="System.IO.InvalidDataException">合格规则、分组或光谱点配置的结构无效。</exception>
+   public BarChip.Common.Models.QualificationEvaluationPlan CreateQualificationPlan()
+      => Services.QualificationService.CreatePlan(this);
+   /// <inheritdoc cref="BarChip.Common.Models.IResultEvaluationSettings.CreateGradePlan" />
+   /// <remarks>
+   /// 创建时验证并规范化档位、区间及光谱点标识；后续配置变更不影响返回的规则快照。
+   /// </remarks>
+   /// <exception cref="InvalidOperationException">分档规则验证失败，或属性元数据及集合来源无效。</exception>
+   /// <exception cref="System.IO.InvalidDataException">配置包含空项、超过十档，或光谱点标识重复。</exception>
+   public BarChip.Common.Models.GradeEvaluationPlan CreateGradePlan()
+      => Services.ClassificationService.CreatePlan(this);
 
    public StationInfo? Info { get; set; }
 
@@ -97,4 +120,10 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
    /// Ea测试条件
    /// </summary>
    public EaCondition? EaCondition { get; set; } = new();
+
+   /// <summary>当前工位温度条件；旧文件缺失时使用默认设置。</summary>
+   public TemperatureCondition TemperatureCondition { get; set; } = new();
+
+   /// <summary>System calibration stored with the current model and station.</summary>
+   public CalibrationCondition Calibration { get; set; } = new();
 }

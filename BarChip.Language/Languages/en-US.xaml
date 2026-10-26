@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
@@ -53,4 +53,64 @@
     <sys:String x:Key="English">English</sys:String>
     <sys:String x:Key="LanguageSwitchTip">Switch language success,restart to be valid</sys:String>
     <sys:String x:Key="Sure">Sure</sys:String>
+    <!-- CalibrationView -->
+    <sys:String x:Key="CalStation">Station</sys:String>
+    <sys:String x:Key="CalSearch">Search stations</sys:String>
+    <sys:String x:Key="CalKeyCoefficients">Key factors</sys:String>
+    <sys:String x:Key="CalCompensation">Offsets</sys:String>
+    <sys:String x:Key="CalAllParameters">All parameters</sys:String>
+    <sys:String x:Key="CalDeviationFirst">By deviation</sys:String>
+    <sys:String x:Key="CalToggleWorkbench">Toggle workbench</sys:String>
+    <sys:String x:Key="CalCloseWorkbench">Close workbench</sys:String>
+    <sys:String x:Key="CalNoStations">No stations configured</sys:String>
+    <sys:String x:Key="CalNoMatches">No matching stations</sys:String>
+    <sys:String x:Key="CalClearSearch">Clear search</sys:String>
+    <sys:String x:Key="CalFrontPower">Front power</sys:String>
+    <sys:String x:Key="CalBackPower">Back power</sys:String>
+    <sys:String x:Key="CalVoltage">Voltage</sys:String>
+    <sys:String x:Key="CalMaxDeviation">Max. deviation</sys:String>
+    <sys:String x:Key="CalState">Status</sys:String>
+    <sys:String x:Key="CalDirty">Unsaved</sys:String>
+    <sys:String x:Key="CalSaved">Saved</sys:String>
+    <sys:String x:Key="CalPending">Pending</sys:String>
+    <sys:String x:Key="CalData">Readings</sys:String>
+    <sys:String x:Key="CalConditions">Conditions</sys:String>
+    <sys:String x:Key="CalCurrent">Current</sys:String>
+    <sys:String x:Key="CalCharge">Power on</sys:String>
+    <sys:String x:Key="CalRead">Read</sys:String>
+    <sys:String x:Key="CalMeasured">Measured</sys:String>
+    <sys:String x:Key="CalStandard">Reference</sys:String>
+    <sys:String x:Key="CalCoupling">Coupling</sys:String>
+    <sys:String x:Key="CalSphere">Integrating sphere</sys:String>
+    <sys:String x:Key="CalMode">Output mode</sys:String>
+    <sys:String x:Key="CalContinuous">Continuous</sys:String>
+    <sys:String x:Key="CalPulse">Pulsed</sys:String>
+    <sys:String x:Key="CalContinuousPeriod">Continuous period</sys:String>
+    <sys:String x:Key="CalBufferTime">Ramp time</sys:String>
+    <sys:String x:Key="CalPulseWidth">Pulse width</sys:String>
+    <sys:String x:Key="CalPulsePeriod">Pulse period</sys:String>
+    <sys:String x:Key="CalSamplingDelay">Sampling delay</sys:String>
+    <sys:String x:Key="CalIntegrationTime">Integration time</sys:String>
+    <sys:String x:Key="CalThresholdOffset">Threshold offset</sys:String>
+    <sys:String x:Key="CalResistanceOffset">Resistance offset</sys:String>
+    <sys:String x:Key="CalWavelengthOffsets">Wavelength offsets</sys:String>
+    <sys:String x:Key="CalGenerate">Generate</sys:String>
+    <sys:String x:Key="CalSave">Save</sys:String>
+    <sys:String x:Key="CalRetry">Retry</sys:String>
+    <sys:String x:Key="CalLoadError">Could not load calibration parameters.</sys:String>
+    <sys:String x:Key="CalSaveError">Save failed. Your edits have been retained.</sys:String>
+    <sys:String x:Key="CalInvalidNumber">Enter valid numbers.</sys:String>
+    <sys:String x:Key="CalPositiveRequired">Readings, references, factors and periods must be positive. Output conditions cannot be negative.</sys:String>
+    <sys:String x:Key="CalPulseRange">Pulse width must be shorter than the pulse period.</sys:String>
+    <sys:String x:Key="CalMissingMeasurement">Enter all measured and reference values.</sys:String>
+    <sys:String x:Key="CalAcquisitionUnavailable">Calibration acquisition is not connected. Enter measured values manually.</sys:String>
+    <sys:String x:Key="CalFactor">Factor</sys:String>
+    <sys:String x:Key="CalCompensationTitle">Compensation</sys:String>
+    <sys:String x:Key="CalTiming">Timing</sys:String>
+    <sys:String x:Key="CalSamplingWindow">Sampling window</sys:String>
+    <sys:String x:Key="CalRelativeDeviation">Relative deviation</sys:String>
+    <sys:String x:Key="CalSavedSeries">Saved</sys:String>
+    <sys:String x:Key="CalDraftSeries">Current</sys:String>
+    <sys:String x:Key="CalNoReadings">No readings</sys:String>
+    <sys:String x:Key="CalNoSpectralPoints">No spectral points</sys:String>
 </ResourceDictionary>

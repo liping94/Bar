@@ -572,7 +572,6 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="40"/>
-                        <RowDefinition Height="26"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="48"/>
                     </Grid.RowDefinitions>
@@ -585,10 +584,9 @@
                             AutomationProperties.Name="关闭条件后缀">
                             <Path Data="{StaticResource CsvCloseIcon}" Style="{StaticResource CsvIcon}"/>
                         </Button>
-                        <TextBlock Text="条件后缀" FontSize="17" FontWeight="SemiBold"/>
+                        <TextBlock Text="条件后缀预览" FontSize="17" FontWeight="SemiBold"/>
                     </DockPanel>
-                    <TextBlock Grid.Row="1" Text="仅用于预览，运行时通过 headerConditions 传入" Style="{StaticResource CsvMuted}"/>
-                    <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="1" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Conditions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -613,7 +611,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
+                    <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
                         <Button
                             DockPanel.Dock="Left"
                             Content="清空"

@@ -257,10 +257,10 @@ internal static partial class Program
                 Assert(Descendants<StackPanel>(stationList).Any(panel => panel.Orientation == Orientation.Horizontal)
                     && ScrollViewer.GetHorizontalScrollBarVisibility(stationList) == ScrollBarVisibility.Auto,
                     "工位卡片未改为横向平铺并支持滚动。");
-                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 50)
+                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight == 92 && item.ActualWidth == 188)
                     && Descendants<Grid>(stationList).Where(grid => grid.Name == "StationTask").All(grid => !grid.IsVisible),
-                    "待机工位卡片仍占用多行或显示空任务进度。");
-                Assert(stationStrip.ActualWidth > 1000 && stationStrip.ActualHeight < 70,
+                    "工位卡片应为 188×92，并为待机状态保留空任务位置。");
+                Assert(stationStrip.ActualWidth > 1000 && stationStrip.ActualHeight >= 102 && stationStrip.ActualHeight < 135,
                     "工位横向区域没有延伸到主测试区域。");
                 var progress = Descendants<ProgressBar>(stationList).ToArray();
                 Assert(progress.Length == 8 && progress.All(bar => bar.IsVisible && bar.ActualHeight >= 3 && bar.Value == 0),

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -39,10 +39,33 @@ internal static partial class Program
         FlowResources();
         var tests = new (string Name, Action Run)[]
         {
+            ("校准草稿、有效数字、工位增删与旧文件兼容", TestCalibrationDrafts),
+            ("校准参数持久化、保存失败回滚与区域数字", TestCalibrationPersistence),
+            ("校准动态光谱点、稳定身份、重排删除及旧数据迁移", TestCalibrationSpectralPoints),
+            ("校准型号切换、统一保存与工位隔离", TestCalibrationModelLifecycle),
+            ("校准实际 WPF、矩阵、无边框主题与中英切换", TestCalibrationView),
+            ("校准主菜单导航、页面复用与返回后保存", TestCalibrationNavigation),
+            ("温度条件校验、工位隔离、保存恢复与旧文件兼容", TestTemperatureConfiguration),
+            ("温度条件型号复制、工位依赖与快照隔离", TestTemperatureModelCopy),
+            ("温度实际 WPF、模式切换、选色确认取消与主题", TestTemperatureView),
+            ("温度条件真实页签、工位切换与统一保存", TestTemperatureNavigation),
+            ("首页温度实测、边界、工位隔离与配置更新", TestStationTemperatureReadings),
+            ("首页温度卡片实际 WPF、主题对比度与响应布局", TestStationTemperatureCards),
             ("CSV 表头预览与真实导出一致", TestCsvExportPreviewParity),
             ("CSV 编辑、撤销、校验与持久化", TestCsvDesignerEditingPersistence),
             ("CSV 无边框界面、悬浮抽屉、全屏与主题", TestCsvDesignerView),
             ("CSV 公共参数导航与草稿恢复", TestCsvDesignerNavigation),
+            ("合格条件闭区间、缺测、快照及 ResultItem 扩展", TestQualificationEvaluation),
+            ("合格条件光谱点身份、重复结果及分组校验", TestQualificationPoints),
+            ("合格条件属性与行独立、点位和工位生命周期", TestQualificationLifecycle),
+            ("合格条件统一保存、非法阻断及旧配置迁移", TestQualificationPersistence),
+            ("合格条件与分档实际 Action、脚本及 Chip 隔离", TestQualificationAction),
+            ("合格条件生产流程自动判定及冻结配置", TestQualificationOperation),
+            ("合格条件实际 WPF 控件、过滤、输入、响应布局及主题", TestQualificationView),
+            ("合格条件实际导航与保存全部", TestQualificationNavigation),
+            ("合格条件型号复制与配置隔离", TestQualificationModelCopy),
+            ("合格与分档行复选框控制参与计算、编辑及恢复", TestRuleParticipationCheckboxes),
+            ("合格与分档行参与状态保存及实际 Action 判定", TestRuleParticipationPersistenceAndAction),
             ("分档元数据及按稳定点位身份读取测试结果", TestClassificationMetadata),
             ("分档十档边界、NG、冲突和配置快照", TestClassificationEvaluation),
             ("分档集合每点独立匹配及缺失/重复数据", TestClassificationCollectionEvaluation),
@@ -52,6 +75,7 @@ internal static partial class Program
             ("分档统一保存、旧文件迁移与非法配置阻断", TestClassificationPersistence),
             ("分档实际 WPF 控件、下拉过滤、范围输入与深浅主题", TestClassificationView),
             ("分档鼠标命中、下拉选择、选中底色及表头对齐", TestClassificationInteraction),
+            ("分档选色器色块定位、屏幕边缘避让与关闭", TestClassificationColorPlacement),
             ("分档 Prism 导航、修改标记与保存全部", TestClassificationNavigation),
             ("曲线类型持久化、快照隔离、版本冲突与保存失败", TestCurvilinearLibrary),
             ("曲线类型草稿、任意多轴、删除迁移及复制", TestCurvilinearDrafts),
@@ -74,8 +98,9 @@ internal static partial class Program
             ("测试型号弹窗紧凑布局与模块折叠", TestModelDialogCompactLayout),
             ("型号切换通知、工位重绑定与加载失败回退", TestModelSwitching),
             ("型号切换重建实时曲线并保留会话历史", TestOperationModelSwitch),
-            ("SQLite 测试记录、复测去重与日期统计", TestProductionRecordSqlite),
-            ("测试记录写入失败阻断及重试恢复", TestProductionWriteFailure),
+
+            ("本次运行结果、复测统计与新会话隔离", TestProductionSessionStatistics),
+            ("工厂接口 Prism 注入、调用方选库与多实体隔离", TestDataServiceInjection),
             ("首页设置草稿、取消、保存回滚与弹窗布局", TestOperationSettings),
             ("首页图表虚拟化、可见性与绘制合并", TestOperationPlotVirtualization),
             ("首页卡片比例、单图放大、实时同步与滚轮分流", TestOperationChartInteraction),
@@ -135,7 +160,11 @@ internal static partial class Program
             ("真实工位弹窗文字对比度、滚轮隔离与下拉关闭", TestStationDialogInteraction),
             ("新增工位实际入口、底层列表背景及主题切换", TestStationAddBackground),
             ("工位硬件卡片、布局、共享选择与统一保存恢复", TestStationHardwareSummary),
-            ("登录页实际控件、深浅主题及认证命令", TestLoginView)
+            ("登录页实际控件、深浅主题及认证命令", TestLoginView),
+            ("账号切换、密码验证、持久化与保存失败回滚", TestAccountDialogAuthentication),
+            ("账号弹窗实际输入、显隐、键盘与无描边主题", TestAccountDialogViews),
+            ("首页菜单通过 HandyControl Dialog 打开两个账号弹窗", TestAccountDialogHomeEntry),
+            ("计量参数行复选框默认可见与无描边输入", TestAccountCheckboxVisibility)
         };
         var failures = 0;
         if (args.Length == 2 && args[0] == "--filter")

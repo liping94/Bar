@@ -1,0 +1,23 @@
+{
+  "Database": {
+    "DefaultConnection": "LocalSqlite",
+    "Connections": {
+      "LocalSqlite": {
+        "Provider": "SQLite",
+        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords.db"
+      },
+      "LocalLite": {
+        "Provider": "LiteDB",
+        "ConnectionString": "Filename=%LOCALAPPDATA%\\Pss\\Storage\\Results.litedb;Connection=Direct"
+      },
+      "FactorySql": {
+        "Provider": "SqlServer",
+        "ConnectionString": "Server=YOUR_SERVER;Database=YOUR_DATABASE;Integrated Security=True;Encrypt=True"
+      },
+      "FactoryOracle": {
+        "Provider": "Oracle",
+        "ConnectionString": "Data Source=YOUR_HOST:1521/YOUR_SERVICE;User Id=YOUR_USER;Password=REPLACE_VIA_ENVIRONMENT"
+      }
+    }
+  }
+}

@@ -30,6 +30,10 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty ConfigurationServiceProperty=DependencyProperty.Register(nameof(ConfigurationService),typeof(PlotTypeConfigurationService),typeof(OperationPlot),new PropertyMetadata(null,ConfigurationBindingChanged));
    public static readonly DependencyProperty ViewportRequestProperty=DependencyProperty.Register(nameof(ViewportRequest),typeof(PlotViewportRequest),typeof(OperationPlot),new PropertyMetadata(null,ViewportChanged));
    public static readonly DependencyProperty RenderEmptyProperty=DependencyProperty.Register(nameof(RenderEmpty),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,DataChanged));
+   public static readonly DependencyProperty PrioritizeInitialRenderProperty = DependencyProperty.Register(
+      nameof(PrioritizeInitialRender), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
+   /// <summary>弹窗首帧在 Loaded 阶段准备；后续数据更新仍合并到后台队列。</summary>
+   public bool PrioritizeInitialRender { get => (bool)GetValue(PrioritizeInitialRenderProperty); set => SetValue(PrioritizeInitialRenderProperty, value); }
    public static readonly DependencyProperty RequireControlForZoomProperty = DependencyProperty.Register(nameof(RequireControlForZoom), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
    public bool RequireControlForZoom { get => (bool)GetValue(RequireControlForZoomProperty); set => SetValue(RequireControlForZoomProperty, value); }
    public static readonly DependencyProperty ShowConfigurationHeadingProperty=DependencyProperty.Register(nameof(ShowConfigurationHeading),typeof(bool),typeof(OperationPlot),new PropertyMetadata(true,DataChanged));
@@ -119,6 +123,8 @@ public sealed class OperationPlot : ContentControl
       }
       if (_scroller is not null) _scroller.ScrollChanged += OnScroll;
       Schedule(true);
+      // 新弹窗的内容尚未创建，不能让其首帧等待低优先级刷新队列。
+      if (PrioritizeInitialRender && _plot is null) RenderPending();
    }
    private void OnUnloaded(object sender, RoutedEventArgs e)
    {
@@ -221,17 +227,21 @@ public sealed class OperationPlot : ContentControl
    {
       _autoscale |= autoscale;
       if (!IsLoaded || _pending is { Status: DispatcherOperationStatus.Pending }) return;
-      _pending = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-      {
-         _pending = null;
-         if (!InViewport() || (!RenderEmpty && Series?.Count is not > 0)) { Release(); return; }
-         if(Configuration is null&&ConfigurationId.Length>0&&_resolvedConfiguration is null
-            && !(_configurationLoaded&&(_resolvedId.Length==0||UseBasicStyleWhenMissingConfiguration))){Release();return;}
-         if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)Release();
-         var scale = _autoscale || _plot is null; _autoscale = false;
-         if (_plot is null) { _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++; }
-         Draw(scale);
-      }));
+      // 配置异步完成或首次尺寸稍后就绪时，也优先完成放大图的首次绘制。
+      var priority = PrioritizeInitialRender && _plot is null ? DispatcherPriority.Loaded : DispatcherPriority.Background;
+      _pending = Dispatcher.BeginInvoke(priority, new Action(RenderPending));
+   }
+   private void RenderPending()
+   {
+      if (_pending is { Status: DispatcherOperationStatus.Pending }) _pending.Abort();
+      _pending = null;
+      if (!InViewport() || (!RenderEmpty && Series?.Count is not > 0)) { Release(); return; }
+      if(Configuration is null&&ConfigurationId.Length>0&&_resolvedConfiguration is null
+         && !(_configurationLoaded&&(_resolvedId.Length==0||UseBasicStyleWhenMissingConfiguration))){Release();return;}
+      if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)Release();
+      var scale = _autoscale || _plot is null; _autoscale = false;
+      if (_plot is null) { _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++; }
+      Draw(scale);
    }
    private static ScottPlot.Color Color(Brush brush) => brush is SolidColorBrush b
       ? new ScottPlot.Color(b.Color.R, b.Color.G, b.Color.B, b.Color.A) : ScottPlot.Colors.Transparent;

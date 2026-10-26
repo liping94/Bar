@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
@@ -21,10 +21,11 @@ namespace BarChip.View.ViewModels;
 public partial class OperationViewModel : BindableBase, INavigationAware
 {
    public PlotTypeConfigurationService PlotTypes=>_context.PlotTypes;
+   internal Dispatcher UiDispatcher => _dispatcher;
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
-   private readonly IProductionRecordStore _productionRecords;
+   private readonly SessionProductionStatistics _productionStatistics = new();
    private readonly List<OperationResultRow> _records = new();
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
@@ -36,18 +37,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private int _loadVersion;
    private bool _savingSettings;
    private bool _switchingModel;
-   private bool _persistenceFailed;
    private bool _isDockExpanded = true;
    private bool _isDockMaximized;
    private GridLength _dockHeight = new(210);
    private GridLength _expandedDockHeight = new(210);
    private readonly HashSet<HardwareRuntime> _deviceStates = new();
 
-   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
-      IProductionRecordStore? productionRecords = null)
+   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware)
    {
       _context = context; _execution = execution; _hardware = hardware;
-      _productionRecords = productionRecords ?? new InMemoryProductionRecordStore();
+      PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
       WeakEventManager<PlotTypeConfigurationService, PlotTypeChangedEventArgs>.AddHandler(context.PlotTypes,
          nameof(context.PlotTypes.Changed), (_, _) =>
          {
@@ -98,12 +97,17 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
    public bool IsBusy => _jobs.Count > 0;
-   public bool CanEdit => !IsBusy && IsReady && !_savingSettings && !_switchingModel && !_persistenceFailed;
+   public bool CanEdit => !IsBusy && IsReady && !_savingSettings && !_switchingModel;
    public bool CanSelectBars => CanEdit;
    public bool IsReady => _initialized && !IsLoading && string.IsNullOrEmpty(LoadError);
    public bool IsLoading { get; private set => SetProperty(ref field, value); } = true;
    public string LoadError { get; private set => SetProperty(ref field, value); } = "";
    public string OperatorName => AccountInfo.Instance.User?.EffectiveDisplayName ?? "—";
+   private void OnAccountChanged(object? sender, PropertyChangedEventArgs e)
+   {
+      if (_dispatcher.CheckAccess()) RaisePropertyChanged(nameof(OperatorName));
+      else _dispatcher.BeginInvoke(new Action(() => RaisePropertyChanged(nameof(OperatorName))));
+   }
    public int BoxColumns { get; private set => SetProperty(ref field, value); } = 2;
    public int BoxRows { get; private set => SetProperty(ref field, value); } = 17;
    public bool IsSelecting { get; set => SetProperty(ref field, value); } = true;
@@ -224,7 +228,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          await Dispatcher.Yield(DispatcherPriority.Background);
          await _context.InitParam;
          await PlotTypes.InitializeAsync();
-         await _productionRecords.InitializeAsync();
          await RefreshTodaySummaryAsync();
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
@@ -301,6 +304,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
       foreach (var removed in Stations.Where(s => !source.Contains(s.Model)).ToArray())
       {
+         removed.Temperature.Dispose();
          Stations.Remove(removed);
          if (_spectralSources.Remove(removed.Id, out var previous)) CollectionChangedEventManager.RemoveHandler(previous, SpectralChanged);
       }
@@ -332,6 +336,19 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    }
    private void StationsChanged(object? sender, NotifyCollectionChangedEventArgs e)
    { if (_active) SynchronizeStations(); else _configurationPending = true; }
+
+   /// <summary>按工位提交实测温度；无有效读数时传 null。不会修改温控设置或运行状态。</summary>
+   public void UpdateStationTemperature(Guid stationId, double? temperature)
+   {
+      var condition = _context.Condition;
+      void Apply()
+      {
+         if (ReferenceEquals(condition, _context.Condition))
+            Stations.FirstOrDefault(station => station.Id == stationId)?.Temperature.UpdateReading(temperature);
+      }
+      if (_dispatcher.CheckAccess()) Apply();
+      else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke(new Action(Apply));
+   }
    private void SpectralChanged(object? sender, NotifyCollectionChangedEventArgs e) => StationsChanged(sender, e);
    private void UpdateDevices()
    {
@@ -509,12 +526,13 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          if (text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
          return '"' + text.Replace("\"", "\"\"") + '"';
       }
-      var lines = new List<string> { "时间,上料盒,孔位,Bar,Bar ID,Chip,工位,工位 ID,模式,判定,Po(mW),Vf(V),波长(nm),产品,批次,晶圆,分档结果(JSON)" };
+      var lines = new List<string> { "时间,上料盒,孔位,Bar,Bar ID,Chip,工位,工位 ID,模式,判定,Po(mW),Vf(V),波长(nm),产品,批次,晶圆,分档结果(JSON),合格条件结果(JSON)" };
       lines.AddRange(FilteredRecords().Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Bar.Box,
          r.Bar.SlotNumber, r.BarName, r.Bar.Id, r.ChipNumber, r.StationName, r.StationId,
          r.Mode == OperationMode.Sequential ? "依次测试" : "独立测试", r.Verdict, r.Measurement.Power,
          r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer,
-         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
+         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()),
+         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
       return string.Join(Environment.NewLine, lines);
    }
    [RelayCommand(CanExecute = nameof(CanExport))]
@@ -531,8 +549,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          nameof(YieldMetricTitle), nameof(YieldTitle), nameof(MagazineStatusScope) }) RaisePropertyChanged(property);
       RaisePropertyChanged(nameof(CanOpenModels));
       OpenModelDialogCommand.NotifyCanExecuteChanged();
-      RaisePropertyChanged(nameof(CanRetryProductionStorage));
-      RetryProductionStorageCommand.NotifyCanExecuteChanged();
       if (Settings is not null) Settings.IsLocked = IsBusy || _savingSettings || _switchingModel || !IsReady;
       foreach (var s in Stations)
       {

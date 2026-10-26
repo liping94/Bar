@@ -47,6 +47,7 @@ public sealed class OperationStationViewModel : BindableBase
    {
       Model = model;
       _owner = owner;
+      Temperature = new(owner.UiDispatcher);
       StartCommand = new AsyncRelayCommand(() => owner.StartStationAsync(this), () => owner.CanStartStation(this));
       RetestCommand = new AsyncRelayCommand(() => owner.RetestStationAsync(this), () => owner.CanRetestStation(this));
       PauseCommand = new RelayCommand(() => owner.PauseStation(this), () => owner.CanPauseStation(this));
@@ -56,6 +57,7 @@ public sealed class OperationStationViewModel : BindableBase
    }
 
    public StationCondition Model { get; }
+   public StationTemperatureViewModel Temperature { get; }
    public Guid Id => Model.Id;
    public string Name => string.IsNullOrWhiteSpace(Model.Info?.Description) ? $"工位 {Model.Info?.Index + 1}" : Model.Info.Description;
    public string Number => $"{Model.Info?.Index + 1:00}";
@@ -99,6 +101,7 @@ public sealed class OperationStationViewModel : BindableBase
    }
    public void Synchronize()
    {
+      Temperature.Synchronize(Model.TemperatureCondition ??= new());
       RaisePropertyChanged(nameof(Name)); RaisePropertyChanged(nameof(Number));
       var definitions = OperationChartInstances.Create(Model, _owner.PlotTypes.GetAll(), _owner.PlotTypes.ActionCatalog);
       var previous = Charts.ToDictionary(c => c.Key);

@@ -62,8 +62,6 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
     public string OperationGroupTitle => $"运行与工位  ·  {OperationModules.Count(item => item.IsSelected)} / {OperationModules.Count}";
     public string TestGroupTitle => $"工位测试参数  ·  {TestModules.Count(item => item.IsSelected)} / {TestModules.Count}";
     public string CommonGroupTitle => $"公共参数  ·  {CommonModules.Count(item => item.IsSelected)} / {CommonModules.Count}";
-    public string SourceHint => SelectedSource is null ? "空白创建时不复制参数。"
-        : $"来源有 {AllModules.Count(item => item.IsAvailable)} 项已保存模块可选。";
     public string DetailTitle => SelectedModel?.Name ?? "请选择型号";
     public string DetailCode => SelectedModel?.Code ?? "";
     public string DetailStations => $"{SelectedModel?.StationCount ?? 0} 个工位";
@@ -112,7 +110,9 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
             new ModelModuleItem(ModelCopyModule.Metering, "计量点", "测试点与计量条件", OnModuleChanged),
             new ModelModuleItem(ModelCopyModule.Spectrum, "光谱测试", "光谱点和采集条件", OnModuleChanged),
             new ModelModuleItem(ModelCopyModule.Ea, "EA 测试", "EA 扫描条件", OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Temperature, "温度条件", "温控模式、目标、误差与显示颜色", OnModuleChanged),
             new ModelModuleItem(ModelCopyModule.Grade, "属性分档", "属性启用和档位范围", OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Qualification, "合格条件", "可选属性、判断行和合格范围", OnModuleChanged),
             new ModelModuleItem(ModelCopyModule.Flow, "流程配置", "节点、连线与脚本参数", OnModuleChanged)
         };
         CommonModules = new[]
@@ -220,7 +220,6 @@ public partial class TestModelDialogViewModel : BindableBase, IDialogResultable<
         RaisePropertyChanged(nameof(OperationGroupTitle));
         RaisePropertyChanged(nameof(TestGroupTitle));
         RaisePropertyChanged(nameof(CommonGroupTitle));
-        RaisePropertyChanged(nameof(SourceHint));
     }
 
     [RelayCommand]

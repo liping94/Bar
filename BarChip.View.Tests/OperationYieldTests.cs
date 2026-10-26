@@ -58,10 +58,10 @@ internal static partial class Program
                 page.SlotInput = "1-2"; page.SpecifySlotsCommand.Execute(null);
                 TrialTask(view, () => page.StartCommand.ExecuteAsync(null)); Arrange();
                 var stationList = (ListBox)view.FindName("StationList");
-                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight <= 85)
+                Assert(Descendants<ListBoxItem>(stationList).All(item => item.ActualHeight == 92)
                     && Descendants<Grid>(stationList).Where(grid => grid.Name == "StationTask").All(grid => grid.IsVisible)
                     && Descendants<TextBlock>(stationList).Count(text => text.Text == "Chip 3/3") == 2,
-                    "有任务的工位卡片未紧凑显示实际 Chip 进度。");
+                    "温度卡片未按 92px 高度同时保留实际 Chip 进度。");
                 Assert(Descendants<ProgressBar>(stationList).Count(bar => bar.IsVisible && bar.Value == 100) == 2,
                     "工位完成测试后进度条未更新为 100%。");
                 Assert(page.OkChips == 4 && page.NgChips == 2 && page.RecordCount == 12 && page.Yield == "66.7%",
