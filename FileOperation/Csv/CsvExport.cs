@@ -12,12 +12,15 @@ using Newtonsoft.Json;
 
 namespace FileOperation.Csv;
 
-public class CsvExport : ICsvExport
+public partial class CsvExport : ICsvExport, ICsvDocumentExport
 {
     /// <summary>
-    /// 使用与实际导出相同的校验和展开规则生成只读布局。
-    /// testResultCount 为 null 表示普通导出，非负数表示聚合导出。
+    /// 使用与实际导出相同的校验和展开规则生成只读布局。 testResultCount 为 null 表示普通导出，非负数表示聚合导出。
     /// </summary>
+    /// <param name="profile">CSV 列配置。</param>
+    /// <param name="testResultCount">工位结果数量。</param>
+    /// <param name="headerConditions">各列使用的条件说明。</param>
+    /// <returns>包含标题和条件信息的输出列集合。</returns>
     public IReadOnlyList<CsvHeaderColumn> PreviewHeaders(
         CsvProfile profile,
         int? testResultCount = null,
@@ -33,6 +36,15 @@ public class CsvExport : ICsvExport
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> FileLocks =
         new ConcurrentDictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// 将普通记录按字段配置写入 CSV 文件。
+    /// </summary>
+    /// <param name="filePath">文件完整路径。</param>
+    /// <param name="configFilePath">配置文件路径。</param>
+    /// <param name="records">测试记录集合。</param>
+    /// <param name="options">配置选项。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task ExportAsync(
         string filePath,
         string configFilePath,
@@ -52,6 +64,17 @@ public class CsvExport : ICsvExport
             cancellationToken);
     }
 
+    /// <summary>
+    /// 将多工位聚合记录按配置写入 CSV 文件。
+    /// </summary>
+    /// <param name="filePath">文件完整路径。</param>
+    /// <param name="configFilePath">配置文件路径。</param>
+    /// <param name="commonData">数据行的公共值。</param>
+    /// <param name="testResults">工位测试结果集合。</param>
+    /// <param name="options">配置选项。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <param name="headerConditions">各列使用的条件说明。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task ExportAggregateAsync(
         string filePath,
         string configFilePath,
@@ -77,6 +100,16 @@ public class CsvExport : ICsvExport
             cancellationToken);
     }
 
+    /// <summary>
+    /// 将多工位聚合记录按配置写入 CSV 文件。
+    /// </summary>
+    /// <param name="filePath">文件完整路径。</param>
+    /// <param name="configFilePath">配置文件路径。</param>
+    /// <param name="records">测试记录集合。</param>
+    /// <param name="options">配置选项。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <param name="headerConditions">各列使用的条件说明。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task ExportAggregateAsync(
         string filePath,
         string configFilePath,
@@ -113,6 +146,11 @@ public class CsvExport : ICsvExport
             cancellationToken);
     }
 
+    /// <summary>
+    /// 加载并验证 CSV 列配置。
+    /// </summary>
+    /// <param name="configFilePath">配置文件路径。</param>
+    /// <returns>已经过验证的 CSV 字段配置。</returns>
     private static CsvProfile LoadProfile(string configFilePath)
     {
         if (string.IsNullOrWhiteSpace(configFilePath))
@@ -148,6 +186,11 @@ public class CsvExport : ICsvExport
         }
     }
 
+    /// <summary>
+    /// 根据普通字段配置建立 CSV 列布局。
+    /// </summary>
+    /// <param name="profile">CSV 列配置。</param>
+    /// <returns>包含列标题和取值规则的 CSV 布局。</returns>
     private static CsvLayout CreateNormalLayout(CsvProfile profile)
     {
         var validatedProfile = ValidateProfile(profile);
@@ -164,6 +207,13 @@ public class CsvExport : ICsvExport
                 .ToArray());
     }
 
+    /// <summary>
+    /// 根据聚合字段配置建立 CSV 列布局。
+    /// </summary>
+    /// <param name="profile">CSV 列配置。</param>
+    /// <param name="testResultCount">工位结果数量。</param>
+    /// <param name="headerConditions">各列使用的条件说明。</param>
+    /// <returns>包含列标题和取值规则的 CSV 布局。</returns>
     private static CsvLayout CreateAggregateLayout(
         CsvProfile profile,
         int testResultCount,
@@ -222,6 +272,13 @@ public class CsvExport : ICsvExport
         return new CsvLayout(validatedProfile.SplitChar[0], columns.ToArray());
     }
 
+    /// <summary>
+    /// 读取用于生成列标题的条件文本。
+    /// </summary>
+    /// <param name="headerConditions">各列使用的条件说明。</param>
+    /// <param name="testResultIndex">测试结果索引。</param>
+    /// <param name="columnName">当前列名称。</param>
+    /// <returns>用于生成列标题的条件文本。</returns>
     private static string? GetHeaderCondition(
         IReadOnlyDictionary<string, string?>? headerConditions,
         int testResultIndex,
@@ -245,6 +302,11 @@ public class CsvExport : ICsvExport
         return normalizedCondition.Length == 0 ? null : normalizedCondition;
     }
 
+    /// <summary>
+    /// 检查 CSV 字段配置和输出规则。
+    /// </summary>
+    /// <param name="profile">CSV 列配置。</param>
+    /// <returns>已经过验证的 CSV 字段配置。</returns>
     private static CsvProfile ValidateProfile(CsvProfile? profile)
     {
         if (profile == null)
@@ -285,6 +347,12 @@ public class CsvExport : ICsvExport
         return profile;
     }
 
+    /// <summary>
+    /// 构建当前行。
+    /// </summary>
+    /// <param name="record">测试记录。</param>
+    /// <param name="columns">列集合。</param>
+    /// <returns>按列配置生成的字段文本数组。</returns>
     private static string[] BuildRow(object? record, IReadOnlyList<CsvColumn> columns)
     {
         var row = new string[columns.Count];
@@ -293,6 +361,13 @@ public class CsvExport : ICsvExport
         return row;
     }
 
+    /// <summary>
+    /// 从一条聚合测试记录生成 CSV 数据行。
+    /// </summary>
+    /// <param name="commonData">数据行的公共值。</param>
+    /// <param name="testResults">工位测试结果集合。</param>
+    /// <param name="columns">列集合。</param>
+    /// <returns>聚合记录按输出列顺序生成的字段文本数组。</returns>
     private static string[] BuildAggregateRow(
         object? commonData,
         IReadOnlyList<object?> testResults,
@@ -312,6 +387,12 @@ public class CsvExport : ICsvExport
         return row;
     }
 
+    /// <summary>
+    /// 沿属性路径读取对象的字段值。
+    /// </summary>
+    /// <param name="source">数据来源。</param>
+    /// <param name="column">当前列。</param>
+    /// <returns>属性路径末端的值；路径上对象为空时为 null。</returns>
     private static object? GetPropertyValue(object? source, CsvColumn column)
     {
         if (source == null)
@@ -339,6 +420,11 @@ public class CsvExport : ICsvExport
         return current;
     }
 
+    /// <summary>
+    /// 按指定格式输出字段值。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>按当前格式生成的显示文本。</returns>
     private static string FormatValue(object? value)
     {
         if (value == null)
@@ -348,6 +434,15 @@ public class CsvExport : ICsvExport
         return value.ToString() ?? string.Empty;
     }
 
+    /// <summary>
+    /// 向指定目标写入数据。
+    /// </summary>
+    /// <param name="filePath">文件完整路径。</param>
+    /// <param name="layout">CSV 列布局。</param>
+    /// <param name="rows">行集合。</param>
+    /// <param name="options">配置选项。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private static async Task WriteAsync(
         string filePath,
         CsvLayout layout,
@@ -410,6 +505,12 @@ public class CsvExport : ICsvExport
         }
     }
 
+    /// <summary>
+    /// 读取列标题。
+    /// </summary>
+    /// <param name="filePath">文件完整路径。</param>
+    /// <param name="delimiter">CSV 字段分隔符。</param>
+    /// <returns>已有文件的表头字段；没有表头时为 null。</returns>
     private static string[]? ReadHeader(string filePath, char delimiter)
     {
         using (var reader = new StreamReader(filePath, Encoding.UTF8, true))
@@ -425,6 +526,14 @@ public class CsvExport : ICsvExport
         return null;
     }
 
+    /// <summary>
+    /// 写入测试记录。
+    /// </summary>
+    /// <param name="writer">CSV 文本写入器。</param>
+    /// <param name="values">值集合。</param>
+    /// <param name="delimiter">CSV 字段分隔符。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private static async Task WriteRecordAsync(
         StreamWriter writer,
         IEnumerable<string> values,
@@ -436,6 +545,12 @@ public class CsvExport : ICsvExport
         await writer.WriteLineAsync(record).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 对 CSV 字段中的分隔符、引号和换行进行转义。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <param name="delimiter">CSV 字段分隔符。</param>
+    /// <returns>符合 CSV 转义规则的单元格文本。</returns>
     private static string Escape(string value, char delimiter)
     {
         if (value.IndexOfAny(new[] { delimiter, '"', '\r', '\n' }) < 0)
@@ -443,6 +558,12 @@ public class CsvExport : ICsvExport
         return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
+    /// <summary>
+    /// 解析测试记录。
+    /// </summary>
+    /// <param name="line">待处理的文本行。</param>
+    /// <param name="delimiter">CSV 字段分隔符。</param>
+    /// <returns>解析 CSV 转义后得到的字段文本数组。</returns>
     private static string[] ParseRecord(string line, char delimiter)
     {
         var values = new List<string>();
@@ -484,19 +605,36 @@ public class CsvExport : ICsvExport
 
     private sealed class CsvLayout
     {
+        /// <summary>
+        /// 初始化 CsvLayout 实例。
+        /// </summary>
+        /// <param name="delimiter">CSV 字段分隔符。</param>
+        /// <param name="columns">列集合。</param>
         public CsvLayout(char delimiter, CsvColumn[] columns)
         {
             Delimiter = delimiter;
             Columns = columns;
         }
 
+        /// <summary>
+        /// CSV 字段分隔符。
+        /// </summary>
         public char Delimiter { get; }
 
+        /// <summary>
+        /// 列集合。
+        /// </summary>
         public CsvColumn[] Columns { get; }
     }
 
     private sealed class CsvColumn
     {
+        /// <summary>
+        /// 初始化 CsvColumn 实例。
+        /// </summary>
+        /// <param name="header">列标题。</param>
+        /// <param name="propertyName">属性元数据名称。</param>
+        /// <param name="testResultIndex">测试结果索引。</param>
         public CsvColumn(string header, string propertyName, int? testResultIndex)
         {
             Header = header;
@@ -504,10 +642,19 @@ public class CsvExport : ICsvExport
             TestResultIndex = testResultIndex;
         }
 
+        /// <summary>
+        /// 列标题。
+        /// </summary>
         public string Header { get; }
 
+        /// <summary>
+        /// 属性元数据名称。
+        /// </summary>
         public string PropertyName { get; }
 
+        /// <summary>
+        /// 测试结果索引。
+        /// </summary>
         public int? TestResultIndex { get; }
     }
 }

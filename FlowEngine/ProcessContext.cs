@@ -23,33 +23,24 @@ public interface IProcessContext
     /// <summary>
     /// 按类型获取当前流程实例的业务数据。
     /// </summary>
-    /// <typeparam name="TData">业务数据类型。</typeparam>
     /// <returns>强类型业务数据对象。</returns>
-    /// <exception cref="InvalidOperationException">
-    /// 当前业务数据类型与请求类型不匹配时抛出。
-    /// </exception>
+    /// <typeparam name="TData">业务数据类型。</typeparam>
     TData GetData<TData>()
         where TData : class;
 
     /// <summary>
     /// 按类型读取流程级公共配置。
     /// </summary>
-    /// <typeparam name="TSettings">公共配置类型。</typeparam>
     /// <returns>强类型公共配置对象。</returns>
-    /// <exception cref="InvalidOperationException">
-    /// 未配置公共配置，或配置类型不匹配时抛出。
-    /// </exception>
+    /// <typeparam name="TSettings">公共配置类型。</typeparam>
     TSettings GetCommonSettings<TSettings>()
         where TSettings : class;
 
     /// <summary>
     /// 按类型读取当前工位级配置。
     /// </summary>
-    /// <typeparam name="TSettings">工位配置类型。</typeparam>
     /// <returns>强类型工位配置对象。</returns>
-    /// <exception cref="InvalidOperationException">
-    /// 未配置工位配置，或配置类型不匹配时抛出。
-    /// </exception>
+    /// <typeparam name="TSettings">工位配置类型。</typeparam>
     TSettings GetStationSettings<TSettings>()
         where TSettings : class;
 
@@ -73,8 +64,7 @@ public interface IProcessContext
 }
 
 /// <summary>
-/// 一次流程执行期间使用的强类型上下文。
-/// 每个流程实例都有独立的上下文和业务数据对象。
+/// 一次流程执行期间使用的强类型上下文。 每个流程实例都有独立的上下文和业务数据对象。
 /// </summary>
 /// <typeparam name="TData">业务数据类型。</typeparam>
 public sealed class ProcessContext<TData> : IProcessContext
@@ -82,6 +72,17 @@ public sealed class ProcessContext<TData> : IProcessContext
 {
     private readonly ProcessExecutionControl _control;
 
+    /// <summary>
+    /// 初始化 ProcessContext 实例。
+    /// </summary>
+    /// <param name="process">流程定义。</param>
+    /// <param name="station">工位。</param>
+    /// <param name="action">流程动作。</param>
+    /// <param name="data">运行数据。</param>
+    /// <param name="commonSettings">流程公共配置。</param>
+    /// <param name="stationSettings">工位配置。</param>
+    /// <param name="control">流程控制器。</param>
+    /// <param name="logger">日志记录器。</param>
     internal ProcessContext(
         ProcessDefinition process,
         StationDefinition station,
@@ -118,8 +119,7 @@ public sealed class ProcessContext<TData> : IProcessContext
     public IFlowAction Action { get; }
 
     /// <summary>
-    /// 获取当前流程实例的强类型业务数据。
-    /// 所有 Action 在同一个流程实例内共享此对象。
+    /// 获取当前流程实例的强类型业务数据。 所有 Action 在同一个流程实例内共享此对象。
     /// </summary>
     public TData Data { get; }
 
@@ -128,7 +128,10 @@ public sealed class ProcessContext<TData> : IProcessContext
     /// </summary>
     public IFlowLogger Logger { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 获取当前流程的业务数据。
+    /// </summary>
+    /// <returns>当前流程中指定类型的业务数据。</returns>
     public TRequestedData GetData<TRequestedData>()
         where TRequestedData : class
     {
@@ -142,7 +145,10 @@ public sealed class ProcessContext<TData> : IProcessContext
             $"无法读取为“{typeof(TRequestedData).FullName}”。");
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 获取流程级公共配置。
+    /// </summary>
+    /// <returns>指定类型的配置对象。</returns>
     public TSettings GetCommonSettings<TSettings>()
         where TSettings : class
     {
@@ -152,7 +158,10 @@ public sealed class ProcessContext<TData> : IProcessContext
             typeof(TSettings));
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 获取当前工位配置。
+    /// </summary>
+    /// <returns>指定类型的配置对象。</returns>
     public TSettings GetStationSettings<TSettings>()
         where TSettings : class
     {
@@ -162,13 +171,22 @@ public sealed class ProcessContext<TData> : IProcessContext
             typeof(TSettings));
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 等待暂停状态解除，并响应取消请求。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task WaitIfPausedAsync(CancellationToken cancellationToken)
     {
         return _control.WaitIfPausedAsync(cancellationToken);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 记录一条运行日志。
+    /// </summary>
+    /// <param name="message">提示或日志消息。</param>
+    /// <param name="level">日志级别。</param>
+    /// <param name="exception">本次操作的异常。</param>
     public void Log(
         string message,
         FlowLogLevel level = FlowLogLevel.Information,
@@ -188,6 +206,13 @@ public sealed class ProcessContext<TData> : IProcessContext
             exception));
     }
 
+    /// <summary>
+    /// 获取配置参数。
+    /// </summary>
+    /// <param name="settings">配置参数。</param>
+    /// <param name="settingsName">配置参数名称。</param>
+    /// <param name="expectedType">预期的数据类型。</param>
+    /// <returns>指定类型的配置对象。</returns>
     private TSettings GetSettings<TSettings>(
         object? settings,
         string settingsName,

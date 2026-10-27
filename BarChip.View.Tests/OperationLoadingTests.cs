@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -63,7 +63,6 @@ internal static partial class Program
             var factory = new OperationTestFactory();
             var gate = new TaskCompletionSource<ProcessCondition>(TaskCreationOptions.RunContinuationsAsynchronously);
             var context = new AppContext(path, () => gate.Task);
-            SeedOperationPlotTypes(context);
             var page = new OperationViewModel(context, factory, hardware);
             var view = new OperationView { DataContext = page, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             var host = new Window { Width = 1920, Height = 1080, Content = view, Left = -32000, Top = -32000,
@@ -85,6 +84,7 @@ internal static partial class Program
                     page.OnNavigatedFrom(null!);
                     gate.SetResult(OperationConfiguration(8, 4));
                     await loading;
+                    SeedOperationPlotTypes(context);
                     Assert(page.Stations.Count == 0 && page.Bars.Count == 0, "离开页面后旧加载回调发布了数据。");
                     page.OnNavigatedTo(null!); await page.LoadedCommand.ExecuteAsync(null);
                     Assert(page.IsReady && page.Stations.Count == 8 && factory.Created == 0, "重新进入不能恢复初始化或提前创建了执行服务。");
@@ -94,7 +94,11 @@ internal static partial class Program
                     foreach (var stationCount in new[] { 0, 8, 32, 100 })
                     foreach (var points in new[] { 0, 4, 32 })
                     {
-                        var sample = new OperationViewModel(new AppContext(path) { Condition = OperationConfiguration(stationCount, points) }, factory, hardware);
+                        var sampleContext = new AppContext(path) { Condition = OperationConfiguration(stationCount, points) };
+                        await sampleContext.InitParam;
+                        if (sampleContext.Condition!.StationConditions.FirstOrDefault() is { } station)
+                            await sampleContext.GetPlotTypes(station.Id).SaveAsync(PlotTestFixtures.Create("SPECTRUM", "SPECTRUM", "SPECTRUM") with { ActionIds = ["builtin.osa"] });
+                        var sample = new OperationViewModel(sampleContext, factory, hardware);
                         await sample.LoadedCommand.ExecuteAsync(null);
                         Assert(sample.IsReady && sample.Stations.Count == stationCount && sample.Charts.Count == (stationCount == 0 ? 0 : points), "工位或光谱点数量不来自配置。");
                     }
@@ -124,7 +128,11 @@ internal static partial class Program
                 Left = -32000, Top = -32000, ShowActivated = false, ShowInTaskbar = false };
             HandyControl.Controls.Dialog.SetToken(host, "HomePage");
             var account = AccountInfo.Instance.User;
-            AccountInfo.Instance.User = new() { UserName = "operator", DisplayName = "操作员甲" };
+            var permissionSession = PermissionTestSession.Active;
+            permissionSession.Grant("settings-operator", "Test.Operation.Stations", "Test.Operation.Magazine", "Test.Operation.Results");
+            var testOperator = permissionSession.User("operator", "settings-operator");
+            testOperator.DisplayName = "操作员甲"; permissionSession.Store.UpsertUser(testOperator);
+            AccountInfo.Instance.User = testOperator;
             try
             {
                 host.Show();

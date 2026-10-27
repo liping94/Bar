@@ -5,9 +5,13 @@ namespace BarChip.PermissionControl.Enums;
 /// </summary>
 public enum PermissionEffect
 {
-   /// <summary>允许访问目标模块。</summary>
+   /// <summary>
+   /// 允许访问目标模块。
+   /// </summary>
    Allow = 1,
 
-   /// <summary>显式拒绝访问目标模块，并覆盖其他允许规则。</summary>
+   /// <summary>
+   /// 显式拒绝访问目标模块，并覆盖其他允许规则。
+   /// </summary>
    Deny = 2
 }

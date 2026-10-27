@@ -20,6 +20,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class TemperatureView : UserControl
    {
+      /// <summary>
+      /// 初始化 TemperatureView 实例。
+      /// </summary>
       public TemperatureView()
       {
          InitializeComponent();

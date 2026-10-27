@@ -1,4 +1,5 @@
-<UserControl
+﻿<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -10,680 +11,496 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Class="BarChip.View.Views.OperationView"
     x:Name="Dashboard"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:OperationViewModel, IsDesignTimeCreatable=False}"
+    security:PermissionGate.Code="Test.Operation"
     uc:OperationLayout.Observe="True"
     Loaded="OnLoaded"
     Unloaded="OnUnloaded"
     Background="{DynamicResource AppBackgroundBrush}"
-    Foreground="{DynamicResource TextPrimaryBrush}"
-    mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:OperationViewModel}">
+    Foreground="{DynamicResource TextPrimaryBrush}">
     <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseOverlaysCommand}"/>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseOverlaysCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible"/>
-        <uc:OperationChartHeightConverter x:Key="ChartHeight"/>
-        <uc:TemperatureReadingBrushConverter x:Key="TemperatureReadingBrush"/>
-        <Style x:Key="StationTemperatureValue" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="FontSize" Value="22"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Foreground">
-                <Setter.Value>
-                    <MultiBinding Converter="{StaticResource TemperatureReadingBrush}">
-                        <Binding Path="Temperature.ColorHex"/>
-                        <Binding Path="Background" RelativeSource="{RelativeSource AncestorType=ListBoxItem}"/>
-                    </MultiBinding>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Temperature.HasReading}" Value="False">
-                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="StationTemperatureStatus" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.InRange}">
-                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.BelowRange}">
-                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.AboveRange}">
-                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.InvalidConfiguration}">
-                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="StationTemperatureIndicator" TargetType="Path">
-            <Setter Property="Width" Value="10"/>
-            <Setter Property="Height" Value="10"/>
-            <Setter Property="Margin" Value="0,0,3,0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="StrokeThickness" Value="1.2"/>
-            <Setter Property="StrokeStartLineCap" Value="Round"/>
-            <Setter Property="StrokeEndLineCap" Value="Round"/>
-            <Setter Property="Data" Value="{x:Null}"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.InRange}">
-                    <Setter Property="Data" Value="M 1,5 L 4,8 L 9,2"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.BelowRange}">
-                    <Setter Property="Data" Value="M 5,1 L 5,9 M 2,6 L 5,9 L 8,6"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.AboveRange}">
-                    <Setter Property="Data" Value="M 5,9 L 5,1 M 2,4 L 5,1 L 8,4"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.Uncontrolled}">
-                    <Setter Property="Data" Value="M 1,5 L 9,5"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static vm:StationTemperatureState.InvalidConfiguration}">
-                    <Setter Property="Data" Value="M 5,1 L 5,6 M 5,8 L 5,9"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <SolidColorBrush x:Key="ChartOverlayBrush" Color="{DynamicResource ThemeSurfaceElevatedColor}" Opacity=".82"/>
-        <Geometry x:Key="DockFullscreenIcon">M 6,1 L 1,1 L 1,6 M 10,1 L 15,1 L 15,6 M 1,10 L 1,15 L 6,15 M 10,15 L 15,15 L 15,10</Geometry>
-        <Geometry x:Key="DockRestoreIcon">M 6,5 L 14,5 L 14,13 L 6,13 Z M 3,10 L 3,2 L 11,2</Geometry>
-        <Geometry x:Key="DockCollapseIcon">M 2,5 L 6,9 L 10,5</Geometry>
-        <Geometry x:Key="DockExpandIcon">M 2,9 L 6,5 L 10,9</Geometry>
-        <Style x:Key="DockIcon" TargetType="Path">
-            <Setter Property="Width" Value="15"/>
-            <Setter Property="Height" Value="15"/>
-            <Setter Property="Stretch" Value="Uniform"/>
-            <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
-            <Setter Property="StrokeThickness" Value="1.6"/>
-            <Setter Property="StrokeStartLineCap" Value="Round"/>
-            <Setter Property="StrokeEndLineCap" Value="Round"/>
-        </Style>
-        <DataTemplate x:Key="GradeResultTemplate">
-            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="10,8" Margin="0,0,0,6">
-                <StackPanel>
-                    <DockPanel>
-                        <TextBlock
-                            DockPanel.Dock="Right"
-                            Text="{Binding ValueText}"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
-                            Margin="16,0,0,0"/>
-                        <TextBlock
-                            Text="{Binding DisplayName}"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
-                            TextWrapping="Wrap"/>
-                    </DockPanel>
-                    <TextBlock
-                        Text="{Binding StatusText}"
-                        Margin="0,5,0,0"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        Visibility="{Binding IsMatched,Converter={StaticResource Visible}}"/>
-                    <TextBlock
-                        Text="NG"
-                        Margin="0,5,0,0"
-                        Foreground="{DynamicResource DangerBrush}"
-                        Visibility="{Binding IsNG,Converter={StaticResource Visible}}"/>
-                    <TextBlock
-                        Text="{Binding StatusText}"
-                        Margin="0,5,0,0"
-                        Foreground="{DynamicResource WarningBrush}"
-                        Visibility="{Binding NeedsAttention,Converter={StaticResource Visible}}"/>
-                    <ItemsControl ItemsSource="{Binding MatchedIntervals}" Margin="0,4,0,0">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="0,2,12,2">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border
-                                            Width="12"
-                                            Height="12"
-                                            CornerRadius="3"
-                                            Background="{Binding Grade.Color}"
-                                            Margin="0,0,5,0"/>
-                                        <TextBlock
-                                            Text="{Binding Grade.Number,StringFormat=第 {0} 档 · }"
-                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                        <TextBlock
-                                            Text="{Binding Grade.Name}"
-                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                    </StackPanel>
-                                    <TextBlock
-                                        Foreground="{DynamicResource TextMutedBrush}"
-                                        FontSize="11"
-                                        Margin="17,2,0,0"><Run Text="["/><Run Text="{Binding Min}"/><Run Text=", "/><Run Text="{Binding Max}"/><Run Text=")"/></TextBlock>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock
-                        Text="{Binding Message}"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        FontSize="11"
-                        TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
-        <Style x:Key="Surface" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Padding" Value="14"/>
-        </Style>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-            <Setter Property="FontSize" Value="11"/>
-        </Style>
-        <Style x:Key="SkeletonBlock" TargetType="Border">
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="{DynamicResource ThemeControlColor}" Offset="0"/>
-                        <GradientStop Color="{DynamicResource ThemeControlColor}" Offset=".42"/>
-                        <GradientStop Color="{DynamicResource ThemeSurfaceAltColor}" Offset=".5"/>
-                        <GradientStop Color="{DynamicResource ThemeControlColor}" Offset=".58"/>
-                        <GradientStop Color="{DynamicResource ThemeControlColor}" Offset="1"/>
-                        <LinearGradientBrush.RelativeTransform>
-                            <TranslateTransform X="-1"/>
-                        </LinearGradientBrush.RelativeTransform>
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Opacity" Value=".65"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition
-                            Binding="{Binding RelativeSource={RelativeSource Self},Path=IsVisible}"
-                            Value="True"/>
-                        <Condition
-                            Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}"
-                            Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <MultiDataTrigger.EnterActions>
-                        <BeginStoryboard x:Name="SkeletonWave">
-                            <Storyboard>
-                                <DoubleAnimation
-                                    Storyboard.TargetProperty="(Border.Background).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)"
-                                    From="-1"
-                                    To="1"
-                                    Duration="0:0:1.8"
-                                    RepeatBehavior="Forever"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </MultiDataTrigger.EnterActions>
-                    <MultiDataTrigger.ExitActions>
-                        <StopStoryboard BeginStoryboardName="SkeletonWave"/>
-                    </MultiDataTrigger.ExitActions>
-                </MultiDataTrigger>
-            </Style.Triggers>
-        </Style>
-        <DataTemplate x:Key="ChartCard">
-            <Border
-                x:Name="ChartCardBody"
-                Background="{DynamicResource SurfaceBrush}"
-                CornerRadius="4"
-                Padding="10"
-                Margin="0,0,8,8"
-                Height="{Binding ActualWidth,RelativeSource={RelativeSource Self},Converter={StaticResource ChartHeight}}">
-                <Grid>
-                    <Grid
-                        x:Name="ChartCardOverlay"
-                        Panel.ZIndex="1"
-                        VerticalAlignment="Top"
-                        >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Margin="-8,-8,0 ,0"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            Background="{StaticResource ChartOverlayBrush}"
-                            CornerRadius="4"
-                            Padding="8,5"
-                            IsHitTestVisible="False">
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/Operation.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter
+                x:Key="Visible" />
+            <uc:OperationChartHeightConverter
+                x:Key="ChartHeight" />
+            <SolidColorBrush
+                x:Key="ChartOverlayBrush"
+                Color="{DynamicResource ThemeSurfaceElevatedColor}"
+                Opacity=".82" />
+            <DataTemplate
+                x:Key="GradeResultTemplate">
+                <Border
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="5"
+                    Padding="10,8"
+                    Margin="0,0,0,6">
+                    <StackPanel>
+                        <DockPanel>
                             <TextBlock
-                                Text="{Binding Title}"
+                                DockPanel.Dock="Right"
+                                Text="{Binding ValueText}"
                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                FontWeight="SemiBold"
-                                TextTrimming="CharacterEllipsis"/>
-                        </Border>
-                        <Button
-                            x:Name="ExpandChartButton"
-                            Style="{DynamicResource HoverUtilityButton}"
-                            Grid.Column="1"
-                            VerticalAlignment="Top"
-                            Background="{StaticResource ChartOverlayBrush}"
-                            Opacity="0"
-                            IsHitTestVisible="False"
-                            Command="{Binding DataContext.ExpandChartCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"
-                            Padding="4"
-                            Margin="0"
-                            ToolTip="放大查看此图表"
-                            ToolTipService.InitialShowDelay="0"
-                            AutomationProperties.Name="放大查看图表">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource DockIcon}" Data="{StaticResource DockFullscreenIcon}"/>
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                    <uc:OperationPlot
-                        x:Name="ChartPlot"
-                        Series="{Binding Series}"
-                        XLabel="{Binding XLabel}"
-                        YLabel="{Binding YLabel}"
-                        UseBasicStyleWhenMissingConfiguration="True"
-                        RequireControlForZoom="True"
-                        ConfigurationId="{Binding PlotConfigId}"
-                        Configuration="{Binding HistoricalConfiguration}"
-                        ConfigurationService="{Binding DataContext.PlotTypes,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        Surface="{DynamicResource SurfaceBrush}"
-                        AxisBrush="{DynamicResource TextMutedBrush}"
-                        LineBrush="{DynamicResource AccentTextBrush}"/>
-                    <TextBlock
-                        Text="{Binding ErrorText,ElementName=ChartPlot}"
-                        Foreground="{DynamicResource WarningBrush}"
-                        FontSize="10"
-                        VerticalAlignment="Bottom"
-                        TextWrapping="Wrap"
-                        IsHitTestVisible="False"/>
-                    <TextBlock
-                        Text="{Binding EmptyMessage}"
-                        TextWrapping="Wrap"
-                        Margin="16"
-                        HorizontalAlignment="Center"
-                        IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasData}" Value="False">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
-            </Border>
-            <DataTemplate.Triggers>
-                <Trigger SourceName="ChartCardBody" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="ExpandChartButton" Property="Opacity" Value="1"/>
-                    <Setter TargetName="ExpandChartButton" Property="IsHitTestVisible" Value="True"/>
-                </Trigger>
-                <Trigger SourceName="ChartCardBody" Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter TargetName="ExpandChartButton" Property="Opacity" Value="1"/>
-                    <Setter TargetName="ExpandChartButton" Property="IsHitTestVisible" Value="True"/>
-                </Trigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="Padding" Value="12,7"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border
-                            x:Name="Body"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="6"
-                            Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Body" Property="Opacity" Value=".8"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Body" Property="Opacity" Value=".35"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="HoverUtilityButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1"/>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsMouseOver,RelativeSource={RelativeSource Self}}" Value="True"/>
-                        <Condition Binding="{Binding IsEnabled,RelativeSource={RelativeSource Self}}" Value="True"/>
-                        <Condition
-                            Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}"
-                            Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <MultiDataTrigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation
-                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                    To="1.05"
-                                    Duration="0:0:0.14"/>
-                                <DoubleAnimation
-                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                    To="1.05"
-                                    Duration="0:0:0.14"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </MultiDataTrigger.EnterActions>
-                    <MultiDataTrigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation
-                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                                    To="1"
-                                    Duration="0:0:0.10"/>
-                                <DoubleAnimation
-                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                    To="1"
-                                    Duration="0:0:0.10"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </MultiDataTrigger.ExitActions>
-                </MultiDataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="ModelSelector" TargetType="Button" BasedOn="{StaticResource ButtonSecondary}">
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Opacity" Value=".8"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style TargetType="ProgressBar">
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid ClipToBounds="True">
-                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
-                            <Border
-                                x:Name="PART_Indicator"
-                                Background="{TemplateBinding Foreground}"
-                                HorizontalAlignment="Left"
-                                CornerRadius="2"/>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
-            <Setter Property="AutoGenerateColumns" Value="False"/>
-            <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="CanUserAddRows" Value="False"/>
-            <Setter Property="CanUserDeleteRows" Value="False"/>
-            <Setter Property="HeadersVisibility" Value="Column"/>
-            <Setter Property="GridLinesVisibility" Value="None"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-            <Setter Property="RowHeight" Value="30"/>
-            <Setter Property="EnableRowVirtualization" Value="True"/>
-        </Style>
-        <Style x:Key="StateText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:OperationState.Running}">
-                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:OperationState.Completed}">
-                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:OperationState.Failed}">
-                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:OperationState.Paused}">
-                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <DataTemplate x:Key="MagazineTemplate">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <DockPanel Margin="0,0,0,10">
-                    <CheckBox
-                        DockPanel.Dock="Right"
-                        IsChecked="{Binding IsSelecting}"
-                        Content="选择"
-                        VerticalAlignment="Center"
-                        ToolTip="关闭后点击孔位查看 Bar"/>
-                    <TextBlock DockPanel.Dock="Left" Text="上料盒" FontWeight="SemiBold" FontSize="16"/>
-                    <TextBlock
-                        Text="{Binding MagazineStatusScope}"
-                        ToolTip="{Binding MagazineStatusScope}"
-                        Style="{StaticResource Muted}"
-                        Margin="8,0"/>
-                </DockPanel>
-                <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <ComboBox
-                            x:Name="MagazineTypeSelector"
-                            ItemsSource="{Binding MagazineTypes}"
-                            DisplayMemberPath="Name"
-                            SelectedItem="{Binding SelectedMagazineType}"
-                            IsEnabled="{Binding CanChooseMagazine}"
-                            AutomationProperties.Name="料盒类型"/>
-                        <Button
-                            Grid.Column="1"
-                            Content="设置"
-                            Command="{Binding OpenSettingsCommand}"
-                            Padding="8,5"
-                            Margin="6,0"/>
-                        <Button
-                            Grid.Column="2"
-                            Content="＋"
-                            Command="{Binding NewMagazineTypeCommand}"
-                            Padding="6,5"
-                            Margin="0"
-                            ToolTip="新增料盒类型"/>
-                    </Grid>
-                    <TextBlock Text="{Binding MagazineSummary}" Style="{StaticResource Muted}" Margin="0,7,0,0"/>
-                    <TextBlock Text="{Binding MagazineOrder}" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
-                    <TextBlock
-                        Text="{Binding MagazineError}"
-                        Foreground="{DynamicResource DangerBrush}"
-                        TextWrapping="Wrap"
-                        Margin="0,6,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding MagazineError}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
-                <Grid Grid.Row="2" Margin="0,0,0,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox
-                        HorizontalContentAlignment="Center"
-                        Text="{Binding SlotInput,UpdateSourceTrigger=PropertyChanged}"
-                        ToolTip="孔号，例如 1,3,8-12"
-                        IsEnabled="{Binding CanSelectBars}"/>
-                    <Button Grid.Column="1" Content="指定" Margin="6,0,0,0" Command="{Binding SpecifySlotsCommand}"/>
-                </Grid>
-                <DockPanel Grid.Row="3" Margin="0,0,0,8">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="全选" Padding="8,5" Command="{Binding SelectAllCommand}"/>
-                        <Button Content="清空" Padding="8,5" Margin="0" Command="{Binding ClearSelectionCommand}"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource Muted}" FontSize="12"/>
-                </DockPanel>
-                <ScrollViewer
-                    x:Name="MagazineScroll"
-                    Grid.Row="4"
-                    VerticalScrollBarVisibility="Auto"
-                    HorizontalScrollBarVisibility="Auto">
-                    <AdornerDecorator>
-                        <matrix:MatrixGrid
-                            ItemsSource="{Binding Bars}"
-                            RowCount="{Binding BoxRows,Mode=OneWay}"
-                            ColumnCount="{Binding BoxColumns,Mode=OneWay}"
-                            ArrangeDirection="{Binding BoxDirection,Mode=OneWay}"
-                            StartCorner="{Binding BoxStartCorner,Mode=OneWay}"
-                            FillCount="{Binding Bars.Count,Mode=OneWay}"
-                            MinWidth="{Binding MagazineMinWidth}"
-                            Width="{Binding ViewportWidth,RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
-                            VerticalAlignment="Top"
-                            ItemSpacing="5"
-                            Focusable="True"
-                            uc:MagazineSelectionBehavior.Command="{Binding SelectMagazineCommand}"
-                            Background="Transparent">
-                            <matrix:MatrixGrid.ItemTemplate>
+                                Margin="16,0,0,0" />
+                            <TextBlock
+                                Text="{Binding DisplayName}"
+                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                TextWrapping="Wrap" />
+                        </DockPanel>
+                        <TextBlock
+                            Text="{Binding StatusText}"
+                            Margin="0,5,0,0"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            Visibility="{Binding IsMatched,Converter={StaticResource Visible}}" />
+                        <TextBlock
+                            Text="NG"
+                            Margin="0,5,0,0"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Visibility="{Binding IsNG,Converter={StaticResource Visible}}" />
+                        <TextBlock
+                            Text="{Binding StatusText}"
+                            Margin="0,5,0,0"
+                            Foreground="{DynamicResource WarningBrush}"
+                            Visibility="{Binding NeedsAttention,Converter={StaticResource Visible}}" />
+                        <ItemsControl
+                            ItemsSource="{Binding MatchedIntervals}"
+                            Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border
-                                        Tag="Slot"
-                                        Height="42"
-                                        CornerRadius="5"
-                                        Padding="7,4"
-                                        Cursor="Hand"
-                                        ToolTip="{Binding Name}"
-                                        Loaded="OnMagazineSlotLoaded"
-                                        IsVisibleChanged="OnMagazineSlotVisibleChanged">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter
-                                                    Property="Background"
-                                                    Value="{DynamicResource SurfaceAltBrush}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter
-                                                            Property="Background"
-                                                            Value="{DynamicResource SelectionSurfaceBrush}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsLoaded}" Value="False">
-                                                        <Setter Property="Opacity" Value=".35"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="23"/>
-                                                <ColumnDefinition/>
-                                            </Grid.ColumnDefinitions>
+                                    <StackPanel
+                                        Margin="0,2,12,2">
+                                        <StackPanel
+                                            Orientation="Horizontal">
                                             <Border
-                                                Width="3"
-                                                Margin="-7,2,0,2"
-                                                Grid.ColumnSpan="2"
-                                                HorizontalAlignment="Left"
-                                                CornerRadius="1.5"
-                                                Background="{DynamicResource AccentTextBrush}"
-                                                Visibility="{Binding IsSelected,Converter={StaticResource Visible}}"
-                                                IsHitTestVisible="False"/>
+                                                Width="12"
+                                                Height="12"
+                                                CornerRadius="3"
+                                                Background="{Binding Grade.Color}"
+                                                Margin="0,0,5,0" />
                                             <TextBlock
-                                                Text="{Binding SlotLabel}"
-                                                Style="{StaticResource Muted}"
-                                                VerticalAlignment="Top"/>
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"/>
-                                                <TextBlock
-                                                    Text="{Binding StatusText}"
-                                                    ToolTip="{Binding StatusText}"
-                                                    FontSize="10"
-                                                    Style="{StaticResource StateText}"/>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
+                                                Text="{Binding Grade.Number,StringFormat=第 {0} 档 · }"
+                                                Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock
+                                                Text="{Binding Grade.Name}"
+                                                Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            Foreground="{DynamicResource TextMutedBrush}"
+                                            FontSize="11"
+                                            Margin="17,2,0,0">
+                                            <Run
+                                                Text="[" />
+                                            <Run
+                                                Text="{Binding Min}" />
+                                            <Run
+                                                Text=", " />
+                                            <Run
+                                                Text="{Binding Max}" />
+                                            <Run
+                                                Text=")" />
+                                        </TextBlock>
+                                    </StackPanel>
                                 </DataTemplate>
-                            </matrix:MatrixGrid.ItemTemplate>
-                        </matrix:MatrixGrid>
-                    </AdornerDecorator>
-                </ScrollViewer>
-            </Grid>
-        </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock
+                            Text="{Binding Message}"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            FontSize="11"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+            <DataTemplate
+                x:Key="ChartCard">
+                <Border
+                    x:Name="ChartCardBody"
+                    Background="{DynamicResource SurfaceBrush}"
+                    CornerRadius="4"
+                    Padding="10"
+                    Margin="0,0,8,8"
+                    Height="{Binding ActualWidth,RelativeSource={RelativeSource Self},Converter={StaticResource ChartHeight}}">
+                    <Grid>
+                        <Grid
+                            x:Name="ChartCardOverlay"
+                            Panel.ZIndex="1"
+                            VerticalAlignment="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition
+                                    Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+                                Margin="-8,-8,0 ,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Background="{StaticResource ChartOverlayBrush}"
+                                CornerRadius="4"
+                                Padding="8,5"
+                                IsHitTestVisible="False">
+                                <TextBlock
+                                    Text="{Binding Title}"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    FontWeight="SemiBold"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Border>
+                            <Button
+                                x:Name="ExpandChartButton"
+                                Style="{DynamicResource HoverUtilityButton}"
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                Background="{StaticResource ChartOverlayBrush}"
+                                Opacity="0"
+                                IsHitTestVisible="False"
+                                Command="{Binding DataContext.ExpandChartCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Padding="4"
+                                Margin="0"
+                                ToolTip="放大查看此图表"
+                                ToolTipService.InitialShowDelay="0"
+                                AutomationProperties.Name="放大查看图表">
+                                <StackPanel
+                                    Orientation="Horizontal">
+                                    <Path
+                                        Style="{StaticResource DockIcon}"
+                                        Data="{StaticResource DockFullscreenIcon}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <uc:OperationPlot
+                            x:Name="ChartPlot"
+                            Series="{Binding Series}"
+                            XLabel="{Binding XLabel}"
+                            YLabel="{Binding YLabel}"
+                            UseBasicStyleWhenMissingConfiguration="True"
+                            RequireControlForZoom="True"
+                            ConfigurationId="{Binding PlotConfigId}"
+                            Configuration="{Binding HistoricalConfiguration}"
+                            ConfigurationService="{Binding PlotTypes}"
+                            Surface="{DynamicResource SurfaceBrush}"
+                            AxisBrush="{DynamicResource TextMutedBrush}"
+                            LineBrush="{DynamicResource AccentTextBrush}" />
+                        <TextBlock
+                            Text="{Binding ErrorText,ElementName=ChartPlot}"
+                            Foreground="{DynamicResource WarningBrush}"
+                            FontSize="10"
+                            VerticalAlignment="Bottom"
+                            TextWrapping="Wrap"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Text="{Binding EmptyMessage}"
+                            TextWrapping="Wrap"
+                            Margin="16"
+                            HorizontalAlignment="Center"
+                            IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <StaticResource
+                                    ResourceKey="OperationHasDataTextBlockStyle" />
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+                <DataTemplate.Triggers>
+                    <Trigger
+                        SourceName="ChartCardBody"
+                        Property="IsMouseOver"
+                        Value="True">
+                        <Setter
+                            TargetName="ExpandChartButton"
+                            Property="Opacity"
+                            Value="1" />
+                        <Setter
+                            TargetName="ExpandChartButton"
+                            Property="IsHitTestVisible"
+                            Value="True" />
+                    </Trigger>
+                    <Trigger
+                        SourceName="ChartCardBody"
+                        Property="IsKeyboardFocusWithin"
+                        Value="True">
+                        <Setter
+                            TargetName="ExpandChartButton"
+                            Property="Opacity"
+                            Value="1" />
+                        <Setter
+                            TargetName="ExpandChartButton"
+                            Property="IsHitTestVisible"
+                            Value="True" />
+                    </Trigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+            <DataTemplate
+                x:Key="MagazineTemplate">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel
+                        Margin="0,0,0,10">
+                        <CheckBox
+                            DockPanel.Dock="Right"
+                            IsChecked="{Binding IsSelecting}"
+                            Content="选择"
+                            VerticalAlignment="Center"
+                            ToolTip="关闭后点击孔位查看 Bar" />
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Text="上料盒"
+                            FontWeight="SemiBold"
+                            FontSize="16" />
+                        <TextBlock
+                            Text="{Binding MagazineStatusScope}"
+                            ToolTip="{Binding MagazineStatusScope}"
+                            Style="{StaticResource Muted}"
+                            Margin="8,0" />
+                    </DockPanel>
+                    <StackPanel
+                        Grid.Row="1"
+                        Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition
+                                    Width="Auto" />
+                                <ColumnDefinition
+                                    Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox
+                                x:Name="MagazineTypeSelector"
+                                ItemsSource="{Binding MagazineTypes}"
+                                DisplayMemberPath="Name"
+                                SelectedItem="{Binding SelectedMagazineType}"
+                                IsEnabled="{Binding CanChooseMagazine}"
+                                AutomationProperties.Name="料盒类型" />
+                            <Button
+                                Grid.Column="1"
+                                Content="设置"
+                                Command="{Binding OpenSettingsCommand}"
+                                Padding="8,5"
+                                Margin="6,0" />
+                            <Button
+                                Grid.Column="2"
+                                Content="＋"
+                                Command="{Binding NewMagazineTypeCommand}"
+                                Padding="6,5"
+                                Margin="0"
+                                ToolTip="新增料盒类型" />
+                        </Grid>
+                        <TextBlock
+                            Text="{Binding MagazineSummary}"
+                            Style="{StaticResource Muted}"
+                            Margin="0,7,0,0" />
+                        <TextBlock
+                            Text="{Binding MagazineOrder}"
+                            Style="{StaticResource Muted}"
+                            Margin="0,3,0,0" />
+                        <TextBlock
+                            Text="{Binding MagazineError}"
+                            Foreground="{DynamicResource DangerBrush}"
+                            TextWrapping="Wrap"
+                            Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <StaticResource
+                                    ResourceKey="OperationMagazineErrorTextBlockStyle" />
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <Grid
+                        Grid.Row="2"
+                        Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition
+                                Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox
+                            HorizontalContentAlignment="Center"
+                            Text="{Binding SlotInput,UpdateSourceTrigger=PropertyChanged}"
+                            ToolTip="孔号，例如 1,3,8-12"
+                            IsEnabled="{Binding CanSelectBars}" />
+                        <Button
+                            Grid.Column="1"
+                            Content="指定"
+                            Margin="6,0,0,0"
+                            Command="{Binding SpecifySlotsCommand}" />
+                    </Grid>
+                    <DockPanel
+                        Grid.Row="3"
+                        Margin="0,0,0,8">
+                        <StackPanel
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal">
+                            <Button
+                                Content="全选"
+                                Padding="8,5"
+                                Command="{Binding SelectAllCommand}" />
+                            <Button
+                                Content="清空"
+                                Padding="8,5"
+                                Margin="0"
+                                Command="{Binding ClearSelectionCommand}" />
+                        </StackPanel>
+                        <TextBlock
+                            Text="{Binding SelectionSummary}"
+                            Style="{StaticResource Muted}"
+                            FontSize="12" />
+                    </DockPanel>
+                    <ScrollViewer
+                        x:Name="MagazineScroll"
+                        Grid.Row="4"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Auto">
+                        <AdornerDecorator>
+                            <matrix:MatrixGrid
+                                ItemsSource="{Binding Bars}"
+                                RowCount="{Binding BoxRows,Mode=OneWay}"
+                                ColumnCount="{Binding BoxColumns,Mode=OneWay}"
+                                ArrangeDirection="{Binding BoxDirection,Mode=OneWay}"
+                                StartCorner="{Binding BoxStartCorner,Mode=OneWay}"
+                                FillCount="{Binding Bars.Count,Mode=OneWay}"
+                                MinWidth="{Binding MagazineMinWidth}"
+                                Width="{Binding ViewportWidth,RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                VerticalAlignment="Top"
+                                ItemSpacing="5"
+                                Focusable="True"
+                                uc:MagazineSelectionBehavior.Command="{Binding SelectMagazineCommand}"
+                                Background="Transparent">
+                                <matrix:MatrixGrid.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border
+                                            Tag="Slot"
+                                            Height="42"
+                                            CornerRadius="5"
+                                            Padding="7,4"
+                                            Cursor="Hand"
+                                            ToolTip="{Binding Name}"
+                                            Loaded="OnMagazineSlotLoaded"
+                                            IsVisibleChanged="OnMagazineSlotVisibleChanged">
+                                            <Border.Style>
+                                                <StaticResource
+                                                    ResourceKey="OperationIsSelectedBorderStyle" />
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition
+                                                        Width="23" />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <Border
+                                                    Width="3"
+                                                    Margin="-7,2,0,2"
+                                                    Grid.ColumnSpan="2"
+                                                    HorizontalAlignment="Left"
+                                                    CornerRadius="1.5"
+                                                    Background="{DynamicResource AccentTextBrush}"
+                                                    Visibility="{Binding IsSelected,Converter={StaticResource Visible}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock
+                                                    Text="{Binding SlotLabel}"
+                                                    Style="{StaticResource Muted}"
+                                                    VerticalAlignment="Top" />
+                                                <StackPanel
+                                                    Grid.Column="1">
+                                                    <TextBlock
+                                                        Text="{Binding Name}"
+                                                        FontWeight="SemiBold"
+                                                        FontSize="12" />
+                                                    <TextBlock
+                                                        Text="{Binding StatusText}"
+                                                        ToolTip="{Binding StatusText}"
+                                                        FontSize="10"
+                                                        Style="{StaticResource StateText}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </matrix:MatrixGrid.ItemTemplate>
+                            </matrix:MatrixGrid>
+                        </AdornerDecorator>
+                    </ScrollViewer>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="16,8,16,12">
+    <Grid
+        Margin="16,8,16,12">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
         </Grid.RowDefinitions>
-        <Border x:Name="CommandBar" Padding="14,4" Margin="0,0,0,8">
+        <Border
+            x:Name="CommandBar"
+            Padding="14,4"
+            Margin="0,0,0,8">
             <Border.Style>
-                <Style TargetType="Border">
-                    <Setter Property="Height" Value="68"/>
-                    <Style.Triggers>
-                        <DataTrigger
-                            Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                            Value="True">
-                            <Setter Property="Height" Value="78"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
+                <StaticResource
+                    ResourceKey="OperationCommandBarBorderStyle" />
             </Border.Style>
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition
+                        Width="Auto" />
+                    <ColumnDefinition />
+                    <ColumnDefinition
+                        Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition/>
-                    <RowDefinition/>
+                    <RowDefinition />
+                    <RowDefinition />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel Width="70">
-                        <TextBlock Text="{Binding BarMetricTitle}" Style="{StaticResource Muted}"/>
-                        <TextBlock Text="{Binding CompletedBars}" FontSize="23" FontWeight="SemiBold"/>
+                <StackPanel
+                    Grid.RowSpan="2"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <StackPanel
+                        Width="70">
+                        <TextBlock
+                            Text="{Binding BarMetricTitle}"
+                            Style="{StaticResource Muted}" />
+                        <TextBlock
+                            Text="{Binding CompletedBars}"
+                            FontSize="23"
+                            FontWeight="SemiBold" />
                     </StackPanel>
-                    <StackPanel Width="80">
-                        <TextBlock Text="{Binding ChipMetricTitle}" Style="{StaticResource Muted}"/>
-                        <TextBlock Text="{Binding CompletedChips}" FontSize="23" FontWeight="SemiBold"/>
+                    <StackPanel
+                        Width="80">
+                        <TextBlock
+                            Text="{Binding ChipMetricTitle}"
+                            Style="{StaticResource Muted}" />
+                        <TextBlock
+                            Text="{Binding CompletedChips}"
+                            FontSize="23"
+                            FontWeight="SemiBold" />
                     </StackPanel>
                     <Button
                         x:Name="YieldButton"
@@ -694,32 +511,29 @@
                         Margin="0"
                         ToolTip="{Binding YieldTitle}">
                         <StackPanel>
-                            <TextBlock Text="{Binding YieldMetricTitle}" Style="{StaticResource Muted}"/>
+                            <TextBlock
+                                Text="{Binding YieldMetricTitle}"
+                                Style="{StaticResource Muted}" />
                             <TextBlock
                                 Text="{Binding Yield}"
                                 FontSize="23"
-                                Foreground="{DynamicResource SuccessBrush}"/>
+                                Foreground="{DynamicResource SuccessBrush}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <StackPanel x:Name="TestSelectors" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel
+                    x:Name="TestSelectors"
+                    security:PermissionGate.Code="Test.Operation.Stations"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
                     <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Grid.Column" Value="1"/>
-                            <Setter Property="Grid.RowSpan" Value="2"/>
-                            <Setter Property="HorizontalAlignment" Value="Center"/>
-                            <Style.Triggers>
-                                <DataTrigger
-                                    Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                    Value="True">
-                                    <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                    <Setter Property="Grid.RowSpan" Value="1"/>
-                                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationTestSelectorsStackPanelStyle" />
                     </StackPanel.Style>
-                    <TextBlock Text="测试型号" Style="{StaticResource Muted}" Margin="12,0,8,0"/>
+                    <TextBlock
+                        Text="测试型号"
+                        Style="{StaticResource Muted}"
+                        Margin="12,0,8,0" />
                     <Button
                         x:Name="TestModelSelector"
                         Style="{StaticResource ModelSelector}"
@@ -728,8 +542,11 @@
                         Content="{Binding ActiveModelName}"
                         Command="{Binding OpenModelDialogCommand}"
                         IsEnabled="{Binding CanOpenModels}"
-                        AutomationProperties.Name="测试型号"/>
-                    <TextBlock Text="测试模式" Style="{StaticResource Muted}" Margin="16,0,8,0"/>
+                        AutomationProperties.Name="测试型号" />
+                    <TextBlock
+                        Text="测试模式"
+                        Style="{StaticResource Muted}"
+                        Margin="16,0,8,0" />
                     <ComboBox
                         x:Name="TestModeSelector"
                         Width="130"
@@ -738,28 +555,23 @@
                         SelectedValuePath="Value"
                         SelectedValue="{Binding Settings.Mode}"
                         IsEnabled="{Binding CanEdit}"
-                        AutomationProperties.Name="测试模式"/>
+                        AutomationProperties.Name="测试模式" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" x:Name="RunControls" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel
+                    Grid.Column="2"
+                    x:Name="RunControls"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
                     <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Grid.RowSpan" Value="2"/>
-                            <Style.Triggers>
-                                <DataTrigger
-                                    Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                    Value="True">
-                                    <Setter Property="Grid.Row" Value="1"/>
-                                    <Setter Property="Grid.RowSpan" Value="1"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationRunControlsStackPanelStyle" />
                     </StackPanel.Style>
                     <TextBlock
                         Text="{Binding ControlScope}"
                         Style="{StaticResource Muted}"
                         Width="56"
                         TextAlignment="Right"
-                        Margin="12,0"/>
+                        Margin="12,0" />
                     <Button
                         x:Name="StartButton"
                         Content="开始"
@@ -767,27 +579,34 @@
                         Command="{Binding StartCommand}"
                         ToolTip="{Binding StartHint}"
                         Background="{DynamicResource AccentSoftBrush}"
-                        Foreground="{DynamicResource AccentTextBrush}"/>
+                        Foreground="{DynamicResource AccentTextBrush}" />
                     <Button
                         x:Name="RetestButton"
                         Content="复测"
                         Width="60"
                         Command="{Binding RetestCommand}"
                         ToolTip="复测所选范围内已完成、已中断或故障的 Bar；保留历史记录"
-                        AutomationProperties.Name="复测所选 Bar"/>
-                    <Button Content="暂停" Width="60" Command="{Binding PauseCommand}"/>
-                    <Button Content="继续" Width="60" Command="{Binding ResumeCommand}"/>
+                        AutomationProperties.Name="复测所选 Bar" />
+                    <Button
+                        Content="暂停"
+                        Width="60"
+                        Command="{Binding PauseCommand}" />
+                    <Button
+                        Content="继续"
+                        Width="60"
+                        Command="{Binding ResumeCommand}" />
                     <Button
                         Content="停止"
                         Width="60"
                         Command="{Binding StopCommand}"
                         Foreground="{DynamicResource DangerBrush}"
-                        Margin="0"/>
+                        Margin="0" />
                 </StackPanel>
             </Grid>
         </Border>
         <Border
             x:Name="BatchBar"
+            security:PermissionGate.Code="Test.Operation.Stations"
             Grid.Row="1"
             Style="{StaticResource Surface}"
             Height="46"
@@ -795,51 +614,79 @@
             Margin="0,0,0,10">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition MaxWidth="1000"/>
-                    <ColumnDefinition/>
+                    <ColumnDefinition
+                        Width="Auto" />
+                    <ColumnDefinition
+                        MaxWidth="1000" />
+                    <ColumnDefinition />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="公共批次" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,18,0"/>
-                <Grid Grid.Column="1" Margin="0,0,12,0">
+                <TextBlock
+                    Text="公共批次"
+                    Foreground="{DynamicResource AccentTextBrush}"
+                    Margin="0,0,18,0" />
+                <Grid
+                    Grid.Column="1"
+                    Margin="0,0,12,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition/>
-                        <ColumnDefinition Width="1.2*"/>
-                        <ColumnDefinition/>
-                        <ColumnDefinition/>
+                        <ColumnDefinition />
+                        <ColumnDefinition
+                            Width="1.2*" />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
                     </Grid.ColumnDefinitions>
-                    <DockPanel Margin="0,0,10,0">
-                        <TextBlock Text="产品" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                    <DockPanel
+                        Margin="0,0,10,0">
+                        <TextBlock
+                            Text="产品"
+                            Style="{StaticResource Muted}"
+                            Margin="0,0,6,0" />
                         <TextBox
                             HorizontalContentAlignment="Center"
                             Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding CanEdit}"
                             MaxLength="48"
                             AutomationProperties.Name="产品"
-                            ToolTip="{Binding Settings.Product}"/>
+                            ToolTip="{Binding Settings.Product}" />
                     </DockPanel>
-                    <DockPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="批次" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                    <DockPanel
+                        Grid.Column="1"
+                        Margin="0,0,10,0">
+                        <TextBlock
+                            Text="批次"
+                            Style="{StaticResource Muted}"
+                            Margin="0,0,6,0" />
                         <TextBox
                             HorizontalContentAlignment="Center"
                             Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding CanEdit}"
                             MaxLength="48"
                             AutomationProperties.Name="批次"
-                            ToolTip="{Binding Settings.Batch}"/>
+                            ToolTip="{Binding Settings.Batch}" />
                     </DockPanel>
-                    <DockPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="晶圆" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                    <DockPanel
+                        Grid.Column="2"
+                        Margin="0,0,10,0">
+                        <TextBlock
+                            Text="晶圆"
+                            Style="{StaticResource Muted}"
+                            Margin="0,0,6,0" />
                         <TextBox
                             HorizontalContentAlignment="Center"
                             Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding CanEdit}"
                             MaxLength="48"
                             AutomationProperties.Name="晶圆"
-                            ToolTip="{Binding Settings.Wafer}"/>
+                            ToolTip="{Binding Settings.Wafer}" />
                     </DockPanel>
-                    <DockPanel Grid.Column="3">
-                        <TextBlock Text="操作员" Style="{StaticResource Muted}" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding OperatorName}" ToolTip="{Binding OperatorName}"/>
+                    <DockPanel
+                        Grid.Column="3">
+                        <TextBlock
+                            Text="操作员"
+                            Style="{StaticResource Muted}"
+                            Margin="0,0,10,0" />
+                        <TextBlock
+                            Text="{Binding OperatorName}"
+                            ToolTip="{Binding OperatorName}" />
                     </DockPanel>
                 </Grid>
             </Grid>
@@ -851,107 +698,80 @@
             TextWrapping="Wrap"
             Margin="2,0,125,8">
             <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Message}" Value="">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
+                <StaticResource
+                    ResourceKey="OperationMessageTextBlockStyle" />
             </TextBlock.Style>
         </TextBlock>
-        <Grid Grid.Row="3" x:Name="WorkArea">
+        <Grid
+            Grid.Row="3"
+            x:Name="WorkArea">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition
+                    Width="*" />
                 <ColumnDefinition>
                     <ColumnDefinition.Style>
-                        <Style TargetType="ColumnDefinition">
-                            <Setter Property="Width" Value="330"/>
-                            <Style.Triggers>
-                                <DataTrigger
-                                    Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                    Value="True">
-                                    <Setter Property="Width" Value="0"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsDockMaximized}" Value="True">
-                                    <Setter Property="Width" Value="0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationColumnDefinitionStyle" />
                     </ColumnDefinition.Style>
                 </ColumnDefinition>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition x:Name="StationRow">
+                <RowDefinition
+                    x:Name="StationRow">
                     <RowDefinition.Style>
-                        <Style TargetType="RowDefinition">
-                            <Setter Property="Height" Value="Auto"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsMagazineExpanded}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsDockMaximized}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationStationRowRowDefinitionStyle" />
                     </RowDefinition.Style>
                 </RowDefinition>
-                <RowDefinition x:Name="DetailsRow">
+                <RowDefinition
+                    x:Name="DetailsRow">
                     <RowDefinition.Style>
-                        <Style TargetType="RowDefinition">
-                            <Setter Property="Height" Value="*"/>
-                            <Setter Property="MinHeight" Value="160"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsMagazineExpanded}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                    <Setter Property="MinHeight" Value="0"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsDockMaximized}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                    <Setter Property="MinHeight" Value="0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationDetailsRowRowDefinitionStyle" />
                     </RowDefinition.Style>
                 </RowDefinition>
-                <RowDefinition x:Name="DockSplitterRow">
+                <RowDefinition
+                    x:Name="DockSplitterRow">
                     <RowDefinition.Style>
-                        <Style TargetType="RowDefinition">
-                            <Setter Property="Height" Value="7"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsDockExpanded}" Value="False">
-                                    <Setter Property="Height" Value="0"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsMagazineExpanded}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsDockMaximized}" Value="True">
-                                    <Setter Property="Height" Value="0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationDockSplitterRowRowDefinitionStyle" />
                     </RowDefinition.Style>
                 </RowDefinition>
-                <RowDefinition x:Name="ResultRow" Height="{Binding DockHeight,Mode=TwoWay}" MinHeight="38"/>
+                <RowDefinition
+                    x:Name="ResultRow"
+                    Height="{Binding DockHeight,Mode=TwoWay}"
+                    MinHeight="38" />
             </Grid.RowDefinitions>
-            <Border x:Name="StationStrip" Grid.Row="0" Style="{StaticResource Surface}" Padding="9,5" Margin="0,0,0,8">
+            <Border
+                x:Name="StationStrip"
+                Grid.Row="0"
+                Style="{StaticResource Surface}"
+                Padding="9,5"
+                Margin="0,0,0,8">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="84"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition
+                            Width="84" />
+                        <ColumnDefinition
+                            Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Margin="3,0,10,0">
+                    <StackPanel
+                        VerticalAlignment="Center"
+                        Margin="3,0,10,0">
                         <DockPanel>
-                            <TextBlock Text="工位" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock
+                                Text="工位"
+                                FontSize="13"
+                                FontWeight="SemiBold" />
                             <TextBlock
                                 Text="{Binding Stations.Count}"
                                 Foreground="{DynamicResource AccentTextBrush}"
-                                HorizontalAlignment="Right"/>
+                                HorizontalAlignment="Right" />
                         </DockPanel>
                     </StackPanel>
                     <ListBox
                         x:Name="StationList"
+                        security:PermissionGate.Code="Test.Operation.Stations"
                         Grid.Column="1"
                         ItemsSource="{Binding Stations}"
                         SelectedItem="{Binding SelectedStation}"
@@ -963,78 +783,44 @@
                         HorizontalContentAlignment="Left"
                         VerticalContentAlignment="Center">
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Width" Value="188"/>
-                                <Setter Property="Height" Value="92"/>
-                                <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Margin" Value="0,0,7,0"/>
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
-                                <Setter Property="ToolTip" Value="{Binding Temperature.ToolTip}"/>
-                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-                                <Setter Property="AutomationProperties.HelpText" Value="{Binding Temperature.ToolTip}"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Grid>
-                                                <Border
-                                                    x:Name="Card"
-                                                    Background="{TemplateBinding Background}"
-                                                    CornerRadius="4"
-                                                    Padding="8">
-                                                    <ContentPresenter/>
-                                                </Border>
-                                                <Border
-                                                    x:Name="SelectionMark"
-                                                    Width="3"
-                                                    Margin="0,7"
-                                                    HorizontalAlignment="Left"
-                                                    CornerRadius="1.5"
-                                                    Background="{DynamicResource AccentTextBrush}"
-                                                    Visibility="Collapsed"/>
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter
-                                                        Property="Background"
-                                                        Value="{DynamicResource SelectionSurfaceBrush}"/>
-                                                    <Setter
-                                                        TargetName="SelectionMark"
-                                                        Property="Visibility"
-                                                        Value="Visible"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationStationListListBoxItemStyle" />
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
+                                <StackPanel
+                                    Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="24"/>
-                                        <RowDefinition Height="3"/>
-                                        <RowDefinition Height="28"/>
-                                        <RowDefinition Height="3"/>
-                                        <RowDefinition Height="12"/>
-                                        <RowDefinition Height="3"/>
-                                        <RowDefinition Height="3"/>
+                                        <RowDefinition
+                                            Height="24" />
+                                        <RowDefinition
+                                            Height="3" />
+                                        <RowDefinition
+                                            Height="28" />
+                                        <RowDefinition
+                                            Height="3" />
+                                        <RowDefinition
+                                            Height="12" />
+                                        <RowDefinition
+                                            Height="3" />
+                                        <RowDefinition
+                                            Height="3" />
                                     </Grid.RowDefinitions>
-                                    <Grid Grid.Row="0">
+                                    <Grid
+                                        Grid.Row="0">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition
+                                                Width="Auto" />
+                                            <ColumnDefinition
+                                                Width="Auto" />
+                                            <ColumnDefinition
+                                                Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             Text="{Binding Name}"
@@ -1042,28 +828,22 @@
                                             FontWeight="SemiBold"
                                             FontSize="12"
                                             TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding Name}"/>
+                                            ToolTip="{Binding Name}" />
                                         <TextBlock
                                             Grid.Column="1"
                                             Text="{Binding StatusText}"
                                             ToolTip="{Binding CurrentStep}"
                                             Style="{StaticResource StateText}"
                                             FontSize="11"
-                                            Margin="6,0,0,0"/>
+                                            Margin="6,0,0,0" />
                                         <TextBlock
                                             Grid.Column="2"
                                             Text="{Binding PendingCount,StringFormat=待{0}}"
                                             FontSize="10"
                                             Margin="5,0,0,0">
                                             <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding PendingCount}" Value="0">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
+                                                <StaticResource
+                                                    ResourceKey="OperationPendingCountTextBlockStyle" />
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <Button
@@ -1077,79 +857,110 @@
                                             Command="{Binding DataContext.PinStationCommand,RelativeSource={RelativeSource AncestorType=ListBox}}"
                                             CommandParameter="{Binding}">
                                             <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Setter Property="Content" Value="＋"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                                            <Setter Property="Content" Value="✓"/>
-                                                            <Setter
-                                                                Property="Foreground"
-                                                                Value="{DynamicResource AccentTextBrush}"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
+                                                <StaticResource
+                                                    ResourceKey="OperationIsPinnedButtonStyle" />
                                             </Button.Style>
                                         </Button>
                                     </Grid>
-                                    <Grid Grid.Row="2" ToolTip="{Binding Temperature.ToolTip}">
+                                    <Grid
+                                        Grid.Row="2"
+                                        ToolTip="{Binding Temperature.ToolTip}">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition
+                                                Width="*" />
+                                            <ColumnDefinition
+                                                Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,0,4,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Path Width="12" Height="16" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,4,0"
-                                                      Data="M 4,12.5 L 4,4 A 2,2 0 0 1 8,4 L 8,12.5 A 4,4 0 1 1 4,12.5 M 6,7 L 6,16"
-                                                      Stroke="{Binding Foreground,ElementName=TemperatureValue}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                                <TextBlock x:Name="TemperatureValue" Style="{StaticResource StationTemperatureValue}"
-                                                           AutomationProperties.Name="{Binding Temperature.ToolTip}">
-                                                    <Run Text="{Binding Temperature.DisplayValue,Mode=OneWay}"/><Run Text=" °C" FontFamily="Microsoft YaHei UI" FontSize="11"/>
+                                        <Viewbox
+                                            Stretch="Uniform"
+                                            StretchDirection="DownOnly"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,0,4,0">
+                                            <StackPanel
+                                                Orientation="Horizontal">
+                                                <Path
+                                                    Width="12"
+                                                    Height="16"
+                                                    Stretch="Uniform"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,4,0"
+                                                    Data="M 4,12.5 L 4,4 A 2,2 0 0 1 8,4 L 8,12.5 A 4,4 0 1 1 4,12.5 M 6,7 L 6,16"
+                                                    Stroke="{Binding Foreground,ElementName=TemperatureValue}"
+                                                    StrokeThickness="1.3"
+                                                    StrokeStartLineCap="Round"
+                                                    StrokeEndLineCap="Round" />
+                                                <TextBlock
+                                                    x:Name="TemperatureValue"
+                                                    Style="{StaticResource StationTemperatureValue}"
+                                                    AutomationProperties.Name="{Binding Temperature.ToolTip}">
+                                                    <Run
+                                                        Text="{Binding Temperature.DisplayValue,Mode=OneWay}" />
+                                                    <Run
+                                                        Text=" °C"
+                                                        FontFamily="Microsoft YaHei UI"
+                                                        FontSize="11" />
                                                 </TextBlock>
                                             </StackPanel>
                                         </Viewbox>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" MaxWidth="82">
-                                            <TextBlock x:Name="TemperatureTarget" Text="{Binding Temperature.ReferenceText}" FontSize="11"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" MinHeight="14">
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            MaxWidth="82">
+                                            <TextBlock
+                                                x:Name="TemperatureTarget"
+                                                Text="{Binding Temperature.ReferenceText}"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                                HorizontalAlignment="Right"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <StackPanel
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                MinHeight="14">
                                                 <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Temperature.HasReading}" Value="False">
-                                                                <Setter Property="Visibility" Value="Hidden"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
+                                                    <StaticResource
+                                                        ResourceKey="OperationTemperatureHasReadingStackPanelStyle" />
                                                 </StackPanel.Style>
-                                                <Path Style="{StaticResource StationTemperatureIndicator}" Stroke="{Binding Foreground,ElementName=TemperatureStateText}"/>
-                                                <TextBlock x:Name="TemperatureStateText" Text="{Binding Temperature.StateText}" Style="{StaticResource StationTemperatureStatus}"/>
+                                                <Path
+                                                    Style="{StaticResource StationTemperatureIndicator}"
+                                                    Stroke="{Binding Foreground,ElementName=TemperatureStateText}" />
+                                                <TextBlock
+                                                    x:Name="TemperatureStateText"
+                                                    Text="{Binding Temperature.StateText}"
+                                                    Style="{StaticResource StationTemperatureStatus}" />
                                             </StackPanel>
                                         </StackPanel>
                                     </Grid>
-                                    <Grid x:Name="StationTask" Grid.Row="4">
+                                    <Grid
+                                        x:Name="StationTask"
+                                        Grid.Row="4">
                                         <Grid.Style>
-                                            <Style TargetType="Grid">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding ChipCount}" Value="0">
-                                                            <Setter Property="Visibility" Value="Hidden"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
+                                            <StaticResource
+                                                ResourceKey="OperationStationTaskGridStyle" />
                                         </Grid.Style>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition
+                                                Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             Text="{Binding BarText}"
                                             Style="{StaticResource Muted}"
                                             FontSize="10"
                                             TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding BarText}"/>
-                                        <TextBlock Grid.Column="1" Style="{StaticResource Muted}" FontSize="10" Margin="6,0,0,0">
+                                            ToolTip="{Binding BarText}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Style="{StaticResource Muted}"
+                                            FontSize="10"
+                                            Margin="6,0,0,0">
                                             <TextBlock.Text>
-                                                <MultiBinding StringFormat="Chip {0}/{1}">
-                                                    <Binding Path="ChipNumber"/>
-                                                    <Binding Path="ChipCount"/>
+                                                <MultiBinding
+                                                    StringFormat="Chip {0}/{1}">
+                                                    <Binding
+                                                        Path="ChipNumber" />
+                                                    <Binding
+                                                        Path="ChipCount" />
                                                 </MultiBinding>
                                             </TextBlock.Text>
                                         </TextBlock>
@@ -1161,55 +972,81 @@
                                         Maximum="100"
                                         Height="3"
                                         Margin="0"
-                                        ToolTip="{Binding Progress,StringFormat={}{0:F0}%}"/>
+                                        ToolTip="{Binding Progress,StringFormat={}{0:F0}%}" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
             </Border>
-            <Border Grid.Row="1" Background="Transparent" Padding="0" x:Name="DetailsPanel" ClipToBounds="True">
+            <Border
+                Grid.Row="1"
+                Background="Transparent"
+                Padding="0"
+                x:Name="DetailsPanel"
+                ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TabControl x:Name="DetailTabs" SelectedIndex="{Binding DetailTab}" Margin="0,0,0,8">
+                    <TabControl
+                        x:Name="DetailTabs"
+                        SelectedIndex="{Binding DetailTab}"
+                        Margin="0,0,0,8">
                         <TabControl.Template>
-                            <ControlTemplate TargetType="TabControl">
+                            <ControlTemplate
+                                TargetType="TabControl">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="32"/>
-                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition
+                                            Height="32" />
+                                        <RowDefinition
+                                            Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TabPanel IsItemsHost="True" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TabPanel
+                                        IsItemsHost="True"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center" />
                                     <ContentPresenter
                                         x:Name="PART_SelectedContentHost"
                                         Grid.Row="1"
-                                        ContentSource="SelectedContent"/>
+                                        ContentSource="SelectedContent" />
                                 </Grid>
                             </ControlTemplate>
                         </TabControl.Template>
-                        <TabItem Header="工位" ToolTip="{Binding FlowSummary}"/>
-                        <TabItem Header="Bar / Chip">
-                            <StackPanel Margin="0,8,0,3">
+                        <TabItem
+                            security:PermissionGate.Code="Test.Operation.Stations"
+                            Header="工位"
+                            ToolTip="{Binding FlowSummary}" />
+                        <TabItem
+                            security:PermissionGate.Code="Test.Operation.Chips"
+                            Header="Bar / Chip">
+                            <StackPanel
+                                Margin="0,8,0,3">
                                 <DockPanel>
-                                    <TextBlock Text="{Binding SelectedBar.Name}" FontWeight="SemiBold"/>
+                                    <TextBlock
+                                        Text="{Binding SelectedBar.Name}"
+                                        FontWeight="SemiBold" />
                                     <TextBlock
                                         Text="{Binding SelectedBar.ChipSummary}"
                                         HorizontalAlignment="Right"
-                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </DockPanel>
                                 <ScrollViewer
                                     x:Name="ChipScroll"
                                     MaxHeight="120"
                                     VerticalScrollBarVisibility="Auto"
                                     Margin="0,8,0,0">
-                                    <ItemsControl ItemsSource="{Binding SelectedBar.Chips}">
+                                    <ItemsControl
+                                        ItemsSource="{Binding SelectedBar.Chips}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel/>
+                                                <WrapPanel />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
@@ -1223,40 +1060,30 @@
                                                     Command="{Binding DataContext.InspectChipCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}">
                                                     <Button.Style>
-                                                        <Style
-                                                            TargetType="Button"
-                                                            BasedOn="{StaticResource {x:Type Button}}">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Verdict}" Value="OK">
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="{DynamicResource SuccessBrush}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Verdict}" Value="NG">
-                                                                    <Setter
-                                                                        Property="Foreground"
-                                                                        Value="{DynamicResource DangerBrush}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
+                                                        <StaticResource
+                                                            ResourceKey="OperationVerdictButtonStyle" />
                                                     </Button.Style>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    Margin="0,4,0,0">
                                     <TextBlock
                                         Text="{Binding SelectedStation.Name}"
                                         Foreground="{DynamicResource AccentTextBrush}"
-                                        Margin="0,0,12,0"/>
+                                        Margin="0,0,12,0" />
                                     <TextBlock
                                         Text="{Binding SelectedChip.Number,StringFormat=Chip {0:00}}"
-                                        Style="{StaticResource Muted}"/>
+                                        Style="{StaticResource Muted}" />
                                 </StackPanel>
                             </StackPanel>
                         </TabItem>
-                        <TabItem Header="曲线对比">
+                        <TabItem
+                            security:PermissionGate.Code="Test.Operation.Comparison"
+                            Header="曲线对比">
                             <ComboBox
                                 ItemsSource="{Binding ComparisonChoices}"
                                 DisplayMemberPath="Name"
@@ -1264,23 +1091,22 @@
                                 SelectedValue="{Binding ComparisonKind}"
                                 Width="180"
                                 HorizontalAlignment="Left"
-                                Margin="0,8"/>
+                                Margin="0,8" />
                         </TabItem>
                     </TabControl>
-                    <Grid x:Name="StationChartToolbar" Height="32" Margin="260,0,0,0" VerticalAlignment="Top">
+                    <Grid
+                        x:Name="StationChartToolbar"
+                        Height="32"
+                        Margin="260,0,0,0"
+                        VerticalAlignment="Top">
                         <Grid.Style>
-                            <Style TargetType="Grid">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding DetailTab}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationStationChartToolbarGridStyle" />
                         </Grid.Style>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition />
+                            <ColumnDefinition
+                                Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock
                             Text="{Binding SelectedStation.CurrentStep}"
@@ -1288,20 +1114,24 @@
                             Foreground="{DynamicResource TextMutedBrush}"
                             TextTrimming="CharacterEllipsis"
                             VerticalAlignment="Center"
-                            Margin="12,0"/>
+                            Margin="12,0" />
                         <StackPanel
                             x:Name="StationRunControls"
+                            security:PermissionGate.Code="Test.Operation.Stations"
                             Grid.Column="1"
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
                             Visibility="{Binding IsIndependent,Converter={StaticResource Visible}}"
                             ToolTip="{Binding FlowSummary}">
-                            <TextBlock Text="本站" Style="{StaticResource Muted}" Margin="8,0"/>
+                            <TextBlock
+                                Text="本站"
+                                Style="{StaticResource Muted}"
+                                Margin="8,0" />
                             <Button
                                 Content="开始"
                                 Width="52"
                                 Padding="10,5"
-                                Command="{Binding SelectedStation.StartCommand}"/>
+                                Command="{Binding SelectedStation.StartCommand}" />
                             <Button
                                 x:Name="StationRetestButton"
                                 Content="复测"
@@ -1309,22 +1139,22 @@
                                 Padding="10,5"
                                 Command="{Binding SelectedStation.RetestCommand}"
                                 ToolTip="仅复测本站所选 Bar，保留其它工位结果和历史记录"
-                                AutomationProperties.Name="本站复测所选 Bar"/>
+                                AutomationProperties.Name="本站复测所选 Bar" />
                             <Button
                                 Content="暂停"
                                 Width="52"
                                 Padding="10,5"
-                                Command="{Binding SelectedStation.PauseCommand}"/>
+                                Command="{Binding SelectedStation.PauseCommand}" />
                             <Button
                                 Content="继续"
                                 Width="52"
                                 Padding="10,5"
-                                Command="{Binding SelectedStation.ResumeCommand}"/>
+                                Command="{Binding SelectedStation.ResumeCommand}" />
                             <Button
                                 Content="停止"
                                 Width="52"
                                 Padding="10,5"
-                                Command="{Binding SelectedStation.StopCommand}"/>
+                                Command="{Binding SelectedStation.StopCommand}" />
                         </StackPanel>
                     </Grid>
                     <ListBox
@@ -1343,22 +1173,12 @@
                         VirtualizingPanel.ScrollUnit="Pixel"
                         VirtualizingPanel.CacheLength="0">
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Focusable" Value="False"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <ContentPresenter/>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationChartListListBoxItemStyle" />
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <VirtualizingStackPanel/>
+                                <VirtualizingStackPanel />
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
@@ -1373,7 +1193,7 @@
                                         <ItemsPanelTemplate>
                                             <UniformGrid
                                                 Rows="1"
-                                                Columns="{Binding DataContext.ChartColumnCount,RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                Columns="{Binding DataContext.ChartColumnCount,RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
@@ -1386,14 +1206,8 @@
                         Foreground="{DynamicResource TextMutedBrush}"
                         HorizontalAlignment="Center">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Charts.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationChartsCountTextBlockStyle" />
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
@@ -1410,7 +1224,7 @@
                 ResizeBehavior="PreviousAndNext"
                 Cursor="SizeNS"
                 ToolTip="拖动调整记录抽屉高度"
-                AutomationProperties.Name="调整记录抽屉高度"/>
+                AutomationProperties.Name="调整记录抽屉高度" />
             <Border
                 x:Name="DockPanel"
                 Grid.Row="3"
@@ -1419,20 +1233,27 @@
                 Padding="10,3"
                 ClipToBounds="True">
                 <Grid>
-                    <TabControl x:Name="DockTabs" SelectedIndex="{Binding DockTab}">
-                        <TabItem Header="测试记录">
-                            <Grid Margin="0,7,0,0">
+                    <TabControl
+                        x:Name="DockTabs"
+                        SelectedIndex="{Binding DockTab}">
+                        <TabItem
+                            security:PermissionGate.Code="Test.Operation.Results"
+                            Header="测试记录">
+                            <Grid
+                                Margin="0,7,0,0">
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition/>
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition />
                                 </Grid.RowDefinitions>
-                                <DockPanel Margin="0,0,0,6">
+                                <DockPanel
+                                    Margin="0,0,0,6">
                                     <Button
                                         DockPanel.Dock="Right"
                                         Content="导出 CSV"
                                         Command="{Binding ExportCommand}"
                                         Margin="0"
-                                        Padding="10,5"/>
+                                        Padding="10,5" />
                                     <WrapPanel>
                                         <ComboBox
                                             ItemsSource="{Binding ResultStations}"
@@ -1440,23 +1261,23 @@
                                             DisplayMemberPath="Name"
                                             SelectedValue="{Binding ResultStationKey}"
                                             Width="115"
-                                            Margin="0,0,6,0"/>
+                                            Margin="0,0,6,0" />
                                         <ComboBox
                                             ItemsSource="{Binding ResultBars}"
                                             SelectedValuePath="Key"
                                             DisplayMemberPath="Name"
                                             SelectedValue="{Binding ResultBarKey}"
                                             Width="120"
-                                            Margin="0,0,6,0"/>
+                                            Margin="0,0,6,0" />
                                         <TextBox
                                             Text="{Binding ResultChip,UpdateSourceTrigger=PropertyChanged}"
                                             Width="55"
                                             ToolTip="Chip 编号"
-                                            Margin="0,0,6,0"/>
+                                            Margin="0,0,6,0" />
                                         <ComboBox
                                             ItemsSource="{Binding Verdicts}"
                                             SelectedItem="{Binding ResultVerdict}"
-                                            Width="80"/>
+                                            Width="80" />
                                     </WrapPanel>
                                 </DockPanel>
                                 <DataGrid
@@ -1468,13 +1289,30 @@
                                         <DataGridTextColumn
                                             Header="时间"
                                             Binding="{Binding Time,StringFormat=HH:mm:ss}"
-                                            Width="85"/>
-                                        <DataGridTextColumn Header="工位" Binding="{Binding StationName}" Width="*"/>
-                                        <DataGridTextColumn Header="孔位" Binding="{Binding Slot}" Width="80"/>
-                                        <DataGridTextColumn Header="Bar" Binding="{Binding BarName}" Width="*"/>
-                                        <DataGridTextColumn Header="Chip" Binding="{Binding ChipNumber}" Width="55"/>
-                                        <DataGridTextColumn Header="判定" Binding="{Binding Verdict}" Width="65"/>
-                                        <DataGridTemplateColumn Header="属性分档" Width="170">
+                                            Width="85" />
+                                        <DataGridTextColumn
+                                            Header="工位"
+                                            Binding="{Binding StationName}"
+                                            Width="*" />
+                                        <DataGridTextColumn
+                                            Header="孔位"
+                                            Binding="{Binding Slot}"
+                                            Width="80" />
+                                        <DataGridTextColumn
+                                            Header="Bar"
+                                            Binding="{Binding BarName}"
+                                            Width="*" />
+                                        <DataGridTextColumn
+                                            Header="Chip"
+                                            Binding="{Binding ChipNumber}"
+                                            Width="55" />
+                                        <DataGridTextColumn
+                                            Header="判定"
+                                            Binding="{Binding Verdict}"
+                                            Width="65" />
+                                        <DataGridTemplateColumn
+                                            Header="属性分档"
+                                            Width="170">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock
@@ -1489,27 +1327,29 @@
                                                                 BorderThickness="0"
                                                                 Padding="12">
                                                                 <ToolTip.Template>
-                                                                    <ControlTemplate TargetType="ToolTip">
+                                                                    <ControlTemplate
+                                                                        TargetType="ToolTip">
                                                                         <Border
                                                                             Background="{TemplateBinding Background}"
                                                                             CornerRadius="8"
                                                                             Padding="{TemplateBinding Padding}">
-                                                                            <ContentPresenter/>
+                                                                            <ContentPresenter />
                                                                         </Border>
                                                                     </ControlTemplate>
                                                                 </ToolTip.Template>
-                                                                <StackPanel Width="360">
+                                                                <StackPanel
+                                                                    Width="360">
                                                                     <TextBlock
                                                                         Text="属性分档明细"
                                                                         FontWeight="SemiBold"
-                                                                        Margin="0,0,0,8"/>
+                                                                        Margin="0,0,0,8" />
                                                                     <ScrollViewer
                                                                         MaxHeight="420"
                                                                         VerticalScrollBarVisibility="Auto"
                                                                         HorizontalScrollBarVisibility="Disabled">
                                                                         <ItemsControl
                                                                             ItemsSource="{Binding GradeResults}"
-                                                                            ItemTemplate="{StaticResource GradeResultTemplate}"/>
+                                                                            ItemTemplate="{StaticResource GradeResultTemplate}" />
                                                                     </ScrollViewer>
                                                                 </StackPanel>
                                                             </ToolTip>
@@ -1518,42 +1358,64 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Po / mW" Binding="{Binding Power}" Width="80"/>
-                                        <DataGridTextColumn Header="Vf / V" Binding="{Binding Voltage}" Width="70"/>
-                                        <DataGridTextColumn Header="λ / nm" Binding="{Binding Wavelength}" Width="80"/>
+                                        <DataGridTextColumn
+                                            Header="Po / mW"
+                                            Binding="{Binding Power}"
+                                            Width="80" />
+                                        <DataGridTextColumn
+                                            Header="Vf / V"
+                                            Binding="{Binding Voltage}"
+                                            Width="70" />
+                                        <DataGridTextColumn
+                                            Header="λ / nm"
+                                            Binding="{Binding Wavelength}"
+                                            Width="80" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
                         </TabItem>
-                        <TabItem Header="日志">
-                            <DataGrid ItemsSource="{Binding Logs}">
+                        <TabItem
+                            security:PermissionGate.Code="Test.Operation.Logs"
+                            Header="日志">
+                            <DataGrid
+                                ItemsSource="{Binding Logs}">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn
                                         Header="时间"
                                         Binding="{Binding Time,StringFormat=HH:mm:ss}"
-                                        Width="85"/>
-                                    <DataGridTextColumn Header="工位" Binding="{Binding Station}" Width="120"/>
-                                    <DataGridTextColumn Header="消息" Binding="{Binding Message}" Width="*"/>
+                                        Width="85" />
+                                    <DataGridTextColumn
+                                        Header="工位"
+                                        Binding="{Binding Station}"
+                                        Width="120" />
+                                    <DataGridTextColumn
+                                        Header="消息"
+                                        Binding="{Binding Message}"
+                                        Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>
                         <TabItem
+                            security:PermissionGate.Code="Test.Operation.Magazine"
                             Header="上料盒"
                             Visibility="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard,Converter={StaticResource Visible}}">
                             <ContentControl
                                 Content="{Binding}"
                                 ContentTemplate="{StaticResource MagazineTemplate}"
-                                Margin="0,8,0,0"/>
+                                Margin="0,8,0,0" />
                         </TabItem>
                     </TabControl>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top">
                         <Button
                             Content="⛶"
                             Style="{StaticResource HoverUtilityButton}"
                             Command="{Binding ToggleMagazineCommand}"
                             Padding="8,4"
                             ToolTip="展开或还原上料盒"
-                            Visibility="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard,Converter={StaticResource Visible}}"/>
+                            Visibility="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard,Converter={StaticResource Visible}}" />
                         <Button
                             x:Name="DockMaximizeButton"
                             Style="{StaticResource HoverUtilityButton}"
@@ -1566,14 +1428,8 @@
                             AutomationProperties.Name="全屏或还原记录抽屉">
                             <Path>
                                 <Path.Style>
-                                    <Style TargetType="Path" BasedOn="{StaticResource DockIcon}">
-                                        <Setter Property="Data" Value="{StaticResource DockFullscreenIcon}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDockMaximized}" Value="True">
-                                                <Setter Property="Data" Value="{StaticResource DockRestoreIcon}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
+                                    <StaticResource
+                                        ResourceKey="OperationIsDockMaximizedPathStyle" />
                                 </Path.Style>
                             </Path>
                         </Button>
@@ -1589,14 +1445,8 @@
                             AutomationProperties.Name="折叠或展开记录抽屉">
                             <Path>
                                 <Path.Style>
-                                    <Style TargetType="Path" BasedOn="{StaticResource DockIcon}">
-                                        <Setter Property="Data" Value="{StaticResource DockCollapseIcon}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDockExpanded}" Value="False">
-                                                <Setter Property="Data" Value="{StaticResource DockExpandIcon}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
+                                    <StaticResource
+                                        ResourceKey="OperationIsDockExpandedPathStyle" />
                                 </Path.Style>
                             </Path>
                         </Button>
@@ -1612,17 +1462,12 @@
                 CornerRadius="10"
                 Background="{DynamicResource SurfaceBrush}">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <DataTrigger
-                                Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                Value="True">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
+                    <StaticResource
+                        ResourceKey="OperationBorderStyle" />
                 </Border.Style>
-                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MagazineTemplate}"/>
+                <ContentControl
+                    Content="{Binding}"
+                    ContentTemplate="{StaticResource MagazineTemplate}" />
             </Border>
             <Grid
                 x:Name="LoadingSkeleton"
@@ -1633,107 +1478,145 @@
                 IsHitTestVisible="True"
                 Panel.ZIndex="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition/>
+                    <ColumnDefinition />
                     <ColumnDefinition>
                         <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                                <Setter Property="Width" Value="330"/>
-                                <Style.Triggers>
-                                    <DataTrigger
-                                        Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                        Value="True">
-                                        <Setter Property="Width" Value="0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationColumnDefinitionStyle2" />
                         </ColumnDefinition.Style>
                     </ColumnDefinition>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="68"/>
-                    <RowDefinition/>
-                    <RowDefinition Height="7"/>
-                    <RowDefinition Height="210"/>
+                    <RowDefinition
+                        Height="68" />
+                    <RowDefinition />
+                    <RowDefinition
+                        Height="7" />
+                    <RowDefinition
+                        Height="210" />
                 </Grid.RowDefinitions>
-                <Border Grid.Row="0" Style="{StaticResource Surface}" Margin="0,0,10,8" Padding="10">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Style="{StaticResource SkeletonBlock}" Height="36" Width="84" Margin="0,0,8,0"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="40" Width="188" Margin="0,0,7,0"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="40" Width="188" Margin="0,0,7,0"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="40" Width="188"/>
+                <Border
+                    Grid.Row="0"
+                    Style="{StaticResource Surface}"
+                    Margin="0,0,10,8"
+                    Padding="10">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="36"
+                            Width="84"
+                            Margin="0,0,8,0" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="40"
+                            Width="188"
+                            Margin="0,0,7,0" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="40"
+                            Width="188"
+                            Margin="0,0,7,0" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="40"
+                            Width="188" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Row="1" Style="{StaticResource Surface}">
+                <Border
+                    Grid.Row="1"
+                    Style="{StaticResource Surface}">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="78"/>
-                            <RowDefinition/>
+                            <RowDefinition
+                                Height="78" />
+                            <RowDefinition />
                         </Grid.RowDefinitions>
                         <Border
                             Style="{StaticResource SkeletonBlock}"
                             Height="24"
                             Width="240"
-                            HorizontalAlignment="Left"/>
-                        <UniformGrid Grid.Row="1" Columns="2" VerticalAlignment="Top">
+                            HorizontalAlignment="Left" />
+                        <UniformGrid
+                            Grid.Row="1"
+                            Columns="2"
+                            VerticalAlignment="Top">
                             <UniformGrid.Style>
-                                <Style TargetType="UniformGrid">
-                                    <Setter Property="Height" Value="260"/>
-                                    <Style.Triggers>
-                                        <DataTrigger
-                                            Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                            Value="True">
-                                            <Setter Property="Height" Value="200"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
+                                <StaticResource
+                                    ResourceKey="OperationUniformGridStyle" />
                             </UniformGrid.Style>
-                            <Border Style="{StaticResource SkeletonBlock}" Margin="0,0,8,8"/>
-                            <Border Style="{StaticResource SkeletonBlock}" Margin="0,0,0,8"/>
+                            <Border
+                                Style="{StaticResource SkeletonBlock}"
+                                Margin="0,0,8,8" />
+                            <Border
+                                Style="{StaticResource SkeletonBlock}"
+                                Margin="0,0,0,8" />
                         </UniformGrid>
                         <TextBlock
                             Grid.Row="1"
                             Text="正在加载"
                             Foreground="{DynamicResource TextMutedBrush}"
-                            HorizontalAlignment="Center"/>
+                            HorizontalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Grid.Row="3" Style="{StaticResource Surface}">
+                <Border
+                    Grid.Row="3"
+                    Style="{StaticResource Surface}">
                     <StackPanel>
                         <Border
                             Style="{StaticResource SkeletonBlock}"
                             Height="18"
                             Width="180"
-                            HorizontalAlignment="Left"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="26"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="26"/>
+                            HorizontalAlignment="Left" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="26" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="26" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="1" Grid.Row="0" Grid.RowSpan="4" Margin="10,0,0,0" ClipToBounds="True">
+                <Border
+                    Grid.Column="1"
+                    Grid.Row="0"
+                    Grid.RowSpan="4"
+                    Margin="10,0,0,0"
+                    ClipToBounds="True">
                     <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource Surface}">
-                            <Style.Triggers>
-                                <DataTrigger
-                                    Binding="{Binding (uc:OperationLayout.IsCompact),ElementName=Dashboard}"
-                                    Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationBorderStyle2" />
                     </Border.Style>
                     <StackPanel>
                         <Border
                             Style="{StaticResource SkeletonBlock}"
                             Height="20"
                             Width="80"
-                            HorizontalAlignment="Left"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="30"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="26"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
-                        <Border Style="{StaticResource SkeletonBlock}" Height="46"/>
+                            HorizontalAlignment="Left" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="30" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="26" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
+                        <Border
+                            Style="{StaticResource SkeletonBlock}"
+                            Height="46" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -1745,22 +1628,24 @@
                 CornerRadius="10"
                 Panel.ZIndex="3">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding LoadError}" Value="">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
+                    <StaticResource
+                        ResourceKey="OperationLoadFailureBorderStyle" />
                 </Border.Style>
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="24">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MaxWidth="420"
+                    Margin="24">
                     <TextBlock
                         Text="{Binding LoadError}"
                         Foreground="{DynamicResource DangerBrush}"
                         TextWrapping="Wrap"
                         TextTrimming="None"
-                        Margin="0,0,0,16"/>
-                    <Button Content="重试" Command="{Binding RetryCommand}" HorizontalAlignment="Center"/>
+                        Margin="0,0,0,16" />
+                    <Button
+                        Content="重试"
+                        Command="{Binding RetryCommand}"
+                        HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -1776,8 +1661,10 @@
                 Padding="0"
                 Focusable="False">
                 <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="Transparent"/>
+                    <ControlTemplate
+                        TargetType="Button">
+                        <Border
+                            Background="Transparent" />
                     </ControlTemplate>
                 </Button.Template>
             </Button>
@@ -1785,14 +1672,16 @@
                 DataContext="{Binding MagazineDraft}"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
-                Margin="0,0,4,0"/>
+                Margin="0,0,4,0" />
         </Grid>
         <Grid
             x:Name="YieldOverlay"
             Grid.RowSpan="4"
             Panel.ZIndex="10"
             Visibility="{Binding IsYieldOpen,Converter={StaticResource Visible}}">
-            <Border Background="Transparent" IsHitTestVisible="True"/>
+            <Border
+                Background="Transparent"
+                IsHitTestVisible="True" />
             <Grid
                 x:Name="YieldPanel"
                 Width="580"
@@ -1800,19 +1689,32 @@
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
                 Margin="0,66,0,0">
-                <Border Background="{DynamicResource PopupBrush}" Opacity=".94" CornerRadius="12">
+                <Border
+                    Background="{DynamicResource PopupBrush}"
+                    Opacity=".94"
+                    CornerRadius="12">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="24" ShadowDepth="5" Opacity=".25"/>
+                        <DropShadowEffect
+                            BlurRadius="24"
+                            ShadowDepth="5"
+                            Opacity=".25" />
                     </Border.Effect>
                 </Border>
-                <Grid Margin="18,14">
+                <Grid
+                    Margin="18,14">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="36"/>
-                        <RowDefinition Height="86"/>
-                        <RowDefinition Height="70"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="42"/>
-                        <RowDefinition Height="24"/>
+                        <RowDefinition
+                            Height="36" />
+                        <RowDefinition
+                            Height="86" />
+                        <RowDefinition
+                            Height="70" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="42" />
+                        <RowDefinition
+                            Height="24" />
                     </Grid.RowDefinitions>
                     <DockPanel>
                         <Button
@@ -1826,39 +1728,101 @@
                             Margin="8,0,0,0"
                             Background="Transparent"
                             FontSize="21"
-                            ToolTip="关闭"/>
+                            ToolTip="关闭" />
                         <ComboBox
                             x:Name="YieldModeSelector"
                             DockPanel.Dock="Right"
                             Width="96"
                             ItemsSource="{Binding YieldChartModes}"
                             SelectedItem="{Binding YieldChartMode}"
-                            AutomationProperties.Name="良率图表类型"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="本次运行统计" ToolTip="仅包含本次运行结果，重新启动后清空" FontWeight="SemiBold" FontSize="16"/>
+                            AutomationProperties.Name="良率图表类型" />
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Text="本次运行统计"
+                                ToolTip="仅包含本次运行结果，重新启动后清空"
+                                FontWeight="SemiBold"
+                                FontSize="16" />
                             <TextBlock
                                 Text="{Binding RangeSummary.Yield}"
                                 Foreground="{DynamicResource SuccessBrush}"
                                 Margin="10,0,0,0"
-                                FontSize="17"/>
+                                FontSize="17" />
                         </StackPanel>
                     </DockPanel>
-                    <Grid Grid.Row="1" Margin="0,7,0,7">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/><ColumnDefinition Width="74"/></Grid.ColumnDefinitions>
+                    <Grid
+                        Grid.Row="1"
+                        Margin="0,7,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="10" />
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="74" />
+                        </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="开始时间" Style="{StaticResource Muted}" Margin="0,0,0,5"/>
-                            <hc:DateTimePicker SelectedDateTime="{Binding RangeStart}" Height="36" AutomationProperties.Name="统计开始时间"/>
+                            <TextBlock
+                                Text="开始时间"
+                                Style="{StaticResource Muted}"
+                                Margin="0,0,0,5" />
+                            <hc:DateTimePicker
+                                SelectedDateTime="{Binding RangeStart}"
+                                Height="36"
+                                AutomationProperties.Name="统计开始时间" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="结束时间" Style="{StaticResource Muted}" Margin="0,0,0,5"/>
-                            <hc:DateTimePicker SelectedDateTime="{Binding RangeEnd}" Height="36" AutomationProperties.Name="统计结束时间"/>
+                        <StackPanel
+                            Grid.Column="2">
+                            <TextBlock
+                                Text="结束时间"
+                                Style="{StaticResource Muted}"
+                                Margin="0,0,0,5" />
+                            <hc:DateTimePicker
+                                SelectedDateTime="{Binding RangeEnd}"
+                                Height="36"
+                                AutomationProperties.Name="统计结束时间" />
                         </StackPanel>
-                        <Button Grid.Column="3" Content="查询" Command="{Binding QueryRangeSummaryCommand}" VerticalAlignment="Bottom" Height="36" Margin="8,0,0,0"/>
+                        <Button
+                            Grid.Column="3"
+                            Content="查询"
+                            Command="{Binding QueryRangeSummaryCommand}"
+                            VerticalAlignment="Bottom"
+                            Height="36"
+                            Margin="8,0,0,0" />
                     </Grid>
-                    <UniformGrid Grid.Row="2" Columns="3" Margin="0,2,0,10">
-                        <StackPanel><TextBlock Text="完成 Bar" Style="{StaticResource Muted}"/><TextBlock Text="{Binding RangeSummary.CompletedBars}" FontSize="18" FontWeight="SemiBold"/></StackPanel>
-                        <StackPanel><TextBlock Text="Chip 总数" Style="{StaticResource Muted}"/><TextBlock Text="{Binding RangeSummary.TotalChips}" FontSize="18" FontWeight="SemiBold"/></StackPanel>
-                        <StackPanel><TextBlock Text="未判定" Style="{StaticResource Muted}"/><TextBlock Text="{Binding RangeSummary.UnjudgedChips}" FontSize="18" FontWeight="SemiBold"/></StackPanel>
+                    <UniformGrid
+                        Grid.Row="2"
+                        Columns="3"
+                        Margin="0,2,0,10">
+                        <StackPanel>
+                            <TextBlock
+                                Text="完成 Bar"
+                                Style="{StaticResource Muted}" />
+                            <TextBlock
+                                Text="{Binding RangeSummary.CompletedBars}"
+                                FontSize="18"
+                                FontWeight="SemiBold" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock
+                                Text="Chip 总数"
+                                Style="{StaticResource Muted}" />
+                            <TextBlock
+                                Text="{Binding RangeSummary.TotalChips}"
+                                FontSize="18"
+                                FontWeight="SemiBold" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock
+                                Text="未判定"
+                                Style="{StaticResource Muted}" />
+                            <TextBlock
+                                Text="{Binding RangeSummary.UnjudgedChips}"
+                                FontSize="18"
+                                FontWeight="SemiBold" />
+                        </StackPanel>
                     </UniformGrid>
                     <uc:OperationYieldPlot
                         x:Name="YieldChart"
@@ -1869,55 +1833,64 @@
                         DisplayMode="{Binding YieldChartMode}"
                         AxisBrush="{DynamicResource TextSecondaryBrush}"
                         OkBrush="{DynamicResource SuccessBrush}"
-                        NgBrush="{DynamicResource DangerBrush}"/>
+                        NgBrush="{DynamicResource DangerBrush}" />
                     <StackPanel
                         Grid.Row="3"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         IsHitTestVisible="False">
                         <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding RangeHasYieldData}" Value="True"/>
-                                            <Condition Binding="{Binding YieldChartMode}" Value="环形图"/>
-                                        </MultiDataTrigger.Conditions>
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </MultiDataTrigger>
-                                </Style.Triggers>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationStackPanelStyle" />
                         </StackPanel.Style>
                         <TextBlock
                             Text="{Binding RangeSummary.Yield}"
                             FontSize="28"
                             FontWeight="SemiBold"
-                            HorizontalAlignment="Center"/>
+                            HorizontalAlignment="Center" />
                         <TextBlock
                             Text="设备良率"
                             Style="{StaticResource Muted}"
-                            HorizontalAlignment="Center"/>
+                            HorizontalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Grid.Row="3" Text="暂无判定数据" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock
+                        Grid.Row="3"
+                        Text="暂无判定数据"
+                        HorizontalAlignment="Center"
+                        IsHitTestVisible="False">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding RangeHasYieldData}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
+                            <StaticResource
+                                ResourceKey="OperationRangeHasYieldDataTextBlockStyle" />
                         </TextBlock.Style>
                     </TextBlock>
-                    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="{Binding RangeSummary.OkChips,StringFormat=OK  {0}}" Margin="0,0,26,0"/>
-                        <Ellipse Width="8" Height="8" Fill="{DynamicResource DangerBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="{Binding RangeSummary.NgChips,StringFormat=NG  {0}}"/>
+                    <StackPanel
+                        Grid.Row="4"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center">
+                        <Ellipse
+                            Width="8"
+                            Height="8"
+                            Fill="{DynamicResource SuccessBrush}"
+                            Margin="0,0,6,0" />
+                        <TextBlock
+                            Text="{Binding RangeSummary.OkChips,StringFormat=OK  {0}}"
+                            Margin="0,0,26,0" />
+                        <Ellipse
+                            Width="8"
+                            Height="8"
+                            Fill="{DynamicResource DangerBrush}"
+                            Margin="0,0,6,0" />
+                        <TextBlock
+                            Text="{Binding RangeSummary.NgChips,StringFormat=NG  {0}}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="5" Text="{Binding StatisticsError}" Foreground="{DynamicResource DangerBrush}"
-                               HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBlock
+                        Grid.Row="5"
+                        Text="{Binding StatisticsError}"
+                        Foreground="{DynamicResource DangerBrush}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        TextWrapping="Wrap" />
                 </Grid>
             </Grid>
         </Grid>

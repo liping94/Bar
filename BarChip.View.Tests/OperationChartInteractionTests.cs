@@ -84,7 +84,8 @@ internal static partial class Program
                     var cards = Descendants<Border>(list).Where(b => b.Name == "ChartCardBody").ToArray();
                     Assert(cards.Length > 0 && cards.All(b => b.ActualWidth <= 520 && b.ActualHeight >= 220 && b.ActualWidth / b.ActualHeight < 1.65), "卡片过宽或比例失衡。");
                     Assert(cards.All(b => b.TranslatePoint(new Point(b.ActualWidth, 0), list).X <= list.ActualWidth + 1), "窗口缩小后右侧卡片仍保持旧宽度，发生横向裁切。");
-                    Assert(page.ChartColumnCount == (width == 1920 ? 3 : width == 1366 ? 3 : 2), "列数未按可用空间调整。");
+                    Assert(page.ChartColumnCount == (width == 1920 ? 3 : width == 1366 ? 3 : 2),
+                        $"列数未按可用空间调整：窗口 {width}，图表区 {list.ActualWidth}，列数 {page.ChartColumnCount}。");
                     PlotPreview(view, $"operation-chart-cards-{width}.png");
                 }
                 PlotLayout(view, 700, 1080);

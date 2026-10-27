@@ -7,11 +7,17 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class DialogHostView :IDialogWindow
    {
+      /// <summary>
+      /// 初始化 DialogHostView 实例。
+      /// </summary>
       public DialogHostView()
       {
          InitializeComponent();
       }
 
+      /// <summary>
+      /// 操作结果。
+      /// </summary>
       public IDialogResult? Result { get; set; }
    }
 }

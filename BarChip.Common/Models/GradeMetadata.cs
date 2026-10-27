@@ -5,17 +5,43 @@ using System.Reflection;
 
 namespace BarChip.Common.Models;
 
+/// <summary>
+/// 可参与判定的结果属性元数据。
+/// </summary>
+/// <param name="MemberPath">结果数值属性路径。</param>
+/// <param name="DisplayName">显示名称。</param>
+/// <param name="CollectionPath">数据集合路径。</param>
+/// <param name="CollectionDisplayName">结果集合的显示名称。</param>
+/// <param name="MemberAccess">访问结果数值的属性链。</param>
+/// <param name="CollectionAccess">访问结果集合的属性链。</param>
 public sealed record GradeMember(string MemberPath, string DisplayName, string? CollectionPath,
     string? CollectionDisplayName, IReadOnlyList<PropertyInfo> MemberAccess, IReadOnlyList<PropertyInfo> CollectionAccess);
 
-/// <summary>只缓存类型结构；配置点数由界面层的集合来源提供。</summary>
+/// <summary>
+/// 只缓存类型结构；配置点数由界面层的集合来源提供。
+/// </summary>
 public static class GradeMetadata
 {
     private static readonly ConcurrentDictionary<Type, IReadOnlyList<GradeMember>> Cache = new();
+    /// <summary>
+    /// 读取已登记来源的可选属性说明。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>可参与判定的结果属性元数据集合。</returns>
     public static IReadOnlyList<GradeMember> Describe(Type type) => Cache.GetOrAdd(type, Discover);
+    /// <summary>
+    /// 生成用于稳定匹配的键。
+    /// </summary>
+    /// <param name="target">规则作用的目标。</param>
+    /// <returns>用于稳定匹配的键。</returns>
     public static string Key(GradeMetricTarget target) => target.CollectionPath is null
         ? target.MemberPath : $"{target.CollectionPath}/{target.PointId:D}/{target.MemberPath}";
 
+    /// <summary>
+    /// 扫描类型元数据并收集可用定义。
+    /// </summary>
+    /// <param name="root">遍历或存储使用的根对象。</param>
+    /// <returns>可参与判定的结果属性元数据集合。</returns>
     private static IReadOnlyList<GradeMember> Discover(Type root)
     {
         var result = new List<GradeMember>();
@@ -54,16 +80,34 @@ public static class GradeMetadata
         return result.AsReadOnly();
     }
 
+    /// <summary>
+    /// 判断属性类型是否为支持的数值类型。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>属性类型是否为支持的数值类型的判断结果。</returns>
     private static bool IsNumber(Type type) => !type.IsEnum && Type.GetTypeCode(type) is TypeCode.Byte or TypeCode.SByte
         or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Int64
         or TypeCode.UInt64 or TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
+    /// <summary>
+    /// 读取指定来源的数据。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <param name="path">属性访问路径。</param>
+    /// <returns>指定结果属性的原始值。</returns>
     private static object? Read(object? value, IReadOnlyList<PropertyInfo> path)
     {
         foreach (var member in path) value = value is null ? null : member.GetValue(value);
         return value;
     }
 
-    /// <summary>不存在、重复、空值或非有限数值均返回失败，不回退到 0 或数组位置。</summary>
+    /// <summary>
+    /// 不存在、重复、空值或非有限数值均返回失败，不回退到 0 或数组位置。
+    /// </summary>
+    /// <param name="result">操作结果。</param>
+    /// <param name="target">规则作用的目标。</param>
+    /// <param name="value">待处理的值。</param>
+    /// <param name="error">错误信息。</param>
+    /// <returns>不存在、重复、空值或非有限数值均返回失败，不回退到 0 或数组位置是否成功。</returns>
     public static bool TryRead(ResultItem result, GradeMetricTarget target, out double value, out string error)
     {
         value = 0; error = "";

@@ -6,8 +6,17 @@ namespace BarChip.Flow.Actions;
 public sealed class EndAction : IFlowAction
 {
     public const string Id = "builtin.end";
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name => "结束";
 
+    /// <summary>
+    /// 提供结束节点的业务扩展入口，当前不执行设备操作。
+    /// </summary>
+    /// <param name="context">执行上下文。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

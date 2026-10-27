@@ -7,6 +7,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class HomePageView : Window
    {
+      /// <summary>
+      /// 初始化 HomePageView 实例。
+      /// </summary>
       public HomePageView()
       {
          InitializeComponent();

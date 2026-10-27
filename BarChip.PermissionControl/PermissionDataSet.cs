@@ -7,18 +7,16 @@ namespace BarChip.PermissionControl;
 /// <summary>
 /// 权限计算使用的一致性只读快照。
 /// </summary>
-/// <remarks>
-/// 数据可能来自多个 LiteDB 集合。构造函数会先验证主键、外键和模块树，
-/// 只有完整一致的数据才能进入权限计算，避免半条关系造成误授权。
-/// </remarks>
 public sealed class PermissionDataSet
 {
    /// <summary>
    /// 创建并验证一份权限数据快照。
    /// </summary>
-   /// <exception cref="PermissionDataValidationException">
-   /// 数据中存在重复编码、失效引用或模块树循环时抛出。
-   /// </exception>
+   /// <param name="modules">模块集合。</param>
+   /// <param name="users">用户集合。</param>
+   /// <param name="roles">角色集合。</param>
+   /// <param name="userRoles">用户角色关系集合。</param>
+   /// <param name="permissionRules">权限规则集合。</param>
    public PermissionDataSet(
       IEnumerable<ModuleDefinition> modules,
       IEnumerable<UserAccount> users,
@@ -39,21 +37,34 @@ public sealed class PermissionDataSet
       Validate();
    }
 
-   /// <summary>全部模块。</summary>
+   /// <summary>
+   /// 全部模块。
+   /// </summary>
    public IReadOnlyList<ModuleDefinition> Modules { get; }
 
-   /// <summary>全部用户。</summary>
+   /// <summary>
+   /// 全部用户。
+   /// </summary>
    public IReadOnlyList<UserAccount> Users { get; }
 
-   /// <summary>全部角色。</summary>
+   /// <summary>
+   /// 全部角色。
+   /// </summary>
    public IReadOnlyList<RoleDefinition> Roles { get; }
 
-   /// <summary>全部用户角色关系。</summary>
+   /// <summary>
+   /// 全部用户角色关系。
+   /// </summary>
    public IReadOnlyList<UserRoleAssignment> UserRoles { get; }
 
-   /// <summary>全部用户和角色授权规则。</summary>
+   /// <summary>
+   /// 全部用户和角色授权规则。
+   /// </summary>
    public IReadOnlyList<PermissionRule> PermissionRules { get; }
 
+   /// <summary>
+   /// 检查配置的内容和引用是否有效。
+   /// </summary>
    private void Validate()
    {
       // 一次收集全部错误，维护人员不必逐个修复、逐次重启。
@@ -67,6 +78,10 @@ public sealed class PermissionDataSet
          throw new PermissionDataValidationException(errors.AsReadOnly());
    }
 
+   /// <summary>
+   /// 验证模块集合。
+   /// </summary>
+   /// <param name="errors">校验错误集合。</param>
    private void ValidateModules(List<string> errors)
    {
       ValidateRequiredAndUnique(Modules, module => module.Id, "Module.Id", errors);
@@ -98,6 +113,10 @@ public sealed class PermissionDataSet
       ValidateModuleCycles(modulesById, errors);
    }
 
+   /// <summary>
+   /// 验证用户和角色配置。
+   /// </summary>
+   /// <param name="errors">校验错误集合。</param>
    private void ValidateUsersAndRoles(List<string> errors)
    {
       ValidateRequiredAndUnique(Users, user => user.Id, "User.Id", errors);
@@ -106,6 +125,10 @@ public sealed class PermissionDataSet
       ValidateRequiredAndUnique(Roles, role => role.Name, "Role.Name", errors);
    }
 
+   /// <summary>
+   /// 验证用户、角色和权限之间的引用关系。
+   /// </summary>
+   /// <param name="errors">校验错误集合。</param>
    private void ValidateRelationships(List<string> errors)
    {
       var moduleIds = Modules.Select(module => module.Id).ToHashSet(PermissionKey.Comparer);
@@ -142,6 +165,13 @@ public sealed class PermissionDataSet
       }
    }
 
+   /// <summary>
+   /// 检查必填字段和标识唯一性。
+   /// </summary>
+   /// <param name="items">条目集合。</param>
+   /// <param name="keySelector">从对象取得稳定键的函数。</param>
+   /// <param name="fieldName">字段名称。</param>
+   /// <param name="errors">校验错误集合。</param>
    private static void ValidateRequiredAndUnique<T>(
       IEnumerable<T> items,
       Func<T, string> keySelector,
@@ -164,6 +194,11 @@ public sealed class PermissionDataSet
       }
    }
 
+   /// <summary>
+   /// 验证模块之间的循环引用。
+   /// </summary>
+   /// <param name="modulesById">按标识建立的模块索引。</param>
+   /// <param name="errors">校验错误集合。</param>
    private static void ValidateModuleCycles(
       IReadOnlyDictionary<string, ModuleDefinition> modulesById,
       List<string> errors)

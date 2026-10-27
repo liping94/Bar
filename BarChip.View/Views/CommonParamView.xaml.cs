@@ -20,6 +20,9 @@ namespace BarChip.View.Views
     /// </summary>
     public partial class CommonParamView : UserControl
     {
+        /// <summary>
+        /// 初始化 CommonParamView 实例。
+        /// </summary>
         public CommonParamView()
         {
             InitializeComponent();

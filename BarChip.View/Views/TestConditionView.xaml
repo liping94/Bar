@@ -1,4 +1,5 @@
-<UserControl
+﻿<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -9,30 +10,45 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Class="BarChip.View.Views.TestConditionView"
     mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:TestConditionViewModel}">
+    d:DataContext="{d:DesignInstance Type=vm:TestConditionViewModel, IsDesignTimeCreatable=False}"
+    security:PermissionGate.Code="Test.Parameters.Test">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="TestParameterStyles.xaml"/>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/TestParameter.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/ConditionIcons.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style TargetType="TextBlock">
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="FontSize" Value="12"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Disabled">
         <WrapPanel>
             <Border
                 x:Name="LdModule"
                 MaxWidth="560"
+                VerticalAlignment="Top"
                 Background="{DynamicResource SurfaceAltBrush}"
                 CornerRadius="8"
                 Margin="0,6,0,0">
                 <StackPanel>
-                    <Grid Height="40" Margin="16,0">
-                        <TextBlock Text="LD 加电条件" FontSize="14" FontWeight="SemiBold"/>
+                    <Grid
+                        Height="40"
+                        Margin="16,0">
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource ConditionSectionIcon}"
+                                Data="{StaticResource EaVoltageIcon}" />
+                            <TextBlock
+                                Text="LD 加电条件"
+                                FontSize="14"
+                                FontWeight="SemiBold" />
+                        </StackPanel>
                         <ToggleButton
                             x:Name="PreviewToggle"
                             Content="预览"
@@ -40,99 +56,135 @@
                             Height="28"
                             HorizontalAlignment="Right"
                             Style="{StaticResource ToggleDefault}"
-                            ToolTip="展开或收起参数示意图"/>
+                            ToolTip="展开或收起参数示意图" />
                     </Grid>
-                    <WrapPanel Margin="8,0,8,14" ItemWidth="272">
-                        <Grid Margin="8,0" Width="256">
+                    <WrapPanel
+                        Margin="8,0,8,14"
+                        ItemWidth="272">
+                        <Grid
+                            Margin="8,0"
+                            Width="256">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="88"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="27"/>
+                                <ColumnDefinition
+                                    Width="88" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="26"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
+                                <RowDefinition
+                                    Height="26" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="加电条件" Foreground="{DynamicResource AccentTextBrush}"/>
-                            <TextBlock Grid.Row="1" Text="起点电流"/>
+                            <TextBlock
+                                Text="加电条件"
+                                Foreground="{DynamicResource AccentTextBrush}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Text="起点电流" />
                             <hc:NumericUpDown
                                 Grid.Row="1"
                                 Grid.Column="1"
                                 x:Name="StartCurrent"
                                 Value="{Binding Parameters.StartCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"/>
+                                Minimum="0" />
                             <TextBlock
                                 Grid.Row="1"
                                 Grid.Column="2"
                                 Text="mA"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
-                            <TextBlock Grid.Row="2" Text="终点电流"/>
+                                Margin="5,0,0,0" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Text="终点电流" />
                             <hc:NumericUpDown
                                 Grid.Row="2"
                                 Grid.Column="1"
                                 x:Name="EndCurrent"
                                 Value="{Binding Parameters.EndCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"/>
+                                Minimum="0" />
                             <TextBlock
                                 Grid.Row="2"
                                 Grid.Column="2"
                                 Text="mA"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
-                            <TextBlock Grid.Row="3" Text="步进电流"/>
+                                Margin="5,0,0,0" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Text="步进电流" />
                             <hc:NumericUpDown
                                 Grid.Row="3"
                                 Grid.Column="1"
                                 x:Name="StepCurrent"
                                 Value="{Binding Parameters.StepCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"/>
+                                Minimum="0" />
                             <TextBlock
                                 Grid.Row="3"
                                 Grid.Column="2"
                                 Text="mA"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
-                            <TextBlock Grid.Row="4" Text="MPD 反偏压"/>
+                                Margin="5,0,0,0" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Text="MPD 反偏压" />
                             <hc:NumericUpDown
                                 Grid.Row="4"
                                 Grid.Column="1"
                                 x:Name="MpdReverseVoltage"
                                 Value="{Binding Parameters.MpdReverseVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"/>
+                                Minimum="0" />
                             <TextBlock
                                 Grid.Row="4"
                                 Grid.Column="2"
                                 Text="V"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
+                                Margin="5,0,0,0" />
                         </Grid>
-                        <Grid Margin="8,0" Width="256">
+                        <Grid
+                            Margin="8,0"
+                            Width="256">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="88"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="27"/>
+                                <ColumnDefinition
+                                    Width="88" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="26"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
-                                <RowDefinition Height="38"/>
+                                <RowDefinition
+                                    Height="26" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
+                                <RowDefinition
+                                    Height="38" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="时序条件" Foreground="{DynamicResource AccentTextBrush}"/>
-                            <TextBlock Grid.Row="1" Text="时序模式"/>
+                            <TextBlock
+                                Text="时序条件"
+                                Foreground="{DynamicResource AccentTextBrush}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Text="时序模式" />
                             <ComboBox
                                 x:Name="TimingMode"
                                 Grid.Row="1"
@@ -140,10 +192,16 @@
                                 Grid.ColumnSpan="2"
                                 SelectedValuePath="Tag"
                                 SelectedValue="{Binding Parameters.TimingMode,Mode=TwoWay}">
-                                <ComboBoxItem Content="脉冲模式" Tag="{x:Static conditions:LivTimingMode.Pulse}"/>
-                                <ComboBoxItem Content="连续模式" Tag="{x:Static conditions:LivTimingMode.Continuous}"/>
+                                <ComboBoxItem
+                                    Content="脉冲模式"
+                                    Tag="{x:Static conditions:LivTimingMode.Pulse}" />
+                                <ComboBoxItem
+                                    Content="连续模式"
+                                    Tag="{x:Static conditions:LivTimingMode.Continuous}" />
                             </ComboBox>
-                            <TextBlock Grid.Row="2" Text="脉冲宽度"/>
+                            <TextBlock
+                                Grid.Row="2"
+                                Text="脉冲宽度" />
                             <hc:NumericUpDown
                                 Grid.Row="2"
                                 Grid.Column="1"
@@ -151,15 +209,17 @@
                                 Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
-                                IsEnabled="{Binding Parameters.IsPulse}"/>
+                                IsEnabled="{Binding Parameters.IsPulse}" />
                             <TextBlock
                                 Grid.Row="2"
                                 Grid.Column="2"
                                 Text="μs"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
-                            <TextBlock Grid.Row="3" Text="脉冲周期"/>
+                                Margin="5,0,0,0" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Text="脉冲周期" />
                             <hc:NumericUpDown
                                 Grid.Row="3"
                                 Grid.Column="1"
@@ -167,15 +227,17 @@
                                 Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
-                                IsEnabled="{Binding Parameters.IsPulse}"/>
+                                IsEnabled="{Binding Parameters.IsPulse}" />
                             <TextBlock
                                 Grid.Row="3"
                                 Grid.Column="2"
                                 Text="μs"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
-                            <TextBlock Grid.Row="4" Text="连续周期"/>
+                                Margin="5,0,0,0" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Text="连续周期" />
                             <hc:NumericUpDown
                                 Grid.Row="4"
                                 Grid.Column="1"
@@ -183,14 +245,14 @@
                                 Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
-                                IsEnabled="{Binding Parameters.IsContinuous}"/>
+                                IsEnabled="{Binding Parameters.IsContinuous}" />
                             <TextBlock
                                 Grid.Row="4"
                                 Grid.Column="2"
                                 Text="μs"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0"/>
+                                Margin="5,0,0,0" />
                         </Grid>
                     </WrapPanel>
                     <Border
@@ -204,10 +266,279 @@
                             Height="134"
                             Parameters="{Binding Parameters}"
                             LineBrush="{DynamicResource AccentTextBrush}"
-                            TextBrush="{DynamicResource TextSecondaryBrush}"/>
+                            TextBrush="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                 </StackPanel>
             </Border>
+            <StackPanel
+                Width="304"
+                Margin="12,6,0,0">
+                <Border
+                    x:Name="InstrumentRangeModule"
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="8">
+                    <StackPanel
+                        Margin="16,0,16,14">
+                        <Grid
+                            Height="40">
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <Path
+                                    Style="{StaticResource ConditionSectionIcon}"
+                                    Data="{StaticResource ConditionRangeIcon}" />
+                                <TextBlock
+                                    Text="仪表档位"
+                                    FontSize="14"
+                                    FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid
+                            Height="26">
+                            <TextBlock
+                                Text="测量档位"
+                                Foreground="{DynamicResource AccentTextBrush}" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="电流档位" />
+                            <ComboBox
+                                x:Name="CurrentRange"
+                                Grid.Column="1"
+                                Height="30"
+                                VerticalAlignment="Center"
+                                ItemsSource="{Binding CurrentRanges}"
+                                DisplayMemberPath="DisplayText"
+                                SelectedItem="{Binding SelectedCurrentRange,Mode=TwoWay}"
+                                AutomationProperties.Name="电流档位" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="电压档位" />
+                            <ComboBox
+                                x:Name="VoltageRange"
+                                Grid.Column="1"
+                                Height="30"
+                                VerticalAlignment="Center"
+                                ItemsSource="{Binding VoltageRanges}"
+                                DisplayMemberPath="DisplayText"
+                                SelectedItem="{Binding SelectedVoltageRange,Mode=TwoWay}"
+                                AutomationProperties.Name="电压档位" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="功率档位" />
+                            <ComboBox
+                                x:Name="PowerRange"
+                                Grid.Column="1"
+                                Height="30"
+                                VerticalAlignment="Center"
+                                ItemsSource="{Binding PowerRanges}"
+                                DisplayMemberPath="DisplayText"
+                                SelectedItem="{Binding SelectedPowerRange,Mode=TwoWay}"
+                                AutomationProperties.Name="功率档位" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="背光档位" />
+                            <ComboBox
+                                x:Name="BacklightRange"
+                                Grid.Column="1"
+                                Height="30"
+                                VerticalAlignment="Center"
+                                ItemsSource="{Binding BacklightRanges}"
+                                DisplayMemberPath="DisplayText"
+                                SelectedItem="{Binding SelectedBacklightRange,Mode=TwoWay}"
+                                AutomationProperties.Name="背光档位" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border
+                    x:Name="PulseParameterModule"
+                    Margin="0,12,0,0"
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="8">
+                    <StackPanel
+                        Margin="16,0,16,14">
+                        <Grid
+                            Height="40">
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <Path
+                                    Style="{StaticResource ConditionSectionIcon}"
+                                    Data="{StaticResource ConditionPulseIcon}" />
+                                <TextBlock
+                                    Text="脉冲参数"
+                                    FontSize="14"
+                                    FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid
+                            Height="26">
+                            <TextBlock
+                                Text="脉冲参数"
+                                Foreground="{DynamicResource AccentTextBrush}" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="Io 采样延时" />
+                            <hc:NumericUpDown
+                                x:Name="IoSamplingDelay"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.IoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                AutomationProperties.Name="Io 采样延时（μs）" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="5,0,0,0" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="Vf 采样延时" />
+                            <hc:NumericUpDown
+                                x:Name="VfSamplingDelay"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.VfSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                AutomationProperties.Name="Vf 采样延时（μs）" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="5,0,0,0" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="Po 采样延时" />
+                            <hc:NumericUpDown
+                                x:Name="PoSamplingDelay"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.PoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                AutomationProperties.Name="Po 采样延时（μs）" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="5,0,0,0" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="Im 采样延时" />
+                            <hc:NumericUpDown
+                                x:Name="ImSamplingDelay"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.ImSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                AutomationProperties.Name="Im 采样延时（μs）" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="5,0,0,0" />
+                        </Grid>
+                        <Grid
+                            Height="38">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="112" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="27" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="积分时间" />
+                            <hc:NumericUpDown
+                                x:Name="IntegrationTime"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                AutomationProperties.Name="积分时间（μs）" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="5,0,0,0" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </WrapPanel>
     </ScrollViewer>
 </UserControl>

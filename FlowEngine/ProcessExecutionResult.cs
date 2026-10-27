@@ -3,13 +3,13 @@ namespace FlowEngine;
 /// <summary>
 /// 包含一次强类型流程执行的最终结果。
 /// </summary>
+/// <param name="ProcessName">流程定义名称。</param>
+/// <param name="State">运行状态。</param>
+/// <param name="StartedAt">执行开始时间。</param>
+/// <param name="CompletedAt">执行完成时间。</param>
+/// <param name="Data">运行数据。</param>
+/// <param name="Error">错误信息。</param>
 /// <typeparam name="TData">流程业务数据类型。</typeparam>
-/// <param name="ProcessName">流程名称。</param>
-/// <param name="State">最终执行状态。</param>
-/// <param name="StartedAt">开始时间。</param>
-/// <param name="CompletedAt">完成时间。</param>
-/// <param name="Data">流程实例使用的最终业务数据对象。</param>
-/// <param name="Error">流程失败时的异常。</param>
 public sealed record ProcessExecutionResult<TData>(
     string ProcessName,
     FlowExecutionState State,
@@ -19,21 +19,33 @@ public sealed record ProcessExecutionResult<TData>(
     Exception? Error = null)
     where TData : class
 {
-    /// <summary>流程名称。</summary>
+    /// <summary>
+    /// 流程名称。
+    /// </summary>
     public string ProcessName { get; } = ProcessName;
 
-    /// <summary>最终执行状态。</summary>
+    /// <summary>
+    /// 最终执行状态。
+    /// </summary>
     public FlowExecutionState State { get; } = State;
 
-    /// <summary>开始时间。</summary>
+    /// <summary>
+    /// 开始时间。
+    /// </summary>
     public DateTimeOffset StartedAt { get; } = StartedAt;
 
-    /// <summary>完成时间。</summary>
+    /// <summary>
+    /// 完成时间。
+    /// </summary>
     public DateTimeOffset CompletedAt { get; } = CompletedAt;
 
-    /// <summary>流程实例使用的最终业务数据对象。</summary>
+    /// <summary>
+    /// 流程实例使用的最终业务数据对象。
+    /// </summary>
     public TData Data { get; } = Data;
 
-    /// <summary>流程失败时的异常。</summary>
+    /// <summary>
+    /// 流程失败时的异常。
+    /// </summary>
     public Exception? Error { get; } = Error;
 }

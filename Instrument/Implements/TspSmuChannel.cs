@@ -6,13 +6,33 @@ using Instrument.Models;
 
 namespace Instrument.Implements;
 
+/// <summary>
+/// 初始化 SmuChannel 实例。
+/// </summary>
+/// <param name="command">执行命令。</param>
+/// <param name="name">名称。</param>
 public class SmuChannel(ICommandExecutor command, string name) : IScpiSmuChannel
 {
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name { get; set; } = name ?? throw new ArgumentNullException(nameof(name));
 
+    /// <summary>
+    /// 读取指定来源的数据。
+    /// </summary>
+    /// <returns>读取到的设备响应文本。</returns>
     public virtual string Read() => command.Read();
+    /// <summary>
+    /// 发送查询并返回匹配的结果。
+    /// </summary>
+    /// <param name="command1">设备控制命令。</param>
+    /// <returns>与查询命令对应的响应文本。</returns>
     public string Query(string command1) => command.Query(command1);
 
+    /// <summary>
+    /// 测量延迟。
+    /// </summary>
     public double MeasurementDelay { get; set; }
 }
 
@@ -25,6 +45,9 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
     private string _curBufferName = "MyBufferCur";
     private string _voltBufferName = "MyBufferVolt";
 
+    /// <summary>
+    /// TSP 脚本中的通道名称。
+    /// </summary>
     public string TspName { get; }
 
     /// <summary>
@@ -43,11 +66,20 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
             : $"smu{name}";
     }
 
+    /// <summary>
+    /// 关闭源表通道的电压或电流输出。
+    /// </summary>
     public void DisableOutput()
     {
         _commands.Execute($"{TspName}.source.output=0");
     }
 
+    /// <summary>
+    /// 启用源表通道的触发输出。
+    /// </summary>
+    /// <param name="scripts">C# 脚本服务。</param>
+    /// <param name="pulseWidth">脉冲宽度。</param>
+    /// <param name="io">输入输出端口号。</param>
     private void TriggerOut(List<string> scripts, double pulseWidth, int io = 1)
     {
         if (io <= 0)
@@ -61,9 +93,29 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         ]);
     }
 
+    /// <summary>
+    /// 关闭源表通道的触发输出。
+    /// </summary>
+    /// <param name="triggerIndex">触发器编号。</param>
+    /// <returns>关闭触发时设备返回的文本。</returns>
     private string TriggerOff(int triggerIndex = 0) => $"digio.trigger[{triggerIndex}].stimulus = 0";
 
 
+    /// <summary>
+    /// 执行源表通道的暗电流测试。
+    /// </summary>
+    /// <param name="autoRange">是否自动计算坐标轴范围。</param>
+    /// <param name="srRange">源输出量程。</param>
+    /// <param name="srLevel">源输出值。</param>
+    /// <param name="srDelay">源输出延迟。</param>
+    /// <param name="msAutoRange">是否自动选择测量量程。</param>
+    /// <param name="msRange">测量量程。</param>
+    /// <param name="msSenseMode">测量接线方式。</param>
+    /// <param name="msCount">测量次数。</param>
+    /// <param name="msDelay">测量延迟。</param>
+    /// <param name="msNplc">以电源周期数表示的测量积分时间。</param>
+    /// <param name="delay">等待或采样延迟。</param>
+    /// <returns>通道读取到的暗电流测量值。</returns>
     public double DarkTest(bool autoRange, double srRange, double srLevel, double srDelay, bool msAutoRange,
         double msRange,
         int msSenseMode, int msCount, int msDelay, double msNplc, int delay)
@@ -105,6 +157,9 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         return 0d;
     }
 
+    /// <summary>
+    /// 结束源表通道的扫描。
+    /// </summary>
     public void CloseScan()
     {
         var builder = new StringBuilder();
@@ -113,6 +168,12 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         _commands.Execute(builder.ToString());
     }
 
+    /// <summary>
+    /// 读取脉冲测试的结果数据。
+    /// </summary>
+    /// <param name="voltage">电压。</param>
+    /// <param name="cur">电流值。</param>
+    /// <returns>仪器返回的脉冲测量原始数据文本。</returns>
     public string DirectTestDataPulse(ref double voltage, ref double cur)
     {
         try
@@ -135,6 +196,12 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         return string.Empty;
     }
 
+    /// <summary>
+    /// 读取连续测试的结果数据。
+    /// </summary>
+    /// <param name="voltage">电压。</param>
+    /// <param name="cur">电流值。</param>
+    /// <returns>仪器返回的连续测量原始数据文本。</returns>
     public string DirectTestDataContinue(ref double voltage, ref double cur)
     {
         try
@@ -153,6 +220,9 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         return string.Empty;
     }
 
+    /// <summary>
+    /// 配置脉冲扫描参数。
+    /// </summary>
     public void PulseScanConfig()
     {
         try
@@ -222,6 +292,10 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         }
     }
 
+    /// <summary>
+    /// 配置分段脉冲参数。
+    /// </summary>
+    /// <param name="port">通信端口。</param>
     public void PulseConfigDiv(int port)
     {
         try
@@ -284,6 +358,17 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         }
     }
 
+    /// <summary>
+    /// 配置分段脉冲扫描。
+    /// </summary>
+    /// <param name="stop">停止运行。</param>
+    /// <param name="pulseWidth">脉冲宽度。</param>
+    /// <param name="pulsePeriod">脉冲周期。</param>
+    /// <param name="pointCount">测量点数量。</param>
+    /// <param name="msRangeV">电压测量量程。</param>
+    /// <param name="ioPort">输入输出端口号。</param>
+    /// <param name="senseMode">测量接线方式。</param>
+    /// <param name="nplc">以电源周期数表示的积分时间。</param>
     public void PulseConfigDivScan(double stop, double pulseWidth, double pulsePeriod, int pointCount, double msRangeV,
         int ioPort,
         int senseMode = 0, double nplc = 0.001)
@@ -354,6 +439,19 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         }
     }
 
+    /// <summary>
+    /// 执行脉冲扫描测试。
+    /// </summary>
+    /// <param name="start">起始值。</param>
+    /// <param name="stop">停止运行。</param>
+    /// <param name="pulseWidth">脉冲宽度。</param>
+    /// <param name="pulsePeriod">脉冲周期。</param>
+    /// <param name="pointCount">测量点数量。</param>
+    /// <param name="rangeV">电压量程。</param>
+    /// <param name="triggerIo">输入输出触发编号。</param>
+    /// <param name="triggerIm">电流测量触发编号。</param>
+    /// <param name="triggerEa">EA 测量触发编号。</param>
+    /// <param name="triggerPulseWidth">触发脉冲宽度。</param>
     public void PulseScanTest(double start, double stop, double pulseWidth, double pulsePeriod, int pointCount,
         double rangeV,
         int triggerIo = 1, int triggerIm = 2, int triggerEa = 3, double triggerPulseWidth = 1E-06)
@@ -393,6 +491,21 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         }
     }
 
+    /// <summary>
+    /// 执行快速脉冲扫描测试。
+    /// </summary>
+    /// <param name="start">起始值。</param>
+    /// <param name="stop">停止运行。</param>
+    /// <param name="pulseWidth">脉冲宽度。</param>
+    /// <param name="pulsePeriod">脉冲周期。</param>
+    /// <param name="pointCount">测量点数量。</param>
+    /// <param name="msRangeW">光功率测量量程。</param>
+    /// <param name="msRangeV">电压测量量程。</param>
+    /// <param name="poOffsetVol">光功率测量使用的偏置电压。</param>
+    /// <param name="voltLimit">电压保护上限。</param>
+    /// <param name="triggerIo">输入输出触发编号。</param>
+    /// <param name="triggerIm">电流测量触发编号。</param>
+    /// <param name="triggerPulseWidth">触发脉冲宽度。</param>
     public void PulseScanFastTest(double start, double stop, double pulseWidth, double pulsePeriod, int pointCount,
         double msRangeW, double msRangeV, double poOffsetVol, double voltLimit, int triggerIo = 1, int triggerIm = 2,
         double triggerPulseWidth = 1E-05)
@@ -434,6 +547,10 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
     }
 
 
+    /// <summary>
+    /// 按脉冲或直流模式配置电流输出。
+    /// </summary>
+    /// <param name="options">配置选项。</param>
     public void DirectCurOutPulseOrDc(DirectCurOutPulseOption options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -510,6 +627,12 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
         }
     }
 
+    /// <summary>
+    /// 将数值转换为界面或协议要求的文本。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <param name="format">值的输出格式。</param>
+    /// <returns>按当前格式生成的显示文本。</returns>
     private static string Format(double value, string format = "G17") =>
         value.ToString(format, CultureInfo.InvariantCulture);
 }

@@ -39,9 +39,9 @@ public sealed class StationDefinition
     /// <summary>
     /// 设置当前工位专用的配置，并返回当前工位对象以支持链式定义。
     /// </summary>
-    /// <typeparam name="TSettings">工位配置类型。</typeparam>
     /// <param name="settings">由业务项目自行定义的工位配置对象。</param>
     /// <returns>当前工位定义。</returns>
+    /// <typeparam name="TSettings">工位配置类型。</typeparam>
     public StationDefinition WithSettings<TSettings>(
         TSettings settings)
         where TSettings : class
@@ -51,8 +51,7 @@ public sealed class StationDefinition
     }
 
     /// <summary>
-    /// 获取工位配置的内部存储值。
-    /// 该成员不属于业务层公共 API。
+    /// 获取工位配置的内部存储值。 该成员不属于业务层公共 API。
     /// </summary>
     internal object? SettingsValue => _settings;
 

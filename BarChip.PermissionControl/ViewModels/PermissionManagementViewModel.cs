@@ -10,11 +10,6 @@ namespace BarChip.PermissionControl.ViewModels;
 /// <summary>
 /// 权限管理弹窗的根 ViewModel。
 /// </summary>
-/// <remarks>
-/// XAML 和 HandyControl 弹窗通过无参构造函数创建本类型。运行时会优先使用
-/// <see cref="PermissionControlRuntime.ConfigureStore"/> 显式配置的仓储，未配置时
-/// 再从 Prism 容器解析 <see cref="IPermissionStore"/>。
-/// </remarks>
 public partial class PermissionManagementViewModel : BindableBase, IDialogResultable<bool>
 {
    /// <summary>
@@ -32,24 +27,35 @@ public partial class PermissionManagementViewModel : BindableBase, IDialogResult
    /// <summary>
    /// 供单元测试、预览宿主或非 Prism 应用显式传入仓储。
    /// </summary>
+   /// <param name="store">持久化存储。</param>
    public PermissionManagementViewModel(IPermissionStore store)
    {
       Initialize(store);
    }
 
-   /// <summary>模块配置页 ViewModel。</summary>
+   /// <summary>
+   /// 模块配置页 ViewModel。
+   /// </summary>
    public ModuleManagementViewModel Modules { get; private set; } = null!;
 
-   /// <summary>用户角色页 ViewModel。</summary>
+   /// <summary>
+   /// 用户角色页 ViewModel。
+   /// </summary>
    public UserPermissionManagementViewModel Users { get; private set; } = null!;
 
-   /// <summary>角色权限页 ViewModel。</summary>
+   /// <summary>
+   /// 角色权限页 ViewModel。
+   /// </summary>
    public RolePermissionManagementViewModel Roles { get; private set; } = null!;
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 操作结果。
+   /// </summary>
    public bool Result { get; set; }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 关闭窗口的回调。
+   /// </summary>
    public Action? CloseAction { get; set; }
 
    /// <summary>
@@ -71,6 +77,10 @@ public partial class PermissionManagementViewModel : BindableBase, IDialogResult
       CloseAction?.Invoke();
    }
 
+   /// <summary>
+   /// 初始化当前对象的编辑或运行状态。
+   /// </summary>
+   /// <param name="store">持久化存储。</param>
    private void Initialize(IPermissionStore store)
    {
       ArgumentNullException.ThrowIfNull(store);

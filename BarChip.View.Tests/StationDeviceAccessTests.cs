@@ -149,6 +149,6 @@ internal sealed class AccessTestSpectrometer : ISpectrometer
 {
     public Task<bool> InitAsync(SpectrometerOptions options) => throw new NotSupportedException();
     public Task<bool> GetOsaSourceData(uint dataLength, double[] osaWave, double[] osaPoData, ref string error) => throw new NotSupportedException();
-    public IAsyncEnumerable<OsaInfo> CalcOasData(IEnumerable<SimpleConditionItem> conditions) => throw new NotSupportedException();
+    public IAsyncEnumerable<OsaPoint> CalcOsaData(IEnumerable<SimpleConditionItem> conditions) => throw new NotSupportedException();
     public void Disconnect() { }
 }

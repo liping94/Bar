@@ -13,8 +13,7 @@ public abstract class InstrumentBase : IInstrument
     /// <summary>
     /// 创建仪表基类。
     /// </summary>
-    /// <param name="options"></param>
-    /// <exception cref="ArgumentNullException"></exception>
+    /// <param name="options">配置选项。</param>
     protected InstrumentBase(InstrumentOptions options)
         : this(CommunicationFactory.Create(options))
     {
@@ -35,6 +34,9 @@ public abstract class InstrumentBase : IInstrument
     /// </summary>
     protected ICommunication Communication { get; }
 
+    /// <summary>
+    /// 设备命令结束符。
+    /// </summary>
     protected virtual string CommandTerminator => "\n";
 
     /// <summary>
@@ -94,6 +96,10 @@ public abstract class InstrumentBase : IInstrument
     }
 
 
+    /// <summary>
+    /// 从仪器连接读取响应文本。
+    /// </summary>
+    /// <returns>仪器返回的响应文本。</returns>
     internal string ReadCommand()
     {
         lock (_syncRoot)
@@ -110,6 +116,10 @@ public abstract class InstrumentBase : IInstrument
         }
     }
 
+    /// <summary>
+    /// 执行执行命令。
+    /// </summary>
+    /// <param name="command">执行命令。</param>
     internal void ExecuteCommand(string command)
     {
         ValidateCommand(command, nameof(command));
@@ -128,6 +138,11 @@ public abstract class InstrumentBase : IInstrument
         }
     }
 
+    /// <summary>
+    /// 发送仪器查询命令并读取响应。
+    /// </summary>
+    /// <param name="command">执行命令。</param>
+    /// <returns>与本次查询对应的仪器响应文本。</returns>
     internal string QueryCommand(string command)
     {
         ValidateCommand(command, nameof(command));
@@ -157,6 +172,9 @@ public abstract class InstrumentBase : IInstrument
     }
 
 
+    /// <summary>
+    /// 确保已连接状态。
+    /// </summary>
     private void EnsureConnected()
     {
         ThrowIfDisposed();
@@ -164,18 +182,31 @@ public abstract class InstrumentBase : IInstrument
             throw new InstrumentNotConnectedException();
     }
 
+    /// <summary>
+    /// 检查实例是否已释放。
+    /// </summary>
     private void ThrowIfDisposed()
     {
         if (_disposed)
             throw new ObjectDisposedException(GetType().Name);
     }
 
+    /// <summary>
+    /// 验证执行命令。
+    /// </summary>
+    /// <param name="command">执行命令。</param>
+    /// <param name="parameterName">转换或调用参数名称。</param>
     private static void ValidateCommand(string command, string parameterName)
     {
         if (string.IsNullOrWhiteSpace(command))
             throw new ArgumentException("命令不能为空。", parameterName);
     }
 
+    /// <summary>
+    /// 规范化执行命令。
+    /// </summary>
+    /// <param name="command">执行命令。</param>
+    /// <returns>补齐命令结束符后的协议文本。</returns>
     private string NormalizeCommand(string command) =>
         $"{command.TrimEnd('\r', '\n')}{CommandTerminator}";
 }

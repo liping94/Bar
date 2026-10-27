@@ -4,15 +4,31 @@ using BarChip.Hardware.Abstractions;
 
 namespace BarChip.Flow.Actions;
 
+/// <summary>
+/// 初始化 LivScanAction 实例。
+/// </summary>
+/// <param name="hardware">硬件访问服务。</param>
 [FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true,Icon = "Liv")]
 public class LivScanAction(IStationHardware hardware) : IFlowAction
 {
+   /// <summary>
+   /// 名称。
+   /// </summary>
    public string Name => "Liv测试";
 
 
+   /// <summary>
+   /// 执行次数。
+   /// </summary>
    [FlowParameter("执行次数", DefaultValue = 1, Description = "Liv扫描循环扫描次数", Order = 1, Maximum = 5, Minimum = 1, Required = true)]
    public int? ActionTimes { get; set; } = 1;
 
+   /// <summary>
+   /// 生成 LIV 演示数据，并将电压和功率通道提交到当前图表。
+   /// </summary>
+   /// <param name="context">执行上下文。</param>
+   /// <param name="cancellationToken">用于取消操作的令牌。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
       //using var devices = await hardware.AcquireAsync(context,

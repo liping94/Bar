@@ -61,10 +61,10 @@ public enum OutputState
 /// <summary>
 /// 一次测量的结果。
 /// </summary>
-/// <param name="Value">测量值。</param>
-/// <param name="Function">测量类型。</param>
-/// <param name="Channel">通道或测量模块的逻辑名称。</param>
-/// <param name="RawResponse">仪表返回的原始文本。</param>
+/// <param name="Value">当前值。</param>
+/// <param name="Function">测量功能。</param>
+/// <param name="Channel">仪器通道。</param>
+/// <param name="RawResponse">仪器原始响应文本。</param>
 public sealed record Measurement(
     double Value,
     MeasurementFunction Function,
@@ -74,9 +74,9 @@ public sealed record Measurement(
 /// <summary>
 /// 仪表错误队列中的一条错误。
 /// </summary>
-/// <param name="Code">错误码。0 表示没有错误。</param>
-/// <param name="Message">错误说明。</param>
-/// <param name="RawResponse">仪表返回的原始文本。</param>
+/// <param name="Code">仪器返回的错误码。</param>
+/// <param name="Message">仪器返回的错误说明。</param>
+/// <param name="RawResponse">仪器原始响应文本。</param>
 public sealed record InstrumentError(
     int Code,
     string Message,

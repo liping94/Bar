@@ -22,6 +22,9 @@ public class LocalStorage
         return new LocalStorage();
     });
 
+    /// <summary>
+    /// 共享实例。
+    /// </summary>
     public static LocalStorage Instance => Lazy.Value;
 
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
@@ -40,12 +43,23 @@ public class LocalStorage
         TypeNameHandling = TypeNameHandling.Auto
     };
 
+    /// <summary>
+    /// 获取文件读写锁。
+    /// </summary>
+    /// <param name="name">名称。</param>
+    /// <returns>目标文件对应的互斥锁。</returns>
     private SemaphoreSlim GetLock(string name)
     {
         var fullPath = Path.Combine(BasePath, name);
         return _locks.GetOrAdd(fullPath, _ => new SemaphoreSlim(1, 1));
     }
 
+    /// <summary>
+    /// 获取文件完整路径。
+    /// </summary>
+    /// <param name="key">用于查找或绑定的键。</param>
+    /// <param name="path">属性访问路径。</param>
+    /// <returns>文件完整路径。</returns>
     private string GetFullPath(string key,string? path) => Path.Combine(BasePath, $"{(string.IsNullOrEmpty(path)?key :$"{path}/{key}")}");
 
    /// <summary>
@@ -55,8 +69,8 @@ public class LocalStorage
    /// <param name="data">写入数据</param>
    /// <param name="relativePath">相对路径</param>
    /// <param name="cts">令牌</param>
+   /// <returns>将信息写入本地文件是否成功。</returns>
    /// <typeparam name="T">待写入对象类型</typeparam>
-   /// <returns></returns>
    public async Task<bool> WriteAsync<T>(string key, T data, string? relativePath = "", CancellationToken? cts = null)
     {
         var path = GetFullPath(key,relativePath);
@@ -107,12 +121,12 @@ public class LocalStorage
    /// <summary>
    /// 读取本地文件内容
    /// </summary>
-   /// <typeparam name="T">文本内容转换数据类型</typeparam>
    /// <param name="key">文件名</param>
    /// <param name="func">默认值工厂</param>
    /// <param name="relativePath">相对路径</param>
    /// <param name="token">令牌</param>
-   /// <returns></returns>
+   /// <returns>异步返回匹配的目标对象；不存在时为 null。</returns>
+   /// <typeparam name="T">文本内容转换数据类型</typeparam>
    public async Task<T?> GetAsync<T>(string key, Func<T?>? func = null,string? relativePath = "", CancellationToken? token = null)
     {
         var ct = token ?? CancellationToken.None;

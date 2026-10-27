@@ -1,9 +1,7 @@
 ﻿namespace FlowEngine;
 
 /// <summary>
-/// 表示工位中一个独立执行的步骤。
-/// 每个 Action 自己负责实现，可以调用设备、测试仪器、PLC、
-/// 运动控制器或其他外部服务。
+/// 表示工位中一个独立执行的步骤。 每个 Action 自己负责实现，可以调用设备、测试仪器、PLC、 运动控制器或其他外部服务。
 /// </summary>
 public interface IFlowAction
 {

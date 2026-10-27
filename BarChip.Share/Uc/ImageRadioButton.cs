@@ -6,6 +6,9 @@ namespace BarChip.Share.Uc;
 
 public class ImageRadioButton : RadioButton
 {
+   /// <summary>
+   /// 初始化 ImageRadioButton 实例。
+   /// </summary>
    static ImageRadioButton()
    {
       DefaultStyleKeyProperty.OverrideMetadata(typeof(ImageRadioButton),new FrameworkPropertyMetadata(typeof(ImageRadioButton)));
@@ -78,6 +81,9 @@ public class ImageRadioButton : RadioButton
 
 
 
+   /// <summary>
+   /// 选中时的前景画刷。
+   /// </summary>
    public Brush CheckedForeground
    {
       get => (Brush)GetValue(CheckedForegroundProperty);
@@ -103,6 +109,9 @@ public class ImageRadioButton : RadioButton
    public static readonly DependencyProperty CheckedBrushProperty =
        DependencyProperty.Register("CheckedBrush", typeof(Brush), typeof(ImageRadioButton), new PropertyMetadata(null));
 
+   /// <summary>
+   /// 图像高度。
+   /// </summary>
    public double ImageHeight
    {
       get => (double)GetValue(ImageHeightProperty);
@@ -114,6 +123,9 @@ public class ImageRadioButton : RadioButton
        DependencyProperty.Register("ImageHeight", typeof(double), typeof(ImageRadioButton), new PropertyMetadata(30d));
 
 
+   /// <summary>
+   /// 图像宽度。
+   /// </summary>
    public double ImageWidth
    {
       get => (double)GetValue(ImageWidthProperty);

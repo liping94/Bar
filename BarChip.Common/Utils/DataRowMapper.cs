@@ -11,8 +11,10 @@ namespace BarChip.Common.Utils;
 public static class DataRowMapper
 {
    /// <summary>
-    /// DataTable 扩展方法：转换为实体集合 (流式)
-    /// </summary>
+   /// DataTable 扩展方法：转换为实体集合 (流式)
+   /// </summary>
+   /// <param name="dt">待映射的数据表。</param>
+   /// <returns>读取或遍历得到的目标对象集合。</returns>
     public static IEnumerable<T> ToEnumerable<T>(this DataTable? dt) where T : new()
     {
         if (dt == null) yield break;
@@ -24,12 +26,19 @@ public static class DataRowMapper
     /// <summary>
     /// DataRow 扩展方法：转换为实体
     /// </summary>
+    /// <param name="row">当前行。</param>
+    /// <returns>匹配的目标对象；不存在时为 null。</returns>
     public static T? ToModel<T>(this DataRow? row) where T : new()
     {
         if (row == null) return default;
         return GetMapper<T>(row.Table)(row);
     }
 
+    /// <summary>
+    /// 获取或缓存指定实体类型的数据行映射函数。
+    /// </summary>
+    /// <param name="dt">待映射的数据表。</param>
+    /// <returns>已缓存或新编译的数据行映射委托。</returns>
     private static Func<DataRow, T> GetMapper<T>(DataTable dt) where T : new()
     {
         // 微软推荐做法：缓存存储在实例相关的属性中，避免复杂的全局 Hash 计算
@@ -51,6 +60,11 @@ public static class DataRowMapper
         return mapper;
     }
 
+    /// <summary>
+    /// 编译数据行到目标对象的属性赋值函数。
+    /// </summary>
+    /// <param name="dt">待映射的数据表。</param>
+    /// <returns>将数据行转换为目标类型的编译委托。</returns>
     private static Func<DataRow, T> CompileMapper<T>(DataTable dt) where T : new()
     {
         var rowParam = Expression.Parameter(typeof(DataRow), "row");
@@ -101,6 +115,11 @@ public static class DataRowMapper
 /// </summary>
 public static class UniversalConverter
 {
+    /// <summary>
+    /// 将读取到的字段值转换为目标属性类型。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>匹配的目标对象；不存在时为 null。</returns>
     public static T? ConvertValue<T>(object? value)
     {
         if (value == null || value == DBNull.Value) return default;

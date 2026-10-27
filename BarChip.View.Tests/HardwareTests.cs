@@ -157,7 +157,10 @@ internal static partial class Program
          using var service = new HardwareService(path, new HardwareTestFactory());
          var vm = new HardwareViewModel(service);
          var view = new HardwareView { DataContext = vm };
-         using var host = ThemeHost(view);
+         var notifications = new StackPanel { Width = 360, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+         var surface = new Grid(); surface.Children.Add(view); surface.Children.Add(notifications);
+         using var host = ThemeHost(surface);
+         HandyControl.Controls.Growl.SetToken(notifications, "HomePage");
          Complete(() => vm.LoadedCommand.ExecuteAsync(null), view);
          var item = vm.AddDevice(HardwareKind.SourceMeter, "源表 A");
          item.Draft.Model = "Keithley 2602B";
@@ -209,6 +212,15 @@ internal static partial class Program
             Assert(item.Draft.Serial.PortName == "COM8", "切换设备丢失编辑。");
             Complete(() => vm.SaveCommand.ExecuteAsync(null), view);
             Assert(!item.IsDirty && !vm.SaveCommand.CanExecute(null), "保存后按钮状态未更新。");
+            Layout(surface);
+            Assert(Descendants<TextBlock>(notifications).Any(t => t.Text == "配置已保存。"), "保存成功没有通过 Growl 显示。");
+            Assert(!Descendants<TextBlock>(view).Any(t => t.Text.Contains("配置已保存")), "保存成功仍占用硬件面板。");
+            item.Draft.Name = "源表 A 修改";
+            using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+               Complete(async () => Assert(!await vm.SaveDeviceAsync(item), "文件锁定时应保存失败。"), view);
+            Layout(surface);
+            Assert(item.IsDirty && Descendants<TextBlock>(notifications).Any(t => t.Text.Contains("保存失败")), "失败没有保留草稿或 Growl 提示。");
+            item.Revert();
             Complete(() => vm.ToggleConnectionCommand.ExecuteAsync(null), view);
             Layout(view);
             Assert(!FindInput("HardwareName").IsEnabled && vm.CurrentDevice!.StatusText == "已连接", "连接后参数未锁定。");
@@ -226,7 +238,7 @@ internal static partial class Program
             Layout(view);
             Assert(errors.Messages.Count == 0, "硬件页面存在绑定错误：" + string.Join("\n", errors.Messages.Take(8)));
          }
-         finally { trace.Listeners.Remove(errors); trace.Switch.Level = previous; }
+         finally { HandyControl.Controls.Growl.SetToken(notifications, null); trace.Listeners.Remove(errors); trace.Switch.Level = previous; }
       });
    }
 

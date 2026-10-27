@@ -6,6 +6,7 @@ using Instrument.Tests;
 
 var tests = new (string Name, Action Test)[]
 {
+    ("source range units, precision, validation and controlled discovery", SourceRangeTests.UnitsAndCatalog),
     ("communication options are validated", CommunicationOptionsAreValidated),
     ("communication interface stays protocol-neutral", CommunicationInterfaceStaysProtocolNeutral),
     ("instrument owns a single command terminator", InstrumentOwnsSingleCommandTerminator),

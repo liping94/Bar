@@ -20,7 +20,15 @@ namespace BarChip.View.ViewModels;
 
 public partial class OperationViewModel : BindableBase, INavigationAware
 {
-   public PlotTypeConfigurationService PlotTypes=>_context.PlotTypes;
+   /// <summary>
+   /// 获取指定工位的独立曲线配置服务。
+   /// </summary>
+   /// <param name="stationId">工位的稳定标识。</param>
+   /// <returns>指定工位的独立曲线配置服务。</returns>
+   internal PlotTypeConfigurationService GetPlotTypes(Guid stationId) => _context.GetPlotTypes(stationId);
+   /// <summary>
+   /// 界面线程调度器。
+   /// </summary>
    internal Dispatcher UiDispatcher => _dispatcher;
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
@@ -43,12 +51,19 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private GridLength _expandedDockHeight = new(210);
    private readonly HashSet<HardwareRuntime> _deviceStates = new();
 
+   /// <summary>
+   /// 初始化 OperationViewModel 实例。
+   /// </summary>
+   /// <param name="context">应用型号与测试参数上下文。</param>
+   /// <param name="execution">生产流程执行器工厂。</param>
+   /// <param name="hardware">硬件访问服务。</param>
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware)
    {
       _context = context; _execution = execution; _hardware = hardware;
+      WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
-      WeakEventManager<PlotTypeConfigurationService, PlotTypeChangedEventArgs>.AddHandler(context.PlotTypes,
-         nameof(context.PlotTypes.Changed), (_, _) =>
+      WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
+         nameof(context.StationPlotsChanged), (_, _) =>
          {
             if (_dispatcher.CheckAccess()) OnPlotTypesChanged();
             else _dispatcher.BeginInvoke(new Action(OnPlotTypesChanged));
@@ -74,19 +89,63 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       };
    }
 
+   /// <summary>
+   /// 工位集合。
+   /// </summary>
    public OperationCollection<OperationStationViewModel> Stations { get; } = new();
+   /// <summary>
+   /// Bar 记录集合。
+   /// </summary>
    public OperationCollection<OperationBarViewModel> Bars { get; } = new();
+   /// <summary>
+   /// 测试结果集合。
+   /// </summary>
    public ObservableCollection<OperationResultRow> Results { get; } = new();
+   /// <summary>
+   /// 运行日志集合。
+   /// </summary>
    public ObservableCollection<OperationLog> Logs { get; } = new();
+   /// <summary>
+   /// 图表集合。
+   /// </summary>
    public OperationCollection<OperationChartViewModel> Charts { get; } = new();
+   /// <summary>
+   /// 图表行集合。
+   /// </summary>
    public OperationCollection<OperationChartRow> ChartRows { get; } = new();
+   /// <summary>
+   /// 可选择的结果工位。
+   /// </summary>
    public OperationCollection<OperationFilter> ResultStations { get; } = new();
+   /// <summary>
+   /// 可选择的结果 Bar。
+   /// </summary>
    public OperationCollection<OperationFilter> ResultBars { get; } = new();
+   /// <summary>
+   /// 可选运行模式。
+   /// </summary>
    public IReadOnlyList<OperationModeItem> Modes => OperationModes.All;
+   /// <summary>
+   /// 可选择的测试判定。
+   /// </summary>
    public string[] Verdicts { get; } = { "全部", "OK", "NG", "未判定" };
-   public string[] ComparisonKinds => PlotTypes.GetAll().Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0).Select(t => t.ConfigId).ToArray();
-   public IReadOnlyList<PlotChoice<string>> ComparisonChoices => PlotTypes.GetAll().Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0)
+   /// <summary>
+   /// 可参与对比的曲线类型。
+   /// </summary>
+   private IEnumerable<Models.PlotTypeDefinition> ComparisonTypes => Stations.SelectMany(s => s.PlotTypes.GetAll())
+      .Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0).GroupBy(t => t.ConfigId).Select(g => g.First());
+   /// <summary>
+   /// 可用对比类别。
+   /// </summary>
+   public string[] ComparisonKinds => ComparisonTypes.Select(t => t.ConfigId).ToArray();
+   /// <summary>
+   /// 可选择的对比类型。
+   /// </summary>
+   public IReadOnlyList<PlotChoice<string>> ComparisonChoices => ComparisonTypes
       .Select(t => new PlotChoice<string>(t.ConfigId, t.Name)).ToArray();
+   /// <summary>
+   /// 在曲线类型配置变化后更新关联状态。
+   /// </summary>
    private void OnPlotTypesChanged()
    {
       if (IsBusy) { _configurationPending = true; return; }
@@ -94,23 +153,67 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
       if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
    }
+   /// <summary>
+   /// 配置参数。
+   /// </summary>
    public OperationCondition? Settings { get; private set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 是否采用独立配置。
+   /// </summary>
    public bool IsIndependent => Settings?.Mode == OperationMode.Independent;
+   /// <summary>
+   /// 是否正在执行操作。
+   /// </summary>
    public bool IsBusy => _jobs.Count > 0;
+   /// <summary>
+   /// 是否允许编辑。
+   /// </summary>
    public bool CanEdit => !IsBusy && IsReady && !_savingSettings && !_switchingModel;
+   /// <summary>
+   /// 是否允许选择待测 Bar。
+   /// </summary>
    public bool CanSelectBars => CanEdit;
+   /// <summary>
+   /// 是否已就绪。
+   /// </summary>
    public bool IsReady => _initialized && !IsLoading && string.IsNullOrEmpty(LoadError);
+   /// <summary>
+   /// 是否正在加载。
+   /// </summary>
    public bool IsLoading { get; private set => SetProperty(ref field, value); } = true;
+   /// <summary>
+   /// 配置加载错误。
+   /// </summary>
    public string LoadError { get; private set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 操作员姓名。
+   /// </summary>
    public string OperatorName => AccountInfo.Instance.User?.EffectiveDisplayName ?? "—";
+   /// <summary>
+   /// 在账号信息变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void OnAccountChanged(object? sender, PropertyChangedEventArgs e)
    {
       if (_dispatcher.CheckAccess()) RaisePropertyChanged(nameof(OperatorName));
       else _dispatcher.BeginInvoke(new Action(() => RaisePropertyChanged(nameof(OperatorName))));
    }
+   /// <summary>
+   /// 料盒列数。
+   /// </summary>
    public int BoxColumns { get; private set => SetProperty(ref field, value); } = 2;
+   /// <summary>
+   /// 料盒行数。
+   /// </summary>
    public int BoxRows { get; private set => SetProperty(ref field, value); } = 17;
+   /// <summary>
+   /// 是否正在进行范围选择。
+   /// </summary>
    public bool IsSelecting { get; set => SetProperty(ref field, value); } = true;
+   /// <summary>
+   /// 底部面板是否展开。
+   /// </summary>
    public bool IsDockExpanded
    {
       get => _isDockExpanded;
@@ -124,7 +227,13 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          else if (!value) DockHeight = new GridLength(38);
       }
    }
+   /// <summary>
+   /// 底部面板是否最大化。
+   /// </summary>
    public bool IsDockMaximized { get => _isDockMaximized; private set => SetProperty(ref _isDockMaximized, value); }
+   /// <summary>
+   /// 底部停靠面板高度。
+   /// </summary>
    public GridLength DockHeight
    {
       get => _dockHeight;
@@ -135,10 +244,25 @@ public partial class OperationViewModel : BindableBase, INavigationAware
             _expandedDockHeight = value;
       }
    }
+   /// <summary>
+   /// 料盒面板是否展开。
+   /// </summary>
    public bool IsMagazineExpanded { get; private set => SetProperty(ref field, value); }
-   public int DockTab { get; set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 底部停靠面板的当前页签。
+   /// </summary>
+   public int DockTab { get; set => SetProperty(ref field, AuthorizedTab(value, new[] { "Results", "Logs", "Magazine" })); }
+   /// <summary>
+   /// 槽位范围输入。
+   /// </summary>
    public string SlotInput { get; set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 提示或日志消息。
+   /// </summary>
    public string Message { get; private set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 当前选中的工位。
+   /// </summary>
    public OperationStationViewModel? SelectedStation
    {
       get;
@@ -148,6 +272,9 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          RefreshBarDisplay(); RefreshCharts(); NotifyState(); RaisePropertyChanged(nameof(DetailTitle));
       }
    }
+   /// <summary>
+   /// 当前选中的Bar 记录。
+   /// </summary>
    public OperationBarViewModel? SelectedBar
    {
       get;
@@ -159,10 +286,45 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle));
       }
    }
+   /// <summary>
+   /// 当前选中的芯片记录。
+   /// </summary>
    public OperationChipViewModel? SelectedChip { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } }
-   public int DetailTab { get; set { if (SetProperty(ref field, value)) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } } }
+   /// <summary>
+   /// 详情页签。
+   /// </summary>
+   public int DetailTab { get; set { if (SetProperty(ref field, AuthorizedTab(value, new[] { "Stations", "Chips", "Comparison" }))) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } } }
+   /// <summary>
+   /// 为当前用户选择可访问的结果页签。
+   /// </summary>
+   /// <param name="index">从零开始的索引。</param>
+   /// <param name="pages">可导航页面集合。</param>
+   /// <returns>当前用户可以访问的结果页签索引。</returns>
+   private static int AuthorizedTab(int index, string[] pages)
+   {
+      if (index >= 0 && index < pages.Length && PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + "." + pages[index])) return index;
+      return Array.FindIndex(pages, p => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + "." + p));
+   }
+   /// <summary>
+   /// 在权限变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
+   private void OnPermissionChanged(object? sender, EventArgs e)
+   {
+      DetailTab = DetailTab; DockTab = DockTab; RefreshCharts(); NotifyState(); ExportCommand.NotifyCanExecuteChanged();
+   }
+   /// <summary>
+   /// 详情标题。
+   /// </summary>
    public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? "曲线对比" : SelectedStation?.Name ?? "工位";
+   /// <summary>
+   /// 当前对比类别。
+   /// </summary>
    public string ComparisonKind { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } } = "";
+   /// <summary>
+   /// 当前选中的操作结果。
+   /// </summary>
    public OperationResultRow? SelectedResult
    {
       get;
@@ -174,38 +336,113 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          DetailTab = 1; RefreshCharts();
       }
    }
+   /// <summary>
+   /// 结果筛选使用的工位键。
+   /// </summary>
    public string ResultStationKey { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "";
+   /// <summary>
+   /// 结果筛选使用的 Bar 键。
+   /// </summary>
    public string ResultBarKey { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "";
+   /// <summary>
+   /// 当前查看的芯片结果。
+   /// </summary>
    public string ResultChip { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "";
+   /// <summary>
+   /// 结果判定状态。
+   /// </summary>
    public string ResultVerdict { get; set { if (SetProperty(ref field, value)) RefreshResults(); } } = "全部";
+   /// <summary>
+   /// 当前选择的摘要。
+   /// </summary>
    public string SelectionSummary => $"已选 {Bars.Count(b => b.IsSelected)} 根 · {Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount)} Chip";
+   /// <summary>
+   /// 已完成测试的 Bar 数量。
+   /// </summary>
    public int CompletedBars => TodaySummary.CompletedBars;
+   /// <summary>
+   /// 已完成测试的芯片数量。
+   /// </summary>
    public int CompletedChips => TodaySummary.TotalChips;
+   /// <summary>
+   /// 合格芯片数量。
+   /// </summary>
    public int OkChips => TodaySummary.OkChips;
+   /// <summary>
+   /// 不合格芯片数量。
+   /// </summary>
    public int NgChips => TodaySummary.NgChips;
+   /// <summary>
+   /// Bar 统计指标标题。
+   /// </summary>
    public string BarMetricTitle => "今日完成 Bar";
+   /// <summary>
+   /// 芯片统计指标标题。
+   /// </summary>
    public string ChipMetricTitle => "今日完成 Chip";
+   /// <summary>
+   /// 良率指标标题。
+   /// </summary>
    public string YieldMetricTitle => "今日良率 ▾";
+   /// <summary>
+   /// 良率面板标题。
+   /// </summary>
    public string YieldTitle => "设备生产良率";
+   /// <summary>
+   /// 料盒状态显示范围。
+   /// </summary>
    public string MagazineStatusScope => IsIndependent ? $"状态 · {SelectedStation?.Name ?? "—"}" : "";
+   /// <summary>
+   /// 是否已有可计算良率的结果。
+   /// </summary>
    public bool HasYieldData => OkChips + NgChips > 0;
+   /// <summary>
+   /// 良率面板是否打开。
+   /// </summary>
    public bool IsYieldOpen { get; set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 可选择的良率图表模式。
+   /// </summary>
    public string[] YieldChartModes { get; } = { "环形图", "柱状图" };
+   /// <summary>
+   /// 良率图表的显示模式。
+   /// </summary>
    public string YieldChartMode { get; set => SetProperty(ref field, value); } = "环形图";
+   /// <summary>
+   /// 良率。
+   /// </summary>
    public string Yield => TodaySummary.Yield;
+   /// <summary>
+   /// 测试记录数量。
+   /// </summary>
    public int RecordCount => _records.Count;
+   /// <summary>
+   /// 运行控制范围。
+   /// </summary>
    public string ControlScope => IsIndependent ? "全部工位" : "整线流程";
+   /// <summary>
+   /// 流程配置摘要。
+   /// </summary>
    public string FlowSummary => IsIndependent
       ? $"公共范围 {Bars.Count(b => b.IsSelected)} 根 Bar · 本站待测 {SelectedStation?.PendingCount ?? 0} 根"
       : $"工位顺序 · {string.Join(" → ", Stations.Select(s => s.Name))}";
+   /// <summary>
+   /// 启动条件提示。
+   /// </summary>
    public string StartHint => IsIndependent ? "各工位按公共 Bar 范围独立执行本站流程" : "所选 Bar 逐根按工位顺序完成全部流程";
 
+   /// <summary>
+   /// 根据当前选择和运行状态刷新 Bar 显示。
+   /// </summary>
    private void RefreshBarDisplay()
    {
       foreach (var bar in Bars.Concat(SelectedBar is { } selected ? new[] { selected } : Array.Empty<OperationBarViewModel>()).Distinct())
       { bar.DisplayStationId = SelectedStation?.Id; bar.RefreshTotals(); }
    }
 
+   /// <summary>
+   /// 切换良率。
+   /// </summary>
    [RelayCommand]
    private void ToggleYield()
    {
@@ -215,11 +452,23 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       IsYieldOpen = true;
       _ = QueryRangeSummaryAsync();
    }
+   /// <summary>
+   /// 关闭良率。
+   /// </summary>
    [RelayCommand] private void CloseYield() => IsYieldOpen = false;
 
+   /// <summary>
+   /// 在页面加载后异步初始化内容。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand]
    private Task LoadedAsync() => _initialization ??= InitializeAsync(_loadVersion);
 
+   /// <summary>
+   /// 异步加载配置并初始化当前对象。
+   /// </summary>
+   /// <param name="version">数据或组件版本。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    private async Task InitializeAsync(int version)
    {
       try
@@ -227,7 +476,6 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          IsLoading = true; LoadError = "";
          await Dispatcher.Yield(DispatcherPriority.Background);
          await _context.InitParam;
-         await PlotTypes.InitializeAsync();
          await RefreshTodaySummaryAsync();
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
@@ -264,12 +512,21 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
    }
 
+   /// <summary>
+   /// 加载设备集合。
+   /// </summary>
+   /// <param name="version">数据或组件版本。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    private async Task LoadDevicesAsync(int version)
    {
       try { await _hardware.InitializeAsync(); if (_active && version == _loadVersion) UpdateDevices(); }
       catch (Exception ex) { if (_active && version == _loadVersion) Message = $"设备目录：{ex.GetBaseException().Message}"; }
    }
 
+   /// <summary>
+   /// 重新尝试加载当前页面的数据。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand]
    private async Task RetryAsync()
    {
@@ -281,6 +538,11 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       _initialization = InitializeAsync(version);
       await _initialization;
    }
+   /// <summary>
+   /// 在配置参数变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs args)
    {
       if (args.PropertyName != nameof(OperationCondition.Mode)) return;
@@ -291,6 +553,10 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
       RefreshBarDisplay(); NotifyState(); RefreshCharts();
    }
+   /// <summary>
+   /// 同步工位集合。
+   /// </summary>
+   /// <param name="refreshDefinitions">是否重新加载型号能力定义。</param>
    private void SynchronizeStations(bool refreshDefinitions = true)
    {
       if (IsBusy) { _configurationPending = true; return; }
@@ -331,13 +597,24 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          .Concat(_records.DistinctBy(r => r.StationId).Where(r => Stations.All(s => s.Id != r.StationId))
             .Select(r => new OperationFilter(r.StationId.ToString(), r.StationName))));
       ResultStationKey = ResultStations.Any(s => s.Key == filter) ? filter : "";
+      RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
+      if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
       RaisePropertyChanged(nameof(DetailTitle));
       UpdateDevices(); NotifyState(); RefreshCharts();
    }
+   /// <summary>
+   /// 在工位集合变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void StationsChanged(object? sender, NotifyCollectionChangedEventArgs e)
    { if (_active) SynchronizeStations(); else _configurationPending = true; }
 
-   /// <summary>按工位提交实测温度；无有效读数时传 null。不会修改温控设置或运行状态。</summary>
+   /// <summary>
+   /// 按工位提交实测温度；无有效读数时传 null。不会修改温控设置或运行状态。
+   /// </summary>
+   /// <param name="stationId">工位的稳定标识。</param>
+   /// <param name="temperature">温度条件。</param>
    public void UpdateStationTemperature(Guid stationId, double? temperature)
    {
       var condition = _context.Condition;
@@ -349,7 +626,15 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (_dispatcher.CheckAccess()) Apply();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke(new Action(Apply));
    }
+   /// <summary>
+   /// 在光谱配置变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void SpectralChanged(object? sender, NotifyCollectionChangedEventArgs e) => StationsChanged(sender, e);
+   /// <summary>
+   /// 更新设备集合。
+   /// </summary>
    private void UpdateDevices()
    {
       string Name(Guid? id)
@@ -372,13 +657,32 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          s.Devices = s.Model.Info?.DeviceBindings is { Count: > 0 } bindings
             ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : "未配置设备";
    }
+   /// <summary>
+   /// 在硬件访问服务变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void HardwareChanged(object? sender, PropertyChangedEventArgs e)
    { if (_active && e.PropertyName is nameof(HardwareRuntime.Status) or nameof(HardwareRuntime.Message)) UpdateDevices(); }
+   /// <summary>
+   /// 选择全部条目。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSelectBars))]
    private void SelectAll() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = CanSelectBar(bar); NotifyState(); }
+   /// <summary>
+   /// 判断指定 Bar 是否允许选择。
+   /// </summary>
+   /// <param name="bar">Bar 记录。</param>
+   /// <returns>指定 Bar 是否允许选择的判断结果。</returns>
    private bool CanSelectBar(OperationBarViewModel bar) => bar.Mode == Settings?.Mode && bar.CanSelect;
+   /// <summary>
+   /// 清除当前选择。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSelectBars))]
    private void ClearSelection() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = false; NotifyState(); }
+   /// <summary>
+   /// 根据用户输入选择待测槽位范围。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSelectBars))]
    private void SpecifySlots()
    {
@@ -402,6 +706,10 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
       catch (Exception ex) { Message = ex.Message; }
    }
+   /// <summary>
+   /// 选择料盒。
+   /// </summary>
+   /// <param name="selection">当前选择。</param>
    [RelayCommand]
    private void SelectMagazine(MagazineSelection? selection)
    {
@@ -413,8 +721,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          b.IsSelected = selection.Mode == MagazineSelectionMode.Toggle ? !b.IsSelected : selection.Mode != MagazineSelectionMode.Remove;
       NotifyState();
    }
+   /// <summary>
+   /// 选择工位。
+   /// </summary>
+   /// <param name="station">工位。</param>
    [RelayCommand]
    private void SelectStation(OperationStationViewModel? station) { SelectedStation = station; SelectedResult = null; DetailTab = 0; RefreshCharts(); }
+   /// <summary>
+   /// 显示指定 Bar 的测试结果。
+   /// </summary>
+   /// <param name="bar">Bar 记录。</param>
    [RelayCommand]
    private void InspectBar(OperationBarViewModel? bar)
    {
@@ -424,8 +740,20 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          SelectedStation = Stations.FirstOrDefault(s => s.Id == stage.StationId) ?? SelectedStation;
       RefreshCharts();
    }
+   /// <summary>
+   /// 显示指定芯片的测试结果。
+   /// </summary>
+   /// <param name="chip">芯片记录。</param>
    [RelayCommand] private void InspectChip(OperationChipViewModel? chip) { SelectedResult = null; SelectedChip = chip; RefreshCharts(); }
+   /// <summary>
+   /// 显示指定工位阶段的测试结果。
+   /// </summary>
+   /// <param name="stage">当前工位阶段。</param>
    [RelayCommand] private void InspectStage(OperationBarStage? stage) { SelectedResult = null; SelectedStation = Stations.FirstOrDefault(s => s.Id == stage?.StationId); RefreshCharts(); }
+   /// <summary>
+   /// 固定或取消固定当前工位的显示。
+   /// </summary>
+   /// <param name="station">工位。</param>
    [RelayCommand]
    private void PinStation(OperationStationViewModel? station)
    {
@@ -435,6 +763,9 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 2;
       RefreshCharts();
    }
+   /// <summary>
+   /// 切换底部结果面板的展开状态。
+   /// </summary>
    [RelayCommand]
    private void ToggleDock()
    {
@@ -446,6 +777,9 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
       IsDockExpanded = !IsDockExpanded;
    }
+   /// <summary>
+   /// 切换底部结果面板的最大化状态。
+   /// </summary>
    [RelayCommand]
    private void ToggleDockMaximize()
    {
@@ -461,6 +795,9 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       IsDockMaximized = true;
       DockHeight = new GridLength(1, GridUnitType.Star);
    }
+   /// <summary>
+   /// 切换料盒。
+   /// </summary>
    [RelayCommand]
    private void ToggleMagazine()
    {
@@ -470,14 +807,19 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       DockHeight = IsMagazineExpanded ? new GridLength(1, GridUnitType.Star) : _expandedDockHeight;
       DockTab = 2;
    }
+   /// <summary>
+   /// 刷新图表集合。
+   /// </summary>
    private void RefreshCharts()
    {
+      if (AuthorizedTab(DetailTab, new[] { "Stations", "Chips", "Comparison" }) != DetailTab || DetailTab < 0)
+      { UpdateCharts(Array.Empty<OperationChartViewModel>()); return; }
       var next = new List<OperationChartViewModel>();
       if (DetailTab == 2)
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
             foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
-               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId, IsMeasurementComplete = c.IsMeasurementComplete, ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration });
+               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId, PlotTypes=c.PlotTypes, ActionId=c.ActionId, NodeId=c.NodeId, ScanNumber=c.ScanNumber, IsMeasurementComplete = c.IsMeasurementComplete, ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration });
          UpdateCharts(next);
          return;
       }
@@ -488,16 +830,21 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          if (DetailTab == 0) next.Add(chart);
          else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
-            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId,
+            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId, PlotTypes=chart.PlotTypes, ActionId=chart.ActionId, NodeId=chart.NodeId, ScanNumber=chart.ScanNumber,
               IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot?.Snapshot() });
       }
       UpdateCharts(next);
    }
+   /// <summary>
+   /// 更新图表集合。
+   /// </summary>
+   /// <param name="next">准备替换的新内容。</param>
    private void UpdateCharts(IReadOnlyList<OperationChartViewModel> next)
    {
       if (DetailTab == 0 && Charts.SequenceEqual(next)) return;
       if (DetailTab != 0 && Charts.Count == next.Count && Charts.Zip(next).All(p =>
-         p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.Subtitle == p.Second.Subtitle)
+         p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.Subtitle == p.Second.Subtitle
+         && ReferenceEquals(p.First.PlotTypes, p.Second.PlotTypes))
          && !Charts.Any(c => Stations.Any(s => s.Charts.Contains(c))))
       {
          for (var i = 0; i < next.Count; i++) { Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; }
@@ -507,19 +854,35 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       RebuildChartRows();
       if (ExpandedChart is not null && !Charts.Contains(ExpandedChart)) CloseChart();
    }
+   /// <summary>
+   /// 取得符合当前 Bar、工位和判定筛选的记录。
+   /// </summary>
+   /// <returns>符合当前筛选条件的测试记录集合。</returns>
    private IEnumerable<OperationResultRow> FilteredRecords() => _records.Where(r =>
       (string.IsNullOrEmpty(ResultStationKey) || r.StationId.ToString() == ResultStationKey)
       && (string.IsNullOrEmpty(ResultBarKey) || r.Bar.Id.ToString() == ResultBarKey)
       && (string.IsNullOrWhiteSpace(ResultChip) || r.ChipNumber.ToString() == ResultChip.Trim())
       && (ResultVerdict == "全部" || r.Verdict == ResultVerdict));
+   /// <summary>
+   /// 刷新测试结果集合。
+   /// </summary>
    private void RefreshResults()
    {
       Results.Clear(); foreach (var row in FilteredRecords().Reverse().Take(200)) Results.Add(row);
       ExportCommand.NotifyCanExecuteChanged();
    }
-   private bool CanExport() => FilteredRecords().Any();
+   /// <summary>
+   /// 判断当前是否具有可导出的测试结果。
+   /// </summary>
+   /// <returns>当前是否具有可导出的测试结果的判断结果。</returns>
+   private bool CanExport() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Results") && FilteredRecords().Any();
+   /// <summary>
+   /// 将当前筛选的测试记录转换为 CSV 文本。
+   /// </summary>
+   /// <returns>当前筛选结果的 CSV 文本。</returns>
    internal string CreateCsv()
    {
+      PermissionSession.Current.Demand(ApplicationPermissions.Operation + ".Results");
       string Cell(object? value)
       {
          var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
@@ -535,12 +898,18 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
       return string.Join(Environment.NewLine, lines);
    }
+   /// <summary>
+   /// 导出当前筛选的测试记录。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanExport))]
    private void Export()
    {
       try { OperationExportService.Save(CreateCsv()); }
       catch (Exception ex) { Message = $"导出失败：{ex.Message}"; }
    }
+   /// <summary>
+   /// 通知更新运行状态。
+   /// </summary>
    private void NotifyState()
    {
       foreach (var property in new[] { nameof(CanEdit), nameof(CanSelectBars), nameof(IsBusy), nameof(IsIndependent), nameof(SelectionSummary),
@@ -565,7 +934,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;
       StartCommand.NotifyCanExecuteChanged(); RetestCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
    }
+   /// <summary>
+   /// 判断当前页面实例能否复用于本次导航。
+   /// </summary>
+   /// <param name="navigationContext">导航上下文。</param>
+   /// <returns>当前页面实例能否复用于本次导航的判断结果。</returns>
    public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+   /// <summary>
+   /// 接收导航参数并刷新当前页面的数据。
+   /// </summary>
+   /// <param name="navigationContext">导航上下文。</param>
    public void OnNavigatedTo(NavigationContext navigationContext)
    {
       _active = true;
@@ -573,6 +951,10 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       if (_initialized && !IsBusy && _configurationPending) SynchronizeStations();
       if (_initialized) UpdateDevices();
    }
+   /// <summary>
+   /// 处理离开页面时的状态保存和清理。
+   /// </summary>
+   /// <param name="navigationContext">导航上下文。</param>
    public void OnNavigatedFrom(NavigationContext navigationContext)
    {
       CloseChart();

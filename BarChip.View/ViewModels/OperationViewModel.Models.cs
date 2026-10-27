@@ -15,15 +15,43 @@ public partial class OperationViewModel
 {
     private DateTime _todayDate = DateTime.Today;
     private DispatcherTimer? _todayTimer;
+    /// <summary>
+    /// 当前测试型号名称。
+    /// </summary>
     public string ActiveModelName => _context.ActiveModel?.Name ?? "—";
+    /// <summary>
+    /// 是否允许打开型号管理。
+    /// </summary>
     public bool CanOpenModels => CanEdit && _context.Models is not null;
+    /// <summary>
+    /// 当日生产统计。
+    /// </summary>
     public ProductionSummary TodaySummary { get; private set => SetProperty(ref field, value); } = new(0, 0, 0, 0, 0);
+    /// <summary>
+    /// 指定日期范围的生产统计。
+    /// </summary>
     public ProductionSummary RangeSummary { get; private set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(RangeHasYieldData)); } } = new(0, 0, 0, 0, 0);
+    /// <summary>
+    /// 当前统计范围是否具有良率数据。
+    /// </summary>
     public bool RangeHasYieldData => RangeSummary.OkChips + RangeSummary.NgChips > 0;
+    /// <summary>
+    /// 统计范围的开始时间。
+    /// </summary>
     public DateTime RangeStart { get; set => SetProperty(ref field, value); } = DateTime.Today;
+    /// <summary>
+    /// 统计范围的结束时间。
+    /// </summary>
     public DateTime RangeEnd { get; set => SetProperty(ref field, value); } = DateTime.Today.AddDays(1).AddSeconds(-1);
+    /// <summary>
+    /// 统计数据错误信息。
+    /// </summary>
     public string StatisticsError { get; private set => SetProperty(ref field, value); } = "";
 
+    /// <summary>
+    /// 打开测试型号选择和管理窗口。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     [RelayCommand(CanExecute = nameof(CanOpenModels))]
     private async Task OpenModelDialogAsync()
     {
@@ -33,6 +61,12 @@ public partial class OperationViewModel
             .GetResultAsync<bool?>();
     }
 
+    /// <summary>
+    /// 根据型号对话框结果切换测试型号。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <param name="saveChanges">是否先保存当前修改。</param>
+    /// <returns>根据型号对话框结果切换测试型号是否成功。</returns>
     private async Task<bool> SwitchModelFromDialogAsync(Guid id, bool saveChanges)
     {
         if (!CanOpenModels) throw new InvalidOperationException("测试期间不能切换型号。");
@@ -49,6 +83,10 @@ public partial class OperationViewModel
         finally { _switchingModel = false; NotifyState(); }
     }
 
+    /// <summary>
+    /// 在当前测试型号变化后更新关联状态。
+    /// </summary>
+    /// <param name="args">事件参数。</param>
     private void OnActiveModelChanged(ActiveModelChangedEventArgs args)
     {
         RaisePropertyChanged(nameof(ActiveModelName));
@@ -75,6 +113,10 @@ public partial class OperationViewModel
         NotifyState();
     }
 
+    /// <summary>
+    /// 刷新当日生产统计。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task RefreshTodaySummaryAsync()
     {
         var day = DateTime.Today;
@@ -97,6 +139,10 @@ public partial class OperationViewModel
         catch (Exception ex) { StatisticsError = "统计加载失败：" + ex.GetBaseException().Message; }
     }
 
+    /// <summary>
+    /// 查询指定时间范围的本次会话统计。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     [RelayCommand]
     private async Task QueryRangeSummaryAsync()
     {
@@ -111,6 +157,9 @@ public partial class OperationViewModel
         catch (Exception ex) { StatisticsError = "统计查询失败：" + ex.GetBaseException().Message; }
     }
 
+    /// <summary>
+    /// 在本次会话的测试结果变化后更新关联状态。
+    /// </summary>
     private void OnSessionResultsChanged()
     {
         _ = RefreshTodaySummaryAsync();

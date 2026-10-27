@@ -6,6 +6,10 @@ namespace BarChip.View.Services;
 
 internal static class OperationExportService
 {
+   /// <summary>
+   /// 让用户选择目标文件并保存生产结果列表的 CSV 文本。
+   /// </summary>
+   /// <param name="csv">CSV 文本内容。</param>
    public static void Save(string csv)
    {
       var dialog = new SaveFileDialog { Filter = "CSV 文件|*.csv", FileName = $"测试记录-{DateTime.Now:yyyyMMdd-HHmmss}.csv" };

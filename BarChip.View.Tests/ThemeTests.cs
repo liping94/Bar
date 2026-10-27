@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -81,11 +81,11 @@ internal static partial class Program
                         var permissions = new PermissionManagementView();
                         host.RootVisual = permissions;
                         Layout(permissions);
-                        AssertColor(permissions.Background, "#F5F6F8", "权限页面背景");
-                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#25282D", "权限局部系统文字色");
+                        AssertColor(permissions.Background, "#FFFFFF", "用户与角色面板背景");
+                        AssertColor(permissions.Foreground, "#25282D", "用户与角色文字色");
                         Complete(() => theme.SetThemeAsync(ThemeMode.Dark), permissions);
-                        AssertColor(permissions.Background, "#181818", "已打开权限页面背景");
-                        AssertColor((Brush)permissions.Resources[SystemColors.WindowTextBrushKey], "#E8E8EA", "权限局部系统文字色更新");
+                        AssertColor(permissions.Background, "#222222", "已打开用户与角色面板背景");
+                        AssertColor(permissions.Foreground, "#E8E8EA", "用户与角色文字色更新");
                     }
                     finally { PermissionControlRuntime.ClearConfiguredStore(); }
                 }

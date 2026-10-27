@@ -117,7 +117,7 @@ internal static partial class Program
                 Assert(a.Runtime.IsInUse && !a.CanEdit, "通信失败时仍占用的设备被解锁");
             }
             await AwaitMotion(() => !a.Runtime.IsInUse);
-            Assert(a.CanEdit && a.Runtime.Log.Any(line => line.Contains("重连")), "失败状态或重连日志未同步");
+            Assert(a.CanEdit && a.Runtime.Status == HardwareConnectionStatus.Failed && a.Runtime.Message.Length > 0, "连接失败状态或原因未同步");
             await Failure(a.Id, "尚未连接");
             await hardware.DisconnectAsync(b.Id);
             using var restored = new HardwareService(path, new HardwareTestFactory()); await restored.InitializeAsync();

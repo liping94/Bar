@@ -7,245 +7,66 @@
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:commonModule="clr-namespace:BarChip.Common;assembly=BarChip.Common"
     x:Class="BarChip.View.Views.LoginView"
-    d:DataContext="{d:DesignInstance vm:LoginViewModel}"
-    hc:WindowAttach.IsDragElement="True"
+    d:DataContext="{d:DesignInstance Type=vm:LoginViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
+    hc:WindowAttach.IsDragElement="True"
     Height="530"
     Width="800">
-    <UserControl.Resources>
-        <Style x:Key="LoginField" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="14,0,10,0"/>
-            <Setter Property="Height" Value="44"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                </Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="LoginAccountItem" TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="Margin" Value="0,2"/>
-            <Setter Property="MinHeight" Value="40"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="6"
-                            Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="24"/>
-                                </Grid.ColumnDefinitions>
-                                <ContentPresenter
-                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
-                                <Path
-                                    x:Name="SelectedMark"
-                                    Grid.Column="1"
-                                    Data="M0,5 L4,9 L12,1"
-                                    Stroke="{TemplateBinding Foreground}"
-                                    StrokeThickness="1.6"
-                                    StrokeStartLineCap="Round"
-                                    StrokeEndLineCap="Round"
-                                    Width="13"
-                                    Height="10"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Visibility="Hidden"/>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="LoginAccountSelector" TargetType="ComboBox">
-            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="44"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="MaxDropDownHeight" Value="240"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="ItemContainerStyle" Value="{StaticResource LoginAccountItem}"/>
-            <!-- 完整替换弹出层与选项模板，保留 ComboBox 的选择、键盘和 MVVM 绑定行为。 -->
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid SnapsToDevicePixels="True">
-                            <Border Background="{TemplateBinding Background}" CornerRadius="8"/>
-                            <ToggleButton
-                                x:Name="AccountToggle"
-                                Focusable="False"
-                                ClickMode="Press"
-                                Style="{x:Null}"
-                                IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="Transparent" CornerRadius="8"/>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <Path
-                                Data="M8,1 A3,3 0 1 1 7.99,1 M2,17 V14 C2,9 14,9 14,14 V17"
-                                Stroke="{DynamicResource TextSecondaryBrush}"
-                                StrokeThickness="1.5"
-                                Width="16"
-                                Height="18"
-                                Stretch="Uniform"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                Margin="14,0,0,0"
-                                IsHitTestVisible="False"/>
-                            <ContentPresenter
-                                Margin="50,0,40,0"
-                                VerticalAlignment="Center"
-                                IsHitTestVisible="False"
-                                Content="{TemplateBinding SelectionBoxItem}"
-                                ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
-                            <Path
-                                x:Name="AccountArrow"
-                                Data="M0,0 L5,5 L10,0"
-                                Stroke="{DynamicResource TextSecondaryBrush}"
-                                StrokeThickness="1.5"
-                                Width="11"
-                                Height="6"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Margin="0,0,18,0"
-                                RenderTransformOrigin="0.5,0.5"
-                                IsHitTestVisible="False"/>
-                            <Popup
-                                x:Name="PART_Popup"
-                                Placement="Bottom"
-                                HorizontalOffset="8"
-                                VerticalOffset="-2"
-                                IsOpen="{TemplateBinding IsDropDownOpen}"
-                                AllowsTransparency="True"
-                                Focusable="False"
-                                PopupAnimation="None">
-                                <Grid>
-                                    <Border
-                                        x:Name="AccountPopupSurface"
-                                        Background="{DynamicResource PopupBrush}"
-                                        CornerRadius="8"
-                                        Padding="6"
-                                        Margin="8"
-                                        Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
-                                        <Border.Effect>
-                                            <DropShadowEffect
-                                                Color="{DynamicResource ThemeShadowColor}"
-                                                BlurRadius="10"
-                                                ShadowDepth="2"
-                                                Opacity="0.18"/>
-                                        </Border.Effect>
-                                        <ScrollViewer
-                                            MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                            CanContentScroll="True"
-                                            HorizontalScrollBarVisibility="Disabled"
-                                            VerticalScrollBarVisibility="Auto">
-                                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                        </ScrollViewer>
-                                    </Border>
-                                </Grid>
-                            </Popup>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsDropDownOpen" Value="True">
-                                <Setter TargetName="AccountArrow" Property="RenderTransform">
-                                    <Setter.Value>
-                                        <RotateTransform Angle="180"/>
-                                    </Setter.Value>
-                                </Setter>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                </Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                </Trigger>
-                <Trigger Property="IsDropDownOpen" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.45"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="LoginPassword" TargetType="PasswordBox" BasedOn="{StaticResource PasswordBoxExtend}">
-            <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-    </UserControl.Resources>
-    <Grid Background="{DynamicResource AppBackgroundBrush}">
+    <UserControl.Resources></UserControl.Resources>
+    <Grid
+        Background="{DynamicResource AppBackgroundBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="460"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition
+                Width="460" />
+            <ColumnDefinition
+                Width="*" />
         </Grid.ColumnDefinitions>
-        <Grid x:Name="LoginBrandPanel" ClipToBounds="True">
+        <Grid
+            x:Name="LoginBrandPanel"
+            ClipToBounds="True">
             <Grid.Background>
                 <!-- 原图右侧含白色占位区，只显示芯片图片部分。 -->
                 <ImageBrush
                     ImageSource="../Images/Login/BAR条登录界面11.jpg"
                     ViewboxUnits="RelativeToBoundingBox"
                     Viewbox="0,0,0.6675,1"
-                    Stretch="UniformToFill"/>
+                    Stretch="UniformToFill" />
             </Grid.Background>
             <!-- 图片遮罩属于品牌图像处理，两套主题均保留深色图像与白字。 -->
-            <Grid IsHitTestVisible="False">
+            <Grid
+                IsHitTestVisible="False">
                 <Grid.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#B30A1420" Offset="0"/>
-                        <GradientStop Color="#140A1420" Offset="0.45"/>
-                        <GradientStop Color="#E60A1420" Offset="1"/>
+                    <LinearGradientBrush
+                        StartPoint="0,0"
+                        EndPoint="0,1">
+                        <GradientStop
+                            Color="#B30A1420"
+                            Offset="0" />
+                        <GradientStop
+                            Color="#140A1420"
+                            Offset="0.45" />
+                        <GradientStop
+                            Color="#E60A1420"
+                            Offset="1" />
                     </LinearGradientBrush>
                 </Grid.Background>
             </Grid>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="28">
-                <Image Source="/BarChip.Share;component/Icons/Icon.ico" Width="28" Height="28"/>
+            <StackPanel
+                Orientation="Horizontal"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Margin="28">
+                <Image
+                    Source="/BarChip.Share;component/Icons/Icon.ico"
+                    Width="28"
+                    Height="28" />
                 <TextBlock
                     Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
                     Foreground="{DynamicResource OnAccentBrush}"
                     FontSize="18"
                     FontWeight="SemiBold"
                     VerticalAlignment="Center"
-                    Margin="10,0,0,0"/>
+                    Margin="10,0,0,0" />
             </StackPanel>
             <TextBlock
                 Text="{DynamicResource LvSystemName}"
@@ -254,37 +75,47 @@
                 FontWeight="SemiBold"
                 VerticalAlignment="Bottom"
                 Margin="32,0,32,40"
-                TextWrapping="Wrap"/>
+                TextWrapping="Wrap" />
         </Grid>
-        <Grid x:Name="LoginFormPanel" Grid.Column="1" Background="{DynamicResource SurfaceBrush}">
-            <Grid Margin="40,0">
+        <Grid
+            x:Name="LoginFormPanel"
+            Grid.Column="1"
+            Background="{DynamicResource SurfaceBrush}">
+            <Grid
+                Margin="40,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="72"/>
+                    <RowDefinition
+                        Height="*" />
+                    <RowDefinition
+                        Height="72" />
                 </Grid.RowDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel
+                    VerticalAlignment="Center">
                     <TextBlock
                         Text="{DynamicResource LvAccountLabel}"
                         Foreground="{DynamicResource TextSecondaryBrush}"
                         FontSize="13"
-                        Margin="0,28,0,8"/>
+                        Margin="0,28,0,8" />
                     <ComboBox
                         x:Name="LoginAccount"
                         Style="{StaticResource LoginAccountSelector}"
                         ItemsSource="{Binding Users}"
                         SelectedItem="{Binding SelectedUser,Mode=TwoWay}"
                         DisplayMemberPath="EffectiveDisplayName"
-                        AutomationProperties.Name="{DynamicResource LvAccountLabel}"/>
+                        AutomationProperties.Name="{DynamicResource LvAccountLabel}" />
                     <TextBlock
                         Text="{DynamicResource LvPasswordLabel}"
                         Foreground="{DynamicResource TextSecondaryBrush}"
                         FontSize="13"
-                        Margin="0,20,0,8"/>
-                    <Border Style="{StaticResource LoginField}">
+                        Margin="0,20,0,8" />
+                    <Border
+                        Style="{StaticResource LoginField}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="28"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition
+                                    Width="28" />
+                                <ColumnDefinition
+                                    Width="*" />
                             </Grid.ColumnDefinitions>
                             <Path
                                 Data="M4,8 V5 A4,4 0 0 1 12,5 V8 M2,8 H14 V18 H2 Z M8,12 V14"
@@ -294,21 +125,25 @@
                                 Height="18"
                                 Stretch="Uniform"
                                 HorizontalAlignment="Left"
-                                VerticalAlignment="Center"/>
+                                VerticalAlignment="Center" />
                             <PasswordBox
                                 x:Name="PasswordInput"
                                 Grid.Column="1"
                                 Style="{StaticResource LoginPassword}"
                                 hc:InfoElement.Placeholder="{DynamicResource LvPwdHolder}"
                                 AutomationProperties.Name="{DynamicResource LvPasswordLabel}"
-                                PasswordChanged="PasswordInput_OnPasswordChanged"/>
+                                PasswordChanged="PasswordInput_OnPasswordChanged" />
                         </Grid>
                     </Border>
-                    <Grid Margin="0,28,0,0">
+                    <Grid
+                        Margin="0,28,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="88"/>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="12" />
+                            <ColumnDefinition
+                                Width="88" />
                         </Grid.ColumnDefinitions>
                         <Button
                             x:Name="LoginSubmit"
@@ -317,7 +152,7 @@
                             Style="{StaticResource ButtonAccent}"
                             Height="42"
                             FontSize="14"
-                            IsDefault="True"/>
+                            IsDefault="True" />
                         <Button
                             x:Name="LoginCancel"
                             Grid.Column="2"
@@ -326,7 +161,7 @@
                             Style="{StaticResource ButtonSecondary}"
                             Height="42"
                             FontSize="14"
-                            IsCancel="True"/>
+                            IsCancel="True" />
                     </Grid>
                     <TextBlock
                         Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=CopyRight}"
@@ -335,10 +170,13 @@
                         TextWrapping="Wrap"
                         LineHeight="17"
                         Margin="0 40 0 0"
-                        HorizontalAlignment="Center"/>
+                        HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
-            <StackPanel VerticalAlignment="Top" Margin="16,12" hc:Growl.Token="Login"/>
+            <StackPanel
+                VerticalAlignment="Top"
+                Margin="16,12"
+                hc:Growl.Token="Login" />
         </Grid>
     </Grid>
 </UserControl>

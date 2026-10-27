@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using BarChip.View.Constant;
@@ -36,7 +36,10 @@ internal static partial class Program
                 host.Show(); Request(manager, RegionConstant.MainRegion, nameof(TestSettingView)); PlotLayout(root);
                 var settings = (TestSettingViewModel)((TestSettingView)ActiveView(manager, RegionConstant.MainRegion)).DataContext;
                 Complete(() => settings.LoadedCommand.ExecuteAsync(null), root);
-                var plot = (CurvilinearView)ActiveView(manager, RegionConstant.CommonParameterRegion);
+                settings.AddStation(new BarChip.View.Models.StationInfoBase { Description = "曲线工位" }); PlotLayout(root);
+                var stationPage = (ConditionBaseViewModel)((ConditionBaseView)ActiveView(manager, RegionConstant.TestSettingContentRegion)).DataContext;
+                stationPage.CurrentPage = stationPage.Items.Single(i => i.NavigateView == nameof(CurvilinearView)); PlotLayout(root);
+                var plot = (CurvilinearView)ActiveView(manager, RegionConstant.ConditionRegion);
                 var page = (CurvilinearViewModel)plot.DataContext;
                 Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
                 CreatePlotDraft(page, "LIV"); CreatePlotDraft(page, "SPECTRUM"); PlotLayout(root);
@@ -62,7 +65,7 @@ internal static partial class Program
                             $"新增工位后列表背景变色：{surface.Value} → {surface.Key.Background}");
                     ((StationInfoViewModel)editor.DataContext).CloseCommand.Execute(null);
                     Complete(() => pendingAdd, root); PlotLayout(root);
-                    Assert(plot.IsEnabled && settings.Stations!.Count == 0, "取消新增未恢复页面或创建了工位");
+                    Assert(plot.IsEnabled && settings.Stations!.Count == 1, "取消新增未恢复页面或创建了工位");
                     Assert(ReferenceEquals(selectedType, page.SelectedType) && ReferenceEquals(selectedSeries, page.SelectedSeries),
                         "打开弹窗改变了曲线列表选择");
                     foreach (var surface in surfaces)
@@ -74,7 +77,7 @@ internal static partial class Program
                 var newStation = Descendants<StationInfoView>(host).Single(v => v.IsVisible);
                 ((StationInfoViewModel)newStation.DataContext).SureCommand.Execute(null);
                 Complete(() => pendingAdd, root); PlotLayout(root);
-                Assert(settings.Stations!.Count == 1 && settings.CurrentStation is not null, "确定新增工位失效");
+                Assert(settings.Stations!.Count == 2 && settings.CurrentStation is not null, "确定新增工位失效");
             }
             finally
             {

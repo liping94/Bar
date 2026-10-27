@@ -5,10 +5,12 @@
 - 模块树、用户、角色和权限规则领域模型；
 - LiteDB 5.0.21 单文件数据库持久化；
 - 基于用户关联角色、角色显式允许/拒绝和向下继承的权限计算；
-- 模块配置、用户角色和角色权限 WPF 管理界面；
+- 简化后的「用户与角色」WPF 管理界面，以及模块内页签授权；
 - 数据完整性校验、数据库事务、唯一索引和自动权限快照刷新。
 
-当前类库已经加入 `PSS_BAR_WPF.sln`，主程序也已注册权限仓储和权限服务。第一次上手请先阅读 [USAGE.zh-CN.md](USAGE.zh-CN.md)，该文档按“启动、录模块、建角色、建用户、接菜单和业务鉴权”的顺序给出完整操作流程。
+当前主程序已接入真实登录会话、菜单及页签隐藏、Prism 导航拦截和关键执行入口鉴权。日常使用与当前集成说明请阅读 [INTEGRATION.zh-CN.md](INTEGRATION.zh-CN.md)。下文保留底层权限模型与 API 说明；原三页模块配置界面已由「用户」「角色」双页界面替代。
+
+界面样式统一位于 `Resources/Styles`。主程序通过 `BarChip.View/Resources/Resources.xaml` 加载；独立宿主需在应用资源中引用 `/BarChip.PermissionControl;component/Resources/Styles.xaml`，它会共享加载基础控件和主题。`Resources/Scopes` 只提供局部类型映射，`Views` 中不再定义样式。
 
 ## 1. 总体设计
 
@@ -41,7 +43,7 @@ PermissionManagementView                     v
 | 类型 | 用途 | 示例 |
 | --- | --- | --- |
 | `Directory` | 组织子模块，本身通常不导航 | 系统管理、测试管理 |
-| `Page` | 一个菜单、页面或导航目标 | 用户管理、系统校准 |
+| `Page` | 一个菜单、页面或导航目标 | 权限配置、系统校准 |
 | `Action` | 页面中的敏感操作 | 添加用户、删除用户、修改参数 |
 
 不要给每个文本框或普通布局元素创建模块。只有需要控制“能否看见、能否进入、能否执行”的产品能力才需要模块。
@@ -76,10 +78,9 @@ PermissionManagementView                     v
 | `System.Settings` | 系统配置 | Page | `System` | `SystemSettingView` |
 | `System.Calibration` | 系统校准 | Page | `System` | `CalibrationView` |
 | `Security` | 安全管理 | Directory | - | - |
-| `Security.Users` | 用户管理 | Page | `Security` | `UserManageView` |
 | `Security.Permissions` | 权限配置 | Page | `Security` | `PermissionManagementView` |
-| `Security.Users.Add` | 添加用户 | Action | `Security.Users` | - |
-| `Security.Users.Delete` | 删除用户 | Action | `Security.Users` | - |
+| `Security.Users.Add` | 添加用户 | Action | `Security.Permissions` | - |
+| `Security.Users.Delete` | 删除用户 | Action | `Security.Permissions` | - |
 
 以后增加页面时，先判断它是否需要独立授权；需要时在模块配置页增加记录，并把 `NavigationTarget` 对应到实际 View。
 
@@ -133,14 +134,14 @@ AppliesToDescendants = 是否作用到全部后代
 8. 没有拒绝且命中至少一个 `Allow`：允许。
 9. 没有允许规则：默认拒绝。
 
-普通用户遵循“默认拒绝、拒绝优先”。例如一个角色允许“用户管理”及后代，而另一个角色拒绝“删除用户”，最终删除操作被拒绝。
+普通用户遵循“默认拒绝、拒绝优先”。例如一个角色允许“权限配置”及后代，而另一个角色拒绝“删除用户”，最终删除操作被拒绝。
 
 ## 5. LiteDB 配置
 
 类库使用稳定版 LiteDB `5.0.21`。数据库路径、密码、连接方式和集合名均可配置，没有写死到仓储实现中。
 
 ```csharp
-using PermissionControl.Persistence;
+using BarChip.PermissionControl.Persistence;
 
 var options = new LiteDbPermissionOptions(
    databasePath: permissionDatabasePathFromYourConfiguration,
@@ -228,14 +229,14 @@ PermissionControlRuntime.ClearConfiguredStore();
 
 在 Visual Studio 中：
 
-1. “添加” -> “现有项目”，选择 `PermissionControl/PermissionControl.csproj`；
+1. “添加” -> “现有项目”，选择 `BarChip.PermissionControl/BarChip.PermissionControl.csproj`；
 2. 给需要调用权限的模块添加 `PermissionControl` 项目引用。
 
 命令行等价操作：
 
 ```powershell
-dotnet sln .\PSS_BAR_WPF.sln add .\PermissionControl\PermissionControl.csproj
-dotnet add .\ViewModule\ViewModule.csproj reference .\PermissionControl\PermissionControl.csproj
+dotnet sln .\BarChip.sln add .\BarChip.PermissionControl\BarChip.PermissionControl.csproj
+dotnet add .\BarChip.View\BarChip.View.csproj reference .\BarChip.PermissionControl\BarChip.PermissionControl.csproj
 ```
 
 如果项目引用已经存在，无需重复执行这些命令。
@@ -279,15 +280,15 @@ if (permissionStore.GetUsers().Count == 0)
 
 ### 7.4 对接现有菜单
 
-当前 `ViewModule/Settings/menus.json` 已有 `code` 字段，但内容为空。把它填写为模块配置页中的 Code：
+当前 `BarChip.View/Settings/menus.json` 已配置业务权限编码，并与 `ApplicationPermissions` 对齐。例如：
 
 ```json
 {
-  "code": "Security.Users",
-  "title": "用户管理",
-  "image": "Users",
-  "checkImage": "CheckUsers",
-  "viewName": "UserManageView"
+  "code": "System.Settings",
+  "title": "HpSetting",
+  "image": "Setting",
+  "checkImage": "CheckSetting",
+  "viewName": "SystemSettingView"
 }
 ```
 
@@ -371,13 +372,13 @@ logger.Info(new
 构建类库：
 
 ```powershell
-dotnet build .\PermissionControl\PermissionControl.csproj --configuration Release
+dotnet build .\BarChip.PermissionControl\BarChip.PermissionControl.csproj --configuration Release
 ```
 
 运行隔离验证：
 
 ```powershell
-dotnet run --project .\PermissionControl.Tests\PermissionControl.Tests.csproj --configuration Release
+dotnet run --project .\BarChip.View.Tests\BarChip.View.Tests.csproj --configuration Release -- --filter TestPermission
 ```
 
 验证内容包括：
@@ -412,3 +413,6 @@ LiteDB 官方资料：
 - 连接字符串：https://www.litedb.org/docs/connection-string/
 - 集合：https://www.litedb.org/docs/collections/
 - 索引：https://www.litedb.org/docs/indexes/
+
+
+项目全貌、页面鉴权与导航的关系见 [综合技术说明](../PROJECT_GUIDE.md)。当前用户操作说明见 [使用指南](USAGE.zh-CN.md)，接口验证由 BarChip.View.Tests 的权限专项执行。

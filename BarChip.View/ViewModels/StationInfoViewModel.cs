@@ -12,19 +12,40 @@ namespace BarChip.View.ViewModels;
 public partial class StationInfoViewModel : BindableBase, IDialogResultable<StationInfoBase?>, IDisposable
 {
    // 只有点击确定才返回草稿，关闭或取消时保持为空。
+   /// <summary>
+   /// 操作结果。
+   /// </summary>
    public StationInfoBase? Result
    {
       get;
       set => SetProperty(ref field, value);
    } = new();
 
+   /// <summary>
+   /// 关闭窗口的回调。
+   /// </summary>
    public Action? CloseAction { get; set; }
 
+   /// <summary>
+   /// 分组集合。
+   /// </summary>
    public ObservableCollection<StationDeviceGroupViewModel> Groups { get; } = new();
+   /// <summary>
+   /// 全部设备绑定。
+   /// </summary>
    public IEnumerable<StationDeviceBindingViewModel> AllBindings => Groups.SelectMany(g => g.Bindings);
    private Func<string, IReadOnlyList<string>> _references = _ => Array.Empty<string>();
+   /// <summary>
+   /// 错误说明。
+   /// </summary>
    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
 
+   /// <summary>
+   /// 初始化当前对象的编辑或运行状态。
+   /// </summary>
+   /// <param name="draft">未保存的编辑草稿。</param>
+   /// <param name="hardware">硬件访问服务。</param>
+   /// <param name="references">可用引用集合或引用查询回调。</param>
    public void Initialize(StationInfoBase draft, HardwareService hardware, Func<string, IReadOnlyList<string>>? references = null)
    {
       Dispose();
@@ -36,10 +57,22 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       ErrorMessage = "";
    }
 
+   /// <summary>
+   /// 获取当前设备被工位引用的信息。
+   /// </summary>
+   /// <param name="key">用于查找或绑定的键。</param>
+   /// <returns>当前设备被其他工位引用的说明。</returns>
    internal IReadOnlyList<string> References(string key) => _references(key.Trim());
+   /// <summary>
+   /// 显示当前操作的错误信息。
+   /// </summary>
+   /// <param name="message">提示或日志消息。</param>
    internal void ReportError(string message) => ErrorMessage = message;
 
 
+   /// <summary>
+   /// 取消工位编辑、释放订阅并关闭对话框。
+   /// </summary>
    [RelayCommand]
    private void Close()
    {
@@ -48,6 +81,9 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       CloseAction?.Invoke();
    }
 
+   /// <summary>
+   /// 确认当前输入并关闭对话框。
+   /// </summary>
    [RelayCommand]
    private void Sure()
    {
@@ -78,6 +114,9 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       CloseAction?.Invoke();
    }
 
+   /// <summary>
+   /// 释放当前实例使用的资源。
+   /// </summary>
    public void Dispose()
    {
       foreach (var group in Groups) group.Dispose();

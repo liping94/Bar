@@ -11,13 +11,34 @@ namespace BarChip.Data;
 internal sealed class EntityMetadata
 {
     private static readonly ConcurrentDictionary<Type, EntityMetadata> Cache = new();
+    /// <summary>
+    /// 获取指定对象对应的配置。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>实体的表名、主键、属性和 JSON 列元数据。</returns>
     public static EntityMetadata For(Type type) => Cache.GetOrAdd(type, t => new(t));
+    /// <summary>
+    /// 类型。
+    /// </summary>
     public Type Type { get; }
+    /// <summary>
+    /// 数据表名称。
+    /// </summary>
     public string Table { get; }
+    /// <summary>
+    /// 实体主键属性的元数据。
+    /// </summary>
     public PropertyInfo Key { get; }
+    /// <summary>
+    /// 属性集合。
+    /// </summary>
     public IReadOnlyList<PropertyInfo> Properties { get; }
     public static readonly JsonSerializerSettings JsonSettings = new() { TypeNameHandling = TypeNameHandling.None };
 
+    /// <summary>
+    /// 初始化 EntityMetadata 实例。
+    /// </summary>
+    /// <param name="type">类型。</param>
     private EntityMetadata(Type type)
     {
         Type = type;
@@ -54,21 +75,48 @@ internal sealed class EntityMetadata
             throw new DatabaseConfigurationException($"{type.Name} 存在重复字段名。");
     }
 
+    /// <summary>
+    /// 获取实体属性对应的数据库列名。
+    /// </summary>
+    /// <param name="p">待映射的属性元数据。</param>
+    /// <returns>实体属性对应的数据库列名。</returns>
     public static string Column(PropertyInfo p) => p.GetCustomAttribute<ColumnAttribute>()?.Name ?? p.Name;
+    /// <summary>
+    /// 判断属性是否使用 JSON 列存储。
+    /// </summary>
+    /// <param name="p">待映射的属性元数据。</param>
+    /// <returns>属性是否使用 JSON 列存储的判断结果。</returns>
     public static bool IsJson(PropertyInfo p) => p.GetCustomAttribute<JsonColumnAttribute>() is not null;
+    /// <summary>
+    /// 判断类型是否可直接作为数据库标量保存。
+    /// </summary>
+    /// <param name="t">目标数据类型。</param>
+    /// <returns>类型是否可直接作为数据库标量保存的判断结果。</returns>
     public static bool IsScalar(Type t) => t.IsEnum || t == typeof(string) || t == typeof(Guid) || t == typeof(byte[])
         || t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(bool)
         || t == typeof(byte) || t == typeof(short) || t == typeof(int) || t == typeof(long)
         || t == typeof(float) || t == typeof(double) || t == typeof(decimal);
+    /// <summary>
+    /// 检查表名或字段名是否符合映射要求。
+    /// </summary>
+    /// <param name="name">名称。</param>
     private static void ValidateName(string name)
     {
         if (!Regex.IsMatch(name, @"^[A-Za-z_][A-Za-z0-9_]{0,127}$"))
             throw new DatabaseConfigurationException($"数据库对象名称无效：{name}。");
     }
+    /// <summary>
+    /// 检查实体主键类型是否受支持。
+    /// </summary>
+    /// <param name="keyType">主键的数据类型。</param>
     public void ValidateKeyType(Type keyType)
     {
         if (Key.PropertyType != keyType) throw new DatabaseConfigurationException($"{Type.Name} 的主键类型是 {Key.PropertyType.Name}。");
     }
+    /// <summary>
+    /// 检查配置的内容和引用是否有效。
+    /// </summary>
+    /// <param name="entity">数据实体。</param>
     public void Validate(object entity)
     {
         ArgumentNullException.ThrowIfNull(entity);
@@ -80,6 +128,11 @@ internal sealed class EntityMetadata
             ValidateValue(p, p.GetValue(entity));
     }
 
+    /// <summary>
+    /// 检查待写入值是否符合实体映射要求。
+    /// </summary>
+    /// <param name="p">待映射的属性元数据。</param>
+    /// <param name="value">待处理的值。</param>
     internal void ValidateValue(PropertyInfo p, object? value)
     {
         if (value is string text && !IsJson(p) && text.Length > (p.GetCustomAttribute<MaxLengthAttribute>()?.Length ?? (p == Key ? 128 : 2000)))

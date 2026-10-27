@@ -13,13 +13,27 @@ namespace BarChip.View.ViewModels;
 public sealed class StationDeviceChoiceViewModel : BindableBase
 {
     private readonly StationDeviceGroupViewModel _group;
+    /// <summary>
+    /// 设备配置。
+    /// </summary>
     public HardwareReferenceViewModel Device { get; }
+    /// <summary>
+    /// 初始化 StationDeviceChoiceViewModel 实例。
+    /// </summary>
+    /// <param name="group">分组。</param>
+    /// <param name="device">设备配置。</param>
     public StationDeviceChoiceViewModel(StationDeviceGroupViewModel group, HardwareReferenceViewModel device) { _group = group; Device = device; }
+    /// <summary>
+    /// 是否选中。
+    /// </summary>
     public bool IsSelected
     {
         get => _group.Bindings.Any(b => b.DeviceId == Device.Id);
         set { if (value != IsSelected) _group.Toggle(this, value); RaisePropertyChanged(); }
     }
+    /// <summary>
+    /// 刷新界面或缓存中的当前状态。
+    /// </summary>
     internal void Refresh() => RaisePropertyChanged(nameof(IsSelected));
 }
 
@@ -28,6 +42,12 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
     private readonly StationDeviceGroupViewModel _group;
     private Guid _deviceId;
     private bool _updating;
+    /// <summary>
+    /// 初始化 StationDeviceBindingViewModel 实例。
+    /// </summary>
+    /// <param name="group">分组。</param>
+    /// <param name="binding">数据或设备绑定。</param>
+    /// <param name="hardware">硬件访问服务。</param>
     public StationDeviceBindingViewModel(StationDeviceGroupViewModel group, StationDeviceBinding binding, HardwareService hardware)
     {
         _group = group; Id = binding.Id; Key = OriginalKey = binding.Key ?? ""; Alias = binding.Alias ?? ""; _deviceId = binding.DeviceId;
@@ -36,16 +56,52 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
         RemoveCommand = new RelayCommand(() => group.Remove(this));
         ReplaceCommand = new RelayCommand(() => IsReplacing = !IsReplacing);
     }
+    /// <summary>
+    /// 稳定标识。
+    /// </summary>
     public Guid Id { get; }
+    /// <summary>
+    /// 设备配置标识。
+    /// </summary>
     public Guid DeviceId => _deviceId;
+    /// <summary>
+    /// 编辑前的稳定键。
+    /// </summary>
     public string OriginalKey { get; }
+    /// <summary>
+    /// 工位内部访问设备的稳定绑定键。
+    /// </summary>
     public string Key { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 用户自定义别名。
+    /// </summary>
     public string Alias { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 选择器。
+    /// </summary>
     public HardwarePickerViewModel Picker { get; }
+    /// <summary>
+    /// 是否正在替换现有选择。
+    /// </summary>
     public bool IsReplacing { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 移除选中项命令。
+    /// </summary>
     public IRelayCommand RemoveCommand { get; }
+    /// <summary>
+    /// 替换当前选择命令。
+    /// </summary>
     public IRelayCommand ReplaceCommand { get; }
+    /// <summary>
+    /// 将界面中的设备选择转换为工位绑定配置。
+    /// </summary>
+    /// <returns>工位设备绑定配置。</returns>
     public StationDeviceBinding ToBinding() => new(Id, Key.Trim(), Alias.Trim(), _group.DeviceKind, _deviceId);
+    /// <summary>
+    /// 将设备选择器的变化同步到工位绑定。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void PickerChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(Picker.Selected) || _updating || Picker.Selected.Id == _deviceId) return;
@@ -58,19 +114,50 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
         _deviceId = id; RaisePropertyChanged(nameof(DeviceId)); _group.RefreshSelections();
         _group.Owner.ReportError("");
     }
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose() { Picker.PropertyChanged -= PickerChanged; Picker.Dispose(); }
 }
 
 public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
 {
     private readonly HardwareService _hardware;
+    /// <summary>
+    /// 所属对象。
+    /// </summary>
     internal StationInfoViewModel Owner { get; }
+    /// <summary>
+    /// 种类。
+    /// </summary>
     public HardwareKind Kind { get; }
+    /// <summary>
+    /// 设备种类。
+    /// </summary>
     public StationDeviceKinds DeviceKind { get; }
+    /// <summary>
+    /// 标题。
+    /// </summary>
     public string Title => Kind.Title();
+    /// <summary>
+    /// 摘要信息。
+    /// </summary>
     public string Summary => Bindings.Count == 0 ? "未选择 · 点击批量添加" : $"已选 {Bindings.Count} 台 · 点击批量添加";
+    /// <summary>
+    /// 可选项。
+    /// </summary>
     public ObservableCollection<StationDeviceChoiceViewModel> Choices { get; } = new();
+    /// <summary>
+    /// 绑定集合。
+    /// </summary>
     public ObservableCollection<StationDeviceBindingViewModel> Bindings { get; } = new();
+    /// <summary>
+    /// 初始化 StationDeviceGroupViewModel 实例。
+    /// </summary>
+    /// <param name="owner">所属对象。</param>
+    /// <param name="hardware">硬件访问服务。</param>
+    /// <param name="kind">种类。</param>
+    /// <param name="bindings">绑定集合。</param>
     public StationDeviceGroupViewModel(StationInfoViewModel owner, HardwareService hardware, HardwareKind kind, IEnumerable<StationDeviceBinding> bindings)
     {
         Owner = owner; _hardware = hardware; Kind = kind;
@@ -79,7 +166,15 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
         CollectionChangedEventManager.AddHandler(hardware.Devices, CatalogChanged);
         RefreshChoices();
     }
+    /// <summary>
+    /// 在设备目录变化后同步相关配置。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="args">事件参数。</param>
     private void CatalogChanged(object? sender, NotifyCollectionChangedEventArgs args) => RefreshChoices();
+    /// <summary>
+    /// 刷新可选项。
+    /// </summary>
     private void RefreshChoices()
     {
         var old = Choices.ToDictionary(c => c.Device.Id!.Value);
@@ -90,6 +185,11 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
             choice.Device.Update(info, _hardware.GetRuntime(info.Id)); Choices.Add(choice);
         }
     }
+    /// <summary>
+    /// 切换当前选项的状态。
+    /// </summary>
+    /// <param name="choice">待处理的选择项。</param>
+    /// <param name="selected">当前选中项。</param>
     internal void Toggle(StationDeviceChoiceViewModel choice, bool selected)
     {
         if (!selected) { var row = Bindings.FirstOrDefault(b => b.DeviceId == choice.Device.Id); if (row is not null) Remove(row); return; }
@@ -101,12 +201,22 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
         Bindings.Add(new(this, new(Guid.NewGuid(), prefix + index, alias, DeviceKind, id), _hardware));
         Owner.ReportError(""); RefreshSelections();
     }
+    /// <summary>
+    /// 移除指定配置条目。
+    /// </summary>
+    /// <param name="row">当前行。</param>
     internal void Remove(StationDeviceBindingViewModel row)
     {
         var references = Owner.References(row.OriginalKey).Concat(Owner.References(row.Key)).Distinct().ToArray();
         if (references.Length > 0) { Owner.ReportError($"Key“{row.OriginalKey}”正被 {string.Join("、", references)} 使用，不能移除；更换硬件请使用“替换”。"); return; }
         Bindings.Remove(row); row.Dispose(); Owner.ReportError(""); RefreshSelections();
     }
+    /// <summary>
+    /// 刷新选择状态。
+    /// </summary>
     internal void RefreshSelections() { foreach (var choice in Choices) choice.Refresh(); RaisePropertyChanged(nameof(Summary)); }
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose() { CollectionChangedEventManager.RemoveHandler(_hardware.Devices, CatalogChanged); foreach (var row in Bindings) row.Dispose(); }
 }

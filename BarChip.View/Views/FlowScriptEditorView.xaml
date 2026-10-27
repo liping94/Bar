@@ -6,6 +6,8 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Class="BarChip.View.Views.FlowScriptEditorView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:FlowScriptEditorViewModel, IsDesignTimeCreatable=False}"
     Width="1060"
     Height="720"
     MinWidth="400"
@@ -13,52 +15,60 @@
     Style="{StaticResource ShadowUserControl}"
     Background="{DynamicResource SurfaceBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
-    Focusable="True"
-    mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:FlowScriptEditorViewModel}">
+    Focusable="True">
     <UserControl.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-        </Style>
+        <ResourceDictionary
+            Source="/BarChip.View;component/Resources/Scopes/FlowScriptEditor.xaml" />
     </UserControl.Resources>
     <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CancelCommand}" />
     </UserControl.InputBindings>
-    <Border CornerRadius="8" Background="{DynamicResource SurfaceBrush}">
+    <Border
+        CornerRadius="8"
+        Background="{DynamicResource SurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition
+                    Height="Auto" />
+                <RowDefinition
+                    Height="Auto" />
+                <RowDefinition
+                    Height="*" />
+                <RowDefinition
+                    Height="Auto" />
+                <RowDefinition
+                    Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Background="{DynamicResource HeaderBrush}" CornerRadius="8,8,0,0" Padding="16,10">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Click="MaximizeClick" Height="30" Width="30" Padding="0">
+            <Border
+                Style="{StaticResource CompactDialogHeader}"
+                CornerRadius="8,8,0,0">
+                <DockPanel
+                    VerticalAlignment="Center">
+                    <StackPanel
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal">
+                        <Button
+                            Click="MaximizeClick"
+                            Height="30"
+                            Width="30"
+                            Padding="0">
                             <Image>
                                 <Image.Resources>
-                                    <Style TargetType="Image">
-                                        <Setter Property="Source" Value="{DynamicResource WindowMaximize}"/>
-                                        <Setter Property="Height" Value="15"/>
-                                        <Setter Property="Width" Value="15"/>
-                                        <Style.Triggers>
-                                            <DataTrigger
-                                                Binding="{Binding RelativeSource={RelativeSource AncestorType=Window},Path=WindowState}"
-                                                Value="{x:Static WindowState.Maximized}">
-                                                <Setter Property="Source" Value="{DynamicResource WindowRestore}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
+                                    <ResourceDictionary
+                                        Source="/BarChip.View;component/Resources/Scopes/FlowScriptEditor2.xaml" />
                                 </Image.Resources>
                             </Image>
                         </Button>
-                        <Button Command="{Binding CancelCommand }" Height="30" Width="30">
-                            <Image Source="{DynamicResource WindowClose}" Height="15" Width="15"/>
+                        <Button
+                            Command="{Binding CancelCommand }"
+                            Height="30"
+                            Width="30">
+                            <Image
+                                Source="{DynamicResource WindowClose}"
+                                Height="15"
+                                Width="15" />
                         </Button>
                     </StackPanel>
                     <TextBlock
@@ -66,17 +76,22 @@
                         Foreground="{DynamicResource HeaderTextBrush}"
                         FontSize="17"
                         FontWeight="SemiBold"
-                        VerticalAlignment="Center"/>
+                        VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
-            <StackPanel Grid.Row="1" Margin="16,12,16,12">
-                <TextBlock x:Name="Usage" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            <StackPanel
+                Grid.Row="1"
+                Margin="16,12,16,12">
+                <TextBlock
+                    x:Name="Usage"
+                    TextWrapping="Wrap"
+                    Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock
                     Text="可用：Context · Parameters · CancellationToken · Hardware     检查只编译；设备使用权请用 using 释放。"
                     TextWrapping="Wrap"
                     FontSize="12"
                     Foreground="{DynamicResource TextSecondaryBrush}"
-                    Margin="0,8,0,0"/>
+                    Margin="0,8,0,0" />
             </StackPanel>
             <Border
                 Grid.Row="2"
@@ -84,7 +99,8 @@
                 Padding="4"
                 CornerRadius="6"
                 Margin="16,0">
-                <web:WebView2 x:Name="Browser"/>
+                <web:WebView2
+                    x:Name="Browser" />
             </Border>
             <TextBox
                 x:Name="Diagnostics"
@@ -94,11 +110,29 @@
                 IsReadOnly="True"
                 TextWrapping="Wrap"
                 VerticalScrollBarVisibility="Auto"
-                Margin="16,10,16,10"/>
-            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,0,24,16">
-                <Button Width="80" x:Name="CheckButton" Content="检查" IsEnabled="False" Click="CheckClick"/>
-                <Button Width="80" x:Name="ApplyButton" Content="应用" IsEnabled="False" Click="ApplyClick"/>
-                <Button Width="80" x:Name="CancelButton" Content="取消" Command="{Binding CancelCommand}"/>
+                Margin="16,10,16,10" />
+            <StackPanel
+                Grid.Row="4"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Margin="16,0,24,16">
+                <Button
+                    Width="80"
+                    x:Name="CheckButton"
+                    Content="检查"
+                    IsEnabled="False"
+                    Click="CheckClick" />
+                <Button
+                    Width="80"
+                    x:Name="ApplyButton"
+                    Content="应用"
+                    IsEnabled="False"
+                    Click="ApplyClick" />
+                <Button
+                    Width="80"
+                    x:Name="CancelButton"
+                    Content="取消"
+                    Command="{Binding CancelCommand}" />
             </StackPanel>
             <Thumb
                 x:Name="ResizeGrip"
@@ -111,12 +145,14 @@
                 DragDelta="ResizeDialog"
                 ToolTip="拖动调整编辑区域大小">
                 <Thumb.Template>
-                    <ControlTemplate TargetType="Thumb">
-                        <Grid Background="Transparent">
+                    <ControlTemplate
+                        TargetType="Thumb">
+                        <Grid
+                            Background="Transparent">
                             <Path
                                 Data="M4,14 L14,4 M9,14 L14,9"
                                 Stroke="{DynamicResource TextSecondaryBrush}"
-                                StrokeThickness="1.5"/>
+                                StrokeThickness="1.5" />
                         </Grid>
                     </ControlTemplate>
                 </Thumb.Template>

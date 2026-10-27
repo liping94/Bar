@@ -8,7 +8,11 @@ namespace BarChip.Data;
 
 public static class DatabaseConfiguration
 {
-    /// <summary>Load database.json once. Only PSS_BAR_Database__... variables override this configuration.</summary>
+    /// <summary>
+    /// 读取数据库配置，并应用 PSS_BAR_Database__ 前缀的环境变量覆盖。
+    /// </summary>
+    /// <param name="path">属性访问路径。</param>
+    /// <returns>数据库连接与默认提供程序配置。</returns>
     public static DatabaseOptions Load(string? path = null)
     {
         path ??= Path.Combine(AppContext.BaseDirectory, "database.json");

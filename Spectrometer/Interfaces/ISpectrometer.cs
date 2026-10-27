@@ -8,7 +8,8 @@ public interface ISpectrometer
    /// <summary>
    /// 初始化光谱仪
    /// </summary>
-   /// <returns></returns>
+   /// <param name="options">配置选项。</param>
+   /// <returns>初始化光谱仪是否成功。</returns>
    Task<bool> InitAsync(SpectrometerOptions options);
 
    /// <summary>
@@ -18,16 +19,16 @@ public interface ISpectrometer
    /// <param name="osaWave">波长数组</param>
    /// <param name="osaPoData">功率数组</param>
    /// <param name="error">错误信息</param>
-   /// <returns></returns>
+   /// <returns>获取光谱仪原始数据是否成功。</returns>
    Task<bool> GetOsaSourceData(uint dataLength, double[] osaWave, double[] osaPoData,ref string error);
 
    /// <summary>
    /// 根据计量点条件进行光谱测试
    /// </summary>
-   /// <param name="conditions"></param>
-   /// <returns></returns>
+   /// <param name="conditions">测试条件集合。</param>
+   /// <returns>光谱测量点结果集合。</returns>
 
-   IAsyncEnumerable<OsaInfo> CalcOasData(IEnumerable<SimpleConditionItem> conditions);
+   IAsyncEnumerable<OsaPoint> CalcOsaData(IEnumerable<SimpleConditionItem> conditions);
 
    /// <summary>
    /// 断开连接

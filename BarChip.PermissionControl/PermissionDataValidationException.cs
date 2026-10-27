@@ -8,6 +8,7 @@ public sealed class PermissionDataValidationException : Exception
    /// <summary>
    /// 使用一次性收集到的全部验证错误创建异常。
    /// </summary>
+   /// <param name="errors">校验错误集合。</param>
    public PermissionDataValidationException(IReadOnlyList<string> errors)
       : base($"Permission data is invalid:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}")
    {

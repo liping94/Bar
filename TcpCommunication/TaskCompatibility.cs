@@ -5,6 +5,12 @@ namespace TcpCommunication;
 /// </summary>
 internal static class TaskCompatibility
 {
+    /// <summary>
+    /// 等待任务完成或取消。
+    /// </summary>
+    /// <param name="task">需要等待的异步任务。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public static async Task WaitAsync(Task task, CancellationToken cancellationToken)
     {
         if (task == null)
@@ -28,6 +34,12 @@ internal static class TaskCompatibility
         }
     }
 
+    /// <summary>
+    /// 等待任务完成或取消。
+    /// </summary>
+    /// <param name="task">需要等待的异步任务。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回转换或读取到的指定类型对象。</returns>
     public static async Task<T> WaitAsync<T>(
         Task<T> task,
         CancellationToken cancellationToken)

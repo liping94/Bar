@@ -6,10 +6,22 @@ using TcpCommunication;
 
 namespace BarChip.Hardware;
 
+/// <summary>
+/// 设备使用状态变更通知。
+/// </summary>
+/// <param name="DeviceId">设备配置标识。</param>
 public sealed record HardwareUsageChanged(Guid DeviceId);
+/// <summary>
+/// 设备通信状态变更通知。
+/// </summary>
+/// <param name="DeviceId">设备配置标识。</param>
+/// <param name="State">运行状态。</param>
+/// <param name="Error">错误信息。</param>
 public sealed record HardwareConnectionChanged(Guid DeviceId, TcpConnectionState State, Exception? Error);
 
-/// <summary>每条连接只有一个所有者；每个 Action 在整个操作期间独占其申请的设备。</summary>
+/// <summary>
+/// 每条连接只有一个所有者；每个 Action 在整个操作期间独占其申请的设备。
+/// </summary>
 public sealed class HardwareRuntimeService : IDisposable
 {
     private readonly object _sync = new();
@@ -19,15 +31,38 @@ public sealed class HardwareRuntimeService : IDisposable
     private readonly IHardwareDriverFactory _drivers;
     private bool _disposed;
 
+    /// <summary>
+    /// 初始化 HardwareRuntimeService 实例。
+    /// </summary>
+    /// <param name="drivers">硬件驱动工厂。</param>
     public HardwareRuntimeService(IHardwareDriverFactory drivers) => _drivers = drivers;
     public event EventHandler<HardwareUsageChanged>? UsageChanged;
     public event EventHandler<HardwareConnectionChanged>? ConnectionChanged;
+    /// <summary>
+    /// 获取运动控制器连接状态。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>运动控制连接状态；设备不存在时为 null。</returns>
     public TcpConnectionState? GetMotionState(Guid id)
     { lock (_sync) return _connections.TryGetValue(id, out var entry) ? entry.Motion?.State : null; }
+    /// <summary>
+    /// 判断指定设备是否已被流程占用。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>指定设备是否已被流程占用的判断结果。</returns>
     public bool IsInUse(Guid id) { lock (_sync) return _connections.TryGetValue(id, out var entry) && entry.Active; }
+    /// <summary>
+    /// 判断设备配置是否有可用的驱动工厂。
+    /// </summary>
+    /// <param name="device">设备配置。</param>
+    /// <returns>设备配置是否有可用的驱动工厂的判断结果。</returns>
     public bool SupportsDriver(HardwareDevice device) => device.Kind == StationDeviceKinds.MotionController || _drivers.Supports(device.Kind, device.Model);
 
-    /// <summary>接管已连接的运控客户端，不创建第二条 TCP 连接。</summary>
+    /// <summary>
+    /// 接管已连接的运控客户端，不创建第二条 TCP 连接。
+    /// </summary>
+    /// <param name="device">设备配置。</param>
+    /// <param name="client">通信客户端。</param>
     public void AttachMotion(HardwareDevice device, ITcpCommunicationClient client)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -55,7 +90,11 @@ public sealed class HardwareRuntimeService : IDisposable
         }
     }
 
-    /// <summary>成功后接管已经打开的连接。失败时连接仍归调用者所有。</summary>
+    /// <summary>
+    /// 成功后接管已经打开的连接。失败时连接仍归调用者所有。
+    /// </summary>
+    /// <param name="device">设备配置。</param>
+    /// <param name="connection">通信连接。</param>
     public void Attach(HardwareDevice device, ICommunication connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -70,7 +109,11 @@ public sealed class HardwareRuntimeService : IDisposable
         }
     }
 
-    /// <summary>在调用线程原子地拒绝占用中的设备，再异步释放空闲连接。</summary>
+    /// <summary>
+    /// 在调用线程原子地拒绝占用中的设备，再异步释放空闲连接。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task DisconnectAsync(Guid id)
     {
         Entry? entry;
@@ -85,12 +128,24 @@ public sealed class HardwareRuntimeService : IDisposable
         return Task.Run(entry.Dispose);
     }
 
-    /// <summary>调用者先按工位快照解析设备；owner 使用本次 IProcessContext，禁止其嵌套或并发申请。</summary>
+    /// <summary>
+    /// 调用者先按工位快照解析设备；owner 使用本次 IProcessContext，禁止其嵌套或并发申请。
+    /// </summary>
+    /// <param name="owner">所属对象。</param>
+    /// <param name="devices">设备集合。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     public Task<IStationDevicesLease> AcquireAsync(object owner, IReadOnlyCollection<HardwareDevice> devices,
         CancellationToken cancellationToken = default)
         => AcquireCoreAsync(owner, devices, new Dictionary<string, Guid>(StringComparer.Ordinal), cancellationToken);
 
-    /// <summary>Key 已由工位快照解析；所有锁仍以实际设备 ID 为粒度。</summary>
+    /// <summary>
+    /// Key 已由工位快照解析；所有锁仍以实际设备 ID 为粒度。
+    /// </summary>
+    /// <param name="owner">所属对象。</param>
+    /// <param name="devices">设备集合。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     public Task<IStationDevicesLease> AcquireAsync(object owner, IReadOnlyDictionary<string, HardwareDevice> devices,
         CancellationToken cancellationToken = default)
     {
@@ -105,6 +160,14 @@ public sealed class HardwareRuntimeService : IDisposable
         return AcquireCoreAsync(owner, devices.Values.ToArray(), keys, cancellationToken);
     }
 
+    /// <summary>
+    /// 校验设备状态并取得设备使用锁。
+    /// </summary>
+    /// <param name="owner">所属对象。</param>
+    /// <param name="devices">设备集合。</param>
+    /// <param name="keys">稳定键集合或映射。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     private async Task<IStationDevicesLease> AcquireCoreAsync(object owner, IReadOnlyCollection<HardwareDevice> devices,
         IReadOnlyDictionary<string, Guid> keys, CancellationToken cancellationToken)
     {
@@ -179,6 +242,11 @@ public sealed class HardwareRuntimeService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 释放当前持有的资源或设备使用权。
+    /// </summary>
+    /// <param name="owner">所属对象。</param>
+    /// <param name="entries">条目集合。</param>
     private void Release(object owner, IReadOnlyList<Entry> entries)
     {
         for (var i = entries.Count - 1; i >= 0; i--)
@@ -200,6 +268,10 @@ public sealed class HardwareRuntimeService : IDisposable
         lock (_sync) _requests.Remove(owner);
     }
 
+    /// <summary>
+    /// 通知绑定目标刷新当前状态。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
     private void Notify(Guid id)
     {
         if (UsageChanged is not { } handlers) return;
@@ -210,11 +282,17 @@ public sealed class HardwareRuntimeService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 检查实例是否已释放。
+    /// </summary>
     private void ThrowIfDisposed()
     {
         if (_disposed) throw new ObjectDisposedException(nameof(HardwareRuntimeService));
     }
 
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         Entry[] idle;
@@ -235,6 +313,10 @@ public sealed class HardwareRuntimeService : IDisposable
         // 活动 lease 在释放时关闭自己的连接；不提前 Dispose 等待者正在使用的信号量/令牌源。
     }
 
+    /// <summary>
+    /// 释放设备驱动实例。
+    /// </summary>
+    /// <param name="driver">设备驱动实例。</param>
     private static void DisposeDriver(object? driver)
     {
         if (driver is IDisposable disposable) disposable.Dispose();
@@ -243,23 +325,66 @@ public sealed class HardwareRuntimeService : IDisposable
 
     private sealed class Entry
     {
+        /// <summary>
+        /// 初始化 Entry 实例。
+        /// </summary>
+        /// <param name="device">设备配置。</param>
+        /// <param name="connection">通信连接。</param>
         public Entry(HardwareDevice device, ICommunication connection)
         {
             Device = device; Connection = connection; Borrowed = new BorrowedCommunication(connection);
         }
+        /// <summary>
+        /// 初始化 Entry 实例。
+        /// </summary>
+        /// <param name="device">设备配置。</param>
+        /// <param name="motion">运动控制客户端。</param>
         public Entry(HardwareDevice device, ITcpCommunicationClient motion)
         { Device = device; Motion = motion; }
+        /// <summary>
+        /// 设备配置。
+        /// </summary>
         public HardwareDevice Device { get; }
+        /// <summary>
+        /// 通信连接。
+        /// </summary>
         public ICommunication? Connection { get; }
+        /// <summary>
+        /// 借用的通信接口。
+        /// </summary>
         public BorrowedCommunication? Borrowed { get; }
+        /// <summary>
+        /// 运动控制客户端。
+        /// </summary>
         public ITcpCommunicationClient? Motion { get; }
+        /// <summary>
+        /// 连接状态变更处理函数。
+        /// </summary>
         public EventHandler<TcpConnectionStateChangedEventArgs>? StateHandler { get; set; }
+        /// <summary>
+        /// 设备是否已连接。
+        /// </summary>
         public bool IsConnected => Motion?.IsConnected ?? Connection?.IsConnected == true;
+        /// <summary>
+        /// 用于互斥访问的同步锁。
+        /// </summary>
         public SemaphoreSlim Gate { get; } = new(1, 1);
+        /// <summary>
+        /// 设备驱动实例。
+        /// </summary>
         public object? Driver { get; set; }
+        /// <summary>
+        /// 当前活动状态。
+        /// </summary>
         public bool Active { get; set; }
+        /// <summary>
+        /// 是否已退出使用。
+        /// </summary>
         public bool Retired { get; set; }
         private int _disposed;
+        /// <summary>
+        /// 释放当前实例使用的资源。
+        /// </summary>
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
@@ -284,16 +409,55 @@ public sealed class HardwareRuntimeService : IDisposable
         private Entry[]? _entries;
         private readonly IReadOnlyDictionary<string, Guid> _keys;
         private readonly Dictionary<Guid, BorrowedMotionClient> _motion = new();
+        /// <summary>
+        /// 初始化 Lease 实例。
+        /// </summary>
+        /// <param name="service">硬件运行时服务。</param>
+        /// <param name="owner">所属对象。</param>
+        /// <param name="entries">条目集合。</param>
+        /// <param name="keys">稳定键集合或映射。</param>
         public Lease(HardwareRuntimeService service, object owner, Entry[] entries, IReadOnlyDictionary<string, Guid> keys)
         { _service = service; _owner = owner; _entries = entries; _keys = keys; }
+        /// <summary>
+        /// 源表接口。
+        /// </summary>
         public ISourceMeter SourceMeter => Get<ISourceMeter>(StationDeviceKinds.SourceMeter);
+        /// <summary>
+        /// 光谱仪接口。
+        /// </summary>
         public ISpectrometer Spectrometer => Get<ISpectrometer>(StationDeviceKinds.Spectrometer);
+        /// <summary>
+        /// 获取源表接口。
+        /// </summary>
+        /// <param name="key">用于查找或绑定的键。</param>
+        /// <returns>已申请设备对应的源表接口。</returns>
         public ISourceMeter GetSourceMeter(string key) => (ISourceMeter)GetEntry(key, StationDeviceKinds.SourceMeter).Driver!;
+        /// <summary>
+        /// 获取光谱仪接口。
+        /// </summary>
+        /// <param name="key">用于查找或绑定的键。</param>
+        /// <returns>已申请设备对应的光谱仪接口。</returns>
         public ISpectrometer GetSpectrometer(string key) => (ISpectrometer)GetEntry(key, StationDeviceKinds.Spectrometer).Driver!;
+        /// <summary>
+        /// 获取运动控制器接口。
+        /// </summary>
+        /// <param name="key">用于查找或绑定的键。</param>
+        /// <returns>运动控制通信客户端。</returns>
         public ITcpCommunicationClient GetMotionController(string key) => Motion(GetEntry(key, StationDeviceKinds.MotionController));
+        /// <summary>
+        /// 运动控制器接口。
+        /// </summary>
         public ITcpCommunicationClient MotionController => Motion(GetSingle(StationDeviceKinds.MotionController));
+        /// <summary>
+        /// 运行日志输出入口。
+        /// </summary>
         public ITcpCommunicationClient Monitor => MotionController;
 
+        /// <summary>
+        /// 取得已申请的运动控制客户端。
+        /// </summary>
+        /// <param name="entry">当前条目。</param>
+        /// <returns>运动控制通信客户端。</returns>
         private ITcpCommunicationClient Motion(Entry entry)
         {
             if (!_motion.TryGetValue(entry.Device.Id, out var client))
@@ -301,6 +465,12 @@ public sealed class HardwareRuntimeService : IDisposable
             return client;
         }
 
+        /// <summary>
+        /// 查找设备运行条目。
+        /// </summary>
+        /// <param name="key">用于查找或绑定的键。</param>
+        /// <param name="kind">种类。</param>
+        /// <returns>匹配的设备运行条目。</returns>
         private Entry GetEntry(string key, StationDeviceKinds kind)
         {
             var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
@@ -311,6 +481,11 @@ public sealed class HardwareRuntimeService : IDisposable
             return entry;
         }
 
+        /// <summary>
+        /// 获取满足类型约束的单个设备实例。
+        /// </summary>
+        /// <param name="kind">种类。</param>
+        /// <returns>匹配的设备运行条目。</returns>
         private Entry GetSingle(StationDeviceKinds kind)
         {
             var entries = _entries ?? throw new ObjectDisposedException(nameof(IStationDevicesLease));
@@ -320,10 +495,18 @@ public sealed class HardwareRuntimeService : IDisposable
             return matches[0];
         }
 
+        /// <summary>
+        /// 获取指定键对应的值。
+        /// </summary>
+        /// <param name="kind">种类。</param>
+        /// <returns>转换或读取到的指定类型对象。</returns>
         private T Get<T>(StationDeviceKinds kind)
         {
             return (T)GetSingle(kind).Driver!;
         }
+        /// <summary>
+        /// 释放当前实例使用的资源。
+        /// </summary>
         public void Dispose()
         {
             var entries = Interlocked.Exchange(ref _entries, null);

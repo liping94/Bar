@@ -6,6 +6,9 @@ namespace BarChip.Share.Uc;
 
 public class CustomExpander : Expander
 {
+   /// <summary>
+   /// 初始化 CustomExpander 实例。
+   /// </summary>
    static CustomExpander()
    {
       DefaultStyleKeyProperty.OverrideMetadata(typeof(CustomExpander), new FrameworkPropertyMetadata(typeof(CustomExpander)));

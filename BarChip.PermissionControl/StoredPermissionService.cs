@@ -4,12 +4,8 @@ using BarChip.PermissionControl.Models;
 namespace BarChip.PermissionControl;
 
 /// <summary>
-/// 从 <see cref="IPermissionStore"/> 加载数据，并在配置提交后自动替换权限快照。
+/// 从 <see cref="IPermissionStore" /> 加载数据，并在配置提交后自动替换权限快照。
 /// </summary>
-/// <remarks>
-/// 数据库读取只发生在初始化和配置变更时。普通权限判定始终转发给内存中的
-/// <see cref="PermissionService"/>，不会让每次按钮点击都访问磁盘。
-/// </remarks>
 public sealed class StoredPermissionService : IPermissionService
 {
    private readonly IPermissionStore _store;
@@ -20,6 +16,7 @@ public sealed class StoredPermissionService : IPermissionService
    /// <summary>
    /// 创建服务、加载初始数据库快照并订阅配置变化。
    /// </summary>
+   /// <param name="store">持久化存储。</param>
    public StoredPermissionService(IPermissionStore store)
    {
       _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -27,19 +24,37 @@ public sealed class StoredPermissionService : IPermissionService
       _store.DataChanged += OnStoreDataChanged;
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 根据用户、角色及继承规则判定指定模块的访问权限。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="moduleCode">权限模块编码。</param>
+   /// <returns>包含允许状态和原因的权限判定结果。</returns>
    public AuthorizationResult Authorize(string userId, string moduleCode) =>
       Volatile.Read(ref _current).Authorize(userId, moduleCode);
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 判断是否具有权限。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="moduleCode">权限模块编码。</param>
+   /// <returns>具有权限的判断结果。</returns>
    public bool HasPermission(string userId, string moduleCode) =>
       Volatile.Read(ref _current).HasPermission(userId, moduleCode);
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 取得指定用户实际允许访问的模块集合。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <returns>权限模块定义集合。</returns>
    public IReadOnlyList<ModuleDefinition> GetAuthorizedModules(string userId) =>
       Volatile.Read(ref _current).GetAuthorizedModules(userId);
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 构造指定用户可见的模块树并补齐必要的祖先节点。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <returns>包含可访问节点及必要祖先的模块树。</returns>
    public IReadOnlyList<ModuleAccessNode> GetVisibleModuleTree(string userId) =>
       Volatile.Read(ref _current).GetVisibleModuleTree(userId);
 
@@ -71,8 +86,16 @@ public sealed class StoredPermissionService : IPermissionService
       }
    }
 
+   /// <summary>
+   /// 在持久化数据变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void OnStoreDataChanged(object? sender, EventArgs e) => Refresh();
 
+   /// <summary>
+   /// 检查实例是否已释放。
+   /// </summary>
    private void ThrowIfDisposed()
    {
       if (_isDisposed)

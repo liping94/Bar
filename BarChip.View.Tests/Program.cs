@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -39,6 +39,26 @@ internal static partial class Program
         FlowResources();
         var tests = new (string Name, Action Run)[]
         {
+            ("源表档位配置、单位去重、草稿保存与回滚", TestSourceMeterProfiles),
+            ("源表型号选择、失效引用、EA 迁移与保存引用保护", TestSourceMeterSelectionsAndReferences),
+            ("源表绑定与档位变化、全工位同步、保存失败隔离与重载", TestSourceRangeSynchronization),
+            ("源表真实 WPF、单位预览与统一深浅主题", TestSourceMeterWpf),
+            ("测试条件档位值对象、采样延时、工位隔离、保存恢复及主题", TestInstrumentRanges),
+            ("权限目录、迁移和默认拒绝", TestPermissionCatalog),
+            ("用户角色事务、凭据与拒绝优先", TestPermissionPersistence),
+            ("用户与角色真实编辑、粒度保存及预览", TestPermissionEditor),
+            ("新增角色空白草稿、必填校验、保存和撤销", TestPermissionNewRole),
+            ("新增角色真实 WPF 点击、输入及权限保存", TestPermissionNewRoleView),
+            ("菜单和页签隐藏、账号切换及权限撤回", TestPermissionVisibility),
+            ("Prism 直接导航与子页签边界", TestPermissionNavigation),
+            ("硬件写入与配置保存执行入口鉴权", TestPermissionCommands),
+            ("EA 条件工位隔离、修改通知、保存恢复及旧文件兼容", TestEaConditionPersistence),
+            ("EA 条件实际输入、扫描模式、矢量图标、换行及主题", TestEaConditionView),
+            ("全局样式目录及延迟资源依赖完整性", TestSharedStyleResources),
+            ("全局复选框取消勾选保留焦点、悬停、三态和深浅主题", TestSharedCheckBoxStates),
+            ("温度校准独立草稿、保存回滚、旧文件和型号复制", TestTemperatureCalibrationPersistence),
+            ("温度校准设备设置、查询、启停与故障回读", TestTemperatureCalibrationDevices),
+            ("温度校准实际 WPF、精简操作、主题和双语", TestTemperatureCalibrationView),
             ("校准草稿、有效数字、工位增删与旧文件兼容", TestCalibrationDrafts),
             ("校准参数持久化、保存失败回滚与区域数字", TestCalibrationPersistence),
             ("校准动态光谱点、稳定身份、重排删除及旧数据迁移", TestCalibrationSpectralPoints),
@@ -52,9 +72,17 @@ internal static partial class Program
             ("首页温度实测、边界、工位隔离与配置更新", TestStationTemperatureReadings),
             ("首页温度卡片实际 WPF、主题对比度与响应布局", TestStationTemperatureCards),
             ("CSV 表头预览与真实导出一致", TestCsvExportPreviewParity),
-            ("CSV 编辑、撤销、校验与持久化", TestCsvDesignerEditingPersistence),
-            ("CSV 无边框界面、悬浮抽屉、全屏与主题", TestCsvDesignerView),
-            ("CSV 公共参数导航与草稿恢复", TestCsvDesignerNavigation),
+            ("CSV 模板完整文件、稳定身份、格式与原子写入", TestCsvTemplateDocument),
+            ("CSV 模板字段选择、批量生成、撤销与持久化", TestCsvTemplateEditing),
+            ("CSV 模板公共对象属性发现、绑定和快照", TestCsvPublicSources),
+            ("CSV 模板工位独立条件、ITH命名和规则恢复", TestCsvGroupedLayout),
+            ("CSV 模板导出名称特性、工位前缀与绑定稳定性", TestCsvExportNames),
+            ("CSV 模板数组索引、完整条件与点位重排", TestCsvArrayHeaders),
+            ("CSV 模板逐行内容列、任意位置与分组一致性", TestCsvFlexibleColumns),
+            ("CSV 模板逐 Chip 推断来源、快照与失败保护", TestCsvRowSources),
+            ("CSV 模板型号复制、依赖重映射与失败回退", TestCsvTemplateModels),
+            ("CSV 模板实际 WPF 选择、完整预览与主题", TestCsvTemplateView),
+            ("CSV 模板页签顺序、草稿与独立权限", TestCsvTemplateNavigation),
             ("合格条件闭区间、缺测、快照及 ResultItem 扩展", TestQualificationEvaluation),
             ("合格条件光谱点身份、重复结果及分组校验", TestQualificationPoints),
             ("合格条件属性与行独立、点位和工位生命周期", TestQualificationLifecycle),
@@ -77,11 +105,14 @@ internal static partial class Program
             ("分档鼠标命中、下拉选择、选中底色及表头对齐", TestClassificationInteraction),
             ("分档选色器色块定位、屏幕边缘避让与关闭", TestClassificationColorPlacement),
             ("分档 Prism 导航、修改标记与保存全部", TestClassificationNavigation),
+            ("工位曲线草稿隔离、统一保存、重启与删除", TestStationCurveIsolation),
+            ("同 ID 工位曲线的首页、对比与历史隔离", TestStationCurveRuntime),
+            ("旧公共曲线迁移、工位独立、型号复制与切换", TestStationCurveMigrationAndCopy),
             ("曲线类型持久化、快照隔离、版本冲突与保存失败", TestCurvilinearLibrary),
             ("曲线类型草稿、任意多轴、删除迁移及复制", TestCurvilinearDrafts),
             ("曲线配置多图同步、数据隔离、独立轴和手动范围", TestCurvilinearRendering),
             ("曲线编辑器实际 WPF、绑定、主题和截图", TestCurvilinearView),
-            ("公共参数曲线坐标的 Prism 子导航及草稿保留", TestCurvilinearNavigation),
+            ("工位曲线坐标的 Prism 子导航、顺序及草稿隔离", TestCurvilinearNavigation),
             ("曲线类型编辑器保存后首页实际曲线同步更新", TestCurvilinearHomepage),
             ("图表应用关系持久化、数据契约、冲突与回滚", TestCurvilinearBindings),
             ("曲线来源自动发现、关联冲突、迁移和导入", TestCurvilinearActionSources),
@@ -145,7 +176,7 @@ internal static partial class Program
             ("重启后首工位反显与无效配置首页处理", TestRestoredNavigation),
             ("主题即时更新、页面状态、图标、权限控件和重复切换", TestThemeResources),
             ("通用及参数下拉项、主按钮状态与打开时主题切换", TestThemeControlStates),
-            ("权限弹窗三页的实际控件、选中文字及深浅色对比度", TestThemeContrast),
+            ("用户与角色双页实际控件、选中文字及深浅色对比度", TestThemeContrast),
             ("工位、条件页签的选中悬停与图标对比度", TestThemeSelectionStates),
             ("主题偏好恢复、异常回退和保存失败提示", TestThemePersistence),
             ("标题栏主题菜单、互斥、键盘关闭和语言更新", TestThemeMenu),
@@ -162,6 +193,9 @@ internal static partial class Program
             ("工位硬件卡片、布局、共享选择与统一保存恢复", TestStationHardwareSummary),
             ("登录页实际控件、深浅主题及认证命令", TestLoginView),
             ("账号切换、密码验证、持久化与保存失败回滚", TestAccountDialogAuthentication),
+            ("新增用户保存后切换列表同步、实际下拉及登录", TestAccountDialogUserRefresh),
+            ("真实新增用户按钮、表单保存及关闭后打开切换列表", TestAccountDialogCreatedUserReopen),
+            ("切换用户弹窗打开、关闭重开及模型更换的数据刷新", TestAccountDialogRefreshLifecycle),
             ("账号弹窗实际输入、显隐、键盘与无描边主题", TestAccountDialogViews),
             ("首页菜单通过 HandyControl Dialog 打开两个账号弹窗", TestAccountDialogHomeEntry),
             ("计量参数行复选框默认可见与无描边输入", TestAccountCheckboxVisibility)
@@ -173,6 +207,7 @@ internal static partial class Program
         {
             try
             {
+                using var permissions = new PermissionTestSession();
                 test.Run();
                 Console.WriteLine($"[PASS] {test.Name}");
             }
@@ -542,9 +577,11 @@ internal static partial class Program
 public class NavigationRecorder : DispatchProxy
 {
     public List<string> Targets { get; } = new();
+    private readonly RegionManager _regions = new();
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
+        if (targetMethod?.Name == "get_Regions") return _regions.Regions;
         if (targetMethod?.Name == nameof(IRegionManager.RequestNavigate))
         {
             Targets.Add(args![1]!.ToString()!);

@@ -4,7 +4,9 @@ using Microsoft.Data.Sqlite;
 
 namespace BarChip.Data;
 
-/// <summary>Select a provider once; each returned service stays bound to one named connection.</summary>
+/// <summary>
+/// 按数据库类型选择服务，并将服务固定到对应的命名连接。
+/// </summary>
 public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposable
 {
     private readonly Dictionary<string, DatabaseConnectionOptions> _connections = new(StringComparer.OrdinalIgnoreCase);
@@ -13,6 +15,11 @@ public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposabl
     private readonly object _gate = new();
     private bool _disposed;
 
+    /// <summary>
+    /// 初始化 DatabaseServiceFactory 实例。
+    /// </summary>
+    /// <param name="options">配置选项。</param>
+    /// <param name="baseDirectory">相对路径使用的基准目录。</param>
     public DatabaseServiceFactory(DatabaseOptions options, string? baseDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -57,7 +64,12 @@ public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposabl
         _defaultConnection = options.DefaultConnection ?? (_connections.Count == 1 ? _connections.Keys.Single() : null);
     }
 
-    /// <summary>Reuse the service for this connection. If multiple connections match the provider, specify a name.</summary>
+    /// <summary>
+    /// 复用指定连接的数据服务；同一数据库类型存在多个连接时需提供名称。
+    /// </summary>
+    /// <param name="provider">数据库类型。</param>
+    /// <param name="connectionName">连接名称。</param>
+    /// <returns>固定到所选数据库连接的数据服务。</returns>
     public IDataService Create(DatabaseProvider provider, string? connectionName = null)
     {
         DatabaseService.CheckOutsideCallback();
@@ -95,7 +107,10 @@ public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposabl
         }
     }
 
-    /// <summary>Explicitly select the configured default; the returned service exposes its provider and name.</summary>
+    /// <summary>
+    /// 取得默认连接的数据服务，可读取其数据库类型和连接名称。
+    /// </summary>
+    /// <returns>固定到所选数据库连接的数据服务。</returns>
     public IDataService CreateDefault()
     {
         DatabaseService.CheckOutsideCallback();
@@ -108,11 +123,20 @@ public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposabl
         }
     }
 
+    /// <summary>
+    /// 检查实例是否已释放。
+    /// </summary>
     private void ThrowIfDisposed()
     {
         if (_disposed) throw new ObjectDisposedException(nameof(DatabaseServiceFactory));
     }
 
+    /// <summary>
+    /// 将数据库文件路径转换为规范的完整路径。
+    /// </summary>
+    /// <param name="path">属性访问路径。</param>
+    /// <param name="root">遍历或存储使用的根对象。</param>
+    /// <returns>规范化后的数据库文件完整路径。</returns>
     private static string NormalizePath(string path, string root)
     {
         if (string.IsNullOrWhiteSpace(path) || path.StartsWith(':'))
@@ -120,6 +144,9 @@ public sealed class DatabaseServiceFactory : IDatabaseServiceFactory, IDisposabl
         return Path.GetFullPath(Environment.ExpandEnvironmentVariables(path), root);
     }
 
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         DatabaseService.CheckOutsideCallback();

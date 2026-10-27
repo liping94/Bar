@@ -20,6 +20,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class SystemSettingView : UserControl
    {
+      /// <summary>
+      /// 初始化 SystemSettingView 实例。
+      /// </summary>
       public SystemSettingView()
       {
          InitializeComponent();

@@ -83,6 +83,12 @@ internal static partial class Program
                 await Reject(new[] { new StationDeviceRequest(StationDeviceKinds.Spectrometer, "smu1") }, "不是光谱仪");
                 await Reject(new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, " ") }, "Key");
                 await Reject(new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"), new StationDeviceRequest(StationDeviceKinds.SourceMeter, " smu1 ") }, "重复申请");
+                var pendingRange = SourceRangeSelections.Choice(SourceRangeSelections.Effective(source)
+                    .First(r => r.Role == Instrument.Models.SourceRangeRole.Current), source, "smu1");
+                await Reject(new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1")
+                {
+                    Ranges = new[] { pendingRange.ToRequest(Instrument.Models.SourceRangeRole.Current) }
+                } }, "待驱动协议验证");
                 try { using var lease = await provider.AcquireAsync(context, StationDeviceKinds.SourceMeter); throw new Exception("旧接口静默选第一台"); }
                 catch (InvalidOperationException ex) { Assert(ex.Message.Contains("按 Key"), ex.Message); }
                 await hardware.DisconnectAsync(source.Id);

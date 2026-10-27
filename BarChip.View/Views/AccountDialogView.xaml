@@ -1,127 +1,286 @@
-<UserControl x:Class="BarChip.View.Views.AccountDialogView"
+<UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
-    Width="500" MaxHeight="650" HorizontalAlignment="Center" VerticalAlignment="Center"
-    FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}"
-    Background="{DynamicResource SurfaceBrush}" Style="{StaticResource ShadowUserControl}"
-    KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="OnPreviewKeyDown">
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.AccountDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:AccountDialogViewModel, IsDesignTimeCreatable=False}"
+    Width="500"
+    MaxHeight="650"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Center"
+    FontSize="13"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    Background="{DynamicResource SurfaceBrush}"
+    Style="{StaticResource ShadowUserControl}"
+    KeyboardNavigation.TabNavigation="Cycle"
+    PreviewKeyDown="OnPreviewKeyDown">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="Visible"/>
-        <Style x:Key="FieldLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,18,0,8"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></Style>
-        <Style x:Key="Error" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,6,0,0"/>
-            <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
-            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
-        </Style>
-        <Style x:Key="DialogButton" TargetType="Button">
-            <Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="20,0"/>
-            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource DialogButton}">
-            <Setter Property="Background" Value="{DynamicResource TitleBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/></Trigger>
-                <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/></Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="AccountSelector" TargetType="ComboBox">
-            <Setter Property="Height" Value="44"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="MaxDropDownHeight" Value="220"/>
-            <Setter Property="ItemContainerStyle" Value="{StaticResource ComboBoxOption}"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
-                <Grid>
-                    <Border x:Name="AccountSurface" Background="{TemplateBinding Background}" CornerRadius="6"/>
-                    <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
-                        <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent" CornerRadius="6"/></ControlTemplate></ToggleButton.Template>
-                    </ToggleButton>
-                    <Path Data="M8,1 A3,3 0 1 1 7.99,1 M2,17 V14 C2,9 14,9 14,14 V17" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Width="15" Height="18" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0" IsHitTestVisible="False"/>
-                    <ContentPresenter
-                        Content="{TemplateBinding SelectionBoxItem}"
-                        ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                        ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                        Margin="41,0,35,0"
-                        VerticalAlignment="Center"
-                        IsHitTestVisible="False"/>
-                    <Path Data="M0,0 L5,5 L10,0" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Width="11" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False"/>
-                    <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" VerticalOffset="4">
-                        <Border x:Name="AccountPopup" Background="{DynamicResource PopupBrush}" CornerRadius="6" Padding="5" Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
-                            <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
-                        </Border>
-                    </Popup>
-                </Grid>
-            </ControlTemplate></Setter.Value></Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
-                <Trigger Property="IsDropDownOpen" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="Rule" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/><Setter Property="FontSize" Value="11"/><Setter Property="Margin" Value="0,0,12,0"/>
-            <Style.Triggers><Trigger Property="Tag" Value="True"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></Trigger></Style.Triggers>
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/AccountDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter
+                x:Key="Visible" />
+        </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-        <Grid Margin="28,24">
-            <StackPanel x:Name="Editor">
-                <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsSuccess}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Disabled"
+        Focusable="False">
+        <Grid
+            Margin="28,24">
+            <StackPanel
+                x:Name="Editor">
+                <StackPanel.Style>
+                    <StaticResource
+                        ResourceKey="AccountDialogEditorStackPanelStyle" />
+                </StackPanel.Style>
                 <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
-                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Height="42">
-                        <Path Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.6" Width="20" Height="20" Stretch="Uniform">
-                            <Path.Style><Style TargetType="Path"><Setter Property="Data" Value="M4,8 V5 A4,4 0 0 1 12,5 V8 M2,8 H14 V18 H2 Z M8,12 V14"/><Style.Triggers><DataTrigger Binding="{Binding IsSwitch}" Value="True"><Setter Property="Data" Value="M1,5 H18 M13,0 L18,5 L13,10 M19,15 H2 M7,10 L2,15 L7,20"/></DataTrigger></Style.Triggers></Style></Path.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="42" />
+                        <ColumnDefinition />
+                        <ColumnDefinition
+                            Width="32" />
+                    </Grid.ColumnDefinitions>
+                    <Border
+                        Background="{DynamicResource AccentSoftBrush}"
+                        CornerRadius="10"
+                        Height="42">
+                        <Path
+                            Stroke="{DynamicResource AccentTextBrush}"
+                            StrokeThickness="1.6"
+                            Width="20"
+                            Height="20"
+                            Stretch="Uniform">
+                            <Path.Style>
+                                <StaticResource
+                                    ResourceKey="AccountDialogIsSwitchPathStyle" />
+                            </Path.Style>
                         </Path>
                     </Border>
-                    <TextBlock Grid.Column="1" Margin="13,0,0,0" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Command="{Binding CloseCommand}" AutomationProperties.Name="关闭弹窗" ToolTip="关闭（Esc）" Width="32" MinHeight="32" Padding="0" VerticalAlignment="Top" Style="{StaticResource DialogButton}"><Path Data="M1,1 L11,11 M1,11 L11,1" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.4"/></Button>
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="13,0,0,0"
+                        Text="{Binding Title}"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center" />
+                    <Button
+                        Grid.Column="2"
+                        Command="{Binding CloseCommand}"
+                        AutomationProperties.Name="关闭弹窗"
+                        ToolTip="关闭（Esc）"
+                        Width="32"
+                        MinHeight="32"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        Style="{StaticResource DialogButton}">
+                        <Path
+                            Data="M1,1 L11,11 M1,11 L11,1"
+                            Stroke="{DynamicResource TextSecondaryBrush}"
+                            StrokeThickness="1.4" />
+                    </Button>
                 </Grid>
-                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14" Margin="0,24,0,4">
+                <Border
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="8"
+                    Padding="14"
+                    Margin="0,24,0,4">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Background="{DynamicResource ControlBrush}" CornerRadius="8" Height="38"><Path Data="M8,1 A3,3 0 1 1 7.99,1 M2,17 V14 C2,9 14,9 14,14 V17" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.4" Width="15" Height="18" Stretch="Uniform"/></Border>
-                        <StackPanel Grid.Column="1" Margin="12,0"><TextBlock Text="{Binding CurrentName}"/><TextBlock Text="{Binding CurrentMeta}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel>
-                        <Border Grid.Column="2" Background="{DynamicResource ControlBrush}" CornerRadius="4" Padding="7,3" VerticalAlignment="Center"><TextBlock Text="当前登录" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/></Border>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="38" />
+                            <ColumnDefinition />
+                            <ColumnDefinition
+                                Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Background="{DynamicResource ControlBrush}"
+                            CornerRadius="8"
+                            Height="38">
+                            <Path
+                                Data="M8,1 A3,3 0 1 1 7.99,1 M2,17 V14 C2,9 14,9 14,14 V17"
+                                Stroke="{DynamicResource TextSecondaryBrush}"
+                                StrokeThickness="1.4"
+                                Width="15"
+                                Height="18"
+                                Stretch="Uniform" />
+                        </Border>
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="12,0">
+                            <TextBlock
+                                Text="{Binding CurrentName}" />
+                            <TextBlock
+                                Text="{Binding CurrentMeta}"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Margin="0,3,0,0"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Border
+                            Grid.Column="2"
+                            Background="{DynamicResource ControlBrush}"
+                            CornerRadius="4"
+                            Padding="7,3"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                Text="当前登录"
+                                FontSize="11"
+                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
                     </Grid>
                 </Border>
-                <StackPanel IsEnabled="{Binding CanEdit}">
-                    <StackPanel Visibility="{Binding IsSwitch,Converter={StaticResource Visible}}">
-                        <TextBlock Text="切换到" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox x:Name="TargetAccount" Style="{StaticResource AccountSelector}" ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" DisplayMemberPath="Label" AutomationProperties.Name="切换到"/>
-                        <TextBlock Text="{Binding SelectedRole}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                <StackPanel
+                    IsEnabled="{Binding CanEdit}">
+                    <StackPanel
+                        Visibility="{Binding IsSwitch,Converter={StaticResource Visible}}">
+                        <TextBlock
+                            Text="切换到"
+                            Style="{StaticResource FieldLabel}" />
+                        <ComboBox
+                            x:Name="TargetAccount"
+                            Style="{StaticResource AccountSelector}"
+                            ItemsSource="{Binding Users}"
+                            SelectedItem="{Binding SelectedUser}"
+                            DisplayMemberPath="Label"
+                            AutomationProperties.Name="切换到" />
+                        <TextBlock
+                            Text="{Binding SelectedRole}"
+                            FontSize="11"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Margin="0,7,0,0"
+                            TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="{Binding PasswordLabel}" Style="{StaticResource FieldLabel}"/>
-                    <uc:AccountPasswordBox x:Name="PasswordInput" Password="{Binding Password,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Label="{Binding PasswordLabel}" Placeholder="{Binding PasswordPlaceholder}"/>
-                    <TextBlock Text="{Binding PasswordError}" Style="{StaticResource Error}"/>
+                    <TextBlock
+                        Text="{Binding PasswordLabel}"
+                        Style="{StaticResource FieldLabel}" />
+                    <uc:AccountPasswordBox
+                        x:Name="PasswordInput"
+                        Password="{Binding Password,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                        Label="{Binding PasswordLabel}"
+                        Placeholder="{Binding PasswordPlaceholder}" />
+                    <TextBlock
+                        Text="{Binding PasswordError}"
+                        Style="{StaticResource Error}" />
                     <StackPanel>
-                        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsSwitch}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                        <TextBlock Text="新密码" Style="{StaticResource FieldLabel}"/>
-                        <uc:AccountPasswordBox x:Name="NewPasswordInput" Password="{Binding NewPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Label="新密码" Placeholder="设置 8–32 位新密码"/>
-                        <WrapPanel Margin="0,10,0,0"><TextBlock Text="8–32 位字符" Tag="{Binding HasLength}" Style="{StaticResource Rule}"/><TextBlock Text="包含字母和数字" Tag="{Binding HasLettersAndDigits}" Style="{StaticResource Rule}"/><TextBlock Text="不同于原密码" Tag="{Binding IsDifferent}" Style="{StaticResource Rule}"/></WrapPanel>
-                        <TextBlock Text="{Binding NewPasswordError}" Style="{StaticResource Error}"/>
-                        <TextBlock Text="确认新密码" Style="{StaticResource FieldLabel}"/>
-                        <uc:AccountPasswordBox x:Name="ConfirmPasswordInput" Password="{Binding ConfirmPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Label="确认新密码" Placeholder="请再次输入新密码"/>
-                        <TextBlock Text="{Binding ConfirmPasswordError}" Style="{StaticResource Error}"/>
+                        <StackPanel.Style>
+                            <StaticResource
+                                ResourceKey="AccountDialogIsSwitchStackPanelStyle" />
+                        </StackPanel.Style>
+                        <TextBlock
+                            Text="新密码"
+                            Style="{StaticResource FieldLabel}" />
+                        <uc:AccountPasswordBox
+                            x:Name="NewPasswordInput"
+                            Password="{Binding NewPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                            Label="新密码"
+                            Placeholder="设置 8–32 位新密码" />
+                        <WrapPanel
+                            Margin="0,10,0,0">
+                            <TextBlock
+                                Text="8–32 位字符"
+                                Tag="{Binding HasLength}"
+                                Style="{StaticResource Rule}" />
+                            <TextBlock
+                                Text="包含字母和数字"
+                                Tag="{Binding HasLettersAndDigits}"
+                                Style="{StaticResource Rule}" />
+                            <TextBlock
+                                Text="不同于原密码"
+                                Tag="{Binding IsDifferent}"
+                                Style="{StaticResource Rule}" />
+                        </WrapPanel>
+                        <TextBlock
+                            Text="{Binding NewPasswordError}"
+                            Style="{StaticResource Error}" />
+                        <TextBlock
+                            Text="确认新密码"
+                            Style="{StaticResource FieldLabel}" />
+                        <uc:AccountPasswordBox
+                            x:Name="ConfirmPasswordInput"
+                            Password="{Binding ConfirmPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                            Label="确认新密码"
+                            Placeholder="请再次输入新密码" />
+                        <TextBlock
+                            Text="{Binding ConfirmPasswordError}"
+                            Style="{StaticResource Error}" />
                     </StackPanel>
                 </StackPanel>
-                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Error}"/>
-                <Grid Margin="0,26,0,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="取消" Command="{Binding CloseCommand}" Style="{StaticResource DialogButton}" Margin="0,0,10,0"/><Button x:Name="Submit" Content="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsDefault="True" MinWidth="126" Style="{StaticResource Primary}" AutomationProperties.LiveSetting="Polite"/></StackPanel>
+                <TextBlock
+                    Text="{Binding ErrorMessage}"
+                    Style="{StaticResource Error}" />
+                <Grid
+                    Margin="0,26,0,0">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                        <Button
+                            Content="取消"
+                            Command="{Binding CloseCommand}"
+                            Style="{StaticResource DialogButton}"
+                            Margin="0,0,10,0" />
+                        <Button
+                            x:Name="Submit"
+                            Content="{Binding SubmitText}"
+                            Command="{Binding SubmitCommand}"
+                            IsDefault="True"
+                            MinWidth="126"
+                            Style="{StaticResource Primary}"
+                            AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
                 </Grid>
             </StackPanel>
-            <StackPanel x:Name="SuccessPanel" Visibility="{Binding IsSuccess,Converter={StaticResource Visible}}" Margin="0,10,0,4">
-                <Border Width="58" Height="58" CornerRadius="29" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center"><Path Data="M1,10 L8,17 L24,1" Stroke="{DynamicResource SuccessBrush}" StrokeThickness="2.5" Width="26" Height="20" Stretch="Uniform"/></Border>
-                <TextBlock Text="{Binding SuccessTitle}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,18,0,8"/>
-                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="18" Margin="0,24"><StackPanel><TextBlock Text="{Binding CurrentName}"/><TextBlock Text="{Binding CurrentMeta}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
-                <Button x:Name="SuccessClose" Content="返回首页" Command="{Binding CloseCommand}" Style="{StaticResource Primary}"/>
+            <StackPanel
+                x:Name="SuccessPanel"
+                Visibility="{Binding ShowSuccessPanel,Converter={StaticResource Visible}}"
+                Margin="0,10,0,4">
+                <Border
+                    Width="58"
+                    Height="58"
+                    CornerRadius="29"
+                    Background="{DynamicResource AccentSoftBrush}"
+                    HorizontalAlignment="Center">
+                    <Path
+                        Data="M1,10 L8,17 L24,1"
+                        Stroke="{DynamicResource SuccessBrush}"
+                        StrokeThickness="2.5"
+                        Width="26"
+                        Height="20"
+                        Stretch="Uniform" />
+                </Border>
+                <TextBlock
+                    Text="{Binding SuccessTitle}"
+                    FontSize="19"
+                    FontWeight="SemiBold"
+                    HorizontalAlignment="Center"
+                    Margin="0,18,0,8" />
+                <Border
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="8"
+                    Padding="18"
+                    Margin="0,24">
+                    <StackPanel>
+                        <TextBlock
+                            Text="{Binding CurrentName}" />
+                        <TextBlock
+                            Text="{Binding CurrentMeta}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            FontSize="11"
+                            Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <Button
+                    x:Name="SuccessClose"
+                    Content="返回首页"
+                    Command="{Binding CloseCommand}"
+                    Style="{StaticResource Primary}" />
             </StackPanel>
         </Grid>
     </ScrollViewer>

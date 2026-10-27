@@ -39,10 +39,7 @@ public sealed class ProcessRunner<TData>
     /// <summary>
     /// 使用调用方提供的业务数据对象执行流程。
     /// </summary>
-    /// <param name="data">
-    /// 当前流程实例的业务数据对象。所有 Action 共享此对象，
-    /// 但不同流程实例必须使用不同的数据对象。
-    /// </param>
+    /// <param name="data">当前流程实例的业务数据对象。所有 Action 共享此对象， 但不同流程实例必须使用不同的数据对象。</param>
     /// <param name="cancellationToken">外部终止令牌。</param>
     /// <returns>流程执行结果。</returns>
     public async Task<ProcessExecutionResult<TData>> RunAsync(
@@ -166,6 +163,14 @@ public sealed class ProcessRunner<TData>
         }
     }
 
+    /// <summary>
+    /// 创建操作结果。
+    /// </summary>
+    /// <param name="startedAt">执行开始时间。</param>
+    /// <param name="state">运行状态。</param>
+    /// <param name="data">运行数据。</param>
+    /// <param name="error">错误信息。</param>
+    /// <returns>本次流程的最终状态、运行数据和异常信息。</returns>
     private ProcessExecutionResult<TData> CreateResult(
         DateTimeOffset startedAt,
         FlowExecutionState state,
@@ -181,6 +186,12 @@ public sealed class ProcessRunner<TData>
             error);
     }
 
+    /// <summary>
+    /// 记录一条运行日志。
+    /// </summary>
+    /// <param name="level">日志级别。</param>
+    /// <param name="message">提示或日志消息。</param>
+    /// <param name="exception">本次操作的异常。</param>
     private void Log(
         FlowLogLevel level,
         string message,
@@ -189,6 +200,10 @@ public sealed class ProcessRunner<TData>
         _logger.Log(new FlowLogEntry(DateTimeOffset.Now, level, message, exception));
     }
 
+    /// <summary>
+    /// 验证配置定义。
+    /// </summary>
+    /// <param name="definition">配置定义。</param>
     private static void ValidateDefinition(ProcessDefinition definition)
     {
         if (definition.Stations.Count == 0)

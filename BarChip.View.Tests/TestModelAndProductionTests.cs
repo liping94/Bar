@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
 using BarChip.View.Services;
@@ -131,13 +131,13 @@ internal static partial class Program
             });
             Assert(context.HasUnsavedCondition, "工位修改没有标记为未保存。");
             Assert(context.SaveAsync().GetAwaiter().GetResult(), "保存原型号参数失败。");
-            context.PlotTypes.SaveAsync(PlotTestFixtures.Create("source-curve", "来源曲线"))
+            TestPlotStore(context).SaveAsync(PlotTestFixtures.Create("source-curve", "来源曲线"))
                 .GetAwaiter().GetResult();
             var copied = store.CreateAsync("第二型号", "SECOND", original.Id,
                 ModelCopyModule.Stations).GetAwaiter().GetResult();
             var notifications = 0;
             var curveNotifications = 0;
-            context.PlotTypes.Changed += (_, _) => curveNotifications++;
+            context.ActiveModelChanged += (_, _) => curveNotifications++;
             context.ActiveModelChanged += (_, args) =>
             {
                 notifications++;
@@ -147,7 +147,7 @@ internal static partial class Program
             context.SwitchModelAsync(copied.Info.Id).GetAwaiter().GetResult();
             Assert(context.ActiveModel?.Id == copied.Info.Id && notifications == 1 &&
                 context.Condition!.StationConditions.Single().Id != stationId &&
-                context.PlotTypes.GetAll().Count == 0 && curveNotifications > 0,
+                TestPlotStore(context).GetAll().Count == 0 && curveNotifications > 0,
                 "型号切换没有立即换成目标工位配置并发送通知。");
             var originalFile = store.LoadAsync(original.Id).GetAwaiter().GetResult().ParameterPath;
             File.WriteAllText(originalFile, "{ invalid json");
@@ -193,7 +193,7 @@ internal static partial class Program
                 Assert(record.Charts.Count > 0 && logs > 0, "源型号没有生成曲线快照或日志。");
                 await context.SwitchModelAsync(target.Info.Id);
                 Assert(page.ActiveModelName == target.Info.Name && page.Stations.Single().Id != record.StationId
-                    && page.Charts.Count == 0 && page.PlotTypes.GetAll().Count == 0,
+                    && page.Charts.Count == 0 && TestPlotStore(context).GetAll().Count == 0,
                     "切换型号后当前工位、参数或实时曲线没有重建。");
                 Assert(page.RecordCount == 1 && page.Results.Single() == record && record.Charts.Count > 0
                     && page.Logs.Count == logs, "型号切换清除了会话记录、历史曲线或日志。");

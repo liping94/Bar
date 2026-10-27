@@ -5,12 +5,12 @@ namespace BarChip.PermissionControl.Models;
 /// <summary>
 /// 一次模块权限判定的结果，并保留参与判定的规则，便于审计和排查。
 /// </summary>
-/// <param name="IsAllowed">最终是否允许。</param>
-/// <param name="Reason">最终判定原因。</param>
-/// <param name="UserId">被判定用户 Id。</param>
-/// <param name="ModuleCode">被判定模块编码。</param>
-/// <param name="Module">找到的模块；编码不存在时为 null。</param>
-/// <param name="MatchedRules">实际命中的用户和角色规则。</param>
+/// <param name="IsAllowed">是否允许使用的键集合。</param>
+/// <param name="Reason">权限判定原因。</param>
+/// <param name="UserId">用户标识。</param>
+/// <param name="ModuleCode">权限模块编码。</param>
+/// <param name="Module">权限模块。</param>
+/// <param name="MatchedRules">本次判定匹配的权限规则。</param>
 public sealed record AuthorizationResult(
    bool IsAllowed,
    AuthorizationReason Reason,

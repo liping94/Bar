@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:uc="clr-namespace:BarChip.View.Uc" xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share">
+    <!-- Scoped aliases only; visual definitions live in the global style catalogs. -->
+    <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource AccountDialogFieldLabel}"/>
+    <Style x:Key="Error" TargetType="TextBlock" BasedOn="{StaticResource AccountDialogError}"/>
+    <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource AccountDialogDialogButton}"/>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource AccountDialogPrimary}"/>
+    <Style x:Key="Rule" TargetType="TextBlock" BasedOn="{StaticResource AccountDialogRule}"/>
+</ResourceDictionary>

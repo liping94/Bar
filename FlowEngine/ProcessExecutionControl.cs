@@ -37,9 +37,6 @@ public sealed class ProcessExecutionControl
     /// <summary>
     /// 请求协作式暂停。
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// 流程尚未启动或已经处于终止状态时抛出。
-    /// </exception>
     public void Pause()
     {
         lock (_syncRoot)
@@ -66,9 +63,6 @@ public sealed class ProcessExecutionControl
     /// <summary>
     /// 解除协作式暂停。
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    /// 流程尚未启动或已经处于终止状态时抛出。
-    /// </exception>
     public void Resume()
     {
         lock (_syncRoot)
@@ -111,6 +105,9 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 将流程状态标记为运行中。
+    /// </summary>
     internal void MarkRunning()
     {
         lock (_syncRoot)
@@ -125,6 +122,9 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 将流程状态标记为已完成。
+    /// </summary>
     internal void MarkCompleted()
     {
         lock (_syncRoot)
@@ -133,6 +133,9 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 将流程状态标记为已取消。
+    /// </summary>
     internal void MarkCancelled()
     {
         lock (_syncRoot)
@@ -141,6 +144,9 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 将流程状态标记为失败。
+    /// </summary>
     internal void MarkFailed()
     {
         lock (_syncRoot)
@@ -149,6 +155,11 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 等待暂停状态解除，并响应取消请求。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     internal async Task WaitIfPausedAsync(CancellationToken cancellationToken)
     {
         while (true)
@@ -170,6 +181,9 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 检查流程是否尚未进入终止状态。
+    /// </summary>
     private void EnsureNotTerminal()
     {
         if (_state is FlowExecutionState.Completed
@@ -181,6 +195,10 @@ public sealed class ProcessExecutionControl
         }
     }
 
+    /// <summary>
+    /// 设置受锁保护的状态。
+    /// </summary>
+    /// <param name="newState">需要发布的新状态。</param>
     private void SetStateLocked(FlowExecutionState newState)
     {
         if (_state == newState)
@@ -192,6 +210,10 @@ public sealed class ProcessExecutionControl
         StateChanged?.Invoke(this, newState);
     }
 
+    /// <summary>
+    /// 创建初始已完成的异步等待信号。
+    /// </summary>
+    /// <returns>已经完成的异步等待信号。</returns>
     private static TaskCompletionSource<bool> CreateCompletedSignal()
     {
         var source = new TaskCompletionSource<bool>(

@@ -5,6 +5,7 @@ using BarChip.View.Enums;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
+using BarChip.PermissionControl;
 
 namespace BarChip.View.ViewModels;
 
@@ -12,56 +13,163 @@ public partial class OperationViewModel
 {
    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
    private readonly Dictionary<Guid, RunJob> _jobs = new();
+   /// <summary>
+   /// 初始化 RunJob 实例。
+   /// </summary>
+   /// <param name="key">用于查找或绑定的键。</param>
+   /// <param name="stations">工位集合。</param>
    private sealed class RunJob(Guid key, OperationStationViewModel[] stations)
    {
+      /// <summary>
+      /// 用于查找或绑定的键。
+      /// </summary>
       public Guid Key { get; } = key;
+      /// <summary>
+      /// 工位集合。
+      /// </summary>
       public OperationStationViewModel[] Stations { get; } = stations;
+      /// <summary>
+      /// 取消状态。
+      /// </summary>
       public CancellationTokenSource Cancellation { get; } = new();
+      /// <summary>
+      /// 运行中的流程执行器。
+      /// </summary>
       public Dictionary<Guid, ProcessRunner<OperationRunData>> Runners { get; } = new();
+      /// <summary>
+      /// 当前参与运行的 Bar 集合。
+      /// </summary>
       public Dictionary<Guid, OperationBarViewModel> ActiveBars { get; } = new();
       public volatile bool Paused;
       public TaskCompletionSource<bool>? ResumeSignal;
+      /// <summary>
+      /// 等待操作完成的任务。
+      /// </summary>
       public Task Completion { get; set; } = Task.CompletedTask;
    }
+   /// <summary>
+   /// 初始化 Callback 实例。
+   /// </summary>
+   /// <param name="callback">执行回调。</param>
    private sealed class Callback<T>(Action<T> callback) : IProgress<T>
    {
+      /// <summary>
+      /// 报告执行进度并更新运行状态。
+      /// </summary>
+      /// <param name="value">待处理的值。</param>
       public void Report(T value) => callback(value);
    }
+   /// <summary>
+   /// 初始化 RunLogger 实例。
+   /// </summary>
+   /// <param name="callback">执行回调。</param>
    private sealed class RunLogger(Action<FlowLogEntry> callback) : IFlowLogger
    {
+      /// <summary>
+      /// 记录一条运行日志。
+      /// </summary>
+      /// <param name="entry">当前条目。</param>
       public void Log(FlowLogEntry entry) => callback(entry);
    }
+   /// <summary>
+   /// 等待当前生产任务退出运行状态。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    internal Task WhenIdleAsync() => Task.WhenAll(_jobs.Values.Select(j => j.Completion));
+   /// <summary>
+   /// 获取本次任务中尚待执行的 Bar。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <param name="includeQueued">是否包含尚未执行的请求。</param>
+   /// <returns>符合本次执行条件的 Bar集合。</returns>
    private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
          stage.StationId == station.Id && (stage.State == OperationState.Idle || includeQueued && stage.State == OperationState.Queued))));
-   private bool CanStart() => IsReady && !_savingSettings && !_switchingModel && Stations.Count > 0 && (IsIndependent
+   /// <summary>
+   /// 判断当前选择和设备状态是否允许开始测试。
+   /// </summary>
+   /// <returns>当前选择和设备状态是否允许开始测试的判断结果。</returns>
+   private bool CanStart() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && Stations.Count > 0 && (IsIndependent
       ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle));
-   internal bool CanStartStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && IsIndependent
+   /// <summary>
+   /// 判断指定工位是否允许开始测试。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>指定工位是否允许开始测试的判断结果。</returns>
+   internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
+   /// <summary>
+   /// 获取当前选择中可参与复测的 Bar。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>符合本次执行条件的 Bar集合。</returns>
    private IEnumerable<OperationBarViewModel> RetestBars(OperationStationViewModel? station = null) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && bar.Stages.Any(stage =>
          (station is null || stage.StationId == station.Id)
          && stage.State is OperationState.Completed or OperationState.Interrupted or OperationState.Failed));
-   private bool CanRetest() => IsReady && !_savingSettings && !_switchingModel && !IsBusy && Stations.Count > 0 && RetestBars().Any();
-   internal bool CanRetestStation(OperationStationViewModel station) => IsReady && !_savingSettings && !_switchingModel && IsIndependent
+   /// <summary>
+   /// 判断当前选择是否允许整线复测。
+   /// </summary>
+   /// <returns>当前选择是否允许整线复测的判断结果。</returns>
+   private bool CanRetest() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && !IsBusy && Stations.Count > 0 && RetestBars().Any();
+   /// <summary>
+   /// 判断指定工位是否允许复测。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>指定工位是否允许复测的判断结果。</returns>
+   internal bool CanRetestStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && RetestBars(station).Any();
+   /// <summary>
+   /// 判断指定工位任务是否允许暂停。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>指定工位任务是否允许暂停的判断结果。</returns>
    internal bool CanPauseStation(OperationStationViewModel station) => IsIndependent
       && _jobs.TryGetValue(station.Id, out var job) && !job.Paused && !job.Cancellation.IsCancellationRequested;
+   /// <summary>
+   /// 判断指定工位任务是否允许恢复。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>指定工位任务是否允许恢复的判断结果。</returns>
    internal bool CanResumeStation(OperationStationViewModel station) => IsIndependent
       && _jobs.TryGetValue(station.Id, out var job) && job.Paused && !job.Cancellation.IsCancellationRequested;
+   /// <summary>
+   /// 判断指定工位任务是否允许停止。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>指定工位任务是否允许停止的判断结果。</returns>
    internal bool CanStopStation(OperationStationViewModel station) => IsIndependent
       && _jobs.TryGetValue(station.Id, out var job) && !job.Cancellation.IsCancellationRequested;
+   /// <summary>
+   /// 判断当前任务是否允许暂停。
+   /// </summary>
+   /// <returns>当前任务是否允许暂停的判断结果。</returns>
    private bool CanPause() => _jobs.Values.Any(j => !j.Paused && !j.Cancellation.IsCancellationRequested);
+   /// <summary>
+   /// 判断当前任务是否允许恢复。
+   /// </summary>
+   /// <returns>当前任务是否允许恢复的判断结果。</returns>
    private bool CanResume() => _jobs.Values.Any(j => j.Paused && !j.Cancellation.IsCancellationRequested);
+   /// <summary>
+   /// 判断当前任务是否允许停止。
+   /// </summary>
+   /// <returns>当前任务是否允许停止的判断结果。</returns>
    private bool CanStop() => _jobs.Values.Any(j => !j.Cancellation.IsCancellationRequested);
 
+   /// <summary>
+   /// 启动当前选择的生产测试。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanStart), AllowConcurrentExecutions = true)]
    private async Task StartAsync()
    {
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanStartStation).ToArray().Select(StartStationAsync));
       else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle).ToArray());
    }
+   /// <summary>
+   /// 启动当前选择的整线复测。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanRetest))]
    private async Task RetestAsync()
    {
@@ -69,13 +177,30 @@ public partial class OperationViewModel
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanRetestStation).ToArray().Select(RetestStationAsync));
       else await StartJobAsync(Guid.Empty, Stations.ToArray(), RetestBars().ToArray());
    }
+   /// <summary>
+   /// 启动指定工位的复测。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    internal Task RetestStationAsync(OperationStationViewModel station) => CanRetestStation(station)
       ? StartJobAsync(station.Id, new[] { station }, RetestBars(station).ToArray())
       : Task.CompletedTask;
+   /// <summary>
+   /// 启动指定工位的测试。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    internal Task StartStationAsync(OperationStationViewModel station) => CanStartStation(station)
       ? StartJobAsync(station.Id, new[] { station }, PendingBars(station).ToArray())
       : Task.CompletedTask;
 
+   /// <summary>
+   /// 校验输入并启动一次生产运行任务。
+   /// </summary>
+   /// <param name="key">用于查找或绑定的键。</param>
+   /// <param name="stations">工位集合。</param>
+   /// <param name="bars">Bar 记录集合。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    private async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars)
    {
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
@@ -231,6 +356,14 @@ public partial class OperationViewModel
          completion.TrySetResult(true);
       }
    }
+   /// <summary>
+   /// 记录一颗芯片的测量结果并刷新统计。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <param name="bar">Bar 记录。</param>
+   /// <param name="stage">当前工位阶段。</param>
+   /// <param name="common">每行输出的公共字段键。</param>
+   /// <param name="measurement">测量结果。</param>
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStage stage,
       ProcessCondition common, OperationChipMeasurement measurement)
    {
@@ -251,12 +384,26 @@ public partial class OperationViewModel
       NotifyState();
       OnSessionResultsChanged();
    }
+   /// <summary>
+   /// 添加运行日志。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <param name="message">提示或日志消息。</param>
    private void AddLog(string station, string message)
    {
       Logs.Insert(0, new(DateTimeOffset.Now, station, message));
       while (Logs.Count > 500) Logs.RemoveAt(Logs.Count - 1);
    }
+   /// <summary>
+   /// 在界面线程执行状态更新。
+   /// </summary>
+   /// <param name="action">流程动作。</param>
    private void OnUi(Action action) => _dispatcher.Invoke(action);
+   /// <summary>
+   /// 尝试取得当前运行任务的控制器。
+   /// </summary>
+   /// <param name="control">流程控制器。</param>
+   /// <param name="pause">暂停。</param>
    private static void TryControl(ProcessExecutionControl control, bool pause)
    {
       try
@@ -266,6 +413,11 @@ public partial class OperationViewModel
       }
       catch (InvalidOperationException) when (control.State is FlowExecutionState.Completed or FlowExecutionState.Cancelled or FlowExecutionState.Failed) { }
    }
+   /// <summary>
+   /// 更新任务的暂停状态。
+   /// </summary>
+   /// <param name="job">生产任务。</param>
+   /// <param name="paused">是否进入暂停状态。</param>
    private void SetPaused(RunJob job, bool paused)
    {
       if (job.Cancellation.IsCancellationRequested || job.Paused == paused) return;
@@ -285,6 +437,10 @@ public partial class OperationViewModel
       }
       NotifyState();
    }
+   /// <summary>
+   /// 取消当前操作。
+   /// </summary>
+   /// <param name="job">生产任务。</param>
    private void Cancel(RunJob job)
    {
       job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
@@ -297,10 +453,31 @@ public partial class OperationViewModel
       }
       NotifyState();
    }
+   /// <summary>
+   /// 请求暂停当前运行任务。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanPause))] private void Pause() { foreach (var j in _jobs.Values) SetPaused(j, true); }
+   /// <summary>
+   /// 恢复当前已暂停的任务。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanResume))] private void Resume() { foreach (var j in _jobs.Values) SetPaused(j, false); }
+   /// <summary>
+   /// 请求停止当前运行任务。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanStop))] private void Stop() { foreach (var j in _jobs.Values) Cancel(j); }
+   /// <summary>
+   /// 请求暂停指定工位的运行任务。
+   /// </summary>
+   /// <param name="s">当前处理的条目。</param>
    internal void PauseStation(OperationStationViewModel s) { if (_jobs.TryGetValue(s.Id, out var j)) SetPaused(j, true); }
+   /// <summary>
+   /// 恢复指定工位的暂停任务。
+   /// </summary>
+   /// <param name="s">当前处理的条目。</param>
    internal void ResumeStation(OperationStationViewModel s) { if (_jobs.TryGetValue(s.Id, out var j)) SetPaused(j, false); }
+   /// <summary>
+   /// 请求停止指定工位的运行任务。
+   /// </summary>
+   /// <param name="s">当前处理的条目。</param>
    internal void StopStation(OperationStationViewModel s) { if (_jobs.TryGetValue(s.Id, out var j)) Cancel(j); }
 }

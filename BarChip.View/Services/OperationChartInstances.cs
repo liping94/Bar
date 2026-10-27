@@ -1,16 +1,26 @@
-using BarChip.Flow;
+﻿using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
 using BarChip.View.ViewModels;
 
 namespace BarChip.View.Services;
 
-/// <summary>由流程节点和公共类型关联生成图表，不为新 Action 添加业务分支。</summary>
+/// <summary>
+/// 由流程节点和工位曲线类型关联生成图表，不为新 Action 添加业务分支。
+/// </summary>
 public static class OperationChartInstances
 {
     private static readonly Lazy<ActionCatalog> BuiltIns = new(() => new ActionCatalog());
+    /// <summary>
+    /// 按工位流程节点与曲线来源关联创建独立图表实例。
+    /// </summary>
+    /// <param name="station">工位。</param>
+    /// <param name="types">类型集合。</param>
+    /// <param name="catalog">动作或配置目录。</param>
+    /// <param name="plotTypes">曲线类型配置。</param>
+    /// <returns>基于工位流程和曲线关联创建的图表实例集合。</returns>
     public static IReadOnlyList<OperationChartViewModel> Create(StationCondition station,
-        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog? catalog = null)
+        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog? catalog = null, PlotTypeConfigurationService? plotTypes = null)
     {
         catalog ??= BuiltIns.Value;
         var result = new List<OperationChartViewModel>();
@@ -36,7 +46,7 @@ public static class OperationChartInstances
                     type.Name, type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.X)?.Title ?? "X",
                     type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.Y)?.Title ?? "Y")
                 {
-                    PlotConfigId = type.ConfigId, ActionId = actionId, NodeId = node.Id, ScanNumber = scan,
+                    PlotTypes = plotTypes, PlotConfigId = type.ConfigId, ActionId = actionId, NodeId = node.Id, ScanNumber = scan,
                     ComparisonEnabled = type.ComparisonEnabled, ComparisonName = type.Name,
                     ConfigurationSnapshot = type.Snapshot()
                 });

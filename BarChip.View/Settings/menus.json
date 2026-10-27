@@ -1,38 +1,31 @@
-[
+﻿[
   {
-    "code": "",
+    "code": "Test.Operation",
     "title": "HpOperation",
     "image": "Operation",
     "checkImage": "CheckOperation",
     "viewName": "OperationView"
   },
   {
-    "code": "",
+    "code": "Test.Parameters",
     "title": "HpParams",
     "image": "Params",
     "checkImage": "CheckParams",
     "viewName": "TestSettingView"
   },
   {
-    "code": "",
+    "code": "System.Settings",
     "title": "HpSetting",
     "image": "Setting",
     "checkImage": "CheckSetting",
     "viewName": "SystemSettingView"
   },
   {
-    "code": "",
+    "code": "System.Calibration",
     "title": "HpCalibration",
     "image": "Calibration",
     "checkImage": "CheckCalibration",
     "viewName": "CalibrationView"
-  },
-  {
-    "code": "",
-    "title": "HpUsers",
-    "image": "Users",
-    "checkImage": "CheckUsers",
-    "viewName": "UserManageView"
   }
   //{
   //  "code": "",

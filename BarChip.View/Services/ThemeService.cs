@@ -12,7 +12,9 @@ public enum ThemeMode
     Light
 }
 
-/// <summary>管理应用主题和独立的用户偏好，不重建页面或修改业务参数。</summary>
+/// <summary>
+/// 管理应用主题和独立的用户偏好，不重建页面或修改业务参数。
+/// </summary>
 public sealed class ThemeService : BindableBase
 {
     private readonly string _storageKey;
@@ -20,17 +22,31 @@ public sealed class ThemeService : BindableBase
     private ThemeMode _currentTheme = ThemeMode.Dark;
     private bool _applied;
 
+    /// <summary>
+    /// 初始化 ThemeService 实例。
+    /// </summary>
     public ThemeService() : this("Theme") { }
 
     // 测试可使用系统临时目录中的独立文件，避免访问真实用户偏好。
+    /// <summary>
+    /// 初始化 ThemeService 实例。
+    /// </summary>
+    /// <param name="storageKey">持久化文件的存储键。</param>
     internal ThemeService(string storageKey) => _storageKey = storageKey;
 
+    /// <summary>
+    /// 当前主题。
+    /// </summary>
     public ThemeMode CurrentTheme
     {
         get => _currentTheme;
         private set => SetProperty(ref _currentTheme, value);
     }
 
+    /// <summary>
+    /// 异步加载配置并初始化当前对象。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task InitializeAsync()
     {
         await _gate.WaitAsync();
@@ -55,6 +71,10 @@ public sealed class ThemeService : BindableBase
         }
     }
 
+    /// <summary>
+    /// 设置主题。
+    /// </summary>
+    /// <param name="theme">主题。</param>
     /// <returns>主题已应用时，返回偏好是否成功保存；保存失败不撤销当前视觉效果。</returns>
     public async Task<bool> SetThemeAsync(ThemeMode theme)
     {
@@ -80,6 +100,10 @@ public sealed class ThemeService : BindableBase
         }
     }
 
+    /// <summary>
+    /// 切换资源字典中的主题配色并刷新主题通知。
+    /// </summary>
+    /// <param name="theme">主题。</param>
     private void ApplyTheme(ThemeMode theme)
     {
         if (_applied && CurrentTheme == theme)
@@ -130,12 +154,23 @@ public sealed class ThemeService : BindableBase
         _applied = true;
     }
 
+    /// <summary>
+    /// 判断资源字典是否引用指定资源路径。
+    /// </summary>
+    /// <param name="dictionary">资源字典。</param>
+    /// <param name="suffix">生成名称使用的后缀。</param>
+    /// <returns>资源字典是否引用指定资源路径的判断结果。</returns>
     private static bool HasSource(ResourceDictionary dictionary, string suffix) =>
         dictionary.Source?.OriginalString.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>
+    /// 递归查找目标资源字典。
+    /// </summary>
+    /// <param name="dictionary">资源字典。</param>
+    /// <returns>匹配的资源字典；未找到时为 null。</returns>
     private static ResourceDictionary? FindResources(ResourceDictionary dictionary)
     {
-        if (HasSource(dictionary, "/BarChip.Share;component/Resources.xaml"))
+        if (HasSource(dictionary, "/BarChip.Share;component/Styles/Controls.xaml"))
             return dictionary;
         foreach (var child in dictionary.MergedDictionaries)
         {

@@ -24,6 +24,9 @@ public class CsvProfile
     [JsonProperty("prefix")]
     public string[] Prefix { get; set; } = Array.Empty<string>();
 
+    /// <summary>
+    /// 条目集合。
+    /// </summary>
     [JsonProperty("items")]
     public List<CsvItem> Items { get; set; } = new List<CsvItem>();
 }

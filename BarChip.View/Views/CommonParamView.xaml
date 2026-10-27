@@ -1,4 +1,5 @@
-<UserControl
+﻿<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -9,22 +10,29 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.CommonParamView"
     mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:CommonParamViewModel}"
+    d:DataContext="{d:DesignInstance Type=vm:CommonParamViewModel, IsDesignTimeCreatable=False}"
     d:DesignHeight="450"
-    d:DesignWidth="800">
+    d:DesignWidth="800"
+    security:PermissionGate.Code="Test.Parameters.Common">
     <UserControl.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}"/>
+        <ResourceDictionary
+            Source="/BarChip.View;component/Resources/Scopes/CommonParam.xaml" />
     </UserControl.Resources>
     <hc:Interaction.Triggers>
-        <hc:EventTrigger EventName="Loaded">
-            <hc:EventToCommand Command="{Binding LoadedCommand}"/>
+        <hc:EventTrigger
+            EventName="Loaded">
+            <hc:EventToCommand
+                Command="{Binding LoadedCommand}" />
         </hc:EventTrigger>
     </hc:Interaction.Triggers>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
         </Grid.RowDefinitions>
         <ListBox
             Grid.Row="0"
@@ -39,15 +47,13 @@
             ScrollViewer.VerticalScrollBarVisibility="Disabled">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <hc:SimpleStackPanel Orientation="Horizontal"/>
+                    <hc:SimpleStackPanel
+                        Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem" BasedOn="{StaticResource WorkspaceTabItem}">
-                    <Setter
-                        Property="Visibility"
-                        Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"/>
-                </Style>
+                <StaticResource
+                    ResourceKey="CommonParamListBoxItemStyle" />
             </ListBox.ItemContainerStyle>
         </ListBox>
         <TextBlock
@@ -56,21 +62,13 @@
             Foreground="{DynamicResource DangerBrush}"
             Margin="10,0">
             <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding NavigationError}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding NavigationError}" Value="">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
+                <StaticResource
+                    ResourceKey="CommonParamNavigationErrorTextBlockStyle" />
             </TextBlock.Style>
         </TextBlock>
         <ContentControl
             Grid.Row="2"
             Margin="0"
-            prism:RegionManager.RegionName="{x:Static constant:RegionConstant.CommonParameterRegion}"/>
+            prism:RegionManager.RegionName="{x:Static constant:RegionConstant.CommonParameterRegion}" />
     </Grid>
 </UserControl>

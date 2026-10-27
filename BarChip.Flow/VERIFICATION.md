@@ -1,6 +1,42 @@
 # 验证记录
 
-验证环境：Windows，.NET SDK 9.0.317，WPF / .NET 6。最近验证：2026-10-23。
+验证环境：Windows，.NET SDK 9.0.317，WPF / .NET 6。最近验证：2026-10-27。
+
+## 文档、注释与 XAML 整理（2026-10-27）
+
+整理 `BarChip.View/Views` 下 32 个页面的元素、属性换行与设计时上下文。业务 C# 方法、构造函数和属性补齐简洁 XML 注释，架构解释集中到各项目 README 与 [综合技术说明](../PROJECT_GUIDE.md)。设计器上下文使用 `IsDesignTimeCreatable=False`，通用宿主类型位于 `Models/DialogHostDesignModel.cs`。
+
+| 检查 | 本次结果 |
+| --- | --- |
+| 解决方案构建并生成 XML 文档 | 0 错误，251 项编译与依赖警告；无 XML 注释格式或引用警告 |
+| `FlowEngine.Tests` | 10/10 |
+| `BarChip.Flow.Tests` | 13/13 |
+| `BarChip.Hardware.Tests` | 12/12 |
+| `Instrument.Tests` | 15/15 |
+| `BarChip.Data.Tests` | 6 项通过；SQL Server、Oracle 因未配置专用测试库跳过 |
+| `BarChip.View.Tests` | 153/159；六项未通过用例见下表 |
+
+使用独立构建目录避免正在调试的应用占用默认输出：
+
+```powershell
+dotnet build BarChip.sln --artifacts-path "$env:TEMP/BarReadability20261027/build" -p:GenerateDocumentationFile=true -p:NoWarn=1591 -v:q
+dotnet "$env:TEMP/BarReadability20261027/build/bin/BarChip.View.Tests/debug/BarChip.View.Tests.dll"
+```
+
+| 未通过用例 | 实际失败位置与现象 |
+| --- | --- |
+| `TestClassificationInteraction` | 测试从分档 ComboBox 的可视树查找 `ToggleButton`，未找到目标元素 |
+| `TestParameterWorkspace` | 期望计量卡片固定为 420 × 320；当前自动高度为 110 或 100 |
+| `TestComposition` | “应按类型复用配置”断言失败 |
+| `TestInvalidConfiguration` | 期望的 `InvalidDataException` 没有抛出 |
+| `TestStationMigration` | “初始化迁移不得自动保存”断言失败 |
+| `TestStationDeviceAccess` | 测试尝试更换已有设备型号，被当前硬件服务的型号保护拒绝 |
+
+上述失败涉及的业务实现及运行时 XAML 与本次整理前的工作区快照一致；例如计量卡片原本已经使用 `Height="Auto"`。本次没有通过放宽这些断言或改变业务行为处理失败项。这是源码对照结果，未另行构建完整历史版本运行对照测试。
+
+注释写入前后逐文件比较 C# 语法标记；XAML 比较忽略排版及设计时属性，确认整理不改变运行时元素和属性。工作期间另行更新的校准注册、温控行为、校准页面和光谱接口保留原状。为保持测试与当前光谱接口一致，同步了示例及测试替身的 `CalcOsaData` / `OsaPoint` 签名，并移除了 EA 页面测试对已不存在的 `ScanEnabled` 属性与控件的引用。
+
+以下为历史验证记录，历史通过数不代表本次全量结果。
 
 ## 新增工位时底层列表变白（2026-10-23）
 

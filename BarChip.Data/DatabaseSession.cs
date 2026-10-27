@@ -11,21 +11,44 @@ namespace BarChip.Data;
 
 internal sealed class DatabaseSession : IDatabaseSession, IDisposable
 {
+    /// <summary>
+    /// 关系数据库客户端。
+    /// </summary>
     internal SqlSugarClient? Sql { get; }
+    /// <summary>
+    /// LiteDB 数据库实例。
+    /// </summary>
     internal LiteDatabase? Lite { get; }
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private bool _active = true;
     private bool _transaction;
     private bool _abortOnly;
+    /// <summary>
+    /// 初始化 DatabaseSession 实例。
+    /// </summary>
+    /// <param name="sql">关系数据库客户端。</param>
     public DatabaseSession(SqlSugarClient sql) => Sql = sql;
+    /// <summary>
+    /// 初始化 DatabaseSession 实例。
+    /// </summary>
+    /// <param name="lite">LiteDB 数据库实例。</param>
     public DatabaseSession(LiteDatabase lite) => Lite = lite;
 
+    /// <summary>
+    /// 检查当前对象是否允许继续访问。
+    /// </summary>
     internal void Check()
     {
         if (!_active) throw new ObjectDisposedException(nameof(IDatabaseSession), "仓储只能在所属数据库回调内使用。");
         if (_thread != Environment.CurrentManagedThreadId) throw new InvalidOperationException("数据库会话不能跨线程使用。");
     }
 
+    /// <summary>
+    /// 在事务中执行一次数据库写入操作。
+    /// </summary>
+    /// <param name="action">流程动作。</param>
+    /// <param name="enabled">是否启用。</param>
+    /// <returns>传入回调的执行结果。</returns>
     internal TResult Atomic<TResult>(Func<TResult> action, bool enabled = true)
     {
         Check();
@@ -55,6 +78,10 @@ internal sealed class DatabaseSession : IDatabaseSession, IDisposable
         finally { _transaction = false; _abortOnly = false; }
     }
 
+    /// <summary>
+    /// 获取当前会话中的实体仓储。
+    /// </summary>
+    /// <returns>当前会话中的实体仓储。</returns>
     public ISessionRepository<T> GetRepository<T>() where T : class, new()
     {
         Check();
@@ -63,6 +90,10 @@ internal sealed class DatabaseSession : IDatabaseSession, IDisposable
         return new Repository<T>(this);
     }
 
+    /// <summary>
+    /// 创建实体对应的表、集合和必要索引。
+    /// </summary>
+    /// <param name="createIfMissing">不存在时是否创建。</param>
     public void EnsureEntity<T>(bool createIfMissing = true) where T : class, new()
     {
         Check();
@@ -118,9 +149,18 @@ internal sealed class DatabaseSession : IDatabaseSession, IDisposable
         }
     }
 
+    /// <summary>
+    /// 生成实体索引的名称。
+    /// </summary>
+    /// <param name="metadata">声明的元数据。</param>
+    /// <param name="property">属性元数据。</param>
+    /// <returns>按实体和索引字段构造的索引名。</returns>
     private static string IndexName(EntityMetadata metadata, PropertyInfo property)
         => "IX_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(metadata.Table + "." + EntityMetadata.Column(property))))[..20];
 
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         if (!_active) return;
@@ -129,11 +169,23 @@ internal sealed class DatabaseSession : IDatabaseSession, IDisposable
     }
 }
 
+/// <summary>
+/// 初始化 Repository 实例。
+/// </summary>
+/// <param name="session">数据库会话。</param>
 internal sealed class Repository<T>(DatabaseSession session) : ISessionRepository<T>
     where T : class, new()
 {
     private readonly EntityMetadata _metadata = EntityMetadata.For(typeof(T));
+    /// <summary>
+    /// 数据集合。
+    /// </summary>
     private ILiteCollection<T> Collection => session.Lite!.GetCollection<T>(_metadata.Table);
+    /// <summary>
+    /// 创建按实体主键匹配的查询条件。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>按实体主键匹配的筛选表达式。</returns>
     private Expression<Func<T, bool>> ById(object id)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -141,22 +193,39 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
         var p = Expression.Parameter(typeof(T), "entity");
         return Expression.Lambda<Func<T, bool>>(Expression.Equal(Expression.Property(p, _metadata.Key), Expression.Constant(id, _metadata.Key.PropertyType)), p);
     }
+    /// <summary>
+    /// 按实体主键建立稳定的查询顺序。
+    /// </summary>
+    /// <returns>按实体主键排序的表达式。</returns>
     private Expression<Func<T, object>> KeyOrder()
     {
         var p = Expression.Parameter(typeof(T), "entity");
         return Expression.Lambda<Func<T, object>>(Expression.Convert(Expression.Property(p, _metadata.Key), typeof(object)), p);
     }
 
+    /// <summary>
+    /// 按主键读取实体。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>匹配的目标对象；不存在时为 null。</returns>
     public T? GetById(object id)
     {
         session.Check();
         return session.Sql is not null ? session.Sql.Queryable<T>().Where(ById(id)).First() : Collection.FindOne(ById(id));
     }
+    /// <summary>
+    /// 插入一条实体记录。
+    /// </summary>
+    /// <param name="entity">数据实体。</param>
     public void Insert(T entity)
     {
         session.Check(); _metadata.Validate(entity);
         if (session.Sql is not null) session.Sql.Insertable(entity).ExecuteCommand(); else Collection.Insert(entity);
     }
+    /// <summary>
+    /// 批量插入实体记录。
+    /// </summary>
+    /// <param name="entities">待处理的实体集合。</param>
     public void InsertMany(IEnumerable<T> entities)
     {
         session.Check(); ArgumentNullException.ThrowIfNull(entities);
@@ -171,11 +240,22 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
             return true;
         });
     }
+    /// <summary>
+    /// 按实体主键更新一条数据库记录。
+    /// </summary>
+    /// <param name="entity">数据实体。</param>
+    /// <returns>找到目标记录并更新成功时为 true，否则为 false。</returns>
     public bool Update(T entity)
     {
         session.Check(); _metadata.Validate(entity);
         return session.Sql is not null ? session.Sql.Updateable(entity).ExecuteCommand() > 0 : Collection.Update(entity);
     }
+    /// <summary>
+    /// 更新满足筛选条件的实体字段。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <param name="fields">字段集合。</param>
+    /// <returns>本次更新影响的记录数量。</returns>
     public int UpdateWhere(Expression<Func<T, bool>> predicate, Expression<Func<T, T>> fields)
     {
         session.Check(); QueryGuard.Predicate(predicate);
@@ -200,12 +280,22 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
         return Collection.UpdateMany(BsonExpression.Create("{ " + string.Join(", ", assignments) + " }", parameters),
             session.Lite!.Mapper.GetExpression(predicate));
     }
+    /// <summary>
+    /// 按主键删除一条实体记录。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>目标记录存在并删除成功时为 true，否则为 false。</returns>
     public bool Delete(object id)
     {
         session.Check();
         return session.Sql is not null ? session.Sql.Deleteable<T>().Where(ById(id)).ExecuteCommand() > 0
             : Collection.DeleteMany(ById(id)) > 0;
     }
+    /// <summary>
+    /// 统计满足筛选条件的记录数。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <returns>满足筛选条件的记录数量。</returns>
     public long Count(Expression<Func<T, bool>>? predicate = null)
     {
         session.Check();
@@ -218,12 +308,22 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
         }
         return predicate is null ? Collection.LongCount() : Collection.LongCount(predicate);
     }
+    /// <summary>
+    /// 发送查询并返回匹配的结果。
+    /// </summary>
+    /// <param name="query">查询条件。</param>
+    /// <returns>满足筛选、排序和分页要求的实体集合。</returns>
     public IReadOnlyList<T> Query(QuerySpec<T>? query = null)
     {
         var results = new List<T>();
         Visit(query ?? new(), results.Add);
         return results;
     }
+    /// <summary>
+    /// 分批读取匹配记录并交给回调处理。
+    /// </summary>
+    /// <param name="query">查询条件。</param>
+    /// <param name="visitor">逐条处理实体的回调。</param>
     public void Visit(QuerySpec<T> query, Action<T> visitor)
     {
         session.Check(); ArgumentNullException.ThrowIfNull(query); ArgumentNullException.ThrowIfNull(visitor);

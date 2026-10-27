@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -412,6 +412,7 @@ internal static partial class Program
             File.Delete(path + ".tmp");
             File.Delete(path + "-plot-types");
             File.Delete(path + "-plot-types.tmp");
+            File.Delete(path + "-plot-types-stations.json");
             Directory.Delete(directory);
         }
     }
@@ -428,6 +429,7 @@ internal sealed class NavigationBootstrapper(AppContext context, HardwareService
         var config = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance);
         registry.RegisterInstance<IMapper>(config.CreateMapper());
         registry.RegisterSingleton<OnDemandModuleLoader>();
+        registry.Register<IRegionNavigationContentLoader, PermissionNavigationLoader>();
     }
 
     protected override void ConfigureModuleCatalog(IModuleCatalog catalog)

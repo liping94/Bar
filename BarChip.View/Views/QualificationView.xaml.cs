@@ -5,7 +5,15 @@ namespace BarChip.View.Views;
 
 public partial class QualificationView : UserControl
 {
+    /// <summary>
+    /// 初始化 QualificationView 实例。
+    /// </summary>
     public QualificationView() => InitializeComponent();
+    /// <summary>
+    /// 根据视图尺寸变化重新安排布局。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void ViewSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (Groups is null) return;

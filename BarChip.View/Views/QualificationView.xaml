@@ -1,115 +1,414 @@
 ﻿<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.QualificationView"
-    d:DataContext="{d:DesignInstance vm:QualificationViewModel}"
-    mc:Ignorable="d" FontFamily="Microsoft YaHei UI" FontSize="12" Padding="5"
-    Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-    d:DesignHeight="800" d:DesignWidth="1280" SizeChanged="ViewSizeChanged">
+    d:DataContext="{d:DesignInstance Type=vm:QualificationViewModel, IsDesignTimeCreatable=False}"
+    mc:Ignorable="d"
+    d:DesignHeight="800"
+    d:DesignWidth="1280"
+    security:PermissionGate.Code="Test.Parameters.Qualification"
+    FontFamily="Microsoft YaHei UI"
+    FontSize="12"
+    Padding="5"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    SizeChanged="ViewSizeChanged">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="ClassificationStyles.xaml"/></ResourceDictionary.MergedDictionaries>
-            <Style x:Key="QualificationRange" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                <Setter Property="BorderThickness" Value="0"/><Setter Property="TextAlignment" Value="Center"/>
-                <Setter Property="Height" Value="30"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/>
-                <Setter Property="IsEnabled" Value="{Binding CanEditRange}"/>
-                <Style.Triggers><DataTrigger Binding="{Binding IsInvalidRange}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger></Style.Triggers>
-            </Style>
-            <Style x:Key="QualificationRuleItem" TargetType="ListBoxItem">
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/>
-                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
-            </Style>
-            <DataTemplate x:Key="QualificationGroupTemplate" DataType="{x:Type vm:QualificationGroupEditor}">
-                <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="12">
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Classification.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate
+                x:Key="QualificationGroupTemplate"
+                DataType="{x:Type vm:QualificationGroupEditor}">
+                <Border
+                    Background="{DynamicResource SurfaceBrush}"
+                    CornerRadius="6"
+                    Padding="12">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <DockPanel Margin="0,2,0,8">
-                            <Button DockPanel.Dock="Right" Content="＋ 添加判断项" Command="{Binding AddRuleCommand}" FontSize="11"/>
-                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"/>
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="*" />
+                            <RowDefinition
+                                Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel
+                            Margin="0,2,0,8">
+                            <Button
+                                DockPanel.Dock="Right"
+                                Content="＋ 添加判断项"
+                                Command="{Binding AddRuleCommand}"
+                                FontSize="11" />
+                            <TextBlock
+                                Text="{Binding Title}"
+                                FontSize="15"
+                                FontWeight="SemiBold" />
                         </DockPanel>
-                        <Border Grid.Row="1" Background="{DynamicResource SectionHeaderBrush}" CornerRadius="4" Padding="5,10">
+                        <Border
+                            Grid.Row="1"
+                            Background="{DynamicResource SectionHeaderBrush}"
+                            CornerRadius="4"
+                            Padding="5,10">
                             <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/><ColumnDefinition Width="26"/></Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Text="判断项" FontSize="11" ToolTip="更换判断项会清空范围"/>
-                                <TextBlock Grid.Column="2" Text="最小值（含）" HorizontalAlignment="Center" FontSize="10"/>
-                                <TextBlock Grid.Column="3" Text="最大值（含）" HorizontalAlignment="Center" FontSize="10"/>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="26" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="72" />
+                                    <ColumnDefinition
+                                        Width="72" />
+                                    <ColumnDefinition
+                                        Width="26" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="判断项"
+                                    FontSize="11"
+                                    ToolTip="更换判断项会清空范围" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="最小值（含）"
+                                    HorizontalAlignment="Center"
+                                    FontSize="10" />
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Text="最大值（含）"
+                                    HorizontalAlignment="Center"
+                                    FontSize="10" />
                             </Grid>
                         </Border>
-                        <Grid Grid.Row="2" Margin="0,5,0,0">
-                            <ListBox ItemsSource="{Binding Rules}" BorderThickness="0" Background="Transparent" Padding="0"
-                                ItemContainerStyle="{StaticResource QualificationRuleItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                                <ListBox.ItemTemplate><DataTemplate>
-                                    <Border Background="{DynamicResource SectionBrush}" CornerRadius="4" Padding="5,10" Margin="0,0,0,5">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/><ColumnDefinition Width="26"/></Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                            <CheckBox IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="参与判断" ToolTip="勾选后参与合格判断；取消勾选保留配置，不参与判断。"/>
-                                            <ComboBox Grid.Column="1" ItemsSource="{Binding Owner.AvailableMetrics}" DisplayMemberPath="SelectionLabel"
-                                                SelectedItem="{Binding SelectedMetric,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                IsEnabled="{Binding IsEnabled}" BorderThickness="0" Margin="0,0,4,0" FontSize="11"
-                                                AutomationProperties.Name="判断属性" ToolTip="{Binding SelectedMetric.SelectionLabel}"/>
-                                            <TextBox Grid.Column="2" Style="{StaticResource QualificationRange}" Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}" Margin="3,0" AutomationProperties.Name="最小值 Min"/>
-                                            <TextBox Grid.Column="3" Style="{StaticResource QualificationRange}" Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}" Margin="3,0" AutomationProperties.Name="最大值 Max"/>
-                                            <Button Grid.Column="4" Content="×" Command="{Binding RemoveCommand}" Padding="0" MinHeight="28" Background="Transparent" ToolTip="删除判断行" AutomationProperties.Name="删除判断行"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectionHint}" Style="{StaticResource GradeFeedback}" Foreground="{DynamicResource WarningBrush}" FontSize="10" Margin="1,4,3,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectionHint}"/>
-                                            <TextBlock Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Text="{Binding RangeHint}" Style="{StaticResource GradeFeedback}" Foreground="{DynamicResource DangerBrush}" FontSize="10" Margin="3,4,0,0" TextWrapping="Wrap"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate></ListBox.ItemTemplate>
+                        <Grid
+                            Grid.Row="2"
+                            Margin="0,5,0,0">
+                            <ListBox
+                                ItemsSource="{Binding Rules}"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                Padding="0"
+                                ItemContainerStyle="{StaticResource QualificationRuleItem}"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                VirtualizingPanel.IsVirtualizing="True"
+                                VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border
+                                            Background="{DynamicResource SectionBrush}"
+                                            CornerRadius="4"
+                                            Padding="5,10"
+                                            Margin="0,0,0,5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition
+                                                        Width="26" />
+                                                    <ColumnDefinition
+                                                        Width="*" />
+                                                    <ColumnDefinition
+                                                        Width="72" />
+                                                    <ColumnDefinition
+                                                        Width="72" />
+                                                    <ColumnDefinition
+                                                        Width="26" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition
+                                                        Height="32" />
+                                                    <RowDefinition
+                                                        Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <CheckBox
+                                                    IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    AutomationProperties.Name="参与判断"
+                                                    ToolTip="勾选后参与合格判断；取消勾选保留配置，不参与判断。" />
+                                                <ComboBox
+                                                    Grid.Column="1"
+                                                    ItemsSource="{Binding Owner.AvailableMetrics}"
+                                                    DisplayMemberPath="SelectionLabel"
+                                                    SelectedItem="{Binding SelectedMetric,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    BorderThickness="0"
+                                                    Margin="0,0,4,0"
+                                                    FontSize="11"
+                                                    AutomationProperties.Name="判断属性"
+                                                    ToolTip="{Binding SelectedMetric.SelectionLabel}" />
+                                                <TextBox
+                                                    Grid.Column="2"
+                                                    Style="{StaticResource QualificationRange}"
+                                                    Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}"
+                                                    Margin="3,0"
+                                                    AutomationProperties.Name="最小值 Min" />
+                                                <TextBox
+                                                    Grid.Column="3"
+                                                    Style="{StaticResource QualificationRange}"
+                                                    Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}"
+                                                    Margin="3,0"
+                                                    AutomationProperties.Name="最大值 Max" />
+                                                <Button
+                                                    Grid.Column="4"
+                                                    Content="×"
+                                                    Command="{Binding RemoveCommand}"
+                                                    Padding="0"
+                                                    MinHeight="28"
+                                                    Background="Transparent"
+                                                    ToolTip="删除判断行"
+                                                    AutomationProperties.Name="删除判断行" />
+                                                <TextBlock
+                                                    Grid.Row="1"
+                                                    Grid.Column="1"
+                                                    Text="{Binding SelectionHint}"
+                                                    Style="{StaticResource GradeFeedback}"
+                                                    Foreground="{DynamicResource WarningBrush}"
+                                                    FontSize="10"
+                                                    Margin="1,4,3,0"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip="{Binding SelectionHint}" />
+                                                <TextBlock
+                                                    Grid.Row="1"
+                                                    Grid.Column="2"
+                                                    Grid.ColumnSpan="2"
+                                                    Text="{Binding RangeHint}"
+                                                    Style="{StaticResource GradeFeedback}"
+                                                    Foreground="{DynamicResource DangerBrush}"
+                                                    FontSize="10"
+                                                    Margin="3,4,0,0"
+                                                    TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
                             </ListBox>
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding IsEmpty,Converter={StaticResource GradeVisible}}">
-                                <TextBlock Text="暂无判断项" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                IsHitTestVisible="False"
+                                Visibility="{Binding IsEmpty,Converter={StaticResource GradeVisible}}">
+                                <TextBlock
+                                    Text="暂无判断项"
+                                    HorizontalAlignment="Center"
+                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Grid.Row="3" Margin="0,12,0,0" Text="{Binding Summary}" Style="{StaticResource GradeMuted}"/>
+                        <TextBlock
+                            Grid.Row="3"
+                            Margin="0,12,0,0"
+                            Text="{Binding Summary}"
+                            Style="{StaticResource GradeMuted}" />
                     </Grid>
                 </Border>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock Text="合格条件" FontSize="20" FontWeight="SemiBold" Margin="2,0,0,12" ToolTip="所有启用项均须满足范围"/>
-        <Grid Grid.Row="1" IsEnabled="{Binding HasStation}">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="12">
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+            <RowDefinition
+                Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            Text="合格条件"
+            FontSize="20"
+            FontWeight="SemiBold"
+            Margin="2,0,0,12"
+            ToolTip="所有启用项均须满足范围" />
+        <Grid
+            Grid.Row="1"
+            IsEnabled="{Binding HasStation}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="240" />
+                <ColumnDefinition
+                    Width="12" />
+                <ColumnDefinition
+                    Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="6"
+                Padding="12">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <DockPanel Margin="0,2,0,8"><TextBlock Text="{Binding PropertySummary}" DockPanel.Dock="Right" Foreground="{DynamicResource AccentTextBrush}" FontSize="11"/><TextBlock Text="判断属性" FontSize="15" FontWeight="SemiBold"/></DockPanel>
-                    <Border Grid.Row="1" Background="{DynamicResource SectionHeaderBrush}" CornerRadius="4" Padding="10,8"><DockPanel><TextBlock Text="启用" DockPanel.Dock="Right"/><TextBlock Text="属性"/></DockPanel></Border>
-                    <ListBox x:Name="PropertyTree" Grid.Row="2" Margin="0,5,0,0" ItemsSource="{Binding VisibleNodes}" BorderThickness="0" Background="Transparent" Padding="0"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel
+                        Margin="0,2,0,8">
+                        <TextBlock
+                            Text="{Binding PropertySummary}"
+                            DockPanel.Dock="Right"
+                            Foreground="{DynamicResource AccentTextBrush}"
+                            FontSize="11" />
+                        <TextBlock
+                            Text="判断属性"
+                            FontSize="15"
+                            FontWeight="SemiBold" />
+                    </DockPanel>
+                    <Border
+                        Grid.Row="1"
+                        Background="{DynamicResource SectionHeaderBrush}"
+                        CornerRadius="4"
+                        Padding="10,8">
+                        <DockPanel>
+                            <TextBlock
+                                Text="启用"
+                                DockPanel.Dock="Right" />
+                            <TextBlock
+                                Text="属性" />
+                        </DockPanel>
+                    </Border>
+                    <ListBox
+                        x:Name="PropertyTree"
+                        Grid.Row="2"
+                        Margin="0,5,0,0"
+                        ItemsSource="{Binding VisibleNodes}"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        Padding="0"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling"
                         ItemContainerStyle="{StaticResource QualificationRuleItem}">
-                        <ListBox.ItemTemplate><DataTemplate>
-                            <Grid Margin="0,2">
-                                <Button Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}" Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"
-                                    Background="{DynamicResource SurfaceAltBrush}" Padding="0,8" HorizontalContentAlignment="Stretch">
-                                    <StackPanel Orientation="Horizontal" Margin="{Binding Indent}"><TextBlock Text="{Binding Chevron}" Width="16"/><TextBlock Text="{Binding PropertyName}" FontWeight="SemiBold" FontSize="11"/><TextBlock Text="{Binding DisplayName}" Style="{StaticResource GradeMuted}" Margin="5,0,0,0"/></StackPanel>
-                                </Button>
-                                <Border x:Name="Leaf" Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}" CornerRadius="4" Padding="0,6">
-                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
-                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GradePropertyLabelTemplate}" VerticalAlignment="Center" Margin="{Binding Indent}"/>
-                                        <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SelectionLabel}"/>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-                            <DataTemplate.Triggers><DataTrigger Binding="{Binding IsEnabled}" Value="True"><Setter TargetName="Leaf" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></DataTrigger></DataTemplate.Triggers>
-                        </DataTemplate></ListBox.ItemTemplate>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid
+                                    Margin="0,2">
+                                    <Button
+                                        Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}"
+                                        Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                        CommandParameter="{Binding}"
+                                        Background="{DynamicResource SurfaceAltBrush}"
+                                        Padding="0,8"
+                                        HorizontalContentAlignment="Stretch">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Margin="{Binding Indent}">
+                                            <TextBlock
+                                                Text="{Binding Chevron}"
+                                                Width="16" />
+                                            <TextBlock
+                                                Text="{Binding PropertyName}"
+                                                FontWeight="SemiBold"
+                                                FontSize="11" />
+                                            <TextBlock
+                                                Text="{Binding DisplayName}"
+                                                Style="{StaticResource GradeMuted}"
+                                                Margin="5,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Border
+                                        x:Name="Leaf"
+                                        Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}"
+                                        CornerRadius="4"
+                                        Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition
+                                                    Width="*" />
+                                                <ColumnDefinition
+                                                    Width="28" />
+                                            </Grid.ColumnDefinitions>
+                                            <ContentPresenter
+                                                Content="{Binding}"
+                                                ContentTemplate="{StaticResource GradePropertyLabelTemplate}"
+                                                VerticalAlignment="Center"
+                                                Margin="{Binding Indent}" />
+                                            <CheckBox
+                                                Grid.Column="1"
+                                                IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                AutomationProperties.Name="{Binding SelectionLabel}" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding IsEnabled}"
+                                        Value="True">
+                                        <Setter
+                                            TargetName="Leaf"
+                                            Property="Background"
+                                            Value="{DynamicResource AccentSoftBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0"><Button Content="全部启用" Command="{Binding EnableAllCommand}"/><Button Content="全部停用" Command="{Binding DisableAllCommand}" Margin="8,0,0,0"/></StackPanel>
+                    <StackPanel
+                        Grid.Row="3"
+                        Orientation="Horizontal"
+                        Margin="0,12,0,0">
+                        <Button
+                            Content="全部启用"
+                            Command="{Binding EnableAllCommand}" />
+                        <Button
+                            Content="全部停用"
+                            Command="{Binding DisableAllCommand}"
+                            Margin="8,0,0,0" />
+                    </StackPanel>
                 </Grid>
             </Border>
-            <Grid x:Name="Groups" Grid.Column="2">
-                <Grid.ColumnDefinitions><ColumnDefinition x:Name="LivColumn" Width="*"/><ColumnDefinition x:Name="GroupGap" Width="12"/><ColumnDefinition x:Name="OsaColumn" Width="*"/></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition x:Name="GroupRowGap" Height="0"/><RowDefinition x:Name="OsaRow" Height="0"/></Grid.RowDefinitions>
-                <ContentControl x:Name="LivPanel" Content="{Binding Liv}" ContentTemplate="{StaticResource QualificationGroupTemplate}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-                <ContentControl x:Name="OsaPanel" Grid.Column="2" Content="{Binding Osa}" ContentTemplate="{StaticResource QualificationGroupTemplate}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <Grid
+                x:Name="Groups"
+                Grid.Column="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        x:Name="LivColumn"
+                        Width="*" />
+                    <ColumnDefinition
+                        x:Name="GroupGap"
+                        Width="12" />
+                    <ColumnDefinition
+                        x:Name="OsaColumn"
+                        Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="*" />
+                    <RowDefinition
+                        x:Name="GroupRowGap"
+                        Height="0" />
+                    <RowDefinition
+                        x:Name="OsaRow"
+                        Height="0" />
+                </Grid.RowDefinitions>
+                <ContentControl
+                    x:Name="LivPanel"
+                    Content="{Binding Liv}"
+                    ContentTemplate="{StaticResource QualificationGroupTemplate}"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch" />
+                <ContentControl
+                    x:Name="OsaPanel"
+                    Grid.Column="2"
+                    Content="{Binding Osa}"
+                    ContentTemplate="{StaticResource QualificationGroupTemplate}"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch" />
             </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" Margin="0,12,0,0" Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Visibility="{Binding HasError,Converter={StaticResource GradeVisible}}"/>
+        <TextBlock
+            Grid.Row="2"
+            Margin="0,12,0,0"
+            Text="{Binding ErrorMessage}"
+            Foreground="{DynamicResource DangerBrush}"
+            TextWrapping="Wrap"
+            Visibility="{Binding HasError,Converter={StaticResource GradeVisible}}" />
     </Grid>
 </UserControl>

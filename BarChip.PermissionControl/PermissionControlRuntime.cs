@@ -13,9 +13,7 @@ public static class PermissionControlRuntime
    /// <summary>
    /// 为非 Prism 宿主或测试显式提供权限仓储。
    /// </summary>
-   /// <remarks>
-   /// 本类型不拥有仓储生命周期，调用方仍负责在应用退出时释放仓储。
-   /// </remarks>
+   /// <param name="store">持久化存储。</param>
    public static void ConfigureStore(IPermissionStore store)
    {
       ArgumentNullException.ThrowIfNull(store);
@@ -23,13 +21,17 @@ public static class PermissionControlRuntime
    }
 
    /// <summary>
-   /// 清除通过 <see cref="ConfigureStore"/> 设置的仓储，让后续 ViewModel 回到 Prism 解析。
+   /// 清除通过 <see cref="ConfigureStore" /> 设置的仓储，让后续 ViewModel 回到 Prism 解析。
    /// </summary>
    public static void ClearConfiguredStore()
    {
       Interlocked.Exchange(ref _configuredStore, null);
    }
 
+   /// <summary>
+   /// 解析持久化存储。
+   /// </summary>
+   /// <returns>已配置的权限持久化服务。</returns>
    internal static IPermissionStore ResolveStore()
    {
       var configuredStore = Volatile.Read(ref _configuredStore);

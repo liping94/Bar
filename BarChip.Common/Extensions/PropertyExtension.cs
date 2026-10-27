@@ -10,6 +10,11 @@ public static class PropertyExtension
     // 缓存带有 LocalAttribute 的属性，避免每次反射遍历
     private static readonly ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>> _localPropsCache = new();
 
+    /// <summary>
+    /// 按本地映射特性将当前对象的属性复制到目标对象。
+    /// </summary>
+    /// <param name="source">数据来源。</param>
+    /// <param name="target">接收属性值的目标对象。</param>
     public static void CopyByLocalAttributeTo<TSource, TTarget>(this TSource? source, TTarget? target)
         where TSource : class
         where TTarget : class
@@ -89,6 +94,11 @@ public static class PropertyExtension
     }
 
     // 辅助：获取带有 LocalAttribute 的属性字典 (Name -> PropertyInfo)
+    /// <summary>
+    /// 获取声明了本地映射特性的属性。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>本地映射名称与可写属性的对应关系。</returns>
     private static Dictionary<string, PropertyInfo> GetLocalProperties(Type type)
     {
         return _localPropsCache.GetOrAdd(type, t =>
@@ -103,6 +113,11 @@ public static class PropertyExtension
     }
 
     // 辅助：判断类型是否有可写的公共属性
+    /// <summary>
+    /// 判断目标类型是否具有可写属性。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>目标类型是否具有可写属性的判断结果。</returns>
     private static bool HasWritableProperties(Type type)
     {
         return type.GetProperties(BindingFlags.Instance | BindingFlags.Public).Any(p => p.CanWrite);
@@ -117,6 +132,10 @@ public static class ObjectMapper
     {
         public static readonly Action<TSource, TTarget> MapAction = CreateMapAction();
 
+        /// <summary>
+        /// 编译带本地映射特性的属性复制委托。
+        /// </summary>
+        /// <returns>按特性对应关系复制属性的编译委托。</returns>
         private static Action<TSource, TTarget> CreateMapAction()
         {
             var sourceType = typeof(TSource);
@@ -159,6 +178,12 @@ public static class ObjectMapper
         }
     }
 
+    /// <summary>
+    /// 使用编译表达式为目标属性赋值。
+    /// </summary>
+    /// <param name="source">数据来源。</param>
+    /// <param name="target">接收属性值的目标对象。</param>
+    /// <returns>完成属性映射的目标对象。</returns>
     public static TTarget? ValueSetByExpression<TSource, TTarget>(this TSource? source, TTarget? target)
         where TSource : class
         where TTarget : class

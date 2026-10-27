@@ -4,13 +4,30 @@ using BarChip.View.Conditions;
 
 namespace BarChip.View.Services;
 
+/// <summary>
+/// 判定规则可使用的指标及其配置来源。
+/// </summary>
+/// <param name="Target">规则作用的目标。</param>
+/// <param name="PropertyName">属性元数据名称。</param>
+/// <param name="DisplayName">显示名称。</param>
+/// <param name="SelectionLabel">当前选择标签。</param>
+/// <param name="PropertyPath">属性元数据路径。</param>
+/// <param name="GroupKey">分组键。</param>
+/// <param name="GroupLabel">分组标签。</param>
+/// <param name="PointKey">测量点键。</param>
+/// <param name="PointLabel">测量点标签。</param>
 public sealed record GradeMetricDefinition(GradeMetricTarget Target, string PropertyName, string DisplayName,
     string SelectionLabel, string PropertyPath, string GroupKey, string GroupLabel, string? PointKey, string? PointLabel)
 {
+    /// <summary>
+    /// 用于查找或绑定的键。
+    /// </summary>
     public string Key => GradeMetadata.Key(Target);
 }
 
-/// <summary>将类型元数据和当前工位的光谱配置组合，不依赖测试结果实例。</summary>
+/// <summary>
+/// 将类型元数据和当前工位的光谱配置组合，不依赖测试结果实例。
+/// </summary>
 public static class ClassificationService
 {
     /// <summary>
@@ -18,12 +35,6 @@ public static class ClassificationService
     /// </summary>
     /// <param name="station">提供光谱点配置的非空工位对象。</param>
     /// <returns>全部外部属性及按配置点展开的集合属性，不按属性启用状态筛选。</returns>
-    /// <remarks>
-    /// 调用期间规范化光谱点标识，可能初始化点位集合或为缺少标识的配置点生成标识。
-    /// 集合属性通过稳定的点位标识定位；显示名称中的索引仅用于展示。
-    /// </remarks>
-    /// <exception cref="System.IO.InvalidDataException">光谱配置包含空点位或重复点位标识。</exception>
-    /// <exception cref="InvalidOperationException">属性元数据无效，或集合属性尚未注册配置点来源。</exception>
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
     {
         station.SpectralCondition?.NormalizePointIds();
@@ -59,14 +70,6 @@ public static class ClassificationService
     /// </summary>
     /// <param name="station">包含分档条件和光谱点配置的非空工位对象。</param>
     /// <returns>先按档位、再按规则和区间顺序排列的错误消息；验证通过时返回空集合。</returns>
-    /// <remarks>
-    /// 初始化缺失配置、补足十档信息和规则区间，并规范化光谱点标识。
-    /// 停用规则不参与业务校验；启用规则的各区间必须满足有限数值 Min &lt; Max。
-    /// 区间重叠不在此处作为错误报告，实际多重匹配由判定结果标记为 Conflict。
-    /// 配置结构或元数据错误直接抛出异常。
-    /// </remarks>
-    /// <exception cref="System.IO.InvalidDataException">配置包含空项、超过十档，或光谱点标识重复。</exception>
-    /// <exception cref="InvalidOperationException">属性元数据无效，或集合属性尚未注册配置点来源。</exception>
     public static IReadOnlyList<string> Validate(StationCondition station)
     {
         var settings = station.Classification ??= new();
@@ -105,12 +108,6 @@ public static class ClassificationService
     /// </summary>
     /// <param name="station">提供属性、档位信息及区间配置的非空工位对象。</param>
     /// <returns>保存启用规则、档位信息和区间快照的计划；没有启用规则时返回空计划。</returns>
-    /// <remarks>
-    /// 创建过程可能规范化配置。后续修改配置不会改变计划中已保存的属性名称、档位信息和范围。
-    /// 规则编号保留原配置索引加 1；各属性独立分档，不合并为 Chip 的合格结论。
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">配置验证失败，或属性元数据及集合来源无效。</exception>
-    /// <exception cref="System.IO.InvalidDataException">配置包含空项、超过十档，或光谱点标识重复。</exception>
     public static GradeEvaluationPlan CreatePlan(StationCondition station)
     {
         var errors = Validate(station);
@@ -132,13 +129,6 @@ public static class ClassificationService
     /// <param name="station">提供当前分档条件的非空工位对象。</param>
     /// <param name="result">待分档的测试结果。</param>
     /// <returns>按启用规则顺序排列的只读分档结果集合；无启用规则时返回空集合。</returns>
-    /// <remarks>
-    /// 每次调用重新创建计划，并可能规范化配置；不修改测试结果或运行数据中的 Chip 结论。
-    /// 批量分档且要求规则一致时，应复用 CreatePlan 返回的计划。
-    /// </remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="result"/> 为 <see langword="null"/>。</exception>
-    /// <exception cref="InvalidOperationException">配置验证失败，或属性元数据及集合来源无效。</exception>
-    /// <exception cref="System.IO.InvalidDataException">配置包含空项、超过十档，或光谱点标识重复。</exception>
     public static IReadOnlyList<GradeMatchResult> Evaluate(StationCondition station, ResultItem result)
         => result.EvaluateGrades(CreatePlan(station));
 }

@@ -23,23 +23,34 @@ public partial class RolePermissionManagementViewModel : BindableBase
    private bool _isPersistedRole;
    private string? _errorMessage;
 
-   /// <summary>创建角色权限管理 ViewModel。</summary>
+   /// <summary>
+   /// 创建角色权限管理 ViewModel。
+   /// </summary>
+   /// <param name="store">持久化存储。</param>
    public RolePermissionManagementViewModel(IPermissionStore store)
    {
       _store = store ?? throw new ArgumentNullException(nameof(store));
       ReloadCore();
    }
 
-   /// <summary>数据库角色列表。</summary>
+   /// <summary>
+   /// 数据库角色列表。
+   /// </summary>
    public ObservableCollection<RoleDefinition> Roles { get; } = new();
 
-   /// <summary>当前角色的模块权限表。</summary>
+   /// <summary>
+   /// 当前角色的模块权限表。
+   /// </summary>
    public ObservableCollection<ModulePermissionItemViewModel> Permissions { get; } = new();
 
-   /// <summary>当前角色的模块权限树。</summary>
+   /// <summary>
+   /// 当前角色的模块权限树。
+   /// </summary>
    public ObservableCollection<ModulePermissionNodeViewModel> PermissionRoots { get; } = new();
 
-   /// <summary>当前选择角色。</summary>
+   /// <summary>
+   /// 当前选择角色。
+   /// </summary>
    public RoleDefinition? SelectedRole
    {
       get => _selectedRole;
@@ -52,35 +63,45 @@ public partial class RolePermissionManagementViewModel : BindableBase
       }
    }
 
-   /// <summary>角色 Id。</summary>
+   /// <summary>
+   /// 角色 Id。
+   /// </summary>
    public string RoleId
    {
       get => _roleId;
       private set => SetProperty(ref _roleId, value);
    }
 
-   /// <summary>唯一角色名称。</summary>
+   /// <summary>
+   /// 唯一角色名称。
+   /// </summary>
    public string Name
    {
       get => _name;
       set => SetProperty(ref _name, value);
    }
 
-   /// <summary>角色职责说明。</summary>
+   /// <summary>
+   /// 角色职责说明。
+   /// </summary>
    public string? Description
    {
       get => _description;
       set => SetProperty(ref _description, value);
    }
 
-   /// <summary>角色是否启用。</summary>
+   /// <summary>
+   /// 角色是否启用。
+   /// </summary>
    public bool IsEnabled
    {
       get => _isEnabled;
       set => SetProperty(ref _isEnabled, value);
    }
 
-   /// <summary>角色资料编辑区是否启用。</summary>
+   /// <summary>
+   /// 角色资料编辑区是否启用。
+   /// </summary>
    public bool IsEditorEnabled
    {
       get => _isEditorEnabled;
@@ -91,7 +112,9 @@ public partial class RolePermissionManagementViewModel : BindableBase
       }
    }
 
-   /// <summary>当前角色是否已经保存到数据库。</summary>
+   /// <summary>
+   /// 当前角色是否已经保存到数据库。
+   /// </summary>
    public bool IsPersistedRole
    {
       get => _isPersistedRole;
@@ -105,14 +128,18 @@ public partial class RolePermissionManagementViewModel : BindableBase
       }
    }
 
-   /// <summary>最后一次数据库操作错误。</summary>
+   /// <summary>
+   /// 最后一次数据库操作错误。
+   /// </summary>
    public string? ErrorMessage
    {
       get => _errorMessage;
       private set => SetProperty(ref _errorMessage, value);
    }
 
-   /// <summary>删除当前角色；调用前应由界面确认。</summary>
+   /// <summary>
+   /// 删除当前角色；调用前应由界面确认。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanDeleteSelectedRole))]
    private void DeleteSelectedRole()
    {
@@ -129,9 +156,15 @@ public partial class RolePermissionManagementViewModel : BindableBase
       });
    }
 
+   /// <summary>
+   /// 判断当前选中角色是否允许删除。
+   /// </summary>
+   /// <returns>当前选中角色是否允许删除的判断结果。</returns>
    private bool CanDeleteSelectedRole() => IsPersistedRole;
 
-   /// <summary>开始录入新角色。</summary>
+   /// <summary>
+   /// 开始录入新角色。
+   /// </summary>
    [RelayCommand]
    private void New()
    {
@@ -147,7 +180,9 @@ public partial class RolePermissionManagementViewModel : BindableBase
       ErrorMessage = null;
    }
 
-   /// <summary>保存角色基本资料。</summary>
+   /// <summary>
+   /// 保存角色基本资料。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSaveRole))]
    private void SaveRole()
    {
@@ -163,9 +198,15 @@ public partial class RolePermissionManagementViewModel : BindableBase
       });
    }
 
+   /// <summary>
+   /// 判断当前角色信息是否允许保存。
+   /// </summary>
+   /// <returns>当前角色信息是否允许保存的判断结果。</returns>
    private bool CanSaveRole() => IsEditorEnabled;
 
-   /// <summary>保存角色模块权限。</summary>
+   /// <summary>
+   /// 保存角色模块权限。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSavePermissions))]
    private void SavePermissions()
    {
@@ -181,12 +222,22 @@ public partial class RolePermissionManagementViewModel : BindableBase
       });
    }
 
+   /// <summary>
+   /// 判断当前权限修改是否允许保存。
+   /// </summary>
+   /// <returns>当前权限修改是否允许保存的判断结果。</returns>
    private bool CanSavePermissions() => IsPersistedRole;
 
-   /// <summary>重新读取角色及其权限。</summary>
+   /// <summary>
+   /// 重新读取角色及其权限。
+   /// </summary>
    [RelayCommand]
    private void Reload() => ReloadCore();
 
+   /// <summary>
+   /// 重新加载当前权限管理页面的数据。
+   /// </summary>
+   /// <param name="selectedRoleId">当前选中的角色标识。</param>
    private void ReloadCore(string? selectedRoleId = null)
    {
       ErrorMessage = null;
@@ -206,6 +257,10 @@ public partial class RolePermissionManagementViewModel : BindableBase
          ClearEditor();
    }
 
+   /// <summary>
+   /// 加载角色信息。
+   /// </summary>
+   /// <param name="role">角色信息。</param>
    private void LoadRole(RoleDefinition role)
    {
       RoleId = role.Id;
@@ -218,6 +273,9 @@ public partial class RolePermissionManagementViewModel : BindableBase
       LoadPermissions();
    }
 
+   /// <summary>
+   /// 加载权限规则集合。
+   /// </summary>
    private void LoadPermissions()
    {
       var modules = _store.GetModules();
@@ -232,6 +290,9 @@ public partial class RolePermissionManagementViewModel : BindableBase
          PermissionRoots.Add(root);
    }
 
+   /// <summary>
+   /// 清除编辑器。
+   /// </summary>
    private void ClearEditor()
    {
       SelectedRole = null;
@@ -245,6 +306,10 @@ public partial class RolePermissionManagementViewModel : BindableBase
       PermissionRoots.Clear();
    }
 
+   /// <summary>
+   /// 刷新角色列表并保留未保存的权限勾选。
+   /// </summary>
+   /// <param name="savedRole">保存完成的角色。</param>
    private void RefreshRoleListPreservingPermissions(RoleDefinition savedRole)
    {
       var roles = _store.GetRoles();
@@ -267,6 +332,10 @@ public partial class RolePermissionManagementViewModel : BindableBase
       SetProperty(ref _selectedRole, selected, nameof(SelectedRole));
    }
 
+   /// <summary>
+   /// 执行权限库操作并统一报告错误。
+   /// </summary>
+   /// <param name="action">流程动作。</param>
    private void ExecuteDatabaseAction(Action action)
    {
       try

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using BarChip.PermissionControl;
 using BarChip.View.Models;
 using BarChip.View.Services;
 using BarChip.View.Views;
@@ -11,43 +12,77 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
+/// <summary>
+/// 初始化 HardwareViewModel 实例。
+/// </summary>
+/// <param name="hardware">硬件访问服务。</param>
 public partial class HardwareViewModel(HardwareService hardware) : BindableBase
 {
    private bool _initialized;
+   private bool _permissionSubscribed;
    private bool _deletePromptOpen;
+   /// <summary>
+   /// 设备集合。
+   /// </summary>
    public ObservableCollection<HardwareItemViewModel> Devices { get; } = new();
+   /// <summary>
+   /// 可用串口列表。
+   /// </summary>
    public ObservableCollection<string> SerialPorts { get; } = new();
+   /// <summary>
+   /// 可选串口波特率。
+   /// </summary>
    public static IReadOnlyList<int> BaudRates { get; } = new[] { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
+   /// <summary>
+   /// 串口数据位数。
+   /// </summary>
    public static IReadOnlyList<short> DataBits { get; } = new short[] { 5, 6, 7, 8 };
+   /// <summary>
+   /// 可选串口校验方式。
+   /// </summary>
    public static IReadOnlyList<HardwareChoice<string>> Parities { get; } = new[]
    {
       new HardwareChoice<string>("None", "无校验"), new("Odd", "奇校验"), new("Even", "偶校验")
    };
+   /// <summary>
+   /// 串口停止位。
+   /// </summary>
    public static IReadOnlyList<HardwareChoice<string>> StopBits { get; } = new[]
    {
       new HardwareChoice<string>("One", "1"), new("Two", "2")
    };
+   /// <summary>
+   /// 可选流程控制方式。
+   /// </summary>
    public static IReadOnlyList<HardwareChoice<string>> FlowControls { get; } = new[]
    {
       new HardwareChoice<string>("None", "无"), new("RtsCts", "RTS / CTS"), new("XOnXOff", "XON / XOFF")
    };
+   /// <summary>
+   /// 可选硬件种类。
+   /// </summary>
    public static IReadOnlyList<HardwareChoice<HardwareKind>> HardwareKinds { get; } = new[]
    {
       new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, "源表"), new(HardwareKind.Spectrometer, "光谱仪"),
       new(HardwareKind.MotionController, "运动控制")
    };
 
+   /// <summary>
+   /// 当前设备配置。
+   /// </summary>
    public HardwareItemViewModel? CurrentDevice
    {
       get;
       set
       {
          if (!SetProperty(ref field, value)) return;
-         Message = "";
          RaisePropertyChanged(nameof(HasSelection));
          NotifyCommands();
       }
    }
+   /// <summary>
+   /// 是否正在执行操作。
+   /// </summary>
    public bool IsBusy
    {
       get;
@@ -58,33 +93,59 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          NotifyCommands();
       }
    }
-   public bool CanEditPage => !IsBusy;
-   public string Message
-   {
-      get;
-      private set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasMessage)); }
-   } = "";
-   public bool IsError { get; private set => SetProperty(ref field, value); }
-   public bool HasMessage => Message.Length > 0;
+   /// <summary>
+   /// 是否允许编辑当前页面。
+   /// </summary>
+   public bool CanEditPage => !IsBusy && PermissionSession.Current.CanAccess("System.Settings.Hardware");
+   /// <summary>
+   /// 是否具有当前选择。
+   /// </summary>
    public bool HasSelection => CurrentDevice is not null;
+   /// <summary>
+   /// 设备信息摘要。
+   /// </summary>
    public string DeviceSummary => $"{Devices.Count(item => item.Runtime.Status == HardwareConnectionStatus.Connected)} / {Devices.Count} 台设备已连接";
-   private bool CanAdd => _initialized && !IsBusy;
+   /// <summary>
+   /// 是否允许添加条目。
+   /// </summary>
+   private bool CanAdd => _initialized && !IsBusy && PermissionSession.Current.CanAccess("System.Settings.Hardware");
+   /// <summary>
+   /// 是否允许保存。
+   /// </summary>
    private bool CanSave => CanAdd && CurrentDevice is { IsDirty: true, CanEdit: true };
+   /// <summary>
+   /// 是否允许恢复已保存配置。
+   /// </summary>
    private bool CanRevert => CanSave && CurrentDevice!.HasSavedConfiguration;
+   /// <summary>
+   /// 是否允许删除。
+   /// </summary>
    private bool CanDelete => CanAdd && !_deletePromptOpen && CurrentDevice is { CanEdit: true };
+   /// <summary>
+   /// 是否允许建立连接。
+   /// </summary>
    private bool CanConnect => CanAdd && CurrentDevice is not null && !CurrentDevice.Runtime.IsCancelling
       && !CurrentDevice.Runtime.IsInUse
       && CurrentDevice.Runtime.Status != HardwareConnectionStatus.Disconnecting;
 
+   /// <summary>
+   /// 在页面加载后异步初始化内容。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand]
    private async Task LoadedAsync()
    {
+      if (!_permissionSubscribed)
+      {
+         System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
+         _permissionSubscribed = true;
+      }
       try
       {
          await hardware.InitializeAsync();
          if (!_initialized)
          {
-            foreach (var info in hardware.Devices) Attach(new HardwareItemViewModel(info, hardware.GetRuntime(info.Id)));
+            foreach (var info in hardware.Devices) Attach(new HardwareItemViewModel(info, hardware.GetRuntime(info.Id), hardware: hardware));
             _initialized = true;
             CurrentDevice = Devices.FirstOrDefault();
             RefreshPorts();
@@ -94,19 +155,35 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       catch (Exception ex) { ShowMessage($"加载硬件配置失败：{ex.Message}", true); }
    }
 
+   /// <summary>
+   /// 添加设备配置。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanAdd))]
    private async Task AddDeviceAsync()
    {
+      if (!CanAdd) return;
       var info = await Dialog.Show<HardwareInfoView>(token: "HomePage")
          .Initialize<HardwareInfoViewModel>(vm => vm.Result = new HardwareCreationInfo
          {
             Name = $"设备 {Devices.Count + 1}", Kind = HardwareKind.SourceMeter
          }).GetResultAsync<HardwareCreationInfo?>();
-      if (info is not null) AddDevice(info.Kind, info.Name);
+      if (info is not null && CanAdd)
+      {
+         var item = AddDevice(info.Kind, info.Name);
+         if (info.SelectedModel is { } model) item.SelectedSourceModel = model;
+      }
    }
 
+   /// <summary>
+   /// 添加设备配置。
+   /// </summary>
+   /// <param name="kind">种类。</param>
+   /// <param name="name">名称。</param>
+   /// <returns>新建的设备编辑条目。</returns>
    internal HardwareItemViewModel AddDevice(HardwareKind kind, string name)
    {
+      PermissionSession.Current.Demand("System.Settings.Hardware");
       var info = new HardwareInfo
       {
          Kind = kind, Name = name.Trim(),
@@ -114,12 +191,16 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          Model = kind == HardwareKind.MotionController ? "TCP 运动控制" : "",
          Lan = kind == HardwareKind.MotionController ? new() { IpAddress = "127.0.0.1", Port = "5000" } : new()
       };
-      var item = new HardwareItemViewModel(info, hardware.GetRuntime(info.Id), isNew: true);
+      var item = new HardwareItemViewModel(info, hardware.GetRuntime(info.Id), isNew: true, hardware: hardware);
       Attach(item);
       CurrentDevice = item;
       return item;
    }
 
+   /// <summary>
+   /// 订阅设备条目的编辑与运行状态变化。
+   /// </summary>
+   /// <param name="item">当前条目。</param>
    private void Attach(HardwareItemViewModel item)
    {
       Devices.Add(item);
@@ -127,14 +208,24 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       RaisePropertyChanged(nameof(DeviceSummary));
    }
 
+   /// <summary>
+   /// 异步保存当前编辑内容。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanSave))]
    private async Task SaveAsync()
    {
       if (CurrentDevice is { } item) await SaveDeviceAsync(item);
    }
 
+   /// <summary>
+   /// 保存设备配置。
+   /// </summary>
+   /// <param name="item">当前条目。</param>
+   /// <returns>保存设备配置是否成功。</returns>
    internal async Task<bool> SaveDeviceAsync(HardwareItemViewModel item)
    {
+      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage("当前账号无权保存硬件配置。", true); return false; }
       if (IsBusy || !item.CanEdit) return false;
       var error = item.Draft.Validate();
       if (error.Length > 0) { ShowMessage(error, true); return false; }
@@ -154,6 +245,9 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       finally { IsBusy = false; }
    }
 
+   /// <summary>
+   /// 放弃当前修改并恢复已保存内容。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanRevert))]
    private void Revert()
    {
@@ -161,9 +255,13 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       ShowMessage("已撤销当前设备的修改。", false);
    }
 
+   /// <summary>
+   /// 删除当前选中的条目。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanDelete))]
    private void Delete()
    {
+      if (!CanDelete) return;
       var item = CurrentDevice;
       if (item is null) return;
       _deletePromptOpen = true;
@@ -182,8 +280,14 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       });
    }
 
+   /// <summary>
+   /// 移除设备配置。
+   /// </summary>
+   /// <param name="item">当前条目。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    internal async Task RemoveDeviceAsync(HardwareItemViewModel item)
    {
+      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage("当前账号无权删除硬件配置。", true); return; }
       if (IsBusy || !item.CanEdit || !Devices.Contains(item)) return;
       IsBusy = true;
       try
@@ -205,9 +309,14 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       finally { IsBusy = false; }
    }
 
+   /// <summary>
+   /// 切换通信连接。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanConnect), AllowConcurrentExecutions = true)]
    private async Task ToggleConnectionAsync()
    {
+      if (!CanConnect) return;
       var item = CurrentDevice;
       if (item is null) return;
       try
@@ -220,14 +329,19 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          if (item.Runtime.Status is HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting)
          {
             await hardware.DisconnectAsync(item.Id);
+            if (item.Runtime.Status == HardwareConnectionStatus.Failed) ShowMessage(item.Runtime.Message, true);
             return;
          }
          if (item.IsDirty && !await SaveDeviceAsync(item)) return;
          await hardware.ConnectAsync(item.Id);
+         if (item.Runtime.Status == HardwareConnectionStatus.Failed) ShowMessage(item.Runtime.Message, true);
       }
       catch (Exception ex) { ShowMessage($"连接操作失败：{ex.Message}", true); }
    }
 
+   /// <summary>
+   /// 刷新连接端口集合。
+   /// </summary>
    [RelayCommand]
    private void RefreshPorts()
    {
@@ -240,12 +354,29 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       catch (Exception ex) { ShowMessage($"无法枚举串口，可手动输入串口号。{ex.Message}", true); }
    }
 
+   /// <summary>
+   /// 在当前条目变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnItemChanged(object? sender, PropertyChangedEventArgs args)
    {
       RaisePropertyChanged(nameof(DeviceSummary));
       NotifyCommands();
    }
-   private void ShowMessage(string message, bool isError) { IsError = isError; Message = message; }
+   /// <summary>
+   /// 向用户显示当前操作结果。
+   /// </summary>
+   /// <param name="message">提示或日志消息。</param>
+   /// <param name="isError">是否为错误提示。</param>
+   private static void ShowMessage(string message, bool isError)
+   {
+      var notification = new GrowlInfo { Message = message, Token = "HomePage", ShowCloseButton = true, WaitTime = isError ? 5 : 3 };
+      if (isError) Growl.Error(notification); else Growl.Success(notification);
+   }
+   /// <summary>
+   /// 通知更新命令可执行状态。
+   /// </summary>
    private void NotifyCommands()
    {
       AddDeviceCommand.NotifyCanExecuteChanged();
@@ -254,4 +385,10 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       DeleteCommand.NotifyCanExecuteChanged();
       ToggleConnectionCommand.NotifyCanExecuteChanged();
    }
+   /// <summary>
+   /// 在权限变化后刷新可见内容和命令状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
+   private void AccessChanged(object? sender, EventArgs e) { RaisePropertyChanged(nameof(CanEditPage)); NotifyCommands(); }
 }

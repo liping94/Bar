@@ -5,14 +5,23 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-/// <summary>每台设备保留独立编辑草稿，切换选择不会丢失未保存修改。</summary>
+/// <summary>
+/// 每台设备保留独立编辑草稿，切换选择不会丢失未保存修改。
+/// </summary>
 public sealed class HardwareItemViewModel : BindableBase, IDisposable
 {
    private HardwareInfo? _saved;
    private HardwareInfo _draft;
    private readonly HardwareInfo _initial;
 
-   public HardwareItemViewModel(HardwareInfo info, HardwareRuntime runtime, bool isNew = false)
+   /// <summary>
+   /// 初始化 HardwareItemViewModel 实例。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
+   /// <param name="runtime">设备运行状态。</param>
+   /// <param name="isNew">是否为新建条目。</param>
+   /// <param name="hardware">硬件访问服务。</param>
+   public HardwareItemViewModel(HardwareInfo info, HardwareRuntime runtime, bool isNew = false, HardwareService? hardware = null)
    {
       _saved = isNew ? null : info.Copy();
       _draft = info.Copy();
@@ -20,18 +29,90 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       Runtime = runtime;
       Subscribe(_draft);
       runtime.PropertyChanged += OnRuntimeChanged;
+      Ranges = new SourceMeterRangesViewModel(this, hardware);
    }
 
+   /// <summary>
+   /// 设备运行状态。
+   /// </summary>
    public HardwareRuntime Runtime { get; }
+   /// <summary>
+   /// 范围集合。
+   /// </summary>
+   public SourceMeterRangesViewModel Ranges { get; }
+   /// <summary>
+   /// 是否源表接口。
+   /// </summary>
+   public bool IsSourceMeter => Draft.Kind == HardwareKind.SourceMeter;
+   /// <summary>
+   /// 是否为其他硬件类型。
+   /// </summary>
+   public bool IsOtherHardware => !IsSourceMeter;
+   /// <summary>
+   /// 可选择的源设备型号。
+   /// </summary>
+   public IReadOnlyList<Instrument.Metadata.InstrumentModelDescriptor> SourceModels => Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Models;
+   /// <summary>
+   /// 当前选中的源表型号。
+   /// </summary>
+   public Instrument.Metadata.InstrumentModelDescriptor? SelectedSourceModel
+   {
+      get => SourceMeterRangesViewModel.Resolve(Draft);
+      set
+      {
+         if (value is null || value.Id == SelectedSourceModel?.Id || !CanChooseModel) return;
+         Draft.ModelId = value.Id; Draft.Model = value.DisplayName;
+         Draft.SourceRanges = new() { ModelId = value.Id, CapabilityVersion = value.CapabilityVersion };
+         Ranges.Reload(); RaisePropertyChanged(nameof(SelectedSourceModel)); RaisePropertyChanged(nameof(ModelStatus));
+      }
+   }
+   /// <summary>
+   /// 是否允许选择测试型号。
+   /// </summary>
+   public bool CanChooseModel => CanEdit && (!HasSavedConfiguration || SelectedSourceModel is null) && (Draft.SourceRanges?.Entries.Count ?? 0) == 0;
+   /// <summary>
+   /// 型号状态说明。
+   /// </summary>
+   public string ModelStatus => SelectedSourceModel?.ImplementationStatus ?? "请选择设备型号";
+   /// <summary>
+   /// 未保存的编辑草稿。
+   /// </summary>
    public HardwareInfo Draft => _draft;
+   /// <summary>
+   /// 稳定标识。
+   /// </summary>
    public Guid Id => Draft.Id;
+   /// <summary>
+   /// 是否存在未保存的修改。
+   /// </summary>
    public bool IsDirty => _saved is null || _saved.Fingerprint() != Draft.Fingerprint();
+   /// <summary>
+   /// 是否存在已保存配置。
+   /// </summary>
    public bool HasSavedConfiguration => _saved is not null;
+   /// <summary>
+   /// 是否允许编辑。
+   /// </summary>
    public bool CanEdit => !Runtime.IsLocked;
+   /// <summary>
+   /// 操作是否失败。
+   /// </summary>
    public bool IsFailed => Runtime.Status == HardwareConnectionStatus.Failed;
+   /// <summary>
+   /// 类型名称。
+   /// </summary>
    public string TypeName => Draft.Kind.Title();
+   /// <summary>
+   /// 通信连接。
+   /// </summary>
    public HardwareSettings Connection => Draft.Connection;
+   /// <summary>
+   /// 连接端点。
+   /// </summary>
    public string Endpoint => Draft.Endpoint;
+   /// <summary>
+   /// 状态说明文本。
+   /// </summary>
    public string StatusText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connecting => "连接中",
@@ -41,8 +122,13 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       HardwareConnectionStatus.Failed => "连接失败",
       _ => "未连接"
    };
+   /// <summary>
+   /// 执行或显示模式文本。
+   /// </summary>
    public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title ?? "未知连接";
-   public string SaveText => IsDirty ? "有未保存的修改" : "配置已保存";
+   /// <summary>
+   /// 连接按钮文字。
+   /// </summary>
    public string ConnectText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
    {
       HardwareConnectionStatus.Connected => "断开连接",
@@ -53,19 +139,33 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       HardwareConnectionStatus.Failed => "重新连接",
       _ => "连接设备"
    };
+   /// <summary>
+   /// 可选运行模式。
+   /// </summary>
    public IReadOnlyList<HardwareChoice<HardwareConnectionMode>> Modes => Draft.Kind == HardwareKind.MotionController
       ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "TCP/IP") }
       : Draft.Kind == HardwareKind.SourceMeter
       ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Serial, "串口 Serial") }
       : new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Gpib, "GPIB"), new(HardwareConnectionMode.Vxi11, "VXI-11") };
 
+   /// <summary>
+   /// 标记已保存的状态。
+   /// </summary>
+   /// <param name="saved">已保存的状态。</param>
    public void MarkSaved(HardwareInfo saved)
    {
       _saved = saved.Copy();
       ReplaceDraft(saved.Copy());
    }
 
+   /// <summary>
+   /// 放弃当前修改并恢复已保存内容。
+   /// </summary>
    public void Revert() => ReplaceDraft((_saved ?? _initial).Copy());
+   /// <summary>
+   /// 用新的设备配置替换当前编辑草稿。
+   /// </summary>
+   /// <param name="draft">未保存的编辑草稿。</param>
    private void ReplaceDraft(HardwareInfo draft)
    {
       Unsubscribe(_draft);
@@ -74,27 +174,62 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       RaisePropertyChanged(nameof(Draft));
       Notify();
    }
+   /// <summary>
+   /// 订阅当前对象所需的变化事件。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
    private void Subscribe(HardwareInfo info)
    {
       foreach (var settings in Settings(info)) settings.PropertyChanged += OnEdited;
    }
+   /// <summary>
+   /// 取消当前对象的变化订阅。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
    private void Unsubscribe(HardwareInfo info)
    {
       foreach (var settings in Settings(info)) settings.PropertyChanged -= OnEdited;
    }
+   /// <summary>
+   /// 枚举设备配置中需要观察的设置对象。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
+   /// <returns>需要观察修改的设备设置对象集合。</returns>
    private static IEnumerable<HardwareSettings> Settings(HardwareInfo info) =>
       new HardwareSettings[] { info, info.Lan, info.Serial, info.Gpib, info.Vxi };
-   private void OnEdited(object? sender, PropertyChangedEventArgs args) => Notify();
+   /// <summary>
+   /// 标记当前草稿已修改并刷新预览和命令状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
+   private void OnEdited(object? sender, PropertyChangedEventArgs args)
+   {
+      Notify();
+      if (args.PropertyName is nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
+      { Ranges?.Reload(); RaisePropertyChanged(nameof(SelectedSourceModel)); RaisePropertyChanged(nameof(ModelStatus)); }
+   }
+   /// <summary>
+   /// 在设备运行状态变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnRuntimeChanged(object? sender, PropertyChangedEventArgs args) => Notify();
+   /// <summary>
+   /// 通知绑定目标刷新当前状态。
+   /// </summary>
    private void Notify()
    {
       foreach (var property in new[] { nameof(IsDirty), nameof(HasSavedConfiguration), nameof(CanEdit),
-         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(SaveText) })
+         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedSourceModel), nameof(ModelStatus) })
          RaisePropertyChanged(property);
    }
+   /// <summary>
+   /// 释放当前实例使用的资源。
+   /// </summary>
    public void Dispose()
    {
       Unsubscribe(_draft);
       Runtime.PropertyChanged -= OnRuntimeChanged;
+      Ranges.Dispose();
    }
 }

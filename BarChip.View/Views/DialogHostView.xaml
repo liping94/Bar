@@ -4,8 +4,10 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="clr-namespace:BarChip.View.Views"
+    xmlns:design="clr-namespace:BarChip.View.Models"
     x:Class="BarChip.View.Views.DialogHostView"
     mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=design:DialogHostDesignModel, IsDesignTimeCreatable=False}"
     Height="450"
     Width="800"
     Background="{DynamicResource SurfaceBrush}"
@@ -13,6 +15,7 @@
     SizeToContent="WidthAndHeight"
     WindowStartupLocation="CenterScreen">
     <Grid>
-        <ContentControl Content="{Binding Content}"/>
+        <ContentControl
+            Content="{Binding Content}" />
     </Grid>
 </Window>

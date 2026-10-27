@@ -6,30 +6,58 @@ using BarChip.View.Conditions;
 
 namespace BarChip.View.Uc;
 
-/// <summary>参数示意图，只读取当前草稿，不访问设备。</summary>
+/// <summary>
+/// 参数示意图，只读取当前草稿，不访问设备。
+/// </summary>
 public sealed class LivParameterPreview : FrameworkElement
 {
    public static readonly DependencyProperty ParametersProperty = DependencyProperty.Register(nameof(Parameters), typeof(LivCondition), typeof(LivParameterPreview), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
    public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(LivParameterPreview), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
    public static readonly DependencyProperty TextBrushProperty = DependencyProperty.Register(nameof(TextBrush), typeof(Brush), typeof(LivParameterPreview), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+   /// <summary>
+   /// 配置参数。
+   /// </summary>
    public LivCondition? Parameters { get => (LivCondition?)GetValue(ParametersProperty); set => SetValue(ParametersProperty, value); }
+   /// <summary>
+   /// 线条画刷。
+   /// </summary>
    public Brush LineBrush { get => (Brush)GetValue(LineBrushProperty); set => SetValue(LineBrushProperty, value); }
+   /// <summary>
+   /// 文本内容画刷。
+   /// </summary>
    public Brush TextBrush { get => (Brush)GetValue(TextBrushProperty); set => SetValue(TextBrushProperty, value); }
 
+   /// <summary>
+   /// 初始化 LivParameterPreview 实例。
+   /// </summary>
    public LivParameterPreview()
    {
       SetResourceReference(LineBrushProperty, "AccentTextBrush");
       SetResourceReference(TextBrushProperty, "TextSecondaryBrush");
    }
 
+   /// <summary>
+   /// 在配置变化后同步关联状态。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {
       var view = (LivParameterPreview)d;
       if (e.OldValue is LivCondition oldValue) PropertyChangedEventManager.RemoveHandler(oldValue, view.Refresh, "");
       if (e.NewValue is LivCondition newValue) PropertyChangedEventManager.AddHandler(newValue, view.Refresh, "");
    }
+   /// <summary>
+   /// 刷新界面或缓存中的当前状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void Refresh(object? sender, PropertyChangedEventArgs e) => InvalidateVisual();
 
+   /// <summary>
+   /// 绘制当前控件内容。
+   /// </summary>
+   /// <param name="dc">绘图上下文。</param>
    protected override void OnRender(DrawingContext dc)
    {
       base.OnRender(dc);

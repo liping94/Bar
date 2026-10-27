@@ -4,15 +4,36 @@ using FlowEngine;
 
 namespace BarChip.Flow;
 
+/// <summary>
+/// 初始化 FlowConfigurationException 实例。
+/// </summary>
+/// <param name="issues">校验问题集合。</param>
 public sealed class FlowConfigurationException(IReadOnlyList<FlowIssue> issues)
     : InvalidOperationException(string.Join(Environment.NewLine, issues.Select(i => i.Message)))
 {
+    /// <summary>
+    /// 校验问题集合。
+    /// </summary>
     public IReadOnlyList<FlowIssue> Issues { get; } = issues;
 }
 
-/// <summary>每次构建生成独立节点快照和 Action 实例；工厂必须按瞬态方式创建 Action。</summary>
+/// <summary>
+/// 每次构建生成独立节点快照和 Action 实例；工厂必须按瞬态方式创建 Action。
+/// </summary>
+/// <param name="catalog">动作或配置目录。</param>
+/// <param name="scripts">C# 脚本服务。</param>
 public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptService scripts)
 {
+    /// <summary>
+    /// 将工位配置转换为可执行的工位定义。
+    /// </summary>
+    /// <param name="configuration">配置信息。</param>
+    /// <param name="stationName">工位名称。</param>
+    /// <param name="actionFactory">动作实例工厂。</param>
+    /// <param name="stationSettings">工位配置。</param>
+    /// <param name="progress">执行进度。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>按连接顺序构建的可执行工位定义。</returns>
     public StationDefinition BuildStation(FlowConfiguration configuration, string stationName,
         Func<Type, IFlowAction> actionFactory, object? stationSettings = null,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -64,10 +85,27 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
         }
     }
 
+    /// <summary>
+    /// 初始化 ConfiguredAction 实例。
+    /// </summary>
+    /// <param name="node">流程节点。</param>
+    /// <param name="inner">底层对象或原始异常。</param>
+    /// <param name="scripts">C# 脚本服务。</param>
+    /// <param name="parameters">配置参数。</param>
+    /// <param name="progress">执行进度。</param>
     private sealed class ConfiguredAction(FlowNode node, IFlowAction? inner, CSharpScriptService scripts,
         IReadOnlyDictionary<string, object?> parameters, IProgress<FlowNodeRunProgress>? progress) : IFlowAction
     {
+        /// <summary>
+        /// 名称。
+        /// </summary>
         public string Name => node.Name;
+        /// <summary>
+        /// 异步执行当前操作。
+        /// </summary>
+        /// <param name="context">执行上下文。</param>
+        /// <param name="cancellationToken">用于取消操作的令牌。</param>
+        /// <returns>表示异步操作完成的任务。</returns>
         public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
         {
             var watch = Stopwatch.StartNew();

@@ -9,17 +9,32 @@ using ScottPlot.TickGenerators;
 
 namespace BarChip.View.Uc;
 
-/// <summary>把纯参数快照映射为当前 Plot 专有的轴与曲线，不修改共享参数。</summary>
+/// <summary>
+/// 把纯参数快照映射为当前 Plot 专有的轴与曲线，不修改共享参数。
+/// </summary>
 internal sealed class ConfiguredPlotRenderer
 {
     private readonly List<IAxis> _additional = new();
     private readonly List<ConfiguredAxisBounds> _bounds = new();
     private Dictionary<string, IAxis> _axes = new();
     private HorizontalAxisTitles? _horizontalTitles;
+    /// <summary>
+    /// 坐标轴配置集合。
+    /// </summary>
     internal IReadOnlyDictionary<string, IAxis> Axes => _axes;
+    /// <summary>
+    /// 横向显示的纵轴标题。
+    /// </summary>
     internal IReadOnlyList<HorizontalAxisTitles.Entry> HorizontalTitles => _horizontalTitles?.Entries ?? [];
+    /// <summary>
+    /// 失效的数据来源集合。
+    /// </summary>
     internal string MissingSources { get; private set; } = "";
     private static readonly Lazy<string> Font = new(ResolveFont);
+    /// <summary>
+    /// 选择适合当前环境的图表文字字体。
+    /// </summary>
+    /// <returns>可用于图表标签的字体名称。</returns>
     private static string ResolveFont()
     {
         var fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
@@ -32,6 +47,16 @@ internal sealed class ConfiguredPlotRenderer
         }
         return Fonts.Detect("曲线坐标光功率");
     }
+    /// <summary>
+    /// 根据轴、Series 和数据来源配置绘制曲线。
+    /// </summary>
+    /// <param name="plot">ScottPlot 图表对象。</param>
+    /// <param name="configuration">配置信息。</param>
+    /// <param name="data">运行数据。</param>
+    /// <param name="surface">绘制区域。</param>
+    /// <param name="foreground">文字或线条前景色。</param>
+    /// <param name="resetRanges">是否重新计算坐标范围。</param>
+    /// <param name="showHeading">是否显示配置标题。</param>
     internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading)
     {
         var previous = _axes.ToDictionary(p => p.Key, p => (p.Value.Min, p.Value.Max));
@@ -136,16 +161,32 @@ internal sealed class ConfiguredPlotRenderer
         plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
         if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
     }
+    /// <summary>
+    /// 统一约束所有已配置坐标轴的显示范围。
+    /// </summary>
     internal void ConstrainRanges()
     {
         foreach (var rule in _bounds) rule.Constrain();
     }
 }
 
-/// <summary>手动范围同时作为交互边界；平移到边界时保留当前缩放跨度。</summary>
+/// <summary>
+/// 手动范围同时作为交互边界；平移到边界时保留当前缩放跨度。
+/// </summary>
+/// <param name="axis">坐标轴。</param>
+/// <param name="minimum">范围下限。</param>
+/// <param name="maximum">范围上限。</param>
 internal sealed class ConfiguredAxisBounds(IAxis axis, double minimum, double maximum) : IAxisRule
 {
+    /// <summary>
+    /// 将配置中的轴范围应用到运行坐标轴。
+    /// </summary>
+    /// <param name="rp">图表渲染上下文。</param>
+    /// <param name="beforeLayout">是否在布局之前执行。</param>
     public void Apply(RenderPack rp, bool beforeLayout) => Constrain();
+    /// <summary>
+    /// 将请求范围约束在配置允许的边界内。
+    /// </summary>
     internal void Constrain()
     {
         var span = axis.Max - axis.Min;
@@ -159,11 +200,28 @@ internal sealed class ConfiguredAxisBounds(IAxis axis, double minimum, double ma
     }
 }
 
-/// <summary>固定主刻度 + 次刻度；范围变化时重算，并限制过密刻度的绘制成本。</summary>
+/// <summary>
+/// 固定主刻度 + 次刻度；范围变化时重算，并限制过密刻度的绘制成本。
+/// </summary>
+/// <param name="definition">配置定义。</param>
 internal sealed class ConfiguredTicks(PlotAxisDefinition definition) : ITickGenerator
 {
+    /// <summary>
+    /// 刻度集合。
+    /// </summary>
     public Tick[] Ticks { get; private set; } = [];
+    /// <summary>
+    /// 允许绘制的最大刻度数量。
+    /// </summary>
     public int MaxTickCount { get; set; } = 2000;
+    /// <summary>
+    /// 根据轴范围和刻度配置重新生成刻度。
+    /// </summary>
+    /// <param name="range">档位或数值范围。</param>
+    /// <param name="edge">图表边缘位置。</param>
+    /// <param name="size">缓冲区或绘制区域的尺寸。</param>
+    /// <param name="paint">绘图画笔。</param>
+    /// <param name="labelStyle">标签绘制样式。</param>
     public void Regenerate(CoordinateRange range, Edge edge, PixelLength size, SkiaSharp.SKPaint paint, LabelStyle labelStyle)
     {
         var interval = definition.TickInterval; var span = range.Max - range.Min;

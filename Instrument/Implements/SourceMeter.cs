@@ -13,7 +13,7 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     /// <summary>
     /// 创建源表基类
     /// </summary>
-    /// <param name="options"></param>
+    /// <param name="options">配置选项。</param>
     protected SourceMeter(InstrumentOptions options)
         : base(options)
     {
@@ -28,10 +28,16 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     {
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 共用横坐标的数值通道集合。
+    /// </summary>
     public IReadOnlyCollection<ISmuChannel> Channels => _channels.Values.ToArray();
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 按通道名称取得源表通道接口。
+    /// </summary>
+    /// <param name="name">名称。</param>
+    /// <returns>指定名称对应的源表通道。</returns>
     public ISmuChannel Channel(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -58,6 +64,8 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     /// <summary>
     /// 将业务档位映射为电流值，单位 mA。
     /// </summary>
+    /// <param name="level">日志级别。</param>
+    /// <returns>换算为目标单位后的电流值。</returns>
     public virtual double SwitchCur(int level) => level switch
     {
         0 => 0.0001,
@@ -75,6 +83,8 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     /// <summary>
     /// 将业务档位映射为电压值，单位 V。
     /// </summary>
+    /// <param name="level">日志级别。</param>
+    /// <returns>换算为目标单位后的电压值。</returns>
     public virtual double SwitchVoltage(int level) => level switch
     {
         0 => 0.1,

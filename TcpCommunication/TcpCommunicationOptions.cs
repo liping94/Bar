@@ -20,6 +20,9 @@ public sealed class TcpCommunicationOptions
     /// </summary>
     public TimeSpan ReconnectDelay { get; set; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// 检查配置的内容和引用是否有效。
+    /// </summary>
     internal void Validate()
     {
         if (DefaultTimeout <= TimeSpan.Zero)

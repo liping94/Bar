@@ -20,6 +20,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class AboutUsView : UserControl
    {
+      /// <summary>
+      /// 初始化 AboutUsView 实例。
+      /// </summary>
       public AboutUsView()
       {
          InitializeComponent();

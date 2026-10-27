@@ -5,6 +5,9 @@ namespace BarChip.View.Profiles;
 
 public class MappingProfile : Profile
 {
+    /// <summary>
+    /// 初始化 MappingProfile 实例。
+    /// </summary>
     public MappingProfile()
     {
         CreateMap<StationInfo, StationInfoBase>()

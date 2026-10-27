@@ -5,6 +5,9 @@
    /// </summary>
    public partial class MeteringConditionView 
    {
+      /// <summary>
+      /// 初始化 MeteringConditionView 实例。
+      /// </summary>
       public MeteringConditionView()
       {
          InitializeComponent();

@@ -6,6 +6,9 @@ namespace BarChip.Share.Uc;
 
 public class ImageButton : Button
 {
+   /// <summary>
+   /// 初始化 ImageButton 实例。
+   /// </summary>
    static ImageButton()
    {
       DefaultStyleKeyProperty.OverrideMetadata(
@@ -117,6 +120,9 @@ public class ImageButton : Button
 
 
 
+   /// <summary>
+   /// 鼠标悬停时的画刷。
+   /// </summary>
    public Brush HoverBrush
    {
       get { return (Brush)GetValue(HoverBrushProperty); }

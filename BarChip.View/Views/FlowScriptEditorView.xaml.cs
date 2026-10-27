@@ -25,10 +25,28 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
     private bool _initialized;
     private FrameworkElement? _dialogHost;
     private Size? _restoreSize;
+    /// <summary>
+    /// 数据来源文本。
+    /// </summary>
     public string SourceText { get; private set; }
+    /// <summary>
+    /// 当前对话框的视图模型。
+    /// </summary>
     public FlowScriptEditorViewModel DialogModel { get; }
+    /// <summary>
+    /// 脚本编辑器是否已就绪。
+    /// </summary>
     internal Task<bool> EditorReady => _ready.Task;
 
+    /// <summary>
+    /// 初始化 FlowScriptEditorView 实例。
+    /// </summary>
+    /// <param name="scripts">C# 脚本服务。</param>
+    /// <param name="theme">主题。</param>
+    /// <param name="source">数据来源。</param>
+    /// <param name="usage">参数或设备的使用场景。</param>
+    /// <param name="title">标题。</param>
+    /// <param name="userDataFolder">WebView2 用户数据目录。</param>
     public FlowScriptEditorView(CSharpScriptService scripts, ThemeService theme, string source, string usage, string title = "C# 脚本",
         string? userDataFolder = null)
     {
@@ -40,6 +58,11 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         Unloaded += (_, _) => Dispose();
         PropertyChangedEventManager.AddHandler(theme, OnThemeChanged, nameof(ThemeService.CurrentTheme));
     }
+    /// <summary>
+    /// 初始化 WebView2 中的 Monaco 脚本编辑器。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private async void InitializeEditor(object sender, RoutedEventArgs e)
     {
         if (_initialized) return;
@@ -74,17 +97,30 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         catch (WebView2RuntimeNotFoundException) { ShowUnavailable("未安装 Microsoft Edge WebView2 Runtime。请安装后重新打开；原脚本已保留。"); }
         catch (Exception ex) { if (!_closed) ShowUnavailable($"无法打开脚本编辑器：{ex.Message} 原脚本已保留。"); }
     }
+    /// <summary>
+    /// 显示脚本编辑器初始化失败的原因。
+    /// </summary>
+    /// <param name="message">提示或日志消息。</param>
     private void ShowUnavailable(string message)
     {
         Diagnostics.Text = message;
         _ready.TrySetResult(false);
         CheckButton.IsEnabled = ApplyButton.IsEnabled = false;
     }
+    /// <summary>
+    /// 向网页脚本编辑器发送结构化消息。
+    /// </summary>
+    /// <param name="message">提示或日志消息。</param>
     private void Post(object message)
     {
         if (!_closed && Browser.CoreWebView2 is { } core)
             core.PostWebMessageAsJson(JsonSerializer.Serialize(message));
     }
+    /// <summary>
+    /// 处理网页脚本编辑器发送的消息。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (_closed || !Uri.TryCreate(e.Source, UriKind.Absolute, out var source) || source.Host != EditorHost) return;
@@ -109,6 +145,10 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
         { Diagnostics.Text = "编辑器消息无效，请关闭后重试。"; }
     }
+    /// <summary>
+    /// 读取文本内容。
+    /// </summary>
+    /// <returns>脚本编辑器当前的文本及其修订号。</returns>
     private async Task<(string Text, int Revision)> ReadTextAsync()
     {
         var id = Guid.NewGuid();
@@ -118,6 +158,10 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         try { return await request.Task.WaitAsync(TimeSpan.FromSeconds(5), _lifetime.Token); }
         finally { _requests.Remove(id); }
     }
+    /// <summary>
+    /// 检查当前对象是否允许继续访问。
+    /// </summary>
+    /// <returns>异步返回的脚本编译诊断信息集合。</returns>
     internal async Task<IReadOnlyList<FlowScriptDiagnostic>> CheckAsync()
     {
         var (text, revision) = await ReadTextAsync();
@@ -132,6 +176,11 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             : string.Join(Environment.NewLine, diagnostics.Select(d => $"{(d.IsError ? "错误" : "警告")} {d.StartLine}:{d.StartColumn}  {d.Message}"));
         return diagnostics;
     }
+    /// <summary>
+    /// 读取脚本文本并执行编译校验。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private async void CheckClick(object sender, RoutedEventArgs e)
     {
         CheckButton.IsEnabled = false;
@@ -140,7 +189,16 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         catch (Exception ex) { if (!_closed) Diagnostics.Text = $"检查失败：{ex.Message}"; }
         finally { if (!_closed) CheckButton.IsEnabled = true; }
     }
+    /// <summary>
+    /// 捕获已登记公共对象的可导出属性值。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     internal async Task CaptureAsync() => SourceText = (await ReadTextAsync()).Text;
+    /// <summary>
+    /// 读取脚本编辑器内容并提交到当前节点。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private async void ApplyClick(object sender, RoutedEventArgs e)
     {
         ApplyButton.IsEnabled = false;
@@ -148,7 +206,15 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (!_closed) { Diagnostics.Text = $"无法读取编辑内容：{ex.Message}"; ApplyButton.IsEnabled = true; } }
     }
+    /// <summary>
+    /// 在宿主尺寸变化后调整脚本编辑器。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void HostSizeChanged(object sender, SizeChangedEventArgs e) => FitHost();
+    /// <summary>
+    /// 调整脚本编辑器以适应宿主尺寸。
+    /// </summary>
     private void FitHost()
     {
         if (_dialogHost is not { ActualWidth: > 0, ActualHeight: > 0 }) return;
@@ -157,6 +223,11 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         MinWidth = Math.Min(400, MaxWidth); MinHeight = Math.Min(320, MaxHeight);
         if (_restoreSize is not null) { Width = MaxWidth; Height = MaxHeight; }
     }
+    /// <summary>
+    /// 更新脚本编辑对话框的尺寸。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void ResizeDialog(object sender, DragDeltaEventArgs e)
     {
         _restoreSize = null;
@@ -164,14 +235,27 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         Height = Math.Clamp(ActualHeight + e.VerticalChange, MinHeight, MaxHeight);
         e.Handled = true;
     }
+    /// <summary>
+    /// 切换脚本编辑窗口的最大化状态。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void MaximizeClick(object sender, RoutedEventArgs e)
     {
         if (_restoreSize is { } size)
         { _restoreSize = null; Width = Math.Min(size.Width, MaxWidth); Height = Math.Min(size.Height, MaxHeight); }
         else { _restoreSize = new Size(ActualWidth, ActualHeight); FitHost(); }
     }
+    /// <summary>
+    /// 在主题变化后更新关联状态。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void OnThemeChanged(object? sender, PropertyChangedEventArgs e) =>
         Post(new { type = "theme", dark = _theme.CurrentTheme == ThemeMode.Dark });
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         if (_closed) return;

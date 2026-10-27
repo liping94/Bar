@@ -11,6 +11,10 @@ namespace BarChip.Data;
 
 internal static class NativeMapping
 {
+    /// <summary>
+    /// 配置实体到 LiteDB 文档的字段映射。
+    /// </summary>
+    /// <param name="mapper">对象与文档的映射器。</param>
     public static void ConfigureBsonEntity<T>(BsonMapper mapper) where T : class, new()
     {
         // LiteDB's built-in Id-name convention runs in addition to ResolveMember.
@@ -26,6 +30,11 @@ internal static class NativeMapping
         builder.Id(Access(metadata.Key), false);
     }
 
+    /// <summary>
+    /// 创建实体到关系数据库的映射信息。
+    /// </summary>
+    /// <param name="provider">数据库类型。</param>
+    /// <returns>SqlSugar 所需的实体和 JSON 列映射服务。</returns>
     public static ConfigureExternalServices CreateSqlMapping(DatabaseProvider provider) => new()
     {
         SerializeService = new JsonColumnSerializer(),
@@ -60,6 +69,10 @@ internal static class NativeMapping
         }
     };
 
+    /// <summary>
+    /// 创建用于实体序列化的 LiteDB 映射器。
+    /// </summary>
+    /// <returns>已配置实体规则的 LiteDB 文档映射器。</returns>
     public static BsonMapper CreateBsonMapper()
     {
         var mapper = new BsonMapper { EmptyStringToNull = false, TrimWhitespace = false };
@@ -87,8 +100,23 @@ internal static class NativeMapping
 
     private sealed class JsonColumnSerializer : ISerializeService
     {
+        /// <summary>
+        /// 将对象序列化为存储文本。
+        /// </summary>
+        /// <param name="value">待处理的值。</param>
+        /// <returns>对象的 JSON 存储文本。</returns>
         public string SerializeObject(object value) => JsonConvert.SerializeObject(value, EntityMetadata.JsonSettings);
+        /// <summary>
+        /// 将对象序列化为 SqlSugar JSON 列文本。
+        /// </summary>
+        /// <param name="value">待处理的值。</param>
+        /// <returns>用于 JSON 列的序列化文本。</returns>
         public string SugarSerializeObject(object value) => SerializeObject(value);
+        /// <summary>
+        /// 将存储文本还原为指定类型的对象。
+        /// </summary>
+        /// <param name="value">待处理的值。</param>
+        /// <returns>转换或读取到的指定类型对象。</returns>
         public T DeserializeObject<T>(string value) => JsonConvert.DeserializeObject<T>(value, EntityMetadata.JsonSettings)!;
     }
 }

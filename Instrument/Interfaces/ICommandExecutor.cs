@@ -21,6 +21,6 @@ public interface ICommandExecutor
     /// <summary>
     /// 读取信息
     /// </summary>
-    /// <returns></returns>
+    /// <returns>读取到的设备响应文本。</returns>
     string Read();
 }

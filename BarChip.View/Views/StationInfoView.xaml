@@ -7,101 +7,54 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.StationInfoView"
     mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:StationInfoViewModel, IsDesignTimeCreatable=False}"
     Style="{StaticResource ShadowUserControl}"
     Background="{DynamicResource SurfaceBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
     Width="540"
     Height="Auto"
-    MaxHeight="720"
-    d:DataContext="{d:DesignInstance vm:StationInfoViewModel}">
+    MaxHeight="720">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="StationHardwareTemplates.xaml"/>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/StationHardware.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/StationInfo.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}"/>
-            <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="FontSize" Value="14"/>
-            </Style>
-            <Style
-                x:Key="StationNumberInput"
-                TargetType="hc:NumericUpDown"
-                BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
-                <Setter Property="Height" Value="36"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="hc:BorderElement.CornerRadius" Value="6"/>
-                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                    </Trigger>
-                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-            <Style x:Key="StationHeaderAction" TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}">
-                <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid>
-                                <Border
-                                    x:Name="HeaderActionFill"
-                                    Background="{TemplateBinding Foreground}"
-                                    Opacity="0.12"
-                                    CornerRadius="6"/>
-                                <ContentPresenter
-                                    Margin="{TemplateBinding Padding}"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-                            </Grid>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.24"/>
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.24"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.32"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.DataContext>
-        <vm:StationInfoViewModel/>
+        <vm:StationInfoViewModel />
     </UserControl.DataContext>
     <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseCommand}"/>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
     </UserControl.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+            <RowDefinition
+                Height="Auto" />
         </Grid.RowDefinitions>
         <Border
             x:Name="StationHeader"
-            Background="{DynamicResource HeaderBrush}"
-            CornerRadius="8,8,0,0"
-            Padding="20,12">
-            <Grid>
+            Style="{StaticResource CompactDialogHeader}"
+            CornerRadius="8,8,0,0">
+            <Grid
+                VerticalAlignment="Center">
                 <TextBlock
                     x:Name="StationHeaderTitle"
+                    VerticalAlignment="Center"
                     Text="工位基本信息"
                     FontSize="17"
                     FontWeight="Medium"
                     HorizontalAlignment="Left"
-                    Foreground="{DynamicResource HeaderTextBrush}"/>
+                    Foreground="{DynamicResource HeaderTextBrush}" />
                 <Button
                     x:Name="StationClose"
                     HorizontalAlignment="Right"
@@ -115,7 +68,7 @@
                         Data="M0,0 L10,10 M0,10 L10,0"
                         Stroke="{DynamicResource HeaderTextBrush}"
                         StrokeThickness="1.6"
-                        Stretch="Uniform"/>
+                        Stretch="Uniform" />
                 </Button>
             </Grid>
         </Border>
@@ -126,7 +79,8 @@
             HorizontalScrollBarVisibility="Disabled"
             PreviewMouseWheel="StationScrollPreviewMouseWheel"
             ScrollChanged="StationScrollChanged">
-            <StackPanel Margin="20,18,20,18">
+            <StackPanel
+                Margin="20,18,20,18">
                 <Border
                     x:Name="StationBasicGroup"
                     Background="{DynamicResource AppBackgroundBrush}"
@@ -134,30 +88,45 @@
                     Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="36"/>
-                            <RowDefinition Height="14"/>
-                            <RowDefinition Height="36"/>
-                            <RowDefinition Height="14"/>
-                            <RowDefinition Height="36"/>
+                            <RowDefinition
+                                Height="36" />
+                            <RowDefinition
+                                Height="14" />
+                            <RowDefinition
+                                Height="36" />
+                            <RowDefinition
+                                Height="14" />
+                            <RowDefinition
+                                Height="36" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="64"/>
-                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition
+                                Width="64" />
+                            <ColumnDefinition
+                                Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="名称" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock
+                            Text="名称"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBox
                             Grid.Column="1"
                             x:Name="StationName"
                             Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource StationTextInput}"/>
-                        <TextBlock Grid.Row="2" Text="前缀" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            Style="{StaticResource StationTextInput}" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Text="前缀"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBox
                             Grid.Row="2"
                             Grid.Column="1"
                             x:Name="StationPrefix"
                             Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource StationTextInput}"/>
-                        <TextBlock Grid.Row="4" Text="索引" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            Style="{StaticResource StationTextInput}" />
+                        <TextBlock
+                            Grid.Row="4"
+                            Text="索引"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
                         <hc:NumericUpDown
                             Grid.Row="4"
                             Grid.Column="1"
@@ -166,7 +135,7 @@
                             Maximum="2147483647"
                             DecimalPlaces="0"
                             Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource StationNumberInput}"/>
+                            Style="{StaticResource StationNumberInput}" />
                     </Grid>
                 </Border>
                 <Border
@@ -176,7 +145,9 @@
                     Padding="14"
                     Margin="0,14,0,0">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Margin="0,0,0,14">
                             <Path
                                 Data="{StaticResource StationSourceGeometry}"
                                 Stroke="{DynamicResource AccentTextBrush}"
@@ -184,19 +155,21 @@
                                 Width="14"
                                 Height="16"
                                 Stretch="Uniform"
-                                Margin="0,0,8,0"/>
-                            <TextBlock Text="使用硬件" FontWeight="Medium"/>
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="使用硬件"
+                                FontWeight="Medium" />
                         </StackPanel>
                         <TextBlock
                             Text="Key 区分大小写，工位内唯一"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="0,0,0,12"/>
+                            Margin="0,0,0,12" />
                         <ItemsControl
                             x:Name="StationDeviceGroups"
                             ItemsSource="{Binding Groups}"
-                            ItemTemplate="{StaticResource StationDeviceGroupEditor}"/>
+                            ItemTemplate="{StaticResource StationDeviceGroupEditor}" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -217,16 +190,13 @@
                     Margin="0,0,0,12"
                     AutomationProperties.LiveSetting="Polite">
                     <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ErrorMessage}" Value="">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
+                        <StaticResource
+                            ResourceKey="OperationSettingsErrorMessageTextBlockStyle" />
                     </TextBlock.Style>
                 </TextBlock>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <StackPanel
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center">
                     <Button
                         x:Name="StationConfirm"
                         Width="88"
@@ -234,14 +204,14 @@
                         Content="确定"
                         Command="{Binding SureCommand}"
                         Style="{StaticResource StationPrimaryAction}"
-                        IsDefault="True"/>
+                        IsDefault="True" />
                     <Button
                         x:Name="StationCancel"
                         Width="88"
                         Height="36"
                         Content="取消"
                         Command="{Binding CloseCommand}"
-                        Margin="10,0,0,0"/>
+                        Margin="10,0,0,0" />
                 </StackPanel>
             </StackPanel>
         </Border>

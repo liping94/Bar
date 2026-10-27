@@ -10,6 +10,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class LoginView
    {
+      /// <summary>
+      /// 初始化 LoginView 实例。
+      /// </summary>
       public LoginView()
       {
          InitializeComponent();
@@ -20,6 +23,11 @@ namespace BarChip.View.Views
          };
       }
 
+      /// <summary>
+      /// 将密码控件输入同步到登录视图模型。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void PasswordInput_OnPasswordChanged(object sender, RoutedEventArgs e)
       {
          if (DataContext is LoginViewModel viewModel &&

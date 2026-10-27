@@ -9,6 +9,9 @@ namespace BarChip.Language;
 public class LangService
 {
    private static readonly Lazy<LangService> Lazy = new(() => new LangService());
+   /// <summary>
+   /// 共享实例。
+   /// </summary>
    public static LangService Instance => Lazy.Value;
 
    /// <summary>
@@ -27,6 +30,11 @@ public class LangService
    }
 
 
+   /// <summary>
+   /// 获取可选界面语言。
+   /// </summary>
+   /// <param name="preFix">生成字段名使用的前缀。</param>
+   /// <returns>从语言资源中发现的可用语言名称。</returns>
    public static IEnumerable<string?> GetAvailableLanguages(string preFix = "Languages/")
    {
       var assembly = Assembly.GetExecutingAssembly();
@@ -67,7 +75,7 @@ public class LangService
    /// 根据key获取资源
    /// </summary>
    /// <param name="key">资源key值</param>
-   /// <returns></returns>
+   /// <returns>根据key获取资源。</returns>
    public string GetValue(string key)
    {
       if (Application.Current.TryFindResource(key) is string data)

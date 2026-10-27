@@ -33,6 +33,9 @@ namespace BarChip.View.Views
       private OperationViewModel? _chartPage;
       private Dialog? _chartDialog;
       private IInputElement? _chartReturnFocus;
+      /// <summary>
+      /// 初始化 OperationView 实例。
+      /// </summary>
       public OperationView()
       {
          OperationStartupMetrics.Mark("view-construction-start");
@@ -40,6 +43,11 @@ namespace BarChip.View.Views
          DataContextChanged += (_, _) => { if (IsLoaded) ObserveChartPage(); };
          OperationStartupMetrics.Mark("view-construction-end");
       }
+      /// <summary>
+      /// 在控件加载后连接数据和界面事件。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnLoaded(object sender, RoutedEventArgs e)
       {
          ObserveChartPage();
@@ -47,6 +55,11 @@ namespace BarChip.View.Views
          if (_rendered) QueueInitialization();
          else { CompositionTarget.Rendering -= OnFirstFrame; CompositionTarget.Rendering += OnFirstFrame; }
       }
+      /// <summary>
+      /// 在首帧完成后安排生产页初始化。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnFirstFrame(object? sender, EventArgs e)
       {
          if (!IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return;
@@ -55,6 +68,9 @@ namespace BarChip.View.Views
          OperationStartupMetrics.Mark("skeleton-frame");
          QueueInitialization();
       }
+      /// <summary>
+      /// 安排页面首帧之后的数据初始化。
+      /// </summary>
       private void QueueInitialization()
       {
          var generation = _generation;
@@ -64,12 +80,20 @@ namespace BarChip.View.Views
                page.LoadedCommand.Execute(null);
          }));
       }
+      /// <summary>
+      /// 在控件卸载时断开数据和界面事件。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnUnloaded(object sender, RoutedEventArgs e)
       {
          _generation++;
          CompositionTarget.Rendering -= OnFirstFrame;
          DetachChartPage();
       }
+      /// <summary>
+      /// 订阅当前生产图表页面的状态变化。
+      /// </summary>
       private void ObserveChartPage()
       {
          if (ReferenceEquals(_chartPage, DataContext)) return;
@@ -79,6 +103,9 @@ namespace BarChip.View.Views
          _chartPage.PropertyChanged += OnChartPageChanged;
          SynchronizeChartDialog();
       }
+      /// <summary>
+      /// 取消生产图表页面的状态订阅。
+      /// </summary>
       private void DetachChartPage()
       {
          _chartPage?.CloseChartCommand.Execute(null);
@@ -86,10 +113,18 @@ namespace BarChip.View.Views
          if (_chartPage is not null) _chartPage.PropertyChanged -= OnChartPageChanged;
          _chartPage = null;
       }
+      /// <summary>
+      /// 在图表页面变化后同步弹窗内容。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnChartPageChanged(object? sender, PropertyChangedEventArgs e)
       {
          if (e.PropertyName == nameof(OperationViewModel.ExpandedChart)) SynchronizeChartDialog();
       }
+      /// <summary>
+      /// 同步展开的图表弹窗。
+      /// </summary>
       private void SynchronizeChartDialog()
       {
          var chart = _chartPage?.ExpandedChart;
@@ -99,7 +134,7 @@ namespace BarChip.View.Views
 
          var returnFocus = _chartReturnFocus ?? Keyboard.FocusedElement;
          _chartDialog?.Close();
-         var model = new ExpandedChartViewModel(chart, _chartPage!.PlotTypes);
+         var model = new ExpandedChartViewModel(chart, chart.PlotTypes);
          var content = new ExpandedChartView { DataContext = model };
          _chartReturnFocus = returnFocus;
          _chartDialog = Dialog.Show(content, "HomePage");
@@ -109,6 +144,11 @@ namespace BarChip.View.Views
          // IsClosed also covers a dialog closed before its first Loaded event.
          DialogClosedProperty.AddValueChanged(_chartDialog, OnChartDialogClosed);
       }
+      /// <summary>
+      /// 在图表弹窗关闭后清理放大状态。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnChartDialogClosed(object? sender, EventArgs e)
       {
          if (sender is not Dialog { IsClosed: true } dialog) return;
@@ -129,17 +169,39 @@ namespace BarChip.View.Views
                previous.Focus();
          }));
       }
+      /// <summary>
+      /// 根据图表区域宽度调整分栏。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
+      /// <summary>
+      /// 更新图表分栏数。
+      /// </summary>
       private void UpdateChartColumns()
       {
          if (DataContext is OperationViewModel page && ChartList.ActualWidth > 0)
             page.ChartColumnCount = Math.Clamp((int)((ChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth) / 400), 1, 3);
       }
+      /// <summary>
+      /// 在槽位控件加载后定位当前起始槽位。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnMagazineSlotLoaded(object sender, RoutedEventArgs e) => RevealMagazineStart((FrameworkElement)sender);
+      /// <summary>
+      /// 在槽位可见性变化后更新定位。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnMagazineSlotVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
       {
          if (e.NewValue is true) RevealMagazineStart((FrameworkElement)sender);
       }
+      /// <summary>
+      /// 将料盒起始槽位滚动到可见区域。
+      /// </summary>
+      /// <param name="slot">料盒槽位。</param>
       private void RevealMagazineStart(FrameworkElement slot)
       {
          if (slot.DataContext is not OperationBarViewModel { SlotNumber: 1 }) return;
@@ -148,6 +210,10 @@ namespace BarChip.View.Views
             if (slot.IsVisible && slot.ActualWidth > 0 && slot.ActualHeight > 0) slot.BringIntoView();
          }));
       }
+      /// <summary>
+      /// 在属性元数据变化后更新关联状态。
+      /// </summary>
+      /// <param name="e">事件参数。</param>
       protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
       {
          base.OnPropertyChanged(e);

@@ -1,0 +1,151 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    x:Class="BarChip.View.Views.SourceRangeDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:SourceRangeDialogViewModel, IsDesignTimeCreatable=False}"
+    Width="420"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    Style="{StaticResource ShadowUserControl}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter
+            x:Key="DialogVisibility" />
+    </UserControl.Resources>
+    <UserControl.DataContext>
+        <vm:SourceRangeDialogViewModel />
+    </UserControl.DataContext>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
+    </UserControl.InputBindings>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border
+            Style="{StaticResource CompactDialogHeader}"
+            CornerRadius="10,10,0,0">
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="18"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource HeaderTextBrush}"
+                VerticalAlignment="Center" />
+        </Border>
+        <StackPanel
+            Grid.Row="1"
+            Margin="22">
+            <StackPanel
+                Visibility="{Binding IsAdd,Converter={StaticResource DialogVisibility}}">
+                <StackPanel
+                    Visibility="{Binding Editor.HasDefinitions,Converter={StaticResource DialogVisibility}}"
+                    Margin="0,0,0,16">
+                    <CheckBox
+                        Content="从型号档位选择"
+                        IsChecked="{Binding UseDefinition}" />
+                    <ComboBox
+                        ItemsSource="{Binding Editor.AvailableDefinitions}"
+                        SelectedItem="{Binding Editor.SelectedDefinition}"
+                        DisplayMemberPath="DisplayText"
+                        Visibility="{Binding UseDefinition,Converter={StaticResource DialogVisibility}}"
+                        Margin="0,10,0,0" />
+                </StackPanel>
+                <StackPanel
+                    Visibility="{Binding IsManual,Converter={StaticResource DialogVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="14" />
+                            <ColumnDefinition
+                                Width="100" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock
+                                Text="量程上限"
+                                Style="{StaticResource HardwareLabel}" />
+                            <TextBox
+                                x:Name="RangeValue"
+                                Text="{Binding Editor.InputValue,UpdateSourceTrigger=PropertyChanged}"
+                                MaxLength="40"
+                                AutomationProperties.Name="量程上限" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2">
+                            <TextBlock
+                                Text="单位"
+                                Style="{StaticResource HardwareLabel}" />
+                            <ComboBox
+                                x:Name="RangeUnit"
+                                ItemsSource="{Binding Editor.Units}"
+                                SelectedItem="{Binding Editor.SelectedUnit}"
+                                DisplayMemberPath="Symbol"
+                                AutomationProperties.Name="单位" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock
+                        x:Name="UnitConversionPreview"
+                        Text="{Binding Editor.UnitPreview}"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Margin="0,8,0,0" />
+                </StackPanel>
+                <TextBlock
+                    Text="名称（可选）"
+                    Style="{StaticResource HardwareLabel}"
+                    Margin="0,16,0,7" />
+                <TextBox
+                    Text="{Binding Editor.InputAlias,UpdateSourceTrigger=PropertyChanged}"
+                    MaxLength="40"
+                    AutomationProperties.Name="档位名称" />
+            </StackPanel>
+            <StackPanel
+                Visibility="{Binding IsCopy,Converter={StaticResource DialogVisibility}}">
+                <TextBlock
+                    Text="来源设备"
+                    Style="{StaticResource HardwareLabel}" />
+                <ComboBox
+                    ItemsSource="{Binding Editor.CopySources}"
+                    SelectedItem="{Binding Editor.CopySource}"
+                    DisplayMemberPath="Name"
+                    AutomationProperties.Name="来源设备" />
+            </StackPanel>
+            <TextBlock
+                Text="{Binding Error}"
+                Foreground="{DynamicResource DangerBrush}"
+                TextWrapping="Wrap"
+                Margin="0,12,0,0" />
+        </StackPanel>
+        <Border
+            Grid.Row="2"
+            Background="{DynamicResource SurfaceAltBrush}"
+            CornerRadius="0,0,10,10"
+            Padding="22,14">
+            <StackPanel
+                Orientation="Horizontal"
+                HorizontalAlignment="Right">
+                <Button
+                    Content="取消"
+                    Style="{StaticResource ButtonSecondary}"
+                    Command="{Binding CloseCommand}"
+                    Margin="0,0,8,0" />
+                <Button
+                    x:Name="ConfirmRange"
+                    Content="{Binding ConfirmText}"
+                    Style="{StaticResource ButtonAccent}"
+                    Command="{Binding ConfirmCommand}"
+                    IsDefault="True" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -3,24 +3,53 @@ using System.Text.RegularExpressions;
 
 namespace BarChip.Flow;
 
-/// <summary>测试数据与公共曲线配置共用的稳定数据键；显示名称可以单独修改。</summary>
+/// <summary>
+/// 测试数据与公共曲线配置共用的稳定数据键；显示名称可以单独修改。
+/// </summary>
 public static class OperationCurveSources
 {
    public const string ReverseCurrent = "reverseCurrent";
 }
 
-/// <summary>单个光谱点的运行快照。Position 是配置集合的位置，不依赖可重复的显示名称。</summary>
+/// <summary>
+/// 单个光谱点的运行快照。Position 是配置集合的位置，不依赖可重复的显示名称。
+/// </summary>
+/// <param name="Position">坐标轴位置。</param>
+/// <param name="ConfigurationIndex">配置信息索引。</param>
+/// <param name="Name">名称。</param>
+/// <param name="Value">当前值。</param>
+/// <param name="IsPower">是否功率。</param>
+/// <param name="IthEnabled">是否启用阈值电流计算。</param>
 public sealed record OperationSpectralPoint(int Position, int ConfigurationIndex, string Name,
    double Value, bool IsPower, bool IthEnabled)
 {
+   /// <summary>
+   /// 用于查找或绑定的键。
+   /// </summary>
    public string Key => $"spectrum:{Position}";
-   /// <summary>与配置及 OsaPoint 结果相同的稳定身份；Key 保留现有图表寻址行为。</summary>
+   /// <summary>
+   /// 与配置及 OsaPoint 结果相同的稳定身份；Key 保留现有图表寻址行为。
+   /// </summary>
    public Guid PointId { get; init; }
 }
 
+/// <summary>
+/// 按数据键标识的曲线系列。
+/// </summary>
+/// <param name="Name">名称。</param>
+/// <param name="X">横坐标。</param>
+/// <param name="Y">纵坐标。</param>
+/// <param name="RightAxis">是否使用右侧纵轴。</param>
 public sealed record OperationCurveSeries(string Name, double[] X, double[] Y, bool RightAxis = false)
 {
+   /// <summary>
+   /// 曲线数值通道的数据键，用于匹配 Series 配置。
+   /// </summary>
    public string? SourceKey { get; init; }
+   /// <summary>
+   /// 创建当前数据的快照。
+   /// </summary>
+   /// <returns>当前对象的副本。</returns>
    public OperationCurveSeries Snapshot()
    {
       ArgumentNullException.ThrowIfNull(X);
@@ -31,28 +60,63 @@ public sealed record OperationCurveSeries(string Name, double[] X, double[] Y, b
    }
 }
 
-/// <summary>与同批其它列共用 X 的一列 Y 数据；SourceKey 匹配 Series 的数据键，坐标轴由配置决定。</summary>
+/// <summary>
+/// 与同批其它列共用 X 的一列 Y 数据；SourceKey 匹配 Series 的数据键，坐标轴由配置决定。
+/// </summary>
+/// <param name="SourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+/// <param name="Y">纵坐标。</param>
 public sealed record OperationCurveChannel(string SourceKey, double[] Y)
 {
+   /// <summary>
+   /// 名称。
+   /// </summary>
    public string? Name { get; init; }
 }
 
-/// <summary>测试中的曲线预览快照，不代表一颗 Chip 已完成，不参与结果统计。</summary>
+/// <summary>
+/// 测试中的曲线预览快照，不代表一颗 Chip 已完成，不参与结果统计。
+/// </summary>
+/// <param name="ChipNumber">芯片编号。</param>
+/// <param name="Curves">按图表键组织的曲线数据。</param>
 public sealed record OperationCurveUpdate(int ChipNumber,
    IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves);
 
+/// <summary>
+/// 单颗芯片测量完成时的结果快照。
+/// </summary>
+/// <param name="ChipNumber">芯片编号。</param>
+/// <param name="Passed">是否通过测试。</param>
+/// <param name="Curves">按图表键组织的曲线数据。</param>
+/// <param name="Power">功率。</param>
+/// <param name="Voltage">电压。</param>
+/// <param name="Wavelength">波长。</param>
 public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
    IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves,
    double? Power, double? Voltage, double? Wavelength)
 {
+   /// <summary>
+   /// 操作结果。
+   /// </summary>
    public ResultItem Result { get; init; } = new();
-   /// <summary>获取捕获测量记录时保存的属性分档明细。</summary>
+   /// <summary>
+   /// 获取捕获测量记录时保存的属性分档明细。
+   /// </summary>
    public IReadOnlyList<GradeMatchResult> Grades { get; init; } = [];
-   /// <summary>获取捕获测量记录时保存的合格性判定；尚未记录判定时为 <see langword="null"/>。</summary>
+   /// <summary>
+   /// 获取捕获测量记录时保存的合格性判定；尚未记录判定时为 <see langword="null" />。
+   /// </summary>
    public QualificationEvaluationResult? Qualification { get; init; }
 }
 
-/// <summary>生产流程的业务数据。Action 或脚本通过 Context.GetData&lt;OperationRunData&gt;() 上报测量值。</summary>
+/// <summary>
+/// 生产流程的业务数据。Action 或脚本通过 Context.GetData&lt;OperationRunData&gt;() 上报测量值。
+/// </summary>
+/// <param name="stationId">工位的稳定标识。</param>
+/// <param name="barId">Bar 的稳定标识。</param>
+/// <param name="barName">Bar 名称。</param>
+/// <param name="slotNumber">料盒槽位号。</param>
+/// <param name="chipCount">芯片数量。</param>
+/// <param name="spectralPoints">光谱测量点集合。</param>
 public sealed class OperationRunData(Guid stationId, Guid barId, string barName, int slotNumber,
    int chipCount, IReadOnlyList<OperationSpectralPoint> spectralPoints)
 {
@@ -61,58 +125,177 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    private readonly Dictionary<string, List<CurveBuffer>> _curves = new();
    private long _curveVersion;
 
+   /// <summary>
+   /// 初始化 CurveBuffer 实例。
+   /// </summary>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="name">名称。</param>
+   /// <param name="rightAxis">是否使用右侧纵轴。</param>
    private sealed class CurveBuffer(string? sourceKey, string name, bool rightAxis)
    {
+      /// <summary>
+      /// 曲线数值通道的数据键，用于匹配 Series 配置。
+      /// </summary>
       public string? SourceKey { get; } = sourceKey;
+      /// <summary>
+      /// 名称。
+      /// </summary>
       public string Name { get; } = name;
+      /// <summary>
+      /// 是否使用右侧纵轴。
+      /// </summary>
       public bool RightAxis { get; } = rightAxis;
+      /// <summary>
+      /// 横坐标。
+      /// </summary>
       public List<double> X { get; } = new();
+      /// <summary>
+      /// 纵坐标。
+      /// </summary>
       public List<double> Y { get; } = new();
+      /// <summary>
+      /// 创建当前数据的快照。
+      /// </summary>
+      /// <returns>当前对象的副本。</returns>
       public OperationCurveSeries Snapshot() => new(Name, X.ToArray(), Y.ToArray(), RightAxis) { SourceKey = SourceKey };
    }
+   /// <summary>
+   /// 工位的稳定标识。
+   /// </summary>
    public Guid StationId { get; } = stationId;
+   /// <summary>
+   /// Bar 的稳定标识。
+   /// </summary>
    public Guid BarId { get; } = barId;
+   /// <summary>
+   /// Bar 名称。
+   /// </summary>
    public string BarName { get; } = barName;
+   /// <summary>
+   /// 料盒槽位号。
+   /// </summary>
    public int SlotNumber { get; } = slotNumber;
+   /// <summary>
+   /// 芯片数量。
+   /// </summary>
    public int ChipCount { get; } = chipCount;
+   /// <summary>
+   /// 光谱测量点集合。
+   /// </summary>
    public IReadOnlyList<OperationSpectralPoint> SpectralPoints { get; } = spectralPoints;
+   /// <summary>
+   /// 芯片编号。
+   /// </summary>
    public int ChipNumber { get; private set; }
+   /// <summary>
+   /// 当前光谱测量点。
+   /// </summary>
    public OperationSpectralPoint? SpectralPoint { get; set; }
+   /// <summary>
+   /// 是否通过测试。
+   /// </summary>
    public bool? Passed { get; private set; }
+   /// <summary>
+   /// 功率。
+   /// </summary>
    public double? Power { get; set; }
+   /// <summary>
+   /// 电压。
+   /// </summary>
    public double? Voltage { get; set; }
+   /// <summary>
+   /// 波长。
+   /// </summary>
    public double? Wavelength { get; set; }
+   /// <summary>
+   /// 操作结果。
+   /// </summary>
    public ResultItem Result { get; private set; } = new();
-   /// <summary>获取当前 Chip 最近记录的合格性判定；开始新 Chip 后重置为 <see langword="null"/>。</summary>
+   /// <summary>
+   /// 获取当前 Chip 最近记录的合格性判定；开始新 Chip 后重置为 <see langword="null" />。
+   /// </summary>
    public QualificationEvaluationResult? Qualification { get; private set; }
-   /// <summary>获取当前 Chip 最近记录的只读分档明细；开始新 Chip 后重置为空集合。</summary>
+   /// <summary>
+   /// 获取当前 Chip 最近记录的只读分档明细；开始新 Chip 后重置为空集合。
+   /// </summary>
    public IReadOnlyList<GradeMatchResult> Grades { get; private set; } = Array.Empty<GradeMatchResult>();
+   /// <summary>
+   /// 当前执行动作的目录标识。
+   /// </summary>
    public string? CurrentActionId { get; private set; }
+   /// <summary>
+   /// 当前执行流程节点的稳定标识。
+   /// </summary>
    public Guid CurrentNodeId { get; private set; }
+   /// <summary>
+   /// 当前扫描次数，从 1 开始。
+   /// </summary>
    public int ScanNumber { get; private set; } = 1;
+   /// <summary>
+   /// 当前节点、扫描次数及测量点对应的运行图表键。
+   /// </summary>
    public string CurrentChartKey => CurrentActionId is { } id
       ? OperationChartIdentity.Create(id, CurrentNodeId, ScanNumber, SpectralPoint?.PointId)
       : throw new InvalidOperationException("当前没有正在执行的 Action 节点。");
 
+   /// <summary>
+   /// 设置当前动作、节点、扫描次数及光谱点上下文。
+   /// </summary>
+   /// <param name="actionId">动作目录中的稳定标识。</param>
+   /// <param name="nodeId">流程节点标识。</param>
+   /// <param name="scanNumber">当前扫描次数，从 1 开始。</param>
    public void BeginAction(string actionId, Guid nodeId, int scanNumber = 1)
    {
       if (string.IsNullOrWhiteSpace(actionId) || nodeId == Guid.Empty || scanNumber < 1)
          throw new ArgumentException("Action、节点和扫描序号必须有效。");
       CurrentActionId = actionId; CurrentNodeId = nodeId; ScanNumber = scanNumber;
    }
+   /// <summary>
+   /// 清除当前动作执行上下文。
+   /// </summary>
    public void EndAction() { CurrentActionId = null; CurrentNodeId = Guid.Empty; ScanNumber = 1; SpectralPoint = null; }
+   /// <summary>
+   /// 保存当前运行图表的完整曲线数据。
+   /// </summary>
+   /// <param name="series">曲线系列配置集合。</param>
    public void RecordCurrentCurves(IReadOnlyList<OperationCurveSeries> series) => RecordCurves(CurrentChartKey, series);
-   /// <summary>用共用 X 和多列 Y 替换当前图。每列需有唯一 SourceKey，Y 必须与 X 等长且数值有限。</summary>
+   /// <summary>
+   /// 用共用 X 和多列 Y 替换当前图。每列需有唯一 SourceKey，Y 必须与 X 等长且数值有限。
+   /// </summary>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
    public void RecordCurrentCurves(double[] x, IReadOnlyList<OperationCurveChannel> channels)
       => RecordCurves(CurrentChartKey, CreateSharedXSeries(x, channels));
+   /// <summary>
+   /// 向当前运行图表的指定数据通道追加一个采样点。
+   /// </summary>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="y">纵坐标。</param>
+   /// <param name="name">名称。</param>
    public void AppendCurrentCurvePoint(string sourceKey, double x, double y, string? name = null)
       => AppendCurvePoint(CurrentChartKey, sourceKey, x, y, name);
+   /// <summary>
+   /// 向当前运行图表的指定数据通道追加一批采样点。
+   /// </summary>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="y">纵坐标。</param>
+   /// <param name="name">名称。</param>
    public void AppendCurrentCurvePoints(string sourceKey, double[] x, double[] y, string? name = null)
       => AppendCurvePoints(CurrentChartKey, sourceKey, x, y, name);
-   /// <summary>整批追加共用 X 的多列 Y；校验失败不修改任意一列，成功后统一发布版本更新。</summary>
+   /// <summary>
+   /// 整批追加共用 X 的多列 Y；校验失败不修改任意一列，成功后统一发布版本更新。
+   /// </summary>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
    public void AppendCurrentCurvePoints(double[] x, IReadOnlyList<OperationCurveChannel> channels)
       => AppendSharedXPoints(CurrentChartKey, x, channels);
 
+   /// <summary>
+   /// 开始记录当前芯片的测试数据。
+   /// </summary>
+   /// <param name="chipNumber">芯片编号。</param>
    public void BeginChip(int chipNumber)
    {
       if (chipNumber < 1 || chipNumber > ChipCount) throw new ArgumentOutOfRangeException(nameof(chipNumber));
@@ -131,7 +314,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
-   /// <summary>上报当前配置点的已计算测量值，不从曲线猜测中心波长或单位。</summary>
+   /// <summary>
+   /// 上报当前配置点的已计算测量值，不从曲线猜测中心波长或单位。
+   /// </summary>
+   /// <param name="centerWavelength">中心波长。</param>
+   /// <param name="peakPower">峰值功率。</param>
    public void RecordSpectralResult(double? centerWavelength, double? peakPower)
    {
       if (ChipNumber < 1 || SpectralPoint is not { } point)
@@ -150,6 +337,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       Result.OsaPoints = [.. points];
    }
 
+   /// <summary>
+   /// 保存当前芯片的光谱测量数据。
+   /// </summary>
+   /// <param name="wavelength">波长。</param>
+   /// <param name="intensity">光谱强度数据。</param>
    public void RecordSpectrum(double[] wavelength, double[] intensity)
    {
       if (SpectralPoint is null) throw new InvalidOperationException("当前没有正在执行的光谱点。");
@@ -157,6 +349,12 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          [new OperationCurveSeries(SpectralPoint.Name, wavelength, intensity) { SourceKey = "intensity" }]);
    }
 
+   /// <summary>
+   /// 保存当前芯片的 LIV 测量数据。
+   /// </summary>
+   /// <param name="current">当前实例。</param>
+   /// <param name="power">功率。</param>
+   /// <param name="voltage">电压。</param>
    public void RecordLiv(double[] current, double[] power, double[] voltage)
    {
       var channels = new OperationCurveChannel[]
@@ -167,16 +365,34 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       RecordCurrentCurves(current, channels);
    }
 
-   /// <summary>一次性替换此图的 IRVR 数据；边采集边显示请使用 AppendIrvrPoint。</summary>
+   /// <summary>
+   /// 一次性替换此图的 IRVR 数据；边采集边显示请使用 AppendIrvrPoint。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="voltageVolts">以伏为单位的电压数据。</param>
+   /// <param name="currentMicroamps">以微安为单位的电流数据。</param>
    public void RecordIrvr(string chartKey, double[] voltageVolts, double[] currentMicroamps)
       => RecordCurves(chartKey,
          [new OperationCurveSeries(IrvrCurrentName, voltageVolts, currentMicroamps) { SourceKey = OperationCurveSources.ReverseCurrent }]);
 
-   /// <summary>追加一个 IRVR 点。X 单位 V，Y 单位 μA；当前 Chip 内持续累积。</summary>
+   /// <summary>
+   /// 追加一个 IRVR 点。X 单位 V，Y 单位 μA；当前 Chip 内持续累积。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="voltageVolts">以伏为单位的电压数据。</param>
+   /// <param name="currentMicroamps">以微安为单位的电流数据。</param>
    public void AppendIrvrPoint(string chartKey, double voltageVolts, double currentMicroamps)
       => AppendCurvePoint(chartKey, OperationCurveSources.ReverseCurrent, voltageVolts, currentMicroamps, IrvrCurrentName);
 
-   /// <summary>通用逐点入口。chartKey 匹配首页图表，sourceKey 匹配公共配置中的 Series 数据键。</summary>
+   /// <summary>
+   /// 通用逐点入口。chartKey 匹配首页图表，sourceKey 匹配公共配置中的 Series 数据键。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="y">纵坐标。</param>
+   /// <param name="name">名称。</param>
+   /// <param name="rightAxis">是否使用右侧纵轴。</param>
    public void AppendCurvePoint(string chartKey, string sourceKey, double x, double y,
       string? name = null, bool rightAxis = false)
    {
@@ -191,7 +407,15 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
-   /// <summary>追加一批采样点，不覆盖已有点；数组必须等长、非空且数值有限。</summary>
+   /// <summary>
+   /// 追加一批采样点，不覆盖已有点；数组必须等长、非空且数值有限。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="y">纵坐标。</param>
+   /// <param name="name">名称。</param>
+   /// <param name="rightAxis">是否使用右侧纵轴。</param>
    public void AppendCurvePoints(string chartKey, string sourceKey, double[] x, double[] y,
       string? name = null, bool rightAxis = false)
    {
@@ -206,10 +430,21 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
-   /// <summary>Append several Y channels against one validated X batch as one atomic update.</summary>
+   /// <summary>
+   /// 将共用横坐标的一批数值通道作为一次完整更新提交。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
    public void AppendCurvePoints(string chartKey, double[] x, IReadOnlyList<OperationCurveChannel> channels)
       => AppendSharedXPoints(chartKey, x, channels);
 
+   /// <summary>
+   /// 将共用横坐标的多列数据追加到对应曲线通道。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
    private void AppendSharedXPoints(string chartKey, double[] x, IReadOnlyList<OperationCurveChannel> channels)
    {
       ValidateKeys(chartKey);
@@ -236,6 +471,12 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
+   /// <summary>
+   /// 将共用横坐标的多列数值转换为曲线系列。
+   /// </summary>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
+   /// <returns>按数据键标识的曲线系列集合。</returns>
    private static OperationCurveSeries[] CreateSharedXSeries(double[] x, IReadOnlyList<OperationCurveChannel> channels)
    {
       ValidateSharedX(x, channels);
@@ -243,6 +484,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          channel.Name ?? channel.SourceKey, x, channel.Y) { SourceKey = channel.SourceKey }).ToArray();
    }
 
+   /// <summary>
+   /// 检查横坐标与各数值通道的长度及内容。
+   /// </summary>
+   /// <param name="x">横坐标。</param>
+   /// <param name="channels">共用横坐标的数值通道集合。</param>
    private static void ValidateSharedX(double[] x, IReadOnlyList<OperationCurveChannel> channels)
    {
       ArgumentNullException.ThrowIfNull(x);
@@ -265,7 +511,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
-   /// <summary>通用整图替换入口；所有 Series 校验通过后才替换，后续仍可追加。</summary>
+   /// <summary>
+   /// 通用整图替换入口；所有 Series 校验通过后才替换，后续仍可追加。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="series">曲线系列配置集合。</param>
    public void RecordCurves(string chartKey, IReadOnlyList<OperationCurveSeries> series)
    {
       ValidateKeys(chartKey);
@@ -291,7 +541,10 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
-   /// <summary>同一颗 Chip 内重新扫描同一张图时可先清空；BeginChip 会自动清空所有图。</summary>
+   /// <summary>
+   /// 同一颗 Chip 内重新扫描同一张图时可先清空；BeginChip 会自动清空所有图。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
    public void ClearCurve(string chartKey)
    {
       ValidateKeys(chartKey);
@@ -302,6 +555,14 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
+   /// <summary>
+   /// 获取指定数据通道，不存在时创建新的曲线系列。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
+   /// <param name="name">名称。</param>
+   /// <param name="rightAxis">是否使用右侧纵轴。</param>
+   /// <returns>指定来源键对应的可追加曲线缓冲区。</returns>
    private CurveBuffer GetOrAddSeries(string chartKey, string sourceKey, string? name, bool rightAxis)
    {
       EnsureChip();
@@ -317,12 +578,20 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       return buffer;
    }
 
+   /// <summary>
+   /// 确保已建立当前芯片的测试上下文。
+   /// </summary>
    private void EnsureChip()
    {
       if (ChipNumber < 1)
          throw new InvalidOperationException("请先开始当前 Chip。");
    }
 
+   /// <summary>
+   /// 检查曲线数据通道键是否有效且唯一。
+   /// </summary>
+   /// <param name="chartKey">图表键。</param>
+   /// <param name="sourceKey">曲线数值通道的数据键，用于匹配 Series 配置。</param>
    private static void ValidateKeys(string chartKey, string? sourceKey = null)
    {
       if (string.IsNullOrWhiteSpace(chartKey))
@@ -333,7 +602,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          throw new ArgumentException("数据键格式无效，需以字母开头，仅含字母、数字、点、下划线和连字符。", nameof(sourceKey));
    }
 
-   /// <summary>显示层定时读取独立快照；版本未变化时不复制数组。每个读取方维护自己的 version（初值 -1）。</summary>
+   /// <summary>
+   /// 显示层定时读取独立快照；版本未变化时不复制数组。每个读取方维护自己的 version（初值 -1）。
+   /// </summary>
+   /// <param name="version">数据或组件版本。</param>
+   /// <returns>当前芯片曲线数据的更新快照；没有更新时为 null。</returns>
    public OperationCurveUpdate? CaptureCurveUpdate(ref long version)
    {
       lock (_curveSync)
@@ -345,16 +618,17 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       }
    }
 
+   /// <summary>
+   /// 复制当前图表中的曲线数据。
+   /// </summary>
+   /// <returns>按运行图表键组织的曲线数据副本。</returns>
    private Dictionary<string, IReadOnlyList<OperationCurveSeries>> SnapshotCurves()
       => _curves.ToDictionary(p => p.Key, p => (IReadOnlyList<OperationCurveSeries>)p.Value.Select(s => s.Snapshot()).ToArray());
 
    /// <summary>
    /// 将一次合格性结论合并到当前 Chip 的总体结论。
    /// </summary>
-   /// <param name="passed">本次结论；<see langword="true"/> 表示合格，<see langword="false"/> 表示不合格。</param>
-   /// <remarks>
-   /// 当前结论已经为不合格时保持不变；否则使用本次结论。开始新 Chip 时由 BeginChip 重置结论。
-   /// </remarks>
+   /// <param name="passed">本次结论；<see langword="true" /> 表示合格，<see langword="false" /> 表示不合格。</param>
    public void SetVerdict(bool passed) => Passed = Passed == false ? false : passed;
 
    /// <summary>
@@ -362,15 +636,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// </summary>
    /// <param name="qualification">当前测试结果对应的合格性判定及逐条规则明细。</param>
    /// <param name="grades">当前测试结果对应的属性分档明细。</param>
-   /// <remarks>
-   /// 必须先调用 <see cref="BeginChip"/>。本方法保存合格性结果引用，并复制分档集合为只读列表，
-   /// 不对列表内对象执行深复制。未配置合格规则时保留现有结论；已有的不合格结论不会被合格结果覆盖。
-   /// 分档状态不参与 Chip 结论合并。本方法只更新内存中的运行数据，不执行文件或数据库持久化。
-   /// </remarks>
-   /// <exception cref="ArgumentNullException">
-   /// <paramref name="qualification"/> 或 <paramref name="grades"/> 为 <see langword="null"/>。
-   /// </exception>
-   /// <exception cref="InvalidOperationException">尚未调用 BeginChip 开始当前 Chip。</exception>
    public void RecordEvaluation(QualificationEvaluationResult qualification, IReadOnlyList<GradeMatchResult> grades)
    {
       ArgumentNullException.ThrowIfNull(qualification); ArgumentNullException.ThrowIfNull(grades);
@@ -382,14 +647,16 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          if (qualification.Passed is { } passed) SetVerdict(passed);
       }
    }
+   /// <summary>
+   /// 判断指定运行图表是否已有曲线数据。
+   /// </summary>
+   /// <param name="key">用于查找或绑定的键。</param>
+   /// <returns>指定运行图表是否已有曲线数据的判断结果。</returns>
    public bool HasCurve(string key) { lock (_curveSync) return _curves.ContainsKey(key); }
    /// <summary>
    /// 捕获当前 Chip 的测量数据、总体结论和已记录的判定明细。
    /// </summary>
    /// <returns>包含测试结果及曲线副本的测量记录，附带当前合格性和分档结果。</returns>
-   /// <remarks>
-   /// 本方法不重新执行判定。测试结果和曲线生成独立快照；合格性与分档明细沿用已记录的对象引用。
-   /// </remarks>
    public OperationChipMeasurement Capture()
    {
       lock (_curveSync)

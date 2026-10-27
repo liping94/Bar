@@ -1,0 +1,323 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+                    xmlns:hc="https://handyorg.github.io/handycontrol"
+                    xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share">
+    <ResourceDictionary.MergedDictionaries>
+        <shared:SharedResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+    <BooleanToVisibilityConverter x:Key="CsvVisible"/>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="Transparent"/><Setter Property="Width" Value="10"/>
+        <Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent">
+                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton><RepeatButton x:Name="Before" Command="ScrollBar.PageUpCommand" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+                    <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource TextSecondaryBrush}" Opacity="0.4" Margin="2" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                    <Track.IncreaseRepeatButton><RepeatButton x:Name="After" Command="ScrollBar.PageDownCommand" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+                </Track>
+            </Grid>
+            <ControlTemplate.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/><Setter TargetName="Before" Property="Command" Value="ScrollBar.PageLeftCommand"/><Setter TargetName="After" Property="Command" Value="ScrollBar.PageRightCommand"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+        <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="10"/></Trigger></Style.Triggers>
+    </Style>
+    <Style TargetType="ScrollViewer">
+        <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollViewer">
+            <Grid Background="{TemplateBinding Background}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}" CanContentScroll="{TemplateBinding CanContentScroll}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"/>
+                <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}" Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}" Value="{Binding HorizontalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"/>
+            </Grid>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style x:Key="CsvMutedText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="CsvError" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="CsvHeading" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="CsvTone" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SectionHeaderBrush}"/>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="FontSize" Value="12"/><Setter Property="Height" Value="Auto"/>
+        <Setter Property="MinHeight" Value="0"/><Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Padding" Value="11,8"/>
+    </Style>
+    <Style x:Key="CsvPrimary" TargetType="Button" BasedOn="{StaticResource ButtonAccent}">
+        <Setter Property="FontSize" Value="12"/><Setter Property="Height" Value="Auto"/>
+        <Setter Property="MinHeight" Value="0"/><Setter Property="Padding" Value="14,10"/>
+    </Style>
+    <Style x:Key="CsvLink" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+        <Setter Property="Padding" Value="0,5"/><Setter Property="FontSize" Value="11"/>
+    </Style>
+    <Style TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/><Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="SelectionBrush" Value="{DynamicResource TextSelectionBrush}"/><Setter Property="SelectionOpacity" Value="0.38"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="Body" Background="{TemplateBinding Background}" CornerRadius="5">
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="0"/>
+            </Border>
+            <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxDefault}">
+        <Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="8,6,0,6"/>
+    </Style>
+    <Style x:Key="CsvChip" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="Margin" Value="0,0,6,7"/><Setter Property="Padding" Value="10,7"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Body" Background="{DynamicResource ControlBrush}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="Tick" Text="✓" Foreground="{DynamicResource AccentTextBrush}" Width="16" Opacity="0"/>
+                    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Opacity" Value="0.75"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CsvStationChip" TargetType="CheckBox" BasedOn="{StaticResource CsvChip}">
+        <Setter Property="MinWidth" Value="96"/><Setter Property="MaxWidth" Value="132"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="Content" Value="{Binding Label}"/>
+        <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+            <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+        </DataTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="Body" Background="Transparent" Padding="10,7" CornerRadius="4"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+        <Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="9,7"/><Setter Property="MinHeight" Value="0"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+            <Grid>
+                <ToggleButton x:Name="Toggle" Style="{x:Null}" Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ClickMode="Press">
+                    <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}" CornerRadius="5"><Path Data="M 0,0 L 4,4 8,0" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/></Border></ControlTemplate></ToggleButton.Template>
+                </ToggleButton>
+                <Border Margin="0,0,22,0" ClipToBounds="True"><ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Left"/></Border>
+                <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="5" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+            <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/><Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+            <StackPanel>
+                <ToggleButton Style="{x:Null}" Margin="0,0,0,5" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" Content="{TemplateBinding Header}" HorizontalContentAlignment="Left" Foreground="{DynamicResource TextPrimaryBrush}">
+                    <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Body" Padding="10,9" CornerRadius="6" Background="{DynamicResource ControlBrush}"><DockPanel><TextBlock x:Name="Mark" DockPanel.Dock="Right" Text="＋" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Mark" Property="Text" Value="−"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate></ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter x:Name="Body" ContentSource="Content" Visibility="Collapsed"/>
+            </StackPanel>
+            <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <ItemsPanelTemplate x:Key="CsvWrap"><WrapPanel/></ItemsPanelTemplate>
+    <ItemsPanelTemplate x:Key="CsvHorizontal"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+    <DataTemplate x:Key="CsvChoiceTemplate">
+        <CheckBox Style="{StaticResource CsvChip}" Content="{Binding Label}" IsChecked="{Binding Selected}" ToolTip="{Binding Detail}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="CsvMetricTemplate">
+        <CheckBox IsChecked="{Binding Selected}" HorizontalContentAlignment="Stretch" ToolTip="{Binding Detail}" AutomationProperties.Name="{Binding Label}">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding Badge}" FontSize="10" Foreground="{DynamicResource AccentTextBrush}" Margin="5,0"/>
+                <TextBlock Grid.Column="2" Text="{Binding Unit}" Style="{StaticResource CsvMutedText}" VerticalAlignment="Center"/>
+            </Grid>
+        </CheckBox>
+    </DataTemplate>
+    <Style TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBox"><ScrollViewer Focusable="False" Padding="0" CanContentScroll="True"><ItemsPresenter/></ScrollViewer></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Body" Padding="10,9" Margin="0,2" CornerRadius="5" Background="Transparent"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource ControlBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <DataTemplate x:Key="CsvPublicDialog">
+        <Border Padding="26" Background="{DynamicResource SurfaceBrush}" CornerRadius="12">
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel>
+                    <DockPanel><Button DockPanel.Dock="Right" Content="×" FontSize="20" Padding="5,0" Command="{Binding CloseOverlayCommand}" ToolTip="关闭"/><TextBlock Text="{Binding PublicDialogTitle}" FontSize="20" FontWeight="SemiBold"/></DockPanel>
+                    <TextBlock Text="选择固定内容或对象属性，再设置输出名称和位置。" Style="{StaticResource CsvMutedText}" Margin="0,10,0,22"/>
+                </StackPanel>
+                <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Text="信息从哪里来" Margin="0,0,0,8"/>
+                        <ComboBox x:Name="SourcePicker" Grid.Row="1" ItemsSource="{Binding SourceChoices}" SelectedItem="{Binding PublicSource}" DisplayMemberPath="Display" Padding="10,9"/>
+                        <Grid Grid.Row="2" Margin="0,12,0,8" Visibility="{Binding IsObjectSource, Converter={StaticResource CsvVisible}}">
+                            <TextBox Text="{Binding PropertySearch, UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索属性名称或路径" AutomationProperties.Name="搜索属性"/>
+                            <TextBlock Text="搜索属性名称或路径" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CsvMutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding PropertySearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                        </Grid>
+                        <ListBox x:Name="PropertyPicker" Grid.Row="3" MinHeight="160" MaxHeight="250" ItemsSource="{Binding PropertyChoices}" SelectedItem="{Binding PublicProperty}" Visibility="{Binding IsObjectSource, Converter={StaticResource CsvVisible}}">
+                            <ListBox.ItemTemplate><DataTemplate>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel><TextBlock Text="{Binding Label}" FontWeight="SemiBold"/><TextBlock Text="{Binding Path}" Style="{StaticResource CsvMutedText}" FontSize="10" FontFamily="Consolas" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource CsvMutedText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="110" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Grid.Row="2" Grid.RowSpan="2" Margin="0,16,0,0" Visibility="{Binding IsLiteralSource, Converter={StaticResource CsvVisible}}">
+                            <TextBlock Text="每行填写的内容" Margin="0,0,0,8"/>
+                            <TextBox x:Name="LiteralValueInput" Text="{Binding PublicText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" MaxHeight="220" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="固定内容"/>
+                            <TextBlock Text="内容留空时，每行输出空白单元格。" Style="{StaticResource CsvMutedText}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="4" Text="{Binding PublicPropertyCount}" Style="{StaticResource CsvMutedText}" FontSize="10" Margin="0,8,0,0" Visibility="{Binding IsObjectSource, Converter={StaticResource CsvVisible}}"/>
+                    </Grid>
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+                        <TextBlock Text="输出名称" Margin="0,0,0,8"/>
+                        <TextBox Text="{Binding PublicName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="公共字段输出名称"/>
+                        <TextBlock Text="放在哪里" Margin="0,20,0,8"/>
+                        <CheckBox Content="文件开头 · 每个 Bar 一份" IsChecked="{Binding PublicAtTop}" IsEnabled="{Binding CanPlaceAtTop}"/>
+                        <CheckBox Content="数据行 · 每颗 Chip 一列" IsChecked="{Binding PublicInRows}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,4" Visibility="{Binding PublicInRows, Converter={StaticResource CsvVisible}}">
+                            <TextBlock Text="放到第" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <hc:NumericUpDown x:Name="PublicColumnPositionInput" Value="{Binding PublicColumnPosition, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="{Binding PublicMaxPosition}" DecimalPlaces="0" Width="80" Height="30" AutomationProperties.Name="新增数据列位置"/>
+                            <TextBlock Text="列" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="Chip 属性只能放在数据行，其他公共信息可同时放在两处。" Style="{StaticResource CsvMutedText}" FontSize="10" Margin="0,7,0,0"/>
+                        <Border Background="{DynamicResource ControlBrush}" Padding="14" CornerRadius="6" Margin="0,20,0,0"><StackPanel>
+                            <TextBlock Text="当前值" Style="{StaticResource CsvMutedText}"/>
+                            <TextBlock Text="{Binding PublicValue}" FontSize="19" FontWeight="SemiBold" Margin="0,7,0,9" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding PublicBinding}" Style="{StaticResource CsvMutedText}" FontFamily="Consolas"/>
+                        </StackPanel></Border>
+                        <TextBlock Text="这里显示当前对象值。导出时读取调用方提供的数据快照。" Style="{StaticResource CsvMutedText}" FontSize="10" Margin="0,12,0,0" Visibility="{Binding IsObjectSource, Converter={StaticResource CsvVisible}}"/>
+                    </StackPanel></ScrollViewer>
+                </Grid>
+                <StackPanel Grid.Row="2" Margin="0,15,0,0">
+                    <TextBlock Text="{Binding PublicError}" Style="{StaticResource CsvError}" Margin="0,0,0,10"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="取消" Command="{Binding CloseOverlayCommand}" Margin="0,0,8,0"/><Button Content="{Binding PublicSubmitText}" Command="{Binding ApplyPublicFieldCommand}" Style="{StaticResource CsvPrimary}"/></StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CsvManageDialog">
+        <Border Padding="26" Background="{DynamicResource SurfaceBrush}" CornerRadius="12">
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel><TextBlock Text="管理公共字段" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="管理固定内容和对象属性；已有字段可在左侧勾选输出。" Style="{StaticResource CsvMutedText}" Margin="0,10,0,20"/></StackPanel>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MinHeight="90"><StackPanel>
+                    <TextBlock Text="尚未添加公共字段，点击下方按钮从已接入对象中选择。"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CsvMutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ManagedFields.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                    <ItemsControl ItemsSource="{Binding ManagedFields}"><ItemsControl.ItemTemplate><DataTemplate>
+                        <DockPanel Margin="0,0,0,18">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="修改" Command="{Binding DataContext.EditPublicFieldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"/><Button Content="删除" Foreground="{DynamicResource DangerBrush}" Command="{Binding DataContext.DeletePublicFieldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"/></StackPanel>
+                            <StackPanel><TextBlock Text="{Binding Label}" FontWeight="SemiBold"/><TextBlock Text="{Binding Binding}" Style="{StaticResource CsvMutedText}" Margin="0,4,0,0"/><TextBlock Text="{Binding Error}" Style="{StaticResource CsvError}"/></StackPanel>
+                        </DockPanel>
+                    </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel></ScrollViewer>
+                <DockPanel Grid.Row="2" Margin="0,20,0,0"><Button DockPanel.Dock="Right" Content="完成" Command="{Binding CloseOverlayCommand}"/><Button Content="＋  新增公共字段" Command="{Binding AddPublicFieldCommand}" Style="{StaticResource CsvPrimary}" HorizontalAlignment="Left"/></DockPanel>
+            </Grid>
+        </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CsvNoteDialog">
+        <Border Padding="26" Background="{DynamicResource SurfaceBrush}" CornerRadius="12">
+            <StackPanel>
+                <TextBlock Text="添加固定说明" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock Text="说明文字" Margin="0,22,0,8"/><TextBox Text="{Binding NoteLabel, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="内容（可选）" Margin="0,16,0,8"/><TextBox Text="{Binding NoteValue, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="68" MaxHeight="180" VerticalScrollBarVisibility="Auto"/>
+                <TextBlock Text="{Binding NoteError}" Style="{StaticResource CsvError}" Margin="0,10,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0"><Button Content="取消" Command="{Binding CloseOverlayCommand}" Margin="0,0,8,0"/><Button Content="添加说明行" Command="{Binding ApplyNoteCommand}" Style="{StaticResource CsvPrimary}"/></StackPanel>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CsvRawDialog">
+        <Border Padding="26" Background="{DynamicResource SurfaceBrush}" CornerRadius="12">
+            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <TextBlock Text="CSV 文件内容 · 示例数据" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18"/>
+                <TextBox Grid.Row="1" Text="{Binding CsvText, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" AcceptsReturn="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MinHeight="200"/>
+                <Button Grid.Row="2" Content="关闭" Command="{Binding CloseOverlayCommand}" HorizontalAlignment="Right" Margin="0,18,0,0"/>
+            </Grid>
+        </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CsvDrawer">
+        <Border Background="{DynamicResource SurfaceBrush}" Padding="28">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><StackPanel>
+                <DockPanel><Button DockPanel.Dock="Right" Content="×" FontSize="22" Padding="5,0" Command="{Binding CloseOverlayCommand}" ToolTip="关闭"/><TextBlock Text="{Binding DrawerTitle}" FontSize="19" FontWeight="SemiBold"/></DockPanel>
+                <TextBlock Text="{Binding DrawerIntro}" Style="{StaticResource CsvMutedText}" LineHeight="21" Margin="0,12,0,25"/>
+                <StackPanel Visibility="{Binding IsStationDrawer, Converter={StaticResource CsvVisible}}">
+                    <TextBlock Text="本工位的光谱点" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <ItemsControl ItemsSource="{Binding DrawerPoints}" ItemTemplate="{StaticResource CsvMetricTemplate}"/>
+                    <TextBlock Text="普通测试结果" Style="{StaticResource CsvMutedText}" Margin="0,22,0,5"/>
+                    <ItemsControl ItemsSource="{Binding DrawerResultMetrics}" ItemTemplate="{StaticResource CsvMetricTemplate}"/>
+                    <TextBlock Text="每个光谱点的结果" Style="{StaticResource CsvMutedText}" Margin="0,22,0,5"/>
+                    <ItemsControl ItemsSource="{Binding DrawerPointMetrics}" ItemTemplate="{StaticResource CsvMetricTemplate}"/>
+                    <Button Content="恢复跟随公共指标 / 全部点位" Command="{Binding ResetStationCommand}" Background="{DynamicResource ControlBrush}" HorizontalAlignment="Left" Margin="0,25,0,0"/>
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsColumnDrawer, Converter={StaticResource CsvVisible}}">
+                    <TextBlock Text="表头名称" Style="{StaticResource CsvMutedText}" Margin="0,0,0,8"/>
+                    <TextBox Text="{Binding SelectedOutputColumn.Header, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="{Binding SelectedOutputColumn.Error}" Style="{StaticResource CsvError}" Margin="0,5,0,0"/>
+                    <TextBlock Text="输出格式" Style="{StaticResource CsvMutedText}" Margin="0,20,0,8"/>
+                    <ComboBox ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.ColumnFormats}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding ColumnFormat}"/>
+                    <Button Content="同一指标的所有列使用此格式" Command="{Binding ApplyAllFormatsCommand}" Style="{StaticResource CsvLink}" HorizontalAlignment="Left" Margin="0,8,0,14" Visibility="{Binding CanApplyAllFormats, Converter={StaticResource CsvVisible}}"/>
+                    <TextBlock Text="列位置" Style="{StaticResource CsvMutedText}" Margin="0,15,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="放到第" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <hc:NumericUpDown x:Name="ColumnPositionInput" Value="{Binding ColumnPosition, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="1" Maximum="{Binding MaxColumnPosition}" DecimalPlaces="0" Width="80" Height="30" AutomationProperties.Name="输出列位置"/>
+                        <TextBlock Text="列" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <WrapPanel><Button Content="← 左移" Command="{Binding MoveColumnLeftCommand}" Background="{DynamicResource ControlBrush}" Margin="0,0,8,8"/><Button Content="右移 →" Command="{Binding MoveColumnRightCommand}" Background="{DynamicResource ControlBrush}" Margin="0,0,8,8"/></WrapPanel>
+                    <Button Content="修改内容或来源" Command="{Binding EditColumnSourceCommand}" Style="{StaticResource CsvLink}" HorizontalAlignment="Left" Visibility="{Binding CanEditColumnSource, Converter={StaticResource CsvVisible}}"/>
+                    <WrapPanel Margin="0,17,0,0"><Button Content="恢复自动命名和格式" Command="{Binding ResetColumnCommand}" Background="{DynamicResource ControlBrush}" Margin="0,0,8,8"/><Button Content="移除此列" Command="{Binding RemoveColumnCommand}" Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,8"/></WrapPanel>
+                    <Expander Header="查看绑定信息" Margin="0,12,0,0"><TextBlock Text="{Binding SelectedOutputColumn.BindingText}" Style="{StaticResource CsvMutedText}" FontFamily="Consolas"/></Expander>
+                </StackPanel>
+                <Border Background="{DynamicResource ControlBrush}" CornerRadius="6" Padding="12" Margin="0,24,0,0"><TextBlock Text="{Binding DrawerSummary}" Style="{StaticResource CsvMutedText}" LineHeight="20"/></Border>
+            </StackPanel></ScrollViewer>
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

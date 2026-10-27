@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -23,10 +23,11 @@ internal static partial class Program
     {
         Complete(async () =>
         {
-            await context.PlotTypes.InitializeAsync();
+            await context.InitParam;
+            foreach (var station in context.Condition!.StationConditions)
             foreach (var (id, action) in new[] { ("SPECTRUM", "builtin.osa"), ("LIV", "builtin.liv"), ("IRVR", "builtin.irvr") })
-                if (context.PlotTypes.Find(id) is null)
-                    await context.PlotTypes.SaveAsync(PlotTestFixtures.Create(id, id, id) with { ActionIds = [action] });
+                if (context.GetPlotTypes(station.Id).Find(id) is null)
+                    await context.GetPlotTypes(station.Id).SaveAsync(PlotTestFixtures.Create(id, id, id) with { ActionIds = [action] });
         }, new Grid());
     }
     private static FlowEditorServices OperationServices() => new(new ActionCatalog(typeof(DelayAction).Assembly),
@@ -118,7 +119,10 @@ internal static partial class Program
                 {
                     context.Condition.StationConditions.Clear();
                     for (var i = 0; i < count; i++) context.Condition.StationConditions.Add(OperationStation(services, i, i % 4));
-                    Assert(page.Stations.Count == count && page.Stations.All(s => s.Charts.Count == s.Model.SpectralCondition!.ConditionItems.Count), "任意工位数量或图表配置错误");
+                    Assert(page.Stations.Count == count && page.Stations.All(s => s.Charts.Count == 0), "新增工位继承了其他工位曲线。");
+                    foreach (var station in context.Condition.StationConditions)
+                        await context.GetPlotTypes(station.Id).SaveAsync(PlotTestFixtures.Create("SPECTRUM", "SPECTRUM", "SPECTRUM") with { ActionIds = ["builtin.osa"] });
+                    Assert(page.Stations.All(s => s.Charts.Count == s.Model.SpectralCondition!.ConditionItems.Count), "任意工位数量或图表配置错误");
                 }
             });
         });
@@ -142,7 +146,7 @@ internal static partial class Program
             station.FlowConfiguration!.Nodes.Add(liv); station.FlowConfiguration.Nodes.Add(irvr);
             context.NotifyStationConfigurationChanged(station.Id);
             Assert(page.Charts.Select(c => c.ActionId).SequenceEqual(new[] { "builtin.osa", "builtin.osa", "builtin.liv", "builtin.irvr" }), "LIV、光谱和 IRVR 不能按节点顺序同时显示。");
-            Assert(page.Charts.Select(c => c.PlotConfigId).SequenceEqual(new[] { "SPECTRUM", "SPECTRUM", "LIV", "IRVR" }), "图表丢失公共曲线配置关联。");
+            Assert(page.Charts.Select(c => c.PlotConfigId).SequenceEqual(new[] { "SPECTRUM", "SPECTRUM", "LIV", "IRVR" }), "图表丢失所属工位曲线配置关联。");
             station.FlowConfiguration.Nodes.Add(services.Catalog.Find("builtin.liv")!.CreateNode(0, 0));
             context.NotifyStationConfigurationChanged(station.Id);
             Assert(page.Charts.Count(c => c.ActionId == "builtin.liv") == 2 && page.Charts.Select(c => c.Key).Distinct().Count() == 5, "多个 LIV 节点未生成独立图表。");

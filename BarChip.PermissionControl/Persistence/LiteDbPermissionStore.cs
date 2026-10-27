@@ -11,10 +11,6 @@ namespace BarChip.PermissionControl.Persistence;
 /// <summary>
 /// 使用单文件 LiteDB 持久化全部权限配置。
 /// </summary>
-/// <remarks>
-/// 本类型拥有并管理 <see cref="LiteDatabase"/> 生命周期。应用退出时必须调用
-/// <see cref="Dispose"/>；在 Prism 中通常把它注册为单例，由容器统一释放。
-/// </remarks>
 public sealed class LiteDbPermissionStore : IPermissionStore
 {
    private readonly object _syncRoot = new();
@@ -29,6 +25,7 @@ public sealed class LiteDbPermissionStore : IPermissionStore
    /// <summary>
    /// 打开数据库并创建所需集合索引。
    /// </summary>
+   /// <param name="options">配置选项。</param>
    public LiteDbPermissionStore(LiteDbPermissionOptions options)
    {
       ArgumentNullException.ThrowIfNull(options);
@@ -47,7 +44,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
    /// <inheritdoc />
    public event EventHandler? DataChanged;
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 获取模块集合。
+   /// </summary>
+   /// <returns>权限模块定义集合。</returns>
    public IReadOnlyList<ModuleDefinition> GetModules()
    {
       lock (_syncRoot)
@@ -57,7 +57,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 获取用户集合。
+   /// </summary>
+   /// <returns>用户账号信息集合。</returns>
    public IReadOnlyList<UserAccount> GetUsers()
    {
       lock (_syncRoot)
@@ -67,7 +70,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 获取角色集合。
+   /// </summary>
+   /// <returns>角色信息集合。</returns>
    public IReadOnlyList<RoleDefinition> GetRoles()
    {
       lock (_syncRoot)
@@ -77,7 +83,11 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 读取指定用户关联的角色标识。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <returns>指定用户已分配的角色标识集合。</returns>
    public IReadOnlyList<string> GetUserRoleIds(string userId)
    {
       EnsureKey(userId, nameof(userId));
@@ -93,7 +103,12 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 获取权限规则集合。
+   /// </summary>
+   /// <param name="subjectType">权限主体类型。</param>
+   /// <param name="subjectId">权限主体标识。</param>
+   /// <returns>权限判定规则集合。</returns>
    public IReadOnlyList<PermissionRule> GetPermissionRules(
       PermissionSubjectType subjectType,
       string subjectId)
@@ -112,7 +127,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 加载权限数据快照。
+   /// </summary>
+   /// <returns>权限库的完整数据快照。</returns>
    public PermissionDataSet LoadDataSet()
    {
       lock (_syncRoot)
@@ -129,7 +147,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 新增权限模块或更新已有模块。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
    public void UpsertModule(ModuleDefinition module)
    {
       ArgumentNullException.ThrowIfNull(module);
@@ -141,7 +162,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 删除权限模块。
+   /// </summary>
+   /// <param name="moduleId">权限模块标识。</param>
    public void DeleteModule(string moduleId)
    {
       EnsureKey(moduleId, nameof(moduleId));
@@ -160,7 +184,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 新增用户或更新已有用户。
+   /// </summary>
+   /// <param name="user">用户信息。</param>
    public void UpsertUser(UserAccount user)
    {
       ArgumentNullException.ThrowIfNull(user);
@@ -172,7 +199,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 删除用户信息。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
    public void DeleteUser(string userId)
    {
       EnsureKey(userId, nameof(userId));
@@ -182,6 +212,9 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          if (_users.FindById(userId) is null)
             throw new InvalidOperationException($"User '{userId}' does not exist.");
 
+         if (_users.FindById(userId)!.ToModel().IsSuperAdministrator)
+            throw new InvalidOperationException("超级管理员不能删除。");
+
          _userRoles.DeleteMany(assignment => assignment.UserId == userId);
          _permissionRules.DeleteMany(rule =>
             rule.SubjectType == PermissionSubjectType.User && rule.SubjectId == userId);
@@ -189,7 +222,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 新增角色或更新已有角色。
+   /// </summary>
+   /// <param name="role">角色信息。</param>
    public void UpsertRole(RoleDefinition role)
    {
       ArgumentNullException.ThrowIfNull(role);
@@ -201,7 +237,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 删除角色信息。
+   /// </summary>
+   /// <param name="roleId">角色标识。</param>
    public void DeleteRole(string roleId)
    {
       EnsureKey(roleId, nameof(roleId));
@@ -211,6 +250,9 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          if (_roles.FindById(roleId) is null)
             throw new InvalidOperationException($"Role '{roleId}' does not exist.");
 
+         if (_userRoles.Exists(assignment => assignment.RoleId == roleId))
+            throw new InvalidOperationException("角色正在使用，请先调整关联用户的角色。");
+
          _userRoles.DeleteMany(assignment => assignment.RoleId == roleId);
          _permissionRules.DeleteMany(rule =>
             rule.SubjectType == PermissionSubjectType.Role && rule.SubjectId == roleId);
@@ -218,7 +260,11 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 用新的角色集合替换用户原有角色关系。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="roleIds">角色信息标识集合。</param>
    public void ReplaceUserRoles(string userId, IEnumerable<string> roleIds)
    {
       EnsureKey(userId, nameof(userId));
@@ -247,7 +293,11 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       });
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 用新的权限规则替换角色原有授权。
+   /// </summary>
+   /// <param name="roleId">角色标识。</param>
+   /// <param name="rules">配置规则。</param>
    public void ReplaceRolePermissions(string roleId, IEnumerable<PermissionRule> rules)
    {
       EnsureKey(roleId, nameof(roleId));
@@ -268,6 +318,50 @@ public sealed class LiteDbPermissionStore : IPermissionStore
    }
 
    /// <summary>
+   /// 在同一事务中保存用户及其角色关系。
+   /// </summary>
+   /// <param name="user">用户信息。</param>
+   /// <param name="roleIds">角色信息标识集合。</param>
+   public void SaveUserWithRoles(UserAccount user, IEnumerable<string> roleIds)
+   {
+      ArgumentNullException.ThrowIfNull(user);
+      ArgumentNullException.ThrowIfNull(roleIds);
+      var ids = roleIds.Distinct(PermissionKey.Comparer).ToArray();
+      ExecuteWrite(() =>
+      {
+         ValidateUserForWrite(user);
+         EnsureRolesExist(ids);
+         var previous = _users.FindById(user.Id)?.ToModel();
+         if (previous?.IsSuperAdministrator == true && (!user.IsSuperAdministrator || user.IsEnabled == false))
+            throw new InvalidOperationException("超级管理员不能停用或降级。");
+         _users.Upsert(user.ToDocument());
+         _userRoles.DeleteMany(a => a.UserId == user.Id);
+         _permissionRules.DeleteMany(r => r.SubjectType == PermissionSubjectType.User && r.SubjectId == user.Id);
+         if (ids.Length > 0) _userRoles.InsertBulk(ids.Select(id => new UserRoleAssignment(user.Id!, id).ToDocument()));
+      });
+   }
+
+   /// <summary>
+   /// 在同一事务中保存角色及其权限规则。
+   /// </summary>
+   /// <param name="role">角色信息。</param>
+   /// <param name="rules">配置规则。</param>
+   public void SaveRoleWithPermissions(RoleDefinition role, IEnumerable<PermissionRule> rules)
+   {
+      ArgumentNullException.ThrowIfNull(role);
+      ArgumentNullException.ThrowIfNull(rules);
+      var materialized = rules.ToArray();
+      ExecuteWrite(() =>
+      {
+         ValidateRoleForWrite(role);
+         _roles.Upsert(role.ToDocument());
+         ValidateRules(PermissionSubjectType.Role, role.Id, materialized);
+         _permissionRules.DeleteMany(r => r.SubjectType == PermissionSubjectType.Role && r.SubjectId == role.Id);
+         if (materialized.Length > 0) _permissionRules.InsertBulk(materialized.Select(r => r.ToDocument()));
+      });
+   }
+
+   /// <summary>
    /// 关闭数据库文件。
    /// </summary>
    public void Dispose()
@@ -282,6 +376,9 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
+   /// <summary>
+   /// 确保数据库索引。
+   /// </summary>
    private void EnsureIndexes()
    {
       // 唯一索引是数据库最后一道防线；应用层还会做不区分大小写的重复检查。
@@ -295,6 +392,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       _permissionRules.EnsureIndex(rule => rule.ModuleId);
    }
 
+   /// <summary>
+   /// 读取模块集合。
+   /// </summary>
+   /// <returns>权限模块定义集合。</returns>
    private IReadOnlyList<ModuleDefinition> ReadModules() =>
       _modules.FindAll()
          .Select(document => document.ToModel())
@@ -302,18 +403,30 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          .ThenBy(module => module.Name, PermissionKey.Comparer)
          .ToArray();
 
+   /// <summary>
+   /// 读取用户集合。
+   /// </summary>
+   /// <returns>用户账号信息集合。</returns>
    private IReadOnlyList<UserAccount> ReadUsers() =>
       _users.FindAll()
          .Select(document => document.ToModel())
          .OrderBy(user => user.DisplayName ?? user.UserName, PermissionKey.Comparer)
          .ToArray();
 
+   /// <summary>
+   /// 读取角色集合。
+   /// </summary>
+   /// <returns>角色信息集合。</returns>
    private IReadOnlyList<RoleDefinition> ReadRoles() =>
       _roles.FindAll()
          .Select(document => document.ToModel())
          .OrderBy(role => role.Name, PermissionKey.Comparer)
          .ToArray();
 
+   /// <summary>
+   /// 检查模块保存时的编码、父级和名称约束。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
    private void ValidateModuleForWrite(ModuleDefinition module)
    {
       EnsureKey(module.Id, nameof(module.Id));
@@ -350,6 +463,11 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
+   /// <summary>
+   /// 检查模块父级修改是否会产生循环引用。
+   /// </summary>
+   /// <param name="moduleId">权限模块标识。</param>
+   /// <param name="parent">父级对象。</param>
    private void EnsureParentDoesNotCreateCycle(string moduleId, ModuleDocument parent)
    {
       var current = parent;
@@ -367,6 +485,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
+   /// <summary>
+   /// 检查用户保存时的账号和凭据约束。
+   /// </summary>
+   /// <param name="user">用户信息。</param>
    private void ValidateUserForWrite(UserAccount user)
    {
       EnsureKey(user.Id, nameof(user.Id));
@@ -380,6 +502,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          throw new InvalidOperationException($"User name '{user.UserName}' already exists.");
    }
 
+   /// <summary>
+   /// 检查角色保存时的名称和唯一性约束。
+   /// </summary>
+   /// <param name="role">角色信息。</param>
    private void ValidateRoleForWrite(RoleDefinition role)
    {
       EnsureKey(role.Id, nameof(role.Id));
@@ -392,6 +518,12 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          throw new InvalidOperationException($"Role name '{role.Name}' already exists.");
    }
 
+   /// <summary>
+   /// 验证配置规则。
+   /// </summary>
+   /// <param name="subjectType">权限主体类型。</param>
+   /// <param name="subjectId">权限主体标识。</param>
+   /// <param name="rules">配置规则。</param>
    private void ValidateRules(
       PermissionSubjectType subjectType,
       string subjectId,
@@ -418,24 +550,40 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
+   /// <summary>
+   /// 检查指定用户是否存在。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
    private void EnsureUserExists(string userId)
    {
       if (_users.FindById(userId) is null)
          throw new InvalidOperationException($"User '{userId}' does not exist.");
    }
 
+   /// <summary>
+   /// 检查指定角色是否存在。
+   /// </summary>
+   /// <param name="roleId">角色标识。</param>
    private void EnsureRoleExists(string roleId)
    {
       if (_roles.FindById(roleId) is null)
          throw new InvalidOperationException($"Role '{roleId}' does not exist.");
    }
 
+   /// <summary>
+   /// 检查所有待分配角色是否存在。
+   /// </summary>
+   /// <param name="roleIds">角色信息标识集合。</param>
    private void EnsureRolesExist(IEnumerable<string> roleIds)
    {
       foreach (var roleId in roleIds)
          EnsureRoleExists(roleId);
    }
 
+   /// <summary>
+   /// 在事务中执行权限数据写入。
+   /// </summary>
+   /// <param name="action">流程动作。</param>
    private void ExecuteWrite(Action action)
    {
       lock (_syncRoot)
@@ -459,6 +607,10 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       DataChanged?.Invoke(this, EventArgs.Empty);
    }
 
+   /// <summary>
+   /// 确保数据库文件目录。
+   /// </summary>
+   /// <param name="databasePath">数据库文件路径。</param>
    private static void EnsureDatabaseDirectory(string databasePath)
    {
       if (databasePath.StartsWith(':') && databasePath.EndsWith(':'))
@@ -469,18 +621,31 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          Directory.CreateDirectory(directory);
    }
 
+   /// <summary>
+   /// 确保权限主体类型。
+   /// </summary>
+   /// <param name="subjectType">权限主体类型。</param>
    private static void EnsureSubjectType(PermissionSubjectType subjectType)
    {
       if (!Enum.IsDefined(typeof(PermissionSubjectType), subjectType))
          throw new ArgumentOutOfRangeException(nameof(subjectType));
    }
 
+   /// <summary>
+   /// 检查标识或编码是否为空。
+   /// </summary>
+   /// <param name="value">待处理的值。</param>
+   /// <param name="parameterName">转换或调用参数名称。</param>
    private static void EnsureKey(string value, string parameterName)
    {
       if (string.IsNullOrWhiteSpace(value))
          throw new ArgumentException("Value cannot be null, empty, or whitespace.", parameterName);
    }
 
+   /// <summary>
+   /// 确保密码凭据。
+   /// </summary>
+   /// <param name="user">用户信息。</param>
    private static void EnsureCredential(UserAccount user)
    {
       if (user.Credential is null ||
@@ -491,6 +656,9 @@ public sealed class LiteDbPermissionStore : IPermissionStore
       }
    }
 
+   /// <summary>
+   /// 检查实例是否已释放。
+   /// </summary>
    private void ThrowIfDisposed()
    {
       if (_isDisposed)

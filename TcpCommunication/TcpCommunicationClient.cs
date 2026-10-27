@@ -6,9 +6,7 @@ using Newtonsoft.Json;
 namespace TcpCommunication;
 
 /// <summary>
-/// 通用 TCP/IP 通信客户端。
-/// 多个线程可以同时提交请求，但只有一个后台工作线程访问 TCP 连接，
-/// 因此服务端的响应始终按照请求发送顺序对应。
+/// 通用 TCP/IP 通信客户端。 多个线程可以同时提交请求，但只有一个后台工作线程访问 TCP 连接， 因此服务端的响应始终按照请求发送顺序对应。
 /// </summary>
 public sealed class TcpCommunicationClient : ITcpCommunicationClient
 {
@@ -27,10 +25,21 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
     private bool _disposed;
     private readonly object _stateSync = new();
     private TcpConnectionState _state;
+    /// <summary>
+    /// 运行状态。
+    /// </summary>
     public TcpConnectionState State { get { lock (_stateSync) return _state; } }
+    /// <summary>
+    /// 设备是否已连接。
+    /// </summary>
     public bool IsConnected => State == TcpConnectionState.Connected && _transport.IsConnected;
     public event EventHandler<TcpConnectionStateChangedEventArgs>? ConnectionStateChanged;
 
+    /// <summary>
+    /// 设置运行状态。
+    /// </summary>
+    /// <param name="state">运行状态。</param>
+    /// <param name="error">错误信息。</param>
     private void SetState(TcpConnectionState state, Exception? error = null)
     {
         lock (_stateSync)
@@ -82,7 +91,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
             });
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 建立设备通信连接。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task ConnectAsync(CancellationToken cancellationToken = default)
     {
         ThrowIfDisposed();
@@ -119,7 +132,13 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 发送设备请求并等待对应响应。
+    /// </summary>
+    /// <param name="request">设备请求。</param>
+    /// <param name="timeout">超时时间。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回与当前请求标识对应的设备响应。</returns>
     public async Task<TResponse> SendAndWaitAsync<TRequest, TResponse>(
         TRequest request,
         TimeSpan? timeout = null,
@@ -134,6 +153,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         return await WaitResponseAsync<TResponse>(taskId, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 建立或恢复底层 TCP 传输连接。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task ConnectTransportAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
@@ -143,7 +167,13 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         { throw new TimeoutException("建立 TCP 连接超时。"); }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 发送设备请求并返回可供后续等待的任务标识。
+    /// </summary>
+    /// <param name="request">设备请求。</param>
+    /// <param name="timeout">超时时间。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回本次请求或对象的稳定标识。</returns>
     public async Task<Guid> SendWithoutWaitingAsync<TRequest, TResponse>(
         TRequest request,
         TimeSpan? timeout = null,
@@ -190,7 +220,12 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 等待设备响应。
+    /// </summary>
+    /// <param name="taskId">通信任务的标识。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回与当前请求标识对应的设备响应。</returns>
     public async Task<TResponse> WaitResponseAsync<TResponse>(
         Guid taskId,
         CancellationToken cancellationToken = default)
@@ -220,7 +255,9 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         return (TResponse)result!;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -238,6 +275,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         // Connect/消费循环可能仍在等待或释放这些对象，不能在它们退出前销毁。
     }
 
+    /// <summary>
+    /// 顺序消费通信队列中的待处理请求。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task ConsumeAsync(CancellationToken cancellationToken)
     {
         try
@@ -274,6 +316,12 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 处理一条排队请求的发送和响应等待。
+    /// </summary>
+    /// <param name="pending">待处理内容。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>处理一条排队请求的发送和响应等待是否成功。</returns>
     private async Task<bool> ProcessAsync(
         PendingRequest pending,
         CancellationToken cancellationToken)
@@ -331,6 +379,13 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 将请求内容异步发送到底层连接。
+    /// </summary>
+    /// <param name="pending">待处理内容。</param>
+    /// <param name="context">执行上下文。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task SendAsync(
         PendingRequest pending,
         TcpInvocationContext context,
@@ -342,6 +397,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         context.IsSent = true;
     }
 
+    /// <summary>
+    /// 在通信失败后按配置尝试重连。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>在通信失败后按配置尝试重连是否成功。</returns>
     private async Task<bool> ReconnectAfterFailureAsync(
         CancellationToken cancellationToken)
     {
@@ -385,6 +445,12 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 按顺序调用通信请求拦截器。
+    /// </summary>
+    /// <param name="context">执行上下文。</param>
+    /// <param name="finalHandler">拦截器链末端的处理回调。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task InvokeInterceptorsAsync(
         TcpInvocationContext context,
         Func<Task> finalHandler)
@@ -401,6 +467,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         await NextAsync(context).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 读取通信数据帧。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>完整的响应消息帧字节。</returns>
     private async Task<byte[]> ReadFrameAsync(CancellationToken cancellationToken)
     {
         var header = new byte[4];
@@ -419,6 +490,12 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         return frame;
     }
 
+    /// <summary>
+    /// 持续读取直到达到指定字节数。
+    /// </summary>
+    /// <param name="buffer">数据缓冲区。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task ReadExactlyAsync(byte[] buffer, CancellationToken cancellationToken)
     {
         var received = 0;
@@ -439,11 +516,22 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 将数据对象转换为持久化或传输内容。
+    /// </summary>
+    /// <param name="request">设备请求。</param>
+    /// <returns>序列化后的文档文本或消息字节。</returns>
     private static byte[] Serialize<TRequest>(TRequest request)
     {
         return Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(request));
     }
 
+    /// <summary>
+    /// 将保存的文本或字节还原为数据对象。
+    /// </summary>
+    /// <param name="response">设备响应。</param>
+    /// <param name="responseType">响应数据类型。</param>
+    /// <returns>反序列化后的响应对象。</returns>
     private static object? Deserialize(byte[] response, Type responseType)
     {
         try
@@ -460,6 +548,11 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 为消息帧添加长度前缀。
+    /// </summary>
+    /// <param name="frame">通信数据帧。</param>
+    /// <returns>包含长度前缀的完整消息帧。</returns>
     private static byte[] AddLengthPrefix(byte[] frame)
     {
         if (frame.Length > MaximumFrameLength)
@@ -476,11 +569,20 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         return result;
     }
 
+    /// <summary>
+    /// 安排已完成请求的延迟清理。
+    /// </summary>
+    /// <param name="pending">待处理内容。</param>
     private void ScheduleRemoval(PendingRequest pending)
     {
         _ = RemoveCompletedAsync(pending);
     }
 
+    /// <summary>
+    /// 从请求索引中移除已完成的请求。
+    /// </summary>
+    /// <param name="pending">待处理内容。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task RemoveCompletedAsync(PendingRequest pending)
     {
         await Task.Delay(CompletedTaskRetention).ConfigureAwait(false);
@@ -492,6 +594,10 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 将全部未完成请求置为失败。
+    /// </summary>
+    /// <param name="exception">本次操作的异常。</param>
     private void FailAll(Exception exception)
     {
         foreach (var item in _tasks)
@@ -501,6 +607,9 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 检查通信客户端是否已启动。
+    /// </summary>
     private void EnsureStarted()
     {
         if (!_started)
@@ -509,6 +618,9 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
         }
     }
 
+    /// <summary>
+    /// 检查实例是否已释放。
+    /// </summary>
     private void ThrowIfDisposed()
     {
         if (_disposed)
@@ -521,6 +633,15 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
     {
         private CancellationTokenRegistration _cancellationRegistration;
 
+        /// <summary>
+        /// 初始化 PendingRequest 实例。
+        /// </summary>
+        /// <param name="taskId">通信任务的标识。</param>
+        /// <param name="requestBytes">序列化后的请求字节。</param>
+        /// <param name="requestType">请求数据类型。</param>
+        /// <param name="responseType">响应数据类型。</param>
+        /// <param name="timeout">超时时间。</param>
+        /// <param name="cancellationToken">用于取消操作的令牌。</param>
         public PendingRequest(
             Guid taskId,
             byte[] requestBytes,
@@ -540,39 +661,78 @@ public sealed class TcpCommunicationClient : ITcpCommunicationClient
                 () => Completion.TrySetCanceled(cancellationToken));
         }
 
+        /// <summary>
+        /// 通信任务的标识。
+        /// </summary>
         public Guid TaskId { get; }
 
+        /// <summary>
+        /// 序列化后的请求字节。
+        /// </summary>
         public byte[] RequestBytes { get; }
 
+        /// <summary>
+        /// 请求数据类型。
+        /// </summary>
         public Type RequestType { get; }
 
+        /// <summary>
+        /// 响应数据类型。
+        /// </summary>
         public Type ResponseType { get; }
 
+        /// <summary>
+        /// 超时时间。
+        /// </summary>
         public TimeSpan Timeout { get; }
 
+        /// <summary>
+        /// 等待操作完成的任务。
+        /// </summary>
         public TaskCompletionSource<object?> Completion { get; }
 
+        /// <summary>
+        /// 当前工位测试是否已完成。
+        /// </summary>
         public bool IsLocallyCompleted => Completion.Task.IsCompleted;
 
+        /// <summary>
+        /// 保留发送完成的通知入口，当前不修改请求状态。
+        /// </summary>
         public void MarkSent()
         {
         }
 
+        /// <summary>
+        /// 以收到的响应完成待处理请求。
+        /// </summary>
+        /// <param name="response">设备响应。</param>
         public void Succeed(object? response)
         {
             Completion.TrySetResult(response);
         }
 
+        /// <summary>
+        /// 结束待处理请求并报告异常。
+        /// </summary>
+        /// <param name="exception">本次操作的异常。</param>
         public void Fail(Exception exception)
         {
             Completion.TrySetException(exception);
         }
 
+        /// <summary>
+        /// 取消当前操作。
+        /// </summary>
+        /// <param name="cancellationToken">用于取消操作的令牌。</param>
         public void Cancel(CancellationToken cancellationToken)
         {
             Completion.TrySetCanceled(cancellationToken);
         }
 
+        /// <summary>
+        /// 释放当前实例使用的资源。
+        /// </summary>
         public void Dispose()
         {
             _cancellationRegistration.Dispose();

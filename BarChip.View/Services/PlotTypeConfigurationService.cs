@@ -1,26 +1,68 @@
-using System.IO;
+﻿using System.IO;
 using BarChip.View.Models;
 using FileOperation;
 
 namespace BarChip.View.Services;
 
-/// <summary>Owns the shared, versioned library of user-configured plot types.</summary>
+/// <summary>
+/// 管理单个工位的曲线类型库及其修订号。
+/// </summary>
+/// <param name="storageKey">持久化文件的存储键。</param>
 public sealed class PlotTypeConfigurationService(string storageKey)
 {
     private const int CurrentVersion = 3;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PlotTypeDefinition[] _types = [];
     private bool _loaded;
-    private string _storageKey = storageKey;
+    private readonly string _storageKey = storageKey;
+    private readonly Func<PlotTypeLibrary, Task>? _saveLibrary;
 
+    /// <summary>
+    /// 初始化 PlotTypeConfigurationService 实例。
+    /// </summary>
+    /// <param name="library">配置库。</param>
+    /// <param name="saveLibrary">保存曲线库的异步回调。</param>
+    internal PlotTypeConfigurationService(PlotTypeLibrary library, Func<PlotTypeLibrary, Task> saveLibrary) : this("")
+    {
+        if (ValidateLibrary(library, true) is { } error) throw new InvalidDataException(error);
+        _types = library.Types.Select(type => type.Snapshot()).ToArray();
+        _loaded = true;
+        _saveLibrary = saveLibrary;
+    }
+
+    /// <summary>
+    /// 可用 Action 目录。
+    /// </summary>
     public BarChip.Flow.ActionCatalog ActionCatalog { get; set; } = new(typeof(PlotTypeConfigurationService).Assembly, typeof(BarChip.Flow.OperationRunData).Assembly);
     public event EventHandler<PlotTypeChangedEventArgs>? Changed;
+    /// <summary>
+    /// 获取全部条目。
+    /// </summary>
+    /// <returns>已保存的曲线类型配置集合。</returns>
     public IReadOnlyList<PlotTypeDefinition> GetAll() => _types.Select(type => type.Snapshot()).ToArray();
+    /// <summary>
+    /// 按稳定标识查找匹配的条目。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>匹配的曲线类型配置；未找到时为 null。</returns>
     public PlotTypeDefinition? Find(string id) => _types.FirstOrDefault(type => type.ConfigId == id)?.Snapshot();
+    /// <summary>
+    /// 查找与指定 Action 目录键关联的曲线类型。
+    /// </summary>
+    /// <param name="actionId">动作目录中的稳定标识。</param>
+    /// <returns>匹配的曲线类型配置；未找到时为 null。</returns>
     public PlotTypeDefinition? FindForAction(string actionId)
         => _types.FirstOrDefault(type => type.ActionIds.Contains(actionId, StringComparer.Ordinal))?.Snapshot();
+    /// <summary>
+    /// 创建当前数据的快照。
+    /// </summary>
+    /// <returns>当前对象的副本。</returns>
     public PlotTypeLibrary Snapshot() => new() { Version = CurrentVersion, Types = GetAll().ToArray() };
 
+    /// <summary>
+    /// 异步加载配置并初始化当前对象。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task InitializeAsync()
     {
         await _gate.WaitAsync();
@@ -58,23 +100,11 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         finally { _gate.Release(); }
     }
 
-    /// <summary>Apply a validated model library while preserving the service instance bound by existing views.</summary>
-    public async Task SetScopeAsync(string key, PlotTypeConfigurationService prepared, bool notify = true)
-    {
-        await prepared.InitializeAsync();
-        await _gate.WaitAsync();
-        try
-        {
-            _storageKey = key;
-            _types = prepared.GetAll().Select(type => type.Snapshot()).ToArray();
-            _loaded = true;
-        }
-        finally { _gate.Release(); }
-        if (notify) Notify(new("", 0, true));
-    }
-
-    public void NotifyScopeChanged() => Notify(new("", 0, true));
-
+    /// <summary>
+    /// 验证曲线类型并保存到当前工位，成功后发布配置变更。
+    /// </summary>
+    /// <param name="draft">未保存的编辑草稿。</param>
+    /// <returns>异步返回已保存的曲线类型配置。</returns>
     public async Task<PlotTypeDefinition> SaveAsync(PlotTypeDefinition draft)
     {
         if (PlotConfigurationRules.Validate(draft) is { } error) throw new ArgumentException(error);
@@ -99,6 +129,11 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         return saved.Snapshot();
     }
 
+    /// <summary>
+    /// 验证并导入曲线类型库。
+    /// </summary>
+    /// <param name="library">配置库。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task ImportAsync(PlotTypeLibrary library)
     {
         if (library is null || library.Version != CurrentVersion)
@@ -126,8 +161,15 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         Notify(new("", 0, true));
     }
 
-    private static string? ValidateLibrary(PlotTypeLibrary library, bool requireSavedRevision)
+    /// <summary>
+    /// 检查曲线库版本、类型配置和来源关联。
+    /// </summary>
+    /// <param name="library">配置库。</param>
+    /// <param name="requireSavedRevision">是否要求使用已保存的配置版本。</param>
+    /// <returns>验证失败的原因；验证通过时为 null。</returns>
+    internal static string? ValidateLibrary(PlotTypeLibrary library, bool requireSavedRevision)
     {
+        if (library.Version != CurrentVersion) return "曲线类型配置库版本无效。";
         if (library.Types is null || library.Types.Length > 100) return "曲线类型数量无效。";
         if (library.Types.Any(type => type is null || PlotConfigurationRules.Validate(type) is not null
             || (requireSavedRevision ? type.Revision < 1 : type.Revision < 0))) return "曲线类型配置无效。";
@@ -136,12 +178,23 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         return PlotConfigurationRules.ValidateChartBindings(library.Types);
     }
 
+    /// <summary>
+    /// 向指定目标写入数据。
+    /// </summary>
+    /// <param name="types">类型集合。</param>
+    /// <param name="failureMessage">失败提示信息。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task WriteAsync(PlotTypeDefinition[] types, string failureMessage)
     {
         var library = new PlotTypeLibrary { Version = CurrentVersion, Types = types.Select(type => type.Snapshot()).ToArray() };
+        if (_saveLibrary is not null) { await _saveLibrary(library); return; }
         if (!await LocalStorage.Instance.WriteAsync(_storageKey, library)) throw new IOException(failureMessage);
     }
 
+    /// <summary>
+    /// 通知绑定目标刷新当前状态。
+    /// </summary>
+    /// <param name="args">事件参数。</param>
     private void Notify(PlotTypeChangedEventArgs args)
     {
         foreach (EventHandler<PlotTypeChangedEventArgs> handler in Changed?.GetInvocationList() ?? Array.Empty<Delegate>())
@@ -152,9 +205,24 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     }
 }
 
+/// <summary>
+/// 初始化 PlotTypeChangedEventArgs 实例。
+/// </summary>
+/// <param name="configId">曲线类型的稳定配置标识。</param>
+/// <param name="revision">配置修订号。</param>
+/// <param name="allTypesChanged">是否存在曲线类型变更。</param>
 public sealed class PlotTypeChangedEventArgs(string configId, long revision, bool allTypesChanged = false) : EventArgs
 {
+    /// <summary>
+    /// 曲线类型的稳定配置标识。
+    /// </summary>
     public string ConfigId { get; } = configId;
+    /// <summary>
+    /// 配置修订号。
+    /// </summary>
     public long Revision { get; } = revision;
+    /// <summary>
+    /// 是否存在曲线类型变更。
+    /// </summary>
     public bool AllTypesChanged { get; } = allTypesChanged;
 }

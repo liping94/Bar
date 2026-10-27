@@ -144,6 +144,9 @@ public sealed class TcpCommunication : ICommunication
     /// </summary>
     public void Dispose() => Close();
 
+    /// <summary>
+    /// 检查通信对象的连接和释放状态。
+    /// </summary>
     private void CheckStatus()
     {
         if (!IsConnected)

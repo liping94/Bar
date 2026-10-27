@@ -7,6 +7,10 @@ namespace BarChip.View.Services;
 
 public static class PlotConfigurationExport
 {
+    /// <summary>
+    /// 读取并校验导入的曲线配置文件。
+    /// </summary>
+    /// <returns>异步返回通过验证的导入曲线库；未选择文件时为 null。</returns>
     public static async Task<PlotTypeLibrary?> ReadImportAsync()
     {
         var dialog = new OpenFileDialog { Title = "导入曲线类型配置", Filter = "JSON 配置|*.json" };
@@ -19,6 +23,11 @@ public static class PlotConfigurationExport
             throw new InvalidDataException("仅支持导入 Version 3 曲线配置库，旧版本配置已停用。");
         return json.ToObject<PlotTypeLibrary>() ?? throw new InvalidDataException("配置文件为空。");
     }
+    /// <summary>
+    /// 将曲线类型配置保存到导出文件。
+    /// </summary>
+    /// <param name="library">配置库。</param>
+    /// <returns>将曲线类型配置保存到导出文件是否成功。</returns>
     public static async Task<bool> ExportAsync(PlotTypeLibrary library)
     {
         var dialog = new SaveFileDialog { Title = "导出曲线类型配置", FileName = "plot-types.json", Filter = "JSON 配置|*.json" };

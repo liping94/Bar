@@ -8,14 +8,25 @@ using Colors = ScottPlot.Colors;
 
 namespace BarChip.View.Uc;
 
-/// <summary>良率图表的视图适配器；浮层关闭或无判定数据时不保留 ScottPlot 实例。</summary>
+/// <summary>
+/// 良率图表的视图适配器；浮层关闭或无判定数据时不保留 ScottPlot 实例。
+/// </summary>
 public sealed class OperationYieldPlot : ContentControl
 {
    private WpfPlot? _plot;
    private DispatcherOperation? _pending;
+   /// <summary>
+   /// 图表控件。
+   /// </summary>
    internal WpfPlot? PlotControl => _plot;
+   /// <summary>
+   /// 已完成的绘制次数。
+   /// </summary>
    internal int DrawCount { get; private set; }
 
+   /// <summary>
+   /// 初始化 OperationYieldPlot 实例。
+   /// </summary>
    public OperationYieldPlot()
    {
       Loaded += (_, _) => Schedule();
@@ -30,16 +41,47 @@ public sealed class OperationYieldPlot : ContentControl
    public static readonly DependencyProperty AxisBrushProperty = DependencyProperty.Register(nameof(AxisBrush), typeof(Brush), typeof(OperationYieldPlot), new PropertyMetadata(Brushes.Gray, Changed));
    public static readonly DependencyProperty OkBrushProperty = DependencyProperty.Register(nameof(OkBrush), typeof(Brush), typeof(OperationYieldPlot), new PropertyMetadata(Brushes.SeaGreen, Changed));
    public static readonly DependencyProperty NgBrushProperty = DependencyProperty.Register(nameof(NgBrush), typeof(Brush), typeof(OperationYieldPlot), new PropertyMetadata(Brushes.IndianRed, Changed));
+   /// <summary>
+   /// 合格数量。
+   /// </summary>
    public int OkCount { get => (int)GetValue(OkCountProperty); set => SetValue(OkCountProperty, value); }
+   /// <summary>
+   /// 不合格数量。
+   /// </summary>
    public int NgCount { get => (int)GetValue(NgCountProperty); set => SetValue(NgCountProperty, value); }
+   /// <summary>
+   /// 显示模式。
+   /// </summary>
    public string DisplayMode { get => (string)GetValue(DisplayModeProperty); set => SetValue(DisplayModeProperty, value); }
+   /// <summary>
+   /// 坐标轴画刷。
+   /// </summary>
    public Brush AxisBrush { get => (Brush)GetValue(AxisBrushProperty); set => SetValue(AxisBrushProperty, value); }
+   /// <summary>
+   /// 合格状态画刷。
+   /// </summary>
    public Brush OkBrush { get => (Brush)GetValue(OkBrushProperty); set => SetValue(OkBrushProperty, value); }
+   /// <summary>
+   /// 不合格状态画刷。
+   /// </summary>
    public Brush NgBrush { get => (Brush)GetValue(NgBrushProperty); set => SetValue(NgBrushProperty, value); }
+   /// <summary>
+   /// 在配置变化后同步关联状态。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((OperationYieldPlot)d).Schedule();
+   /// <summary>
+   /// 将配置颜色转换为绘图库使用的颜色值。
+   /// </summary>
+   /// <param name="brush">绘制使用的画刷。</param>
+   /// <returns>绘图库使用的颜色值。</returns>
    private static ScottPlot.Color Color(Brush brush) => brush is SolidColorBrush b
       ? new ScottPlot.Color(b.Color.R, b.Color.G, b.Color.B, b.Color.A) : Colors.Transparent;
 
+   /// <summary>
+   /// 合并刷新请求并安排下一次图表绘制。
+   /// </summary>
    private void Schedule()
    {
       if (!IsLoaded || _pending is { Status: DispatcherOperationStatus.Pending }) return;
@@ -51,12 +93,18 @@ public sealed class OperationYieldPlot : ContentControl
          Draw();
       }));
    }
+   /// <summary>
+   /// 释放当前持有的资源或设备使用权。
+   /// </summary>
    private void Release()
    {
       if (_plot is null) return;
       _plot.Plot.Clear(); Content = null;
       _plot.Plot.Dispose(); _plot = null;
    }
+   /// <summary>
+   /// 绘制当前范围内的良率统计图。
+   /// </summary>
    private void Draw()
    {
       var plot = _plot!.Plot;

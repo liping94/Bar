@@ -15,12 +15,24 @@ namespace BarChip.View.Services;
 
 public interface IHardwareConnectionFactory
 {
+   /// <summary>
+   /// 根据输入配置创建实例。
+   /// </summary>
+   /// <param name="configuration">配置信息。</param>
+   /// <returns>仪器使用的通信连接。</returns>
    ICommunication Create(HardwareInfo configuration);
 }
 
-/// <summary>复用 Instrument 通信层；只建立通信会话，不在配置页执行测量或输出命令。</summary>
+/// <summary>
+/// 复用 Instrument 通信层；只建立通信会话，不在配置页执行测量或输出命令。
+/// </summary>
 public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
 {
+   /// <summary>
+   /// 根据输入配置创建实例。
+   /// </summary>
+   /// <param name="configuration">配置信息。</param>
+   /// <returns>仪器使用的通信连接。</returns>
    public ICommunication Create(HardwareInfo configuration)
    {
       var error = configuration.Validate();
@@ -51,26 +63,51 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
 
 public sealed class HardwareRuntime : BindableBase
 {
+   /// <summary>
+   /// 状态说明。
+   /// </summary>
    public HardwareConnectionStatus Status { get; internal set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 提示或日志消息。
+   /// </summary>
    public string Message { get; internal set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 是否正在请求取消。
+   /// </summary>
    public bool IsCancelling { get; internal set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 设备是否正在被流程占用。
+   /// </summary>
    public bool IsInUse { get; internal set => SetProperty(ref field, value); }
+   /// <summary>
+   /// 驱动状态说明。
+   /// </summary>
    public string DriverMessage { get; internal set => SetProperty(ref field, value); } = "";
-   public ObservableCollection<string> Log { get; } = new();
+   /// <summary>
+   /// 取消状态。
+   /// </summary>
    internal CancellationTokenSource? Cancellation { get; set; }
+   /// <summary>
+   /// 是否禁止编辑。
+   /// </summary>
    internal bool IsLocked => IsInUse || Status is HardwareConnectionStatus.Connecting or HardwareConnectionStatus.Connected
       or HardwareConnectionStatus.Disconnecting or HardwareConnectionStatus.Reconnecting;
-
-   internal void AddLog(string message)
-   {
-      Log.Insert(0, $"{DateTime.Now:HH:mm:ss}  {message}");
-      while (Log.Count > 10) Log.RemoveAt(Log.Count - 1);
-   }
 }
 
-/// <summary>全局硬件目录与通信生命周期。保存成功后才发布配置，页面草稿不会污染其它工位。</summary>
+/// <summary>
+/// 全局硬件目录与通信生命周期。保存成功后才发布配置，页面草稿不会污染其它工位。
+/// </summary>
 public sealed class HardwareService : IDisposable
 {
+   /// <summary>
+   /// 宿主提供已保存测试型号及当前草稿的引用保护；null 新配置表示删除。
+   /// </summary>
+   public Func<HardwareInfo?, HardwareInfo?, Task<string>>? ConfigurationGuard { get; set; }
+   public event EventHandler<EventArgs>? CatalogChanged;
+   /// <summary>
+   /// 动作目录是否已加载。
+   /// </summary>
+   internal bool IsCatalogLoaded { get; private set; }
    private readonly string _storageKey;
    private readonly IHardwareConnectionFactory _factory;
    private readonly IMotionConnectionFactory _motionFactory;
@@ -80,10 +117,27 @@ public sealed class HardwareService : IDisposable
    private Task? _initialization;
    private bool _disposed;
    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+   /// <summary>
+   /// 硬件运行时服务。
+   /// </summary>
    public HardwareRuntimeService DeviceRuntime { get; }
 
+   /// <summary>
+   /// 初始化 HardwareService 实例。
+   /// </summary>
    public HardwareService() : this(new HardwareRuntimeService(HardwareDriverRegistry.CreateBuiltIn())) { }
+   /// <summary>
+   /// 初始化 HardwareService 实例。
+   /// </summary>
+   /// <param name="runtime">设备运行状态。</param>
    public HardwareService(HardwareRuntimeService runtime) : this("Hardware", new HardwareConnectionFactory(), runtime) { }
+   /// <summary>
+   /// 初始化 HardwareService 实例。
+   /// </summary>
+   /// <param name="storageKey">持久化文件的存储键。</param>
+   /// <param name="factory">实例工厂。</param>
+   /// <param name="runtime">设备运行状态。</param>
+   /// <param name="motionFactory">运动控制连接工厂。</param>
    internal HardwareService(string storageKey, IHardwareConnectionFactory factory, HardwareRuntimeService? runtime = null,
       IMotionConnectionFactory? motionFactory = null)
    {
@@ -96,10 +150,23 @@ public sealed class HardwareService : IDisposable
       Devices = new ReadOnlyObservableCollection<HardwareInfo>(_devices);
    }
 
+   /// <summary>
+   /// 设备集合。
+   /// </summary>
    public ReadOnlyObservableCollection<HardwareInfo> Devices { get; }
+   /// <summary>
+   /// 将状态更新调度到界面线程并等待完成。
+   /// </summary>
+   /// <param name="action">流程动作。</param>
+   /// <returns>异步返回转换或读取到的指定类型对象。</returns>
    internal Task<T> OnUiAsync<T>(Func<Task<T>> action)
       => _dispatcher.CheckAccess() ? action() : _dispatcher.InvokeAsync(action).Task.Unwrap();
 
+   /// <summary>
+   /// 读取已登记来源的可选属性说明。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
+   /// <returns>供驱动层使用的设备描述。</returns>
    internal static HardwareDevice Describe(HardwareInfo info) => new(info.Id,
       info.Kind switch
       {
@@ -108,8 +175,13 @@ public sealed class HardwareService : IDisposable
          HardwareKind.MotionController => StationDeviceKinds.MotionController,
          _ => throw new ArgumentException("未知设备类型。")
       },
-      info.Name, info.Model);
+      info.Name, string.IsNullOrWhiteSpace(info.ModelId) ? info.Model : info.ModelId);
 
+   /// <summary>
+   /// 在通信连接变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnConnectionChanged(object? sender, HardwareConnectionChanged args)
    {
       void Update()
@@ -128,13 +200,16 @@ public sealed class HardwareService : IDisposable
             _ => HardwareConnectionStatus.Disconnected
          };
          runtime.Message = state == TcpConnectionState.Failed ? args.Error?.Message ?? "运控连接失败，请重新连接。" : "";
-         runtime.AddLog(state == TcpConnectionState.Connected ? "运控连接已恢复。"
-            : state == TcpConnectionState.Reconnecting ? "运控连接中断，正在重连。" : runtime.Message);
       }
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
    }
 
+   /// <summary>
+   /// 在设备占用状态变化后刷新可编辑状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnUsageChanged(object? sender, HardwareUsageChanged args)
    {
       void Update()
@@ -144,7 +219,16 @@ public sealed class HardwareService : IDisposable
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
    }
+   /// <summary>
+   /// 异步加载配置并初始化当前对象。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    public Task InitializeAsync() => _initialization ??= LoadAsync();
+   /// <summary>
+   /// 获取设备运行状态。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
+   /// <returns>指定设备的运行状态。</returns>
    public HardwareRuntime GetRuntime(Guid id)
    {
       if (!_runtimes.TryGetValue(id, out var runtime))
@@ -152,6 +236,10 @@ public sealed class HardwareService : IDisposable
       return runtime;
    }
 
+   /// <summary>
+   /// 异步加载持久化配置。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    private async Task LoadAsync()
    {
       // LocalStorage 的反序列化为同步工作，不能借 async 方法名假设它已离开 UI 线程。
@@ -168,11 +256,28 @@ public sealed class HardwareService : IDisposable
          if (!Enum.IsDefined(typeof(HardwareKind), info.Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), info.ConnectionMode))
             throw new InvalidDataException("硬件配置包含未知设备类型或连接方式。");
          info.Lan ??= new(); info.Serial ??= new(); info.Gpib ??= new(); info.Vxi ??= new();
+         if (info.Kind == HardwareKind.SourceMeter && string.IsNullOrWhiteSpace(info.ModelId))
+            info.ModelId = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(info.Model)?.Id ?? "";
+         if (info.SourceRanges is { } profile)
+         {
+            var error = profile.Validate();
+            if (error.Length > 0 || profile.ModelId != info.ModelId) throw new InvalidDataException($"设备“{info.Name}”档位配置无效：{(error.Length > 0 ? error : "型号不一致")}。原文件未修改。");
+         }
       }
-      void Publish() { foreach (var info in loaded ?? new()) _devices.Add(info); }
+      void Publish()
+      {
+         foreach (var info in loaded ?? new()) _devices.Add(info);
+         IsCatalogLoaded = true;
+         CatalogChanged?.Invoke(this, EventArgs.Empty);
+      }
       if (_dispatcher.CheckAccess()) Publish(); else await _dispatcher.InvokeAsync(Publish);
    }
 
+   /// <summary>
+   /// 异步保存当前编辑内容。
+   /// </summary>
+   /// <param name="draft">未保存的编辑草稿。</param>
+   /// <returns>异步保存当前编辑内容是否成功。</returns>
    public async Task<bool> SaveAsync(HardwareInfo draft)
    {
       await InitializeAsync();
@@ -184,20 +289,47 @@ public sealed class HardwareService : IDisposable
             throw new ArgumentException(draft.Validate().Length > 0 ? draft.Validate() : "硬件 ID 不能为空。");
          if (GetRuntime(draft.Id).IsLocked)
             throw new InvalidOperationException("请先断开设备，再保存配置。");
+         var previous = _devices.SingleOrDefault(d => d.Id == draft.Id);
+         var descriptor = draft.Kind == HardwareKind.SourceMeter
+            ? Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(draft.ModelId) ? draft.Model : draft.ModelId) : null;
+         var previousId = previous is null ? null : Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(previous.ModelId) ? previous.Model : previous.ModelId)?.Id;
+         if (previousId is not null && previousId != descriptor?.Id) throw new InvalidOperationException("已有设备不能更换型号；请新建设备并在工位替换引用。");
+         if (previous?.SourceRanges is { } oldProfile && draft.SourceRanges is { } updated)
+            foreach (var old in oldProfile.Entries)
+            {
+               var next = updated.Entries.SingleOrDefault(r => r.Id == old.Id);
+               if (next is not null && (next.Role != old.Role || next.ProtocolKey != old.ProtocolKey ||
+                   Instrument.Units.UnitCatalog.ParseValue(next.Value, next.UnitCode, Instrument.Models.SourceRangeRoles.Get(next.Role).Quantity).BaseValue !=
+                   Instrument.Units.UnitCatalog.ParseValue(old.Value, old.UnitCode, Instrument.Models.SourceRangeRoles.Get(old.Role).Quantity).BaseValue))
+                  throw new InvalidOperationException("既有档位标识的物理含义和协议映射不能改变，请添加新的档位。");
+            }
+         if (ConfigurationGuard is { } guard)
+         {
+            var referenceError = await guard(previous, draft);
+            if (referenceError.Length > 0) throw new InvalidOperationException(referenceError);
+         }
          await DeviceRuntime.DisconnectAsync(draft.Id);
          var saved = draft.Copy();
          saved.Name = saved.Name.Trim(); saved.Model = saved.Model.Trim();
+         if (descriptor is not null) { saved.ModelId = descriptor.Id; saved.Model = descriptor.DisplayName; }
+         if (saved.SourceRanges is { } profile) profile.Revision = (previous?.SourceRanges?.Revision ?? 0) + 1;
          var snapshot = _devices.Select(info => info.Copy()).ToList();
          var index = snapshot.FindIndex(info => info.Id == saved.Id);
          if (index < 0) snapshot.Add(saved); else snapshot[index] = saved;
          if (!await LocalStorage.Instance.WriteAsync(_storageKey, snapshot))
             return false;
          if (index < 0) _devices.Add(saved); else _devices[index] = saved;
+         CatalogChanged?.Invoke(this, EventArgs.Empty);
          return true;
       }
       finally { _saveGate.Release(); }
    }
 
+   /// <summary>
+   /// 删除当前选中的条目。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
+   /// <returns>删除当前选中的条目是否成功。</returns>
    public async Task<bool> DeleteAsync(Guid id)
    {
       await InitializeAsync();
@@ -206,17 +338,28 @@ public sealed class HardwareService : IDisposable
       {
          if (GetRuntime(id).IsLocked)
             throw new InvalidOperationException("请先断开设备，再删除配置。");
+         if (ConfigurationGuard is { } guard)
+         {
+            var error = await guard(_devices.SingleOrDefault(d => d.Id == id), null);
+            if (error.Length > 0) throw new InvalidOperationException(error);
+         }
          await DeviceRuntime.DisconnectAsync(id);
          var index = _devices.ToList().FindIndex(info => info.Id == id);
          if (index < 0) return true;
          var snapshot = _devices.Where(info => info.Id != id).Select(info => info.Copy()).ToList();
          if (!await LocalStorage.Instance.WriteAsync(_storageKey, snapshot)) return false;
          _devices.RemoveAt(index);
+         CatalogChanged?.Invoke(this, EventArgs.Empty);
          return true;
       }
       finally { _saveGate.Release(); }
    }
 
+   /// <summary>
+   /// 建立设备通信连接。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    public async Task ConnectAsync(Guid id)
    {
       await InitializeAsync();
@@ -229,7 +372,6 @@ public sealed class HardwareService : IDisposable
       runtime.IsCancelling = false;
       runtime.Message = "";
       runtime.Status = HardwareConnectionStatus.Connecting;
-      runtime.AddLog($"正在连接 {configuration.Endpoint}");
       try
       {
          // 清理已失败的旧会话；活动 lease 会在这里原子地拒绝断开。
@@ -251,7 +393,6 @@ public sealed class HardwareService : IDisposable
             catch { client.Dispose(); throw; }
             runtime.Status = HardwareConnectionStatus.Connected;
             runtime.DriverMessage = "";
-            runtime.AddLog("运动控制服务器已连接。");
             return;
          }
          // Open 是同步驱动调用。取消后等待驱动返回并释放，防止迟到的成功连接泄漏或重复占用端口。
@@ -279,19 +420,16 @@ public sealed class HardwareService : IDisposable
          runtime.Status = HardwareConnectionStatus.Connected;
          runtime.DriverMessage = DeviceRuntime.SupportsDriver(Describe(configuration))
             ? "测量驱动已注册，流程使用时创建实例。" : $"通信已连接；型号“{configuration.Model}”尚未注册测量驱动。";
-         runtime.AddLog("通信连接已建立。");
       }
       catch (OperationCanceledException)
       {
          runtime.Status = HardwareConnectionStatus.Disconnected;
-         runtime.AddLog("连接已取消。");
       }
       catch (Exception ex)
       {
          runtime.Status = HardwareConnectionStatus.Failed;
          runtime.Message = ex is DllNotFoundException or FileNotFoundException or TypeInitializationException
             ? $"通信驱动不可用，请检查 VISA 运行环境。{ex.Message}" : ex.Message;
-         runtime.AddLog(runtime.Message);
       }
       finally
       {
@@ -300,6 +438,10 @@ public sealed class HardwareService : IDisposable
       }
    }
 
+   /// <summary>
+   /// 取消通信连接。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
    public void CancelConnection(Guid id)
    {
       var runtime = GetRuntime(id);
@@ -308,6 +450,11 @@ public sealed class HardwareService : IDisposable
       runtime.Cancellation.Cancel();
    }
 
+   /// <summary>
+   /// 断开设备通信连接。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    public async Task DisconnectAsync(Guid id)
    {
       var runtime = GetRuntime(id);
@@ -321,7 +468,6 @@ public sealed class HardwareService : IDisposable
          runtime.Message = "";
          runtime.DriverMessage = "";
          runtime.Status = HardwareConnectionStatus.Disconnected;
-         runtime.AddLog("连接已断开。");
       }
       catch (Exception ex)
       {
@@ -330,12 +476,20 @@ public sealed class HardwareService : IDisposable
       }
    }
 
+   /// <summary>
+   /// 连接已配置为启动时自动连接的设备。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    public async Task ConnectOnStartupAsync()
    {
       await InitializeAsync();
       await Task.WhenAll(_devices.Where(info => info.AutoConnect).Select(info => ConnectAsync(info.Id)));
    }
 
+   /// <summary>
+   /// 获取可用串口列表。
+   /// </summary>
+   /// <returns>当前系统可以发现的串口名称。</returns>
    public static IReadOnlyList<string> GetSerialPorts()
    {
       using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
@@ -345,6 +499,9 @@ public sealed class HardwareService : IDisposable
          ?? Array.Empty<string>();
    }
 
+   /// <summary>
+   /// 释放当前实例使用的资源。
+   /// </summary>
    public void Dispose()
    {
       if (_disposed) return;

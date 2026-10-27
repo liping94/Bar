@@ -6,6 +6,7 @@ using BarChip.Flow;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
+using BarChip.PermissionControl;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
@@ -15,35 +16,80 @@ public sealed partial class FlowConfigurationViewModel
     private CancellationTokenSource? _runCancellation;
     private long _stationEpoch;
     private long _runStationEpoch;
+    /// <summary>
+    /// 是否允许定位运行步骤。
+    /// </summary>
     public bool CanLocateRunSteps => _stationEpoch == _runStationEpoch;
     private bool _isRunning, _isStopping, _isRunPanelOpen;
     private string _runSummary = "尚未试运行。", _runStationName = "";
+    /// <summary>
+    /// 流程运行命令。
+    /// </summary>
     public IAsyncRelayCommand RunCommand { get; private set; } = null!;
+    /// <summary>
+    /// 停止流程运行命令。
+    /// </summary>
     public IRelayCommand StopRunCommand { get; private set; } = null!;
+    /// <summary>
+    /// 关闭运行面板命令。
+    /// </summary>
     public IRelayCommand CloseRunPanelCommand { get; private set; } = null!;
+    /// <summary>
+    /// 本次执行的步骤集合。
+    /// </summary>
     public ObservableCollection<FlowRunStepViewModel> RunSteps { get; } = new();
+    /// <summary>
+    /// 本次执行的日志集合。
+    /// </summary>
     public ObservableCollection<FlowRunLogItem> RunLogs { get; } = new();
+    /// <summary>
+    /// 是否正在运行。
+    /// </summary>
     public bool IsRunning
     {
         get => _isRunning;
         private set { SetProperty(ref _isRunning, value); RunCommand.NotifyCanExecuteChanged(); StopRunCommand.NotifyCanExecuteChanged(); }
     }
+    /// <summary>
+    /// 是否正在等待运行停止。
+    /// </summary>
     public bool IsStopping
     {
         get => _isStopping;
         private set { SetProperty(ref _isStopping, value); StopRunCommand.NotifyCanExecuteChanged(); }
     }
+    /// <summary>
+    /// 运行面板是否打开。
+    /// </summary>
     public bool IsRunPanelOpen { get => _isRunPanelOpen; set => SetProperty(ref _isRunPanelOpen, value); }
+    /// <summary>
+    /// 运行状态摘要。
+    /// </summary>
     public string RunSummary { get => _runSummary; private set => SetProperty(ref _runSummary, value); }
+    /// <summary>
+    /// 运行快照中的工位名称。
+    /// </summary>
     public string RunStationName { get => _runStationName; private set => SetProperty(ref _runStationName, value); }
+    /// <summary>
+    /// 初始化流程试运行、停止和面板控制命令。
+    /// </summary>
     private void InitializeRunCommands()
     {
-        RunCommand = new AsyncRelayCommand(RunAsync, () => HasStation && !IsRunning);
+        RunCommand = new AsyncRelayCommand(RunAsync, () => HasStation && !IsRunning && PermissionSession.Current.CanAccess("Test.Parameters.Flow"));
         StopRunCommand = new RelayCommand(StopRun, () => IsRunning && !IsStopping);
         CloseRunPanelCommand = new RelayCommand(() => IsRunPanelOpen = false);
+        System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), RunAccessChanged);
     }
+    /// <summary>
+    /// 运行操作权限变更。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
+    private void RunAccessChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
 
-    /// <summary>只请求协作取消；实际执行退出之前不释放令牌或允许再次运行。</summary>
+    /// <summary>
+    /// 只请求协作取消；实际执行退出之前不释放令牌或允许再次运行。
+    /// </summary>
     public void StopRun()
     {
         if (_runCancellation is null || IsStopping) return;
@@ -53,8 +99,13 @@ public sealed partial class FlowConfigurationViewModel
         catch (AggregateException ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, "取消回调异常", ex)); }
     }
 
+    /// <summary>
+    /// 校验当前工位的编辑快照并启动真实设备试运行。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task RunAsync()
     {
+        if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = "当前账号无权试运行流程。"; return; }
         if (Station is not { } station || IsRunning) return;
         var epoch = _stationEpoch;
         _runStationEpoch = epoch;
@@ -150,6 +201,10 @@ public sealed partial class FlowConfigurationViewModel
             _runCancellation = null; IsRunning = false; IsStopping = false;
         }
     }
+    /// <summary>
+    /// 添加当前运行的日志。
+    /// </summary>
+    /// <param name="entry">当前条目。</param>
     private void AddRunLog(FlowLogEntry entry)
     {
         while (RunLogs.Count >= 500) RunLogs.RemoveAt(0);
@@ -158,9 +213,23 @@ public sealed partial class FlowConfigurationViewModel
     }
     private sealed class RunMailbox : IFlowLogger, IProgress<FlowNodeRunProgress>
     {
+        /// <summary>
+        /// 运行日志集合。
+        /// </summary>
         public ConcurrentQueue<FlowLogEntry> Logs { get; } = new();
+        /// <summary>
+        /// 条目状态集合。
+        /// </summary>
         public ConcurrentQueue<FlowNodeRunProgress> States { get; } = new();
+        /// <summary>
+        /// 报告执行进度并更新运行状态。
+        /// </summary>
+        /// <param name="value">待处理的值。</param>
         public void Report(FlowNodeRunProgress value) => States.Enqueue(value);
+        /// <summary>
+        /// 记录一条运行日志。
+        /// </summary>
+        /// <param name="entry">当前条目。</param>
         public void Log(FlowLogEntry entry)
         {
             Logs.Enqueue(entry);
@@ -169,26 +238,65 @@ public sealed partial class FlowConfigurationViewModel
     }
 }
 
+/// <summary>
+/// 流程试运行的日志记录。
+/// </summary>
+/// <param name="Timestamp">事件发生时间。</param>
+/// <param name="Level">日志级别。</param>
+/// <param name="Message">提示或日志消息。</param>
+/// <param name="Detail">详细信息。</param>
 public sealed record FlowRunLogItem(DateTimeOffset Timestamp, string Level, string Message, string? Detail)
 {
+    /// <summary>
+    /// 文本内容。
+    /// </summary>
     public string Text => $"{Timestamp:HH:mm:ss.fff} [{Level}] {Message}" + (Detail is null ? "" : $"\n{Detail}");
 }
 
+/// <summary>
+/// 初始化 FlowRunStepViewModel 实例。
+/// </summary>
+/// <param name="nodeId">流程节点标识。</param>
+/// <param name="name">名称。</param>
 public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BindableBase
 {
     private FlowNodeRunState _state = FlowNodeRunState.Pending;
     private TimeSpan _elapsed;
     private string? _error;
+    /// <summary>
+    /// 流程节点标识。
+    /// </summary>
     public Guid NodeId { get; } = nodeId;
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name { get; } = name;
+    /// <summary>
+    /// 运行状态。
+    /// </summary>
     public FlowNodeRunState State => _state;
+    /// <summary>
+    /// 错误信息。
+    /// </summary>
     public string? Error => _error;
+    /// <summary>
+    /// 状态说明文本。
+    /// </summary>
     public string StatusText => $"{StateText(State)}" + (_elapsed > TimeSpan.Zero ? $" · {_elapsed.TotalSeconds:F2}s" : "");
+    /// <summary>
+    /// 更新当前对象的显示或运行状态。
+    /// </summary>
+    /// <param name="progress">执行进度。</param>
     internal void Update(FlowNodeRunProgress progress)
     {
         _state = progress.State; _elapsed = progress.Elapsed; _error = progress.Error;
         RaisePropertyChanged(nameof(State)); RaisePropertyChanged(nameof(StatusText)); RaisePropertyChanged(nameof(Error));
     }
+    /// <summary>
+    /// 将流程状态转换为界面文字。
+    /// </summary>
+    /// <param name="state">运行状态。</param>
+    /// <returns>流程状态对应的显示文字。</returns>
     public static string StateText(FlowNodeRunState state) => state switch
     {
         FlowNodeRunState.Pending => "等待执行", FlowNodeRunState.Running => "执行中",

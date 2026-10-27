@@ -15,8 +15,17 @@ public static class PrismModuleNames
    public const string FlowRuntimeModule = nameof(FlowRuntimeModule);
 }
 
+/// <summary>
+/// 初始化 OnDemandModuleLoader 实例。
+/// </summary>
+/// <param name="moduleManager">Prism 模块管理器。</param>
+/// <param name="catalog">动作或配置目录。</param>
 public sealed class OnDemandModuleLoader(IModuleManager moduleManager,IModuleCatalog catalog)
 {
+   /// <summary>
+   /// 加载指定模块或配置。
+   /// </summary>
+   /// <param name="moduleName">权限模块名称。</param>
    public void Load(string moduleName)
    {
       // 从 Catalog 中找到对应的模块信息
@@ -35,6 +44,10 @@ public sealed class OnDemandModuleLoader(IModuleManager moduleManager,IModuleCat
 
 public class MainNavigationModule : IModule
 {
+   /// <summary>
+   /// 向容器注册页面及其依赖服务。
+   /// </summary>
+   /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
       // 主区域页面放在一个独立模块里。
@@ -45,11 +58,17 @@ public class MainNavigationModule : IModule
       containerRegistry.RegisterSingleton<Services.IOperationExecutionFactory, Services.OperationExecutionFactory>();
       containerRegistry.RegisterForNavigation<TestSettingView>();
       containerRegistry.RegisterForNavigation<SystemSettingView>();
-      containerRegistry.RegisterForNavigation<UserManageView>();
+      containerRegistry.RegisterSingleton<Services.TemperatureCalibrationService>();
+      containerRegistry.Register<ViewModels.CalibrationViewModel>(provider => new ViewModels.CalibrationViewModel(
+          provider.Resolve<Store.AppContext>(), provider.Resolve<Services.TemperatureCalibrationService>()));
       containerRegistry.RegisterForNavigation<CalibrationView>();
    
    }
 
+   /// <summary>
+   /// 处理模块初始化完成通知，当前无需额外操作。
+   /// </summary>
+   /// <param name="containerProvider">依赖服务解析容器。</param>
    public void OnInitialized(IContainerProvider containerProvider)
    {
       // 不在这里调用 RegisterViewWithRegion。
@@ -60,12 +79,20 @@ public class MainNavigationModule : IModule
 
 public class SystemNavigationModule : IModule
 {
+   /// <summary>
+   /// 向容器注册页面及其依赖服务。
+   /// </summary>
+   /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
       containerRegistry.RegisterForNavigation<DataBaseView>();
       containerRegistry.RegisterForNavigation<HardwareView>();
    }
 
+   /// <summary>
+   /// 处理模块初始化完成通知，当前无需额外操作。
+   /// </summary>
+   /// <param name="containerProvider">依赖服务解析容器。</param>
    public void OnInitialized(IContainerProvider containerProvider)
    {
       //var manager= containerProvider.Resolve<IRegionManager>();
@@ -75,6 +102,10 @@ public class SystemNavigationModule : IModule
 
 public class ConditionNavigationModule : IModule
 {
+   /// <summary>
+   /// 向容器注册页面及其依赖服务。
+   /// </summary>
+   /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
       // 参数设置页下的条件页面通常比较多，也更可能包含复杂控件和数据上下文。
@@ -88,12 +119,16 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<TemperatureView>();
       containerRegistry.RegisterForNavigation<QualificationView>();
       containerRegistry.RegisterForNavigation<CurvilinearView>();
-      containerRegistry.RegisterForNavigation<CsvDesignerView>();
+      containerRegistry.RegisterForNavigation<CsvTemplateDesignerView>();
       containerRegistry.RegisterForNavigation<CommonParamView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
       containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }
 
+   /// <summary>
+   /// 处理模块初始化完成通知，当前无需额外操作。
+   /// </summary>
+   /// <param name="containerProvider">依赖服务解析容器。</param>
    public void OnInitialized(IContainerProvider containerProvider)
    {
       // 条件页同样不自动注册默认区域视图。
@@ -103,6 +138,10 @@ public class ConditionNavigationModule : IModule
 
 public sealed class FlowRuntimeModule : IModule
 {
+   /// <summary>
+   /// 向容器注册页面及其依赖服务。
+   /// </summary>
+   /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
       Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(FlowRuntimeModule).Assembly);
@@ -112,5 +151,9 @@ public sealed class FlowRuntimeModule : IModule
          return new Services.OperationExecutionService(provider.Resolve<Services.FlowEditorServices>());
       });
    }
+   /// <summary>
+   /// 处理模块初始化完成通知，当前无需额外操作。
+   /// </summary>
+   /// <param name="containerProvider">依赖服务解析容器。</param>
    public void OnInitialized(IContainerProvider containerProvider) { }
 }

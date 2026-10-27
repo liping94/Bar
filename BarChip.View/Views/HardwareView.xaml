@@ -1,45 +1,59 @@
-<UserControl
+﻿<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:models="clr-namespace:BarChip.View.Models"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:views="clr-namespace:BarChip.View.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Class="BarChip.View.Views.HardwareView"
-    Background="{DynamicResource AppBackgroundBrush}"
-    Foreground="{DynamicResource TextPrimaryBrush}"
     mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:HardwareViewModel}">
+    d:DataContext="{d:DesignInstance Type=vm:HardwareViewModel, IsDesignTimeCreatable=False}"
+    security:PermissionGate.Code="System.Settings.Hardware"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="HardwareTemplates.xaml"/>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Hardware.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/Hardware.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <BooleanToVisibilityConverter x:Key="HardwareVisibility"/>
-            <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                <Setter Property="FontSize" Value="13"/>
-            </Style>
+            <BooleanToVisibilityConverter
+                x:Key="HardwareVisibility" />
         </ResourceDictionary>
     </UserControl.Resources>
     <hc:Interaction.Triggers>
-        <hc:EventTrigger EventName="Loaded">
-            <hc:EventToCommand Command="{Binding LoadedCommand}"/>
+        <hc:EventTrigger
+            EventName="Loaded">
+            <hc:EventToCommand
+                Command="{Binding LoadedCommand}" />
         </hc:EventTrigger>
     </hc:Interaction.Triggers>
-    <Grid Margin="12">
+    <Grid
+        Margin="12">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
         </Grid.RowDefinitions>
-        <Grid Margin="0,0,0,16">
+        <Grid
+            Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition
+                    Width="*" />
+                <ColumnDefinition
+                    Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="硬件配置" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock
+                Text="硬件配置"
+                FontSize="22"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
             <Button
                 Grid.Column="1"
                 Style="{StaticResource ButtonAccent}"
@@ -47,48 +61,42 @@
                 VerticalAlignment="Center"
                 Command="{Binding AddDeviceCommand}"
                 Margin="12,0,0,0">
-                <StackPanel Orientation="Horizontal">
-                    <Path Data="{StaticResource DeviceAddIcon}" Style="{StaticResource DeviceButtonIcon}"/>
+                <StackPanel
+                    Orientation="Horizontal">
+                    <Path
+                        Data="{StaticResource DeviceAddIcon}"
+                        Style="{StaticResource DeviceButtonIcon}" />
                     <TextBlock
                         Text="添加设备"
-                        Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
                 </StackPanel>
             </Button>
         </Grid>
-        <Border
-            Grid.Row="1"
-            Background="{DynamicResource SurfaceBrush}"
-            CornerRadius="6"
-            Padding="12,9"
-            Margin="0,0,0,12"
-            Visibility="{Binding HasMessage,Converter={StaticResource HardwareVisibility}}">
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsError}" Value="True">
-                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </Border>
-        <Grid Grid.Row="2">
+        <Grid
+            Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="232"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition
+                    Width="232" />
+                <ColumnDefinition
+                    Width="12" />
+                <ColumnDefinition
+                    Width="*" />
             </Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="10" Padding="12">
+            <Border
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="10"
+                Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="Auto" />
                     </Grid.RowDefinitions>
-                    <DockPanel Margin="2,2,2,14">
+                    <DockPanel
+                        Margin="2,2,2,14">
                         <Border
                             DockPanel.Dock="Right"
                             Background="{DynamicResource ControlBrush}"
@@ -97,14 +105,18 @@
                             <TextBlock
                                 Text="{Binding Devices.Count}"
                                 FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel
+                            Orientation="Horizontal">
                             <Path
                                 Style="{StaticResource DeviceIcon}"
                                 Data="{StaticResource DeviceGridIcon}"
-                                Margin="0,0,8,0"/>
-                            <TextBlock Text="全部设备" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="全部设备"
+                                FontWeight="SemiBold"
+                                VerticalAlignment="Center" />
                         </StackPanel>
                     </DockPanel>
                     <ListBox
@@ -127,7 +139,7 @@
                                             Style="{StaticResource DeviceKindIcon}"
                                             DataContext="{Binding Draft.Kind}"
                                             Margin="0,0,8,0"
-                                            Stroke="{DynamicResource AccentTextBrush}"/>
+                                            Stroke="{DynamicResource AccentTextBrush}" />
                                         <Ellipse
                                             Width="5"
                                             Height="5"
@@ -135,38 +147,41 @@
                                             Fill="{DynamicResource WarningBrush}"
                                             Margin="5,0,0,0"
                                             Visibility="{Binding IsDirty,Converter={StaticResource HardwareVisibility}}"
-                                            ToolTip="未保存"/>
+                                            ToolTip="未保存" />
                                         <TextBlock
                                             Text="{Binding Draft.Name}"
                                             Foreground="{DynamicResource TextPrimaryBrush}"
                                             FontWeight="SemiBold"
                                             TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding Draft.Name}"/>
+                                            ToolTip="{Binding Draft.Name}" />
                                     </DockPanel>
                                     <TextBlock
                                         Text="{Binding TypeName}"
                                         FontSize="11"
                                         Foreground="{DynamicResource TextSecondaryBrush}"
-                                        Margin="24,5,0,10"/>
+                                        Margin="24,5,0,10" />
                                     <DockPanel>
-                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="0,0,8,0">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            DockPanel.Dock="Left"
+                                            Margin="0,0,8,0">
                                             <Path
                                                 Style="{StaticResource DeviceModeIcon}"
                                                 DataContext="{Binding Draft.ConnectionMode}"
                                                 Width="12"
                                                 Height="12"
-                                                Margin="0,0,5,0"/>
+                                                Margin="0,0,5,0" />
                                             <TextBlock
                                                 Text="{Binding ModeText}"
                                                 FontSize="11"
-                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </StackPanel>
                                         <TextBlock
                                             Text="{Binding StatusText}"
                                             Style="{StaticResource HardwareStatus}"
                                             FontSize="11"
                                             HorizontalAlignment="Right"
-                                            TextTrimming="CharacterEllipsis"/>
+                                            TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
                                 </StackPanel>
                             </DataTemplate>
@@ -177,7 +192,7 @@
                         Text="{Binding DeviceSummary}"
                         FontSize="11"
                         Foreground="{DynamicResource TextSecondaryBrush}"
-                        Margin="2,12,0,0"/>
+                        Margin="2,12,0,0" />
                 </Grid>
             </Border>
             <Border
@@ -189,16 +204,24 @@
                 Visibility="{Binding DataContext.HasSelection,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource HardwareVisibility}}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Margin="0,0,0,14">
+                    <Grid
+                        Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition
+                                Width="Auto" />
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border
                             Background="{DynamicResource AccentSoftBrush}"
@@ -211,20 +234,22 @@
                                 DataContext="{Binding Draft.Kind}"
                                 Width="21"
                                 Height="21"
-                                Stroke="{DynamicResource AccentTextBrush}"/>
+                                Stroke="{DynamicResource AccentTextBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center">
                             <TextBlock
                                 Text="{Binding Draft.Name}"
                                 FontSize="18"
                                 FontWeight="SemiBold"
                                 TextTrimming="CharacterEllipsis"
-                                ToolTip="{Binding Draft.Name}"/>
+                                ToolTip="{Binding Draft.Name}" />
                             <TextBlock
                                 Text="{Binding TypeName}"
                                 FontSize="11"
                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="0,3,0,0"/>
+                                Margin="0,3,0,0" />
                         </StackPanel>
                         <Button
                             Grid.Column="2"
@@ -234,23 +259,33 @@
                             Padding="8"
                             ToolTip="删除设备"
                             Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                            <Path Data="{StaticResource DeviceDeleteIcon}" Style="{StaticResource DeviceIcon}"/>
+                            <Path
+                                Data="{StaticResource DeviceDeleteIcon}"
+                                Style="{StaticResource DeviceIcon}" />
                         </Button>
                     </Grid>
-                    <Border Grid.Row="1" Style="{StaticResource HardwareCard}" Padding="14,12">
+                    <Border
+                        Grid.Row="1"
+                        Style="{StaticResource HardwareCard}"
+                        Padding="14,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel
+                                    Orientation="Horizontal">
                                     <TextBlock
                                         Text="●"
                                         Style="{StaticResource HardwareStatus}"
                                         FontSize="10"
-                                        Margin="0,1,7,0"/>
-                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource HardwareStatus}"/>
+                                        Margin="0,1,7,0" />
+                                    <TextBlock
+                                        Text="{Binding StatusText}"
+                                        Style="{StaticResource HardwareStatus}" />
                                 </StackPanel>
                                 <TextBlock
                                     Text="{Binding Endpoint}"
@@ -258,105 +293,150 @@
                                     FontSize="12"
                                     Foreground="{DynamicResource TextSecondaryBrush}"
                                     Margin="16,5,8,0"
-                                    TextWrapping="Wrap"/>
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                             <Button
                                 Grid.Column="1"
                                 Style="{StaticResource ButtonSecondary}"
                                 Height="34"
                                 Command="{Binding DataContext.ToggleConnectionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel
+                                    Orientation="Horizontal">
                                     <Path>
                                         <Path.Style>
-                                            <Style TargetType="Path" BasedOn="{StaticResource DeviceButtonIcon}">
-                                                <Setter Property="Data" Value="{StaticResource DeviceConnectIcon}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger
-                                                        Binding="{Binding Runtime.Status}"
-                                                        Value="{x:Static models:HardwareConnectionStatus.Connected}">
-                                                        <Setter
-                                                            Property="Data"
-                                                            Value="{StaticResource DeviceDisconnectIcon}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger
-                                                        Binding="{Binding Runtime.Status}"
-                                                        Value="{x:Static models:HardwareConnectionStatus.Reconnecting}">
-                                                        <Setter
-                                                            Property="Data"
-                                                            Value="{StaticResource DeviceDisconnectIcon}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger
-                                                        Binding="{Binding Runtime.Status}"
-                                                        Value="{x:Static models:HardwareConnectionStatus.Connecting}">
-                                                        <Setter
-                                                            Property="Data"
-                                                            Value="{StaticResource DeviceCloseIcon}"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
+                                            <StaticResource
+                                                ResourceKey="HardwareRuntimeStatusPathStyle" />
                                         </Path.Style>
                                     </Path>
-                                    <TextBlock Text="{Binding ConnectText}"/>
+                                    <TextBlock
+                                        Text="{Binding ConnectText}" />
                                 </StackPanel>
                             </Button>
                         </Grid>
                     </Border>
-                    <ScrollViewer
+                    <Grid
+                        x:Name="HardwareEditorContent"
                         Grid.Row="2"
-                        VerticalScrollBarVisibility="Auto"
-                        HorizontalScrollBarVisibility="Disabled"
                         IsEnabled="{Binding DataContext.CanEditPage,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                        <StackPanel>
-                            <Border
-                                Style="{StaticResource HardwareCard}"
-                                Visibility="{Binding IsFailed,Converter={StaticResource HardwareVisibility}}">
-                                <TextBlock
-                                    Text="{Binding Runtime.Message}"
-                                    Foreground="{DynamicResource DangerBrush}"
-                                    TextWrapping="Wrap"/>
-                            </Border>
-                            <StackPanel IsEnabled="{Binding CanEdit}">
-                                <Border Style="{StaticResource HardwareCard}">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition>
+                                <ColumnDefinition.Style>
+                                    <Style
+                                        TargetType="ColumnDefinition">
+                                        <Setter
+                                            Property="Width"
+                                            Value="24" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding IsSourceMeter}"
+                                                Value="False">
+                                                <Setter
+                                                    Property="Width"
+                                                    Value="0" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ColumnDefinition.Style>
+                            </ColumnDefinition>
+                            <ColumnDefinition>
+                                <ColumnDefinition.Style>
+                                    <Style
+                                        TargetType="ColumnDefinition">
+                                        <Setter
+                                            Property="Width"
+                                            Value="*" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding IsSourceMeter}"
+                                                Value="False">
+                                                <Setter
+                                                    Property="Width"
+                                                    Value="0" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ColumnDefinition.Style>
+                            </ColumnDefinition>
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            x:Name="DeviceConnectionSection"
+                            Style="{StaticResource HardwareCard}"
+                            Margin="0"
+                            IsEnabled="{Binding CanEdit}">
+                            <ScrollViewer
+                                x:Name="ConnectionScroll"
+                                Style="{StaticResource HardwareEditorScrollViewer}"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <StackPanel
+                                        Margin="0,0,0,28">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Margin="0,0,0,14">
                                             <Path
                                                 Style="{StaticResource DeviceIcon}"
                                                 Data="{StaticResource DeviceInfoIcon}"
-                                                Margin="0,0,8,0"/>
-                                            <TextBlock Text="基本信息" FontWeight="SemiBold"/>
+                                                Margin="0,0,8,0" />
+                                            <TextBlock
+                                                Text="基本信息"
+                                                FontWeight="SemiBold" />
                                         </StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="16"/>
-                                                <ColumnDefinition/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="设备名称" Style="{StaticResource HardwareLabel}"/>
+                                        <WrapPanel>
+                                            <StackPanel
+                                                Width="280"
+                                                Margin="0,0,16,14">
+                                                <TextBlock
+                                                    Text="设备名称"
+                                                    Style="{StaticResource HardwareLabel}" />
                                                 <TextBox
                                                     x:Name="HardwareName"
                                                     MaxLength="60"
-                                                    Text="{Binding Draft.Name,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                                    Text="{Binding Draft.Name,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2">
-                                                <TextBlock Text="设备型号" Style="{StaticResource HardwareLabel}"/>
+                                            <StackPanel
+                                                Width="280">
+                                                <TextBlock
+                                                    Text="设备型号"
+                                                    Style="{StaticResource HardwareLabel}" />
                                                 <TextBox
                                                     MaxLength="100"
-                                                    Text="{Binding Draft.Model,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                                    Visibility="{Binding IsOtherHardware,Converter={StaticResource HardwareVisibility}}"
+                                                    Text="{Binding Draft.Model,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+                                                <ComboBox
+                                                    x:Name="SourceModelPicker"
+                                                    ItemsSource="{Binding SourceModels}"
+                                                    SelectedItem="{Binding SelectedSourceModel}"
+                                                    DisplayMemberPath="DisplayName"
+                                                    IsEnabled="{Binding CanChooseModel}"
+                                                    Visibility="{Binding IsSourceMeter,Converter={StaticResource HardwareVisibility}}" />
+                                                <TextBlock
+                                                    Text="{Binding ModelStatus}"
+                                                    TextWrapping="Wrap"
+                                                    FontSize="12"
+                                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                                    Margin="0,8,0,0"
+                                                    Visibility="{Binding IsSourceMeter,Converter={StaticResource HardwareVisibility}}" />
                                             </StackPanel>
-                                        </Grid>
+                                        </WrapPanel>
                                     </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource HardwareCard}">
                                     <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Margin="0,0,0,14">
                                             <Path
                                                 Style="{StaticResource DeviceIcon}"
                                                 Data="{StaticResource DeviceLanIcon}"
-                                                Margin="0,0,8,0"/>
-                                            <TextBlock Text="通信设置" FontWeight="SemiBold"/>
+                                                Margin="0,0,8,0" />
+                                            <TextBlock
+                                                Text="通信设置"
+                                                FontWeight="SemiBold" />
                                         </StackPanel>
-                                        <TextBlock Text="连接方式" Style="{StaticResource HardwareLabel}"/>
+                                        <TextBlock
+                                            Text="连接方式"
+                                            Style="{StaticResource HardwareLabel}" />
                                         <ListBox
                                             x:Name="ConnectionModes"
                                             ItemsSource="{Binding Modes}"
@@ -371,104 +451,79 @@
                                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
                                             <ListBox.ItemsPanel>
                                                 <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1"/>
+                                                    <UniformGrid
+                                                        Rows="1" />
                                                 </ItemsPanelTemplate>
                                             </ListBox.ItemsPanel>
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <StackPanel
+                                                        Orientation="Horizontal"
+                                                        HorizontalAlignment="Center">
                                                         <Path
                                                             Style="{StaticResource DeviceModeIcon}"
                                                             DataContext="{Binding Value}"
-                                                            Margin="0,0,8,0"/>
+                                                            Margin="0,0,8,0" />
                                                         <TextBlock
                                                             Text="{Binding Title}"
-                                                            Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <ContentControl x:Name="ConnectionEditor" Content="{Binding Connection}"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource HardwareCard}">
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                            <Path
-                                                Style="{StaticResource DeviceIcon}"
-                                                Data="{StaticResource DeviceSettingsIcon}"
-                                                Margin="0,0,8,0"/>
-                                            <TextBlock Text="连接选项" FontWeight="SemiBold"/>
-                                        </StackPanel>
-                                        <Grid>
+                                        <ContentControl
+                                            x:Name="ConnectionEditor"
+                                            Content="{Binding Connection}" />
+                                        <Grid
+                                            Margin="0,16,0,0">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition/>
-                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition />
+                                                <ColumnDefinition
+                                                    Width="130" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <StackPanel
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,12,0">
                                                 <CheckBox
                                                     Content="启动时自动连接"
-                                                    IsChecked="{Binding Draft.AutoConnect,Mode=TwoWay}"/>
-                                                <TextBlock
-                                                    Text="软件启动后连接此设备"
-                                                    FontSize="11"
-                                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                                    Margin="23,5,0,0"
-                                                    TextWrapping="Wrap"/>
+                                                    IsChecked="{Binding Draft.AutoConnect,Mode=TwoWay}" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Text="通信超时（ms）" Style="{StaticResource HardwareLabel}"/>
-                                                <TextBox Text="{Binding Draft.Timeout,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                                            <StackPanel
+                                                Grid.Column="1">
+                                                <TextBlock
+                                                    Text="通信超时（ms）"
+                                                    Style="{StaticResource HardwareLabel}" />
+                                                <TextBox
+                                                    Text="{Binding Draft.Timeout,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                </Border>
-                            </StackPanel>
-                            <TextBlock
-                                Text="断开连接后可修改设备参数"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                FontSize="11"
-                                Margin="0,0,0,10">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding CanEdit}" Value="False">
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <Expander
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Margin="0,0,0,12">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path
-                                            Style="{StaticResource DeviceIcon}"
-                                            Data="{StaticResource DeviceClockIcon}"
-                                            Margin="0,0,8,0"/>
-                                        <TextBlock Text="最近连接记录" FontSize="12"/>
-                                    </StackPanel>
-                                </Expander.Header>
-                                <ItemsControl ItemsSource="{Binding Runtime.Log}" Margin="12,8">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock
-                                                Text="{Binding}"
-                                                FontSize="11"
-                                                TextWrapping="Wrap"
-                                                Margin="0,3"
-                                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Expander>
-                        </StackPanel>
-                    </ScrollViewer>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                        <Border
+                            x:Name="DeviceRangesSection"
+                            Grid.Column="2"
+                            Style="{StaticResource HardwareCard}"
+                            Margin="0"
+                            Visibility="{Binding IsSourceMeter,Converter={StaticResource HardwareVisibility}}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition
+                                        Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock
+                                    Text="档位配置"
+                                    FontWeight="SemiBold"
+                                    Margin="0,0,0,16" />
+                                <views:SourceMeterRangesView
+                                    Grid.Row="1"
+                                    DataContext="{Binding Ranges}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
                     <Border
                         x:Name="HardwareFooter"
                         Grid.Row="3"
@@ -476,87 +531,82 @@
                         CornerRadius="8"
                         Padding="14,10"
                         Margin="0,8,0,0">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <DockPanel
+                            LastChildFill="False">
+                            <StackPanel
+                                DockPanel.Dock="Right"
+                                Orientation="Horizontal">
                                 <Button
                                     Style="{StaticResource ButtonSecondary}"
                                     Margin="0,0,8,0"
                                     Command="{Binding DataContext.RevertCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                    <StackPanel Orientation="Horizontal">
+                                    <StackPanel
+                                        Orientation="Horizontal">
                                         <Path
                                             Style="{StaticResource DeviceButtonIcon}"
-                                            Data="{StaticResource DeviceUndoIcon}"/>
-                                        <TextBlock Text="撤销修改"/>
+                                            Data="{StaticResource DeviceUndoIcon}" />
+                                        <TextBlock
+                                            Text="撤销修改" />
                                     </StackPanel>
                                 </Button>
                                 <Button
                                     Style="{StaticResource ButtonAccent}"
                                     Command="{Binding DataContext.SaveCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                    <StackPanel Orientation="Horizontal">
+                                    <StackPanel
+                                        Orientation="Horizontal">
                                         <Path
                                             Style="{StaticResource DeviceButtonIcon}"
-                                            Data="{StaticResource DeviceSaveIcon}"/>
+                                            Data="{StaticResource DeviceSaveIcon}" />
                                         <TextBlock
                                             Text="保存配置"
-                                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
-                            <TextBlock
-                                Text="{Binding SaveText}"
-                                VerticalAlignment="Center"
-                                FontSize="11"
-                                Margin="0,0,8,0"
-                                TextTrimming="CharacterEllipsis">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDirty}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
                         </DockPanel>
                     </Border>
                 </Grid>
             </Border>
-            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="10">
+            <Border
+                Grid.Column="2"
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="10">
                 <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasSelection}" Value="False">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
+                    <StaticResource
+                        ResourceKey="HardwareHasSelectionBorderStyle" />
                 </Border.Style>
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
                     <Path
                         Style="{StaticResource DeviceIcon}"
                         Data="{StaticResource DeviceConnectIcon}"
                         Width="36"
                         Height="36"
                         Stroke="{DynamicResource AccentTextBrush}"
-                        Margin="0,0,0,18"/>
-                    <TextBlock Text="添加第一台设备" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        Margin="0,0,0,18" />
+                    <TextBlock
+                        Text="添加第一台设备"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        HorizontalAlignment="Center" />
                     <TextBlock
                         Text="连接源表、光谱仪或运动控制服务器"
                         Foreground="{DynamicResource TextSecondaryBrush}"
                         FontSize="12"
-                        Margin="0,8,0,20"/>
+                        Margin="0,8,0,20" />
                     <Button
                         Style="{StaticResource ButtonAccent}"
                         Command="{Binding AddDeviceCommand}"
                         HorizontalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Style="{StaticResource DeviceButtonIcon}" Data="{StaticResource DeviceAddIcon}"/>
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceButtonIcon}"
+                                Data="{StaticResource DeviceAddIcon}" />
                             <TextBlock
                                 Text="添加设备"
-                                Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

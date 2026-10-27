@@ -20,6 +20,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class SpectralConditionView : UserControl
    {
+      /// <summary>
+      /// 初始化 SpectralConditionView 实例。
+      /// </summary>
       public SpectralConditionView()
       {
          InitializeComponent();

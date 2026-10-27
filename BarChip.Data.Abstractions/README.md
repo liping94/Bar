@@ -1,0 +1,9 @@
+# BarChip.Data.Abstractions
+
+面向 `net6.0` 的数据库契约。`IDatabaseServiceFactory` 按 `DatabaseProvider` 和连接名称创建固定连接的 `IDataService`；业务用泛型方法操作实体。
+
+`Storage.cs` 定义仓储、会话、查询、分页、索引和 JSON 列等接口及特性。会话回调将一组操作绑定到同一受控会话；调用方不应在回调内重新进入外层服务。实体主键、字段和查询表达式受实现层的校验约束。
+
+应用注册工厂，具体业务决定连接选择和写入时机。该契约不包含“测试完成后自动保存”的约定。
+
+完整示例与支持范围见 [数据库使用说明](../BarChip.Data/README.md)。构建：`dotnet build BarChip.Data.Abstractions/BarChip.Data.Abstractions.csproj`；契约验证：`dotnet run --project BarChip.Data.Tests`。

@@ -18,7 +18,6 @@
     <None Remove="Images\HomePage\关闭.png" />
     <None Remove="Images\HomePage\最大化.png" />
     <None Remove="Images\HomePage\最小化.png" />
-    <None Remove="Images\HomePage\用户管理.png" />
     <None Remove="Images\HomePage\设置.png" />
     <None Remove="Images\HomePage\还原.png" />
     <None Remove="Images\Login\BAR条登录界面11.jpg" />
@@ -64,7 +63,6 @@
     <Resource Include="Images\HomePage\关闭.png" />
     <Resource Include="Images\HomePage\最大化.png" />
     <Resource Include="Images\HomePage\最小化.png" />
-    <Resource Include="Images\HomePage\用户管理.png" />
     <Resource Include="Images\HomePage\设置.png" />
     <Resource Include="Images\HomePage\还原.png" />
     <Resource Include="Images\Login\BAR条登录界面11.jpg" />

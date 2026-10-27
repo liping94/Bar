@@ -10,7 +10,9 @@ using BarChip.View.Models;
 
 namespace BarChip.View.Uc;
 
-/// <summary>ScottPlot 的视图适配器；ViewModel 仅提供曲线数据，不持有图表控件。</summary>
+/// <summary>
+/// ScottPlot 的视图适配器；ViewModel 仅提供曲线数据，不持有图表控件。
+/// </summary>
 public sealed class OperationPlot : ContentControl
 {
    private WpfPlot? _plot;
@@ -32,27 +34,77 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty RenderEmptyProperty=DependencyProperty.Register(nameof(RenderEmpty),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,DataChanged));
    public static readonly DependencyProperty PrioritizeInitialRenderProperty = DependencyProperty.Register(
       nameof(PrioritizeInitialRender), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
-   /// <summary>弹窗首帧在 Loaded 阶段准备；后续数据更新仍合并到后台队列。</summary>
+   /// <summary>
+   /// 弹窗首帧在 Loaded 阶段准备；后续数据更新仍合并到后台队列。
+   /// </summary>
    public bool PrioritizeInitialRender { get => (bool)GetValue(PrioritizeInitialRenderProperty); set => SetValue(PrioritizeInitialRenderProperty, value); }
    public static readonly DependencyProperty RequireControlForZoomProperty = DependencyProperty.Register(nameof(RequireControlForZoom), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
+   /// <summary>
+   /// 是否需要按住 Ctrl 才允许滚轮缩放。
+   /// </summary>
    public bool RequireControlForZoom { get => (bool)GetValue(RequireControlForZoomProperty); set => SetValue(RequireControlForZoomProperty, value); }
    public static readonly DependencyProperty ShowConfigurationHeadingProperty=DependencyProperty.Register(nameof(ShowConfigurationHeading),typeof(bool),typeof(OperationPlot),new PropertyMetadata(true,DataChanged));
    public static readonly DependencyProperty ErrorTextProperty=DependencyProperty.Register(nameof(ErrorText),typeof(string),typeof(OperationPlot),new PropertyMetadata(""));
    public static readonly DependencyProperty UseBasicStyleWhenMissingConfigurationProperty=DependencyProperty.Register(nameof(UseBasicStyleWhenMissingConfiguration),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,ConfigurationBindingChanged));
+   /// <summary>
+   /// 配置信息。
+   /// </summary>
    public PlotTypeDefinition? Configuration {get=>(PlotTypeDefinition?)GetValue(ConfigurationProperty);set=>SetValue(ConfigurationProperty,value);}
+   /// <summary>
+   /// 配置信息标识。
+   /// </summary>
    public string ConfigurationId {get=>(string)GetValue(ConfigurationIdProperty);set=>SetValue(ConfigurationIdProperty,value);}
+   /// <summary>
+   /// 当前实际使用的曲线配置标识。
+   /// </summary>
    internal string EffectiveConfigurationId => _resolvedId;
+   /// <summary>
+   /// 配置访问服务。
+   /// </summary>
    public PlotTypeConfigurationService? ConfigurationService {get=>(PlotTypeConfigurationService?)GetValue(ConfigurationServiceProperty);set=>SetValue(ConfigurationServiceProperty,value);}
+   /// <summary>
+   /// 图表视口调整请求。
+   /// </summary>
    public PlotViewportRequest? ViewportRequest {get=>(PlotViewportRequest?)GetValue(ViewportRequestProperty);set=>SetValue(ViewportRequestProperty,value);}
+   /// <summary>
+   /// 是否绘制空图表。
+   /// </summary>
    public bool RenderEmpty {get=>(bool)GetValue(RenderEmptyProperty);set=>SetValue(RenderEmptyProperty,value);}
+   /// <summary>
+   /// 是否显示配置标题。
+   /// </summary>
    public bool ShowConfigurationHeading {get=>(bool)GetValue(ShowConfigurationHeadingProperty);set=>SetValue(ShowConfigurationHeadingProperty,value);}
+   /// <summary>
+   /// 错误信息文本。
+   /// </summary>
    public string ErrorText {get=>(string)GetValue(ErrorTextProperty);private set=>SetValue(ErrorTextProperty,value);}
+   /// <summary>
+   /// 配置缺失时是否使用基础图表样式。
+   /// </summary>
    public bool UseBasicStyleWhenMissingConfiguration {get=>(bool)GetValue(UseBasicStyleWhenMissingConfigurationProperty);set=>SetValue(UseBasicStyleWhenMissingConfigurationProperty,value);}
+   /// <summary>
+   /// 已配置的坐标轴。
+   /// </summary>
    internal IReadOnlyDictionary<string,ScottPlot.IAxis>? ConfiguredAxes=>_renderer?.Axes;
+   /// <summary>
+   /// 横向显示的纵轴标题。
+   /// </summary>
    internal IReadOnlyList<HorizontalAxisTitles.Entry> HorizontalTitles => _renderer?.HorizontalTitles ?? [];
+   /// <summary>
+   /// 已创建的对象数量。
+   /// </summary>
    internal static int CreatedCount { get; private set; }
+   /// <summary>
+   /// 当前活动对象数量。
+   /// </summary>
    internal static int LiveCount { get; private set; }
+   /// <summary>
+   /// 已完成的绘制次数。
+   /// </summary>
    internal int DrawCount { get; private set; }
+   /// <summary>
+   /// 初始化 OperationPlot 实例。
+   /// </summary>
    public OperationPlot()
    {
       SetResourceReference(SurfaceProperty, "SurfaceBrush");
@@ -65,12 +117,21 @@ public sealed class OperationPlot : ContentControl
       DataContextChanged += (_, _) => { Release(); Schedule(true); };
    }
 
+   /// <summary>
+   /// 处理图表上的预览滚轮事件。
+   /// </summary>
+   /// <param name="e">事件参数。</param>
    protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
    {
       base.OnPreviewMouseWheel(e);
       HandleMouseWheel(e, Keyboard.Modifiers);
    }
 
+   /// <summary>
+   /// 处理图表滚轮缩放并保留页面滚动行为。
+   /// </summary>
+   /// <param name="e">事件参数。</param>
+   /// <param name="modifiers">当前按下的修饰键。</param>
    internal void HandleMouseWheel(MouseWheelEventArgs e, ModifierKeys modifiers)
    {
       // 截断隧道路由，避免 ScottPlot 和外层 ScrollViewer 同时消费一次滚轮。
@@ -84,12 +145,21 @@ public sealed class OperationPlot : ContentControl
       if (_plot is not null) ZoomAt(e.Delta, _plot.GetPlotPixelPosition(e));
    }
 
+   /// <summary>
+   /// 处理图表鼠标按下时的交互状态。
+   /// </summary>
+   /// <param name="e">事件参数。</param>
    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
    {
       base.OnPreviewMouseDown(e);
       if (_plot is not null && e.ChangedButton is MouseButton.Left or MouseButton.Right) _userViewport = true;
    }
 
+   /// <summary>
+   /// 围绕指定位置缩放图表坐标范围。
+   /// </summary>
+   /// <param name="delta">滚轮或移动的增量。</param>
+   /// <param name="pixel">像素位置。</param>
    internal void ZoomAt(int delta, ScottPlot.Pixel pixel)
    {
       if (_plot is null || delta == 0) return;
@@ -112,6 +182,11 @@ public sealed class OperationPlot : ContentControl
       _plot.Refresh();
    }
 
+   /// <summary>
+   /// 在控件加载后连接数据和界面事件。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void OnLoaded(object sender, RoutedEventArgs e)
    {
       BindConfiguration();
@@ -126,6 +201,11 @@ public sealed class OperationPlot : ContentControl
       // 新弹窗的内容尚未创建，不能让其首帧等待低优先级刷新队列。
       if (PrioritizeInitialRender && _plot is null) RenderPending();
    }
+   /// <summary>
+   /// 在控件卸载时断开数据和界面事件。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void OnUnloaded(object sender, RoutedEventArgs e)
    {
       if(_subscribedStore is not null)_subscribedStore.Changed-=StoreChanged;
@@ -134,12 +214,24 @@ public sealed class OperationPlot : ContentControl
       _pending?.Abort(); _pending = null;
       DetachViewport(); Release();
    }
+   /// <summary>
+   /// 取消订阅图表视口。
+   /// </summary>
    private void DetachViewport()
    {
       if (_scroller is not null) _scroller.ScrollChanged -= OnScroll;
       _scroller = null; _viewport = null;
    }
+   /// <summary>
+   /// 在滚动位置变化后更新图表绘制状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void OnScroll(object sender, ScrollChangedEventArgs e) => Schedule(false);
+   /// <summary>
+   /// 判断图表是否位于当前可见区域。
+   /// </summary>
+   /// <returns>图表是否位于当前可见区域。</returns>
    private bool InViewport()
    {
       if (!IsLoaded || !IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return false;
@@ -147,6 +239,9 @@ public sealed class OperationPlot : ContentControl
       try { return TransformToAncestor(_viewport).TransformBounds(new Rect(RenderSize)).IntersectsWith(new Rect(_viewport.RenderSize)); }
       catch (InvalidOperationException) { return false; }
    }
+   /// <summary>
+   /// 释放当前持有的资源或设备使用权。
+   /// </summary>
    private void Release()
    {
       if (_plot is null) return;
@@ -157,7 +252,15 @@ public sealed class OperationPlot : ContentControl
       _userViewport = false;
    }
 
+   /// <summary>
+   /// 在曲线配置绑定变化后重新连接配置服务。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void ConfigurationBindingChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)=>((OperationPlot)d).BindConfiguration();
+   /// <summary>
+   /// 绑定配置信息。
+   /// </summary>
    private async void BindConfiguration()
    {
       if(_subscribedStore is not null)_subscribedStore.Changed-=StoreChanged;
@@ -177,6 +280,11 @@ public sealed class OperationPlot : ContentControl
       }
       catch(Exception ex){if(IsLoaded&&version==_bindingVersion){ErrorText=ex.GetBaseException().Message;Release();}}
    }
+   /// <summary>
+   /// 在持久化数据变化后刷新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private void StoreChanged(object? sender,PlotTypeChangedEventArgs e)
    {
       Dispatcher.BeginInvoke(new Action(()=>
@@ -185,13 +293,24 @@ public sealed class OperationPlot : ContentControl
          ResolveConfiguration();UpdateConfigurationStatus();Schedule(true);
       }));
    }
+   /// <summary>
+   /// 解析配置信息。
+   /// </summary>
    private void ResolveConfiguration()
    {
       _resolvedId = ConfigurationId;
       _resolvedConfiguration = _subscribedStore?.Find(_resolvedId);
    }
+   /// <summary>
+   /// 更新配置有效状态。
+   /// </summary>
    private void UpdateConfigurationStatus() => ErrorText = _resolvedConfiguration is not null || _resolvedId.Length == 0 ? "" :
       UseBasicStyleWhenMissingConfiguration ? $"未配置 {_resolvedId}，当前使用基础样式" : $"找不到曲线类型：{_resolvedId}";
+   /// <summary>
+   /// 根据视口请求更新图表显示范围。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void ViewportChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)
    {
       var control=(OperationPlot)d;if(control._plot is null||e.NewValue is not PlotViewportRequest request)return;
@@ -209,20 +328,55 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty SurfaceProperty = DependencyProperty.Register(nameof(Surface), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Transparent, ThemeChanged));
    public static readonly DependencyProperty AxisBrushProperty = DependencyProperty.Register(nameof(AxisBrush), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Gray, ThemeChanged));
    public static readonly DependencyProperty LineBrushProperty = DependencyProperty.Register(nameof(LineBrush), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Transparent, ThemeChanged));
+   /// <summary>
+   /// 曲线系列配置集合。
+   /// </summary>
    public IReadOnlyList<OperationCurveSeries>? Series { get => (IReadOnlyList<OperationCurveSeries>?)GetValue(SeriesProperty); set => SetValue(SeriesProperty, value); }
+   /// <summary>
+   /// 横坐标标签。
+   /// </summary>
    public string XLabel { get => (string)GetValue(XLabelProperty); set => SetValue(XLabelProperty, value); }
+   /// <summary>
+   /// 纵坐标标签。
+   /// </summary>
    public string YLabel { get => (string)GetValue(YLabelProperty); set => SetValue(YLabelProperty, value); }
+   /// <summary>
+   /// 绘制区域。
+   /// </summary>
    public Brush Surface { get => (Brush)GetValue(SurfaceProperty); set => SetValue(SurfaceProperty, value); }
+   /// <summary>
+   /// 坐标轴画刷。
+   /// </summary>
    public Brush AxisBrush { get => (Brush)GetValue(AxisBrushProperty); set => SetValue(AxisBrushProperty, value); }
+   /// <summary>
+   /// 线条画刷。
+   /// </summary>
    public Brush LineBrush { get => (Brush)GetValue(LineBrushProperty); set => SetValue(LineBrushProperty, value); }
+   /// <summary>
+   /// 图表控件。
+   /// </summary>
    internal WpfPlot? PlotControl => _plot;
+   /// <summary>
+   /// 在运行数据变化后更新关联状态。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void DataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {
       var control = (OperationPlot)d;
       if (e.Property != SeriesProperty) control._userViewport = false;
       control.Schedule(!control._userViewport);
    }
+   /// <summary>
+   /// 在主题变化后更新关联状态。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void ThemeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((OperationPlot)d).Schedule(false);
+   /// <summary>
+   /// 合并刷新请求并安排下一次图表绘制。
+   /// </summary>
+   /// <param name="autoscale">是否自动调整坐标范围。</param>
    private void Schedule(bool autoscale)
    {
       _autoscale |= autoscale;
@@ -231,6 +385,9 @@ public sealed class OperationPlot : ContentControl
       var priority = PrioritizeInitialRender && _plot is null ? DispatcherPriority.Loaded : DispatcherPriority.Background;
       _pending = Dispatcher.BeginInvoke(priority, new Action(RenderPending));
    }
+   /// <summary>
+   /// 绘制待处理内容。
+   /// </summary>
    private void RenderPending()
    {
       if (_pending is { Status: DispatcherOperationStatus.Pending }) _pending.Abort();
@@ -243,8 +400,17 @@ public sealed class OperationPlot : ContentControl
       if (_plot is null) { _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++; }
       Draw(scale);
    }
+   /// <summary>
+   /// 将配置颜色转换为绘图库使用的颜色值。
+   /// </summary>
+   /// <param name="brush">绘制使用的画刷。</param>
+   /// <returns>绘图库使用的颜色值。</returns>
    private static ScottPlot.Color Color(Brush brush) => brush is SolidColorBrush b
       ? new ScottPlot.Color(b.Color.R, b.Color.G, b.Color.B, b.Color.A) : ScottPlot.Colors.Transparent;
+   /// <summary>
+   /// 绘制当前图表数据并应用有效配置。
+   /// </summary>
+   /// <param name="autoscale">是否自动调整坐标范围。</param>
    private void Draw(bool autoscale)
    {
       if (_plot is null) return;

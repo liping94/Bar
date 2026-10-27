@@ -129,7 +129,7 @@ internal static partial class Program
             using var errors = new BindingErrors(); trace.Switch.Level = SourceLevels.Warning; trace.Listeners.Add(errors);
             try
             {
-                var source = ValidHardware("源表一"); var second = ValidHardware("源表二");
+                var source = ValidHardware("源表一"); var second = PssHardware("源表二");
                 Complete(async () => { await hardware.SaveAsync(source); await hardware.SaveAsync(second); await hardware.ConnectAsync(source.Id); }, root);
                 Request(manager, RegionConstant.MainRegion, nameof(TestSettingView)); Layout(root);
                 var view = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion); var vm = (TestSettingViewModel)view.DataContext;
@@ -154,6 +154,15 @@ internal static partial class Program
                 vm.UpdateStation(station, changed); Layout(root);
                 Assert(ReferenceEquals(station.Info, info) && ReferenceEquals(station.LivCondition, conditions) && station.Id == id, "更新硬件替换工位身份或测试条件");
                 Assert(vm.DeviceSummaries[1].Binding.Alias == "新别名" && vm.HasStationChanges, "多设备变更未刷新摘要和保存状态");
+                var originalBindings = changed.DeviceBindings.ToList();
+                changed.DeviceBindings = originalBindings.Select(b => b.Key == "smu1" ? b with { DeviceId = second.Id } : b).ToList();
+                vm.UpdateStation(station, changed); Layout(root);
+                Assert(station.LivCondition!.CurrentRange?.ModelId == second.ModelId
+                    && station.EaCondition!.CurrentRangeSelection?.ModelId == second.ModelId,
+                    "工位编辑替换源表后，LIV 或 EA 仍引用旧源表档位。");
+                Assert(other.LivCondition!.CurrentRange?.ModelId != second.ModelId, "编辑工位替换源表影响了其它工位。");
+                changed.DeviceBindings = originalBindings;
+                vm.UpdateStation(station, changed); Layout(root);
                 Complete(vm.SaveParametersAsync, root); var restored = new AppContext(path); restored.InitParam.GetAwaiter().GetResult();
                 Assert(restored.Condition!.StationConditions[0].Info!.DeviceBindings.SequenceEqual(station.Info.DeviceBindings), "设备 Key 保存恢复失真");
                 station.Info.Prefix = "未保存";

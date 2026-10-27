@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
@@ -92,7 +92,7 @@ internal static partial class Program
                 await page.LoadedCommand.ExecuteAsync(null);
                 var draft = PlotTestFixtures.Create("IRVR_LIVE", "IRVR 实时", "IRVR") with { ActionIds = ["builtin.irvr"] };
                 draft.Axes[1] = draft.Axes[1] with { TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove };
-                var config = await context.PlotTypes.SaveAsync(draft);
+                var config = await TestPlotStore(context).SaveAsync(draft);
                 var station = page.Stations.Single(); var chart = station.Charts.Single();
                 chart.PlotConfigId = config.ConfigId;
                 page.SelectedStation = station;

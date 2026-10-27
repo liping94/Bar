@@ -21,6 +21,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class CurvilinearView : UserControl
    {
+      /// <summary>
+      /// 初始化 CurvilinearView 实例。
+      /// </summary>
       public CurvilinearView()
       {
          InitializeComponent();
@@ -33,6 +36,11 @@ namespace BarChip.View.Views
             UpdateDrawerLayout();
          };
       }
+      /// <summary>
+      /// 在编辑器变化后更新关联状态。
+      /// </summary>
+      /// <param name="sender">触发事件的对象。</param>
+      /// <param name="e">事件参数。</param>
       private void OnEditorChanged(object? sender, PropertyChangedEventArgs e)
       {
          if (e.PropertyName is nameof(CurvilinearViewModel.IsInspectorOpen) or nameof(CurvilinearViewModel.IsActionPickerOpen)
@@ -40,6 +48,9 @@ namespace BarChip.View.Views
              or nameof(CurvilinearViewModel.IsDeleteAxisOpen) or nameof(CurvilinearViewModel.IsDiscardOpen) or nameof(CurvilinearViewModel.IsHelpOpen))
             UpdateDrawerLayout();
       }
+      /// <summary>
+      /// 根据编辑区域尺寸安排属性抽屉的位置。
+      /// </summary>
       private void UpdateDrawerLayout()
       {
          if (EditorViewport is null || DataContext is not CurvilinearViewModel page) return;

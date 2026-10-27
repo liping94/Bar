@@ -20,6 +20,9 @@ namespace BarChip.View.Uc.UcMetering.Views
    /// </summary>
    public partial class IthMeteringView : UserControl
    {
+      /// <summary>
+      /// 初始化 IthMeteringView 实例。
+      /// </summary>
       public IthMeteringView()
       {
          InitializeComponent();

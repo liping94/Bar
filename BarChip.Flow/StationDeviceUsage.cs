@@ -5,9 +5,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace BarChip.Flow;
 
-/// <summary>自动识别脚本文本中的字面量 Key；Action 不需声明设备，运行时按 Key 校验并取得实例。</summary>
+/// <summary>
+/// 自动识别脚本文本中的字面量 Key；Action 不需声明设备，运行时按 Key 校验并取得实例。
+/// </summary>
 public static class StationDeviceUsage
 {
+    /// <summary>
+    /// 按稳定标识查找匹配的条目。
+    /// </summary>
+    /// <param name="node">流程节点。</param>
+    /// <returns>需要申请的设备类型及绑定键集合。</returns>
     public static IReadOnlyList<StationDeviceRequest> Find(FlowNode node)
     {
         if (node.Mode != FlowExecutionMode.Script)

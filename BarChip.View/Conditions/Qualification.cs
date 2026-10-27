@@ -6,13 +6,24 @@ using Prism.Mvvm;
 
 namespace BarChip.View.Conditions;
 
-/// <summary>属性可选状态和判断行分别持久化；停用属性不删除判断行或范围。</summary>
+/// <summary>
+/// 属性可选状态和判断行分别持久化；停用属性不删除判断行或范围。
+/// </summary>
 public sealed class Qualification
 {
+    /// <summary>
+    /// 已启用的指标键集合。
+    /// </summary>
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public ObservableCollection<string> EnabledMetricKeys { get; set; } = new();
+    /// <summary>
+    /// 配置规则。
+    /// </summary>
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public ObservableCollection<QualificationRule> Rules { get; set; } = new();
+    /// <summary>
+    /// 补齐缺省字段并规范化配置结构。
+    /// </summary>
     public void Normalize()
     {
         EnabledMetricKeys ??= new(); Rules ??= new();
@@ -23,16 +34,24 @@ public sealed class Qualification
 
 public sealed class QualificationRule : BindableBase
 {
+    /// <summary>
+    /// 分组。
+    /// </summary>
     public QualificationGroup Group { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 获取或设置本行是否参与合格性判定，同时控制本行属性与范围的编辑状态。
     /// </summary>
-    /// <remarks>
-    /// 为 false 时保留目标及范围，跳过本行的属性、范围校验，不将本行加入判定计划。
-    /// 此状态与左侧属性是否可选相互独立。
-    /// </remarks>
     public bool IsEnabled { get; set => SetProperty(ref field, value); } = true;
+    /// <summary>
+    /// 规则作用的目标。
+    /// </summary>
     public GradeMetricTarget? Target { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 下限值。
+    /// </summary>
     public double? Min { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 上限值。
+    /// </summary>
     public double? Max { get; set => SetProperty(ref field, value); }
 }

@@ -1,4 +1,4 @@
-﻿using FileOperation;
+using FileOperation;
 using BarChip.Language.Models;
 using BarChip.View.Conditions;
 using System.IO;
@@ -10,6 +10,9 @@ namespace BarChip.View.Store;
 public class AppContext
 {
     private static readonly Lazy<AppContext> Lazy = new(() => new AppContext("Param", null, true));
+    /// <summary>
+    /// 共享实例。
+    /// </summary>
     public static AppContext Instance => Lazy.Value;
 
     private Task? _initParam;
@@ -18,27 +21,130 @@ public class AppContext
     private readonly Func<Task<ProcessCondition>>? _parameterLoader;
     private readonly List<WeakReference<IModelDraft>> _drafts = new();
     private string _savedCondition = "";
+    private StationPlotConfigurationStore? _stationPlots;
+    private Dictionary<Guid, PlotTypeConfigurationService> _plotServices = new();
+    private readonly string _legacyPlotKey;
+    private SourceRangeSynchronizationService? _sourceRanges;
+    /// <summary>
+    /// 参数是否已加载。
+    /// </summary>
+    internal bool ParametersLoaded { get; private set; }
+    /// <summary>
+    /// 是否正在同步源表档位引用。
+    /// </summary>
+    internal bool IsSynchronizingSourceRanges => _sourceRanges?.IsSynchronizing == true;
 
+    /// <summary>
+    /// 绑定硬件访问服务。
+    /// </summary>
+    /// <param name="hardware">硬件访问服务。</param>
+    public void BindHardware(HardwareService hardware)
+    {
+        if (_sourceRanges is not null && !ReferenceEquals(_sourceRanges.Hardware, hardware))
+            throw new InvalidOperationException("参数上下文已经关联其它硬件目录。");
+        _sourceRanges ??= new SourceRangeSynchronizationService(this, hardware);
+        _sourceRanges.SynchronizeAll();
+    }
+
+    /// <summary>
+    /// 同步源表档位引用。
+    /// </summary>
+    /// <param name="station">工位。</param>
+    /// <returns>同步源表档位引用是否成功。</returns>
+    internal bool SynchronizeSourceRanges(StationCondition? station) =>
+        station is not null && _sourceRanges?.Synchronize(station) == true;
+
+    /// <summary>
+    /// 初始化 AppContext 实例。
+    /// </summary>
     public AppContext() : this("Param", null, false)
     {
     }
 
+    /// <summary>
+    /// 初始化 AppContext 实例。
+    /// </summary>
+    /// <param name="parameterPath">转换或调用参数路径。</param>
+    /// <param name="parameterLoader">异步加载测试参数的回调。</param>
+    /// <param name="enableModels">是否允许选择测试型号。</param>
+    /// <param name="modelStore">测试型号存储服务。</param>
     internal AppContext(string parameterPath, Func<Task<ProcessCondition>>? parameterLoader = null,
         bool enableModels = false, TestModelStore? modelStore = null)
     {
         _parameterPath = parameterPath;
         _parameterLoader = parameterLoader;
         Models = modelStore ?? (enableModels ? new TestModelStore() : null);
-        PlotTypes = new Services.PlotTypeConfigurationService(parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types");
-        CsvDesigner = new Services.CsvDesignerStore(parameterPath == "Param" ? "CsvHeaderDesigner.json" : parameterPath + "-csv-designer");
+        _legacyPlotKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
+        CsvTemplates = new Services.CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
+        CsvSources.Register("CurrentHome", "首页输入（当前值）", () => Condition?.OperationCondition);
+        CsvSources.Register("System", "系统信息（当前值）", () => new CsvSystemInfo(ActiveModel?.Name, ActiveModel?.Code,
+            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString()));
+        CsvSources.RegisterRow("ChipSummary", "Chip 测试汇总", row => new CsvChipResultSummary(row.TestResults.Count(result => result is not null)));
     }
 
-    public Services.PlotTypeConfigurationService PlotTypes { get; }
-    public Services.CsvDesignerStore CsvDesigner { get; }
+    public event EventHandler<StationConfigurationChangedEventArgs>? StationPlotsChanged;
+
+    /// <summary>
+    /// 获取指定工位的独立曲线配置服务。
+    /// </summary>
+    /// <param name="stationId">工位的稳定标识。</param>
+    /// <returns>指定工位的独立曲线配置服务。</returns>
+    public PlotTypeConfigurationService GetPlotTypes(Guid stationId)
+    {
+        if (_stationPlots is null || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
+            throw new InvalidOperationException("工位不存在或参数尚未初始化。");
+        lock (_plotServices)
+        {
+            if (_plotServices.TryGetValue(stationId, out var existing)) return existing;
+            var scope = _stationPlots;
+            var service = new PlotTypeConfigurationService(scope.Read(stationId), async library =>
+            {
+                if (!ReferenceEquals(scope, _stationPlots) || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
+                    throw new InvalidOperationException("工位已删除或型号已切换，不能保存原工位曲线。");
+                await scope.SaveAsync(stationId, library);
+            });
+            service.Changed += (_, _) => StationPlotsChanged?.Invoke(this, new(stationId));
+            _plotServices.Add(stationId, service);
+            return service;
+        }
+    }
+    /// <summary>
+    /// CSV 公共数据来源目录。
+    /// </summary>
+    public CsvPublicSources CsvSources { get; } = new();
+    /// <summary>
+    /// CSV 模板存储服务。
+    /// </summary>
+    public Services.CsvTemplateStore CsvTemplates { get; }
+    /// <summary>
+    /// 读取已保存的硬件条件配置。
+    /// </summary>
+    /// <returns>各测试型号的名称及已保存测试条件。</returns>
+    internal async Task<IReadOnlyList<(string Name,ProcessCondition Condition)>> ReadSavedHardwareConditionsAsync()
+    {
+        if (Models is not null) return await Models.ReadHardwareConditionsAsync();
+        var path = Path.IsPathRooted(_parameterPath) ? _parameterPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pss","Storage",_parameterPath);
+        if (!File.Exists(path)) return Array.Empty<(string,ProcessCondition)>();
+        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),new JsonSerializerSettings { TypeNameHandling=TypeNameHandling.Auto })
+            ?? throw new InvalidDataException("参数文件无法读取，不能检查硬件引用。");
+        condition.NormalizeStations(); return new[] { ("已保存参数",condition) };
+    }
+    /// <summary>
+    /// 可选测试型号。
+    /// </summary>
     public TestModelStore? Models { get; }
+    /// <summary>
+    /// 当前测试型号。
+    /// </summary>
     public TestModelInfo? ActiveModel { get; private set; }
+    /// <summary>
+    /// 型号切换的版本号。
+    /// </summary>
     public long ModelGeneration { get; private set; }
 
+    /// <summary>
+    /// 测试条件。
+    /// </summary>
     public ProcessCondition? Condition { get; set; }
 
     /// <summary>
@@ -50,7 +156,6 @@ public class AppContext
     /// <summary>
     /// 初始化参数
     /// </summary>
-    /// <returns></returns>
     public Task InitParam
     {
         get
@@ -59,6 +164,10 @@ public class AppContext
         }
     }
 
+    /// <summary>
+    /// 重新尝试加载型号和测试参数。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task RetryInitializationAsync()
     {
         lock (_initGate)
@@ -68,23 +177,39 @@ public class AppContext
         }
     }
 
+    /// <summary>
+    /// 加载配置参数。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     private async Task LoadParametersAsync()
     {
         // Tests that supply a private parameter key keep the existing single-file behavior.
+        var loadedFromFile = Models is null && Condition is null && _parameterLoader is null;
         ProcessCondition? condition;
         if (Models is not null)
         {
             var package = await Models.InitializeAsync();
-            await PlotTypes.SetScopeAsync(package.PlotPath, new PlotTypeConfigurationService(package.PlotPath), false);
-            await CsvDesigner.SetScopeAsync(package.CsvPath);
+            _stationPlots = package.StationPlots;
+            await CsvTemplates.SetScopeAsync(package.CsvTemplatePath);
             ActiveModel = package.Info;
             condition = package.Condition;
         }
         else condition = Condition ?? (_parameterLoader is not null ? await _parameterLoader() :
             await LocalStorage.Instance.GetAsync(_parameterPath, () => new ProcessCondition()));
-        condition!.NormalizeStations();
+        var needsStationIds = condition!.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
+        condition.NormalizeStations();
+        if (needsStationIds && loadedFromFile && !await LocalStorage.Instance.WriteAsync(_parameterPath, condition))
+            throw new IOException("保存旧参数工位身份失败，无法迁移曲线配置。");
         Condition = condition;
+        if (_stationPlots is null)
+        {
+            var plots = new StationPlotConfigurationStore(_legacyPlotKey);
+            await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
+            _stationPlots = plots;
+        }
         _savedCondition = Fingerprint(condition);
+        ParametersLoaded = true;
+        if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         ParametersInitialized?.Invoke(this, EventArgs.Empty);
     }
 
@@ -95,14 +220,28 @@ public class AppContext
     public event EventHandler<StationConfigurationChangedEventArgs>? StationConfigurationChanged;
     public event EventHandler<ActiveModelChangedEventArgs>? ActiveModelChanged;
 
+    /// <summary>
+    /// 测试条件是否存在未保存修改。
+    /// </summary>
     public bool HasUnsavedCondition => Condition is not null && Fingerprint(Condition) != _savedCondition;
+    /// <summary>
+    /// 当前型号是否存在未保存修改。
+    /// </summary>
     public bool HasUnsavedModelChanges => HasUnsavedCondition || LiveDrafts().Any(draft => draft.HasUnsavedChanges);
 
+    /// <summary>
+    /// 注册型号编辑草稿。
+    /// </summary>
+    /// <param name="draft">未保存的编辑草稿。</param>
     public void RegisterModelDraft(IModelDraft draft)
     {
         lock (_drafts) _drafts.Add(new(draft));
     }
 
+    /// <summary>
+    /// 枚举仍然存活的型号草稿参与者。
+    /// </summary>
+    /// <returns>仍然存活的型号草稿参与者集合。</returns>
     private IModelDraft[] LiveDrafts()
     {
         lock (_drafts)
@@ -113,12 +252,30 @@ public class AppContext
         }
     }
 
+    /// <summary>
+    /// 保存当前型号的全部未提交修改。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task SaveUnsavedModelChangesAsync()
     {
         if (HasUnsavedCondition && !await SaveAsync()) throw new IOException("保存当前型号参数失败。");
+        await SavePendingModelDraftsAsync();
+    }
+
+    /// <summary>
+    /// 保存当前型号各页面尚未提交的草稿。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
+    public async Task SavePendingModelDraftsAsync()
+    {
         foreach (var draft in LiveDrafts().Where(draft => draft.HasUnsavedChanges)) await draft.SavePendingAsync();
     }
 
+    /// <summary>
+    /// 完成草稿处理后切换当前测试型号。
+    /// </summary>
+    /// <param name="id">稳定标识。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task SwitchModelAsync(Guid id)
     {
         if (Models is null) throw new InvalidOperationException("当前环境没有启用测试型号库。");
@@ -127,47 +284,72 @@ public class AppContext
         var previousCondition = Condition;
         var previousGeneration = ModelGeneration;
         var previousSavedCondition = _savedCondition;
+        var previousPlots = _stationPlots;
+        var previousServices = _plotServices;
+        var checkpoints = LiveDrafts().OfType<IModelDraftCheckpoint>().Select(d => (Draft: d, State: d.CaptureDraft())).ToArray();
         var previous = await Models.LoadAsync(ActiveModel!.Id);
         var target = await Models.LoadAsync(id); // No live state changes before all target files validate.
         try
         {
-            await PlotTypes.SetScopeAsync(target.PlotPath, new PlotTypeConfigurationService(target.PlotPath), false);
-            await CsvDesigner.SetScopeAsync(target.CsvPath);
+            _stationPlots = target.StationPlots;
+            _plotServices = new();
+            await CsvTemplates.SetScopeAsync(target.CsvTemplatePath);
             await Models.ActivateAsync(id);
             Condition = target.Condition;
             ActiveModel = target.Info;
             _savedCondition = Fingerprint(target.Condition);
             ModelGeneration++;
+            if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
             foreach (var draft in LiveDrafts()) await draft.ReloadForModelAsync();
             ActiveModelChanged?.Invoke(this, new(previous.Info, target.Info, ModelGeneration));
-            PlotTypes.NotifyScopeChanged();
         }
         catch
         {
-            await PlotTypes.SetScopeAsync(previous.PlotPath, new PlotTypeConfigurationService(previous.PlotPath), false);
-            await CsvDesigner.SetScopeAsync(previous.CsvPath);
+            _stationPlots = previousPlots;
+            _plotServices = previousServices;
+            await CsvTemplates.SetScopeAsync(previous.CsvTemplatePath);
             await Models.ActivateAsync(previous.Info.Id);
             Condition = previousCondition;
             ActiveModel = previous.Info;
             ModelGeneration = previousGeneration;
             _savedCondition = previousSavedCondition;
+            foreach (var checkpoint in checkpoints) checkpoint.Draft.RestoreDraft(checkpoint.State);
             throw;
         }
     }
 
+    /// <summary>
+    /// 生成配置比较使用的稳定内容指纹。
+    /// </summary>
+    /// <param name="condition">测试条件。</param>
+    /// <returns>用于比较配置内容是否相同的指纹文本。</returns>
     private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(condition,
         new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
 
+    /// <summary>
+    /// 通知更新工位配置变更。
+    /// </summary>
+    /// <param name="stationId">工位的稳定标识。</param>
     public void NotifyStationConfigurationChanged(Guid stationId)
     {
-        if (Condition?.StationConditions.Any(station => station.Id == stationId) == true)
+        if (IsSynchronizingSourceRanges) return;
+        if (Condition?.StationConditions.FirstOrDefault(station => station.Id == stationId) is { } station)
+        {
+            SynchronizeSourceRanges(station);
             StationConfigurationChanged?.Invoke(this, new StationConfigurationChangedEventArgs(stationId));
+        }
     }
 
+    /// <summary>
+    /// 移除工位。
+    /// </summary>
+    /// <param name="station">工位。</param>
+    /// <returns>移除工位是否成功。</returns>
     public bool RemoveStation(StationCondition station)
     {
         if (Condition?.StationConditions.Remove(station) != true)
             return false;
+        lock (_plotServices) _plotServices.Remove(station.Id);
         StationRemoved?.Invoke(this, new StationRemovedEventArgs(station.Id));
         return true;
     }
@@ -176,12 +358,15 @@ public class AppContext
     /// <summary>
     /// 统一保存参数
     /// </summary>
-    /// <returns></returns>
+    /// <returns>统一保存参数是否成功。</returns>
     public async Task<bool> SaveAsync()
     {
         await InitParam;
+        if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         foreach (var station in Condition!.StationConditions)
         {
+            if (!(station.TemperatureCalibration ??= new()).IsValid)
+                throw new InvalidOperationException($"{station.Info?.Description}的温度校准参数无效。");
             var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError();
             if (temperatureError is not null)
                 throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的温度条件未完成：{temperatureError}");
@@ -198,6 +383,10 @@ public class AppContext
         return saved;
     }
 
+    /// <summary>
+    /// 保存型号条件配置。
+    /// </summary>
+    /// <returns>保存型号条件配置是否成功。</returns>
     private async Task<bool> SaveModelConditionAsync()
     {
         try { await Models!.SaveConditionAsync(ActiveModel!.Id, Condition!); return true; }
@@ -227,24 +416,81 @@ public class AppContext
 
 public interface IModelDraft
 {
+    /// <summary>
+    /// 是否存在未保存修改。
+    /// </summary>
     bool HasUnsavedChanges { get; }
+    /// <summary>
+    /// 保存当前作用域内尚未提交的编辑草稿。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     Task SavePendingAsync();
+    /// <summary>
+    /// 在型号切换后重新加载该型号的配置。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     Task ReloadForModelAsync();
 }
 
+/// <summary>
+/// 提供型号切换失败后恢复编辑草稿所需的快照。
+/// </summary>
+public interface IModelDraftCheckpoint
+{
+    /// <summary>
+    /// 捕获当前页面尚未保存的编辑状态。
+    /// </summary>
+    /// <returns>可用于恢复当前编辑状态的草稿快照。</returns>
+    object CaptureDraft();
+    /// <summary>
+    /// 恢复此前捕获的编辑状态。
+    /// </summary>
+    /// <param name="checkpoint">此前捕获的草稿快照。</param>
+    void RestoreDraft(object checkpoint);
+}
+
+/// <summary>
+/// 初始化 ActiveModelChangedEventArgs 实例。
+/// </summary>
+/// <param name="previous">上一个对象或状态。</param>
+/// <param name="current">当前实例。</param>
+/// <param name="generation">用于识别异步更新是否过期的版本号。</param>
 public sealed class ActiveModelChangedEventArgs(TestModelInfo previous, TestModelInfo current, long generation) : EventArgs
 {
+    /// <summary>
+    /// 上一个对象或状态。
+    /// </summary>
     public TestModelInfo Previous { get; } = previous;
+    /// <summary>
+    /// 切换后的测试型号。
+    /// </summary>
     public TestModelInfo Current { get; } = current;
+    /// <summary>
+    /// 用于识别异步更新是否过期的版本号。
+    /// </summary>
     public long Generation { get; } = generation;
 }
 
+/// <summary>
+/// 初始化 StationRemovedEventArgs 实例。
+/// </summary>
+/// <param name="stationId">工位的稳定标识。</param>
 public sealed class StationRemovedEventArgs(Guid stationId) : EventArgs
 {
+    /// <summary>
+    /// 工位的稳定标识。
+    /// </summary>
     public Guid StationId { get; } = stationId;
 }
 
+/// <summary>
+/// 初始化 StationConfigurationChangedEventArgs 实例。
+/// </summary>
+/// <param name="stationId">工位的稳定标识。</param>
 public sealed class StationConfigurationChangedEventArgs(Guid stationId) : EventArgs
 {
+    /// <summary>
+    /// 工位的稳定标识。
+    /// </summary>
     public Guid StationId { get; } = stationId;
 }

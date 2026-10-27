@@ -34,18 +34,30 @@ public sealed class LiteDbPermissionOptions
       Collections.Validate();
    }
 
-   /// <summary>数据库文件绝对路径或 LiteDB 特殊内存路径。</summary>
+   /// <summary>
+   /// 数据库文件绝对路径或 LiteDB 特殊内存路径。
+   /// </summary>
    public string DatabasePath { get; }
 
-   /// <summary>数据库连接方式。</summary>
+   /// <summary>
+   /// 数据库连接方式。
+   /// </summary>
    public LiteDbConnectionMode ConnectionMode { get; }
 
-   /// <summary>可选数据库密码。</summary>
+   /// <summary>
+   /// 可选数据库密码。
+   /// </summary>
    public string? Password { get; }
 
-   /// <summary>集合名称映射。</summary>
+   /// <summary>
+   /// 集合名称映射。
+   /// </summary>
    public PermissionCollectionNames Collections { get; }
 
+   /// <summary>
+   /// 创建数据库连接字符串。
+   /// </summary>
+   /// <returns>已规范化的 LiteDB 连接配置。</returns>
    internal ConnectionString CreateConnectionString() => new()
    {
       Filename = DatabasePath,
@@ -55,6 +67,11 @@ public sealed class LiteDbPermissionOptions
          : ConnectionType.Direct
    };
 
+   /// <summary>
+   /// 规范化权限数据库文件的完整路径。
+   /// </summary>
+   /// <param name="databasePath">数据库文件路径。</param>
+   /// <returns>权限数据库文件的完整路径。</returns>
    private static string NormalizeDatabasePath(string databasePath)
    {
       var trimmedPath = databasePath.Trim();

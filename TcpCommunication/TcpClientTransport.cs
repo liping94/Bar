@@ -34,9 +34,16 @@ internal sealed class TcpClientTransport : IDisposable
         _port = port;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 设备是否已连接。
+    /// </summary>
     public bool IsConnected => _client?.Connected == true && _stream != null;
 
+    /// <summary>
+    /// 建立设备通信连接。
+    /// </summary>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -67,6 +74,12 @@ internal sealed class TcpClientTransport : IDisposable
         }
     }
 
+    /// <summary>
+    /// 将请求内容异步发送到底层连接。
+    /// </summary>
+    /// <param name="buffer">数据缓冲区。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task SendAsync(byte[] buffer, CancellationToken cancellationToken)
     {
         if (buffer == null)
@@ -78,6 +91,14 @@ internal sealed class TcpClientTransport : IDisposable
         return GetStream().WriteAsync(buffer, 0, buffer.Length, cancellationToken);
     }
 
+    /// <summary>
+    /// 从底层连接异步接收字节数据。
+    /// </summary>
+    /// <param name="buffer">数据缓冲区。</param>
+    /// <param name="offset">跳过的记录数。</param>
+    /// <param name="count">数量。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>本次实际接收的字节数。</returns>
     public Task<int> ReceiveAsync(
         byte[] buffer,
         int offset,
@@ -93,6 +114,10 @@ internal sealed class TcpClientTransport : IDisposable
         return GetStream().ReadAsync(buffer, offset, count, cancellationToken);
     }
 
+    /// <summary>
+    /// 断开设备通信连接。
+    /// </summary>
+    /// <returns>表示异步操作完成的任务。</returns>
     public Task DisconnectAsync()
     {
         var stream = _stream;
@@ -106,7 +131,9 @@ internal sealed class TcpClientTransport : IDisposable
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 释放当前实例使用的资源。
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -118,6 +145,10 @@ internal sealed class TcpClientTransport : IDisposable
         _ = DisconnectAsync();
     }
 
+    /// <summary>
+    /// 获取通信数据流。
+    /// </summary>
+    /// <returns>当前连接使用的网络数据流。</returns>
     private NetworkStream GetStream()
     {
         if (_stream == null)
@@ -128,6 +159,9 @@ internal sealed class TcpClientTransport : IDisposable
         return _stream;
     }
 
+    /// <summary>
+    /// 检查实例是否已释放。
+    /// </summary>
     private void ThrowIfDisposed()
     {
         if (_disposed)

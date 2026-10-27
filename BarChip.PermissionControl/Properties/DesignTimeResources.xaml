@@ -1,7 +1,6 @@
-<ResourceDictionary
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
+        <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.Share;component/Resources.xaml"/>
+        <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.PermissionControl;component/Resources/Styles.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

@@ -35,5 +35,8 @@ public class UserAccount
    public string EffectiveDisplayName =>
       string.IsNullOrWhiteSpace(DisplayName) ? UserName : DisplayName;
 
+   /// <summary>
+   /// 是否已设置密码凭据。
+   /// </summary>
    public bool HasPassword => Credential is not null;
 }

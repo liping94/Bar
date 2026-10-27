@@ -31,7 +31,7 @@ using AppContext = BarChip.View.Store.AppContext;
 namespace BarChip.App
 {
     /// <summary>
-    /// Interaction logic for App.xaml
+    /// 配置应用启动、依赖服务和退出时的资源释放。
     /// </summary>
     public partial class App : PrismApplication
     {
@@ -42,11 +42,20 @@ namespace BarChip.App
         private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
         private readonly HardwareService _hardwareService;
 
+        /// <summary>
+        /// 初始化 App 实例。
+        /// </summary>
         public App()
         {
             _hardwareService = new HardwareService(new HardwareRuntimeService(_hardwareDrivers));
+            AppContext.Instance.BindHardware(_hardwareService);
+            _hardwareService.ConfigurationGuard = new SourceRangeReferenceService(AppContext.Instance).ValidateChangeAsync;
         }
 
+        /// <summary>
+        /// 向容器注册页面及其依赖服务。
+        /// </summary>
+        /// <param name="containerRegistry">服务注册容器。</param>
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
             //创建logger
@@ -87,6 +96,7 @@ namespace BarChip.App
             var path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().FullName)!, "data.db");
             var options = new LiteDbPermissionOptions(path);
             var store = new LiteDbPermissionStore(options);
+            ApplicationPermissions.Register(store);
             var service = new StoredPermissionService(store);
             var authenticationService = new PermissionAuthenticationService(store);
             _permissionStore = store;
@@ -96,18 +106,33 @@ namespace BarChip.App
             containerRegistry.RegisterInstance<IPermissionAuthenticationService>(authenticationService);
 
             EnsureBootstrapAdministrator(store);
+            PermissionControlRuntime.ConfigureStore(store);
+            PermissionSession.Current.Configure(store);
+            containerRegistry.Register<Prism.Regions.IRegionNavigationContentLoader, PermissionNavigationLoader>();
         }
 
+        /// <summary>
+        /// 创建应用主窗口。
+        /// </summary>
+        /// <returns>应用主窗口。</returns>
         protected override Window CreateShell()
         {
             return Container.Resolve<HomePageView>();
         }
 
+        /// <summary>
+        /// 初始化应用主窗口。
+        /// </summary>
+        /// <param name="shell">应用主窗口。</param>
         protected override void InitializeShell(Window shell)
         {
             Current.MainWindow = shell;
         }
 
+        /// <summary>
+        /// 配置按需加载的 Prism 模块目录。
+        /// </summary>
+        /// <param name="moduleCatalog">Prism 模块目录。</param>
         protected override void ConfigureModuleCatalog(IModuleCatalog moduleCatalog)
         {
             moduleCatalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
@@ -117,6 +142,9 @@ namespace BarChip.App
             base.ConfigureModuleCatalog(moduleCatalog);
         }
 
+        /// <summary>
+        /// 完成模块或应用初始化。
+        /// </summary>
         protected override void OnInitialized()
         {
             var dialogService = Container.Resolve<IDialogService>();
@@ -137,6 +165,10 @@ namespace BarChip.App
             });
         }
 
+        /// <summary>
+        /// 加载启动资源并开始应用初始化。
+        /// </summary>
+        /// <param name="e">事件参数。</param>
         protected override async void OnStartup(StartupEventArgs e)
         {
            //RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
@@ -146,11 +178,17 @@ namespace BarChip.App
             base.OnStartup(e);
         }
 
+        /// <summary>
+        /// 释放应用服务并完成退出处理。
+        /// </summary>
+        /// <param name="e">事件参数。</param>
         protected override void OnExit(ExitEventArgs e)
         {
             try
             {
                 _hardwareService.Dispose();
+                PermissionSession.Current.Clear();
+                PermissionControlRuntime.ClearConfiguredStore();
                 _databaseFactory?.Dispose();
                 _permissionService?.Dispose();
                 _permissionStore?.Dispose();
@@ -165,6 +203,10 @@ namespace BarChip.App
             }
         }
 
+        /// <summary>
+        /// 加载硬件配置并连接允许自动连接的设备。
+        /// </summary>
+        /// <returns>表示异步操作完成的任务。</returns>
         private async Task InitializeHardwareAsync()
         {
             try { await _hardwareService.ConnectOnStartupAsync(); }
@@ -178,6 +220,10 @@ namespace BarChip.App
             }
         }
 
+        /// <summary>
+        /// 在权限库为空时创建初始管理员账号。
+        /// </summary>
+        /// <param name="store">持久化存储。</param>
         private void EnsureBootstrapAdministrator(IPermissionStore store)
         {
             var users = store.GetUsers();

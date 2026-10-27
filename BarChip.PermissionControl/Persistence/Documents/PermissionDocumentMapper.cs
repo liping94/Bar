@@ -8,6 +8,11 @@ namespace BarChip.PermissionControl.Persistence.Documents;
 /// </summary>
 internal static class PermissionDocumentMapper
 {
+   /// <summary>
+   /// 将持久化文档转换为领域模型。
+   /// </summary>
+   /// <param name="document">持久化文档对象。</param>
+   /// <returns>权限模块定义。</returns>
    internal static ModuleDefinition ToModel(this ModuleDocument document) => new(
       document.Id,
       document.Code,
@@ -20,6 +25,11 @@ internal static class PermissionDocumentMapper
       document.SortOrder,
       document.IsEnabled);
 
+   /// <summary>
+   /// 将领域模型转换为持久化文档。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <returns>用于存储的权限模块文档。</returns>
    internal static ModuleDocument ToDocument(this ModuleDefinition module) => new()
    {
       Id = module.Id.Trim(),
@@ -34,6 +44,11 @@ internal static class PermissionDocumentMapper
       IsEnabled = module.IsEnabled
    };
 
+   /// <summary>
+   /// 将持久化文档转换为领域模型。
+   /// </summary>
+   /// <param name="document">持久化文档对象。</param>
+   /// <returns>用户账号信息。</returns>
    internal static UserAccount ToModel(this UserDocument document) => new UserAccount
    {
       Id = document.Id,
@@ -46,6 +61,11 @@ internal static class PermissionDocumentMapper
          ? new PasswordCredential(document.PasswordHash, document.PasswordSalt)
          : null
    };
+   /// <summary>
+   /// 将领域模型转换为持久化文档。
+   /// </summary>
+   /// <param name="user">用户信息。</param>
+   /// <returns>用于存储的用户文档。</returns>
    internal static UserDocument ToDocument(this UserAccount user) => new()
    {
       Id = user.Id.Trim(),
@@ -57,12 +77,22 @@ internal static class PermissionDocumentMapper
       PasswordSalt = user.Credential?.Salt
    };
 
+   /// <summary>
+   /// 将持久化文档转换为领域模型。
+   /// </summary>
+   /// <param name="document">持久化文档对象。</param>
+   /// <returns>角色信息。</returns>
    internal static RoleDefinition ToModel(this RoleDocument document) => new(
       document.Id,
       document.Name,
       document.Description,
       document.IsEnabled);
 
+   /// <summary>
+   /// 将领域模型转换为持久化文档。
+   /// </summary>
+   /// <param name="role">角色信息。</param>
+   /// <returns>用于存储的角色文档。</returns>
    internal static RoleDocument ToDocument(this RoleDefinition role) => new()
    {
       Id = role.Id.Trim(),
@@ -71,9 +101,19 @@ internal static class PermissionDocumentMapper
       IsEnabled = role.IsEnabled
    };
 
+   /// <summary>
+   /// 将持久化文档转换为领域模型。
+   /// </summary>
+   /// <param name="document">持久化文档对象。</param>
+   /// <returns>用户与角色的关联信息。</returns>
    internal static UserRoleAssignment ToModel(this UserRoleDocument document) =>
       new(document.UserId, document.RoleId);
 
+   /// <summary>
+   /// 将领域模型转换为持久化文档。
+   /// </summary>
+   /// <param name="assignment">用户角色关系。</param>
+   /// <returns>用于存储的用户角色关系文档。</returns>
    internal static UserRoleDocument ToDocument(this UserRoleAssignment assignment) => new()
    {
       Id = PermissionKey.NewId(),
@@ -81,6 +121,11 @@ internal static class PermissionDocumentMapper
       RoleId = assignment.RoleId.Trim()
    };
 
+   /// <summary>
+   /// 将持久化文档转换为领域模型。
+   /// </summary>
+   /// <param name="document">持久化文档对象。</param>
+   /// <returns>权限判定规则。</returns>
    internal static PermissionRule ToModel(this PermissionRuleDocument document) => new(
       document.SubjectType,
       document.SubjectId,
@@ -88,6 +133,11 @@ internal static class PermissionDocumentMapper
       document.Effect,
       document.AppliesToDescendants);
 
+   /// <summary>
+   /// 将领域模型转换为持久化文档。
+   /// </summary>
+   /// <param name="rule">规则。</param>
+   /// <returns>用于存储的权限规则文档。</returns>
    internal static PermissionRuleDocument ToDocument(this PermissionRule rule) => new()
    {
       Id = PermissionKey.NewId(),
@@ -98,6 +148,11 @@ internal static class PermissionDocumentMapper
       AppliesToDescendants = rule.AppliesToDescendants
    };
 
+   /// <summary>
+   /// 将空白字符串规范化为空值。
+   /// </summary>
+   /// <param name="value">待处理的值。</param>
+   /// <returns>去除空白的文本；原值为空白时为 null。</returns>
    private static string? NullIfWhiteSpace(string? value) =>
       string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

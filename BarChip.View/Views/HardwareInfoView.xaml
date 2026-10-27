@@ -5,32 +5,43 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Class="BarChip.View.Views.HardwareInfoView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:HardwareInfoViewModel, IsDesignTimeCreatable=False}"
     Width="420"
     Background="{DynamicResource SurfaceBrush}"
-    Style="{StaticResource ShadowUserControl}"
-    mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance vm:HardwareInfoViewModel}">
+    Style="{StaticResource ShadowUserControl}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="HardwareTemplates.xaml"/>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Hardware.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter
+                x:Key="CreationVisibility" />
         </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.DataContext>
-        <vm:HardwareInfoViewModel/>
+        <vm:HardwareInfoViewModel />
     </UserControl.DataContext>
     <UserControl.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseCommand}"/>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
     </UserControl.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="Auto" />
         </Grid.RowDefinitions>
-        <Border Background="{DynamicResource HeaderBrush}" CornerRadius="10,10,0,0" Padding="20,14">
-            <DockPanel>
+        <Border
+            Style="{StaticResource CompactDialogHeader}"
+            CornerRadius="10,10,0,0">
+            <DockPanel
+                VerticalAlignment="Center">
                 <Button
                     DockPanel.Dock="Right"
                     HorizontalAlignment="Right"
@@ -40,51 +51,102 @@
                     Padding="7"
                     Command="{Binding CloseCommand}"
                     ToolTip="关闭">
-                    <Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceCloseIcon}"/>
+                    <Path
+                        Style="{StaticResource DeviceIcon}"
+                        Data="{StaticResource DeviceCloseIcon}" />
                 </Button>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel
+                    Orientation="Horizontal">
                     <Path
                         Style="{StaticResource DeviceIcon}"
                         Data="{StaticResource DeviceAddIcon}"
                         Stroke="{DynamicResource HeaderTextBrush}"
-                        Margin="0,0,10,0"/>
+                        Margin="0,0,10,0" />
                     <TextBlock
                         Text="添加设备"
                         FontSize="18"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource HeaderTextBrush}"
-                        VerticalAlignment="Center"/>
+                        VerticalAlignment="Center" />
                 </StackPanel>
             </DockPanel>
         </Border>
-        <StackPanel Grid.Row="1" Margin="20">
-            <Border Style="{StaticResource HardwareCard}">
+        <StackPanel
+            Grid.Row="1"
+            Margin="20">
+            <Border
+                Style="{StaticResource HardwareCard}">
                 <StackPanel>
-                    <TextBlock Text="设备类型" Style="{StaticResource HardwareLabel}"/>
+                    <TextBlock
+                        Text="设备类型"
+                        Style="{StaticResource HardwareLabel}" />
                     <ComboBox
                         ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}"
                         ItemTemplate="{StaticResource DeviceKindChoice}"
                         SelectedValuePath="Value"
-                        SelectedValue="{Binding Result.Kind,Mode=TwoWay}"/>
-                    <TextBlock Text="设备名称" Style="{StaticResource HardwareLabel}" Margin="0,18,0,7"/>
-                    <TextBox MaxLength="60" Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}"/>
+                        SelectedValue="{Binding Result.Kind,Mode=TwoWay}" />
+                    <TextBlock
+                        Text="设备名称"
+                        Style="{StaticResource HardwareLabel}"
+                        Margin="0,18,0,7" />
+                    <TextBox
+                        MaxLength="60"
+                        Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}" />
+                    <StackPanel
+                        Visibility="{Binding Result.IsSourceMeter,Converter={StaticResource CreationVisibility}}"
+                        Margin="0,18,0,0">
+                        <TextBlock
+                            Text="源表型号"
+                            Style="{StaticResource HardwareLabel}" />
+                        <ComboBox
+                            ItemsSource="{Binding Result.SourceModels}"
+                            SelectedItem="{Binding Result.SelectedModel}"
+                            DisplayMemberPath="DisplayName" />
+                        <TextBlock
+                            Text="{Binding Result.SelectedModel.Description}"
+                            TextWrapping="Wrap"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            FontSize="12"
+                            Margin="0,9,0,0" />
+                        <TextBlock
+                            Text="创建后配置通信参数和四类档位。待接入型号仅用于准备配置。"
+                            TextWrapping="Wrap"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            FontSize="12"
+                            Margin="0,8,0,0" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
+            <TextBlock
+                Text="{Binding ErrorMessage}"
+                Foreground="{DynamicResource DangerBrush}"
+                TextWrapping="Wrap" />
         </StackPanel>
-        <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="0,0,10,10" Padding="20,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Border
+            Grid.Row="2"
+            Background="{DynamicResource SurfaceAltBrush}"
+            CornerRadius="0,0,10,10"
+            Padding="20,14">
+            <StackPanel
+                Orientation="Horizontal"
+                HorizontalAlignment="Right">
                 <Button
                     Content="取消"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding CloseCommand}"
-                    Margin="0,0,8,0"/>
-                <Button Style="{StaticResource ButtonAccent}" Command="{Binding SureCommand}" IsDefault="True">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource DeviceButtonIcon}" Data="{StaticResource DeviceAddIcon}"/>
+                    Margin="0,0,8,0" />
+                <Button
+                    Style="{StaticResource ButtonAccent}"
+                    Command="{Binding SureCommand}"
+                    IsDefault="True">
+                    <StackPanel
+                        Orientation="Horizontal">
+                        <Path
+                            Style="{StaticResource DeviceButtonIcon}"
+                            Data="{StaticResource DeviceAddIcon}" />
                         <TextBlock
                             Text="创建设备"
-                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

@@ -20,6 +20,9 @@ namespace BarChip.View.Views
     /// </summary>
     public partial class DataBaseView : UserControl
     {
+        /// <summary>
+        /// 初始化 DataBaseView 实例。
+        /// </summary>
         public DataBaseView()
         {
             InitializeComponent();

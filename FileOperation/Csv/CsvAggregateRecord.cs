@@ -9,6 +9,11 @@ namespace FileOperation.Csv;
 /// </summary>
 public sealed class CsvAggregateRecord
 {
+    /// <summary>
+    /// 初始化 CsvAggregateRecord 实例。
+    /// </summary>
+    /// <param name="commonData">数据行的公共值。</param>
+    /// <param name="testResults">工位测试结果集合。</param>
     public CsvAggregateRecord(object? commonData, IEnumerable<object?> testResults)
     {
         CommonData = commonData;
@@ -16,7 +21,13 @@ public sealed class CsvAggregateRecord
             ?? throw new ArgumentNullException(nameof(testResults));
     }
 
+    /// <summary>
+    /// 数据行的公共值。
+    /// </summary>
     public object? CommonData { get; }
 
+    /// <summary>
+    /// 工位测试结果集合。
+    /// </summary>
     public IReadOnlyList<object?> TestResults { get; }
 }

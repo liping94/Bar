@@ -8,10 +8,6 @@ namespace BarChip.PermissionControl;
 /// <summary>
 /// 基于一份不可变数据快照执行权限计算。
 /// </summary>
-/// <remarks>
-/// 本类型不访问数据库，因此一次判定没有 I/O，也不会持有锁。
-/// 需要自动响应数据库配置变化时，请使用 <see cref="StoredPermissionService"/>。
-/// </remarks>
 public sealed class PermissionService : IPermissionService
 {
    private readonly IReadOnlyList<ModuleDefinition> _modules;
@@ -25,6 +21,7 @@ public sealed class PermissionService : IPermissionService
    /// <summary>
    /// 从已验证的数据快照创建权限计算器。
    /// </summary>
+   /// <param name="dataSet">权限数据快照。</param>
    public PermissionService(PermissionDataSet dataSet)
    {
       ArgumentNullException.ThrowIfNull(dataSet);
@@ -39,7 +36,12 @@ public sealed class PermissionService : IPermissionService
       _roleRules = BuildRuleIndex(dataSet.PermissionRules, PermissionSubjectType.Role);
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 根据用户、角色及继承规则判定指定模块的访问权限。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="moduleCode">权限模块编码。</param>
+   /// <returns>包含允许状态和原因的权限判定结果。</returns>
    public AuthorizationResult Authorize(string userId, string moduleCode)
    {
       EnsureKey(userId, nameof(userId));
@@ -103,11 +105,20 @@ public sealed class PermissionService : IPermissionService
          matchedRules);
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 判断是否具有权限。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="moduleCode">权限模块编码。</param>
+   /// <returns>具有权限的判断结果。</returns>
    public bool HasPermission(string userId, string moduleCode) =>
       Authorize(userId, moduleCode).IsAllowed;
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 取得指定用户实际允许访问的模块集合。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <returns>权限模块定义集合。</returns>
    public IReadOnlyList<ModuleDefinition> GetAuthorizedModules(string userId)
    {
       EnsureKey(userId, nameof(userId));
@@ -120,7 +131,11 @@ public sealed class PermissionService : IPermissionService
          .ToArray();
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 构造指定用户可见的模块树并补齐必要的祖先节点。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <returns>包含可访问节点及必要祖先的模块树。</returns>
    public IReadOnlyList<ModuleAccessNode> GetVisibleModuleTree(string userId)
    {
       EnsureKey(userId, nameof(userId));
@@ -150,11 +165,21 @@ public sealed class PermissionService : IPermissionService
          .ToArray();
    }
 
-   /// <inheritdoc />
+   /// <summary>
+   /// 完成释放接口调用；当前内存权限服务没有需要释放的资源。
+   /// </summary>
    public void Dispose()
    {
    }
 
+   /// <summary>
+   /// 创建拒绝访问的权限判定结果。
+   /// </summary>
+   /// <param name="reason">权限判定原因。</param>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="moduleCode">权限模块编码。</param>
+   /// <param name="module">权限模块。</param>
+   /// <returns>包含允许状态和原因的权限判定结果。</returns>
    private static AuthorizationResult Denied(
       AuthorizationReason reason,
       string userId,
@@ -168,12 +193,22 @@ public sealed class PermissionService : IPermissionService
          module,
          Array.Empty<PermissionRule>());
 
+   /// <summary>
+   /// 检查标识或编码是否为空。
+   /// </summary>
+   /// <param name="value">待处理的值。</param>
+   /// <param name="parameterName">转换或调用参数名称。</param>
    private static void EnsureKey(string value, string parameterName)
    {
       if (string.IsNullOrWhiteSpace(value))
          throw new ArgumentException("Value cannot be null, empty, or whitespace.", parameterName);
    }
 
+   /// <summary>
+   /// 构建用户角色分配。
+   /// </summary>
+   /// <param name="assignments">用户角色关系集合。</param>
+   /// <returns>按用户标识组织的角色分配索引。</returns>
    private static IReadOnlyDictionary<string, IReadOnlyList<string>> BuildRoleAssignments(
       IEnumerable<UserRoleAssignment> assignments) =>
       assignments
@@ -186,6 +221,12 @@ public sealed class PermissionService : IPermissionService
                .ToArray(),
             PermissionKey.Comparer);
 
+   /// <summary>
+   /// 构建权限规则索引。
+   /// </summary>
+   /// <param name="rules">配置规则。</param>
+   /// <param name="subjectType">权限主体类型。</param>
+   /// <returns>按权限主体组织的规则索引。</returns>
    private static IReadOnlyDictionary<string, IReadOnlyList<PermissionRule>> BuildRuleIndex(
       IEnumerable<PermissionRule> rules,
       PermissionSubjectType subjectType) =>
@@ -197,6 +238,12 @@ public sealed class PermissionService : IPermissionService
             group => (IReadOnlyList<PermissionRule>)group.ToArray(),
             PermissionKey.Comparer);
 
+   /// <summary>
+   /// 查找当前用户及角色对目标模块适用的规则。
+   /// </summary>
+   /// <param name="userId">用户标识。</param>
+   /// <param name="module">权限模块。</param>
+   /// <returns>权限判定规则集合。</returns>
    private IReadOnlyList<PermissionRule> FindMatchedRules(
       string userId,
       ModuleDefinition module)
@@ -221,6 +268,12 @@ public sealed class PermissionService : IPermissionService
          .ToArray();
    }
 
+   /// <summary>
+   /// 判断权限规则是否适用于目标模块。
+   /// </summary>
+   /// <param name="rule">规则。</param>
+   /// <param name="module">权限模块。</param>
+   /// <returns>权限规则是否适用于目标模块。</returns>
    private bool RuleMatchesModule(PermissionRule rule, ModuleDefinition module)
    {
       if (PermissionKey.Comparer.Equals(rule.ModuleId, module.Id))
@@ -241,6 +294,11 @@ public sealed class PermissionService : IPermissionService
       return false;
    }
 
+   /// <summary>
+   /// 检查模块及其祖先是否均已启用。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <returns>检查模块及其祖先是否均已启用的判断结果。</returns>
    private bool IsModulePathEnabled(ModuleDefinition module)
    {
       var current = module;
@@ -257,6 +315,11 @@ public sealed class PermissionService : IPermissionService
       }
    }
 
+   /// <summary>
+   /// 将模块的祖先节点加入结果集合。
+   /// </summary>
+   /// <param name="moduleId">权限模块标识。</param>
+   /// <param name="visibleIds">是否可见标识集合。</param>
    private void AddAncestors(string moduleId, ISet<string> visibleIds)
    {
       var current = _modulesById[moduleId];
@@ -267,6 +330,13 @@ public sealed class PermissionService : IPermissionService
       }
    }
 
+   /// <summary>
+   /// 构建树节点。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <param name="authorizedIds">允许访问的模块标识集合。</param>
+   /// <param name="childrenByParentId">按父级标识分组的子模块。</param>
+   /// <returns>包含实际权限的模块树节点。</returns>
    private static ModuleAccessNode BuildTreeNode(
       ModuleDefinition module,
       ISet<string> authorizedIds,
@@ -281,6 +351,11 @@ public sealed class PermissionService : IPermissionService
       return new ModuleAccessNode(module, authorizedIds.Contains(module.Id), children);
    }
 
+   /// <summary>
+   /// 按配置顺序排列权限模块。
+   /// </summary>
+   /// <param name="modules">模块集合。</param>
+   /// <returns>按模块配置顺序排列的模块集合。</returns>
    private static IOrderedEnumerable<ModuleDefinition> SortModules(
       IEnumerable<ModuleDefinition> modules) =>
       modules

@@ -116,6 +116,7 @@ internal sealed class OperationBootstrapper(AppContext context, HardwareService 
         registry.RegisterInstance(hardware);
         registry.RegisterSingleton<BarChip.Hardware.Abstractions.IStationHardware, StationHardwareService>();
         registry.RegisterSingleton<OnDemandModuleLoader>();
+        registry.Register<IRegionNavigationContentLoader, PermissionNavigationLoader>();
     }
     protected override void ConfigureModuleCatalog(IModuleCatalog catalog)
     {

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -29,7 +29,7 @@ internal static partial class Program
         try { action(path); }
         finally
         {
-            foreach (var suffix in new[] { "-plot-types", "-plot-types.tmp", "-theme" }) File.Delete(path + suffix);
+            foreach (var suffix in new[] { "-plot-types", "-plot-types.tmp", "-plot-types-stations.json", "-theme" }) File.Delete(path + suffix);
         }
     });
 
@@ -108,7 +108,7 @@ internal static partial class Program
     {
         WithPlotFile(path =>
         {
-            var page = new CurvilinearViewModel(new AppContext(path)); var root = new Border();
+            var page = CreateCurveEditor(new AppContext(path)); var root = new Border();
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
             Assert(page.Types.Count == 0 && page.SelectedType is null && page.PreviewSeries.Count == 0, "首次进入编辑器必须为空。");
             page.NewTypeCommand.Execute(null); page.CloseDialogsCommand.Execute(null);
@@ -157,7 +157,7 @@ internal static partial class Program
     {
         WithPlotFile(path =>
         {
-            var store = new AppContext(path).PlotTypes;
+            var store = TestPlotStore(new AppContext(path));
             var panel = new StackPanel();
             Complete(() => store.SaveAsync(PlotTestFixtures.Create("LIV", "LIV 特性曲线", "LIV")), panel);
             OperationCurveSeries Source(double offset) => new("数据", [0, 1, 2], [offset, offset + 1, offset + 2]) { SourceKey = "power" };
@@ -204,7 +204,7 @@ internal static partial class Program
     {
         WithPlotFile(path =>
         {
-            var page = new CurvilinearViewModel(new AppContext(path));
+            var page = CreateCurveEditor(new AppContext(path));
             var view = new CurvilinearView { DataContext = page };
             using var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
             using var host = ThemeHost(view);
@@ -355,12 +355,20 @@ internal static partial class Program
             host.RootVisual = root; PlotLayout(root); Request(manager, RegionConstant.MainRegion, nameof(TestSettingView)); PlotLayout(root);
             var settingView = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion); var setting = (TestSettingViewModel)settingView.DataContext;
             var common = (CommonParamView)ActiveView(manager, RegionConstant.TestSettingContentRegion);
-            var view = (CurvilinearView)ActiveView(manager, RegionConstant.CommonParameterRegion); var page = (CurvilinearViewModel)view.DataContext;
+            var commonPage = (CommonParamViewModel)common.DataContext;
+            Assert(commonPage.Items.All(i => i.NavigateView != nameof(CurvilinearView)), "公共参数仍包含曲线坐标。");
+            var firstStation = setting.AddStation(new StationInfoBase { Description = "曲线工位 A" }); PlotLayout(root);
+            var stationPage = (ConditionBaseViewModel)((ConditionBaseView)ActiveView(manager, RegionConstant.TestSettingContentRegion)).DataContext;
+            var tabs = stationPage.Items.Select(i => i.NavigateView).ToArray();
+            Assert(Array.IndexOf(tabs, nameof(CurvilinearView)) == Array.IndexOf(tabs, nameof(ClassificationView)) + 1
+                && Array.IndexOf(tabs, nameof(FlowConfigurationView)) == Array.IndexOf(tabs, nameof(CurvilinearView)) + 1, "曲线页签位置错误。");
+            stationPage.CurrentPage = stationPage.Items.Single(i => i.NavigateView == nameof(CurvilinearView)); PlotLayout(root);
+            var view = (CurvilinearView)ActiveView(manager, RegionConstant.ConditionRegion); var page = (CurvilinearViewModel)view.DataContext;
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root); PlotLayout(root);
-            Assert(context.Condition!.StationConditions.Count == 0 && ((CommonParamViewModel)common.DataContext).CurrentPage!.Title == "曲线坐标", "公共曲线配置不应依赖工位。");
-            Assert(!((Button)settingView.FindName("SaveParametersButton")).IsVisible, "公共参数仍显示不能保存当前曲线草稿的工位保存按钮。");
-            Assert(page.Types.Count == 0, "公共参数导航不能隐式创建曲线配置。");
-            PlotPreview(root, "curvilinear-common-empty.png");
+            Assert(page.Station?.Id == firstStation.Id, "曲线页未绑定当前工位。");
+            Assert(((Button)settingView.FindName("SaveParametersButton")).IsVisible, "工位曲线页缺少统一保存入口。");
+            Assert(page.Types.Count == 0, "工位导航不能隐式创建曲线配置。");
+            PlotPreview(root, "curvilinear-station-empty.png");
             CreatePlotDraft(page, "LIV"); PlotLayout(root);
             page.SelectedType!.YAxes.First().TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
             page.SelectedType.YAxes.Last().TitleDisplay = PlotAxisTitleDisplay.HorizontalAbove;
@@ -378,33 +386,35 @@ internal static partial class Program
                     var panelBottom = panel.TranslatePoint(new Point(0, panel.ActualHeight), root).Y;
                     Assert(Math.Abs(panelBottom - bottom) <= 1, $"{name} 底部未与工位栏对齐：{panelBottom} / {bottom}。");
                 }
-                Assert(common.TranslatePoint(new Point(), root).Y <= 96, "公共参数顶部仍有多余的空白行。");
                 var chartPanel = (Border)view.FindName("ChartPanel");
                 var preview = (OperationPlot)view.FindName("PreviewPlot");
                 Assert(Equals(preview.Surface, chartPanel.Background), "图表与所属面板底色不同，产生了嵌套色圈。");
             }
-            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-1920.png");
-            PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-1366.png");
-            page.OpenInspectorCommand.Execute("0"); PlotLayout(root); PlotPreview(root, "curvilinear-common-drawer.png");
+            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-station-1920.png");
+            PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-station-1366.png");
+            page.OpenInspectorCommand.Execute("0"); PlotLayout(root); PlotPreview(root, "curvilinear-station-drawer.png");
             Complete(() => theme.SetThemeAsync(ThemeMode.Light), root); PlotLayout(root);
-            AssertColor(view.Background, "#F5F6F8", "嵌入公共参数页的浅色背景");
-            page.CloseInspectorCommand.Execute(null); PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-light.png");
-            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-common-light-1920.png");
+            AssertColor(view.Background, "#F5F6F8", "嵌入工位参数页的浅色背景");
+            page.CloseInspectorCommand.Execute(null); PlotLayout(root); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-station-light.png");
+            PlotLayout(root, 1920, 1080); AssertWorkspaceAlignment(); PlotPreview(root, "curvilinear-station-light-1920.png");
             page.OpenInspectorCommand.Execute("0"); PlotLayout(root);
             Complete(() => theme.SetThemeAsync(ThemeMode.Dark), root); PlotLayout(root);
             page.SelectedAxis!.Title = "跨导航草稿";
             foreach (var button in Descendants<Button>(view).Where(b => b.IsVisible))
             {
                 var pos = button.TranslatePoint(new Point(), root);
-                Assert(pos.X >= 0 && pos.X + button.ActualWidth <= root.ActualWidth + 1, "公共参数中按钮超出窗口。");
+                Assert(pos.X >= 0 && pos.X + button.ActualWidth <= root.ActualWidth + 1, "工位曲线页中按钮超出窗口。");
             }
             page.OpenColorCommand.Execute("axis");PlotLayout(root);
             setting.AddStation(new StationInfoBase { Description = "测试工位" }); PlotLayout(root);
             Assert(!page.IsColorOpen,"离开公共参数后颜色浮层没有关闭。");
             var station = (ConditionBaseViewModel)((ConditionBaseView)ActiveView(manager, RegionConstant.TestSettingContentRegion)).DataContext;
-            Assert(station.Items.All(i => i.NavigateView != nameof(CurvilinearView)), "工位页签仍然包含曲线配置。");
+            Assert(page.Types.Count == 0 && page.Station?.Id != firstStation.Id, "新工位继承了其他工位的曲线草稿。");
+            setting.CurrentStation = firstStation; PlotLayout(root);
+            Assert(page.SelectedAxis!.Title == "跨导航草稿", "切回原工位丢失草稿。");
             setting.NavigateConditionRegionCommand.Execute(nameof(CommonParamView)); PlotLayout(root);
-            Assert(ReferenceEquals(view, ActiveView(manager, RegionConstant.CommonParameterRegion)) && page.SelectedAxis.Title == "跨导航草稿", "公共子导航未复用视图或丢失草稿。");
+            setting.CurrentStation = firstStation; PlotLayout(root);
+            Assert(ReferenceEquals(view, ActiveView(manager, RegionConstant.ConditionRegion)) && page.SelectedAxis!.Title == "跨导航草稿", "工位子导航未复用视图或丢失草稿。");
             home.Close();
         });
     }
@@ -424,7 +434,7 @@ internal static partial class Program
             {
                 Complete(() => page.LoadedCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
                 Assert(page.Charts.Count == 0, "未关联的 Action 不应自动生成图表。");
-                var editor = new CurvilinearViewModel(context); Complete(() => editor.LoadedCommand.ExecuteAsync(null), view);
+                var editor = CreateCurveEditor(context); Complete(() => editor.LoadedCommand.ExecuteAsync(null), view);
                 CreatePlotDraft(editor, "SPECTRUM");
                 editor.SelectedType!.ActionIds.Add("builtin.osa"); var spectrumId = editor.SelectedType.ConfigId;
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
@@ -432,8 +442,8 @@ internal static partial class Program
                 chart.Series = [new OperationCurveSeries("测量数据", [850, 851, 852], [-60, -15, -55]) { SourceKey = "intensity" }];
                 PlotLayout(view, 1920, 1080);
                 var actual = Descendants<OperationPlot>(view).Single(p => p.IsVisible && p.PlotControl is not null);
-                Assert(actual.ConfigurationId == spectrumId && ReferenceEquals(actual.ConfigurationService, context.PlotTypes), "首页实际曲线未接入公共类型库。");
-                Assert(actual.ConfiguredAxes is not null && actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "关联后未使用公共类型绘制测量数据。");
+                Assert(actual.ConfigurationId == spectrumId && ReferenceEquals(actual.ConfigurationService, TestPlotStore(context)), "首页实际曲线未接入所属工位类型库。");
+                Assert(actual.ConfiguredAxes is not null && actual.PlotControl!.Plot.GetPlottables<Scatter>().Count() == 1, "关联后未使用工位类型绘制测量数据。");
                 editor.SelectedType.Title = "光谱配置同步验证";
                 editor.SelectedType.ShowTitle = true;
                 editor.SelectedType.Axes[0].Title = "更新波长 (nm)";
@@ -480,7 +490,7 @@ internal static partial class Program
                 Assert(actual.EffectiveConfigurationId == livId, "未保存关联不应改变首页。");
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view);
                 Assert(editor.ErrorMessage.Contains("多个"), "跨类型重复关联必须阻止保存。");
-                Complete(() => context.PlotTypes.SaveAsync(context.PlotTypes.Find(livId)! with { ActionIds = [] }), view);
+                Complete(() => TestPlotStore(context).SaveAsync(TestPlotStore(context).Find(livId)! with { ActionIds = [] }), view);
                 Assert(page.Stations[0].Charts.All(c => c.ActionId != "builtin.liv"), "解除关联后仍生成图表。");
                 Complete(() => editor.SaveCommand.ExecuteAsync(null), view); PlotLayout(view, 1920, 1080);
                 livChart = page.Stations[0].Charts.Single(c => c.ActionId == "builtin.liv");
@@ -495,7 +505,7 @@ internal static partial class Program
                 Assert(page.Charts.Single(c => c.Key == livChart.Key).PlotConfigId == customId, "历史页重建图表丢失配置 ID。");
                 page.PinStationCommand.Execute(page.Stations[0]); page.ComparisonKind = customId; page.DetailTab = 2; PlotLayout(view, 1920, 1080);
                 var comparison = Descendants<OperationPlot>(view).Single(p => p.IsVisible && p.PlotControl is not null);
-                Assert(comparison.EffectiveConfigurationId == customId && comparison.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "对比页未使用当前公共类型。");
+                Assert(comparison.EffectiveConfigurationId == customId && comparison.PlotControl!.Plot.GetPlottables<Scatter>().Single().LineWidth == 6, "对比页未使用所属工位类型。");
                 Assert(comparison.HorizontalTitles.Count == 1, "对比页未使用相同的横排标题布局。");
                 Assert(errors.Messages.Count == 0, "首页类型配置绑定错误：" + string.Join("\n", errors.Messages));
             }

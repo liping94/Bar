@@ -12,56 +12,185 @@ public enum PlotLegendPosition { TopLeft, TopRight, BottomLeft, BottomRight }
 
 public sealed record PlotAxisDefinition
 {
+    /// <summary>
+    /// 稳定标识。
+    /// </summary>
     public string Id { get; init; } = "x1";
+    /// <summary>
+    /// 坐标轴方向。
+    /// </summary>
     public PlotAxisDirection Direction { get; init; }
+    /// <summary>
+    /// 坐标轴位置。
+    /// </summary>
     public PlotAxisPosition Position { get; init; }
+    /// <summary>
+    /// 标题。
+    /// </summary>
     public string Title { get; init; } = "X";
+    /// <summary>
+    /// 坐标轴标题的显示方式。
+    /// </summary>
     public PlotAxisTitleDisplay TitleDisplay { get; init; }
+    /// <summary>
+    /// 颜色。
+    /// </summary>
     public string Color { get; init; } = "#A6AEF5";
+    /// <summary>
+    /// 是否自动计算坐标轴范围。
+    /// </summary>
     public bool AutoRange { get; init; } = true;
+    /// <summary>
+    /// 范围下限。
+    /// </summary>
     public double Minimum { get; init; }
+    /// <summary>
+    /// 范围上限。
+    /// </summary>
     public double Maximum { get; init; } = 100;
+    /// <summary>
+    /// 是否自动计算刻度。
+    /// </summary>
     public bool AutomaticTicks { get; init; } = true;
+    /// <summary>
+    /// 主刻度间隔。
+    /// </summary>
     public double TickInterval { get; init; } = 20;
+    /// <summary>
+    /// 刻度数字的格式字符串。
+    /// </summary>
     public string TickFormat { get; init; } = "G5";
+    /// <summary>
+    /// 主刻度之间的次刻度分段数。
+    /// </summary>
     public int MinorDivisions { get; init; }
+    /// <summary>
+    /// 是否显示刻度标签。
+    /// </summary>
     public bool ShowLabels { get; init; } = true;
+    /// <summary>
+    /// 是否可见。
+    /// </summary>
     public bool Visible { get; init; } = true;
+    /// <summary>
+    /// 是否显示网格线。
+    /// </summary>
     public bool Grid { get; init; } = true;
 }
 
 public sealed record PlotSeriesDefinition
 {
+    /// <summary>
+    /// 稳定标识。
+    /// </summary>
     public string Id { get; init; } = "s1";
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name { get; init; } = "曲线 1";
+    /// <summary>
+    /// 曲线数值通道的数据键，用于匹配 Series 配置。
+    /// </summary>
     public string SourceKey { get; init; } = "curve1";
+    /// <summary>
+    /// 曲线关联的横轴标识。
+    /// </summary>
     public string XAxisId { get; init; } = "x1";
+    /// <summary>
+    /// 曲线关联的纵轴标识。
+    /// </summary>
     public string YAxisId { get; init; } = "y1";
+    /// <summary>
+    /// 颜色。
+    /// </summary>
     public string Color { get; init; } = "#A6AEF5";
+    /// <summary>
+    /// 曲线线宽。
+    /// </summary>
     public double Width { get; init; } = 2;
+    /// <summary>
+    /// 曲线线型。
+    /// </summary>
     public PlotLineStyle LineStyle { get; init; }
+    /// <summary>
+    /// 数据点标记形状。
+    /// </summary>
     public PlotMarker Marker { get; init; }
+    /// <summary>
+    /// 不透明度，取值范围为 0 至 1。
+    /// </summary>
     public double Opacity { get; init; } = 1;
+    /// <summary>
+    /// 是否可见。
+    /// </summary>
     public bool Visible { get; init; } = true;
 }
 
-/// <summary>共享的是参数值；轴对象、数据数组和运行视口始终属于各图表实例。</summary>
+/// <summary>
+/// 共享的是参数值；轴对象、数据数组和运行视口始终属于各图表实例。
+/// </summary>
 public sealed record PlotTypeDefinition
 {
+    /// <summary>
+    /// 曲线类型的稳定配置标识。
+    /// </summary>
     public string ConfigId { get; init; } = "";
+    /// <summary>
+    /// 名称。
+    /// </summary>
     public string Name { get; init; } = "";
+    /// <summary>
+    /// 曲线类型的保存修订号，用于检测版本冲突。
+    /// </summary>
     public long Revision { get; init; }
+    /// <summary>
+    /// 标题。
+    /// </summary>
     public string Title { get; init; } = "";
+    /// <summary>
+    /// 副标题。
+    /// </summary>
     public string Subtitle { get; init; } = "";
+    /// <summary>
+    /// 是否显示标题。
+    /// </summary>
     public bool ShowTitle { get; init; }
+    /// <summary>
+    /// 是否显示图例。
+    /// </summary>
     public bool ShowLegend { get; init; } = true;
+    /// <summary>
+    /// 图例位置。
+    /// </summary>
     public PlotLegendPosition LegendPosition { get; init; }
+    /// <summary>
+    /// 是否显示主网格线。
+    /// </summary>
     public bool ShowGrid { get; init; } = true;
+    /// <summary>
+    /// 是否显示次网格线。
+    /// </summary>
     public bool ShowMinorGrid { get; init; }
+    /// <summary>
+    /// 坐标轴配置集合。
+    /// </summary>
     public PlotAxisDefinition[] Axes { get; init; } = [];
+    /// <summary>
+    /// 曲线系列配置集合。
+    /// </summary>
     public PlotSeriesDefinition[] Series { get; init; } = [];
+    /// <summary>
+    /// 与此曲线类型关联的 Action 目录键集合。
+    /// </summary>
     public string[] ActionIds { get; init; } = [];
+    /// <summary>
+    /// 是否允许参与曲线对比。
+    /// </summary>
     public bool ComparisonEnabled { get; init; } = true;
+    /// <summary>
+    /// 创建当前数据的快照。
+    /// </summary>
+    /// <returns>当前对象的副本。</returns>
     public PlotTypeDefinition Snapshot() => this with
     {
         Axes = Axes.Select(a => a with { }).ToArray(),
@@ -72,16 +201,43 @@ public sealed record PlotTypeDefinition
 
 public sealed record PlotTypeLibrary
 {
+    /// <summary>
+    /// 数据或组件版本。
+    /// </summary>
     public int Version { get; init; } = 3;
+    /// <summary>
+    /// 类型集合。
+    /// </summary>
     public PlotTypeDefinition[] Types { get; init; } = [];
 }
 
 public static class PlotConfigurationRules
 {
     public static readonly string[] TickFormats = ["G5", "F0", "F1", "F2", "F3", "E2"];
+    /// <summary>
+    /// 判断标识是否符合配置键的格式要求。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>标识是否符合配置键的格式要求的判断结果。</returns>
     public static bool ValidId(string? value) => value is not null && Regex.IsMatch(value, @"^[A-Za-z][A-Za-z0-9_.-]{0,63}$");
+    /// <summary>
+    /// 判断颜色是否为有效的十六进制颜色值。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>颜色是否为有效的十六进制颜色值的判断结果。</returns>
     public static bool ValidColor(string? value) => value is not null && Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$");
+    /// <summary>
+    /// 解析并检查输入的数值。
+    /// </summary>
+    /// <param name="text">文本内容。</param>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>解析并检查输入的数值是否成功。</returns>
     public static bool Number(string? text, out double value) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value) && Math.Abs(value) <= 1e12;
+    /// <summary>
+    /// 检查配置的内容和引用是否有效。
+    /// </summary>
+    /// <param name="type">类型。</param>
+    /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public static string? Validate(PlotTypeDefinition? type)
     {
         if (type is null || !ValidId(type.ConfigId)) return "配置 ID 以字母开头，可使用字母、数字、点、下划线和连字符。";
@@ -107,6 +263,11 @@ public static class PlotConfigurationRules
         }
         return null;
     }
+    /// <summary>
+    /// 检查同一 Action 来源是否关联到多个曲线类型。
+    /// </summary>
+    /// <param name="types">类型集合。</param>
+    /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public static string? ValidateChartBindings(IEnumerable<PlotTypeDefinition> types)
     {
         var duplicate = types.SelectMany(type => type.ActionIds.Select(key => (Key: key, Type: type.Name)))

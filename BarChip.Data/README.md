@@ -275,3 +275,8 @@ $env:PSS_BAR_TEST_SQLSERVER = 'Server=TEST_HOST;Database=TEST_DATABASE;Integrate
 $env:PSS_BAR_TEST_ORACLE = 'Data Source=TEST_HOST:1521/TEST_SERVICE;User Id=TEST_USER;Password=TEST_PASSWORD'
 dotnet run --project BarChip.Data.Tests/BarChip.Data.Tests.csproj
 ```
+
+
+## 源码与项目导航
+
+公共接口和配置位于 [BarChip.Data.Abstractions](../BarChip.Data.Abstractions/README.md)。本项目的 DatabaseServiceFactory 管理连接服务生命周期，DatabaseSession 管理会话，EntityMetadata 与 QueryGuard 约束实体和表达式，NativeMapping 处理各数据库映射。契约测试见 [BarChip.Data.Tests](../BarChip.Data.Tests/README.md)，结果快照及业务持久化边界见 [综合技术说明](../PROJECT_GUIDE.md)。

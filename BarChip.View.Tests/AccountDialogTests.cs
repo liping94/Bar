@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using BarChip.PermissionControl;
 using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Models;
@@ -53,18 +55,28 @@ internal static partial class Program
             model.Initialize(Enums.UserOperation.ChangeAccount);
             var view = new Views.AccountDialogView { DataContext = model };
             using var host = ThemeHost(view);
+            var closeCount = 0;
+            model.CloseAction = () => { Assert(!model.IsBusy, "仍在验证时就关闭了弹窗。"); closeCount++; };
             void Submit() => Complete(() => model.SubmitCommand.ExecuteAsync(null), view);
             Assert(model.Users.Count == 1 && model.SelectedUser?.User.Id == "engineer", "切换列表应排除当前账号及禁用账号。");
             Submit(); Assert(model.PasswordError.Length > 0 && AccountInfo.Instance.User?.Id == "admin", "空密码改变了当前身份。");
             model.Password = "wrong"; Submit();
-            Assert(!model.Result && model.PasswordError.Contains("不正确") && AccountInfo.Instance.User?.Id == "admin", "错误密码切换了身份。");
+            Assert(!model.Result && model.PasswordError.Contains("不正确") && AccountInfo.Instance.User?.Id == "admin" && closeCount == 0, "错误密码切换了身份或关闭了弹窗。");
             var engineer = store.GetUsers().Single(u => u.Id == "engineer");
+            var stale = new ViewModels.AccountDialogViewModel(store, auth);
+            stale.Initialize(Enums.UserOperation.ChangeAccount);
             engineer.IsEnabled = false; store.UpsertUser(engineer);
             model.Password = "Engineer@123"; Submit();
-            Assert(!model.Result && model.PasswordError.Contains("停用"), "打开弹窗后被停用的账号仍能登录。");
+            Assert(!model.Result && model.Users.Count == 0 && model.SelectedUser is null && !model.SubmitCommand.CanExecute(null),
+                "打开弹窗后被停用的账号仍可选择或提交。");
+            stale.Password = "Engineer@123";
+            Complete(() => stale.SubmitCommand.ExecuteAsync(null), view);
+            Assert(!stale.Result && stale.PasswordError.Contains("停用"), "未刷新的旧账号仍能绕过停用校验。");
             engineer.IsEnabled = true; store.UpsertUser(engineer);
             model.Password = "Engineer@123"; Submit();
             Assert(model.Result && model.IsSuccess && model.Password == "" && AccountInfo.Instance.User?.Id == "engineer", "认证成功后没有同步身份或清除密码。");
+            Assert(closeCount == 1 && !model.ShowSuccessPanel && !((StackPanel)view.FindName("SuccessPanel")).IsVisible,
+                "切换成功后没有自动关闭，或仍显示成功确认面板。");
             model.Initialize(Enums.UserOperation.ModifyPassword);
             model.Password = "Engineer@123"; model.NewPassword = "short"; model.ConfirmPassword = "different"; Submit();
             Assert(model.NewPasswordError.Length > 0 && model.ConfirmPasswordError.Length > 0, "密码规则或二次确认未生效。");
@@ -75,6 +87,7 @@ internal static partial class Program
             model.Password = "Engineer@123"; Submit();
             Assert(model.Result && auth.Authenticate("engineer", "Updated@456").IsAuthenticated && !auth.Authenticate("engineer", "Engineer@123").IsAuthenticated,
                 "新密码未持久化或旧密码仍然有效。");
+            Assert(closeCount == 1 && model.ShowSuccessPanel, "修改密码的完成流程被账号切换改动影响。");
             Assert(model.Password == "" && model.NewPassword == "" && model.ConfirmPassword == "", "成功后密码残留。");
             Assert(store.GetUserRoleIds("engineer").Single() == "engineer-role" && AccountInfo.Instance.User?.DisplayName == "工程师", "修改密码破坏了角色或用户资料。");
             var proxy = DispatchProxy.Create<IPermissionStore, AccountStoreProxy>();
@@ -134,7 +147,12 @@ internal static partial class Program
                         {
                             var initialAccount = model.SelectedUser!;
                             AssertAccountSelectionText(combo, initialAccount.Label);
-                            combo.IsDropDownOpen = true; Layout(view);
+                            var toggle = Descendants<ToggleButton>(combo).Single();
+                            foreach (var x in new[] { 15d, combo.ActualWidth / 2, combo.ActualWidth - 15 })
+                                Assert(OwnsHit(toggle, combo.InputHitTest(new Point(x, combo.ActualHeight / 2))),
+                                    "账号下拉框的图标、文字或箭头区域不能响应点击。");
+                            ((IToggleProvider)new ToggleButtonAutomationPeer(toggle)).Toggle(); Layout(view);
+                            Assert(combo.IsDropDownOpen, "点击账号下拉按钮没有展开账号列表。");
                             var popup = (Popup)combo.Template.FindName("PART_Popup", combo);
                             AssertNoAccountBorders((FrameworkElement)popup.Child);
                             foreach (var account in model.Users)
@@ -178,8 +196,13 @@ internal static partial class Program
             var registry = (IContainerRegistry)bootstrapper.Container;
             registry.RegisterInstance<IPermissionStore>(store);
             registry.RegisterInstance<IPermissionAuthenticationService>(new PermissionAuthenticationService(store));
+            ApplicationPermissions.Register(store);
+            PermissionControlRuntime.ConfigureStore(store);
+            PermissionSession.Current.Configure(store);
             var home = new ViewModels.HomePageViewModel(new RegionManager(), new Profiles.OnDemandModuleLoader(null!, new ModuleCatalog()), context, new ThemeService(path));
             var root = new Grid();
+            var notifications = new StackPanel(); root.Children.Add(notifications);
+            HandyControl.Controls.Growl.SetToken(notifications, "HomePage");
             var window = new Window { Width = 1100, Height = 760, Left = -32000, Top = -32000, ShowActivated = false, ShowInTaskbar = false,
                 Content = new HandyControl.Controls.DialogContainer { Child = root } };
             HandyControl.Controls.Dialog.SetToken(window, "HomePage");
@@ -199,9 +222,49 @@ internal static partial class Program
                         Assert(model.IsSwitch == (operation == Enums.UserOperation.ChangeAccount), "菜单打开了错误弹窗。");
                         model.CloseCommand.Execute(null); await task;
                     }
+                    Assert(notifications.Children.Count == 0, "取消账号操作却显示成功提示。");
+
+                    var managementTask = home.ShowPolicyCommand.ExecuteAsync(null);
+                    await AwaitTrial(() => Descendants<BarChip.PermissionControl.Views.PermissionManagementView>(window).Any(v => v.IsVisible));
+                    var management = Descendants<BarChip.PermissionControl.Views.PermissionManagementView>(window).Single(v => v.IsVisible);
+                    var users = (BarChip.PermissionControl.ViewModels.UsersRolesViewModel)management.DataContext;
+                    users.NewUserCommand.Execute(null);
+                    users.DisplayName = "从首页新增";
+                    users.LoginName = "home-created";
+                    users.Password = "HomeCreated@123";
+                    users.RoleChoices.Single(r => r.Id == "engineer-role").IsSelected = true;
+                    var createdId = users.SelectedUser!.Id;
+                    users.SaveCommand.Execute(null);
+                    Assert(!users.IsDirty, "首页用户管理没有保存新账号：" + users.Message);
+                    users.CloseCommand.Execute(null);
+                    await managementTask;
+
+                    var reopenedTask = home.PopupItemClickCommand.ExecuteAsync(Enums.UserOperation.ChangeAccount);
+                    await AwaitTrial(() => Descendants<Views.AccountDialogView>(window).Any(v => v.IsVisible));
+                    var reopened = Descendants<Views.AccountDialogView>(window).Single(v => v.IsVisible);
+                    var refreshed = (ViewModels.AccountDialogViewModel)reopened.DataContext;
+                    Assert(refreshed.Users.Any(u => u.User.Id == createdId), "从首页保存新用户并关闭管理弹窗后，重新打开切换弹窗未读取新用户。");
+                    refreshed.SelectedUser = refreshed.Users.Single(u => u.User.Id == createdId);
+                    refreshed.Password = "wrong";
+                    await refreshed.SubmitCommand.ExecuteAsync(null);
+                    Assert(!reopenedTask.IsCompleted && notifications.Children.Count == 0, "验证失败关闭了弹窗或显示了成功提示。");
+                    refreshed.Password = "HomeCreated@123";
+                    await refreshed.SubmitCommand.ExecuteAsync(null);
+                    await AwaitTrial(() => reopenedTask.IsCompleted);
+                    await reopenedTask;
+                    await AwaitTrial(() => !Descendants<Views.AccountDialogView>(window).Any(v => v.IsVisible));
+                    Layout(root);
+                    Assert(notifications.Children.Count == 1 && Descendants<TextBlock>(notifications).Any(t => t.Text == "用户已切换：从首页新增"),
+                        "账号切换成功后未显示唯一的 Growl 提示。");
                 });
             }
-            finally { HandyControl.Controls.Dialog.SetToken(window, null); window.Close(); }
+            finally
+            {
+                HandyControl.Controls.Growl.SetToken(notifications, null);
+                HandyControl.Controls.Dialog.SetToken(window, null); window.Close();
+                PermissionControlRuntime.ConfigureStore(PermissionTestSession.Active.Store);
+                PermissionSession.Current.Configure(PermissionTestSession.Active.Store);
+            }
         });
     }
 

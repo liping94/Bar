@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows.Controls;
 using BarChip.Flow;
 using BarChip.View.Conditions;
@@ -33,18 +33,19 @@ internal static partial class Program
                 Assert(File.ReadAllText(path) == originalParam && !File.Exists(path + "-plot-types.bak"), "重置不能改变其它配置或创建备份。");
             }
             PlotTypeDefinition? userType = null;
-            Complete(async () => userType = await context.PlotTypes.SaveAsync(PlotTestFixtures.Create("CUSTOM", "自定义", "LIV") with { ActionIds = ["builtin.liv"] }), root);
-            var restored = new PlotTypeConfigurationService(path + "-plot-types"); Complete(restored.InitializeAsync, root);
+            Complete(async () => userType = await TestPlotStore(context).SaveAsync(PlotTestFixtures.Create("CUSTOM", "自定义", "LIV") with { ActionIds = ["builtin.liv"] }), root);
+            var persisted = new StationPlotConfigurationStore(path + "-plot-types"); Complete(() => persisted.InitializeAsync(context.Condition!.StationConditions.Select(s => s.Id)), root);
+            var restored = new PlotTypeConfigurationService(persisted.Read(context.Condition!.StationConditions[0].Id), _ => Task.CompletedTask);
             Assert(restored.FindForAction("builtin.liv")?.ConfigId == userType!.ConfigId, "重启再次清空了 Version 3。");
             var import = new PlotTypeLibrary { Types = [PlotTestFixtures.Create("IMPORTED", "导入", "IRVR") with { Revision = 1, ActionIds = ["custom.unloaded"], ComparisonEnabled = false }] };
-            Complete(() => context.PlotTypes.ImportAsync(import), root);
-            Assert(context.PlotTypes.FindForAction("custom.unloaded")?.ComparisonEnabled == false, "导入丢失关联。");
-            AssertThrows<ArgumentException>(() => Complete(() => context.PlotTypes.ImportAsync(import), root));
+            Complete(() => TestPlotStore(context).ImportAsync(import), root);
+            Assert(TestPlotStore(context).FindForAction("custom.unloaded")?.ComparisonEnabled == false, "导入丢失关联。");
+            AssertThrows<ArgumentException>(() => Complete(() => TestPlotStore(context).ImportAsync(import), root));
             foreach (var version in new[] { 1, 2, 4 })
-                AssertThrows<ArgumentException>(() => Complete(() => context.PlotTypes.ImportAsync(import with { Version = version }), root));
-            Assert(context.PlotTypes.GetAll().Count == 2, "导入冲突破坏已有库。");
+                AssertThrows<ArgumentException>(() => Complete(() => TestPlotStore(context).ImportAsync(import with { Version = version }), root));
+            Assert(TestPlotStore(context).GetAll().Count == 2, "导入冲突破坏已有库。");
             var catalog = new ActionCatalog(typeof(ConfiguredChartAction).Assembly);
-            var page = new CurvilinearViewModel(context, new FlowEditorServices(catalog, new CSharpScriptService()));
+            var page = CreateCurveEditor(context, new FlowEditorServices(catalog, new CSharpScriptService()));
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
             CreatePlotDraft(page, "IRVR"); page.PickActionsCommand.Execute(null);
             page.ActionSearch = "test.configured-chart";
@@ -57,10 +58,11 @@ internal static partial class Program
             Assert(page.SelectedType!.ActionIds.Count == 0 && page.SelectedType.Series.Count == 1, "复制应保留样式并清除关联。");
             page.ConfirmDiscardCommand.Execute(null);
             var station = new StationCondition { FlowConfiguration = new() { Nodes = [new() { ActionId = "builtin.liv" }, new() { ActionId = "builtin.delay" }, new() { ActionId = "test.configured-chart" }] } };
-            Assert(OperationChartInstances.Create(station, context.PlotTypes.GetAll(), catalog).Count == 2, "未关联延时不应生成图表。");
-            Complete(() => context.PlotTypes.SaveAsync(context.PlotTypes.Find(userType!.ConfigId)! with { ActionIds = [] }), root);
-            Assert(OperationChartInstances.Create(station, context.PlotTypes.GetAll(), catalog).Count == 1, "解除来源仍生成实例。");
-            var twice = new PlotTypeConfigurationService(path + "-plot-types"); Complete(twice.InitializeAsync, root);
+            Assert(OperationChartInstances.Create(station, TestPlotStore(context).GetAll(), catalog).Count == 2, "未关联延时不应生成图表。");
+            Complete(() => TestPlotStore(context).SaveAsync(TestPlotStore(context).Find(userType!.ConfigId)! with { ActionIds = [] }), root);
+            Assert(OperationChartInstances.Create(station, TestPlotStore(context).GetAll(), catalog).Count == 1, "解除来源仍生成实例。");
+            var persistedAgain = new StationPlotConfigurationStore(path + "-plot-types"); Complete(() => persistedAgain.InitializeAsync(context.Condition!.StationConditions.Select(s => s.Id)), root);
+            var twice = new PlotTypeConfigurationService(persistedAgain.Read(context.Condition!.StationConditions[0].Id), _ => Task.CompletedTask);
             Assert(twice.FindForAction("builtin.liv") is null && twice.GetAll().Count == 3, "重启恢复了旧关联或清空了新类型。");
         });
     }
@@ -87,9 +89,9 @@ internal static partial class Program
             var context = new AppContext(path) { Condition = new() };
             context.Condition.OperationCondition = new() { ChipsPerBar = 1, SlotsPerColumn = 1, MagazineColumns = 1 };
             context.Condition.StationConditions.Add(new() { Info = new() { Description = "重复采集" }, FlowConfiguration = graph });
-            context.PlotTypes.ActionCatalog = catalog;
-            Complete(() => context.PlotTypes.SaveAsync(PlotTestFixtures.Create("LIV", "LIV", "LIV") with { ActionIds = ["builtin.liv"] }), root);
-            Complete(() => context.PlotTypes.SaveAsync(PlotTestFixtures.Create("CUSTOM", "自定义", "IRVR") with { ActionIds = ["test.configured-chart"] }), root);
+            TestPlotStore(context).ActionCatalog = catalog;
+            Complete(() => TestPlotStore(context).SaveAsync(PlotTestFixtures.Create("LIV", "LIV", "LIV") with { ActionIds = ["builtin.liv"] }), root);
+            Complete(() => TestPlotStore(context).SaveAsync(PlotTestFixtures.Create("CUSTOM", "自定义", "IRVR") with { ActionIds = ["test.configured-chart"] }), root);
             using var hardware = new HardwareService(path + "-hardware", new HardwareTestFactory());
             var page = new OperationViewModel(context, new OperationTestFactory(services), hardware);
             TrialTask(root, async () =>
@@ -103,11 +105,11 @@ internal static partial class Program
                 for (var scan = 1; scan <= 3; scan++)
                     Assert(record.Measurement.Curves[OperationChartIdentity.Create("builtin.liv", first.Id, scan)][0].Y[0] == scan, "重复扫描发生覆盖。");
                 Assert(record.Measurement.Curves[OperationChartIdentity.Create("test.configured-chart", custom.Id)][0].Y[0] == 42, "自定义 Action 通用入口未出图。");
-                var saved = context.PlotTypes.Find("CUSTOM")!;
-                await context.PlotTypes.SaveAsync(saved with { Series = [saved.Series[0] with { Width = 7 }] });
+                var saved = TestPlotStore(context).Find("CUSTOM")!;
+                await TestPlotStore(context).SaveAsync(saved with { Series = [saved.Series[0] with { Width = 7 }] });
                 page.SelectedResult = record; page.DetailTab = 1;
                 Assert(page.Charts.Single(c => c.PlotConfigId == "CUSTOM").HistoricalConfiguration!.Series[0].Width == 2, "修改类型污染了历史配置快照。");
-                await context.PlotTypes.SaveAsync(context.PlotTypes.Find("CUSTOM")! with { ComparisonEnabled = false });
+                await TestPlotStore(context).SaveAsync(TestPlotStore(context).Find("CUSTOM")! with { ComparisonEnabled = false });
                 Assert(!page.ComparisonKinds.Contains("CUSTOM"), "对比选项未遵守配置开关。");
             });
         });

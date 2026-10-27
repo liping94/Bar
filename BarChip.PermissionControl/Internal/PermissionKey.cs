@@ -13,5 +13,6 @@ internal static class PermissionKey
    /// <summary>
    /// 为新实体生成不带分隔符的数据库主键。
    /// </summary>
+   /// <returns>不带分隔符的新实体标识。</returns>
    internal static string NewId() => Guid.NewGuid().ToString("N");
 }

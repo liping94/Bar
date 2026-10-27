@@ -1,5 +1,7 @@
 # CSV 数据导出
 
+需要在表头前输出时间、人员等说明行时，使用独立的 [CSV 文件模板](DOCUMENT_TEMPLATE.md)。新模板通过稳定工位／点位身份取值，并提供完整文件预览；本文介绍的原有接口和配置继续兼容。
+
 `CsvExport` 用一个 JSON 文件决定 CSV 的列、列顺序、表头和取值属性。业务代码只传入已有的数据对象或匿名对象，不需要为 CSV 额外定义导出模型，也不需要手动组装前缀字典。
 
 适用两种场景：
@@ -349,3 +351,8 @@ dotnet run --project FileOperation.Tests\FileOperation.Tests.csproj
 ```
 
 其中聚合示例配置在 `FileOperation.Tests/Configs/aggregate.json`，测试调用在 `FileOperation.Tests/Program.cs`。
+
+
+## 完整文件模板
+
+说明区、公共对象来源、按工位和测量点取值的完整 CSV 报告使用独立的 ICsvDocumentExport。它与本页普通/聚合列导出的追加语义不同。见 [文件模板说明](DOCUMENT_TEMPLATE.md)；项目职责见 [FileOperation](../README.md)，整体机制见 [综合技术说明](../../PROJECT_GUIDE.md)。

@@ -133,6 +133,11 @@ public sealed class VisaCommunication : ICommunication
     /// </summary>
     public void Dispose() => Close();
 
+    /// <summary>
+    /// 尝试设置 VISA 会话的通信超时。
+    /// </summary>
+    /// <param name="session">数据库会话。</param>
+    /// <param name="timeout">超时时间。</param>
     private static void TrySetTimeout(IMessageBasedSession session, int timeout)
     {
         var property = session.GetType().GetProperty("TimeoutMilliseconds")
@@ -141,6 +146,9 @@ public sealed class VisaCommunication : ICommunication
             property.SetValue(session, timeout);
     }
 
+    /// <summary>
+    /// 检查通信对象的连接和释放状态。
+    /// </summary>
     private void CheckStatus()
     {
         if (!IsConnected)

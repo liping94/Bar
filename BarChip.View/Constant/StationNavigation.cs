@@ -9,8 +9,19 @@ public static class StationNavigation
 {
    public const string StationId = "StationId";
 
+   /// <summary>
+   /// 获取指定对象对应的配置。
+   /// </summary>
+   /// <param name="id">稳定标识。</param>
+   /// <returns>包含稳定工位标识的导航参数。</returns>
    public static NavigationParameters For(Guid id) => new() { { StationId, id } };
 
+   /// <summary>
+   /// 解析指定键对应的对象或路径。
+   /// </summary>
+   /// <param name="context">应用型号与测试参数上下文。</param>
+   /// <param name="parameters">配置参数。</param>
+   /// <returns>指定工位的测试条件。</returns>
    public static StationCondition Resolve(AppContext context, NavigationParameters parameters)
    {
       // 同时支持对象参数和 URI 中的字符串参数。

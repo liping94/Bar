@@ -7,6 +7,11 @@ namespace Instrument.Implements;
 /// </summary>
 internal static class CommunicationFactory
 {
+    /// <summary>
+    /// 根据输入配置创建实例。
+    /// </summary>
+    /// <param name="options">配置选项。</param>
+    /// <returns>仪器使用的通信连接。</returns>
     public static ICommunication Create(InstrumentOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -25,6 +30,11 @@ internal static class CommunicationFactory
         };
     }
 
+    /// <summary>
+    /// 创建 TCP 仪器通信连接。
+    /// </summary>
+    /// <param name="options">配置选项。</param>
+    /// <returns>仪器使用的通信连接。</returns>
     private static ICommunication CreateTcp(InstrumentOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.IpAddress))
@@ -37,6 +47,11 @@ internal static class CommunicationFactory
         return new TcpCommunication(options.IpAddress, port, options.Timeout);
     }
 
+    /// <summary>
+    /// 创建 VISA 仪器通信连接。
+    /// </summary>
+    /// <param name="options">配置选项。</param>
+    /// <returns>仪器使用的通信连接。</returns>
     private static ICommunication CreateVisa(InstrumentOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.VisaResourceName))

@@ -12,6 +12,14 @@ public sealed class ModulePermissionItemViewModel : BindableBase
    private PermissionAssignmentMode _mode;
    private bool _appliesToDescendants;
 
+   /// <summary>
+   /// 初始化 ModulePermissionItemViewModel 实例。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <param name="modulePath">权限模块路径。</param>
+   /// <param name="mode">执行或显示模式。</param>
+   /// <param name="appliesToDescendants">权限规则是否向后代模块继承。</param>
+   /// <param name="isEffectiveAllowed">当前模块的实际允许状态。</param>
    internal ModulePermissionItemViewModel(
       ModuleDefinition module,
       string modulePath,
@@ -26,13 +34,19 @@ public sealed class ModulePermissionItemViewModel : BindableBase
       IsEffectiveAllowed = isEffectiveAllowed;
    }
 
-   /// <summary>模块定义。</summary>
+   /// <summary>
+   /// 模块定义。
+   /// </summary>
    public ModuleDefinition Module { get; }
 
-   /// <summary>包含父级名称的完整模块路径。</summary>
+   /// <summary>
+   /// 包含父级名称的完整模块路径。
+   /// </summary>
    public string ModulePath { get; }
 
-   /// <summary>当前主体保存的直接规则状态。</summary>
+   /// <summary>
+   /// 当前主体保存的直接规则状态。
+   /// </summary>
    public PermissionAssignmentMode Mode
    {
       get => _mode;
@@ -49,7 +63,9 @@ public sealed class ModulePermissionItemViewModel : BindableBase
       }
    }
 
-   /// <summary>规则是否向下作用到所有后代模块。</summary>
+   /// <summary>
+   /// 规则是否向下作用到所有后代模块。
+   /// </summary>
    public bool AppliesToDescendants
    {
       get => _appliesToDescendants;

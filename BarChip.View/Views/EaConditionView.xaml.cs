@@ -20,6 +20,9 @@ namespace BarChip.View.Views
    /// </summary>
    public partial class EaConditionView : UserControl
    {
+      /// <summary>
+      /// 初始化 EaConditionView 实例。
+      /// </summary>
       public EaConditionView()
       {
          InitializeComponent();

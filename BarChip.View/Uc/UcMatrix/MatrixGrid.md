@@ -31,7 +31,7 @@
 先在 XAML 中引用命名空间：
 
 ```xml
-xmlns:controls="clr-namespace:ViewModule.Uc.UcMatrixGrid"
+xmlns:controls="clr-namespace:BarChip.View.Uc.UcMatrix"
 ```
 
 然后使用控件：
@@ -188,7 +188,7 @@ StartCorner="TopRight"
 
 ```csharp
 using System.Collections.ObjectModel;
-using ViewModule.Uc.UcMatrix;
+using BarChip.View.Uc.UcMatrix;
 
 public sealed class MatrixViewModel
 {

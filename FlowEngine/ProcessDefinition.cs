@@ -39,9 +39,9 @@ public sealed class ProcessDefinition
     /// <summary>
     /// 设置所有工位通用的流程级配置，并返回当前流程对象以支持链式定义。
     /// </summary>
-    /// <typeparam name="TSettings">流程级配置类型。</typeparam>
     /// <param name="settings">由业务项目自行定义的公共配置对象。</param>
     /// <returns>当前流程定义。</returns>
+    /// <typeparam name="TSettings">流程级配置类型。</typeparam>
     public ProcessDefinition WithCommonSettings<TSettings>(
         TSettings settings)
         where TSettings : class
@@ -51,8 +51,7 @@ public sealed class ProcessDefinition
     }
 
     /// <summary>
-    /// 获取流程级公共配置的内部存储值。
-    /// 该成员不属于业务层公共 API。
+    /// 获取流程级公共配置的内部存储值。 该成员不属于业务层公共 API。
     /// </summary>
     internal object? CommonSettingsValue => _commonSettings;
 

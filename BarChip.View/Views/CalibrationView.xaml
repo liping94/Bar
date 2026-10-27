@@ -1,250 +1,829 @@
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<UserControl
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:views="clr-namespace:BarChip.View.Views"
     xmlns:conditions="clr-namespace:BarChip.View.Conditions"
     x:Class="BarChip.View.Views.CalibrationView"
-    d:DataContext="{d:DesignInstance vm:CalibrationViewModel}" mc:Ignorable="d"
-    d:DesignWidth="1200" d:DesignHeight="700" FontFamily="Microsoft YaHei UI" FontSize="12"
-    Background="{DynamicResource AppBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-    UseLayoutRounding="True" Loaded="ViewLoaded" SizeChanged="ViewSizeChanged" DataContextChanged="ViewDataContextChanged">
+    d:DataContext="{d:DesignInstance Type=vm:CalibrationViewModel, IsDesignTimeCreatable=False}"
+    mc:Ignorable="d"
+    d:DesignWidth="1200"
+    d:DesignHeight="700"
+    security:PermissionGate.Code="System.Calibration"
+    FontFamily="Microsoft YaHei UI"
+    FontSize="12"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    UseLayoutRounding="True"
+    Loaded="ViewLoaded"
+    SizeChanged="ViewSizeChanged"
+    DataContextChanged="ViewDataContextChanged">
     <UserControl.Resources>
-        <ResourceDictionary><ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="CalibrationStyles.xaml"/>
-        </ResourceDictionary.MergedDictionaries></ResourceDictionary>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Calibration.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/TemperatureCalibration.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
-    <UserControl.InputBindings><KeyBinding Modifiers="Control" Key="S" Command="{Binding SaveCommand}"/></UserControl.InputBindings>
-    <Grid Margin="12">
-        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Grid x:Name="Workspace">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="WorkbenchGap" Width="12"/><ColumnDefinition x:Name="WorkbenchColumn" Width="360"/></Grid.ColumnDefinitions>
-            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition x:Name="StackGap" Height="0"/><RowDefinition x:Name="StackRow" Height="0"/></Grid.RowDefinitions>
-            <Border x:Name="MatrixPanel" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="12">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <DockPanel Margin="0,0,0,12" LastChildFill="True">
-                        <Button x:Name="WorkbenchToggle" DockPanel.Dock="Right" Command="{Binding ToggleWorkbenchCommand}"
-                            IsEnabled="{Binding HasSelection}" Style="{StaticResource ButtonDefault}" Margin="8,0,0,0"
-                            ToolTip="{DynamicResource CalToggleWorkbench}" AutomationProperties.Name="{DynamicResource CalToggleWorkbench}">
-                            <Path Data="M 1,1 L 17,1 17,15 1,15 Z M 11,1 L 11,15" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.3" Width="18" Height="16" Stretch="Uniform"/>
-                        </Button>
-                        <WrapPanel VerticalAlignment="Center">
-                            <Border Background="{DynamicResource AppBackgroundBrush}" CornerRadius="5" Padding="2" Margin="0,0,12,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="KeyRangeButton" Content="{DynamicResource CalKeyCoefficients}" Command="{Binding SetRangeCommand}" CommandParameter="Key">
-                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource CalRangeButton}"><Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsKeyRange}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></DataTrigger>
-                                        </Style.Triggers></Style></Button.Style>
-                                    </Button>
-                                    <Button Content="{DynamicResource CalCompensation}" Command="{Binding SetRangeCommand}" CommandParameter="Compensation">
-                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource CalRangeButton}"><Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCompensationRange}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></DataTrigger>
-                                        </Style.Triggers></Style></Button.Style>
-                                    </Button>
-                                    <Button x:Name="AllRangeButton" Content="{DynamicResource CalAllParameters}" Command="{Binding SetRangeCommand}" CommandParameter="All">
-                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource CalRangeButton}"><Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsAllRange}" Value="True"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/></DataTrigger>
-                                        </Style.Triggers></Style></Button.Style>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                            <Grid Width="140" Height="32" Margin="0,2,12,2">
-                                <TextBox x:Name="StationSearch" Padding="9,5" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource CalSearch}"/>
-                                <TextBlock Text="{DynamicResource CalSearch}" Margin="9,0" IsHitTestVisible="False">
-                                    <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CalMuted}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                                        <DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                                    </Style.Triggers></Style></TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                            <CheckBox Content="{DynamicResource CalDeviationFirst}" IsChecked="{Binding DeviationFirst}" VerticalAlignment="Center" Margin="0,4,0,4"/>
-                        </WrapPanel>
-                    </DockPanel>
-                    <DataGrid x:Name="StationGrid" Grid.Row="1" ItemsSource="{Binding StationsView}" SelectedItem="{Binding SelectedStation,Mode=TwoWay}"
-                        AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow"
-                        CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
-                        CanUserResizeRows="False" CanUserResizeColumns="False" HeadersVisibility="Column" RowHeaderWidth="0"
-                        GridLinesVisibility="None" BorderThickness="0" Background="{DynamicResource SurfaceBrush}"
-                        RowHeight="42" ColumnHeaderHeight="42" AlternationCount="2" FrozenColumnCount="1"
-                        EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                        RowStyle="{StaticResource CalGridRow}" CellStyle="{StaticResource CalGridCell}" ColumnHeaderStyle="{StaticResource CalHeader}"
-                        MouseDoubleClick="StationDoubleClick" PreviewMouseLeftButtonUp="StationClicked" PreviewKeyDown="StationKeyDown">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Width="140" MinWidth="100">
-                                <DataGridTemplateColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource CalHeader}"><Setter Property="HorizontalContentAlignment" Value="Left"/></Style></DataGridTemplateColumn.HeaderStyle>
-                                <DataGridTemplateColumn.Header><TextBlock Text="{DynamicResource CalStation}"/></DataGridTemplateColumn.Header>
-                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
-                                    <Grid Margin="8,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" FontWeight="Medium"/>
-                                        <Ellipse Grid.Column="1" Width="4" Height="4" Fill="{DynamicResource WarningBrush}" Visibility="{Binding IsDirty,Converter={StaticResource CalVisible}}"/>
-                                    </Grid>
-                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn x:Name="FrontColumn" Binding="{Binding Saved.FrontCoefficient,StringFormat=F4}" Width="*" MinWidth="86" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalFrontPower}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="BackColumn" Binding="{Binding Saved.BackCoefficient,StringFormat=F4}" Width="*" MinWidth="86" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalBackPower}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="VoltageColumn" Binding="{Binding Saved.VoltageCoefficient,StringFormat=F4}" Width="*" MinWidth="78" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalVoltage}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="ThresholdColumn" Binding="{Binding Saved.ThresholdOffset,StringFormat=F4}" Width="*" MinWidth="88" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalThresholdOffset}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="ResistanceColumn" Binding="{Binding Saved.ResistanceOffset,StringFormat=F4}" Width="*" MinWidth="88" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalResistanceOffset}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding DeviationText}" Width="92" ElementStyle="{StaticResource CalCellText}">
-                                <DataGridTextColumn.Header><TextBlock Text="{DynamicResource CalMaxDeviation}" TextWrapping="Wrap"/></DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTemplateColumn Width="86">
-                                <DataGridTemplateColumn.Header><TextBlock Text="{DynamicResource CalState}"/></DataGridTemplateColumn.Header>
-                                <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource CalStatus}" HorizontalAlignment="Right" Margin="8,0"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                            <DataTrigger Binding="{Binding HasVisibleStations}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                        </Style.Triggers></Style></StackPanel.Style>
-                        <TextBlock Text="{DynamicResource CalNoMatches}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                        <Button Content="{DynamicResource CalClearSearch}" Command="{Binding ClearSearchCommand}" Style="{StaticResource ButtonSecondary}" Margin="0,12,0,0"/>
-                    </StackPanel>
-                    <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}">
-                        <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                            <DataTrigger Binding="{Binding HasStations}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                        </Style.Triggers></Style></Border.Style>
-                        <TextBlock Text="{DynamicResource CalNoStations}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                </Grid>
-            </Border>
-            <Border x:Name="WorkbenchPanel" Grid.Column="2" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
-                Visibility="{Binding ShowWorkbench,Converter={StaticResource CalVisible}}">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <DockPanel Margin="18,16,16,12">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonDefault}" Command="{Binding ToggleWorkbenchCommand}"
-                            ToolTip="{DynamicResource CalCloseWorkbench}" AutomationProperties.Name="{DynamicResource CalCloseWorkbench}">
-                            <Path Data="M 1,1 L 11,11 M 1,11 L 11,1" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Width="12" Height="12"/>
-                        </Button>
-                        <TextBlock DockPanel.Dock="Right" DataContext="{Binding SelectedStation}" Style="{StaticResource CalStatus}" Margin="12,0"/>
-                        <TextBlock x:Name="WorkbenchStationName" Text="{Binding SelectedStation.Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                    </DockPanel>
-                    <ScrollViewer x:Name="WorkbenchScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding CanEdit}">
-                        <StackPanel Margin="18,0,18,12">
-                            <TextBlock x:Name="ChargeSectionTitle" Text="{DynamicResource CalConditions}" Style="{StaticResource CalSectionTitle}"/>
-                            <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <StackPanel><TextBlock Text="{DynamicResource CalMode}" Style="{StaticResource CalMuted}" Margin="0,0,0,6"/>
-                                    <ComboBox x:Name="ChargeMode" Height="32" SelectedValuePath="Tag" SelectedValue="{Binding SelectedStation.Mode,Mode=TwoWay}" AutomationProperties.Name="{DynamicResource CalMode}">
-                                        <ComboBoxItem Content="{DynamicResource CalContinuous}" Tag="{x:Static conditions:CalibrationMode.Continuous}"/>
-                                        <ComboBoxItem Content="{DynamicResource CalPulse}" Tag="{x:Static conditions:CalibrationMode.Pulse}"/>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource CalCoupling}" Style="{StaticResource CalMuted}" Margin="0,0,0,6"/>
-                                    <ComboBox Height="32" SelectedValuePath="Tag" SelectedValue="{Binding SelectedStation.Coupling,Mode=TwoWay}" AutomationProperties.Name="{DynamicResource CalCoupling}">
-                                        <ComboBoxItem Content="{DynamicResource CalSphere}" Tag="{x:Static conditions:CalibrationCoupling.IntegratingSphere}"/>
-                                        <ComboBoxItem Content="PD" Tag="{x:Static conditions:CalibrationCoupling.Pd}"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-                            <ItemsControl x:Name="ChargeFields" ItemsSource="{Binding SelectedStation.ActiveConditions}" ItemTemplate="{StaticResource CalCompactNumber}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="10,8" Margin="0,2,0,8">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" Opacity="0.65" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource CalSamplingWindow}" Style="{StaticResource CalMuted}"/></StackPanel>
-                                        <TextBlock Text="{DynamicResource CalTiming}" Style="{StaticResource CalMuted}"/>
-                                    </DockPanel>
-                                    <uc:CalibrationPlot x:Name="TimingChart" Height="90" Kind="Timing" Station="{Binding SelectedStation}" Revision="{Binding SelectedStation.ChartRevision}"
-                                        Label="{DynamicResource CalTiming}" EmptyText="{DynamicResource CalInvalidNumber}" AutomationProperties.Name="{DynamicResource CalTiming}"/>
-                                </StackPanel>
-                            </Border>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,22">
-                                <Button Content="{DynamicResource CalCharge}" IsEnabled="False" Style="{StaticResource ButtonSecondary}" hc:IconElement.Geometry="{StaticResource CalPowerIcon}" Margin="0,0,8,0"
-                                    ToolTip="{DynamicResource CalAcquisitionUnavailable}" ToolTipService.ShowOnDisabled="True"/>
-                                <Button Content="{DynamicResource CalRead}" IsEnabled="False" Style="{StaticResource ButtonSecondary}" hc:IconElement.Geometry="{StaticResource CalReadIcon}"
-                                    ToolTip="{DynamicResource CalAcquisitionUnavailable}" ToolTipService.ShowOnDisabled="True"/>
-                            </StackPanel>
-                            <DockPanel Margin="0,0,0,12">
-                                <Button x:Name="GenerateButton" DockPanel.Dock="Right" Content="{DynamicResource CalGenerate}" Command="{Binding GenerateCommand}"
-                                    Style="{StaticResource ButtonSecondary}" hc:IconElement.Geometry="{StaticResource CalGenerateIcon}"/>
-                                <TextBlock x:Name="DataSectionTitle" Text="{DynamicResource CalData}" FontSize="13" FontWeight="SemiBold"/>
-                            </DockPanel>
-                            <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="78"/><ColumnDefinition Width="78"/><ColumnDefinition Width="82"/></Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Text="{DynamicResource CalMeasured}" Style="{StaticResource CalMuted}" HorizontalAlignment="Right" Margin="0,0,8,0"/>
-                                <TextBlock Grid.Column="2" Text="{DynamicResource CalStandard}" Style="{StaticResource CalMuted}" HorizontalAlignment="Right" Margin="0,0,8,0"/>
-                                <TextBlock Grid.Column="3" Text="{DynamicResource CalFactor}" Style="{StaticResource CalMuted}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <ItemsControl x:Name="MeasurementRows" ItemsSource="{Binding SelectedStation.Measurements}">
-                                <ItemsControl.ItemTemplate><DataTemplate>
-                                    <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="78"/><ColumnDefinition Width="78"/><ColumnDefinition Width="82"/></Grid.ColumnDefinitions>
-                                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0"><TextBlock x:Name="MeasurementLabel" uc:ResourceText.Key="{Binding LabelKey}" TextWrapping="Wrap"/><TextBlock Text="{Binding Unit}" Style="{StaticResource CalMuted}" FontSize="10"/></StackPanel>
-                                        <TextBox Grid.Column="1" DataContext="{Binding Measured}" Style="{StaticResource CalNumber}" Margin="0,0,8,0" AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}" ToolTip="{DynamicResource CalMeasured}"/>
-                                        <TextBox Grid.Column="2" DataContext="{Binding Standard}" Style="{StaticResource CalNumber}" Margin="0,0,8,0" AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}" ToolTip="{DynamicResource CalStandard}"/>
-                                        <TextBox Grid.Column="3" DataContext="{Binding Coefficient}" Style="{StaticResource CalNumber}" AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}" ToolTip="{DynamicResource CalFactor}"/>
-                                    </Grid>
-                                </DataTemplate></ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="10,8" Margin="0,2,0,22">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                            <Ellipse Width="6" Height="6" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource CalSavedSeries}" Style="{StaticResource CalMuted}" Margin="0,0,10,0"/>
-                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentTextBrush}" Margin="0,0,5,0"/><TextBlock Text="{DynamicResource CalDraftSeries}" Style="{StaticResource CalMuted}"/>
-                                        </StackPanel>
-                                        <TextBlock Text="{DynamicResource CalRelativeDeviation}" Style="{StaticResource CalMuted}"/>
-                                    </DockPanel>
-                                    <uc:CalibrationPlot x:Name="DeviationChart" Height="116" Kind="Deviation" Station="{Binding SelectedStation}" Revision="{Binding SelectedStation.ChartRevision}"
-                                        Label="{DynamicResource CalRelativeDeviation}" EmptyText="{DynamicResource CalNoReadings}" AutomationProperties.Name="{DynamicResource CalRelativeDeviation}"/>
-                                </StackPanel>
-                            </Border>
-                            <TextBlock x:Name="CompensationSectionTitle" Text="{DynamicResource CalCompensationTitle}" Style="{StaticResource CalSectionTitle}"/>
-                            <ItemsControl ItemsSource="{Binding SelectedStation.Offsets}" ItemTemplate="{StaticResource CalCompactNumber}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                            <DockPanel Margin="0,10,0,8"><TextBlock DockPanel.Dock="Right" Text="nm" Style="{StaticResource CalMuted}"/><TextBlock Text="{DynamicResource CalWavelengthOffsets}" FontWeight="Medium"/></DockPanel>
-                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="5" Padding="10,4" Margin="0,0,0,10" Visibility="{Binding SelectedStation.HasWavelengths,Converter={StaticResource CalVisible}}">
-                                <uc:CalibrationPlot x:Name="WavelengthChart" Height="108" Kind="Wavelength" Station="{Binding SelectedStation}" Revision="{Binding SelectedStation.ChartRevision}"
-                                    Label="{DynamicResource CalWavelengthOffsets}" EmptyText="{DynamicResource CalNoSpectralPoints}" AutomationProperties.Name="{DynamicResource CalWavelengthOffsets}"/>
-                            </Border>
-                            <ItemsControl x:Name="WavelengthRows" ItemsSource="{Binding SelectedStation.Wavelengths}">
-                                <ItemsControl.ItemTemplate><DataTemplate>
-                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="104"/><ColumnDefinition Width="86"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Ordinal,StringFormat=D2}" Style="{StaticResource CalMuted}" FontFamily="Consolas"/>
-                                        <TextBlock x:Name="PointName" Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Margin="0,0,8,0"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding ConditionText}" Style="{StaticResource CalMuted}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
-                                        <TextBox Grid.Column="3" DataContext="{Binding Offset}" Style="{StaticResource CalNumber}" AutomationProperties.LabeledBy="{Binding ElementName=PointName}"/>
-                                    </Grid>
-                                </DataTemplate></ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="{DynamicResource CalNoSpectralPoints}" Margin="0,4,0,8">
-                                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CalMuted}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedStation.HasWavelengths}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                                </Style.Triggers></Style></TextBlock.Style>
-                            </TextBlock>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Modifiers="Control"
+            Key="S"
+            Command="{Binding SaveCurrentCommand}" />
+    </UserControl.InputBindings>
+    <Grid
+        Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel
+            Orientation="Horizontal"
+            Margin="0,0,0,12">
+            <RadioButton
+                x:Name="ResultCalibrationTab"
+                GroupName="CalibrationPage"
+                Content="{DynamicResource TcResultTab}"
+                IsChecked="{Binding IsResultCalibration}"
+                Style="{StaticResource TcTab}" />
+            <RadioButton
+                x:Name="TemperatureCalibrationTab"
+                GroupName="CalibrationPage"
+                Content="{DynamicResource TcTemperatureTab}"
+                IsChecked="{Binding IsTemperatureCalibration}"
+                Style="{StaticResource TcTab}" />
+        </StackPanel>
+        <views:TemperatureCalibrationView
+            x:Name="TemperaturePage"
+            Grid.Row="1"
+            Visibility="{Binding DataContext.IsTemperatureCalibration,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource CalVisible}}"
+            DataContext="{Binding TemperatureCalibration}" />
+        <Grid
+            x:Name="ResultCalibrationPanel"
+            Grid.Row="1"
+            Visibility="{Binding IsResultCalibration,Converter={StaticResource CalVisible}}">
+            <Grid.RowDefinitions>
+                <RowDefinition
+                    Height="*" />
+                <RowDefinition
+                    Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid
+                x:Name="Workspace">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="*" />
+                    <ColumnDefinition
+                        x:Name="WorkbenchGap"
+                        Width="12" />
+                    <ColumnDefinition
+                        x:Name="WorkbenchColumn"
+                        Width="360" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="*" />
+                    <RowDefinition
+                        x:Name="StackGap"
+                        Height="0" />
+                    <RowDefinition
+                        x:Name="StackRow"
+                        Height="0" />
+                </Grid.RowDefinitions>
+                <Border
+                    x:Name="MatrixPanel"
+                    Background="{DynamicResource SurfaceBrush}"
+                    CornerRadius="8"
+                    Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel
+                            Margin="0,0,0,12"
+                            LastChildFill="True">
+                            <Button
+                                x:Name="WorkbenchToggle"
+                                DockPanel.Dock="Right"
+                                Command="{Binding ToggleWorkbenchCommand}"
+                                IsEnabled="{Binding HasSelection}"
+                                Style="{StaticResource ButtonDefault}"
+                                Margin="8,0,0,0"
+                                ToolTip="{DynamicResource CalToggleWorkbench}"
+                                AutomationProperties.Name="{DynamicResource CalToggleWorkbench}">
+                                <Path
+                                    Data="M 1,1 L 17,1 17,15 1,15 Z M 11,1 L 11,15"
+                                    Stroke="{DynamicResource TextSecondaryBrush}"
+                                    StrokeThickness="1.3"
+                                    Width="18"
+                                    Height="16"
+                                    Stretch="Uniform" />
+                            </Button>
+                            <WrapPanel
+                                VerticalAlignment="Center">
+                                <Border
+                                    Background="{DynamicResource AppBackgroundBrush}"
+                                    CornerRadius="5"
+                                    Padding="2"
+                                    Margin="0,0,12,0">
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <Button
+                                            x:Name="KeyRangeButton"
+                                            Content="{DynamicResource CalKeyCoefficients}"
+                                            Command="{Binding SetRangeCommand}"
+                                            CommandParameter="Key">
+                                            <Button.Style>
+                                                <StaticResource
+                                                    ResourceKey="CalibrationKeyRangeButtonButtonStyle" />
+                                            </Button.Style>
+                                        </Button>
+                                        <Button
+                                            Content="{DynamicResource CalCompensation}"
+                                            Command="{Binding SetRangeCommand}"
+                                            CommandParameter="Compensation">
+                                            <Button.Style>
+                                                <StaticResource
+                                                    ResourceKey="CalibrationIsCompensationRangeButtonStyle" />
+                                            </Button.Style>
+                                        </Button>
+                                        <Button
+                                            x:Name="AllRangeButton"
+                                            Content="{DynamicResource CalAllParameters}"
+                                            Command="{Binding SetRangeCommand}"
+                                            CommandParameter="All">
+                                            <Button.Style>
+                                                <StaticResource
+                                                    ResourceKey="CalibrationAllRangeButtonButtonStyle" />
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                                <Grid
+                                    Width="140"
+                                    Height="32"
+                                    Margin="0,2,12,2">
+                                    <TextBox
+                                        x:Name="StationSearch"
+                                        Padding="9,5"
+                                        Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
+                                        AutomationProperties.Name="{DynamicResource CalSearch}" />
+                                    <TextBlock
+                                        Text="{DynamicResource CalSearch}"
+                                        Margin="9,0"
+                                        IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <StaticResource
+                                                ResourceKey="CalibrationSearchTextBlockStyle" />
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <CheckBox
+                                    Content="{DynamicResource CalDeviationFirst}"
+                                    IsChecked="{Binding DeviationFirst}"
+                                    VerticalAlignment="Center"
+                                    Margin="0,4,0,4" />
+                            </WrapPanel>
+                        </DockPanel>
+                        <DataGrid
+                            x:Name="StationGrid"
+                            Grid.Row="1"
+                            ItemsSource="{Binding StationsView}"
+                            SelectedItem="{Binding SelectedStation,Mode=TwoWay}"
+                            AutoGenerateColumns="False"
+                            IsReadOnly="True"
+                            SelectionMode="Single"
+                            SelectionUnit="FullRow"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            CanUserReorderColumns="False"
+                            CanUserSortColumns="False"
+                            CanUserResizeRows="False"
+                            CanUserResizeColumns="False"
+                            HeadersVisibility="Column"
+                            RowHeaderWidth="0"
+                            GridLinesVisibility="None"
+                            BorderThickness="0"
+                            Background="{DynamicResource SurfaceBrush}"
+                            RowHeight="42"
+                            ColumnHeaderHeight="42"
+                            AlternationCount="2"
+                            FrozenColumnCount="1"
+                            EnableRowVirtualization="True"
+                            EnableColumnVirtualization="True"
+                            VirtualizingPanel.VirtualizationMode="Recycling"
+                            RowStyle="{StaticResource CalGridRow}"
+                            CellStyle="{StaticResource CalGridCell}"
+                            ColumnHeaderStyle="{StaticResource CalHeader}"
+                            MouseDoubleClick="StationDoubleClick"
+                            PreviewMouseLeftButtonUp="StationClicked"
+                            PreviewKeyDown="StationKeyDown">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn
+                                    Width="140"
+                                    MinWidth="100">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <StaticResource
+                                            ResourceKey="CalibrationDataGridColumnHeaderStyle" />
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalStation}" />
+                                    </DataGridTemplateColumn.Header>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid
+                                                Margin="8,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition
+                                                        Width="*" />
+                                                    <ColumnDefinition
+                                                        Width="12" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    Text="{Binding Name}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip="{Binding Name}"
+                                                    FontWeight="Medium" />
+                                                <Ellipse
+                                                    Grid.Column="1"
+                                                    Width="4"
+                                                    Height="4"
+                                                    Fill="{DynamicResource WarningBrush}"
+                                                    Visibility="{Binding IsDirty,Converter={StaticResource CalVisible}}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn
+                                    x:Name="FrontColumn"
+                                    Binding="{Binding Saved.FrontCoefficient,StringFormat=F4}"
+                                    Width="*"
+                                    MinWidth="86"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalFrontPower}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn
+                                    x:Name="BackColumn"
+                                    Binding="{Binding Saved.BackCoefficient,StringFormat=F4}"
+                                    Width="*"
+                                    MinWidth="86"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalBackPower}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn
+                                    x:Name="VoltageColumn"
+                                    Binding="{Binding Saved.VoltageCoefficient,StringFormat=F4}"
+                                    Width="*"
+                                    MinWidth="78"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalVoltage}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn
+                                    x:Name="ThresholdColumn"
+                                    Binding="{Binding Saved.ThresholdOffset,StringFormat=F4}"
+                                    Width="*"
+                                    MinWidth="88"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalThresholdOffset}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn
+                                    x:Name="ResistanceColumn"
+                                    Binding="{Binding Saved.ResistanceOffset,StringFormat=F4}"
+                                    Width="*"
+                                    MinWidth="88"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalResistanceOffset}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn
+                                    Binding="{Binding DeviationText}"
+                                    Width="92"
+                                    ElementStyle="{StaticResource CalCellText}">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalMaxDeviation}"
+                                            TextWrapping="Wrap" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn
+                                    Width="86">
+                                    <DataGridTemplateColumn.Header>
+                                        <TextBlock
+                                            Text="{DynamicResource CalState}" />
+                                    </DataGridTemplateColumn.Header>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Style="{StaticResource CalStatus}"
+                                                HorizontalAlignment="Right"
+                                                Margin="8,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <StackPanel
+                            Grid.Row="1"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                            <StackPanel.Style>
+                                <StaticResource
+                                    ResourceKey="CalibrationHasVisibleStationsStackPanelStyle" />
+                            </StackPanel.Style>
+                            <TextBlock
+                                Text="{DynamicResource CalNoMatches}"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                HorizontalAlignment="Center" />
+                            <Button
+                                Content="{DynamicResource CalClearSearch}"
+                                Command="{Binding ClearSearchCommand}"
+                                Style="{StaticResource ButtonSecondary}"
+                                Margin="0,12,0,0" />
                         </StackPanel>
-                    </ScrollViewer>
-                    <Button x:Name="SaveCalibrationButton" Grid.Row="2" Content="{DynamicResource CalSave}" Command="{Binding SaveCommand}" Style="{StaticResource ButtonAccent}"
-                        hc:IconElement.Geometry="{StaticResource CalSaveIcon}" HorizontalAlignment="Right" Margin="18,12,18,16" MinWidth="88"/>
-                </Grid>
-            </Border>
+                        <Border
+                            Grid.Row="1"
+                            Background="{DynamicResource SurfaceBrush}">
+                            <Border.Style>
+                                <StaticResource
+                                    ResourceKey="CalibrationHasStationsBorderStyle" />
+                            </Border.Style>
+                            <TextBlock
+                                Text="{DynamicResource CalNoStations}"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <Border
+                    x:Name="WorkbenchPanel"
+                    Grid.Column="2"
+                    CornerRadius="8"
+                    Background="{DynamicResource SurfaceBrush}"
+                    Visibility="{Binding ShowWorkbench,Converter={StaticResource CalVisible}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="*" />
+                            <RowDefinition
+                                Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel
+                            Margin="18,16,16,12">
+                            <Button
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource ButtonDefault}"
+                                Command="{Binding ToggleWorkbenchCommand}"
+                                ToolTip="{DynamicResource CalCloseWorkbench}"
+                                AutomationProperties.Name="{DynamicResource CalCloseWorkbench}">
+                                <Path
+                                    Data="M 1,1 L 11,11 M 1,11 L 11,1"
+                                    Stroke="{DynamicResource TextSecondaryBrush}"
+                                    StrokeThickness="1.5"
+                                    Width="12"
+                                    Height="12" />
+                            </Button>
+                            <TextBlock
+                                DockPanel.Dock="Right"
+                                DataContext="{Binding SelectedStation}"
+                                Style="{StaticResource CalStatus}"
+                                Margin="12,0" />
+                            <TextBlock
+                                x:Name="WorkbenchStationName"
+                                Text="{Binding SelectedStation.Name}"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <ScrollViewer
+                            x:Name="WorkbenchScroll"
+                            Grid.Row="1"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsEnabled="{Binding CanEdit}">
+                            <StackPanel
+                                Margin="18,0,18,12">
+                                <TextBlock
+                                    x:Name="ChargeSectionTitle"
+                                    Text="{DynamicResource CalConditions}"
+                                    Style="{StaticResource CalSectionTitle}" />
+                                <Grid
+                                    Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="12" />
+                                        <ColumnDefinition
+                                            Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource CalMode}"
+                                            Style="{StaticResource CalMuted}"
+                                            Margin="0,0,0,6" />
+                                        <ComboBox
+                                            x:Name="ChargeMode"
+                                            Height="32"
+                                            SelectedValuePath="Tag"
+                                            SelectedValue="{Binding SelectedStation.Mode,Mode=TwoWay}"
+                                            AutomationProperties.Name="{DynamicResource CalMode}">
+                                            <ComboBoxItem
+                                                Content="{DynamicResource CalContinuous}"
+                                                Tag="{x:Static conditions:CalibrationMode.Continuous}" />
+                                            <ComboBoxItem
+                                                Content="{DynamicResource CalPulse}"
+                                                Tag="{x:Static conditions:CalibrationMode.Pulse}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2">
+                                        <TextBlock
+                                            Text="{DynamicResource CalCoupling}"
+                                            Style="{StaticResource CalMuted}"
+                                            Margin="0,0,0,6" />
+                                        <ComboBox
+                                            Height="32"
+                                            SelectedValuePath="Tag"
+                                            SelectedValue="{Binding SelectedStation.Coupling,Mode=TwoWay}"
+                                            AutomationProperties.Name="{DynamicResource CalCoupling}">
+                                            <ComboBoxItem
+                                                Content="{DynamicResource CalSphere}"
+                                                Tag="{x:Static conditions:CalibrationCoupling.IntegratingSphere}" />
+                                            <ComboBoxItem
+                                                Content="PD"
+                                                Tag="{x:Static conditions:CalibrationCoupling.Pd}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+                                <ItemsControl
+                                    x:Name="ChargeFields"
+                                    ItemsSource="{Binding SelectedStation.ActiveConditions}"
+                                    ItemTemplate="{StaticResource CalCompactNumber}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid
+                                                Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <Border
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="5"
+                                    Padding="10,8"
+                                    Margin="0,2,0,8">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel
+                                                DockPanel.Dock="Right"
+                                                Orientation="Horizontal">
+                                                <Rectangle
+                                                    Width="7"
+                                                    Height="7"
+                                                    Fill="{DynamicResource SuccessBrush}"
+                                                    Opacity="0.65"
+                                                    Margin="0,0,5,0" />
+                                                <TextBlock
+                                                    Text="{DynamicResource CalSamplingWindow}"
+                                                    Style="{StaticResource CalMuted}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Text="{DynamicResource CalTiming}"
+                                                Style="{StaticResource CalMuted}" />
+                                        </DockPanel>
+                                        <uc:CalibrationPlot
+                                            x:Name="TimingChart"
+                                            Height="90"
+                                            Kind="Timing"
+                                            Station="{Binding SelectedStation}"
+                                            Revision="{Binding SelectedStation.ChartRevision}"
+                                            Label="{DynamicResource CalTiming}"
+                                            EmptyText="{DynamicResource CalInvalidNumber}"
+                                            AutomationProperties.Name="{DynamicResource CalTiming}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,0,0,22">
+                                    <Button
+                                        Content="{DynamicResource CalCharge}"
+                                        IsEnabled="False"
+                                        Style="{StaticResource ButtonSecondary}"
+                                        hc:IconElement.Geometry="{StaticResource CalPowerIcon}"
+                                        Margin="0,0,8,0"
+                                        ToolTip="{DynamicResource CalAcquisitionUnavailable}"
+                                        ToolTipService.ShowOnDisabled="True" />
+                                    <Button
+                                        Content="{DynamicResource CalRead}"
+                                        IsEnabled="False"
+                                        Style="{StaticResource ButtonSecondary}"
+                                        hc:IconElement.Geometry="{StaticResource CalReadIcon}"
+                                        ToolTip="{DynamicResource CalAcquisitionUnavailable}"
+                                        ToolTipService.ShowOnDisabled="True" />
+                                </StackPanel>
+                                <DockPanel
+                                    Margin="0,0,0,12">
+                                    <Button
+                                        x:Name="GenerateButton"
+                                        DockPanel.Dock="Right"
+                                        Content="{DynamicResource CalGenerate}"
+                                        Command="{Binding GenerateCommand}"
+                                        Style="{StaticResource ButtonSecondary}"
+                                        hc:IconElement.Geometry="{StaticResource CalGenerateIcon}" />
+                                    <TextBlock
+                                        x:Name="DataSectionTitle"
+                                        Text="{DynamicResource CalData}"
+                                        FontSize="13"
+                                        FontWeight="SemiBold" />
+                                </DockPanel>
+                                <Grid
+                                    Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="78" />
+                                        <ColumnDefinition
+                                            Width="78" />
+                                        <ColumnDefinition
+                                            Width="82" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{DynamicResource CalMeasured}"
+                                        Style="{StaticResource CalMuted}"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,0,8,0" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        Text="{DynamicResource CalStandard}"
+                                        Style="{StaticResource CalMuted}"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,0,8,0" />
+                                    <TextBlock
+                                        Grid.Column="3"
+                                        Text="{DynamicResource CalFactor}"
+                                        Style="{StaticResource CalMuted}"
+                                        HorizontalAlignment="Right" />
+                                </Grid>
+                                <ItemsControl
+                                    x:Name="MeasurementRows"
+                                    ItemsSource="{Binding SelectedStation.Measurements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid
+                                                Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition
+                                                        Width="*" />
+                                                    <ColumnDefinition
+                                                        Width="78" />
+                                                    <ColumnDefinition
+                                                        Width="78" />
+                                                    <ColumnDefinition
+                                                        Width="82" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,8,0">
+                                                    <TextBlock
+                                                        x:Name="MeasurementLabel"
+                                                        uc:ResourceText.Key="{Binding LabelKey}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Text="{Binding Unit}"
+                                                        Style="{StaticResource CalMuted}"
+                                                        FontSize="10" />
+                                                </StackPanel>
+                                                <TextBox
+                                                    Grid.Column="1"
+                                                    DataContext="{Binding Measured}"
+                                                    Style="{StaticResource CalNumber}"
+                                                    Margin="0,0,8,0"
+                                                    AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}"
+                                                    ToolTip="{DynamicResource CalMeasured}" />
+                                                <TextBox
+                                                    Grid.Column="2"
+                                                    DataContext="{Binding Standard}"
+                                                    Style="{StaticResource CalNumber}"
+                                                    Margin="0,0,8,0"
+                                                    AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}"
+                                                    ToolTip="{DynamicResource CalStandard}" />
+                                                <TextBox
+                                                    Grid.Column="3"
+                                                    DataContext="{Binding Coefficient}"
+                                                    Style="{StaticResource CalNumber}"
+                                                    AutomationProperties.LabeledBy="{Binding ElementName=MeasurementLabel}"
+                                                    ToolTip="{DynamicResource CalFactor}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="5"
+                                    Padding="10,8"
+                                    Margin="0,2,0,22">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel
+                                                DockPanel.Dock="Right"
+                                                Orientation="Horizontal">
+                                                <Ellipse
+                                                    Width="6"
+                                                    Height="6"
+                                                    Stroke="{DynamicResource TextSecondaryBrush}"
+                                                    StrokeThickness="1"
+                                                    Margin="0,0,5,0" />
+                                                <TextBlock
+                                                    Text="{DynamicResource CalSavedSeries}"
+                                                    Style="{StaticResource CalMuted}"
+                                                    Margin="0,0,10,0" />
+                                                <Ellipse
+                                                    Width="6"
+                                                    Height="6"
+                                                    Fill="{DynamicResource AccentTextBrush}"
+                                                    Margin="0,0,5,0" />
+                                                <TextBlock
+                                                    Text="{DynamicResource CalDraftSeries}"
+                                                    Style="{StaticResource CalMuted}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Text="{DynamicResource CalRelativeDeviation}"
+                                                Style="{StaticResource CalMuted}" />
+                                        </DockPanel>
+                                        <uc:CalibrationPlot
+                                            x:Name="DeviationChart"
+                                            Height="116"
+                                            Kind="Deviation"
+                                            Station="{Binding SelectedStation}"
+                                            Revision="{Binding SelectedStation.ChartRevision}"
+                                            Label="{DynamicResource CalRelativeDeviation}"
+                                            EmptyText="{DynamicResource CalNoReadings}"
+                                            AutomationProperties.Name="{DynamicResource CalRelativeDeviation}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock
+                                    x:Name="CompensationSectionTitle"
+                                    Text="{DynamicResource CalCompensationTitle}"
+                                    Style="{StaticResource CalSectionTitle}" />
+                                <ItemsControl
+                                    ItemsSource="{Binding SelectedStation.Offsets}"
+                                    ItemTemplate="{StaticResource CalCompactNumber}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid
+                                                Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <DockPanel
+                                    Margin="0,10,0,8">
+                                    <TextBlock
+                                        DockPanel.Dock="Right"
+                                        Text="nm"
+                                        Style="{StaticResource CalMuted}" />
+                                    <TextBlock
+                                        Text="{DynamicResource CalWavelengthOffsets}"
+                                        FontWeight="Medium" />
+                                </DockPanel>
+                                <Border
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="5"
+                                    Padding="10,4"
+                                    Margin="0,0,0,10"
+                                    Visibility="{Binding SelectedStation.HasWavelengths,Converter={StaticResource CalVisible}}">
+                                    <uc:CalibrationPlot
+                                        x:Name="WavelengthChart"
+                                        Height="108"
+                                        Kind="Wavelength"
+                                        Station="{Binding SelectedStation}"
+                                        Revision="{Binding SelectedStation.ChartRevision}"
+                                        Label="{DynamicResource CalWavelengthOffsets}"
+                                        EmptyText="{DynamicResource CalNoSpectralPoints}"
+                                        AutomationProperties.Name="{DynamicResource CalWavelengthOffsets}" />
+                                </Border>
+                                <ItemsControl
+                                    x:Name="WavelengthRows"
+                                    ItemsSource="{Binding SelectedStation.Wavelengths}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid
+                                                Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition
+                                                        Width="28" />
+                                                    <ColumnDefinition
+                                                        Width="*" />
+                                                    <ColumnDefinition
+                                                        Width="104" />
+                                                    <ColumnDefinition
+                                                        Width="86" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    Text="{Binding Ordinal,StringFormat=D2}"
+                                                    Style="{StaticResource CalMuted}"
+                                                    FontFamily="Consolas" />
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    x:Name="PointName"
+                                                    Grid.Column="1"
+                                                    Text="{Binding Name}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip="{Binding Name}"
+                                                    Margin="0,0,8,0" />
+                                                <TextBox
+                                                    Grid.Column="3"
+                                                    DataContext="{Binding Offset}"
+                                                    Style="{StaticResource CalNumber}"
+                                                    AutomationProperties.LabeledBy="{Binding ElementName=PointName}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{DynamicResource CalNoSpectralPoints}"
+                                    Margin="0,4,0,8">
+                                    <TextBlock.Style>
+                                        <StaticResource
+                                            ResourceKey="CalibrationSelectedStationHasWavelengthsTextBlockStyle" />
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <Button
+                            x:Name="SaveCalibrationButton"
+                            Grid.Row="2"
+                            Content="{DynamicResource CalSave}"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource ButtonAccent}"
+                            hc:IconElement.Geometry="{StaticResource CalSaveIcon}"
+                            HorizontalAlignment="Right"
+                            Margin="18,12,18,16"
+                            MinWidth="88" />
+                    </Grid>
+                </Border>
+            </Grid>
+            <DockPanel
+                Grid.Row="1"
+                Margin="2,10,2,0"
+                Visibility="{Binding HasMessage,Converter={StaticResource CalVisible}}">
+                <Button
+                    DockPanel.Dock="Right"
+                    Content="{DynamicResource CalRetry}"
+                    Command="{Binding RetryCommand}">
+                    <Button.Style>
+                        <StaticResource
+                            ResourceKey="CalibrationMessageKeyButtonStyle" />
+                    </Button.Style>
+                </Button>
+                <TextBlock
+                    x:Name="CalibrationMessage"
+                    uc:ResourceText.Key="{Binding MessageKey}"
+                    TextWrapping="Wrap"
+                    ToolTip="{Binding ErrorDetail}">
+                    <TextBlock.Style>
+                        <StaticResource
+                            ResourceKey="CalibrationCalibrationMessageTextBlockStyle" />
+                    </TextBlock.Style>
+                </TextBlock>
+            </DockPanel>
         </Grid>
-        <DockPanel Grid.Row="1" Margin="2,10,2,0" Visibility="{Binding HasMessage,Converter={StaticResource CalVisible}}">
-            <Button DockPanel.Dock="Right" Content="{DynamicResource CalRetry}" Command="{Binding RetryCommand}">
-                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ButtonSecondary}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
-                    <DataTrigger Binding="{Binding MessageKey}" Value="CalLoadError"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                </Style.Triggers></Style></Button.Style>
-            </Button>
-            <TextBlock x:Name="CalibrationMessage" uc:ResourceText.Key="{Binding MessageKey}" TextWrapping="Wrap" ToolTip="{Binding ErrorDetail}">
-                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/><Style.Triggers>
-                    <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
-                </Style.Triggers></Style></TextBlock.Style>
-            </TextBlock>
-        </DockPanel>
     </Grid>
 </UserControl>

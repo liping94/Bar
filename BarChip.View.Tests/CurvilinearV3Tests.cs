@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using BarChip.Flow;
@@ -19,7 +19,7 @@ internal static partial class Program
         WithPlotFile(path =>
         {
             var root = new Grid();
-            var page = new CurvilinearViewModel(new AppContext(path));
+            var page = CreateCurveEditor(new AppContext(path));
             Complete(() => page.LoadedCommand.ExecuteAsync(null), root);
             CreatePlotDraft(page, "EMPTY");
             var id = page.SelectedType!.ConfigId;
@@ -31,7 +31,8 @@ internal static partial class Program
             CreatePlotDraft(page, "EMPTY");
             Assert(page.SelectedType!.ConfigId != id, "生成了重复身份。");
             Complete(() => page.SaveCommand.ExecuteAsync(null), root);
-            var restored = new PlotTypeConfigurationService(path + "-plot-types"); Complete(restored.InitializeAsync, root);
+            var stations = new StationPlotConfigurationStore(path + "-plot-types"); Complete(() => stations.InitializeAsync([page.Station!.Id]), root);
+            var restored = new PlotTypeConfigurationService(stations.Read(page.Station!.Id), library => stations.SaveAsync(page.Station.Id, library));
             Assert(restored.GetAll().Count == 2 && restored.Find(id)?.Name == "新的显示名称", "重启丢失身份或清空新版库。");
             Assert(restored.GetAll().All(type => type.Axes.Length == 0 && type.Series.Length == 0), "保存后填充了默认模板。");
 

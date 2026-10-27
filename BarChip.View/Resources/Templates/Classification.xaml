@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <BooleanToVisibilityConverter x:Key="GradeVisible"/>
+    <!-- 分组、输入、选中和键盘焦点均以主题底色区分，不使用描边作为边界。 -->
+    <Style x:Key="{x:Type TextBlock}" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TextBody}"/>
+    <DataTemplate x:Key="GradePropertyLabelTemplate">
+        <StackPanel x:Name="PropertyLabel" VerticalAlignment="Center">
+            <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectionLabel}"/>
+            <TextBlock Text="{Binding PropertyName}" Style="{StaticResource GradeMuted}" FontFamily="Consolas" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding PropertyName}"/>
+        </StackPanel>
+    </DataTemplate>
+    <Style x:Key="{x:Type Button}" TargetType="{x:Type Button}" BasedOn="{StaticResource ClassificationButtonStyle}"/>
+    <Style x:Key="{x:Type CheckBox}" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource ClassificationCheckBoxStyle}"/>
+    <Style x:Key="{x:Type ComboBoxItem}" TargetType="{x:Type ComboBoxItem}" BasedOn="{StaticResource ClassificationComboBoxItemStyle}"/>
+    <!-- 显式指定，避免 DataGrid 的主题样式通过 ColumnHeaderStyle/CellStyle 覆盖页面样式。 -->
+</ResourceDictionary>

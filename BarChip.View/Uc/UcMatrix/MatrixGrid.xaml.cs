@@ -9,6 +9,9 @@ namespace BarChip.View.Uc.UcMatrix
    /// </summary>
    public partial class MatrixGrid
    {
+      /// <summary>
+      /// 初始化 MatrixGrid 实例。
+      /// </summary>
       public MatrixGrid()
       {
          InitializeComponent();
@@ -89,65 +92,104 @@ namespace BarChip.View.Uc.UcMatrix
               typeof(MatrixGrid),
               new PropertyMetadata(null));
 
+      /// <summary>
+      /// 当前行数量。
+      /// </summary>
       public int RowCount
       {
          get => (int)GetValue(RowCountProperty);
          set => SetValue(RowCountProperty, value);
       }
 
+      /// <summary>
+      /// 当前列数量。
+      /// </summary>
       public int ColumnCount
       {
          get => (int)GetValue(ColumnCountProperty);
          set => SetValue(ColumnCountProperty, value);
       }
 
+      /// <summary>
+      /// 矩阵排列方向。
+      /// </summary>
       public MatrixArrangeDirection ArrangeDirection
       {
          get => (MatrixArrangeDirection)GetValue(ArrangeDirectionProperty);
          set => SetValue(ArrangeDirectionProperty, value);
       }
 
+      /// <summary>
+      /// 矩阵编号起始角。
+      /// </summary>
       public MatrixStartCorner StartCorner
       {
          get => (MatrixStartCorner)GetValue(StartCornerProperty);
          set => SetValue(StartCornerProperty, value);
       }
 
+      /// <summary>
+      /// 已填充位置数量。
+      /// </summary>
       public int? FillCount
       {
          get => (int?)GetValue(FillCountProperty);
          set => SetValue(FillCountProperty, value);
       }
 
+      /// <summary>
+      /// 条目间距。
+      /// </summary>
       public double ItemSpacing
       {
          get => (double)GetValue(ItemSpacingProperty);
          set => SetValue(ItemSpacingProperty, value);
       }
 
+      /// <summary>
+      /// 列表数据来源。
+      /// </summary>
       public IEnumerable? ItemsSource
       {
          get => (IEnumerable?)GetValue(ItemsSourceProperty);
          set => SetValue(ItemsSourceProperty, value);
       }
 
+      /// <summary>
+      /// 条目显示模板。
+      /// </summary>
       public DataTemplate? ItemTemplate
       {
          get => (DataTemplate?)GetValue(ItemTemplateProperty);
          set => SetValue(ItemTemplateProperty, value);
       }
 
+      /// <summary>
+      /// 条目容器样式。
+      /// </summary>
       public Style? ItemContainerStyle
       {
          get => (Style?)GetValue(ItemContainerStyleProperty);
          set => SetValue(ItemContainerStyleProperty, value);
       }
 
+      /// <summary>
+      /// 将属性值限制为正整数。
+      /// </summary>
+      /// <param name="dependencyObject">目标依赖对象。</param>
+      /// <param name="value">待处理的值。</param>
+      /// <returns>约束后的正整数。</returns>
       private static object CoercePositiveInteger(DependencyObject dependencyObject, object value)
       {
          return value is int number ? Math.Max(1, number) : 1;
       }
 
+      /// <summary>
+      /// 将属性值限制为非负有限数值。
+      /// </summary>
+      /// <param name="dependencyObject">目标依赖对象。</param>
+      /// <param name="value">待处理的值。</param>
+      /// <returns>约束后的非负有限数值。</returns>
       private static object CoerceNonNegativeDouble(DependencyObject dependencyObject, object value)
       {
          return value is double number && !double.IsNaN(number) && !double.IsInfinity(number)
@@ -155,6 +197,12 @@ namespace BarChip.View.Uc.UcMatrix
              : 0d;
       }
 
+      /// <summary>
+      /// 将可空整数属性限制为非负值。
+      /// </summary>
+      /// <param name="dependencyObject">目标依赖对象。</param>
+      /// <param name="value">待处理的值。</param>
+      /// <returns>约束后的非负整数或 null。</returns>
       private static object? CoerceNullableNonNegativeInteger(DependencyObject dependencyObject, object? value)
       {
          return value is int number ? Math.Max(0, number) : null;

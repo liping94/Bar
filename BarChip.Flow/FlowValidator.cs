@@ -1,9 +1,27 @@
 namespace BarChip.Flow;
 
+/// <summary>
+/// 包含问题说明和节点位置的校验问题。
+/// </summary>
+/// <param name="Message">提示或日志消息。</param>
+/// <param name="NodeId">流程节点标识。</param>
 public sealed record FlowIssue(string Message, Guid? NodeId = null);
 
+/// <summary>
+/// 初始化 FlowValidator 实例。
+/// </summary>
+/// <param name="catalog">动作或配置目录。</param>
+/// <param name="scripts">C# 脚本服务。</param>
 public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scripts)
 {
+    /// <summary>
+    /// 检查连线是否违反流程图的连接规则。
+    /// </summary>
+    /// <param name="configuration">配置信息。</param>
+    /// <param name="sourceId">来源节点或对象的标识。</param>
+    /// <param name="targetId">目标节点或对象的标识。</param>
+    /// <param name="replacing">正在改接的现有连线。</param>
+    /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public static string? ConnectionError(FlowConfiguration configuration, Guid sourceId, Guid targetId, FlowConnection? replacing = null)
     {
         var source = configuration.Nodes.FirstOrDefault(n => n.Id == sourceId);
@@ -27,6 +45,13 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
         return null;
     }
 
+    /// <summary>
+    /// 校验流程图的单链结构、动作参数和可选脚本编译结果。
+    /// </summary>
+    /// <param name="configuration">配置信息。</param>
+    /// <param name="checkScripts">是否同时检查脚本编译错误。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>流程图、动作参数及脚本编译中的问题集合。</returns>
     public IReadOnlyList<FlowIssue> Validate(FlowConfiguration configuration, bool checkScripts = true,
         CancellationToken cancellationToken = default)
     {

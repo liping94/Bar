@@ -11,6 +11,13 @@ namespace BarChip.View.Conditions;
 public static class ConditionExtension
 {
 
+   /// <summary>
+   /// 获取或创建测试条件。
+   /// </summary>
+   /// <param name="condition">测试条件。</param>
+   /// <param name="type">类型。</param>
+   /// <param name="title">标题。</param>
+   /// <returns>与指定算法类型对应的计量条件。</returns>
    public static ConditionItem GetOrCreateCondition(this Condition condition, DataType type, string title)
    {
       var fd = condition.Items?.FirstOrDefault(p => p.Type == type);
@@ -31,6 +38,9 @@ public static class ConditionExtension
 /// </summary>
 public class Condition
 {
+   /// <summary>
+   /// 条目集合。
+   /// </summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public ObservableCollection<ConditionItem>? Items { get; set; }
 }
@@ -38,6 +48,9 @@ public class Condition
 
 public class ConditionItem : BindableBase
 {
+   /// <summary>
+   /// 标题。
+   /// </summary>
    public string? Title
    {
       get;
@@ -49,9 +62,15 @@ public class ConditionItem : BindableBase
    /// </summary>
    public DataType Type { get; set; }
 
+   /// <summary>
+   /// 条件项集合。
+   /// </summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public ObservableCollection<ConditionBaseItem> ConditionItems { get; set; } = new();
 
+   /// <summary>
+   /// 计量算法。
+   /// </summary>
    public FuncItem? Func
    {
       get;

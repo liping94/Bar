@@ -161,3 +161,8 @@ dotnet run --project D:\git\Bar\Instrument.Tests\Instrument.Tests.csproj --no-re
 ```
 
 有实体设备时，建议补做 `*IDN?`、直流电压、直流电流、二线电阻和四线电阻的联机验收。
+
+
+## 型号与档位配置的应用接入
+
+型号发现入口为 Metadata/InstrumentModelCatalog.cs，档位能力及用户配置在 Models/SourceRanges.cs，物理量和精确单位换算集中在 Units/UnitCatalog.cs。视图层保存设备键、型号、档位 ID 和能力版本，在源表替换时同步全部工位条件，并在执行前校验档位能力。档位单位等值匹配与曲线的 SourceKey 是不同机制，详见 [综合技术说明](../PROJECT_GUIDE.md)。测试命令为 dotnet run --project Instrument.Tests。

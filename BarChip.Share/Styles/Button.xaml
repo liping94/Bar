@@ -71,6 +71,7 @@
     </Style>
     <!-- 操作按钮支持 HandyControl 图标和键盘焦点；模板不依赖系统皮肤的默认底色。 -->
     <Style x:Key="ButtonSecondary" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ControlKeyboardFocus}"/>
         <Setter Property="Width" Value="Auto"/>
         <Setter Property="MinHeight" Value="30"/>
         <Setter Property="Padding" Value="12,5"/>

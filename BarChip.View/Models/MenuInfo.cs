@@ -4,9 +4,12 @@ namespace BarChip.View.Models;
 
 public class MenuInfo
 {
+   /// <summary>
+   /// 权限模块编码。
+   /// </summary>
    [JsonProperty("code")]
    public string? Code { get; set; }
-   /// <summary>   
+   /// <summary>
    /// 标题
    /// </summary>
    [JsonProperty("title")]

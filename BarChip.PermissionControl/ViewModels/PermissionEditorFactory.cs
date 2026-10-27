@@ -9,6 +9,13 @@ namespace BarChip.PermissionControl.ViewModels;
 /// </summary>
 internal static class PermissionEditorFactory
 {
+   /// <summary>
+   /// 根据输入配置创建实例。
+   /// </summary>
+   /// <param name="modules">模块集合。</param>
+   /// <param name="rules">配置规则。</param>
+   /// <param name="effectiveAccess">查询模块实际权限的回调。</param>
+   /// <returns>用于编辑模块权限的条目集合。</returns>
    internal static IReadOnlyList<ModulePermissionItemViewModel> Create(
       IReadOnlyList<ModuleDefinition> modules,
       IReadOnlyList<PermissionRule> rules,
@@ -41,6 +48,13 @@ internal static class PermissionEditorFactory
          .ToArray();
    }
 
+   /// <summary>
+   /// 转换为配置规则。
+   /// </summary>
+   /// <param name="subjectType">权限主体类型。</param>
+   /// <param name="subjectId">权限主体标识。</param>
+   /// <param name="items">条目集合。</param>
+   /// <returns>权限判定规则集合。</returns>
    internal static IReadOnlyList<PermissionRule> ToRules(
       PermissionSubjectType subjectType,
       string subjectId,
@@ -57,6 +71,11 @@ internal static class PermissionEditorFactory
             item.AppliesToDescendants))
          .ToArray();
 
+   /// <summary>
+   /// 创建树形结构。
+   /// </summary>
+   /// <param name="items">条目集合。</param>
+   /// <returns>用于配置权限的树节点集合。</returns>
    internal static IReadOnlyList<ModulePermissionNodeViewModel> CreateTree(
       IEnumerable<ModulePermissionItemViewModel> items)
    {
@@ -87,6 +106,12 @@ internal static class PermissionEditorFactory
       return roots;
    }
 
+   /// <summary>
+   /// 构建界面说明文字路径。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <param name="modulesById">按标识建立的模块索引。</param>
+   /// <returns>界面说明文字路径。</returns>
    private static string BuildDisplayPath(
       ModuleDefinition module,
       IReadOnlyDictionary<string, ModuleDefinition> modulesById)
@@ -105,6 +130,12 @@ internal static class PermissionEditorFactory
       }
    }
 
+   /// <summary>
+   /// 生成权限节点的层级排序路径。
+   /// </summary>
+   /// <param name="module">权限模块。</param>
+   /// <param name="modulesById">按标识建立的模块索引。</param>
+   /// <returns>权限节点的层级排序路径。</returns>
    private static string BuildSortPath(
       ModuleDefinition module,
       IReadOnlyDictionary<string, ModuleDefinition> modulesById)

@@ -6,24 +6,52 @@ using BarChip.View.ViewModels;
 
 namespace BarChip.View.Uc;
 
-/// <summary>把鼠标命中、框选和修饰键转换为命令参数，选择规则由 ViewModel 处理。</summary>
+/// <summary>
+/// 把鼠标命中、框选和修饰键转换为命令参数，选择规则由 ViewModel 处理。
+/// </summary>
 public static class MagazineSelectionBehavior
 {
    public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached("Command", typeof(ICommand),
       typeof(MagazineSelectionBehavior), new PropertyMetadata(null, Changed));
    private static readonly DependencyProperty GestureProperty = DependencyProperty.RegisterAttached("Gesture", typeof(Gesture), typeof(MagazineSelectionBehavior));
+   /// <summary>
+   /// 获取执行命令。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <returns>控件绑定的选择命令。</returns>
    public static ICommand? GetCommand(DependencyObject d) => (ICommand?)d.GetValue(CommandProperty);
+   /// <summary>
+   /// 设置执行命令。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="value">待处理的值。</param>
    public static void SetCommand(DependencyObject d, ICommand value) => d.SetValue(CommandProperty, value);
+   /// <summary>
+   /// 在配置变化后同步关联状态。
+   /// </summary>
+   /// <param name="d">目标依赖对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {
       if (d is not FrameworkElement element) return;
       if (e.OldValue is not null) { element.PreviewMouseLeftButtonDown -= Down; element.PreviewMouseMove -= Move; element.PreviewMouseLeftButtonUp -= Up; element.LostMouseCapture -= Lost; element.PreviewKeyDown -= Key; }
       if (e.NewValue is not null) { element.PreviewMouseLeftButtonDown += Down; element.PreviewMouseMove += Move; element.PreviewMouseLeftButtonUp += Up; element.LostMouseCapture += Lost; element.PreviewKeyDown += Key; }
    }
+   /// <summary>
+   /// 初始化 Gesture 实例。
+   /// </summary>
+   /// <param name="owner">所属对象。</param>
+   /// <param name="start">起始值。</param>
    private sealed class Gesture(FrameworkElement owner, Point start)
    {
+      /// <summary>
+      /// 起始值。
+      /// </summary>
       public Point Start { get; } = start;
       public bool Dragging;
+      /// <summary>
+      /// 用于绘制选择反馈的装饰层。
+      /// </summary>
       public SelectionAdorner Adorner { get; } = new(owner);
    }
    private sealed class SelectionAdorner : Adorner
@@ -33,6 +61,10 @@ public static class MagazineSelectionBehavior
       private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush),
          typeof(SelectionAdorner), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
 
+      /// <summary>
+      /// 初始化 SelectionAdorner 实例。
+      /// </summary>
+      /// <param name="owner">所属对象。</param>
       public SelectionAdorner(UIElement owner) : base(owner)
       {
          SetResourceReference(FillProperty, "SelectionSurfaceBrush");
@@ -40,6 +72,10 @@ public static class MagazineSelectionBehavior
       }
 
       public Rect Rectangle;
+      /// <summary>
+      /// 绘制当前控件内容。
+      /// </summary>
+      /// <param name="dc">绘图上下文。</param>
       protected override void OnRender(DrawingContext dc)
       {
          dc.PushOpacity(.55);
@@ -48,6 +84,11 @@ public static class MagazineSelectionBehavior
          dc.DrawRectangle(null, new Pen((Brush)GetValue(OutlineProperty), 1), Rectangle);
       }
    }
+   /// <summary>
+   /// 枚举可参与选择的料盒槽位。
+   /// </summary>
+   /// <param name="root">遍历或存储使用的根对象。</param>
+   /// <returns>参与槽位选择的界面元素集合。</returns>
    private static IEnumerable<FrameworkElement> Slots(DependencyObject root)
    {
       for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -57,11 +98,21 @@ public static class MagazineSelectionBehavior
          else foreach (var slot in Slots(child)) yield return slot;
       }
    }
+   /// <summary>
+   /// 开始记录料盒槽位选择手势。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Down(object sender, MouseButtonEventArgs e)
    {
       var owner = (FrameworkElement)sender; var gesture = new Gesture(owner, e.GetPosition(owner));
       owner.SetValue(GestureProperty, gesture); owner.Focus(); owner.CaptureMouse(); e.Handled = true;
    }
+   /// <summary>
+   /// 更新料盒拖选范围。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Move(object sender, MouseEventArgs e)
    {
       var owner = (FrameworkElement)sender;
@@ -71,6 +122,11 @@ public static class MagazineSelectionBehavior
       if (!gesture.Dragging) { gesture.Dragging = true; AdornerLayer.GetAdornerLayer(owner)?.Add(gesture.Adorner); }
       gesture.Adorner.Rectangle = new Rect(gesture.Start, point); gesture.Adorner.InvalidateVisual(); e.Handled = true;
    }
+   /// <summary>
+   /// 提交料盒槽位选择并结束手势。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Up(object sender, MouseButtonEventArgs e)
    {
       var owner = (FrameworkElement)sender;
@@ -78,6 +134,14 @@ public static class MagazineSelectionBehavior
       ApplyGesture(owner, gesture.Start, e.GetPosition(owner), gesture.Dragging, Keyboard.Modifiers);
       Clear(owner); e.Handled = true;
    }
+   /// <summary>
+   /// 将鼠标拖动范围应用为料盒槽位选择。
+   /// </summary>
+   /// <param name="owner">所属对象。</param>
+   /// <param name="start">起始值。</param>
+   /// <param name="point">测量点。</param>
+   /// <param name="dragging">是否正在拖动。</param>
+   /// <param name="modifiers">当前按下的修饰键。</param>
    internal static void ApplyGesture(FrameworkElement owner, Point start, Point point, bool dragging, ModifierKeys modifiers)
    {
       var rectangle = new Rect(start, point);
@@ -92,8 +156,22 @@ public static class MagazineSelectionBehavior
       var parameter = new MagazineSelection(hits, mode);
       if (GetCommand(owner) is { } command && command.CanExecute(parameter)) command.Execute(parameter);
    }
+   /// <summary>
+   /// 处理料盒槽位选择的键盘操作。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Key(object sender, KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Escape) { Clear((FrameworkElement)sender); e.Handled = true; } }
+   /// <summary>
+   /// 在鼠标捕获丢失后清理选择手势。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
    private static void Lost(object sender, MouseEventArgs e) => Clear((FrameworkElement)sender);
+   /// <summary>
+   /// 清除当前内容和选择状态。
+   /// </summary>
+   /// <param name="owner">所属对象。</param>
    private static void Clear(FrameworkElement owner)
    {
       if (owner.GetValue(GestureProperty) is Gesture g) AdornerLayer.GetAdornerLayer(owner)?.Remove(g.Adorner);

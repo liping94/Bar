@@ -228,3 +228,8 @@ dotnet run --project FlowEngine.Console\FlowEngine.Console.csproj
 ```
 
 项目使用 `netstandard2.0`；在 `.NET Framework 4.6.2` 项目中引用时，需要安装对应的 Developer Pack。
+
+
+## 在 BarChip 中的位置
+
+引擎保持与 WPF、仪器协议无关。流程图的 Action 发现、单链校验和脚本转换由 [BarChip.Flow](../BarChip.Flow/README.md) 完成，再交给本项目顺序执行。每次运行使用独立数据和配置快照；暂停与停止需要动作协作响应。完整链路见 [综合技术说明](../PROJECT_GUIDE.md)，回归入口为 [FlowEngine.Tests](../FlowEngine.Tests/README.md)。

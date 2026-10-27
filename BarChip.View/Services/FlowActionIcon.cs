@@ -6,17 +6,42 @@ using BarChip.Flow;
 
 namespace BarChip.View.Services;
 
-/// <summary>只在界面层解析图标，失败不影响 Action 发现及执行。</summary>
+/// <summary>
+/// 只在界面层解析图标，失败不影响 Action 发现及执行。
+/// </summary>
 public sealed class FlowActionIcon
 {
    private static readonly ConditionalWeakTable<FlowActionDescriptor, FlowActionIcon> Cache = new();
+   /// <summary>
+   /// 矢量图形。
+   /// </summary>
    public Geometry? Geometry { get; }
+   /// <summary>
+   /// 图像资源。
+   /// </summary>
    public ImageSource? Image { get; }
+   /// <summary>
+   /// 警告提示。
+   /// </summary>
    public string? Warning { get; }
+   /// <summary>
+   /// 是否配置了图像。
+   /// </summary>
    public bool HasImage => Image is not null;
+   /// <summary>
+   /// 初始化 FlowActionIcon 实例。
+   /// </summary>
+   /// <param name="geometry">矢量图形。</param>
+   /// <param name="image">图像资源。</param>
+   /// <param name="warning">警告提示。</param>
    private FlowActionIcon(Geometry? geometry, ImageSource? image = null, string? warning = null)
    { Geometry = geometry; Image = image; Warning = warning; }
 
+   /// <summary>
+   /// 将文本解析为配置或数值。
+   /// </summary>
+   /// <param name="data">运行数据。</param>
+   /// <returns>从几何路径文本解析的图标。</returns>
    private static Geometry Parse(string data)
    {
       var geometry = System.Windows.Media.Geometry.Parse(data);
@@ -25,11 +50,30 @@ public sealed class FlowActionIcon
       geometry.Freeze();
       return geometry;
    }
+   /// <summary>
+   /// 通用设备配置。
+   /// </summary>
    public static FlowActionIcon Generic { get; } = new(Parse("M2,2 H16 V16 H2 Z M6,6 H12 V12 H6 Z"));
+   /// <summary>
+   /// 起始值。
+   /// </summary>
    public static FlowActionIcon Start { get; } = new(Parse("M4,2 L16,9 4,16 Z"));
+   /// <summary>
+   /// 结束值。
+   /// </summary>
    public static FlowActionIcon End { get; } = new(Parse("M3,3 H15 V15 H3 Z"));
+   /// <summary>
+   /// 获取指定对象对应的配置。
+   /// </summary>
+   /// <param name="descriptor">类型或设备的元数据描述。</param>
+   /// <returns>动作节点使用的图标信息。</returns>
    public static FlowActionIcon For(FlowActionDescriptor? descriptor) => descriptor is null ? Generic : Cache.GetValue(descriptor, Resolve);
 
+   /// <summary>
+   /// 解析指定键对应的对象或路径。
+   /// </summary>
+   /// <param name="descriptor">类型或设备的元数据描述。</param>
+   /// <returns>动作节点使用的图标信息。</returns>
    private static FlowActionIcon Resolve(FlowActionDescriptor descriptor)
    {
       var metadata = descriptor.Metadata;

@@ -32,8 +32,7 @@ public sealed class InstrumentOptions
     public string? IpAddress { get; init; }
 
     /// <summary>
-    /// 获取或设置 TCP 端口。
-    /// 使用 TCP 通信时必须显式设置。
+    /// 获取或设置 TCP 端口。 使用 TCP 通信时必须显式设置。
     /// </summary>
     public int? Port { get; init; }
 

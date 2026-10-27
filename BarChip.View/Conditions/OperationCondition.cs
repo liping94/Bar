@@ -6,25 +6,57 @@ using Prism.Mvvm;
 
 namespace BarChip.View.Conditions;
 
-/// <summary>公共生产参数；运行状态不写入参数文件。</summary>
+/// <summary>
+/// 公共生产参数；运行状态不写入参数文件。
+/// </summary>
 public sealed class OperationCondition : BindableBase
 {
+   /// <summary>
+   /// 生产任务的运行模式。
+   /// </summary>
    public OperationMode Mode
    {
       get;
       set { if (CanEdit) SetProperty(ref field, value); }
    }
 
-   public string Product { get; set => SetProperty(ref field, value); } = "";
-   public string Batch { get; set => SetProperty(ref field, value); } = "";
-   public string Wafer { get; set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 产品信息。
+   /// </summary>
+   [System.ComponentModel.DisplayName("产品")] public string Product { get; set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 生产批次。
+   /// </summary>
+   [System.ComponentModel.DisplayName("批次")] public string Batch { get; set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 晶圆信息。
+   /// </summary>
+   [System.ComponentModel.DisplayName("晶圆")] public string Wafer { get; set => SetProperty(ref field, value); } = "";
+   /// <summary>
+   /// 料盒显示列数。
+   /// </summary>
    public int MagazineColumns { get; set => SetProperty(ref field, value); } = 2;
+   /// <summary>
+   /// 每列包含的槽位数。
+   /// </summary>
    public int SlotsPerColumn { get; set => SetProperty(ref field, value); } = 17;
+   /// <summary>
+   /// 每根 Bar 的芯片数量。
+   /// </summary>
    public int ChipsPerBar { get; set => SetProperty(ref field, value); } = 24;
+   /// <summary>
+   /// 料盒类型集合。
+   /// </summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public ObservableCollection<MagazineTypeCondition> MagazineTypes { get; set; } = new();
+   /// <summary>
+   /// 当前料盒类型的标识。
+   /// </summary>
    public Guid? SelectedMagazineTypeId { get; set; }
 
+   /// <summary>
+   /// 迁移并规范化料盒配置。
+   /// </summary>
    public void NormalizeMagazines()
    {
       MagazineTypes ??= new();
@@ -43,12 +75,18 @@ public sealed class OperationCondition : BindableBase
       MagazineColumns = selected.Columns; SlotsPerColumn = selected.Rows;
    }
 
-   [JsonIgnore]
+   /// <summary>
+   /// 是否禁止编辑。
+   /// </summary>
+   [JsonIgnore, System.ComponentModel.Browsable(false)]
    public bool IsLocked
    {
       get;
       internal set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(CanEdit)); }
    }
 
-   [JsonIgnore] public bool CanEdit => !IsLocked;
+   /// <summary>
+   /// 是否允许编辑。
+   /// </summary>
+   [JsonIgnore, System.ComponentModel.Browsable(false)] public bool CanEdit => !IsLocked;
 }

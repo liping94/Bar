@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -73,13 +73,7 @@ internal static partial class Program
                                     foreach (var text in Descendants<TextBlock>(listItem))
                                         AssertColor(text.Foreground, mode == ThemeMode.Light ? "#204F89" : "#DEEAFB", "权限列表选中文字");
                                 }
-                                if (tab == 1 && mode == ThemeMode.Dark)
-                                {
-                                    var transfer = Descendants<HandyControl.Controls.Transfer>(view).Single();
-                                    foreach (var button in Descendants<Button>(transfer))
-                                        Assert(Descendants<System.Windows.Shapes.Path>(button).Any(p => p.Data is not null && p.IsVisible),
-                                            "关联角色的转移按钮必须显示方向图标。");
-                                }
+                                Assert(tabs.Items.Count == 2, "用户与角色只应显示两个日常管理页签。");
                                 AssertRenderedContrast(view, mode);
                                 SaveContrastPreview(view, $"permissions-{mode.ToString().ToLowerInvariant()}-{tab}");
                                 foreach (var input in Descendants<ComboBox>(view).Where(input => input.IsEnabled))
@@ -153,6 +147,7 @@ internal static partial class Program
                 Layout(root);
                 var setting = (TestSettingView)ActiveView(manager, RegionConstant.MainRegion);
                 var model = (TestSettingViewModel)setting.DataContext;
+                Complete(() => model.LoadedCommand.ExecuteAsync(null), root);
                 var stations = Descendants<ListBox>(setting).Single(list => ReferenceEquals(list.ItemsSource, model.Stations));
                 stations.SelectedIndex = 0;
                 Layout(root);

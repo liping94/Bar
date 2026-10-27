@@ -29,7 +29,7 @@ public sealed class ExampleSpectrumDriver(ICommunication connection) : ISpectrom
         return Task.FromResult(true);
     }
 
-    public IAsyncEnumerable<OsaInfo> CalcOasData(IEnumerable<SimpleConditionItem> conditions)
+    public IAsyncEnumerable<OsaPoint> CalcOsaData(IEnumerable<SimpleConditionItem> conditions)
         => throw new NotSupportedException("此示例只演示原始数据读取的接入，未实现光谱计算算法。");
 
     public void Disconnect() => connection.Dispose();

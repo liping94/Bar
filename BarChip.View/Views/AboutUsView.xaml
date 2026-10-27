@@ -5,30 +5,35 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.AboutUsView"
-    d:DataContext="{d:DesignInstance vm:AboutUsViewModel}"
-    Background="{DynamicResource SurfaceBrush}"
+    d:DataContext="{d:DesignInstance Type=vm:AboutUsViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="400"
+    Background="{DynamicResource SurfaceBrush}"
     Width="400"
     Height="450"
     Style="{StaticResource ShadowUserControl}">
     <UserControl.DataContext>
-        <vm:AboutUsViewModel/>
+        <vm:AboutUsViewModel />
     </UserControl.DataContext>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="35"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition
+                Height="35" />
+            <RowDefinition
+                Height="*" />
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" CornerRadius="8 8 0 0 " Background="{DynamicResource HeaderBrush}">
+        <Border
+            Grid.Row="0"
+            CornerRadius="8 8 0 0 "
+            Background="{DynamicResource HeaderBrush}">
             <Grid>
                 <TextBlock
                     VerticalAlignment="Center"
                     HorizontalAlignment="Left"
                     Margin="10,0,0,0"
                     Text="{DynamicResource AuvTitle}"
-                    Foreground="{DynamicResource HeaderTextBrush}"/>
+                    Foreground="{DynamicResource HeaderTextBrush}" />
                 <Button
                     Command="{Binding CancelCommand}"
                     HorizontalAlignment="Right"
@@ -36,7 +41,8 @@
                     Style="{StaticResource ButtonDefault}"
                     Height="25"
                     Width="25">
-                    <Image Source="{DynamicResource WindowClose}"/>
+                    <Image
+                        Source="{DynamicResource WindowClose}" />
                 </Button>
             </Grid>
         </Border>

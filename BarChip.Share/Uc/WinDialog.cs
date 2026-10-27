@@ -26,13 +26,13 @@ namespace BarChip.Share.Uc
         /// <summary>
         /// 带 ViewModel 初始化的弹窗方法
         /// </summary>
-        /// <typeparam name="T">View类型</typeparam>
-        /// <typeparam name="TVm">ViewModel类型</typeparam>
         /// <param name="hostCall">视图实例回调</param>
         /// <param name="owner">父窗口</param>
         /// <param name="info">窗口初始化参数</param>
         /// <param name="initialize">初始化ViewModel回调</param>
-        /// <returns></returns>
+        /// <returns>已配置内容及关闭行为的对话框实例。</returns>
+        /// <typeparam name="T">View类型</typeparam>
+        /// <typeparam name="TVm">ViewModel类型</typeparam>
         public static WinDialog ShowDialog<T, TVm>(Action<Window>? hostCall = null, Window? owner = null, DialogInfo? info = null, Action<TVm>? initialize = null)
             where T : UserControl
             where TVm : class, new()
@@ -57,6 +57,10 @@ namespace BarChip.Share.Uc
         /// <summary>
         /// 普通弹窗方法
         /// </summary>
+        /// <param name="hostCall">需要在宿主窗口执行的回调。</param>
+        /// <param name="owner">所属对象。</param>
+        /// <param name="info">描述信息。</param>
+        /// <returns>已配置内容及关闭行为的对话框实例。</returns>
         public static WinDialog ShowDialog<T>(Action<Window>? hostCall = null, Window? owner = null, DialogInfo? info = null)
             where T : UserControl
         {
@@ -78,6 +82,10 @@ namespace BarChip.Share.Uc
         /// <summary>
         /// 核心私有方法：负责构建 UI 和处理窗口逻辑，但不负责 Show
         /// </summary>
+        /// <param name="hostCall">需要在宿主窗口执行的回调。</param>
+        /// <param name="owner">所属对象。</param>
+        /// <param name="info">描述信息。</param>
+        /// <returns>已配置内容及关闭行为的对话框实例。</returns>
         private static WinDialog CreateDialogInternal<T>(Action<Window>? hostCall, Window? owner, DialogInfo info)
             where T : UserControl
         {
@@ -174,6 +182,11 @@ namespace BarChip.Share.Uc
         }
 
         // 辅助方法：设置自适应内容尺寸
+        /// <summary>
+        /// 设置按内容自适应尺寸。
+        /// </summary>
+        /// <param name="dialog">对话框。</param>
+        /// <param name="content">页面内容。</param>
         private static void SetSizeToContent(WinDialog dialog, FrameworkElement content)
         {
             dialog.SizeToContent = SizeToContent.WidthAndHeight;
@@ -185,6 +198,10 @@ namespace BarChip.Share.Uc
         /// <summary>
         /// 计算窗口尺寸的辅助方法
         /// </summary>
+        /// <param name="parent">父级对象。</param>
+        /// <param name="margin">外边距。</param>
+        /// <param name="isHeight">是否处理高度方向。</param>
+        /// <returns>经最小值和最大值约束后的窗口尺寸。</returns>
         private static double CalculateWindowDimension(Window parent, Thickness margin, bool isHeight)
         {
             var dimension = isHeight ? parent.ActualHeight : parent.ActualWidth;
@@ -201,6 +218,12 @@ namespace BarChip.Share.Uc
 
     public static class WinTypeDialogExtension
     {
+        /// <summary>
+        /// 初始化当前对象的编辑或运行状态。
+        /// </summary>
+        /// <param name="win">对话框宿主窗口。</param>
+        /// <param name="action">流程动作。</param>
+        /// <returns>已配置内容及关闭行为的对话框实例。</returns>
         public static WinDialog Initialize<T>(this WinDialog win, Action<T>? action = null) where T : class
         {
             if (!Application.Current.Dispatcher.CheckAccess())
@@ -211,6 +234,11 @@ namespace BarChip.Share.Uc
             return win;
         }
 
+        /// <summary>
+        /// 获取操作结果。
+        /// </summary>
+        /// <param name="win">对话框宿主窗口。</param>
+        /// <returns>异步返回匹配的目标对象；不存在时为 null。</returns>
         public static async ValueTask<T?> GetResultAsync<T>(this WinDialog win)
         {
             if (win.Content is not Border border || (border.Child as FrameworkElement)?.DataContext is not IDialogResultable<T> vm)
@@ -243,7 +271,7 @@ namespace BarChip.Share.Uc
         /// <summary>
         /// 窗口顶层显示
         /// </summary>
-        /// <param name="window"></param>
+        /// <param name="window">窗口。</param>
         public static void FocusToTop(this Window window)
         {
            
@@ -278,6 +306,9 @@ namespace BarChip.Share.Uc
         /// </summary>
         public string? Title { get; set; }
 
+        /// <summary>
+        /// 外边距。
+        /// </summary>
         public Thickness? Margin { get; set; }
 
         /// <summary>
@@ -308,8 +339,14 @@ namespace BarChip.Share.Uc
     
     public interface IDialogResultable<T>
     {
+        /// <summary>
+        /// 操作结果。
+        /// </summary>
         T Result { get; set; }
 
+        /// <summary>
+        /// 关闭窗口的回调。
+        /// </summary>
         Action CloseAction { get; set; }
     }
 }

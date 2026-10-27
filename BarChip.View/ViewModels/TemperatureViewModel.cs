@@ -15,34 +15,87 @@ public partial class TemperatureViewModel : StationPageViewModel
     private bool _writing;
     private string _target = "", _lower = "", _upper = "";
 
+    /// <summary>
+    /// 初始化 TemperatureViewModel 实例。
+    /// </summary>
+    /// <param name="context">应用型号与测试参数上下文。</param>
     public TemperatureViewModel(AppContext context) : base(context) => _context = context;
+    /// <summary>
+    /// 配置参数。
+    /// </summary>
     public TemperatureCondition? Parameters => Station?.TemperatureCondition;
+    /// <summary>
+    /// 是否具有工位。
+    /// </summary>
     public bool HasStation => Parameters is not null;
+    /// <summary>
+    /// 是否启用温度控制。
+    /// </summary>
     public bool IsControlled => Parameters?.IsControlled == true;
+    /// <summary>
+    /// 是否不控制温度。
+    /// </summary>
     public bool IsUncontrolled => HasStation && !IsControlled;
+    /// <summary>
+    /// 目标温度。
+    /// </summary>
     public string TargetTemperature { get => _target; set { if (SetProperty(ref _target, value)) WriteNumbers(); } }
+    /// <summary>
+    /// 温度允许的下偏差。
+    /// </summary>
     public string LowerTolerance { get => _lower; set { if (SetProperty(ref _lower, value)) WriteNumbers(); } }
+    /// <summary>
+    /// 温度允许的上偏差。
+    /// </summary>
     public string UpperTolerance { get => _upper; set { if (SetProperty(ref _upper, value)) WriteNumbers(); } }
+    /// <summary>
+    /// 错误说明。
+    /// </summary>
     public string ErrorMessage => Parameters?.GetValidationError() ?? "";
+    /// <summary>
+    /// 是否具有错误信息。
+    /// </summary>
     public bool HasError => ErrorMessage.Length > 0;
+    /// <summary>
+    /// 指定日期范围的生产统计。
+    /// </summary>
     public string RangeSummary => !IsControlled ? "当前工位不控温，已填写的参数保留。"
         : HasError ? "填写有效参数后显示允许温度范围。"
         : $"{Parameters!.TargetTemperature + Parameters.LowerTolerance:0.####} ～ {Parameters.TargetTemperature + Parameters.UpperTolerance:0.####} ℃";
+    /// <summary>
+    /// 十六进制颜色文本。
+    /// </summary>
     public string ColorHex => Parameters?.DisplayColor?.ToUpperInvariant() ?? TemperatureCondition.DefaultDisplayColor;
+    /// <summary>
+    /// 界面说明文字画刷。
+    /// </summary>
     public Brush DisplayBrush => ColorBrush(ColorHex);
+    /// <summary>
+    /// 预览数据画刷。
+    /// </summary>
     public Brush PreviewBrush => IsColorPickerOpen && ColorDraft is SolidColorBrush draft
         ? new SolidColorBrush(Color.FromRgb(draft.Color.R, draft.Color.G, draft.Color.B)) : DisplayBrush;
+    /// <summary>
+    /// 是否打开颜色选择器。
+    /// </summary>
     public bool IsColorPickerOpen
     {
         get;
         set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(PreviewBrush)); }
     }
+    /// <summary>
+    /// 颜色编辑草稿。
+    /// </summary>
     public Brush ColorDraft
     {
         get;
         set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(PreviewBrush)); }
     } = ColorBrush(TemperatureCondition.DefaultDisplayColor);
 
+    /// <summary>
+    /// 在工位切换后加载该工位的配置。
+    /// </summary>
+    /// <param name="station">工位。</param>
     protected override void OnStationChanged(StationCondition? station)
     {
         CancelColor();
@@ -56,14 +109,30 @@ public partial class TemperatureViewModel : StationPageViewModel
         OpenColorPickerCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>
+    /// 将数值转换为界面或协议要求的文本。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>按当前格式生成的显示文本。</returns>
     private static string Format(double? value) => value?.ToString("G", CultureInfo.CurrentCulture) ?? "";
+    /// <summary>
+    /// 将文本解析为配置或数值。
+    /// </summary>
+    /// <param name="value">待处理的值。</param>
+    /// <returns>解析后的可空数值。</returns>
     private static double? Parse(string value) => double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var n)
         && double.IsFinite(n) ? n : null;
+    /// <summary>
+    /// 将温度模型数值转换为编辑文本。
+    /// </summary>
     private void ReadNumbers()
     {
         _target = Format(Parameters?.TargetTemperature); _lower = Format(Parameters?.LowerTolerance); _upper = Format(Parameters?.UpperTolerance);
         foreach (var name in new[] { nameof(TargetTemperature), nameof(LowerTolerance), nameof(UpperTolerance) }) RaisePropertyChanged(name);
     }
+    /// <summary>
+    /// 将已验证的温度编辑文本写回模型。
+    /// </summary>
     private void WriteNumbers()
     {
         if (Parameters is null) return;
@@ -72,28 +141,47 @@ public partial class TemperatureViewModel : StationPageViewModel
         finally { _writing = false; }
         Edited();
     }
+    /// <summary>
+    /// 在测试参数修改后同步引用并标记草稿。
+    /// </summary>
+    /// <param name="sender">触发事件的对象。</param>
+    /// <param name="e">事件参数。</param>
     private void ParametersChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_writing) return;
         if (e.PropertyName is nameof(TemperatureCondition.TargetTemperature) or nameof(TemperatureCondition.LowerTolerance) or nameof(TemperatureCondition.UpperTolerance)) ReadNumbers();
         Edited();
     }
+    /// <summary>
+    /// 标记编辑内容变化并刷新相关状态。
+    /// </summary>
     private void Edited()
     {
         Refresh();
         if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
     }
+    /// <summary>
+    /// 刷新界面或缓存中的当前状态。
+    /// </summary>
     private void Refresh()
     {
         foreach (var name in new[] { nameof(HasStation), nameof(IsControlled), nameof(IsUncontrolled), nameof(ErrorMessage), nameof(HasError),
             nameof(RangeSummary), nameof(ColorHex), nameof(DisplayBrush), nameof(PreviewBrush) }) RaisePropertyChanged(name);
     }
+    /// <summary>
+    /// 根据温度条件的颜色配置创建画刷。
+    /// </summary>
+    /// <param name="color">颜色。</param>
+    /// <returns>根据配置创建的绘制画刷。</returns>
     private static Brush ColorBrush(string color)
     {
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
             TemperatureCondition.IsValidColor(color) ? color : TemperatureCondition.DefaultDisplayColor));
         brush.Freeze(); return brush;
     }
+    /// <summary>
+    /// 打开颜色选择器。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(HasStation))]
     private void OpenColorPicker()
     {
@@ -101,6 +189,9 @@ public partial class TemperatureViewModel : StationPageViewModel
         ColorDraft = DisplayBrush.Clone();
         IsColorPickerOpen = true;
     }
+    /// <summary>
+    /// 确认颜色。
+    /// </summary>
     [RelayCommand]
     private void ConfirmColor()
     {
@@ -108,6 +199,9 @@ public partial class TemperatureViewModel : StationPageViewModel
             _colorTarget.DisplayColor = $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}";
         CancelColor();
     }
+    /// <summary>
+    /// 取消颜色。
+    /// </summary>
     [RelayCommand]
     private void CancelColor() { IsColorPickerOpen = false; _colorTarget = null; }
 }

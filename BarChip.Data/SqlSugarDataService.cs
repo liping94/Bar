@@ -4,8 +4,17 @@ using SqlSugar;
 
 namespace BarChip.Data;
 
+/// <summary>
+/// 初始化 SqlSugarDataService 实例。
+/// </summary>
+/// <param name="name">名称。</param>
+/// <param name="options">配置选项。</param>
 internal sealed class SqlSugarDataService(string name, DatabaseConnectionOptions options) : DatabaseService(name, options)
 {
+    /// <summary>
+    /// 打开固定连接上的数据库会话。
+    /// </summary>
+    /// <returns>固定连接上的数据库访问会话。</returns>
     protected override DatabaseSession OpenSession()
     {
         if (Provider == DatabaseProvider.SQLite)

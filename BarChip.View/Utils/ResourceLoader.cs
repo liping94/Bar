@@ -9,9 +9,9 @@ public class ResourceLoader
    /// <summary>
    /// 从程序集中获取资源
    /// </summary>
-   /// <typeparam name="T"></typeparam>
    /// <param name="path">path 的格式通常是 [项目默认命名空间.文件夹名.文件名.json]</param>
-   /// <returns></returns>
+   /// <returns>匹配的目标对象；不存在时为 null。</returns>
+   /// <typeparam name="T"></typeparam>
    public static T? LoadJsonFromResource<T>(string path)
    {
       var assembly = Assembly.GetExecutingAssembly();
@@ -28,9 +28,9 @@ public class ResourceLoader
    /// <summary>
    /// 从程序集中获取资源
    /// </summary>
-   /// <typeparam name="T"></typeparam>
    /// <param name="path">path 的格式通常是 [项目默认命名空间.文件夹名.文件名.json]</param>
-   /// <returns></returns>
+   /// <returns>异步返回匹配的目标对象；不存在时为 null。</returns>
+   /// <typeparam name="T"></typeparam>
    public static async Task<T?> LoadJsonFromResourceAsync<T>(string path)
    {
       var assembly = Assembly.GetExecutingAssembly();

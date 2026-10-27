@@ -7,6 +7,9 @@ namespace BarChip.Share.Uc;
 
 public class LineRadioButton : RadioButton
 {
+   /// <summary>
+   /// 初始化 LineRadioButton 实例。
+   /// </summary>
    static LineRadioButton()
    {
       DefaultStyleKeyProperty.OverrideMetadata(
@@ -16,6 +19,9 @@ public class LineRadioButton : RadioButton
 
 
 
+   /// <summary>
+   /// 标题。
+   /// </summary>
    public string Title
    {
       get => (string)GetValue(TitleProperty);
@@ -29,8 +35,8 @@ public class LineRadioButton : RadioButton
 
 
 
-   /// <summary>·
-   /// 选中填充色
+   /// <summary>
+   /// · 选中填充色
    /// </summary>
    public Brush FillBrush
    {

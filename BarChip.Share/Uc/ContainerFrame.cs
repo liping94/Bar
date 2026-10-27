@@ -7,6 +7,9 @@ namespace BarChip.Share.Uc;
 
 public class ContainerFrame : ContentControl
 {
+   /// <summary>
+   /// 初始化 ContainerFrame 实例。
+   /// </summary>
    static ContainerFrame()
    {
       DefaultStyleKeyProperty.OverrideMetadata(typeof(ContainerFrame), new FrameworkPropertyMetadata(typeof(ContainerFrame)));
@@ -42,6 +45,9 @@ public class ContainerFrame : ContentControl
 
 
 
+   /// <summary>
+   /// 内容区域的背景画刷。
+   /// </summary>
    public Brush BodyBrush
    {
       get => (Brush)GetValue(BodyBrushProperty);
@@ -55,6 +61,9 @@ public class ContainerFrame : ContentControl
 
 
 
+   /// <summary>
+   /// 标题栏高度。
+   /// </summary>
    public double TitleHeight
    {
       get => (double)GetValue(TitleHeightProperty);
@@ -68,6 +77,9 @@ public class ContainerFrame : ContentControl
 
 
 
+   /// <summary>
+   /// 标题栏圆角。
+   /// </summary>
    public CornerRadius TitleRadius
    {
       get => (CornerRadius)GetValue(TitleRadiusProperty);
@@ -81,6 +93,9 @@ public class ContainerFrame : ContentControl
 
 
 
+   /// <summary>
+   /// 内容区域圆角。
+   /// </summary>
    public CornerRadius BodyRadius
    {
       get => (CornerRadius)GetValue(BodyRadiusProperty);
@@ -111,6 +126,9 @@ public class ContainerFrame : ContentControl
    public static readonly DependencyProperty ShowCloseToolProperty = DependencyProperty.Register(
       nameof(ShowCloseTool), typeof(bool), typeof(ContainerFrame), new PropertyMetadata(false));
 
+   /// <summary>
+   /// 是否显示关闭按钮。
+   /// </summary>
    public bool ShowCloseTool
    {
       get => (bool)GetValue(ShowCloseToolProperty);

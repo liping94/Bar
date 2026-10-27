@@ -1,6 +1,7 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using BarChip.PermissionControl;
 using AutoMapper;
 using BarChip.Language;
 using BarChip.View.Conditions;
@@ -19,28 +20,58 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
+/// <summary>
+/// 初始化 TestSettingViewModel 实例。
+/// </summary>
+/// <param name="manager">Prism 区域管理器。</param>
+/// <param name="mapper">对象与文档的映射器。</param>
+/// <param name="moduleLoader">按需模块加载器。</param>
+/// <param name="context">应用型号与测试参数上下文。</param>
+/// <param name="hardware">硬件访问服务。</param>
 public partial class TestSettingViewModel(
    IRegionManager manager, IMapper mapper,
    OnDemandModuleLoader moduleLoader, AppContext context, HardwareService hardware) : BindableBase
 {
    private bool _initialized;
+   private bool _viewLoaded;
    private bool _changingStations;
    private bool _savePromptOpen;
    private long _stationVersion;
 
+   /// <summary>
+   /// 源表接口。
+   /// </summary>
    public HardwarePickerViewModel SourceMeter { get; } = new(hardware, HardwareKind.SourceMeter);
+   /// <summary>
+   /// 光谱仪接口。
+   /// </summary>
    public HardwarePickerViewModel Spectrometer { get; } = new(hardware, HardwareKind.Spectrometer);
+   /// <summary>
+   /// 运动控制器接口。
+   /// </summary>
    public HardwarePickerViewModel MotionController { get; } = new(hardware, HardwareKind.MotionController);
+   /// <summary>
+   /// 设备信息摘要集合。
+   /// </summary>
    public ObservableCollection<StationDeviceSummaryViewModel> DeviceSummaries { get; } = new();
+   /// <summary>
+   /// 工位配置是否存在修改。
+   /// </summary>
    public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
 
    // 直接绑定配置集合，不另存一份工位列表。
+   /// <summary>
+   /// 工位集合。
+   /// </summary>
    public ObservableCollection<StationCondition>? Stations
    {
       get;
       private set => SetProperty(ref field, value);
    }
 
+   /// <summary>
+   /// 当前工位。
+   /// </summary>
    public StationCondition? CurrentStation
    {
       get;
@@ -62,9 +93,18 @@ public partial class TestSettingViewModel(
       }
    }
 
+   /// <summary>
+   /// 是否显示公共参数页。
+   /// </summary>
    public bool IsCommonPage => CurrentStation is null;
+   /// <summary>
+   /// 是否具有工位。
+   /// </summary>
    public bool HasStation => CurrentStation is not null;
 
+   /// <summary>
+   /// 刷新硬件访问服务。
+   /// </summary>
    private void RefreshHardware()
    {
       SourceMeter.Select(CurrentStation?.Info?.SourceMeterId);
@@ -75,6 +115,11 @@ public partial class TestSettingViewModel(
       foreach (var binding in CurrentStation?.Info?.DeviceBindings ?? new()) DeviceSummaries.Add(new(binding, hardware));
    }
 
+   /// <summary>
+   /// 在工位信息变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
    {
       if (args.PropertyName is nameof(StationInfo.DeviceBindings) or nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId) or nameof(StationInfo.MotionControllerId))
@@ -82,15 +127,26 @@ public partial class TestSettingViewModel(
       MarkStationChanged();
    }
 
+   /// <summary>
+   /// 标记工位变更。
+   /// </summary>
    private void MarkStationChanged()
    {
       _stationVersion++;
       HasStationChanges = true;
    }
 
+   /// <summary>
+   /// 在工位配置变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnStationConfigurationChanged(object? sender, Store.StationConfigurationChangedEventArgs args)
       => MarkStationChanged();
 
+   /// <summary>
+   /// 是否正在保存。
+   /// </summary>
    public bool IsSaving
    {
       get;
@@ -101,23 +157,37 @@ public partial class TestSettingViewModel(
       }
    }
 
-   private bool CanEdit => _initialized;
-   private bool CanSave => _initialized && !IsSaving && !_savePromptOpen;
+   /// <summary>
+   /// 是否允许编辑。
+   /// </summary>
+   private bool CanEdit => _initialized && PermissionSession.Current.CanAccess(ApplicationPermissions.StationParameters);
+   /// <summary>
+   /// 是否允许保存。
+   /// </summary>
+   private bool CanSave => _initialized && !IsSaving && !_savePromptOpen && PermissionSession.Current.CanAccess(ApplicationPermissions.Parameters);
 
+   /// <summary>
+   /// 在页面加载后异步初始化内容。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand]
    private async Task LoadedAsync()
    {
+      _viewLoaded = true;
       try
       {
+         context.BindHardware(hardware);
          await context.InitParam;
          if (!_initialized)
          {
+            WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnAccessChanged);
             WeakEventManager<AppContext, Store.StationConfigurationChangedEventArgs>.AddHandler(
                context, nameof(context.StationConfigurationChanged), OnStationConfigurationChanged);
             WeakEventManager<AppContext, Store.ActiveModelChangedEventArgs>.AddHandler(
                context, nameof(context.ActiveModelChanged), OnActiveModelChanged);
             Stations = context.Condition!.StationConditions;
             CurrentStation = Stations.FirstOrDefault();
+            HasStationChanges = context.HasUnsavedCondition;
             _initialized = true;
             AddStationCommand.NotifyCanExecuteChanged();
             ModifyStationCommand.NotifyCanExecuteChanged();
@@ -139,6 +209,11 @@ public partial class TestSettingViewModel(
       }
    }
 
+   /// <summary>
+   /// 在当前测试型号变化后更新关联状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="args">事件参数。</param>
    private void OnActiveModelChanged(object? sender, Store.ActiveModelChangedEventArgs args)
    {
       if (!_initialized) return;
@@ -149,7 +224,7 @@ public partial class TestSettingViewModel(
          Stations = context.Condition!.StationConditions;
          CurrentStation = Stations.FirstOrDefault();
          _stationVersion = 0;
-         HasStationChanges = false;
+         HasStationChanges = context.HasUnsavedCondition;
       }
       finally { _changingStations = false; }
       foreach (var name in new[] { RegionConstant.TestSettingContentRegion, RegionConstant.ConditionRegion })
@@ -157,6 +232,10 @@ public partial class TestSettingViewModel(
       NavigateSelection();
    }
 
+   /// <summary>
+   /// 添加工位。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanEdit))]
    private async Task AddStationAsync()
    {
@@ -171,15 +250,26 @@ public partial class TestSettingViewModel(
          AddStation(info);
    }
 
+   /// <summary>
+   /// 添加工位。
+   /// </summary>
+   /// <param name="info">描述信息。</param>
+   /// <returns>指定工位的测试条件。</returns>
    internal StationCondition AddStation(StationInfoBase info)
    {
       var station = new StationCondition { Id = Guid.NewGuid(), Info = mapper.Map<StationInfo>(info) };
       Stations!.Add(station);
+      context.NotifyStationConfigurationChanged(station.Id);
       CurrentStation = station;
       MarkStationChanged();
       return station;
    }
 
+   /// <summary>
+   /// 打开并保存当前工位的信息修改。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <returns>表示异步操作完成的任务。</returns>
    [RelayCommand(CanExecute = nameof(CanEdit))]
    private async Task ModifyStationAsync(StationCondition? station)
    {
@@ -194,6 +284,11 @@ public partial class TestSettingViewModel(
          UpdateStation(station, info);
    }
 
+   /// <summary>
+   /// 更新工位。
+   /// </summary>
+   /// <param name="station">工位。</param>
+   /// <param name="info">描述信息。</param>
    internal void UpdateStation(StationCondition station, StationInfoBase info)
    {
       if (Stations?.Contains(station) != true || station.Info is not { } saved)
@@ -202,9 +297,14 @@ public partial class TestSettingViewModel(
           && saved.DeviceBindings.SequenceEqual(info.DeviceBindings))
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
+      context.NotifyStationConfigurationChanged(station.Id);
       MarkStationChanged();
    }
 
+   /// <summary>
+   /// 删除工位。
+   /// </summary>
+   /// <param name="station">工位。</param>
    [RelayCommand(CanExecute = nameof(CanEdit))]
    private void DeleteStation(StationCondition? station)
    {
@@ -225,6 +325,10 @@ public partial class TestSettingViewModel(
       });
    }
 
+   /// <summary>
+   /// 移除工位。
+   /// </summary>
+   /// <param name="station">工位。</param>
    internal void RemoveStation(StationCondition station)
    {
       if (Stations is null || !Stations.Contains(station))
@@ -255,6 +359,9 @@ public partial class TestSettingViewModel(
       }
    }
 
+   /// <summary>
+   /// 保存运行数据。
+   /// </summary>
    [RelayCommand(CanExecute = nameof(CanSave))]
    private void SaveData()
    {
@@ -277,8 +384,13 @@ public partial class TestSettingViewModel(
       });
    }
 
+   /// <summary>
+   /// 保存配置参数。
+   /// </summary>
+   /// <returns>表示异步操作完成的任务。</returns>
    internal async Task SaveParametersAsync()
    {
+      if (!PermissionSession.Current.CanAccess(ApplicationPermissions.Parameters)) return;
       if (IsSaving || !_initialized)
          return;
       IsSaving = true;
@@ -287,6 +399,7 @@ public partial class TestSettingViewModel(
       {
          var version = _stationVersion;
          var success = await context.SaveAsync();
+         if (success) await context.SavePendingModelDraftsAsync();
          if (success && version == _stationVersion) HasStationChanges = false;
          message = success ? "保存成功" : "保存失败，请检查文件写入。修改仍保留在内存中。";
          Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
@@ -302,6 +415,10 @@ public partial class TestSettingViewModel(
       }
    }
 
+   /// <summary>
+   /// 将当前工位参数传入条件页导航。
+   /// </summary>
+   /// <param name="viewName">Prism 导航页面名称。</param>
    [RelayCommand]
    private void NavigateConditionRegion(string? viewName)
    {
@@ -313,12 +430,23 @@ public partial class TestSettingViewModel(
          CurrentStation = null;
    }
 
+   /// <summary>
+   /// 导航到当前选中的工位或公共参数页。
+   /// </summary>
    private void NavigateSelection()
    {
       if (!_initialized)
          return;
       moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
       var target = CurrentStation is null ? nameof(CommonParamView) : nameof(ConditionBaseView);
+      if (!PermissionSession.Current.CanNavigate(target))
+      {
+         if (PermissionSession.Current.CanAccess(ApplicationPermissions.CommonParameters) && CurrentStation is not null) { CurrentStation = null; return; }
+         if (PermissionSession.Current.CanAccess(ApplicationPermissions.StationParameters) && CurrentStation is null && Stations?.FirstOrDefault() is { } first) { CurrentStation = first; return; }
+         if (manager.Regions.ContainsRegionWithName(RegionConstant.TestSettingContentRegion))
+            foreach (var view in manager.Regions[RegionConstant.TestSettingContentRegion].ActiveViews.ToArray()) manager.Regions[RegionConstant.TestSettingContentRegion].Deactivate(view);
+         return;
+      }
       var parameters = CurrentStation is null ? new NavigationParameters() : StationNavigation.For(CurrentStation.Id);
       manager.RequestNavigate(RegionConstant.TestSettingContentRegion, target, result =>
       {
@@ -327,4 +455,18 @@ public partial class TestSettingViewModel(
             Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }, parameters);
    }
+   /// <summary>
+   /// 在权限变化后刷新可见内容和命令状态。
+   /// </summary>
+   /// <param name="sender">触发事件的对象。</param>
+   /// <param name="e">事件参数。</param>
+   private void OnAccessChanged(object? sender, EventArgs e)
+   {
+      AddStationCommand.NotifyCanExecuteChanged(); ModifyStationCommand.NotifyCanExecuteChanged(); DeleteStationCommand.NotifyCanExecuteChanged(); SaveDataCommand.NotifyCanExecuteChanged();
+      if (_viewLoaded) NavigateSelection();
+   }
+   /// <summary>
+   /// 在页面卸载时清理订阅和临时状态。
+   /// </summary>
+   [RelayCommand] private void Unloaded() => _viewLoaded = false;
 }

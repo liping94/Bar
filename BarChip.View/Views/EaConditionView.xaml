@@ -1,16 +1,1065 @@
-﻿<UserControl
+<UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-    xmlns:local="clr-namespace:BarChip.View.Views"
+    xmlns:conditions="clr-namespace:BarChip.View.Conditions"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.EaConditionView"
-    d:DataContext="{d:DesignInstance vm:EaConditionViewModel}"
+    d:DataContext="{d:DesignInstance Type=vm:EaConditionViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
-    d:DesignHeight="450"
-    d:DesignWidth="800">
-    <Grid>
-            
-    </Grid>
+    d:DesignHeight="800"
+    d:DesignWidth="1080"
+    security:PermissionGate.Code="Test.Parameters.Ea">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/EaCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/EaCondition.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer
+        x:Name="EaScrollViewer"
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Disabled"
+        IsEnabled="{Binding HasStation}"
+        Padding="0,0,0,12">
+        <WrapPanel
+            x:Name="EaColumns">
+            <StackPanel
+                Width="348">
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="EA 扫描条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="起点电压" />
+                                <hc:NumericUpDown
+                                    x:Name="StartVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.StartVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="起点电压（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="步进电压" />
+                                <hc:NumericUpDown
+                                    x:Name="StepVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.StepVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="步进电压（V）"
+                                    Increment="0.01" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="终点电压" />
+                                <hc:NumericUpDown
+                                    x:Name="EndVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EndVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="终点电压（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="扫描模式" />
+                                <ComboBox
+                                    x:Name="ScanMode"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="扫描模式"
+                                    SelectedValuePath="Tag"
+                                    SelectedValue="{Binding Parameters.ScanMode,Mode=TwoWay}">
+                                    <ComboBoxItem
+                                        Content="连续扫描"
+                                        Tag="{x:Static conditions:EaScanMode.Continuous}" />
+                                    <ComboBoxItem
+                                        Content="脉冲扫描"
+                                        Tag="{x:Static conditions:EaScanMode.Pulse}" />
+                                </ComboBox>
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="连续扫描周期" />
+                                <hc:NumericUpDown
+                                    x:Name="ContinuousPeriod"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="连续扫描周期（μs）"
+                                    Minimum="0"
+                                    IsEnabled="{Binding Parameters.IsContinuous}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="μs"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="采样延时" />
+                                <hc:NumericUpDown
+                                    x:Name="SamplingDelay"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.SamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="采样延时（μs）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="μs"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="积分时间" />
+                                <hc:NumericUpDown
+                                    x:Name="IntegrationTime"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="积分时间（μs）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="μs"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="脉冲扫描宽度" />
+                                <hc:NumericUpDown
+                                    x:Name="PulseWidth"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="脉冲扫描宽度（μs）"
+                                    Minimum="0"
+                                    IsEnabled="{Binding Parameters.IsPulse}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="μs"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="脉冲扫描周期" />
+                                <hc:NumericUpDown
+                                    x:Name="PulsePeriod"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="脉冲扫描周期（μs）"
+                                    Minimum="0"
+                                    IsEnabled="{Binding Parameters.IsPulse}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="μs"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="LD 电流" />
+                                <hc:NumericUpDown
+                                    x:Name="LdCurrent"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.LdCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="LD 电流（mA）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="mA"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="前光功率档位" />
+                                <ComboBox
+                                    x:Name="FrontPowerRange"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="前光功率档位"
+                                    ItemsSource="{Binding PowerRanges}"
+                                    SelectedItem="{Binding SelectedPowerRange}"
+                                    DisplayMemberPath="DisplayText" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="背光功率档位" />
+                                <ComboBox
+                                    x:Name="BackPowerRange"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="背光功率档位"
+                                    ItemsSource="{Binding BacklightRanges}"
+                                    SelectedItem="{Binding SelectedBacklightRange}"
+                                    DisplayMemberPath="DisplayText" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EA 电流档位" />
+                                <ComboBox
+                                    x:Name="EaCurrentRange"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="EA 电流档位"
+                                    ItemsSource="{Binding CurrentRanges}"
+                                    SelectedItem="{Binding SelectedCurrentRange}"
+                                    DisplayMemberPath="DisplayText" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaScanIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="消光比条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="EaEr · 两组高低电压测试点"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="64" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="12" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="24" />
+                                    <RowDefinition
+                                        Height="34" />
+                                    <RowDefinition
+                                        Height="34" />
+                                </Grid.RowDefinitions>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="指定低压 / V"
+                                    Style="{StaticResource EaHint}" />
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Text="指定高压 / V"
+                                    Style="{StaticResource EaHint}" />
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Text="EaEr1" />
+                                <hc:NumericUpDown
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    x:Name="EaEr1LowVoltage"
+                                    Value="{Binding Parameters.EaEr1LowVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaEr1 指定低压（V）" />
+                                <hc:NumericUpDown
+                                    Grid.Row="1"
+                                    Grid.Column="3"
+                                    x:Name="EaEr1HighVoltage"
+                                    Value="{Binding Parameters.EaEr1HighVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaEr1 指定高压（V）" />
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Text="EaEr2" />
+                                <hc:NumericUpDown
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    x:Name="EaEr2LowVoltage"
+                                    Value="{Binding Parameters.EaEr2LowVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaEr2 指定低压（V）" />
+                                <hc:NumericUpDown
+                                    Grid.Row="2"
+                                    Grid.Column="3"
+                                    x:Name="EaEr2HighVoltage"
+                                    Value="{Binding Parameters.EaEr2HighVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaEr2 指定高压（V）" />
+                            </Grid>
+                            <TextBlock
+                                Text="EaEr = 10 × log₁₀(P1 / P0)"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,12,0,0" />
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaAttenuationIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+            </StackPanel>
+            <StackPanel
+                Width="348">
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="EaVm 电压条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="指定功率，测量对应电压"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVm1" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVm1Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVm1Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVm1（mW）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="mW"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVm2" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVm2Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVm2Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVm2（mW）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="mW"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVm3" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVm3Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVm3Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVm3（mW）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="mW"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVm4" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVm4Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVm4Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVm4（mW）"
+                                    Minimum="0" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="mW"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaVoltageIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="EaIpd 电流条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="指定电压，测量对应电流"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaIpd1" />
+                                <hc:NumericUpDown
+                                    x:Name="EaIpd1Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaIpd1Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaIpd1（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaIpd2" />
+                                <hc:NumericUpDown
+                                    x:Name="EaIpd2Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaIpd2Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaIpd2（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaIpd3" />
+                                <hc:NumericUpDown
+                                    x:Name="EaIpd3Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaIpd3Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaIpd3（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaIpd4" />
+                                <hc:NumericUpDown
+                                    x:Name="EaIpd4Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaIpd4Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaIpd4（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaCurrentIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="EaPo 功率条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="指定电压，测量对应功率"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaPo1" />
+                                <hc:NumericUpDown
+                                    x:Name="EaPo1Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaPo1Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaPo1（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaPo2" />
+                                <hc:NumericUpDown
+                                    x:Name="EaPo2Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaPo2Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaPo2（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaPo3" />
+                                <hc:NumericUpDown
+                                    x:Name="EaPo3Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaPo3Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaPo3（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaPo4" />
+                                <hc:NumericUpDown
+                                    x:Name="EaPo4Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaPo4Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaPo4（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaPos · 杂光" />
+                                <hc:NumericUpDown
+                                    x:Name="EaPosVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaPosVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaPos · 杂光（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <TextBlock
+                                Text="EaPg1–4 = EaPo(1–4) − EaPos"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,12,0,0" />
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaPowerIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+            </StackPanel>
+            <StackPanel
+                Width="348">
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="EaVx 电压条件"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="指定功率，测量对应电压"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVx1" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVx1Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVx1Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVx1（dB）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="dB"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVx2" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVx2Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVx2Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVx2（dB）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="dB"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaVx3" />
+                                <hc:NumericUpDown
+                                    x:Name="EaVx3Power"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaVx3Power,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaVx3（dB）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="dB"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaVoltageIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="电流 / 电阻 / 效率"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="指定测试电压"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaCur · mA" />
+                                <hc:NumericUpDown
+                                    x:Name="EaCurVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaCurVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaCur · mA（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaRs · Ω" />
+                                <hc:NumericUpDown
+                                    x:Name="EaRsVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaRsVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaRs · Ω（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaDex1 · W/V" />
+                                <hc:NumericUpDown
+                                    x:Name="EaDex1Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaDex1Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaDex1 · W/V（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="EaDex2 · W/V" />
+                                <hc:NumericUpDown
+                                    x:Name="EaDex2Voltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.EaDex2Voltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="EaDex2 · W/V（V）" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaElectricalIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+                <Grid
+                    Margin="6">
+                    <uc:ContainerFrame
+                        Title="效率峰值与功率"
+                        Padding="8"
+                        MaxHeight="Infinity"
+                        ShowCloseTool="False">
+                        <StackPanel>
+                            <TextBlock
+                                Text="Dem / EaP1 / EaP0"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,10" />
+                            <TextBlock
+                                Text="Dem 效率最大点"
+                                Margin="0,0,0,6" />
+                            <TextBlock
+                                Text="指定电压范围 / V"
+                                Style="{StaticResource EaHint}"
+                                Margin="0,0,0,6" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="32" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <hc:NumericUpDown
+                                    x:Name="DemStartVoltage"
+                                    Value="{Binding Parameters.DemStartVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="Dem 起始电压（V）" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="至"
+                                    HorizontalAlignment="Center"
+                                    Style="{StaticResource EaHint}" />
+                                <hc:NumericUpDown
+                                    x:Name="DemEndVoltage"
+                                    Grid.Column="2"
+                                    Value="{Binding Parameters.DemEndVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="Dem 终止电压（V）" />
+                            </Grid>
+                            <TextBlock
+                                Text="最大点两侧功率"
+                                Margin="0,18,0,6" />
+                            <Grid
+                                Height="34">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="136" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="指定电压 ΔV" />
+                                <hc:NumericUpDown
+                                    x:Name="PowerDeltaVoltage"
+                                    Grid.Column="1"
+                                    Value="{Binding Parameters.PowerDeltaVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    AutomationProperties.Name="指定电压 ΔV（V）"
+                                    Minimum="0"
+                                    Increment="0.01" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Text="V"
+                                    Style="{StaticResource EaUnit}" />
+                            </Grid>
+                        </StackPanel>
+                    </uc:ContainerFrame>
+                    <Path
+                        Style="{StaticResource EaSectionIcon}"
+                        Data="{StaticResource EaEfficiencyIcon}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,6,0,0" />
+                </Grid>
+            </StackPanel>
+        </WrapPanel>
+    </ScrollViewer>
 </UserControl>
