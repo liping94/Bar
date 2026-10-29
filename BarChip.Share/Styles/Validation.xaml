@@ -1,7 +1,10 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Typography.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Style BasedOn="{StaticResource TextLayout}"
         x:Key="RequiredFieldMark"
         TargetType="TextBlock">
         <Setter Property="Text" Value="*" />
@@ -9,7 +12,7 @@
         <Setter Property="Margin" Value="5,0,0,0" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style
+    <Style BasedOn="{StaticResource TextLayout}"
         x:Key="InlineValidationMessage"
         TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />

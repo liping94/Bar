@@ -163,7 +163,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="FlowConfigurationRunStateTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="FlowConfigurationRunStateTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding RunState}" Value="Running">
@@ -214,7 +214,7 @@
                 <Setter Property="ContentTemplate">
                     <Setter.Value>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding BooleanValue}" Content="启用" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <CheckBox IsChecked="{Binding BooleanValue}" Content="{DynamicResource DbEnabled}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         </DataTemplate>
                     </Setter.Value>
                 </Setter>
@@ -329,7 +329,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="FlowConfigurationLevelTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="FlowConfigurationLevelTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Level}" Value="Error">
@@ -340,7 +340,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="FlowConfigurationStatusTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="FlowConfigurationStatusTextBlockStyle">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Status}" Value="">
                 <Setter Property="Visibility" Value="Collapsed"/>

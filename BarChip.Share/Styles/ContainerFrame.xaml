@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:uc="clr-namespace:BarChip.Share.Uc"
     xmlns:ct="clr-namespace:BarChip.Share.Converters">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Typography.xaml" />
+    </ResourceDictionary.MergedDictionaries>
     <ct:TitleRadiusConverter x:Key="TitleRadiusConverter"/>
     <Style TargetType="uc:ContainerFrame">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
@@ -64,7 +67,7 @@
                         </Border>
                         <TextBlock Margin="0,6"  Foreground="{TemplateBinding Foreground}" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Tips}">
                             <TextBlock.Style>
-                                <Style TargetType="TextBlock">
+                                <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource TemplatedParent},Path=ShowTip}" Value="True">

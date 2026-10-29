@@ -25,7 +25,7 @@
         <StackPanel Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <Path Style="{StaticResource DeviceKindIcon}" DataContext="{Binding Kind}" Margin="0,0,8,0"/>
-                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="240" />
             </StackPanel>
             <Expander Header="{Binding Summary}" Style="{StaticResource StationBatchPicker}">
                 <ItemsControl ItemsSource="{Binding Choices}">
@@ -61,10 +61,10 @@
                                     <ColumnDefinition Width="48"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,10,0">
-                                    <TextBlock Text="设备 Key" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
-                                    <TextBox Text="{Binding Key,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}" MaxLength="64" AutomationProperties.Name="设备 Key"/>
-                                    <TextBlock Text="显示别名" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,8,0,4"/>
-                                    <TextBox Text="{Binding Alias,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}" MaxLength="40" AutomationProperties.Name="显示别名"/>
+                                    <TextBlock Text="{DynamicResource UiDeviceKey}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
+                                    <TextBox Text="{Binding Key,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}" MaxLength="64" AutomationProperties.Name="{DynamicResource UiDeviceKey}"/>
+                                    <TextBlock Text="{DynamicResource UiDisplayAlias}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,8,0,4"/>
+                                    <TextBox Text="{Binding Alias,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationTextInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiDisplayAlias}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="0,16,6,0">
                                     <TextBlock Text="{Binding Picker.Selected.Name}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" FontSize="12"/>
@@ -73,12 +73,12 @@
                                     <TextBlock Text="{Binding Picker.Selected.Endpoint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Top" Margin="0,16,0,0">
-                                    <Button Content="替换" Command="{Binding ReplaceCommand}" Style="{StaticResource StationSecondaryAction}" FontSize="11" Padding="5" ToolTip="替换同类型设备并保留 Key"/>
-                                    <Button Content="移除" Command="{Binding RemoveCommand}" Style="{StaticResource StationSecondaryAction}" FontSize="11" Padding="5" Margin="0,6,0,0"/>
+                                    <Button Content="{DynamicResource UiReplace}" Command="{Binding ReplaceCommand}" Style="{StaticResource StationSecondaryAction}" FontSize="11" Padding="5" ToolTip="{DynamicResource UiReplaceWithTheSameDeviceTypeAndKeepThe}"/>
+                                    <Button Content="{DynamicResource UiRemove}" Command="{Binding RemoveCommand}" Style="{StaticResource StationSecondaryAction}" FontSize="11" Padding="5" Margin="0,6,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" Visibility="{Binding IsReplacing,Converter={StaticResource StationHardwareVisibility}}">
-                                    <TextBlock Text="替换实际设备（保留 Key）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,5"/>
-                                    <ComboBox ItemsSource="{Binding Picker.Choices}" SelectedItem="{Binding Picker.Selected,Mode=TwoWay}" ItemTemplate="{StaticResource StationHardwareChoice}" Style="{StaticResource StationDevicePicker}" TextSearch.TextPath="Name" AutomationProperties.Name="替换实际设备"/>
+                                    <TextBlock Text="{DynamicResource UiReplacePhysicalDeviceKeepKey}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,5"/>
+                                    <ComboBox ItemsSource="{Binding Picker.Choices}" SelectedItem="{Binding Picker.Selected,Mode=TwoWay}" ItemTemplate="{StaticResource StationHardwareChoice}" Style="{StaticResource StationDevicePicker}" TextSearch.TextPath="Name" AutomationProperties.Name="{DynamicResource UiReplacePhysicalDevice}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -100,7 +100,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Path Style="{StaticResource DeviceKindIcon}" DataContext="{Binding Kind}" Width="14" Height="14" Margin="0,0,6,0"/>
-                    <TextBlock Text="{Binding TypeName}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding TypeName}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="240" />
                 </StackPanel>
                 <ContentControl Grid.Column="1" Style="{StaticResource StationHardwareStatus}"/>
                 <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">

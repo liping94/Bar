@@ -1,6 +1,7 @@
-﻿<UserControl
+<UserControl
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -82,8 +83,8 @@
                             Command="{Binding DataContext.DeleteAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}"
                             Style="{StaticResource PlotRowDelete}"
-                            ToolTip="删除此坐标轴；有绑定时先迁移 Series"
-                            AutomationProperties.Name="{Binding DisplayName,StringFormat=删除坐标轴 {0}}" />
+                            ToolTip="{DynamicResource UiDeleteThisAxisMoveBoundSeriesFirst}"
+                            AutomationProperties.Name="{loc:Format Key=UiDeleteAxis0, Value={Binding DisplayName}}" />
                     </Grid>
                 </Border>
             </DataTemplate>
@@ -140,37 +141,42 @@
                         Orientation="Horizontal">
                         <Button
                             x:Name="NewTypeButton"
-                            Content="＋ 新增类型"
+                            Content="{DynamicResource UiAddType}"
                             Command="{Binding NewTypeCommand}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
                             x:Name="CopyTypeButton"
-                            Content="复制类型"
-                            Command="{Binding CopyTypeCommand}" />
+                            Content="{DynamicResource UiDuplicateType}"
+                            Command="{Binding CopyTypeCommand}"
+                            MaxWidth="180" />
                     </StackPanel>
                     <StackPanel
                         Grid.Column="2"
                         Orientation="Horizontal">
                         <Button
                             x:Name="ImportTypesButton"
-                            Content="导入"
+                            Content="{DynamicResource UiImport}"
                             Command="{Binding ImportCommand}"
-                            ToolTip="导入曲线配置库"
+                            ToolTip="{DynamicResource UiImportChartLibrary}"
                             Style="{StaticResource PlotLink}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
                             x:Name="ExportTypesButton"
-                            Content="导出"
+                            Content="{DynamicResource UiExport}"
                             Command="{Binding ExportCommand}"
-                            ToolTip="导出已保存的曲线配置库"
+                            ToolTip="{DynamicResource UiExportSavedChartLibrary}"
                             Style="{StaticResource PlotLink}"
-                            Margin="0,0,16,0" />
+                            Margin="0,0,16,0"
+                            MaxWidth="180" />
                         <Button
                             x:Name="SaveTypeButton"
-                            Content="保存当前类型"
+                            Content="{DynamicResource UiSaveThisType}"
                             Command="{Binding SaveCommand}"
                             Style="{StaticResource PlotPrimary}"
-                            ToolTip="更新所有关联图表 · Ctrl+S" />
+                            ToolTip="{DynamicResource UiUpdateAllLinkedChartsCtrlS}"
+                            MaxWidth="180" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -233,20 +239,22 @@
                         <StackPanel
                             Orientation="Horizontal">
                             <TextBlock
-                                Text="曲线类型"
-                                FontWeight="SemiBold" />
+                                Text="{DynamicResource UiChartType}"
+                                FontWeight="SemiBold"
+                                MaxWidth="240" />
                             <TextBlock
                                 Text="{Binding Types.Count}"
                                 Style="{StaticResource PlotMuted}"
-                                Margin="8,0,0,0" />
+                                Margin="8,0,0,0"
+                                MaxWidth="240" />
                         </StackPanel>
                         <Grid
                             Grid.Row="1">
                             <TextBox
                                 Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="搜索类型名称" />
+                                ToolTip="{DynamicResource UiSearchTypeNames}" />
                             <TextBlock
-                                Text="搜索类型…"
+                                Text="{DynamicResource UiSearchTypes}"
                                 Margin="8,0"
                                 IsHitTestVisible="False">
                                 <TextBlock.Style>
@@ -257,7 +265,7 @@
                         </Grid>
                         <CheckBox
                             Grid.Row="2"
-                            Content="仅未保存"
+                            Content="{DynamicResource UiUnsavedOnly}"
                             IsChecked="{Binding OnlyDirty}"
                             Margin="2,0" />
                         <ListBox
@@ -274,7 +282,7 @@
                                             FontSize="12"
                                             FontWeight="SemiBold" />
                                         <TextBlock
-                                            Text="{Binding Status}"
+                                            Text="{loc:Display Messages=True, Value={Binding Status}}"
                                             FontSize="10"
                                             Margin="0,5,0,0">
                                             <TextBlock.Style>
@@ -288,7 +296,7 @@
                         </ListBox>
                         <Button
                             Grid.Row="4"
-                            Content="使用说明"
+                            Content="{DynamicResource UiInstructions}"
                             Command="{Binding HelpCommand}" />
                     </Grid>
                 </Border>
@@ -331,14 +339,14 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <Button
-                                Content="＋ 新增曲线类型"
+                                Content="{DynamicResource UiAddChartType}"
                                 Command="{Binding NewTypeCommand}"
                                 Style="{StaticResource PlotPrimary}"
                                 Margin="0,16,0,0"
                                 HorizontalAlignment="Center"
                                 Padding="18,9" />
                             <Button
-                                Content="重新加载"
+                                Content="{DynamicResource UiReload}"
                                 Command="{Binding LoadedCommand}"
                                 HorizontalAlignment="Center"
                                 Margin="0,8">
@@ -375,18 +383,18 @@
                                     <RowDefinition />
                                 </Grid.RowDefinitions>
                                 <TextBlock
-                                    Text="坐标轴"
+                                    Text="{DynamicResource UiAxes}"
                                     FontWeight="SemiBold" />
                                 <UniformGrid
                                     Grid.Row="1"
                                     Columns="2">
                                     <Button
-                                        Content="＋ X 轴"
+                                        Content="{DynamicResource UiXAxis2}"
                                         Command="{Binding AddAxisCommand}"
                                         CommandParameter="X"
                                         Margin="0,0,6,0" />
                                     <Button
-                                        Content="＋ Y 轴"
+                                        Content="{DynamicResource UiYAxis2}"
                                         Command="{Binding AddAxisCommand}"
                                         CommandParameter="Y" />
                                 </UniformGrid>
@@ -396,14 +404,14 @@
                                     HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel>
                                         <TextBlock
-                                            Text="X 轴 · 水平方向"
+                                            Text="{DynamicResource UiXAxisHorizontal}"
                                             Style="{StaticResource PlotLabel}"
                                             Margin="4,18,0,8" />
                                         <ItemsControl
                                             ItemsSource="{Binding SelectedType.XAxes}"
                                             ItemTemplate="{StaticResource AxisItem}" />
                                         <TextBlock
-                                            Text="Y 轴 · 垂直方向"
+                                            Text="{DynamicResource UiYAxisVertical}"
                                             Style="{StaticResource PlotLabel}"
                                             Margin="4,18,0,8" />
                                         <ItemsControl
@@ -440,23 +448,25 @@
                                             DockPanel.Dock="Right"
                                             Orientation="Horizontal">
                                             <Button
-                                                Content="自适应"
+                                                Content="{DynamicResource UiFit}"
                                                 Command="{Binding ZoomCommand}"
                                                 CommandParameter="fit"
                                                 Style="{StaticResource PlotLink}"
-                                                ToolTip="恢复预览范围；滚轮缩放，拖动平移" />
+                                                ToolTip="{DynamicResource UiResetPreviewRangeScrollToZoomAndDragTo}"
+                                                MaxWidth="180" />
                                             <Button
-                                                Content="图表属性"
+                                                Content="{DynamicResource UiChartProperties}"
                                                 Command="{Binding OpenInspectorCommand}"
                                                 CommandParameter="2"
-                                                Margin="4,0,0,0" />
+                                                Margin="4,0,0,0"
+                                                MaxWidth="180" />
                                         </StackPanel>
                                         <TextBlock
                                             Text="{Binding SelectedType.Title}"
                                             FontWeight="SemiBold"
                                             ToolTip="{Binding SelectedType.Subtitle}" />
                                         <TextBlock
-                                            Text="示例"
+                                            Text="{DynamicResource UiExample}"
                                             Style="{StaticResource PlotMuted}"
                                             Margin="8,0" />
                                     </DockPanel>
@@ -511,23 +521,23 @@
                                                 Width="80" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
-                                            Text="名称 / 数据键"
+                                            Text="{DynamicResource UiNameDataKey}"
                                             Style="{StaticResource PlotMuted}" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Text="X 轴"
+                                            Text="{DynamicResource UiXAxis}"
                                             Style="{StaticResource PlotMuted}" />
                                         <TextBlock
                                             Grid.Column="2"
-                                            Text="Y 轴"
+                                            Text="{DynamicResource UiYAxis}"
                                             Style="{StaticResource PlotMuted}" />
                                         <TextBlock
                                             Grid.Column="3"
-                                            Text="显示"
+                                            Text="{DynamicResource UiShow}"
                                             Style="{StaticResource PlotMuted}" />
                                         <TextBlock
                                             Grid.Column="4"
-                                            Text="操作"
+                                            Text="{DynamicResource UiActions}"
                                             Style="{StaticResource PlotMuted}"
                                             Margin="8,0,0,0"
                                             HorizontalAlignment="Center" />
@@ -559,7 +569,7 @@
                                                         HorizontalContentAlignment="Stretch"
                                                         Padding="0"
                                                         Margin="0,0,8,0"
-                                                        ToolTip="编辑此 Series 的样式与数据键">
+                                                        ToolTip="{DynamicResource UiEditSeriesStyleAndDataKey}">
                                                         <StackPanel>
                                                             <DockPanel>
                                                                 <Border
@@ -586,7 +596,7 @@
                                                         DisplayMemberPath="DisplayName"
                                                         SelectedValuePath="Id"
                                                         SelectedValue="{Binding XAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                        ToolTip="绑定 X 轴" />
+                                                        ToolTip="{DynamicResource UiBindXAxis}" />
                                                     <ComboBox
                                                         Grid.Column="2"
                                                         Style="{StaticResource PlotSeriesAxis}"
@@ -595,11 +605,11 @@
                                                         DisplayMemberPath="DisplayName"
                                                         SelectedValuePath="Id"
                                                         SelectedValue="{Binding YAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                        ToolTip="绑定 Y 轴" />
+                                                        ToolTip="{DynamicResource UiBindYAxis}" />
                                                     <CheckBox
                                                         Grid.Column="3"
                                                         IsChecked="{Binding Visible}"
-                                                        ToolTip="显示此 Series"
+                                                        ToolTip="{DynamicResource UiShowThisSeries}"
                                                         HorizontalAlignment="Center" />
                                                     <StackPanel
                                                         Grid.Column="4"
@@ -611,14 +621,16 @@
                                                             Style="{StaticResource PlotRowAction}"
                                                             Content="{StaticResource PlotCopyIcon}"
                                                             Margin="0,0,8,0"
-                                                            ToolTip="复制此 Series"
-                                                            AutomationProperties.Name="{Binding Name,StringFormat=复制 Series {0}}" />
+                                                            ToolTip="{DynamicResource UiDuplicateThisSeries}"
+                                                            AutomationProperties.Name="{loc:Format Key=UiDuplicateSeries0, Value={Binding Name}}"
+                                                            MaxWidth="180" />
                                                         <Button
                                                             Command="{Binding DataContext.DeleteSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
                                                             Style="{StaticResource PlotRowDelete}"
-                                                            ToolTip="删除此 Series"
-                                                            AutomationProperties.Name="{Binding Name,StringFormat=删除 Series {0}}" />
+                                                            ToolTip="{DynamicResource UiDeleteThisSeries}"
+                                                            AutomationProperties.Name="{loc:Format Key=UiDeleteSeries0, Value={Binding Name}}"
+                                                            MaxWidth="180" />
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
@@ -640,7 +652,7 @@
             Background="{DynamicResource AppBackgroundBrush}"
             Opacity=".6"
             Focusable="False"
-            AutomationProperties.Name="收起属性" />
+            AutomationProperties.Name="{DynamicResource UiCollapseProperties}" />
         <!-- The shadow has no child. Editor text is a sibling and never enters the effect bitmap. -->
         <Grid
             x:Name="InspectorDrawer"
@@ -684,10 +696,10 @@
                         Padding="0"
                         Command="{Binding CloseInspectorCommand}"
                         Style="{StaticResource PlotLink}"
-                        ToolTip="收起属性 · Esc"
-                        AutomationProperties.Name="收起属性" />
+                        ToolTip="{DynamicResource UiCollapsePropertiesEsc}"
+                        AutomationProperties.Name="{DynamicResource UiCollapseProperties}" />
                     <TextBlock
-                        Text="属性"
+                        Text="{DynamicResource UiProperties}"
                         FontSize="15"
                         FontWeight="SemiBold" />
                 </DockPanel>
@@ -699,18 +711,18 @@
                     BorderThickness="0"
                     Padding="2,8,2,0">
                     <TabItem
-                        Header="坐标轴">
+                        Header="{DynamicResource UiAxes}">
                         <ScrollViewer
                             VerticalScrollBarVisibility="Auto"
                             HorizontalScrollBarVisibility="Disabled">
                             <StackPanel
                                 DataContext="{Binding SelectedAxis}">
                                 <TextBlock
-                                    Text="{Binding Token,StringFormat=当前坐标轴 · {0}}"
+                                    Text="{loc:Format Key=UiCurrentAxis0, Value={Binding Token}}"
                                     FontWeight="SemiBold"
                                     Margin="0,4,0,0" />
                                 <TextBlock
-                                    Text="标题"
+                                    Text="{DynamicResource UiTitle}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     x:Name="AxisTitleInput"
@@ -722,24 +734,24 @@
                                             ResourceKey="CurvilinearIsYAxisStackPanelStyle" />
                                     </StackPanel.Style>
                                     <TextBlock
-                                        Text="标题显示"
+                                        Text="{DynamicResource UiTitleDisplay}"
                                         Style="{StaticResource PlotLabel}" />
                                     <ComboBox
                                         ItemsSource="{x:Static vm:CurvilinearViewModel.AxisTitleDisplays}"
-                                        DisplayMemberPath="Name"
+                                        ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                         SelectedValuePath="Value"
                                         SelectedValue="{Binding TitleDisplay,Mode=TwoWay}" />
                                 </StackPanel>
                                 <TextBlock
-                                    Text="放置位置"
+                                    Text="{DynamicResource UiPlacement2}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{Binding Positions}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding Position,Mode=TwoWay}" />
                                 <TextBlock
-                                    Text="轴颜色"
+                                    Text="{DynamicResource UiAxisColor}"
                                     Style="{StaticResource PlotLabel}" />
                                 <DockPanel>
                                     <Button
@@ -749,16 +761,16 @@
                                         Background="{Binding Color,Converter={StaticResource PlotColor}}"
                                         Command="{Binding DataContext.OpenColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="axis"
-                                        ToolTip="选择轴颜色" />
+                                        ToolTip="{DynamicResource UiSelectAxisColor}" />
                                     <TextBox
                                         Text="{Binding Color,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
                                         MaxLength="7" />
                                 </DockPanel>
                                 <TextBlock
-                                    Text="坐标范围"
+                                    Text="{DynamicResource UiAxisRange}"
                                     Style="{StaticResource PlotSection}" />
                                 <CheckBox
-                                    Content="根据数据自动设置范围"
+                                    Content="{DynamicResource UiFitRangeToData}"
                                     IsChecked="{Binding AutoRange}"
                                     Margin="0,7,0,0" />
                                 <Grid>
@@ -770,7 +782,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock
-                                            Text="最小值"
+                                            Text="{DynamicResource UiMinimum}"
                                             Style="{StaticResource PlotLabel}" />
                                         <TextBox
                                             x:Name="AxisMinimumInput"
@@ -779,7 +791,7 @@
                                     <StackPanel
                                         Grid.Column="2">
                                         <TextBlock
-                                            Text="最大值"
+                                            Text="{DynamicResource UiMaximum}"
                                             Style="{StaticResource PlotLabel}" />
                                         <TextBox
                                             Text="{Binding Maximum,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
@@ -790,14 +802,14 @@
                                     </Grid.Style>
                                 </Grid>
                                 <TextBlock
-                                    Text="刻度设置"
+                                    Text="{DynamicResource UiTickSettings}"
                                     Style="{StaticResource PlotSection}" />
                                 <CheckBox
-                                    Content="自动计算主刻度"
+                                    Content="{DynamicResource UiAutomaticMajorTicks}"
                                     IsChecked="{Binding AutomaticTicks}"
                                     Margin="0,7,0,0" />
                                 <TextBlock
-                                    Text="主刻度间隔"
+                                    Text="{DynamicResource UiMajorTickInterval}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     Text="{Binding TickInterval,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}">
@@ -807,40 +819,40 @@
                                     </TextBox.Style>
                                 </TextBox>
                                 <TextBlock
-                                    Text="数字格式"
+                                    Text="{DynamicResource UiNumberFormat2}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{x:Static vm:CurvilinearViewModel.Formats}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding TickFormat,Mode=TwoWay}" />
                                 <TextBlock
-                                    Text="次刻度等分"
+                                    Text="{DynamicResource UiMinorTickDivisions}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{x:Static vm:CurvilinearViewModel.Divisions}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding MinorDivisions,Mode=TwoWay}" />
                                 <CheckBox
-                                    Content="显示刻度文字"
+                                    Content="{DynamicResource UiShowTickLabels}"
                                     IsChecked="{Binding ShowLabels}"
                                     Margin="0,14,0,0" />
                                 <CheckBox
-                                    Content="显示坐标轴"
+                                    Content="{DynamicResource UiShowAxes}"
                                     IsChecked="{Binding Visible}"
                                     Margin="0,10,0,0" />
                                 <CheckBox
-                                    Content="显示此轴网格"
+                                    Content="{DynamicResource UiShowGridForThisAxis}"
                                     IsChecked="{Binding Grid}"
                                     Margin="0,10,0,14" />
                                 <TextBlock
-                                    Text="{Binding DataContext.AxisBindings,RelativeSource={RelativeSource AncestorType=UserControl},StringFormat=绑定 Series：{0}}"
+                                    Text="{loc:Format Key=UiBoundSeries0, Value={Binding DataContext.AxisBindings,RelativeSource={RelativeSource AncestorType=UserControl}}}"
                                     Style="{StaticResource PlotMuted}"
                                     TextWrapping="Wrap"
                                     Margin="0,0,0,10" />
                                 <Button
-                                    Content="复制坐标轴"
+                                    Content="{DynamicResource UiDuplicateAxis}"
                                     Command="{Binding DataContext.CopyAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}" />
                             </StackPanel>
                         </ScrollViewer>
@@ -853,11 +865,11 @@
                             <StackPanel
                                 DataContext="{Binding SelectedSeries}">
                                 <TextBlock
-                                    Text="Series 样式与数据"
+                                    Text="{DynamicResource UiSeriesStyleAndData}"
                                     FontWeight="SemiBold"
                                     Margin="0,8,0,0" />
                                 <TextBlock
-                                    Text="名称"
+                                    Text="{DynamicResource UiName}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     Text="{Binding Name,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
@@ -877,7 +889,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock
-                                            Text="X 轴"
+                                            Text="{DynamicResource UiXAxis}"
                                             Style="{StaticResource PlotLabel}" />
                                         <ComboBox
                                             x:Name="SeriesXAxisSelector"
@@ -885,12 +897,12 @@
                                             DisplayMemberPath="DisplayName"
                                             SelectedValuePath="Id"
                                             SelectedValue="{Binding XAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                            AutomationProperties.Name="Series 绑定 X 轴" />
+                                            AutomationProperties.Name="{DynamicResource UiSeriesXAxis}" />
                                     </StackPanel>
                                     <StackPanel
                                         Grid.Column="2">
                                         <TextBlock
-                                            Text="Y 轴"
+                                            Text="{DynamicResource UiYAxis}"
                                             Style="{StaticResource PlotLabel}" />
                                         <ComboBox
                                             x:Name="SeriesYAxisSelector"
@@ -898,11 +910,11 @@
                                             DisplayMemberPath="DisplayName"
                                             SelectedValuePath="Id"
                                             SelectedValue="{Binding YAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                            AutomationProperties.Name="Series 绑定 Y 轴" />
+                                            AutomationProperties.Name="{DynamicResource UiSeriesYAxis}" />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock
-                                    Text="线条颜色"
+                                    Text="{DynamicResource UiLineColor}"
                                     Style="{StaticResource PlotLabel}" />
                                 <DockPanel>
                                     <Button
@@ -912,34 +924,34 @@
                                         Background="{Binding Color,Converter={StaticResource PlotColor}}"
                                         Command="{Binding DataContext.OpenColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="series"
-                                        ToolTip="选择线条颜色" />
+                                        ToolTip="{DynamicResource UiSelectLineColor}" />
                                     <TextBox
                                         Text="{Binding Color,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
                                         MaxLength="7" />
                                 </DockPanel>
                                 <TextBlock
-                                    Text="线条粗细（0.5–8）"
+                                    Text="{DynamicResource UiLineWidth058}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     Text="{Binding Width,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
                                 <TextBlock
-                                    Text="线条样式"
+                                    Text="{DynamicResource UiLineStyle}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{x:Static vm:CurvilinearViewModel.LineStyles}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding LineStyle,Mode=TwoWay}" />
                                 <TextBlock
-                                    Text="数据标记"
+                                    Text="{DynamicResource UiDataMarkers}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{x:Static vm:CurvilinearViewModel.Markers}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding Marker,Mode=TwoWay}" />
                                 <TextBlock
-                                    Text="{Binding Opacity,StringFormat=不透明度 · {0:0}%}"
+                                    Text="{loc:Format Key=UiOpacity00, Value={Binding Opacity}}"
                                     Style="{StaticResource PlotLabel}" />
                                 <Slider
                                     Minimum="10"
@@ -948,43 +960,43 @@
                                     TickFrequency="5"
                                     IsSnapToTickEnabled="True" />
                                 <CheckBox
-                                    Content="显示此 Series"
+                                    Content="{DynamicResource UiShowThisSeries}"
                                     IsChecked="{Binding Visible}"
                                     Margin="0,15,0,15" />
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
                     <TabItem
-                        Header="图表">
+                        Header="{DynamicResource UiChart}">
                         <ScrollViewer
                             VerticalScrollBarVisibility="Auto"
                             HorizontalScrollBarVisibility="Disabled">
                             <StackPanel
                                 DataContext="{Binding SelectedType}">
                                 <TextBlock
-                                    Text="类型名称"
+                                    Text="{DynamicResource UiTypeName}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     x:Name="TypeNameInput"
                                     Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
                                     MaxLength="60"
-                                    ToolTip="修改左侧列表中的类型名称" />
+                                    ToolTip="{DynamicResource UiEditTheTypeNameInTheList}" />
                                 <TextBlock
-                                    Text="图表显示"
+                                    Text="{DynamicResource UiChartDisplay}"
                                     FontWeight="SemiBold"
                                     Margin="0,8,0,0" />
                                 <CheckBox
-                                    Content="显示图表标题和副标题"
+                                    Content="{DynamicResource UiShowTitleAndSubtitle}"
                                     IsChecked="{Binding ShowTitle,Mode=TwoWay}"
                                     Margin="0,12,0,0" />
                                 <TextBlock
-                                    Text="标题"
+                                    Text="{DynamicResource UiTitle}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     Text="{Binding Title,UpdateSourceTrigger=PropertyChanged}"
                                     MaxLength="80" />
                                 <TextBlock
-                                    Text="副标题"
+                                    Text="{DynamicResource UiSubtitle}"
                                     Style="{StaticResource PlotLabel}" />
                                 <TextBox
                                     Text="{Binding Subtitle,UpdateSourceTrigger=PropertyChanged}"
@@ -992,31 +1004,31 @@
                                     TextWrapping="Wrap"
                                     MinHeight="56" />
                                 <TextBlock
-                                    Text="图例与网格"
+                                    Text="{DynamicResource UiLegendAndGrid}"
                                     Style="{StaticResource PlotSection}" />
                                 <CheckBox
-                                    Content="显示图例"
+                                    Content="{DynamicResource UiShowLegend}"
                                     IsChecked="{Binding ShowLegend}"
                                     Margin="0,8,0,0" />
                                 <TextBlock
-                                    Text="图例位置"
+                                    Text="{DynamicResource UiLegendPosition}"
                                     Style="{StaticResource PlotLabel}" />
                                 <ComboBox
                                     ItemsSource="{x:Static vm:CurvilinearViewModel.LegendPositions}"
-                                    DisplayMemberPath="Name"
+                                    ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
                                     SelectedValuePath="Value"
                                     SelectedValue="{Binding LegendPosition,Mode=TwoWay}" />
                                 <CheckBox
-                                    Content="显示主网格"
+                                    Content="{DynamicResource UiShowMajorGrid}"
                                     IsChecked="{Binding ShowGrid}"
                                     Margin="0,16,0,0" />
                                 <CheckBox
-                                    Content="显示次网格"
+                                    Content="{DynamicResource UiShowMinorGrid}"
                                     IsChecked="{Binding ShowMinorGrid}"
                                     Margin="0,12,0,0" />
                                 <Button
                                     x:Name="DiscardTypeButton"
-                                    Content="放弃当前修改"
+                                    Content="{DynamicResource UiDiscardCurrentChanges}"
                                     Command="{Binding DataContext.DiscardCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     HorizontalAlignment="Left"
                                     Margin="0,18,0,0" />
@@ -1024,13 +1036,13 @@
                         </ScrollViewer>
                     </TabItem>
                     <TabItem
-                        Header="来源">
+                        Header="{DynamicResource UiSource}">
                         <ScrollViewer
                             VerticalScrollBarVisibility="Auto"
                             HorizontalScrollBarVisibility="Disabled">
                             <StackPanel>
                                 <TextBlock
-                                    Text="关联 Action Key"
+                                    Text="{DynamicResource UiLinkActionKey}"
                                     FontWeight="SemiBold"
                                     Margin="0,10,0,8" />
                                 <TextBlock
@@ -1038,7 +1050,7 @@
                                     Style="{StaticResource PlotMuted}"
                                     Margin="0,0,0,10" />
                                 <Button
-                                    Content="＋ 选择已发现 Key"
+                                    Content="{DynamicResource UiSelectDiscoveredKey}"
                                     Command="{Binding PickActionsCommand}"
                                     HorizontalAlignment="Left"
                                     Margin="0,0,0,12" />
@@ -1058,8 +1070,8 @@
                                                         Style="{StaticResource PlotLink}"
                                                         Command="{Binding DataContext.RemoveActionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
-                                                        ToolTip="解除关联"
-                                                        AutomationProperties.Name="解除 Action 关联" />
+                                                        ToolTip="{DynamicResource UiUnlink}"
+                                                        AutomationProperties.Name="{DynamicResource UiUnlinkAction}" />
                                                     <StackPanel>
                                                         <TextBlock
                                                             Text="{Binding Name}"
@@ -1070,7 +1082,7 @@
                                                             Margin="0,3,0,0"
                                                             TextWrapping="Wrap" />
                                                         <TextBlock
-                                                            Text="{Binding Status}"
+                                                            Text="{loc:Display Messages=True, Value={Binding Status}}"
                                                             Style="{StaticResource PlotMuted}"
                                                             TextWrapping="Wrap" />
                                                     </StackPanel>
@@ -1084,10 +1096,10 @@
                                     Foreground="{DynamicResource DangerBrush}"
                                     TextWrapping="Wrap" />
                                 <TextBlock
-                                    Text="工位对比"
+                                    Text="{DynamicResource UiStationComparison}"
                                     Style="{StaticResource PlotSection}" />
                                 <CheckBox
-                                    Content="允许此类型参与工位对比"
+                                    Content="{DynamicResource UiIncludeThisTypeInStationComparisons}"
                                     IsChecked="{Binding SelectedType.ComparisonEnabled,Mode=TwoWay}"
                                     Margin="0,12,0,12" />
                             </StackPanel>
@@ -1127,17 +1139,17 @@
                             Content="×"
                             Command="{Binding CloseActionPickerCommand}"
                             Style="{StaticResource PlotLink}"
-                            AutomationProperties.Name="关闭来源选择" />
+                            AutomationProperties.Name="{DynamicResource UiCloseSourcePicker}" />
                         <TextBlock
-                            Text="选择已发现 Action Key"
+                            Text="{DynamicResource UiSelectDiscoveredActionKey}"
                             FontSize="16"
                             FontWeight="SemiBold" />
                     </DockPanel>
                     <TextBox
                         Grid.Row="1"
                         Text="{Binding ActionSearch,UpdateSourceTrigger=PropertyChanged}"
-                        ToolTip="搜索名称或 Action Key"
-                        AutomationProperties.Name="搜索 Action Key"
+                        ToolTip="{DynamicResource UiSearchNamesOrActionKeys}"
+                        AutomationProperties.Name="{DynamicResource UiSearchActionKeys}"
                         Margin="0,0,0,12" />
                     <ScrollViewer
                         Grid.Row="2"
@@ -1167,7 +1179,7 @@
                                                     TextWrapping="Wrap"
                                                     Margin="0,4,0,0" />
                                                 <TextBlock
-                                                    Text="{Binding Status}"
+                                                    Text="{loc:Display Messages=True, Value={Binding Status}}"
                                                     Style="{StaticResource PlotMuted}"
                                                     TextWrapping="Wrap" />
                                             </StackPanel>
@@ -1179,7 +1191,7 @@
                     </ScrollViewer>
                     <Button
                         Grid.Row="3"
-                        Content="完成"
+                        Content="{DynamicResource UiCompleted}"
                         Command="{Binding CloseActionPickerCommand}"
                         Style="{StaticResource PlotPrimary}"
                         HorizontalAlignment="Right"
@@ -1205,7 +1217,7 @@
                         FontSize="17"
                         FontWeight="SemiBold" />
                     <TextBlock
-                        Text="类型名称"
+                        Text="{DynamicResource UiTypeName}"
                         Style="{StaticResource PlotLabel}" />
                     <TextBox
                         Text="{Binding TypeName,UpdateSourceTrigger=PropertyChanged}"
@@ -1219,13 +1231,15 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Right">
                         <Button
-                            Content="取消"
+                            Content="{DynamicResource DbCancel}"
                             Command="{Binding CloseDialogsCommand}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
-                            Content="确定"
+                            Content="{DynamicResource Sure}"
                             Command="{Binding ConfirmTypeCommand}"
-                            Style="{StaticResource PlotPrimary}" />
+                            Style="{StaticResource PlotPrimary}"
+                            MaxWidth="180" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -1244,11 +1258,11 @@
                 Style="{StaticResource PlotDialog}">
                 <StackPanel>
                     <TextBlock
-                        Text="删除坐标轴并迁移绑定"
+                        Text="{DynamicResource UiDeleteAxisAndMoveBindings}"
                         FontSize="17"
                         FontWeight="SemiBold" />
                     <TextBlock
-                        Text="此轴被 Series 使用，请选择同方向的替代轴。"
+                        Text="{DynamicResource UiThisAxisHasBoundSeriesSelectAReplacementIn}"
                         TextWrapping="Wrap"
                         Margin="0,15,0,12" />
                     <ComboBox
@@ -1260,13 +1274,15 @@
                         HorizontalAlignment="Right"
                         Margin="0,20,0,0">
                         <Button
-                            Content="取消"
+                            Content="{DynamicResource DbCancel}"
                             Command="{Binding CloseDialogsCommand}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
-                            Content="迁移并删除"
+                            Content="{DynamicResource UiMoveAndDelete}"
                             Command="{Binding ConfirmDeleteAxisCommand}"
-                            Style="{StaticResource PlotPrimary}" />
+                            Style="{StaticResource PlotPrimary}"
+                            MaxWidth="180" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -1285,24 +1301,26 @@
                 Style="{StaticResource PlotDialog}">
                 <StackPanel>
                     <TextBlock
-                        Text="放弃当前类型的修改"
+                        Text="{DynamicResource UiDiscardChangesToThisType}"
                         FontSize="17"
                         FontWeight="SemiBold" />
                     <TextBlock
-                        Text="将恢复到上次保存的参数；未保存的新类型将被移除。"
+                        Text="{DynamicResource UiRestoreSavedSettingsAndRemoveUnsavedNewTypes}"
                         TextWrapping="Wrap"
                         Margin="0,16,0,20" />
                     <StackPanel
                         Orientation="Horizontal"
                         HorizontalAlignment="Right">
                         <Button
-                            Content="保留修改"
+                            Content="{DynamicResource UiKeepChanges}"
                             Command="{Binding CloseDialogsCommand}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
-                            Content="放弃修改"
+                            Content="{DynamicResource UiDiscardChanges}"
                             Command="{Binding ConfirmDiscardCommand}"
-                            Style="{StaticResource PlotPrimary}" />
+                            Style="{StaticResource PlotPrimary}"
+                            MaxWidth="180" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -1322,21 +1340,21 @@
                 Width="460">
                 <StackPanel>
                     <TextBlock
-                        Text="曲线类型如何使用"
+                        Text="{DynamicResource UiUsingChartTypes}"
                         FontSize="17"
                         FontWeight="SemiBold" />
                     <TextBlock
-                        Text="1. 输入名称，新建空白曲线类型。&#xA;&#xA;2. 添加 X / Y 轴，点击轴编辑范围、刻度、标题布局与样式。&#xA;&#xA;3. 每列 Y 数据添加一条 Series，填写 SourceKey 并选择 X / Y 轴；多条 Series 可以共用轴。&#xA;&#xA;4. 打开“图表属性”的“来源”页，选择已发现的 Action Key，保存当前类型。类型名称与放弃修改位于“图表”页。"
+                        Text="{DynamicResource Ui1EnterANameToCreateABlankChart}"
                         TextWrapping="Wrap"
                         LineHeight="22"
                         Margin="0,16,0,12" />
                     <TextBlock
-                        Text="同条件多次 LIV：在流程节点设置执行次数。不同条件：使用多个节点。每次采集单独成图，共用本类型样式。&#xA;&#xA;新 Action 通过特性声明身份，并通过统一接口提交数据；SourceKey 必须与 Series 数据键一致。"
+                        Text="{DynamicResource UiForRepeatedLIVScansWithTheSameSettingsSet}"
                         Style="{StaticResource PlotMuted}"
                         TextWrapping="Wrap"
                         LineHeight="20" />
                     <Button
-                        Content="知道了"
+                        Content="{DynamicResource UiGotIt}"
                         Command="{Binding CloseDialogsCommand}"
                         Style="{StaticResource PlotPrimary}"
                         HorizontalAlignment="Right"

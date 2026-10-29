@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
@@ -7,7 +7,7 @@ using System.IO;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
-public abstract partial class CalcBaseViewModel : BindableBase
+public abstract partial class CalcBaseViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 弹出菜单是否展开。
@@ -80,7 +80,7 @@ public abstract partial class CalcBaseViewModel : BindableBase
          Condition.Func = FuncItems.FirstOrDefault(
                              item => item.FuncMode == savedMode.Value)
                           ?? throw new InvalidDataException(
-                             $"卡片“{Condition.Title}”的算法 {savedMode} 不在可选列表中。");
+                             BarChip.Language.LangService.Instance.Format("UiAlgorithm1InCard0IsNotAvailable", Condition.Title, savedMode));
       }
 
       RaisePropertyChanged(nameof(HasFunction));

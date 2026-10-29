@@ -1,4 +1,4 @@
-﻿using BarChip.PermissionControl.Models;
+using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 
 namespace BarChip.PermissionControl;

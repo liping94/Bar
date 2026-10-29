@@ -161,7 +161,7 @@ public partial class UserPermissionManagementViewModel : BindableBase
          return;
 
       var selected = UserId;
-      if (!await PermissionConfirmation.ConfirmAsync("确定删除当前用户及其全部角色关联吗？"))
+      if (!await PermissionConfirmation.ConfirmAsync(BarChip.Language.LangService.Instance.GetValue("UiDeleteThisUserAndAllRoleAssignments")))
          return;
 
       if (!Equals(selected, UserId)) return;
@@ -404,7 +404,7 @@ public partial class UserPermissionManagementViewModel : BindableBase
       if (wasPersisted && SelectedUser?.Credential is not null)
          return SelectedUser.Credential;
 
-      ErrorMessage = "新用户必须设置密码；已有无密码用户也需要先补录密码。";
+      ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiNewUsersRequireAPasswordExistingUsersWithoutOne");
       return null;
    }
 }

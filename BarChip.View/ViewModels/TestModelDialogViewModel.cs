@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Windows.Data;
@@ -20,12 +20,13 @@ namespace BarChip.View.ViewModels;
 /// <param name="isCurrent">是否为当前激活的测试型号。</param>
 /// <param name="templateDependencies">参与型号复制的配置模块。</param>
 public sealed class TestModelListItem(TestModelInfo info, int stationCount, ModelCopyModule available, bool isCurrent, ModelCopyModule templateDependencies = ModelCopyModule.None, IReadOnlyList<string>? stationNames = null)
+    : BarChip.Share.Localization.LocalizedBindableBase
 {
     /// <summary>只读工位摘要，不在型号管理中编辑实际测试参数。</summary>
     public IReadOnlyList<string> StationNames { get; } = stationNames ?? Array.Empty<string>();
     public int ModuleCount => Enum.GetValues<ModelCopyModule>().Count(value => value != ModelCopyModule.None && available.HasFlag(value));
     public bool HasNoStations => StationCount == 0;
-    public string ConfigurationSummary => $"{(HasNoStations ? "未配置工位" : $"{StationCount} 个工位")} · {ModuleCount} 项配置";
+    [BarChip.Language.LocalizedProperty] public string ConfigurationSummary => BarChip.Language.LangService.Instance.Format("Ui01Settings", (HasNoStations ? BarChip.Language.LangService.Instance.GetValue("UiNoStationsConfigured") : BarChip.Language.LangService.Instance.Format("Ui0Stations", StationCount)), ModuleCount);
     /// <summary>
     /// 复制模板所需的配置模块。
     /// </summary>
@@ -61,23 +62,23 @@ public sealed class TestModelListItem(TestModelInfo info, int stationCount, Mode
     /// <summary>
     /// 副标题。
     /// </summary>
-    public string Subtitle => $"{Code} · {StationCount} 个工位";
+    [BarChip.Language.LocalizedProperty] public string Subtitle => BarChip.Language.LangService.Instance.Format("Ui01Stations", Code, StationCount);
     /// <summary>
     /// 当前显示标签。
     /// </summary>
-    public string CurrentLabel => IsCurrent ? "使用中" : "";
+    [BarChip.Language.LocalizedProperty] public string CurrentLabel => IsCurrent ? BarChip.Language.LangService.Instance.GetValue("UiInUse") : "";
 }
 
 /// <summary>详情使用独立的只读项，避免浏览型号时改变新建表单的复制选择。</summary>
 public sealed record SavedModelModule(string Title, string Description, bool IsSaved)
 {
-    public string Status => IsSaved ? "已保存" : "未保存";
+    [BarChip.Language.LocalizedProperty] public string Status => IsSaved ? BarChip.Language.LangService.Instance.GetValue("CalSavedSeries") : BarChip.Language.LangService.Instance.GetValue("DbModifiedShort");
 }
 
 public sealed record ModelDetailGroup(string Key, string Title, IReadOnlyList<SavedModelModule> Items)
 {
-    public string Summary => Items.Any(item => item.IsSaved)
-        ? $"{Items.Count(item => item.IsSaved)} / {Items.Count} 项已保存" : "尚未保存";
+    [BarChip.Language.LocalizedProperty] public string Summary => Items.Any(item => item.IsSaved)
+        ? BarChip.Language.LangService.Instance.Format("Ui01Saved", Items.Count(item => item.IsSaved), Items.Count) : BarChip.Language.LangService.Instance.GetValue("UiNotSavedYet");
     public bool IsInitiallyExpanded => Key == "operation";
 }
 
@@ -88,7 +89,7 @@ public sealed record ModelDetailGroup(string Key, string Title, IReadOnlyList<Sa
 /// <param name="title">标题。</param>
 /// <param name="description">描述信息。</param>
 /// <param name="changed">状态变化后的回调。</param>
-public sealed class ModelModuleItem(ModelCopyModule module, string title, string description, Action<ModelModuleItem> changed) : BindableBase
+public sealed class ModelModuleItem(ModelCopyModule module, string title, string description, Action<ModelModuleItem> changed) : BarChip.Share.Localization.LocalizedBindableBase
 {
     /// <summary>
     /// 参与型号复制的配置模块。
@@ -120,7 +121,7 @@ public sealed class ModelModuleItem(ModelCopyModule module, string title, string
     public bool IsSelected { get; set { if (SetProperty(ref field, value)) changed(this); } }
 }
 
-public partial class TestModelDialogViewModel : ObservableValidator, IDialogResultable<bool?>
+public partial class TestModelDialogViewModel : BarChip.Share.Localization.LocalizedObservableValidator, IDialogResultable<bool?>
 {
     private readonly AppContext _context;
     private Func<Guid, bool, Task<bool>> _switch = (_, _) => Task.FromResult(false);
@@ -130,7 +131,7 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
     private bool _closeAfterDiscard;
     private void RaisePropertyChanged(string name) => OnPropertyChanged(name);
 
-    public string ActiveModelName => Models.FirstOrDefault(item => item.IsCurrent)?.Name ?? "未选择";
+    [BarChip.Language.LocalizedProperty] public string ActiveModelName => Models.FirstOrDefault(item => item.IsCurrent)?.Name ?? BarChip.Language.LangService.Instance.GetValue("UiNotSelected");
     public bool HasSelectedModel => SelectedModel is not null;
     public bool HasNoSelection => !HasSelectedModel;
     public bool HasNoModels => ModelView.IsEmpty;
@@ -139,8 +140,8 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
     public bool HasNoStations => SelectedModel is { StationCount: 0 };
     public IReadOnlyList<string> DetailStationNames => SelectedModel?.StationNames ?? Array.Empty<string>();
     public IReadOnlyList<ModelDetailGroup> DetailGroups { get; private set; } = Array.Empty<ModelDetailGroup>();
-    public string UseLabel => IsSelectedCurrent ? "正在使用" : "使用此型号";
-    public string FooterHint => IsSelectedCurrent ? "当前工作台正在使用此型号" : "切换后载入此型号的已保存配置";
+    [BarChip.Language.LocalizedProperty] public string UseLabel => IsSelectedCurrent ? BarChip.Language.LangService.Instance.GetValue("UiInUse2") : BarChip.Language.LangService.Instance.GetValue("UiUseThisModel");
+    [BarChip.Language.LocalizedProperty] public string FooterHint => IsSelectedCurrent ? BarChip.Language.LangService.Instance.GetValue("UiThisModelIsActiveInTheCurrentWorkspace") : BarChip.Language.LangService.Instance.GetValue("UiLoadThisModelSSavedSettingsAfterSwitching");
     public bool IsCopying => SelectedSource is not null;
     public bool IsBlankCreation => !IsCopying;
     public bool IsInteractive => !IsBusy && !IsConfirmationOpen;
@@ -151,11 +152,11 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
     public bool IsDiscardConfirmOpen { get; private set { if (SetProperty(ref field, value)) NotifyInteraction(); } }
     public string CopyDependencyError { get; private set => SetProperty(ref field, value); } = "";
     public bool IncludesDevices => AllModules.Any(item => item.Module == ModelCopyModule.Devices && item.IsSelected);
-    public string CreateSummary => IsCopying ? $"{SelectedCount}配置 · 创建后可再切换使用" : "创建后保留当前使用的型号";
-    public string ConfirmationTitle => IsDeleteConfirmOpen ? $"删除“{DetailTitle}”？" : IsUnsavedOpen ? "当前型号有未保存修改" : "放弃新建型号？";
-    public string ConfirmationMessage => IsDeleteConfirmOpen ? $"型号 {DetailCode} 及其已保存参数将被删除，此操作无法撤销。"
-        : IsUnsavedOpen ? $"“{ActiveModelName}”的修改尚未保存。切换到“{DetailTitle}”前，请选择如何处理。"
-        : "已填写的名称、编码和复制选择将被丢弃。";
+    [BarChip.Language.LocalizedProperty] public string CreateSummary => IsCopying ? BarChip.Language.LangService.Instance.Format("Ui0ConfigurationSwitchToItAfterCreation", SelectedCount) : BarChip.Language.LangService.Instance.GetValue("UiKeepTheCurrentModelActiveAfterCreation");
+    [BarChip.Language.LocalizedProperty] public string ConfirmationTitle => IsDeleteConfirmOpen ? BarChip.Language.LangService.Instance.Format("UiDelete0", DetailTitle) : IsUnsavedOpen ? BarChip.Language.LangService.Instance.GetValue("UiCurrentModelHasUnsavedChanges") : BarChip.Language.LangService.Instance.GetValue("UiDiscardNewModel");
+    [BarChip.Language.LocalizedProperty] public string ConfirmationMessage => IsDeleteConfirmOpen ? BarChip.Language.LangService.Instance.Format("UiModel0AndItsSavedParametersWillBeDeleted", DetailCode)
+        : IsUnsavedOpen ? BarChip.Language.LangService.Instance.Format("UiChangesTo0AreUnsavedChooseHowToHandle", ActiveModelName, DetailTitle)
+        : BarChip.Language.LangService.Instance.GetValue("UiTheNameCodeAndCopySelectionsWillBeDiscarded");
 
     /// <summary>忙碌和确认状态同时约束鼠标、键盘及命令入口，防止异步操作中途切换目标。</summary>
     private void NotifyInteraction()
@@ -234,50 +235,50 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
     /// <summary>
     /// 新名称输入。
     /// </summary>
-    [Required(ErrorMessage = "请输入型号名称。")]
-    [StringLength(48, ErrorMessage = "型号名称最多 48 个字符。")]
+    [Required(ErrorMessageResourceType = typeof(TestModelValidationMessages), ErrorMessageResourceName = nameof(TestModelValidationMessages.ModelNameRequired))]
+    [StringLength(48, ErrorMessageResourceType = typeof(TestModelValidationMessages), ErrorMessageResourceName = nameof(TestModelValidationMessages.ModelNameLength))]
     [CustomValidation(typeof(TestModelDialogViewModel), nameof(ValidateName))]
     public string NewName { get; set => SetProperty(ref field, value ?? "", true); } = "";
     /// <summary>
     /// 新型号编码输入。
     /// </summary>
-    [Required(ErrorMessage = "请输入型号编码。")]
-    [StringLength(32, ErrorMessage = "型号编码最多 32 个字符。")]
+    [Required(ErrorMessageResourceType = typeof(TestModelValidationMessages), ErrorMessageResourceName = nameof(TestModelValidationMessages.ModelCodeRequired))]
+    [StringLength(32, ErrorMessageResourceType = typeof(TestModelValidationMessages), ErrorMessageResourceName = nameof(TestModelValidationMessages.ModelCodeLength))]
     [CustomValidation(typeof(TestModelDialogViewModel), nameof(ValidateCode))]
     public string NewCode { get; set => SetProperty(ref field, value ?? "", true); } = "";
 
     public static ValidationResult? ValidateName(string value, ValidationContext context) =>
         ((TestModelDialogViewModel)context.ObjectInstance).Models.Any(item => item.Name.Equals(value?.Trim(), StringComparison.OrdinalIgnoreCase))
-            ? new ValidationResult("此型号名称已存在。") : ValidationResult.Success;
+            ? new ValidationResult(BarChip.Language.LangService.Instance.GetValue("UiThisModelNameAlreadyExists")) : ValidationResult.Success;
 
     public static ValidationResult? ValidateCode(string value, ValidationContext context)
     {
         if (string.IsNullOrWhiteSpace(value)) return ValidationResult.Success;
         if (!System.Text.RegularExpressions.Regex.IsMatch(value.Trim(), "^[A-Za-z0-9][A-Za-z0-9_-]*$"))
-            return new ValidationResult("以字母或数字开头，仅可包含字母、数字、- 和 _。");
+            return new ValidationResult(BarChip.Language.LangService.Instance.GetValue("UiStartWithALetterOrNumberOnlyLettersNumbers"));
         return ((TestModelDialogViewModel)context.ObjectInstance).Models.Any(item => item.Code.Equals(value.Trim(), StringComparison.OrdinalIgnoreCase))
-            ? new ValidationResult("此型号编码已存在。") : ValidationResult.Success;
+            ? new ValidationResult(BarChip.Language.LangService.Instance.GetValue("UiThisModelCodeAlreadyExists")) : ValidationResult.Success;
     }
     /// <summary>
     /// 当前选中的数量。
     /// </summary>
-    public string SelectedCount => $"已选 {AllModules.Count(item => item.IsSelected)} 项";
+    [BarChip.Language.LocalizedProperty] public string SelectedCount => BarChip.Language.LangService.Instance.Format("Ui0SelectedItems", AllModules.Count(item => item.IsSelected));
     /// <summary>
     /// 运行配置分组标题。
     /// </summary>
-    public string OperationGroupTitle => $"运行与工位  ·  {OperationModules.Count(item => item.IsSelected)} / {OperationModules.Count(item => item.IsAvailable)} 项可复制";
+    [BarChip.Language.LocalizedProperty] public string OperationGroupTitle => BarChip.Language.LangService.Instance.Format("UiRunAndStations01CanBeCopied", OperationModules.Count(item => item.IsSelected), OperationModules.Count(item => item.IsAvailable));
     /// <summary>
     /// 测试参数分组标题。
     /// </summary>
-    public string TestGroupTitle => $"工位测试参数  ·  {TestModules.Count(item => item.IsSelected)} / {TestModules.Count(item => item.IsAvailable)} 项可复制";
+    [BarChip.Language.LocalizedProperty] public string TestGroupTitle => BarChip.Language.LangService.Instance.Format("UiStationParameters01CanBeCopied", TestModules.Count(item => item.IsSelected), TestModules.Count(item => item.IsAvailable));
     /// <summary>
     /// 公共参数分组标题。
     /// </summary>
-    public string CommonGroupTitle => $"公共参数  ·  {CommonModules.Count(item => item.IsSelected)} / {CommonModules.Count(item => item.IsAvailable)} 项可复制";
+    [BarChip.Language.LocalizedProperty] public string CommonGroupTitle => BarChip.Language.LangService.Instance.Format("UiCommonParameters01CanBeCopied", CommonModules.Count(item => item.IsSelected), CommonModules.Count(item => item.IsAvailable));
     /// <summary>
     /// 详情标题。
     /// </summary>
-    public string DetailTitle => SelectedModel?.Name ?? "请选择型号";
+    [BarChip.Language.LocalizedProperty] public string DetailTitle => SelectedModel?.Name ?? BarChip.Language.LangService.Instance.GetValue("UiSelectAModel");
     /// <summary>
     /// 详情中的型号编码。
     /// </summary>
@@ -285,18 +286,18 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
     /// <summary>
     /// 详情中的工位信息。
     /// </summary>
-    public string DetailStations => $"{SelectedModel?.StationCount ?? 0} 个工位";
+    [BarChip.Language.LocalizedProperty] public string DetailStations => BarChip.Language.LangService.Instance.Format("Ui0Stations", SelectedModel?.StationCount ?? 0);
     /// <summary>
     /// 详情中的配置模块。
     /// </summary>
-    public string DetailModules => $"{CountFlags(SelectedModel?.Available ?? ModelCopyModule.None)} 项已保存模块";
+    [BarChip.Language.LocalizedProperty] public string DetailModules => BarChip.Language.LangService.Instance.Format("Ui0SavedModules", CountFlags(SelectedModel?.Available ?? ModelCopyModule.None));
     /// <summary>
     /// 详情摘要。
     /// </summary>
-    public string DetailSummary => SelectedModel is null ? ""
-        : $"运行与工位 {CountGroup(SelectedModel.Available, OperationModules)} 项 · " +
-          $"工位测试 {CountGroup(SelectedModel.Available, TestModules)} 项 · " +
-          $"公共参数 {CountGroup(SelectedModel.Available, CommonModules)} 项";
+    [BarChip.Language.LocalizedProperty] public string DetailSummary => SelectedModel is null ? ""
+        : BarChip.Language.LangService.Instance.Format("Ui0RunAndStationItems", CountGroup(SelectedModel.Available, OperationModules)) +
+          BarChip.Language.LangService.Instance.Format("Ui0StationTestItems", CountGroup(SelectedModel.Available, TestModules)) +
+          BarChip.Language.LangService.Instance.Format("Ui0CommonParameters", CountGroup(SelectedModel.Available, CommonModules));
     /// <summary>
     /// 详情中的更新时间。
     /// </summary>
@@ -323,9 +324,9 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
             IsDeleteConfirmOpen = false;
             DetailGroups = new[]
             {
-                DetailGroup("operation", "运行与工位", OperationModules),
-                DetailGroup("test", "工位测试参数", TestModules),
-                DetailGroup("common", "公共参数", CommonModules)
+                DetailGroup("operation", BarChip.Language.LangService.Instance.GetValue("UiRunAndStations"), OperationModules),
+                DetailGroup("test", BarChip.Language.LangService.Instance.GetValue("UiStationTestParameters"), TestModules),
+                DetailGroup("common", BarChip.Language.LangService.Instance.GetValue("TsvMenuOther"), CommonModules)
             };
             foreach (var name in new[] { nameof(DetailTitle), nameof(DetailCode), nameof(DetailStations),
                 nameof(DetailModules), nameof(DetailSummary), nameof(DetailUpdated), nameof(CanDelete), nameof(CanUse),
@@ -367,25 +368,25 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
         _context = context;
         OperationModules = new[]
         {
-            new ModelModuleItem(ModelCopyModule.Run, "运行默认值", "测试模式、料盒与 Bar / Chip 布局", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Stations, "工位结构", "工位名称、顺序和前缀", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Devices, "设备绑定", "硬件关联；复制后需核对", OnModuleChanged)
+            new ModelModuleItem(ModelCopyModule.Run, BarChip.Language.LangService.Instance.GetValue("UiRunDefaults"), BarChip.Language.LangService.Instance.GetValue("UiTestModeMagazineAndBarChipLayout"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Stations, BarChip.Language.LangService.Instance.GetValue("UiStationStructure"), BarChip.Language.LangService.Instance.GetValue("UiStationNamesOrderAndPrefixes"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Devices, BarChip.Language.LangService.Instance.GetValue("UiDeviceBindings"), BarChip.Language.LangService.Instance.GetValue("UiHardwareBindingsVerifyAfterCopying"), OnModuleChanged)
         };
         TestModules = new[]
         {
-            new ModelModuleItem(ModelCopyModule.Liv, "加电 / LIV", "电流、脉冲及扫描条件", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Metering, "计量点", "测试点与计量条件", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Measurements, "测量点条件", "所有声明的测量集合来源及配置", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Ea, "EA 测试", "EA 扫描条件", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Temperature, "温度条件", "温控模式、目标、误差与显示颜色", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Grade, "属性分档", "属性启用和档位范围", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Qualification, "合格条件", "可选属性、判断行和合格范围", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Plots, "曲线坐标", "各工位的曲线类型、坐标与关联", OnModuleChanged),
-            new ModelModuleItem(ModelCopyModule.Flow, "流程配置", "节点、连线与脚本参数", OnModuleChanged)
+            new ModelModuleItem(ModelCopyModule.Liv, BarChip.Language.LangService.Instance.GetValue("UiPowerLIV"), BarChip.Language.LangService.Instance.GetValue("UiCurrentPulseAndScanSettings"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Metering, BarChip.Language.LangService.Instance.GetValue("UiMeteringPoints"), BarChip.Language.LangService.Instance.GetValue("UiTestPointsAndMeteringSettings"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Measurements, BarChip.Language.LangService.Instance.GetValue("UiMeasurementPointSettings"), BarChip.Language.LangService.Instance.GetValue("UiAllDeclaredMeasurementCollectionSourcesAndSettings"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Ea, BarChip.Language.LangService.Instance.GetValue("UiEATest"), BarChip.Language.LangService.Instance.GetValue("UiEAScanSettings"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Temperature, BarChip.Language.LangService.Instance.GetValue("TsvMenuTemperature"), BarChip.Language.LangService.Instance.GetValue("UiTemperatureModeTargetToleranceAndColor"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Grade, BarChip.Language.LangService.Instance.GetValue("UiPropertyBinning"), BarChip.Language.LangService.Instance.GetValue("UiEnabledPropertiesAndBinRanges"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Qualification, BarChip.Language.LangService.Instance.GetValue("TsvMenuQualification"), BarChip.Language.LangService.Instance.GetValue("UiAvailablePropertiesCriteriaAndPassRanges"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Plots, BarChip.Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), BarChip.Language.LangService.Instance.GetValue("UiChartTypesAxesAndLinksForEachStation"), OnModuleChanged),
+            new ModelModuleItem(ModelCopyModule.Flow, BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), BarChip.Language.LangService.Instance.GetValue("UiNodesConnectionsAndScriptParameters"), OnModuleChanged)
         };
         CommonModules = new[]
         {
-            new ModelModuleItem(ModelCopyModule.TemplateCsv, "模板配置", "文件说明、数据列和取值绑定", OnModuleChanged)
+            new ModelModuleItem(ModelCopyModule.TemplateCsv, BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), BarChip.Language.LangService.Instance.GetValue("UiFileNotesDataColumnsAndValueBindings"), OnModuleChanged)
         };
         ModelView = CollectionViewSource.GetDefaultView(Models);
         ModelView.Filter = item => item is TestModelListItem model &&
@@ -433,7 +434,7 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
                 var package = await _context.Models.LoadAsync(info.Id);
                 items.Add(new(info, package.Condition.StationConditions.Count,
                     _context.Models.AvailableModules(package), info.Id == _context.ActiveModel?.Id, package.TemplateDependencies,
-                    package.Condition.StationConditions.Select((station, index) => station.Info?.Description ?? $"工位 {index + 1}").ToArray()));
+                    package.Condition.StationConditions.Select((station, index) => station.Info?.Description ?? BarChip.Language.LangService.Instance.Format("UiStation0", index + 1)).ToArray()));
             }
             Models.Clear();
             foreach (var item in items) Models.Add(item);
@@ -578,7 +579,7 @@ public partial class TestModelDialogViewModel : ObservableValidator, IDialogResu
             }
         }
         finally { _updatingModules = false; }
-        CopyDependencyError = AllModules.Any(item => item.IsSelected && !item.IsAvailable) ? "来源缺少必需配置，请调整复制范围。" : "";
+        CopyDependencyError = AllModules.Any(item => item.IsSelected && !item.IsAvailable) ? BarChip.Language.LangService.Instance.GetValue("UiTheSourceLacksRequiredSettingsAdjustTheCopyScope") : "";
         RaisePropertyChanged(nameof(SelectedCount));
         RaisePropertyChanged(nameof(OperationGroupTitle));
         RaisePropertyChanged(nameof(TestGroupTitle));

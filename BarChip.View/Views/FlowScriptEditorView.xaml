@@ -87,7 +87,7 @@
                     TextWrapping="Wrap"
                     Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock
-                    Text="可用：Context · Parameters · CancellationToken · Hardware     检查只编译；设备使用权请用 using 释放。"
+                    Text="{DynamicResource UiAvailableContextParametersCancellationTokenHardwareCheckOnlyCompilesRelease}"
                     TextWrapping="Wrap"
                     FontSize="12"
                     Foreground="{DynamicResource TextSecondaryBrush}"
@@ -119,19 +119,19 @@
                 <Button
                     Width="80"
                     x:Name="CheckButton"
-                    Content="检查"
+                    Content="{DynamicResource UiCheck}"
                     IsEnabled="False"
                     Click="CheckClick" />
                 <Button
                     Width="80"
                     x:Name="ApplyButton"
-                    Content="应用"
+                    Content="{DynamicResource UiApply}"
                     IsEnabled="False"
                     Click="ApplyClick" />
                 <Button
                     Width="80"
                     x:Name="CancelButton"
-                    Content="取消"
+                    Content="{DynamicResource DbCancel}"
                     Command="{Binding CancelCommand}" />
             </StackPanel>
             <Thumb
@@ -143,7 +143,7 @@
                 VerticalAlignment="Bottom"
                 Cursor="SizeNWSE"
                 DragDelta="ResizeDialog"
-                ToolTip="拖动调整编辑区域大小">
+                ToolTip="{DynamicResource UiDragToResizeEditor}">
                 <Thumb.Template>
                     <ControlTemplate
                         TargetType="Thumb">

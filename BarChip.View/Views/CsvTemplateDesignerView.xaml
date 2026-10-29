@@ -1,5 +1,6 @@
-﻿<UserControl
+<UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -42,39 +43,44 @@
                 Margin="0,0,0,10"
                 KeyboardNavigation.TabNavigation="Continue">
                 <Button
-                    Content="保存模板"
+                    Content="{DynamicResource CsvTemplateSave}"
                     Command="{Binding SaveCommand}"
                     Padding="12,7"
                     Margin="0,0,6,0"
-                    ToolTip="保存到当前型号（Ctrl+S）" />
+                    ToolTip="{DynamicResource UiSaveToCurrentModelCtrlS}"
+                    MaxWidth="180" />
                 <Button
-                    Content="导出示例 CSV"
+                    Content="{DynamicResource CsvTemplateExportSample}"
                     Command="{Binding ExportExampleCommand}"
                     Style="{StaticResource CsvPrimary}"
                     Padding="12,7"
-                    Margin="0,0,12,0" />
+                    Margin="0,0,12,0"
+                    MaxWidth="180" />
                 <Button
-                    Content="↶  撤销"
+                    Content="{DynamicResource UiUndo}"
                     Command="{Binding UndoCommand}"
                     Padding="10,7"
                     Margin="0,0,6,0"
-                    ToolTip="撤销（Ctrl+Z）" />
+                    ToolTip="{DynamicResource UiUndoCtrlZ}"
+                    MaxWidth="180" />
                 <Button
-                    Content="↷  重做"
+                    Content="{DynamicResource UiRedo}"
                     Command="{Binding RedoCommand}"
                     Padding="10,7"
                     Margin="0,0,12,0"
-                    ToolTip="重做（Ctrl+Y）" />
+                    ToolTip="{DynamicResource UiRedoCtrlY}"
+                    MaxWidth="180" />
                 <Button
-                    Content="刷新来源与条件"
+                    Content="{DynamicResource UiRefreshSourcesAndConditions}"
                     Command="{Binding RefreshSourcesCommand}"
                     Padding="12,7"
                     Margin="0,0,6,0"
-                    ToolTip="{Binding SourceSummary}" />
+                    ToolTip="{Binding SourceSummary}"
+                    MaxWidth="180" />
                 <Grid>
                     <Button
                         x:Name="MoreButton"
-                        Content="更多操作  ⋯"
+                        Content="{DynamicResource UiMoreActions}"
                         Command="{Binding ToggleMoreCommand}"
                         Padding="12,7" />
                     <Popup
@@ -91,15 +97,15 @@
                             KeyboardNavigation.TabNavigation="Cycle">
                             <StackPanel>
                                 <Button
-                                    Content="导入模板…"
+                                    Content="{DynamicResource UiImportTemplate}"
                                     Command="{Binding ImportTemplateCommand}"
                                     HorizontalContentAlignment="Left" />
                                 <Button
-                                    Content="导出模板…"
+                                    Content="{DynamicResource UiExportTemplate}"
                                     Command="{Binding ExportTemplateFileCommand}"
                                     HorizontalContentAlignment="Left" />
                                 <Button
-                                    Content="恢复初始配置"
+                                    Content="{DynamicResource UiRestoreInitialSettings}"
                                     Command="{Binding ResetCommand}"
                                     HorizontalContentAlignment="Left" />
                             </StackPanel>
@@ -107,12 +113,13 @@
                     </Popup>
                 </Grid>
                 <TextBlock
-                    Text="{Binding SaveStatus}"
+                    Text="{loc:Display Messages=True, Value={Binding SaveStatus}}"
                     Style="{StaticResource CsvMutedText}"
                     FontSize="10"
                     VerticalAlignment="Center"
                     Margin="14,0,0,0"
-                    ToolTip="{Binding ModelName}" />
+                    ToolTip="{Binding ModelName}"
+                    MaxWidth="240" />
             </WrapPanel>
             <Grid
                 x:Name="EditorLayout"
@@ -149,7 +156,7 @@
                                         FontSize="10"
                                         Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <Run
-                                        Text="公共信息" />
+                                        Text="{DynamicResource UiCommonFields}" />
                                 </TextBlock>
                             </DockPanel>
                             <DockPanel
@@ -163,14 +170,14 @@
                                     Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <Button
                                     x:Name="AddPublicButton"
-                                    Content="＋  新增公共字段"
+                                    Content="{DynamicResource UiAddCommonField}"
                                     Command="{Binding AddPublicFieldCommand}"
                                     Background="{DynamicResource SelectionSurfaceBrush}"
                                     Foreground="{DynamicResource AccentTextBrush}"
                                     HorizontalAlignment="Left" />
                             </DockPanel>
                             <TextBlock
-                                Text="文件开头"
+                                Text="{DynamicResource UiFileHeader}"
                                 Style="{StaticResource CsvMutedText}"
                                 Margin="0,0,0,8" />
                             <ItemsControl
@@ -189,7 +196,7 @@
                                                 Padding="5,2"
                                                 Command="{Binding DataContext.RemoveNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
-                                                ToolTip="删除说明行" />
+                                                ToolTip="{DynamicResource UiDeleteNoteRow}" />
                                             <TextBlock
                                                 Text="{Binding Label}"
                                                 TextTrimming="CharacterEllipsis"
@@ -200,13 +207,13 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <Button
-                                Content="＋  添加说明行"
+                                Content="{DynamicResource UiAddNoteRow2}"
                                 Command="{Binding AddNoteCommand}"
                                 Style="{StaticResource CsvLink}"
                                 HorizontalAlignment="Left"
                                 Margin="0,0,0,18" />
                             <TextBlock
-                                Text="数据列"
+                                Text="{DynamicResource CsvTemplateColumns}"
                                 Style="{StaticResource CsvMutedText}"
                                 Margin="0,0,0,8" />
                             <ItemsControl
@@ -215,7 +222,7 @@
                                 ItemTemplate="{StaticResource CsvChoiceTemplate}" />
                             <Button
                                 x:Name="AddDataColumnButton"
-                                Content="＋  新增数据列"
+                                Content="{DynamicResource UiAddDataColumn}"
                                 Command="{Binding AddDataColumnCommand}"
                                 Style="{StaticResource CsvLink}"
                                 HorizontalAlignment="Left" />
@@ -233,7 +240,7 @@
                                         FontSize="10"
                                         Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <Run
-                                        Text="选择工位" />
+                                        Text="{DynamicResource CsvTemplateSelectStations}" />
                                 </TextBlock>
                             </DockPanel>
                             <ItemsControl
@@ -250,7 +257,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock
-                                Text="当前型号尚未配置工位。"
+                                Text="{DynamicResource UiNoStationsConfiguredForThisModel}"
                                 Style="{StaticResource CsvMutedText}"
                                 Visibility="{Binding HasNoStations, Converter={StaticResource CsvVisible}}"
                                 Margin="0,0,0,8" />
@@ -263,29 +270,29 @@
                                         FontSize="10"
                                         Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <Run
-                                        Text="输出指标" />
+                                        Text="{DynamicResource UiOutputMetrics}" />
                                 </TextBlock>
                             </DockPanel>
                             <Expander
-                                Header="普通测试结果"
+                                Header="{DynamicResource UiTestResults}"
                                 IsExpanded="False">
                                 <ItemsControl
                                     ItemsSource="{Binding ResultMetrics}"
                                     ItemTemplate="{StaticResource CsvMetricTemplate}" />
                             </Expander>
                             <Expander
-                                Header="每个测量点的结果"
+                                Header="{DynamicResource UiResultsPerMeasurementPoint}"
                                 IsExpanded="True">
                                 <ItemsControl
                                     ItemsSource="{Binding PointMetrics}"
                                     ItemTemplate="{StaticResource CsvMetricTemplate}" />
                             </Expander>
                             <Expander
-                                Header="文件设置"
+                                Header="{DynamicResource UiFileSettings}"
                                 Margin="0,15,0,0">
                                 <StackPanel>
                                     <TextBlock
-                                        Text="分隔符"
+                                        Text="{DynamicResource CsvTemplateDelimiter}"
                                         Style="{StaticResource CsvMutedText}"
                                         Margin="0,4,0,7" />
                                     <ComboBox
@@ -296,7 +303,7 @@
                                         Width="160"
                                         HorizontalAlignment="Left" />
                                     <TextBlock
-                                        Text="UTF-8 BOM · 每个 Bar 一个文件"
+                                        Text="{DynamicResource UiUTF8BOMOneFilePerBar}"
                                         Style="{StaticResource CsvMutedText}"
                                         Margin="0,10,0,0" />
                                 </StackPanel>
@@ -335,7 +342,7 @@
                                         Padding="8,4"
                                         Margin="10,0,0,0">
                                         <TextBlock
-                                            Text="示例数据"
+                                            Text="{DynamicResource UiSampleData}"
                                             FontSize="11"
                                             Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </Border>
@@ -346,7 +353,7 @@
                                             FontWeight="SemiBold"
                                             Background="Transparent"
                                             Padding="0,2"
-                                            AutomationProperties.Name="模板名称" />
+                                            AutomationProperties.Name="{DynamicResource UiTemplateName}" />
                                         <TextBlock
                                             Text="{Binding Summary}"
                                             Style="{StaticResource CsvMutedText}"
@@ -361,10 +368,11 @@
                                             Orientation="Horizontal"
                                             Margin="0,3,16,3">
                                             <TextBlock
-                                                Text="表头命名"
+                                                Text="{DynamicResource UiHeaderNaming}"
                                                 Style="{StaticResource CsvMutedText}"
                                                 VerticalAlignment="Center"
-                                                Margin="0,0,7,0" />
+                                                Margin="0,0,7,0"
+                                                MaxWidth="240" />
                                             <ComboBox
                                                 ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.NamingChoices}"
                                                 SelectedValuePath="Value"
@@ -378,10 +386,11 @@
                                             Orientation="Horizontal"
                                             Margin="0,3,16,3">
                                             <TextBlock
-                                                Text="数值格式"
+                                                Text="{DynamicResource UiNumberFormat}"
                                                 Style="{StaticResource CsvMutedText}"
                                                 VerticalAlignment="Center"
-                                                Margin="0,0,7,0" />
+                                                Margin="0,0,7,0"
+                                                MaxWidth="240" />
                                             <ComboBox
                                                 ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.NumberFormats}"
                                                 SelectedValuePath="Value"
@@ -395,10 +404,11 @@
                                             Orientation="Horizontal"
                                             Margin="0,3,16,3">
                                             <TextBlock
-                                                Text="数组起始索引"
+                                                Text="{DynamicResource UiArrayStartIndex}"
                                                 Style="{StaticResource CsvMutedText}"
                                                 VerticalAlignment="Center"
-                                                Margin="0,0,7,0" />
+                                                Margin="0,0,7,0"
+                                                MaxWidth="240" />
                                             <hc:NumericUpDown
                                                 x:Name="ArrayStartIndexInput"
                                                 Value="{Binding ArrayStartIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -409,41 +419,44 @@
                                                 Width="76"
                                                 Height="28"
                                                 Background="{DynamicResource SurfaceBrush}"
-                                                AutomationProperties.Name="数组起始索引" />
+                                                AutomationProperties.Name="{DynamicResource UiArrayStartIndex}" />
                                         </StackPanel>
                                         <CheckBox
                                             x:Name="StationPrefixToggle"
-                                            Content="使用工位前缀"
+                                            Content="{DynamicResource UiUseStationPrefix}"
                                             IsChecked="{Binding UseStationPrefix}"
                                             FontSize="11"
-                                            Margin="0,0,16,0" />
+                                            Margin="0,0,16,0"
+                                            MaxWidth="180" />
                                         <CheckBox
                                             x:Name="TestConditionToggle"
-                                            Content="表头带测试条件"
+                                            Content="{DynamicResource UiIncludeTestConditionsInHeaders}"
                                             IsChecked="{Binding ShowCondition}"
                                             FontSize="11"
-                                            Margin="0,0,16,0" />
+                                            Margin="0,0,16,0"
+                                            MaxWidth="180" />
                                         <CheckBox
-                                            Content="表头前留空行"
+                                            Content="{DynamicResource UiBlankRowsBeforeHeader}"
                                             IsChecked="{Binding Blank}"
-                                            FontSize="11" />
+                                            FontSize="11"
+                                            MaxWidth="180" />
                                     </WrapPanel>
                                 </Border>
                                 <StackPanel
                                     Margin="26,12,26,0"
                                     Visibility="{Binding HasError, Converter={StaticResource CsvVisible}}">
                                     <TextBlock
-                                        Text="{Binding Error}"
+                                        Text="{loc:Display Messages=True, Value={Binding Error}}"
                                         Style="{StaticResource CsvError}" />
                                     <Button
-                                        Content="移除失效字段"
+                                        Content="{DynamicResource UiRemoveUnavailableFields}"
                                         Command="{Binding RemoveUnavailableMetricsCommand}"
                                         Visibility="{Binding HasUnavailableMetrics, Converter={StaticResource CsvVisible}}"
-                                        ToolTip="从草稿中移除失效指标及其列设置，可撤销；保存前备份原模板"
+                                        ToolTip="{DynamicResource UiRemoveUnavailableMetricsAndColumnsFromTheDraftUndo}"
                                         HorizontalAlignment="Left"
                                         Margin="0,5,0,0" />
                                     <Button
-                                        Content="同步当前测试条件"
+                                        Content="{DynamicResource UiSyncTestConditions}"
                                         Command="{Binding SynchronizeConditionsCommand}"
                                         Visibility="{Binding NeedsSync, Converter={StaticResource CsvVisible}}"
                                         Style="{StaticResource CsvLink}"
@@ -522,12 +535,13 @@
                                                                     VerticalAlignment="Bottom"
                                                                     Visibility="{Binding IsStation, Converter={StaticResource CsvVisible}}">
                                                                     <TextBlock
-                                                                        Text="已调整"
+                                                                        Text="{DynamicResource UiModified}"
                                                                         Foreground="{DynamicResource TextSecondaryBrush}"
                                                                         FontSize="9"
                                                                         Margin="0,0,5,0"
                                                                         VerticalAlignment="Center"
-                                                                        Visibility="{Binding HasOverrides, Converter={StaticResource CsvVisible}}" />
+                                                                        Visibility="{Binding HasOverrides, Converter={StaticResource CsvVisible}}"
+                                                                        MaxWidth="240" />
                                                                     <Button
                                                                         Content="‹"
                                                                         Padding="5,0"
@@ -535,7 +549,8 @@
                                                                         IsEnabled="{Binding CanMoveLeft}"
                                                                         Command="{Binding DataContext.MoveStationLeftCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding GroupId}"
-                                                                        ToolTip="工位整体左移" />
+                                                                        ToolTip="{DynamicResource UiMoveStationLeft}"
+                                                                        MaxWidth="180" />
                                                                     <Button
                                                                         Content="›"
                                                                         Padding="5,0"
@@ -543,13 +558,15 @@
                                                                         IsEnabled="{Binding CanMoveRight}"
                                                                         Command="{Binding DataContext.MoveStationRightCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding GroupId}"
-                                                                        ToolTip="工位整体右移" />
+                                                                        ToolTip="{DynamicResource UiMoveStationRight}"
+                                                                        MaxWidth="180" />
                                                                     <Button
-                                                                        Content="☷ 调整"
+                                                                        Content="{DynamicResource UiArrange}"
                                                                         Padding="3,2"
                                                                         FontSize="10"
                                                                         Command="{Binding DataContext.EditStationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        CommandParameter="{Binding GroupId}" />
+                                                                        CommandParameter="{Binding GroupId}"
+                                                                        MaxWidth="180" />
                                                                 </StackPanel>
                                                             </Grid>
                                                         </Border>
@@ -586,7 +603,7 @@
                                                                         Foreground="{DynamicResource TextSecondaryBrush}"
                                                                         Command="{Binding DataContext.EditColumnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                         CommandParameter="{Binding}"
-                                                                        ToolTip="调整表头、格式与顺序" />
+                                                                        ToolTip="{DynamicResource UiEditHeadersFormatsAndOrder}" />
                                                                     <TextBox
                                                                         Text="{Binding Header, UpdateSourceTrigger=PropertyChanged}"
                                                                         TextWrapping="Wrap"
@@ -596,10 +613,10 @@
                                                                         FontSize="12"
                                                                         FontWeight="SemiBold"
                                                                         ToolTip="{Binding Header}"
-                                                                        AutomationProperties.Name="{Binding Label, StringFormat=表头：{0}}" />
+                                                                        AutomationProperties.Name="{loc:Format Key=UiHeader0, Value={Binding Label}}" />
                                                                 </DockPanel>
                                                                 <TextBlock
-                                                                    Text="{Binding Error}"
+                                                                    Text="{loc:Display Messages=True, Value={Binding Error}}"
                                                                     Style="{StaticResource CsvError}"
                                                                     FontSize="10"
                                                                     Margin="0,2,0,0" />
@@ -668,12 +685,12 @@
                             Margin="22,8,22,12">
                             <Button
                                 DockPanel.Dock="Right"
-                                Content="查看 CSV 内容"
+                                Content="{DynamicResource UiViewCSVContents}"
                                 Command="{Binding ShowCsvCommand}"
                                 Style="{StaticResource CsvLink}"
                                 Margin="10,0,0,0" />
                             <TextBlock
-                                Text="{Binding Message}"
+                                Text="{loc:Display Messages=True, Value={Binding Message}}"
                                 Style="{StaticResource CsvMutedText}"
                                 Foreground="{DynamicResource AccentTextBrush}"
                                 VerticalAlignment="Center"
@@ -687,7 +704,7 @@
             Background="{DynamicResource AppBackgroundBrush}"
             Visibility="{Binding IsLoading, Converter={StaticResource CsvVisible}}">
             <TextBlock
-                Text="正在加载当前型号的模板与数据来源…"
+                Text="{DynamicResource UiLoadingTemplatesAndDataSourcesForThisModel}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -701,14 +718,15 @@
                 MaxWidth="540"
                 Margin="28">
                 <TextBlock
-                    Text="{Binding Error}"
+                    Text="{loc:Display Messages=True, Value={Binding Error}}"
                     Style="{StaticResource CsvError}"
                     FontSize="13" />
                 <WrapPanel
                     Margin="0,15,0,0">
                     <Button
-                        Content="重新加载模板"
-                        Command="{Binding LoadedCommand}" />
+                        Content="{DynamicResource UiReloadTemplate}"
+                        Command="{Binding LoadedCommand}"
+                        MaxWidth="180" />
                 </WrapPanel>
             </StackPanel>
         </Border>

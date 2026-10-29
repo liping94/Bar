@@ -24,7 +24,7 @@ public sealed class MotionConnectionFactory : IMotionConnectionFactory
    {
       var error = configuration.Validate();
       if (error.Length > 0) throw new ArgumentException(error);
-      if (configuration.Kind != HardwareKind.MotionController) throw new ArgumentException("需要运动控制设备配置。");
+      if (configuration.Kind != HardwareKind.MotionController) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiMotionControlDeviceConfigurationIsRequired"));
       return new TcpCommunicationClient(configuration.Lan.IpAddress.Trim(), int.Parse(configuration.Lan.Port),
          new TcpCommunicationOptions { DefaultTimeout = TimeSpan.FromMilliseconds(int.Parse(configuration.Timeout)) });
    }

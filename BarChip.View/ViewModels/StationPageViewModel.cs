@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using BarChip.View.Conditions;
 using BarChip.View.Constant;
 using BarChip.View.Store;
@@ -11,7 +11,7 @@ namespace BarChip.View.ViewModels;
 /// <summary>
 /// 按页面类型复用；工位配置始终由 AppContext 持有。
 /// </summary>
-public abstract class StationPageViewModel : BindableBase, INavigationAware
+public abstract class StationPageViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware
 {
    private readonly AppContext _context;
    private StationCondition? _station;

@@ -33,8 +33,8 @@ public partial class StationConfigurationViewModel
    {
       if (!CanEdit || Stations is null) return;
       var number = Stations.Count + 1;
-      while (Stations.Any(s => s.Info?.Description == $"工位{number}")) number++;
-      Workspace.AddStation(new() { Description = $"工位{number}", Prefix = "",
+      while (Stations.Any(s => s.Info?.Description == BarChip.Language.LangService.Instance.Format("UiStation02", number))) number++;
+      Workspace.AddStation(new() { Description = BarChip.Language.LangService.Instance.Format("UiStation02", number), Prefix = "",
          Index = Stations.Select(s => s.Info?.Index ?? -1).DefaultIfEmpty(-1).Max() + 1 });
       CurrentTab = "Basic";
    }
@@ -108,7 +108,7 @@ public partial class StationConfigurationViewModel
    {
       var pending = _edits.Values.Where(edit => IsCurrentModel(edit) && edit.IsDirty).ToArray();
       if (pending.Length == 0) return;
-      if (!CanEdit) throw new InvalidOperationException("当前账号无权保存工位修改。");
+      if (!CanEdit) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotSaveStationChanges"));
       // 全部工位先校验，再提交；错误留在对应工位的页面中。
       var validated = new List<(StationEdit Edit, StationInfoBase Input)>();
       foreach (var edit in pending)
@@ -126,7 +126,7 @@ public partial class StationConfigurationViewModel
    public async Task SavePendingAsync()
    {
       PrepareSave();
-      if (_context.HasUnsavedCondition && !await _context.SaveAsync()) throw new IOException("工位配置保存失败，修改仍保留。");
+      if (_context.HasUnsavedCondition && !await _context.SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveStationConfigurationChangesAreRetained"));
    }
 
    public Task ReloadForModelAsync()

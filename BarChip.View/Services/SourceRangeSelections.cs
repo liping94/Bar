@@ -115,10 +115,10 @@ public static class SourceRangeSelections
     /// <returns>首个无效配置的说明；通过验证时为空文本。</returns>
     public static string Validate(HardwareInfo? device, string key, SourceRangeRole role, InstrumentRange? selection, bool requireVerified = false)
     {
-        if (device is null) return $"设备 Key“{key}”未绑定可用源表。";
-        if (selection is null) return $"{SourceRangeRoles.Get(role).Title}尚未选择。";
+        if (device is null) return BarChip.Language.LangService.Instance.Format("UiDeviceKey0IsNotBoundToAnAvailable", key);
+        if (selection is null) return BarChip.Language.LangService.Instance.Format("Ui0IsNotSelected", SourceRangeRoles.Get(role).Title);
         var matches = Effective(device).Where(r => r.Role == role && r.Enabled && Matches(selection,Choice(r,device,key))).ToArray();
-        if (matches.Length != 1) return $"{SourceRangeRoles.Get(role).Title}原选择“{selection.DisplayText}”已失效，请重新选择。";
+        if (matches.Length != 1) return BarChip.Language.LangService.Instance.Format("Ui0PreviousSelection1IsUnavailableSelectAgain", SourceRangeRoles.Get(role).Title, selection.DisplayText);
         if (requireVerified)
         {
             var model = Model(device);
@@ -126,7 +126,7 @@ public static class SourceRangeSelections
             if (model?.ImplementsSourceMeter != true || (device.SourceRanges?.CapabilityVersion ?? model.CapabilityVersion) != model.CapabilityVersion
                 || definition is null || string.IsNullOrWhiteSpace(definition.ProtocolKey) || definition.ProtocolKey != matches[0].ProtocolKey ||
                 definition.BaseValue != UnitCatalog.ParseValue(matches[0].Value,matches[0].UnitCode,SourceRangeRoles.Get(role).Quantity).BaseValue)
-                return $"{SourceRangeRoles.Get(role).Title}仍待驱动协议验证，禁止用于实际测量。";
+                return BarChip.Language.LangService.Instance.Format("Ui0RequiresDriverProtocolValidationAndCannotBeUsed", SourceRangeRoles.Get(role).Title);
         }
         return "";
     }
@@ -151,16 +151,16 @@ public static class SourceRangeSelections
     {
         if (station.LivCondition is { } liv)
         {
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Current,liv.CurrentRange,"LIV 电流");
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Voltage,liv.VoltageRange,"LIV 电压");
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Power,liv.PowerRange,"LIV 功率");
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Backlight,liv.BacklightRange,"LIV 背光");
+            yield return (liv.SourceDeviceKey,SourceRangeRole.Current,liv.CurrentRange,BarChip.Language.LangService.Instance.GetValue("UiLIVCurrent"));
+            yield return (liv.SourceDeviceKey,SourceRangeRole.Voltage,liv.VoltageRange,BarChip.Language.LangService.Instance.GetValue("UiLIVVoltage"));
+            yield return (liv.SourceDeviceKey,SourceRangeRole.Power,liv.PowerRange,BarChip.Language.LangService.Instance.GetValue("UiLIVPower"));
+            yield return (liv.SourceDeviceKey,SourceRangeRole.Backlight,liv.BacklightRange,BarChip.Language.LangService.Instance.GetValue("UiLIVBackPower"));
         }
         if (station.EaCondition is { } ea)
         {
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection??ParseLegacy(ea.FrontPowerRange),"EA 前光");
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection??ParseLegacy(ea.BackPowerRange),"EA 背光");
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection??ParseLegacy(ea.EaCurrentRange),"EA 电流");
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection??ParseLegacy(ea.FrontPowerRange),BarChip.Language.LangService.Instance.GetValue("UiEAFrontPower"));
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection??ParseLegacy(ea.BackPowerRange),BarChip.Language.LangService.Instance.GetValue("UiEABackPower"));
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection??ParseLegacy(ea.EaCurrentRange),BarChip.Language.LangService.Instance.GetValue("UiEACurrent"));
         }
     }
 }

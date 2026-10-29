@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -59,10 +60,11 @@
                         Height="21"
                         Margin="0,0,11,0" />
                     <TextBlock
-                        Text="测试型号"
+                        Text="{DynamicResource UiTestModel}"
                         FontSize="18"
                         FontWeight="SemiBold"
-                        VerticalAlignment="Center" />
+                        VerticalAlignment="Center"
+                        MaxWidth="240" />
                 </StackPanel>
                 <StackPanel
                     Grid.Column="1"
@@ -71,8 +73,9 @@
                     <Button
                         Command="{Binding CloseCommand}"
                         Style="{StaticResource TestModelIconButton}"
-                        ToolTip="关闭"
-                        AutomationProperties.Name="关闭型号管理">
+                        ToolTip="{DynamicResource DbDisabled}"
+                        AutomationProperties.Name="{DynamicResource UiCloseModelManager}"
+                        MaxWidth="180" >
                         <Path
                             Data="{StaticResource TestModelCloseIcon}"
                             Style="{StaticResource TestModelButtonIcon}" />
@@ -108,7 +111,7 @@
                                     Text="{Binding Models.Count}"
                                     Style="{StaticResource TestModelCaption}" />
                                 <TextBlock
-                                    Text="型号库"
+                                    Text="{DynamicResource UiModelLibrary}"
                                     Style="{StaticResource TestModelCaption}" />
                             </DockPanel>
                             <Grid>
@@ -117,7 +120,7 @@
                                     Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
                                     Style="{StaticResource TestModelInput}"
                                     Padding="33,4,30,4"
-                                    AutomationProperties.Name="搜索型号名称或编码" />
+                                    AutomationProperties.Name="{DynamicResource UiSearchModelNamesOrCodes}" />
                                 <Path
                                     Data="{StaticResource TestModelSearchIcon}"
                                     Style="{StaticResource TestModelIcon}"
@@ -127,7 +130,7 @@
                                     Margin="11,0,0,0"
                                     IsHitTestVisible="False" />
                                 <TextBlock
-                                    Text="搜索名称或编码"
+                                    Text="{DynamicResource UiSearchNamesOrCodes}"
                                     FontSize="11"
                                     Foreground="{DynamicResource TextMutedBrush}"
                                     Margin="33,0,0,0"
@@ -142,7 +145,7 @@
                                     HorizontalAlignment="Right"
                                     Margin="0,0,3,0"
                                     Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}"
-                                    AutomationProperties.Name="清空搜索">
+                                    AutomationProperties.Name="{DynamicResource UiClearSearch}">
                                     <Path
                                         Data="{StaticResource TestModelCloseIcon}"
                                         Style="{StaticResource TestModelButtonIcon}" />
@@ -160,7 +163,8 @@
                                         Style="{StaticResource TestModelButtonIcon}"
                                         Margin="0,0,8,0" />
                                     <TextBlock
-                                        Text="新建型号" />
+                                        Text="{DynamicResource UiNewModel}"
+                                        MaxWidth="240" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -177,17 +181,17 @@
                                 BorderThickness="0"
                                 Padding="0"
                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                AutomationProperties.Name="已保存型号" />
+                                AutomationProperties.Name="{DynamicResource UiSavedModels}" />
                             <StackPanel
                                 VerticalAlignment="Top"
                                 Margin="0,24,0,0"
                                 Visibility="{Binding HasNoModels,Converter={StaticResource TestModelVisible}}">
                                 <TextBlock
-                                    Text="没有找到匹配的型号"
+                                    Text="{DynamicResource UiNoMatchingModels}"
                                     Style="{StaticResource TestModelCaption}"
                                     HorizontalAlignment="Center" />
                                 <Button
-                                    Content="清空搜索"
+                                    Content="{DynamicResource UiClearSearch}"
                                     Command="{Binding ClearSearchCommand}"
                                     Style="{StaticResource ModelSmallAction}"
                                     Margin="0,10,0,0"
@@ -230,7 +234,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock
-                                                Text="工位"
+                                                Text="{DynamicResource CsvTemplateStation}"
                                                 Style="{StaticResource TestModelCaption}"
                                                 Margin="0,0,4,5" />
                                             <TextBlock
@@ -239,7 +243,7 @@
                                                 <Run
                                                     Text="{Binding SelectedModel.StationCount,Mode=OneWay}" />
                                                 <Run
-                                                    Text=" 个"
+                                                    Text="{DynamicResource UiItems}"
                                                     FontSize="12"
                                                     FontWeight="Normal" />
                                             </TextBlock>
@@ -247,7 +251,7 @@
                                         <StackPanel
                                             Grid.Column="1">
                                             <TextBlock
-                                                Text="已保存配置"
+                                                Text="{DynamicResource UiSavedConfiguration}"
                                                 Style="{StaticResource TestModelCaption}"
                                                 Margin="0,0,0,5" />
                                             <TextBlock
@@ -256,7 +260,7 @@
                                                 <Run
                                                     Text="{Binding SelectedModel.ModuleCount,Mode=OneWay}" />
                                                 <Run
-                                                    Text=" 项"
+                                                    Text="{DynamicResource UiItems2}"
                                                     FontSize="12"
                                                     FontWeight="Normal" />
                                             </TextBlock>
@@ -264,7 +268,7 @@
                                         <StackPanel
                                             Grid.Column="2">
                                             <TextBlock
-                                                Text="最近修改"
+                                                Text="{DynamicResource UiLastModified}"
                                                 Style="{StaticResource TestModelCaption}"
                                                 Margin="0,0,0,10" />
                                             <TextBlock
@@ -286,7 +290,7 @@
                                     <DockPanel
                                         Margin="0,0,0,12">
                                         <TextBlock
-                                            Text="配置内容"
+                                            Text="{DynamicResource UiConfiguration}"
                                             FontWeight="SemiBold" />
                                     </DockPanel>
                                     <ItemsControl
@@ -294,7 +298,7 @@
                                         ItemTemplate="{StaticResource TestModelDetailGroup}" />
                                 </StackPanel>
                                 <TextBlock
-                                    Text="从左侧选择型号查看配置"
+                                    Text="{DynamicResource UiSelectAModelToViewItsConfiguration}"
                                     Style="{StaticResource TestModelCaption}"
                                     Margin="0,30,0,0"
                                     HorizontalAlignment="Center"
@@ -314,11 +318,12 @@
                                             Style="{StaticResource TestModelButtonIcon}"
                                             Margin="0,0,7,0" />
                                         <TextBlock
-                                            Text="返回型号详情" />
+                                            Text="{DynamicResource UiBackToModelDetails}"
+                                            MaxWidth="240" />
                                     </StackPanel>
                                 </Button>
                                 <TextBlock
-                                    Text="新建测试型号"
+                                    Text="{DynamicResource UiNewTestModel}"
                                     FontSize="23"
                                     FontWeight="SemiBold"
                                     Margin="0,0,0,24" />
@@ -337,10 +342,12 @@
                                             Orientation="Horizontal"
                                             Margin="0,0,0,8">
                                             <TextBlock
-                                                Text="型号名称"
-                                                Style="{StaticResource TestModelCaption}" />
+                                                Text="{DynamicResource UiModelName}"
+                                                Style="{StaticResource TestModelCaption}"
+                                                MaxWidth="240" />
                                             <TextBlock
-                                                Style="{StaticResource RequiredFieldMark}" />
+                                                Style="{StaticResource RequiredFieldMark}"
+                                                MaxWidth="240" />
                                         </StackPanel>
                                         <AdornerDecorator>
                                             <TextBox
@@ -348,7 +355,7 @@
                                                 Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
                                                 Style="{StaticResource TestModelInput}"
                                                 MaxLength="48"
-                                                AutomationProperties.Name="新型号名称" />
+                                                AutomationProperties.Name="{DynamicResource UiNewModelName}" />
                                         </AdornerDecorator>
                                         <TextBlock
                                             DataContext="{Binding ElementName=NewNameInput}"
@@ -360,10 +367,12 @@
                                             Orientation="Horizontal"
                                             Margin="0,0,0,8">
                                             <TextBlock
-                                                Text="型号编码"
-                                                Style="{StaticResource TestModelCaption}" />
+                                                Text="{DynamicResource UiModelCode}"
+                                                Style="{StaticResource TestModelCaption}"
+                                                MaxWidth="240" />
                                             <TextBlock
-                                                Style="{StaticResource RequiredFieldMark}" />
+                                                Style="{StaticResource RequiredFieldMark}"
+                                                MaxWidth="240" />
                                         </StackPanel>
                                         <AdornerDecorator>
                                             <TextBox
@@ -371,34 +380,34 @@
                                                 Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
                                                 Style="{StaticResource TestModelInput}"
                                                 MaxLength="32"
-                                                AutomationProperties.Name="新型号编码" />
+                                                AutomationProperties.Name="{DynamicResource UiNewModelCode}" />
                                         </AdornerDecorator>
                                         <TextBlock
                                             DataContext="{Binding ElementName=NewCodeInput}"
                                             Style="{StaticResource InlineValidationSpacer}" />
                                         <TextBlock
-                                            Text="字母或数字开头，可包含 - 和 _"
+                                            Text="{DynamicResource UiStartWithALetterOrNumberAndAreAllowed}"
                                             Style="{StaticResource TestModelCaption}"
                                             FontSize="11"
                                             Margin="0,7,0,0" />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock
-                                    Text="初始配置"
+                                    Text="{DynamicResource UiInitialConfiguration}"
                                     FontWeight="SemiBold"
                                     Margin="0,0,0,12" />
                                 <UniformGrid
                                     Columns="2"
                                     Margin="0,0,0,18">
                                     <RadioButton
-                                        Content="空白创建"
+                                        Content="{DynamicResource UiCreateBlank}"
                                         GroupName="CreationMode"
                                         Style="{StaticResource TestModelMode}"
                                         IsChecked="{Binding IsBlankCreation,Mode=OneWay}"
                                         Command="{Binding CreateBlankCommand}"
                                         Margin="0,0,3,0" />
                                     <RadioButton
-                                        Content="从已有型号复制"
+                                        Content="{DynamicResource UiCopyAnExistingModel}"
                                         GroupName="CreationMode"
                                         Style="{StaticResource TestModelMode}"
                                         IsChecked="{Binding IsCopying,Mode=OneWay}"
@@ -412,10 +421,10 @@
                                     Visibility="{Binding IsBlankCreation,Converter={StaticResource TestModelVisible}}">
                                     <StackPanel>
                                         <TextBlock
-                                            Text="从默认运行配置开始"
+                                            Text="{DynamicResource UiStartWithDefaultRunSettings}"
                                             HorizontalAlignment="Center" />
                                         <TextBlock
-                                            Text="不复制工位与测试参数，创建后按需配置。"
+                                            Text="{DynamicResource UiCreateWithoutStationsOrTestParametersThenConfigureAs}"
                                             Style="{StaticResource TestModelCaption}"
                                             TextAlignment="Center"
                                             Margin="0,9,0,0" />
@@ -427,7 +436,7 @@
                                         Margin="0,0,0,20">
                                         <TextBlock
                                             DockPanel.Dock="Left"
-                                            Text="来源型号"
+                                            Text="{DynamicResource UiSourceModel2}"
                                             Style="{StaticResource TestModelCaption}"
                                             VerticalAlignment="Center"
                                             Margin="0,0,14,0" />
@@ -436,7 +445,7 @@
                                             SelectedItem="{Binding SelectedSource}"
                                             DisplayMemberPath="Name"
                                             Height="36"
-                                            AutomationProperties.Name="复制来源型号" />
+                                            AutomationProperties.Name="{DynamicResource UiSourceModel}" />
                                     </DockPanel>
                                     <DockPanel
                                         Margin="0,0,0,12">
@@ -444,32 +453,37 @@
                                             DockPanel.Dock="Right"
                                             Orientation="Horizontal">
                                             <Button
-                                                Content="推荐"
+                                                Content="{DynamicResource UiRecommended}"
                                                 Command="{Binding SelectRecommendedCommand}"
                                                 Style="{StaticResource ModelSmallAction}"
-                                                ToolTip="复制已保存配置，默认不含设备绑定"
-                                                Margin="0,0,6,0" />
+                                                ToolTip="{DynamicResource UiCopySavedSettingsWithoutDeviceBindingsByDefault}"
+                                                Margin="0,0,6,0"
+                                                MaxWidth="180" />
                                             <Button
-                                                Content="全选"
+                                                Content="{DynamicResource UiSelectAll}"
                                                 Command="{Binding SelectAllCommand}"
                                                 Style="{StaticResource ModelSmallAction}"
-                                                Margin="0,0,6,0" />
+                                                Margin="0,0,6,0"
+                                                MaxWidth="180" />
                                             <Button
-                                                Content="清空"
+                                                Content="{DynamicResource UiClear}"
                                                 Command="{Binding ClearModulesCommand}"
-                                                Style="{StaticResource ModelSmallAction}" />
+                                                Style="{StaticResource ModelSmallAction}"
+                                                MaxWidth="180" />
                                         </StackPanel>
                                         <StackPanel
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
                                             <TextBlock
-                                                Text="复制范围"
-                                                FontWeight="SemiBold" />
+                                                Text="{DynamicResource UiCopyScope}"
+                                                FontWeight="SemiBold"
+                                                MaxWidth="240" />
                                             <TextBlock
                                                 Text="{Binding SelectedCount}"
                                                 Style="{StaticResource TestModelCaption}"
                                                 Foreground="{DynamicResource AccentTextBrush}"
-                                                Margin="9,0,0,0" />
+                                                Margin="9,0,0,0"
+                                                MaxWidth="240" />
                                         </StackPanel>
                                     </DockPanel>
                                     <Expander
@@ -500,12 +514,12 @@
                                             ItemsPanel="{StaticResource TestModelModulePanel}" />
                                     </Expander>
                                     <TextBlock
-                                        Text="依赖项自动勾选；生产批次与操作员不随型号复制。"
+                                        Text="{DynamicResource UiDependenciesAreSelectedAutomaticallyBatchAndOperatorAreNot}"
                                         Style="{StaticResource TestModelCaption}"
                                         FontSize="11"
                                         Margin="0,5,0,0" />
                                     <TextBlock
-                                        Text="已包含设备绑定，使用前请核对实际硬件。"
+                                        Text="{DynamicResource UiDeviceBindingsAreIncludedVerifyTheHardwareBeforeUse}"
                                         Style="{StaticResource TestModelCaption}"
                                         Foreground="{DynamicResource WarningBrush}"
                                         FontSize="11"
@@ -522,7 +536,7 @@
                     </ScrollViewer>
                     <TextBlock
                         Grid.Row="1"
-                        Text="{Binding Error}"
+                        Text="{loc:Display Messages=True, Value={Binding Error}}"
                         Style="{StaticResource TestModelDialogErrorTextBlockStyle}"
                         Foreground="{DynamicResource DangerBrush}"
                         TextWrapping="Wrap"
@@ -549,7 +563,8 @@
                                         Command="{Binding CopySelectedCommand}"
                                         IsEnabled="{Binding HasSelectedModel}"
                                         Style="{StaticResource TestModelSecondary}"
-                                        Margin="0,0,9,0">
+                                        Margin="0,0,9,0"
+                                        MaxWidth="180" >
                                         <StackPanel
                                             Orientation="Horizontal">
                                             <Path
@@ -557,7 +572,8 @@
                                                 Style="{StaticResource TestModelButtonIcon}"
                                                 Margin="0,0,8,0" />
                                             <TextBlock
-                                                Text="复制为新型号" />
+                                                Text="{DynamicResource UiCopyAsNewModel}"
+                                                MaxWidth="240" />
                                         </StackPanel>
                                     </Button>
                                     <Button
@@ -565,7 +581,8 @@
                                         Content="{Binding UseLabel}"
                                         Command="{Binding UseCommand}"
                                         IsEnabled="{Binding CanUse}"
-                                        Style="{StaticResource TestModelPrimary}" />
+                                        Style="{StaticResource TestModelPrimary}"
+                                        MaxWidth="180" />
                                 </StackPanel>
                                 <Button
                                     Command="{Binding AskDeleteCommand}"
@@ -573,9 +590,9 @@
                                     Style="{StaticResource TestModelSecondary}"
                                     Foreground="{DynamicResource DangerBrush}"
                                     VerticalAlignment="Center"
-                                    ToolTip="删除选中型号；正在使用的型号不可删除"
+                                    ToolTip="{DynamicResource UiDeleteSelectedModelTheActiveModelCannotBeDeleted}"
                                     ToolTipService.ShowOnDisabled="True"
-                                    AutomationProperties.Name="删除型号"
+                                    AutomationProperties.Name="{DynamicResource UiDeleteModel}"
                                     HorizontalAlignment="Left">
                                     <StackPanel
                                         Orientation="Horizontal">
@@ -584,7 +601,8 @@
                                             Style="{StaticResource TestModelButtonIcon}"
                                             Margin="0,0,8,0" />
                                         <TextBlock
-                                            Text="删除型号" />
+                                            Text="{DynamicResource UiDeleteModel}"
+                                            MaxWidth="240" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -600,16 +618,18 @@
                                     Grid.Column="1"
                                     Orientation="Horizontal">
                                     <Button
-                                        Content="取消"
+                                        Content="{DynamicResource DbCancel}"
                                         Command="{Binding CancelCreateCommand}"
                                         Style="{StaticResource TestModelSecondary}"
-                                        Margin="0,0,9,0" />
+                                        Margin="0,0,9,0"
+                                        MaxWidth="180" />
                                     <Button
-                                        Content="创建型号"
+                                        Content="{DynamicResource UiCreateModel}"
                                         Command="{Binding CreateCommand}"
                                         IsEnabled="{Binding CanCreate}"
                                         Style="{StaticResource TestModelPrimary}"
-                                        IsDefault="True" />
+                                        IsDefault="True"
+                                        MaxWidth="180" />
                                 </StackPanel>
                             </Grid>
                         </Grid>
@@ -656,33 +676,38 @@
                         HorizontalAlignment="Right">
                         <Button
                             x:Name="ConfirmationCancel"
-                            Content="取消"
+                            Content="{DynamicResource DbCancel}"
                             Command="{Binding CancelConfirmationCommand}"
                             Style="{StaticResource TestModelSecondary}"
-                            Margin="0,0,8,0" />
+                            Margin="0,0,8,0"
+                            MaxWidth="180" />
                         <Button
-                            Content="删除型号"
+                            Content="{DynamicResource UiDeleteModel}"
                             Command="{Binding ConfirmDeleteCommand}"
                             Style="{StaticResource TestModelSecondary}"
                             Foreground="{DynamicResource DangerBrush}"
-                            Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource TestModelVisible}}" />
+                            Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource TestModelVisible}}"
+                            MaxWidth="180" />
                         <Button
-                            Content="放弃新建"
+                            Content="{DynamicResource UiDiscardNewItem}"
                             Command="{Binding ConfirmDiscardCommand}"
                             Style="{StaticResource TestModelSecondary}"
                             Foreground="{DynamicResource DangerBrush}"
-                            Visibility="{Binding IsDiscardConfirmOpen,Converter={StaticResource TestModelVisible}}" />
+                            Visibility="{Binding IsDiscardConfirmOpen,Converter={StaticResource TestModelVisible}}"
+                            MaxWidth="180" />
                         <Button
-                            Content="放弃并切换"
+                            Content="{DynamicResource UiDiscardAndSwitch}"
                             Command="{Binding DiscardAndSwitchCommand}"
                             Style="{StaticResource TestModelSecondary}"
                             Margin="0,0,8,0"
-                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}" />
+                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}"
+                            MaxWidth="180" />
                         <Button
-                            Content="保存并切换"
+                            Content="{DynamicResource UiSaveAndSwitch}"
                             Command="{Binding SaveAndSwitchCommand}"
                             Style="{StaticResource TestModelPrimary}"
-                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}" />
+                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}"
+                            MaxWidth="180" />
                     </WrapPanel>
                 </StackPanel>
             </Border>

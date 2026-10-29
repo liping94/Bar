@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
@@ -43,7 +43,7 @@ public static class OperationChartInstances
             void Add(int scan, MeasurementPoint? point)
             {
                 var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
-                var title = point is not null ? $"{name} · {point.Name}" : count > 1 ? $"{name} · 第 {scan} 次" : name;
+                var title = point is not null ? $"{name} · {point.Name}" : count > 1 ? BarChip.Language.LangService.Instance.Format("Ui0Run1", name, scan) : name;
                 result.Add(new(OperationChartIdentity.Create(actionId, node.Id, scan, point?.PointId), title,
                     type.Name, type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.X)?.Title ?? "X",
                     type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.Y)?.Title ?? "Y")

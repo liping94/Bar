@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" xmlns:hc="https://handyorg.github.io/handycontrol" xmlns:sharedControls="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share" xmlns:controls="clr-namespace:BarChip.View.Uc">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" xmlns:hc="https://handyorg.github.io/handycontrol" xmlns:sharedControls="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share" xmlns:controls="clr-namespace:BarChip.View.Uc">
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
         <shared:SharedResourceDictionary Source="/BarChip.View;component/Resources/Styles/Devices.xaml"/>
@@ -19,7 +20,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <sharedControls:LineRadioButton Title="{Binding Description}" Style="{StaticResource SegmentLineRadioButton}" MinWidth="72" IsChecked="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsSelected,Mode=TwoWay}"/>
+                    <sharedControls:LineRadioButton Title="{loc:Display Value={Binding Description}}" Style="{StaticResource SegmentLineRadioButton}" MinWidth="72" IsChecked="{Binding RelativeSource={RelativeSource TemplatedParent},Path=IsSelected,Mode=TwoWay}"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -28,7 +29,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Button Style="{StaticResource ButtonDefault}" MinWidth="120" Content="{Binding  Description}" Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.AddSectionCommand}" CommandParameter="{Binding .}"/>
+                    <Button Style="{StaticResource ButtonDefault}" MinWidth="120" Content="{loc:Display Value={Binding Description}}" Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.AddSectionCommand}" CommandParameter="{Binding .}"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -66,7 +67,7 @@
         </Setter>
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}" x:Key="StationInfoButtonStyle"/>
-    <Style TargetType="TextBlock" x:Key="StationInfoTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="StationInfoTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="14"/>
@@ -111,7 +112,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="TestConditionTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestConditionTextBlockStyle">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -161,7 +162,7 @@
         <Setter Property="BodyBrush" Value="{DynamicResource SurfaceAltBrush}"/>
     </Style>
     <Style TargetType="RadioButton" BasedOn="{StaticResource ParameterStationRadio}" x:Key="TestSettingRadioButtonStyle"/>
-    <Style TargetType="TextBlock" x:Key="TestSettingTextTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestSettingTextTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Text,ElementName=StationSearch}" Value="">
@@ -211,7 +212,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" x:Name="Title" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info.Description}" VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="{TemplateBinding Foreground}" Text="{Binding Info.Description}"/>
-                                            <Button Style="{StaticResource StationListEditAction}" ToolTip="编辑" ToolTipService.InitialShowDelay="0" Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
+                                            <Button Style="{StaticResource StationListEditAction}" ToolTip="{DynamicResource UiEdit2}" ToolTipService.InitialShowDelay="0" Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
                                                 <Image>
                                                     <Image.Style>
                                                         <Style TargetType="Image">
@@ -225,7 +226,7 @@
                                                     </Image.Style>
                                                 </Image>
                                             </Button>
-                                            <Button Margin="5,0,0,0" ToolTip="删除工位" AutomationProperties.Name="删除工位" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="26" Width="26" Padding="5" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
+                                            <Button Margin="5,0,0,0" ToolTip="{DynamicResource UiDeleteStation}" AutomationProperties.Name="{DynamicResource UiDeleteStation}" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="26" Width="26" Padding="5" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
                                                 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}"><Setter Property="Background" Value="Transparent" /><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding DataContext.ShowStationDelete,RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style>
                                                 <Path Data="M2,5 H18 M7,5 V2 H13 V5 M4,5 L5,18 H15 L16,5 M8,8 V15 M12,8 V15" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Stretch="Uniform" />
                                             </Button>
@@ -234,8 +235,8 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Info.Prefix,StringFormat=前缀 {0}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info.Prefix}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Info.Index,StringFormat=索引 {0}}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
+                                                <TextBlock Text="{loc:Format Key=UiPrefix0, Value={Binding Info.Prefix}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info.Prefix}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
+                                                <TextBlock Grid.Column="1" Text="{loc:Format Key=UiIndex0, Value={Binding Info.Index}}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
                                             </Grid>
                                         </Grid>
                                     </Border>

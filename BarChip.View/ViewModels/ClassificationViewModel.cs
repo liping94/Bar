@@ -56,7 +56,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 属性配置摘要。
     /// </summary>
-    public string PropertySummary => $"{GradeProperties.Count} 项属性 · 已启用 {AvailableMetrics.Count} 项";
+    [BarChip.Language.LocalizedProperty] public string PropertySummary => BarChip.Language.LangService.Instance.Format("Ui0Properties1Enabled", GradeProperties.Count, AvailableMetrics.Count);
     /// <summary>
     /// 错误说明。
     /// </summary>
@@ -186,7 +186,7 @@ public partial class ClassificationViewModel : StationPageViewModel
             }
             if (Station is not null)
                 foreach (var item in StationMeasurementCatalogue.Groups().Where(g => !_roots.Any(n => n.Key == "group:" + g.Id)))
-                    _roots.Add(Group("group:" + item.Id, 0, item.Name, "尚未配置测量点"));
+                    _roots.Add(Group("group:" + item.Id, 0, item.Name, BarChip.Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
             var enabled = GradeProperties.Where(p => p.IsEnabled).ToArray();
             foreach (var stale in AvailableMetrics.Where(p => !enabled.Contains(p)).ToArray()) AvailableMetrics.Remove(stale);
             for (var i = 0; i < enabled.Length; i++)

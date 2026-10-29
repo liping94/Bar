@@ -172,18 +172,18 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="Padding" Value="8,10"/>
     </Style>
-    <Style x:Key="HardwareLabel" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="HardwareLabel" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Margin" Value="0,0,0,7"/>
     </Style>
-    <Style x:Key="HardwareSection" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="HardwareSection" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Margin" Value="0,0,0,15"/>
     </Style>
-    <Style x:Key="HardwareStatus" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="HardwareStatus" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Style.Triggers>
@@ -202,11 +202,11 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="HardwareTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="HardwareTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontSize" Value="13"/>
     </Style>
-    <Style TargetType="TextBlock" x:Key="HardwareIsErrorTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="HardwareIsErrorTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsError}" Value="True">
@@ -231,7 +231,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="HardwareCanEditTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="HardwareCanEditTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding CanEdit}" Value="False">
@@ -239,7 +239,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="HardwareIsDirtyTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="HardwareIsDirtyTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsDirty}" Value="True">
@@ -482,7 +482,7 @@
                     <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
                         <StackPanel Orientation="Horizontal" Margin="6,3">
                             <Ellipse Width="5" Height="5" Fill="{TemplateBinding Foreground}" Margin="0,0,4,0"/>
-                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"/>
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" MaxWidth="240" />
                         </StackPanel>
                     </Border>
                 </ControlTemplate>

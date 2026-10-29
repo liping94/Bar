@@ -14,19 +14,19 @@ public sealed record DatabaseProviderChoice(DatabaseProvider Provider, string Na
 public sealed record DatabaseCreationInfo(DatabaseProvider Provider, string Name);
 
 /// <summary>类型只在新建时选择；连接名称的必填和重名提示由 WPF 验证绑定显示。</summary>
-public sealed partial class DatabaseConnectionDialogViewModel : ObservableValidator, IDialogResultable<DatabaseCreationInfo?>
+public sealed partial class DatabaseConnectionDialogViewModel : BarChip.Share.Localization.LocalizedObservableValidator, IDialogResultable<DatabaseCreationInfo?>
 {
     private HashSet<string> _existingNames = new(StringComparer.OrdinalIgnoreCase);
     private string _connectionName = "";
     private DatabaseProviderChoice? _selectedProvider;
 
-    public static IReadOnlyList<DatabaseProviderChoice> Providers { get; } = new[]
-    {
-        new DatabaseProviderChoice(DatabaseProvider.SQLite, "SQLite", "DbLocalFile", "LocalSqlite"),
+    public static IReadOnlyList<DatabaseProviderChoice> Providers { get; } =
+    [
+       new DatabaseProviderChoice(DatabaseProvider.SQLite, "SQLite", "DbLocalFile", "LocalSqlite"),
         new(DatabaseProvider.SqlServer, "SQL Server", "DbRelational", "FactorySql"),
         new(DatabaseProvider.Oracle, "Oracle", "DbRelational", "FactoryOracle"),
         new(DatabaseProvider.LiteDB, "LiteDB", "DbLocalDocument", "LocalLite")
-    };
+    ];
 
     [Required(ErrorMessageResourceType = typeof(DatabaseValidationMessages), ErrorMessageResourceName = nameof(DatabaseValidationMessages.Required))]
     public DatabaseProviderChoice? SelectedProvider

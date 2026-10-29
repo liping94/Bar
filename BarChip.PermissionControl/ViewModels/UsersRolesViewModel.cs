@@ -10,7 +10,7 @@ using Prism.Mvvm;
 
 namespace BarChip.PermissionControl.ViewModels;
 
-public sealed class AccessChoice : BindableBase
+public sealed class AccessChoice : BarChip.Share.Localization.LocalizedBindableBase
 {
    private bool _selected;
    /// <summary>
@@ -39,7 +39,7 @@ public sealed class AccessChoice : BindableBase
    public bool IsSelected { get => _selected; set => SetProperty(ref _selected, value); }
 }
 
-public sealed class AccessGroup : BindableBase
+public sealed class AccessGroup : BarChip.Share.Localization.LocalizedBindableBase
 {
    private bool _updating;
    /// <summary>
@@ -64,10 +64,10 @@ public sealed class AccessGroup : BindableBase
    /// <param name="name">名称。</param>
    /// <param name="pages">可导航页面集合。</param>
    /// <param name="readOnly">是否禁止编辑。</param>
-   public AccessGroup(string name, IEnumerable<AccessChoice> pages, bool readOnly = false)
+   public AccessGroup(string name, IEnumerable<AccessChoice> pages, bool readOnly = false, string? code = null)
    {
       Name = name; Pages = [.. pages]; IsReadOnly = readOnly;
-      IsExpanded = name == "测试参数";
+      IsExpanded = code == ApplicationPermissions.Parameters;
       foreach (var page in Pages) page.PropertyChanged += (_, _) => { if (!_updating) Refresh(); };
    }
    /// <summary>
@@ -77,7 +77,7 @@ public sealed class AccessGroup : BindableBase
    /// <summary>
    /// 摘要信息。
    /// </summary>
-   public string Summary => $"{Pages.Count(p => p.Available && p.IsSelected)} / {Pages.Count(p => p.Available)} 项可用";
+   [BarChip.Language.LocalizedProperty] public string Summary => BarChip.Language.LangService.Instance.Format("Ui01Available", Pages.Count(p => p.Available && p.IsSelected), Pages.Count(p => p.Available));
    /// <summary>
    /// 是否选中。
    /// </summary>
@@ -100,7 +100,7 @@ public sealed class AccessGroup : BindableBase
 /// <summary>
 /// 提供用户与角色两个编辑页签，并在鉴权后提交事务写入。
 /// </summary>
-public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
+public partial class UsersRolesViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
    private readonly IPermissionStore? _store;
    private bool _loading, _dirty, _newUser, _newRole;
@@ -277,7 +277,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <summary>
    /// 状态说明。
    /// </summary>
-   public string Status => IsDirty ? "有未保存的更改" : "所有更改已保存";
+   [BarChip.Language.LocalizedProperty] public string Status => IsDirty ? BarChip.Language.LangService.Instance.GetValue("UiUnsavedChanges") : BarChip.Language.LangService.Instance.GetValue("UiAllChangesSaved");
    /// <summary>
    /// 提示或日志消息。
    /// </summary>
@@ -298,7 +298,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// 处理离开当前用户或角色编辑前的草稿。
    /// </summary>
    /// <returns>处理离开当前用户或角色编辑前的草稿是否成功。</returns>
-   private async Task<bool> LeaveDraftAsync() => CanInteract && (!IsDirty || await AskAsync("还有未保存的更改，是否放弃本次修改？"));
+   private async Task<bool> LeaveDraftAsync() => CanInteract && (!IsDirty || await AskAsync(BarChip.Language.LangService.Instance.GetValue("UiThereAreUnsavedChangesDiscardThem")));
    /// <summary>
    /// 当前操作所需的权限编码。
    /// </summary>
@@ -350,7 +350,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
       var assigned = _user is not null && !_newUser ? _store.GetUserRoleIds(_user.Id!) : [];
       foreach (var role in Roles)
       {
-         var choice = new AccessChoice { Id = role.Id, Name = role.Name + (role.IsEnabled ? "" : "（已停用）"), IsSelected = assigned.Contains(role.Id), CanEdit = !IsSuperAdministrator };
+         var choice = new AccessChoice { Id = role.Id, Name = role.Name + (role.IsEnabled ? "" : BarChip.Language.LangService.Instance.GetValue("UiDisabled")), IsSelected = assigned.Contains(role.Id), CanEdit = !IsSuperAdministrator };
          choice.PropertyChanged += (_, _) => { Mark(); PreviewUser(); };
          RoleChoices.Add(choice);
       }
@@ -369,7 +369,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          RoleChoices.Where(c => c.IsSelected).Select(c => new UserRoleAssignment(preview.Id, c.Id)), data.PermissionRules.Where(r => r.SubjectType == PermissionSubjectType.Role)));
       UserAccess.Clear();
       foreach (var group in ApplicationPermissions.Groups)
-         UserAccess.Add(new(group.Name, group.Pages.Select(p => new AccessChoice { Id = p.Code, Name = p.Name, Available = p.Available, CanEdit = false, IsSelected = p.Available && service.HasPermission(preview.Id, p.Code), Hint = p.Available ? "勾选表示可使用" : "暂未开放" }), true));
+         UserAccess.Add(new(group.Name, group.Pages.Select(p => new AccessChoice { Id = p.Code, Name = p.Name, Available = p.Available, CanEdit = false, IsSelected = p.Available && service.HasPermission(preview.Id, p.Code), Hint = p.Available ? BarChip.Language.LangService.Instance.GetValue("UiCheckedItemsAreAllowed") : BarChip.Language.LangService.Instance.GetValue("UiNotAvailableYet") }), true, group.Code));
    }
    /// <summary>
    /// 为角色编辑草稿建立权限预览服务。
@@ -410,10 +410,10 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
                var result = inherited.Authorize("preview", p.Code);
                var editable = p.Available && result.Reason is not (AuthorizationReason.ExplicitlyDenied or AuthorizationReason.ModuleDisabled or AuthorizationReason.ModuleNotFound);
                var choice = new AccessChoice { Id = p.Code, Name = p.Name, Available = p.Available, CanEdit = editable, IsSelected = p.Available && service.HasPermission("preview", p.Code),
-                  Hint = !p.Available ? "暂未开放" : !editable ? "模块已停用或上级规则明确拒绝，不能在此放开。" : "选择此角色可使用的页签" };
+                  Hint = !p.Available ? BarChip.Language.LangService.Instance.GetValue("UiNotAvailableYet") : !editable ? BarChip.Language.LangService.Instance.GetValue("UiThisModuleIsDisabledOrExplicitlyDeniedByA") : BarChip.Language.LangService.Instance.GetValue("UiSelectTabsAvailableToThisRole") };
                choice.PropertyChanged += (_, _) => Mark(); return choice;
             });
-            RoleAccess.Add(new(group.Name, choices));
+            RoleAccess.Add(new(group.Name, choices, code: group.Code));
          }
       }
       RaisePropertyChanged(nameof(HasRole)); _loading = loading; IsDirty = false; Message = "";
@@ -449,7 +449,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          if (!CanInteract) return;
          PermissionSession.Current.Demand(RequiredCode);
          if (SelectedTab == 0) SaveUser(); else if (!await SaveRole()) return;
-         Reload(); Message = "已保存，权限已同步生效。";
+         Reload(); Message = BarChip.Language.LangService.Instance.GetValue("UiSavedPermissionsAreNowActive");
       }
       catch (Exception e) { Message = e.GetBaseException().Message; }
    }
@@ -458,14 +458,14 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// </summary>
    private void SaveUser()
    {
-      if (_user is null) throw new InvalidOperationException("请选择用户。");
-      if (string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(LoginName)) throw new InvalidOperationException("请填写显示名称和登录账号。");
-      if (!IsSuperAdministrator && !RoleChoices.Any(c => c.IsSelected)) throw new InvalidOperationException("请至少选择一个角色。");
+      if (_user is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSelectAUser"));
+      if (string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(LoginName)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiEnterADisplayNameAndLoginAccount"));
+      if (!IsSuperAdministrator && !RoleChoices.Any(c => c.IsSelected)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSelectAtLeastOneRole"));
       var latest = _store!.GetUsers().FirstOrDefault(u => u.Id == _user.Id);
-      if (!_newUser && latest is null) throw new InvalidOperationException("该用户已被删除，请重新加载。");
-      if (latest?.IsSuperAdministrator != _user.IsSuperAdministrator && !_newUser) throw new InvalidOperationException("账号身份已改变，请重新加载。");
+      if (!_newUser && latest is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiThisUserWasDeletedReloadToContinue"));
+      if (latest?.IsSuperAdministrator != _user.IsSuperAdministrator && !_newUser) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiAccountIdentityChangedReloadToContinue"));
       var credential = string.IsNullOrEmpty(Password) ? latest?.Credential : PasswordCredential.Create(Password);
-      if (credential is null) throw new InvalidOperationException("请设置初始密码。");
+      if (credential is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSetAnInitialPassword"));
       var user = new UserAccount { Id = _user.Id, UserName = LoginName.Trim(), DisplayName = DisplayName.Trim(), IsEnabled = IsSuperAdministrator || UserEnabled,
          IsSuperAdministrator = IsSuperAdministrator, Credential = credential };
       _store.SaveUserWithRoles(user, RoleChoices.Where(c => c.IsSelected).Select(c => c.Id));
@@ -476,7 +476,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <returns>保存角色信息是否成功。</returns>
    private async Task<bool> SaveRole()
    {
-      if (_role is null || string.IsNullOrWhiteSpace(RoleName)) throw new InvalidOperationException("请填写角色名称。");
+      if (_role is null || string.IsNullOrWhiteSpace(RoleName)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiEnterARoleName"));
       var modules = _store!.GetModules().ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
       var leaves = ApplicationPermissions.Pages.Select(p => modules.GetValueOrDefault(p.Code)?.Id).Where(id => id is not null).ToHashSet();
       var old = _store.GetPermissionRules(PermissionSubjectType.Role, _role.Id);
@@ -489,7 +489,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          else if (old.Any(r => r.ModuleId == module.Id && r.Effect == PermissionEffect.Deny) || inherited.HasPermission("preview", choice.Id))
             rules.Add(new(PermissionSubjectType.Role, _role.Id, module.Id, PermissionEffect.Deny));
       }
-      if (!_newRole && _store.GetUsers().Any(u => _store.GetUserRoleIds(u.Id!).Contains(_role.Id)) && !await AskAsync("保存后，使用该角色的用户将立即按新的页签权限访问。是否保存？")) return false;
+      if (!_newRole && _store.GetUsers().Any(u => _store.GetUserRoleIds(u.Id!).Contains(_role.Id)) && !await AskAsync(BarChip.Language.LangService.Instance.GetValue("UiSavingUpdatesTabAccessImmediatelyForUsersWithThis"))) return false;
       PermissionSession.Current.Demand(ApplicationPermissions.Roles);
       _store.SaveRoleWithPermissions(_role with { Name = RoleName.Trim(), Description = Description.Trim(), IsEnabled = RoleEnabled }, rules);
       return true;
@@ -508,7 +508,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          if (!CanInteract) return;
          PermissionSession.Current.Demand(ApplicationPermissions.Users);
          if (_user is null || _newUser || IsSuperAdministrator) return;
-         if (await AskAsync($"删除用户「{_user.EffectiveDisplayName}」及其角色关联？")) { PermissionSession.Current.Demand(ApplicationPermissions.Users); _store!.DeleteUser(_user.Id!); Reload(); }
+         if (await AskAsync(BarChip.Language.LangService.Instance.Format("UiDeleteUser0AndTheirRoleAssignments", _user.EffectiveDisplayName))) { PermissionSession.Current.Demand(ApplicationPermissions.Users); _store!.DeleteUser(_user.Id!); Reload(); }
       }
       catch (Exception e) { Message = e.Message; }
    }
@@ -522,7 +522,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          if (!CanInteract) return;
          PermissionSession.Current.Demand(ApplicationPermissions.Roles);
          if (_role is null || _newRole) return;
-         if (await AskAsync($"删除角色「{_role.Name}」？正在使用的角色需要先解除用户关联。")) { PermissionSession.Current.Demand(ApplicationPermissions.Roles); _store!.DeleteRole(_role.Id); Reload(); }
+         if (await AskAsync(BarChip.Language.LangService.Instance.Format("UiDeleteRole0RemoveItsUserAssignmentsFirstIf", _role.Name))) { PermissionSession.Current.Demand(ApplicationPermissions.Roles); _store!.DeleteRole(_role.Id); Reload(); }
       }
       catch (Exception e) { Message = e.Message; }
    }

@@ -80,7 +80,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="PermissionManagementIsDirectoryTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="PermissionManagementIsDirectoryTextBlockStyle">
         <Setter Property="FontWeight" Value="Normal"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsDirectory}" Value="True">
@@ -131,11 +131,11 @@
         </Setter>
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource ButtonSecondary}" x:Key="PermissionManagementButtonStyle"/>
-    <Style TargetType="TextBlock" x:Key="PermissionManagementTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="PermissionManagementTextBlockStyle">
         <!-- 继承所在按钮/列表项的前景，避免选中后仍被局部样式强制为深色。 -->
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style x:Key="RoleModuleRowPrimaryTextStyle" TargetType="{x:Type TextBlock}">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="RoleModuleRowPrimaryTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -149,7 +149,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="RoleModuleRowSecondaryTextStyle" TargetType="{x:Type TextBlock}">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="RoleModuleRowSecondaryTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -160,7 +160,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="RoleModuleRowCodeTextStyle" TargetType="{x:Type TextBlock}">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="RoleModuleRowCodeTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -239,9 +239,9 @@
                                 </Grid>
                                 <TextBlock Grid.Column="1" Text="{Binding Item.Module.Code}" Style="{StaticResource RoleModuleRowCodeTextStyle}"/>
                                 <ComboBox Grid.Column="2" Width="105" VerticalAlignment="Center" HorizontalAlignment="Center" SelectedValue="{Binding Item.Mode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag">
-                                    <ComboBoxItem Content="未设置" Tag="{x:Static enums:PermissionAssignmentMode.Unset}"/>
-                                    <ComboBoxItem Content="允许" Tag="{x:Static enums:PermissionAssignmentMode.Allow}"/>
-                                    <ComboBoxItem Content="拒绝" Tag="{x:Static enums:PermissionAssignmentMode.Deny}"/>
+                                    <ComboBoxItem Content="{DynamicResource UiNotSet}" Tag="{x:Static enums:PermissionAssignmentMode.Unset}"/>
+                                    <ComboBoxItem Content="{DynamicResource UiAllow}" Tag="{x:Static enums:PermissionAssignmentMode.Allow}"/>
+                                    <ComboBoxItem Content="{DynamicResource UiDeny}" Tag="{x:Static enums:PermissionAssignmentMode.Deny}"/>
                                 </ComboBox>
                                 <CheckBox Grid.Column="3" IsChecked="{Binding Item.AppliesToDescendants, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Item.CanApplyToDescendants}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
@@ -277,7 +277,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="PermissionManagementTextBlockStyle2">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="PermissionManagementTextBlockStyle2">
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -292,18 +292,18 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
     </Style>
     <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource RoleModuleRowTreeItemStyle}" x:Key="PermissionManagementTreeViewItemStyle"/>
-    <Style x:Key="UsersRolesListSecondaryText" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="UsersRolesListSecondaryText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Style.Triggers><DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
             <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}"/>
         </DataTrigger></Style.Triggers>
     </Style>
-    <Style x:Key="UsersRolesLabel" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="UsersRolesLabel" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Margin" Value="0,0,0,7"/>
     </Style>
-    <Style x:Key="UsersRolesSection" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="UsersRolesSection" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Margin" Value="0,22,0,12"/>
     </Style>

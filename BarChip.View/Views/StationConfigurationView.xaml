@@ -1,5 +1,6 @@
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:prism="http://prismlibrary.com/"
+             xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:prism="http://prismlibrary.com/"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:models="clr-namespace:BarChip.View.Models"
              xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
@@ -24,7 +25,7 @@
                 <Setter Property="Visibility" Value="Collapsed" />
                 <Style.Triggers><DataTrigger Binding="{Binding CurrentTab}" Value="Flow"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
             </Style>
-            <Style x:Key="StationEditorMessage" TargetType="TextBlock">
+            <Style BasedOn="{StaticResource TextLayout}" x:Key="StationEditorMessage" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Margin" Value="0,0,12,12" />
                 <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger><Trigger Property="Text" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
             </Style>
@@ -40,11 +41,11 @@
         <Grid x:Name="PageToolbar" Margin="0,0,0,14">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="工位配置" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock Text="设置工位信息、绑定设备，编排测试流程。" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,6,0,0" />
+                <TextBlock Text="{DynamicResource HpStation}" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource UiConfigureStationsBindDevicesAndBuildTestFlows}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,6,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="SaveStationButton" Content="保存全部" Width="108" Height="36" Command="{Binding SaveDataCommand}" Style="{StaticResource StationPrimaryAction}" ToolTip="保存当前型号的工位、流程和测试参数（Ctrl+S）" />
+                <Button x:Name="SaveStationButton" Content="{DynamicResource UiSaveAll}" Width="108" Height="36" Command="{Binding SaveDataCommand}" Style="{StaticResource StationPrimaryAction}" ToolTip="{DynamicResource UiSaveStationsFlowsAndTestParametersForTheCurrent}" />
             </StackPanel>
         </Grid>
         <Grid Grid.Row="1">
@@ -53,14 +54,14 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <Grid Margin="4,0,2,14">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="工位列表" FontSize="14" FontWeight="SemiBold" /><TextBlock Text="{Binding Stations.Count}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" /></StackPanel>
-                        <Button x:Name="AddStationButton" HorizontalAlignment="Right" Width="26" Height="26" Style="{StaticResource StationInlineLink}" Padding="4" Command="{Binding AddStationCommand}" Click="AddStationClicked" ToolTip="新增工位" AutomationProperties.Name="新增工位">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{DynamicResource UiStations}" FontSize="14" FontWeight="SemiBold" MaxWidth="240" /><TextBlock Text="{Binding Stations.Count}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" MaxWidth="240" /></StackPanel>
+                        <Button x:Name="AddStationButton" HorizontalAlignment="Right" Width="26" Height="26" Style="{StaticResource StationInlineLink}" Padding="4" Command="{Binding AddStationCommand}" Click="AddStationClicked" ToolTip="{DynamicResource UiAddStation}" AutomationProperties.Name="{DynamicResource UiAddStation}">
                             <Path Data="{StaticResource DeviceAddIcon}" Style="{StaticResource DeviceIcon}" Width="14" Height="14" />
                         </Button>
                     </Grid>
                     <Grid Grid.Row="1" Margin="0,0,0,12">
-                        <TextBox x:Name="StationSearch" ToolTip="搜索工位名称" Style="{StaticResource StationInlineInput}" />
-                        <TextBlock Text="搜索工位名称" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" Style="{StaticResource TestSettingTextTextBlockStyle}" />
+                        <TextBox x:Name="StationSearch" ToolTip="{DynamicResource UiSearchStations}" Style="{StaticResource StationInlineInput}" />
+                        <TextBlock Text="{DynamicResource UiSearchStations}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" Style="{StaticResource TestSettingTextTextBlockStyle}" />
                     </Grid>
                     <ListBox x:Name="StationList" Grid.Row="2" ItemsSource="{Binding Stations}" SelectedItem="{Binding CurrentStation,Mode=TwoWay}" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource TestSettingStationListListBoxItemStyle}">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -75,25 +76,25 @@
                                  SelectedValuePath="NavigateView" SelectedValue="{Binding CurrentTab,Mode=TwoWay}" ItemContainerStyle="{StaticResource StationPageTabItem}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.ItemsPanel><ItemsPanelTemplate><hc:SimpleStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                            <models:ConditionPageItem Title="工位设置" NavigateView="Basic" />
-                            <models:ConditionPageItem Title="流程配置" NavigateView="Flow" />
+                            <models:ConditionPageItem Title="UiStationSettings" NavigateView="Basic" />
+                            <models:ConditionPageItem Title="TsvMenuFlow" NavigateView="Flow" />
                         </ListBox>
-                        <StackPanel Grid.Row="1"><TextBlock Text="{Binding NavigationError}" Style="{StaticResource StationEditorMessage}" /><TextBlock x:Name="EditorError" Text="{Binding Editor.ErrorMessage}" Style="{StaticResource StationEditorMessage}" /></StackPanel>
+                        <StackPanel Grid.Row="1"><TextBlock Text="{loc:Display Messages=True, Value={Binding NavigationError}}" Style="{StaticResource StationEditorMessage}" /><TextBlock x:Name="EditorError" Text="{loc:Display Messages=True, Value={Binding Editor.ErrorMessage}}" Style="{StaticResource StationEditorMessage}" /></StackPanel>
                         <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource StationBasicVisibility}">
                             <StackPanel>
                                 <Border x:Name="BasicInformation" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="20" Margin="0,0,12,0" IsEnabled="{Binding CanEdit}">
                                     <StackPanel>
-                                        <TextBlock Text="基本信息" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
+                                        <TextBlock Text="{DynamicResource UiGeneral}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
                                         <Grid DataContext="{Binding Editor}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="1*" /></Grid.ColumnDefinitions>
-                                            <StackPanel Margin="0,0,20,0"><TextBlock Text="工位名称" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationNameInput" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="工位名称" /></StackPanel>
-                                            <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="前缀标识" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="前缀标识" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="工位索引" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" AutomationProperties.Name="工位索引" /></StackPanel>
+                                            <StackPanel Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiStationName}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationNameInput" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiStationName}" /></StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiPrefixID}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiPrefixID}" /></StackPanel>
+                                            <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource UiStationIndex}" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" AutomationProperties.Name="{DynamicResource UiStationIndex}" /></StackPanel>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
                                 <StackPanel x:Name="DeviceSectionHeading" Margin="0,24,0,16">
-                                    <TextBlock Text="工位设备" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource UiStationDevices}" FontSize="15" FontWeight="SemiBold" />
                                 </StackPanel>
                                 <ItemsControl x:Name="DeviceBindingsEditor" ItemsSource="{Binding Editor.Groups}" ItemTemplate="{StaticResource StationInlineDeviceGroup}" IsEnabled="{Binding CanEdit}" SizeChanged="DeviceAreaSizeChanged">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding DeviceColumns,RelativeSource={RelativeSource AncestorType=UserControl}}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -104,9 +105,9 @@
                     </Grid>
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasStation}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                        <TextBlock Text="当前型号尚无工位" FontSize="17" HorizontalAlignment="Center" Margin="0,0,0,10" />
-                        <TextBlock Text="新增后即可在此填写信息、绑定设备。" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,20" />
-                        <Button Content="新增工位" Command="{Binding AddStationCommand}" Style="{StaticResource StationPrimaryAction}" HorizontalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource UiNoStationsInThisModel}" FontSize="17" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="{DynamicResource UiAddAStationToEditItsDetailsAndBind}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,20" />
+                        <Button Content="{DynamicResource UiAddStation}" Command="{Binding AddStationCommand}" Style="{StaticResource StationPrimaryAction}" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
             </Border>

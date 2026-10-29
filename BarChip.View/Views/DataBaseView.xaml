@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -62,17 +63,20 @@
                     Content="{DynamicResource DbReload}"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding ReloadCommand}"
-                    Margin="0,0,8,0" />
+                    Margin="0,0,8,0"
+                    MaxWidth="180" />
                 <Button
                     Content="{DynamicResource DbReadFile}"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding ImportCommand}"
-                    Margin="0,0,8,0" />
+                    Margin="0,0,8,0"
+                    MaxWidth="180" />
                 <Button
                     Style="{StaticResource ButtonAccent}"
                     Command="{Binding AddCommand}"
                     AutomationProperties.AutomationId="AddDatabase"
-                    Margin="0">
+                    Margin="0"
+                    MaxWidth="180" >
                     <StackPanel
                         Orientation="Horizontal">
                         <Path
@@ -80,7 +84,8 @@
                             Style="{StaticResource DeviceButtonIcon}" />
                         <TextBlock
                             Text="{DynamicResource DbAdd}"
-                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
+                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
+                            MaxWidth="240" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -192,7 +197,7 @@
         </Grid>
         <TextBlock
             Grid.Row="2"
-            Text="{Binding ErrorMessage}"
+            Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
             Style="{StaticResource DatabaseError}" />
         <Grid
             Grid.Row="3"
@@ -223,11 +228,13 @@
                     Content="{DynamicResource DbRevert}"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding RevertCommand}"
-                    Margin="0,0,9,0" />
+                    Margin="0,0,9,0"
+                    MaxWidth="180" />
                 <Button
                     Style="{StaticResource ButtonAccent}"
                     Command="{Binding SaveCommand}"
-                    Margin="0">
+                    Margin="0"
+                    MaxWidth="180" >
                     <StackPanel
                         Orientation="Horizontal">
                         <Path
@@ -235,7 +242,8 @@
                             Style="{StaticResource DeviceButtonIcon}" />
                         <TextBlock
                             Text="{DynamicResource DbSave}"
-                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
+                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
+                            MaxWidth="240" />
                     </StackPanel>
                 </Button>
             </StackPanel>

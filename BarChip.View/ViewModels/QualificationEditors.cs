@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using BarChip.Common.Models;
@@ -8,7 +8,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed class QualificationRuleEditor : BindableBase, IDisposable
+public sealed class QualificationRuleEditor : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
     private readonly Action _edited;
     private readonly Action<QualificationRule> _remove;
@@ -83,12 +83,12 @@ public sealed class QualificationRuleEditor : BindableBase, IDisposable
     /// <summary>
     /// 选择操作提示。
     /// </summary>
-    public string SelectionHint => !IsEnabled ? "不参与判断 · 配置保留"
-        : HasMissingSelection ? "属性不可用 · 原范围保留" : Model.Target is null ? "请选择判断项" : "";
+    [BarChip.Language.LocalizedProperty] public string SelectionHint => !IsEnabled ? BarChip.Language.LangService.Instance.GetValue("UiEvaluationDisabledSettingsRetained")
+        : HasMissingSelection ? BarChip.Language.LangService.Instance.GetValue("UiPropertyUnavailableRangesRetained") : Model.Target is null ? BarChip.Language.LangService.Instance.GetValue("UiSelectACriterion") : "";
     /// <summary>
     /// 档位选择提示。
     /// </summary>
-    public string RangeHint => IsInvalidRange ? "请填写有效范围，Min ≤ Max" : "";
+    [BarChip.Language.LocalizedProperty] public string RangeHint => IsInvalidRange ? BarChip.Language.LangService.Instance.GetValue("UiEnterAValidRangeWithMinMax") : "";
     /// <summary>
     /// 将数值转换为界面或协议要求的文本。
     /// </summary>

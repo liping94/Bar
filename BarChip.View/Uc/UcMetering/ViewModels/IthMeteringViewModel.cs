@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -14,12 +14,12 @@ public partial class IthMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions(
       [
-         new FuncItem{Description = "线性拟合",FuncMode = FuncMode.LinearFit},
-         new FuncItem{Description = "多阶微分",FuncMode = FuncMode.SecondOrderDifferential}
+         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiLinearFit"),FuncMode = FuncMode.LinearFit},
+         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiHigherOrderDifferentiation"),FuncMode = FuncMode.SecondOrderDifferential}
       ],
       [
-         new AddFunItem{Description = "指定电流区间(mA)",AddMode = FuncAddMode.SpecifiedCurRange},
-         new AddFunItem{Description = "指定功率区间(mW)",AddMode = FuncAddMode.SpecifiedPowerRange}
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
       ]);
    }
 

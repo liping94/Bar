@@ -1,4 +1,4 @@
-﻿using BarChip.View.Conditions;
+using BarChip.View.Conditions;
 using BarChip.View.Services;
 using BarChip.PermissionControl;
 using AppContext = BarChip.View.Store.AppContext;
@@ -76,7 +76,7 @@ public partial class CurvilinearViewModel
         }
         else { SelectedType = null; Search = ""; OnlyDirty = false; }
         UpdatePreview();
-        if (station is null) Message = "请选择工位以配置曲线坐标。";
+        if (station is null) Message = BarChip.Language.LangService.Instance.GetValue("UiSelectAStationToConfigureChartAxes");
         TypeView.Refresh(); RaisePropertyChanged(nameof(CanEdit)); RefreshCommands();
     }
 
@@ -91,7 +91,7 @@ public partial class CurvilinearViewModel
         var pending = _stationDrafts.SelectMany(pair => pair.Value.Types.Where(t => t.IsDirty)
             .Select(type => (Store: _context.GetPlotTypes(pair.Key), Type: type))).ToArray();
         foreach (var item in pending)
-            if (item.Type.Error.Length > 0) throw new InvalidOperationException($"曲线类型“{item.Type.Name}”配置无效：{item.Type.Error}");
+            if (item.Type.Error.Length > 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidConfigurationForChartType01", item.Type.Name, item.Type.Error));
         foreach (var item in pending) item.Type.AcceptSaved(await item.Store.SaveAsync(item.Type.Snapshot()));
         TypeView.Refresh(); RefreshCommands();
     }

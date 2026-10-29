@@ -1,5 +1,14 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style x:Key="TextPrimary" TargetType="TextBlock">
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language">
+    <Style x:Key="TextLayout" TargetType="TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    </Style>
+    <Style x:Key="TextPrimary" TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
     <Style x:Key="TextBody" TargetType="TextBlock" BasedOn="{StaticResource TextPrimary}">
@@ -8,4 +17,44 @@
     <Style x:Key="TextEllipsis" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
+    <!-- 字符串内容也参与有限宽度布局，按钮、页签和表头不会因翻译变长而撑开。 -->
+    <DataTemplate DataType="{x:Type sys:String}">
+        <TextBlock
+            Text="{Binding}"
+            Style="{StaticResource TextLayout}"
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="NoWrap"
+            ToolTip="{Binding}" />
+    </DataTemplate>
+    <!-- 仅供固定选项使用，SelectedItem/SelectedValue 始终保留原值。 -->
+    <DataTemplate x:Key="LocalizedOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Value={Binding}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
+    <DataTemplate x:Key="LocalizedNameOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Value={Binding Name}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
+    <DataTemplate x:Key="LocalizedMessageOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Messages=True, Value={Binding Message}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
+    <DataTemplate x:Key="LocalizedSelectionLabelOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Metric=True, Value={Binding SelectionLabel}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
+    <DataTemplate x:Key="LocalizedDescriptionOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Value={Binding Description}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
+    <DataTemplate x:Key="LocalizedTitleOptionTemplate">
+        <TextBlock
+            Text="{loc:Display Value={Binding Title}}"
+            Style="{StaticResource TextLayout}" />
+    </DataTemplate>
 </ResourceDictionary>

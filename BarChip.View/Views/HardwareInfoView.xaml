@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -50,7 +51,7 @@
                     Height="28"
                     Padding="7"
                     Command="{Binding CloseCommand}"
-                    ToolTip="关闭">
+                    ToolTip="{DynamicResource DbDisabled}">
                     <Path
                         Style="{StaticResource DeviceIcon}"
                         Data="{StaticResource DeviceCloseIcon}" />
@@ -63,11 +64,12 @@
                         Stroke="{DynamicResource HeaderTextBrush}"
                         Margin="0,0,10,0" />
                     <TextBlock
-                        Text="添加设备"
+                        Text="{DynamicResource UiAddDevice}"
                         FontSize="18"
                         FontWeight="SemiBold"
                         Foreground="{DynamicResource HeaderTextBrush}"
-                        VerticalAlignment="Center" />
+                        VerticalAlignment="Center"
+                        MaxWidth="240" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -78,7 +80,7 @@
                 Style="{StaticResource HardwareCard}">
                 <StackPanel>
                     <TextBlock
-                        Text="设备类型"
+                        Text="{DynamicResource UiDeviceType}"
                         Style="{StaticResource HardwareLabel}" />
                     <ComboBox
                         ItemsSource="{x:Static vm:HardwareViewModel.HardwareKinds}"
@@ -86,7 +88,7 @@
                         SelectedValuePath="Value"
                         SelectedValue="{Binding Result.Kind,Mode=TwoWay}" />
                     <TextBlock
-                        Text="设备名称"
+                        Text="{DynamicResource UiDeviceName}"
                         Style="{StaticResource HardwareLabel}"
                         Margin="0,18,0,7" />
                     <TextBox
@@ -96,20 +98,20 @@
                         Visibility="{Binding Result.IsSourceMeter,Converter={StaticResource CreationVisibility}}"
                         Margin="0,18,0,0">
                         <TextBlock
-                            Text="源表型号"
+                            Text="{DynamicResource UiSourceMeterModel}"
                             Style="{StaticResource HardwareLabel}" />
                         <ComboBox
                             ItemsSource="{Binding Result.SourceModels}"
                             SelectedItem="{Binding Result.SelectedModel}"
                             DisplayMemberPath="DisplayName" />
                         <TextBlock
-                            Text="{Binding Result.SelectedModel.Description}"
+                            Text="{loc:Display Value={Binding Result.SelectedModel.Description}}"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             FontSize="12"
                             Margin="0,9,0,0" />
                         <TextBlock
-                            Text="创建后配置通信参数和四类档位。待接入型号仅用于准备配置。"
+                            Text="{DynamicResource UiConfigureCommunicationAndTheFourRangeTypesAfterCreation}"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             FontSize="12"
@@ -118,7 +120,7 @@
                 </StackPanel>
             </Border>
             <TextBlock
-                Text="{Binding ErrorMessage}"
+                Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
                 Foreground="{DynamicResource DangerBrush}"
                 TextWrapping="Wrap" />
         </StackPanel>
@@ -131,22 +133,25 @@
                 Orientation="Horizontal"
                 HorizontalAlignment="Right">
                 <Button
-                    Content="取消"
+                    Content="{DynamicResource DbCancel}"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding CloseCommand}"
-                    Margin="0,0,8,0" />
+                    Margin="0,0,8,0"
+                    MaxWidth="180" />
                 <Button
                     Style="{StaticResource ButtonAccent}"
                     Command="{Binding SureCommand}"
-                    IsDefault="True">
+                    IsDefault="True"
+                    MaxWidth="180" >
                     <StackPanel
                         Orientation="Horizontal">
                         <Path
                             Style="{StaticResource DeviceButtonIcon}"
                             Data="{StaticResource DeviceAddIcon}" />
                         <TextBlock
-                            Text="创建设备"
-                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
+                            Text="{DynamicResource UiCreateDevice}"
+                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
+                            MaxWidth="240" />
                     </StackPanel>
                 </Button>
             </StackPanel>

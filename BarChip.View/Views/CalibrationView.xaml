@@ -1,6 +1,7 @@
 <UserControl
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -55,13 +56,15 @@
                 GroupName="CalibrationPage"
                 Content="{DynamicResource TcResultTab}"
                 IsChecked="{Binding IsResultCalibration}"
-                Style="{StaticResource TcTab}" />
+                Style="{StaticResource TcTab}"
+                MaxWidth="180" />
             <RadioButton
                 x:Name="TemperatureCalibrationTab"
                 GroupName="CalibrationPage"
                 Content="{DynamicResource TcTemperatureTab}"
                 IsChecked="{Binding IsTemperatureCalibration}"
-                Style="{StaticResource TcTab}" />
+                Style="{StaticResource TcTab}"
+                MaxWidth="180" />
         </StackPanel>
         <views:TemperatureCalibrationView
             x:Name="TemperaturePage"
@@ -145,7 +148,8 @@
                                             x:Name="KeyRangeButton"
                                             Content="{DynamicResource CalKeyCoefficients}"
                                             Command="{Binding SetRangeCommand}"
-                                            CommandParameter="Key">
+                                            CommandParameter="Key"
+                                            MaxWidth="180" >
                                             <Button.Style>
                                                 <StaticResource
                                                     ResourceKey="CalibrationKeyRangeButtonButtonStyle" />
@@ -154,7 +158,8 @@
                                         <Button
                                             Content="{DynamicResource CalCompensation}"
                                             Command="{Binding SetRangeCommand}"
-                                            CommandParameter="Compensation">
+                                            CommandParameter="Compensation"
+                                            MaxWidth="180" >
                                             <Button.Style>
                                                 <StaticResource
                                                     ResourceKey="CalibrationIsCompensationRangeButtonStyle" />
@@ -164,7 +169,8 @@
                                             x:Name="AllRangeButton"
                                             Content="{DynamicResource CalAllParameters}"
                                             Command="{Binding SetRangeCommand}"
-                                            CommandParameter="All">
+                                            CommandParameter="All"
+                                            MaxWidth="180" >
                                             <Button.Style>
                                                 <StaticResource
                                                     ResourceKey="CalibrationAllRangeButtonButtonStyle" />
@@ -195,7 +201,8 @@
                                     Content="{DynamicResource CalDeviationFirst}"
                                     IsChecked="{Binding DeviationFirst}"
                                     VerticalAlignment="Center"
-                                    Margin="0,4,0,4" />
+                                    Margin="0,4,0,4"
+                                    MaxWidth="180" />
                             </WrapPanel>
                         </DockPanel>
                         <DataGrid
@@ -520,7 +527,8 @@
                                                     Margin="0,0,5,0" />
                                                 <TextBlock
                                                     Text="{DynamicResource CalSamplingWindow}"
-                                                    Style="{StaticResource CalMuted}" />
+                                                    Style="{StaticResource CalMuted}"
+                                                    MaxWidth="240" />
                                             </StackPanel>
                                             <TextBlock
                                                 Text="{DynamicResource CalTiming}"
@@ -548,14 +556,16 @@
                                         hc:IconElement.Geometry="{StaticResource CalPowerIcon}"
                                         Margin="0,0,8,0"
                                         ToolTip="{DynamicResource CalAcquisitionUnavailable}"
-                                        ToolTipService.ShowOnDisabled="True" />
+                                        ToolTipService.ShowOnDisabled="True"
+                                        MaxWidth="180" />
                                     <Button
                                         Content="{DynamicResource CalRead}"
                                         IsEnabled="False"
                                         Style="{StaticResource ButtonSecondary}"
                                         hc:IconElement.Geometry="{StaticResource CalReadIcon}"
                                         ToolTip="{DynamicResource CalAcquisitionUnavailable}"
-                                        ToolTipService.ShowOnDisabled="True" />
+                                        ToolTipService.ShowOnDisabled="True"
+                                        MaxWidth="180" />
                                 </StackPanel>
                                 <DockPanel
                                     Margin="0,0,0,12">
@@ -674,7 +684,8 @@
                                                 <TextBlock
                                                     Text="{DynamicResource CalSavedSeries}"
                                                     Style="{StaticResource CalMuted}"
-                                                    Margin="0,0,10,0" />
+                                                    Margin="0,0,10,0"
+                                                    MaxWidth="240" />
                                                 <Ellipse
                                                     Width="6"
                                                     Height="6"
@@ -682,7 +693,8 @@
                                                     Margin="0,0,5,0" />
                                                 <TextBlock
                                                     Text="{DynamicResource CalDraftSeries}"
-                                                    Style="{StaticResource CalMuted}" />
+                                                    Style="{StaticResource CalMuted}"
+                                                    MaxWidth="240" />
                                             </StackPanel>
                                             <TextBlock
                                                 Text="{DynamicResource CalRelativeDeviation}"
@@ -817,7 +829,7 @@
                     x:Name="CalibrationMessage"
                     uc:ResourceText.Key="{Binding MessageKey}"
                     TextWrapping="Wrap"
-                    ToolTip="{Binding ErrorDetail}">
+                    ToolTip="{loc:Display Messages=True, Value={Binding ErrorDetail}}">
                     <TextBlock.Style>
                         <StaticResource
                             ResourceKey="CalibrationCalibrationMessageTextBlockStyle" />

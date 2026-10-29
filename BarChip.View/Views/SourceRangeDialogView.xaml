@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -51,7 +52,7 @@
                     Visibility="{Binding Editor.HasDefinitions,Converter={StaticResource DialogVisibility}}"
                     Margin="0,0,0,16">
                     <CheckBox
-                        Content="从型号档位选择"
+                        Content="{DynamicResource UiSelectFromModelBins}"
                         IsChecked="{Binding UseDefinition}" />
                     <ComboBox
                         ItemsSource="{Binding Editor.AvailableDefinitions}"
@@ -73,25 +74,25 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock
-                                Text="量程上限"
+                                Text="{DynamicResource UiRangeMaximum}"
                                 Style="{StaticResource HardwareLabel}" />
                             <TextBox
                                 x:Name="RangeValue"
                                 Text="{Binding Editor.InputValue,UpdateSourceTrigger=PropertyChanged}"
                                 MaxLength="40"
-                                AutomationProperties.Name="量程上限" />
+                                AutomationProperties.Name="{DynamicResource UiRangeMaximum}" />
                         </StackPanel>
                         <StackPanel
                             Grid.Column="2">
                             <TextBlock
-                                Text="单位"
+                                Text="{DynamicResource UiUnit}"
                                 Style="{StaticResource HardwareLabel}" />
                             <ComboBox
                                 x:Name="RangeUnit"
                                 ItemsSource="{Binding Editor.Units}"
                                 SelectedItem="{Binding Editor.SelectedUnit}"
                                 DisplayMemberPath="Symbol"
-                                AutomationProperties.Name="单位" />
+                                AutomationProperties.Name="{DynamicResource UiUnit}" />
                         </StackPanel>
                     </Grid>
                     <TextBlock
@@ -101,27 +102,27 @@
                         Margin="0,8,0,0" />
                 </StackPanel>
                 <TextBlock
-                    Text="名称（可选）"
+                    Text="{DynamicResource UiNameOptional}"
                     Style="{StaticResource HardwareLabel}"
                     Margin="0,16,0,7" />
                 <TextBox
                     Text="{Binding Editor.InputAlias,UpdateSourceTrigger=PropertyChanged}"
                     MaxLength="40"
-                    AutomationProperties.Name="档位名称" />
+                    AutomationProperties.Name="{DynamicResource UiBinName}" />
             </StackPanel>
             <StackPanel
                 Visibility="{Binding IsCopy,Converter={StaticResource DialogVisibility}}">
                 <TextBlock
-                    Text="来源设备"
+                    Text="{DynamicResource UiSourceDevice}"
                     Style="{StaticResource HardwareLabel}" />
                 <ComboBox
                     ItemsSource="{Binding Editor.CopySources}"
                     SelectedItem="{Binding Editor.CopySource}"
                     DisplayMemberPath="Name"
-                    AutomationProperties.Name="来源设备" />
+                    AutomationProperties.Name="{DynamicResource UiSourceDevice}" />
             </StackPanel>
             <TextBlock
-                Text="{Binding Error}"
+                Text="{loc:Display Messages=True, Value={Binding Error}}"
                 Foreground="{DynamicResource DangerBrush}"
                 TextWrapping="Wrap"
                 Margin="0,12,0,0" />
@@ -135,16 +136,18 @@
                 Orientation="Horizontal"
                 HorizontalAlignment="Right">
                 <Button
-                    Content="取消"
+                    Content="{DynamicResource DbCancel}"
                     Style="{StaticResource ButtonSecondary}"
                     Command="{Binding CloseCommand}"
-                    Margin="0,0,8,0" />
+                    Margin="0,0,8,0"
+                    MaxWidth="180" />
                 <Button
                     x:Name="ConfirmRange"
                     Content="{Binding ConfirmText}"
                     Style="{StaticResource ButtonAccent}"
                     Command="{Binding ConfirmCommand}"
-                    IsDefault="True" />
+                    IsDefault="True"
+                    MaxWidth="180" />
             </StackPanel>
         </Border>
     </Grid>

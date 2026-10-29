@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -52,9 +52,9 @@ public static class ClassificationService
         for (var i = 0; i < settings.Grades.Count; i++)
         {
             var grade = settings.Grades[i];
-            if (string.IsNullOrWhiteSpace(grade.Name)) errors.Add($"第 {i + 1} 档：请填写档位名称。");
+            if (string.IsNullOrWhiteSpace(grade.Name)) errors.Add(BarChip.Language.LangService.Instance.Format("UiBin0EnterABinName", i + 1));
             if (grade.Color is null || !Regex.IsMatch(grade.Color, "^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))
-                errors.Add($"第 {i + 1} 档：颜色无效。");
+                errors.Add(BarChip.Language.LangService.Instance.Format("UiBin0InvalidColor", i + 1));
         }
         for (var i = 0; i < settings.Rules.Count; i++)
         {
@@ -62,7 +62,7 @@ public static class ClassificationService
             if (!rule.IsEnabled) continue;
             if (rule.Target is null || !available.Contains(rule.Target))
             {
-                errors.Add($"第 {i + 1} 行：请选择已启用且点位存在的判断项。");
+                errors.Add(BarChip.Language.LangService.Instance.Format("UiRow0SelectAnEnabledCriterionWithAnExisting", i + 1));
                 continue;
             }
             for (var g = 0; g < rule.Ranges.Count; g++)
@@ -70,7 +70,7 @@ public static class ClassificationService
                 var range = rule.Ranges[g];
                 if (range.Min is not double min || range.Max is not double max || !double.IsFinite(min)
                     || !double.IsFinite(max) || min >= max)
-                    errors.Add($"第 {i + 1} 行 · 第 {g + 1} 档：范围为 [Min, Max)，请填写有限数值，且 Min < Max。");
+                    errors.Add(BarChip.Language.LangService.Instance.Format("UiRow0Bin1RangeIsMinMaxEnter", i + 1, g + 1));
             }
         }
         return errors;

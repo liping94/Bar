@@ -1,4 +1,4 @@
-﻿using BarChip.View.Models;
+using BarChip.View.Models;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;

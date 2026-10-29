@@ -510,7 +510,7 @@ public partial class FlowConfigurationView : UserControl
         if (Model is not { Station: { } station, SelectedNode: { SupportsScript: true } node } model) return;
         var stationId = station.Id;
         var nodeId = node.Model.Id;
-        using var editor = new FlowScriptEditorView(model.Services.Scripts, model.Theme, node.Script, node.Description, $"C# 脚本 · {node.Name}");
+        using var editor = new FlowScriptEditorView(model.Services.Scripts, model.Theme, node.Script, node.Description, BarChip.Language.LangService.Instance.Format("UiCScript0", node.Name));
         var result = await HandyControl.Controls.Dialog.Show(editor, "HomePage").GetResultAsync<string?>();
         if (result is not null) model.ApplyScript(stationId, nodeId, result);
     }

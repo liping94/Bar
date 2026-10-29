@@ -67,8 +67,11 @@ public sealed class CalibrationPlot : FrameworkElement
         SetResourceReference(AccentBrushProperty, "AccentTextBrush");
         SetResourceReference(TextBrushProperty, "TextSecondaryBrush");
         SetResourceReference(SampleBrushProperty, "SuccessBrush");
+        WeakEventManager<LangService, EventArgs>.AddHandler(LangService.Instance, nameof(LangService.LanguageChanged), LanguageChanged);
         ClipToBounds = true;
     }
+
+    private void LanguageChanged(object? sender, EventArgs e) => InvalidateVisual();
     /// <summary>
     /// 按指定透明度生成绘图颜色。
     /// </summary>

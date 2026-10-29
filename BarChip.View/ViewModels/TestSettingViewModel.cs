@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.PermissionControl;
@@ -196,7 +196,7 @@ public partial class TestSettingViewModel(
       }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = $"初始化失败：{ex.Message}", WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
+         Growl.Error(new GrowlInfo { Message = BarChip.Language.LangService.Instance.Format("UiInitializationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
       }
    }
 
@@ -206,7 +206,7 @@ public partial class TestSettingViewModel(
       try { await hardware.InitializeAsync(); }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = $"硬件目录读取失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true });
+         Growl.Error(new GrowlInfo { Message = BarChip.Language.LangService.Instance.Format("UiFailedToReadHardwareCatalog0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true });
       }
    }
 
@@ -244,7 +244,7 @@ public partial class TestSettingViewModel(
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
          .Initialize<StationInfoViewModel>(vm => vm.Initialize(new StationInfoBase
          {
-            Description = $"工位{Stations!.Count + 1}",
+            Description = BarChip.Language.LangService.Instance.Format("UiStation02", Stations!.Count + 1),
             Prefix = "",
             Index = Stations.Select(station => station.Info!.Index).DefaultIfEmpty(-1).Max() + 1
          }, hardware)).GetResultAsync<StationInfoBase?>();
@@ -314,9 +314,9 @@ public partial class TestSettingViewModel(
          return;
       Growl.Ask(new GrowlInfo
       {
-         Message = $"确认删除 [{station.Info?.Description}]?",
-         CancelStr = "否",
-         ConfirmStr = "是",
+         Message = BarChip.Language.LangService.Instance.Format("UiDelete02", station.Info?.Description),
+         CancelStr = BarChip.Language.LangService.Instance.GetValue("UiNo"),
+         ConfirmStr = BarChip.Language.LangService.Instance.GetValue("UiYes"),
          Token = "HomePage",
          ActionBeforeClose = confirmed =>
          {
@@ -404,12 +404,12 @@ public partial class TestSettingViewModel(
          var success = await context.SaveAsync();
          if (success) await context.SavePendingModelDraftsAsync();
          if (success && version == _stationVersion) HasStationChanges = false;
-         message = success ? "保存成功" : "保存失败，请检查文件写入。修改仍保留在内存中。";
+         message = success ? BarChip.Language.LangService.Instance.GetValue("UiSavedSuccessfully") : BarChip.Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn");
          Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }
       catch (Exception ex)
       {
-         message = $"保存失败：{ex.Message}";
+         message = BarChip.Language.LangService.Instance.Format("UiSaveFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message));
          Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }
       finally
@@ -453,7 +453,7 @@ public partial class TestSettingViewModel(
       var parameters = CurrentStation is null ? new NavigationParameters() : StationNavigation.For(CurrentStation.Id);
       manager.RequestNavigate(RegionConstant.TestSettingContentRegion, target, result =>
       {
-         var message = result.Result != true ? $"导航失败：{result.Error?.Message ?? "无法打开设置页面。"}" : null;
+         var message = result.Result != true ? BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? BarChip.Language.LangService.Instance.GetValue("UiCannotOpenSettings")) : null;
          if (result.Result != true)
             Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }, parameters);

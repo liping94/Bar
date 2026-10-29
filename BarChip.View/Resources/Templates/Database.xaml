@@ -75,10 +75,12 @@
                             <StackPanel
                                 Orientation="Horizontal">
                                 <TextBlock
-                                    uc:ResourceText.Key="{Binding LabelKey}" />
+                                    uc:ResourceText.Key="{Binding LabelKey}"
+                                    MaxWidth="240" />
                                 <TextBlock
                                     Text="{Binding Detail}"
-                                    Margin="5,0,0,0" />
+                                    Margin="5,0,0,0"
+                                    MaxWidth="240" />
                             </StackPanel>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
@@ -99,10 +101,12 @@
                 Orientation="Horizontal">
                 <TextBlock
                     Style="{StaticResource DatabaseFieldLabel}"
-                    uc:ResourceText.Key="{Binding LabelKey}" />
+                    uc:ResourceText.Key="{Binding LabelKey}"
+                    MaxWidth="240" />
                 <TextBlock
                     Style="{StaticResource RequiredFieldMark}"
-                    Visibility="{Binding IsRequired,Converter={StaticResource DatabaseVisibility}}" />
+                    Visibility="{Binding IsRequired,Converter={StaticResource DatabaseVisibility}}"
+                    MaxWidth="240" />
             </StackPanel>
             <ContentControl
                 Content="{Binding ValidatesOnNotifyDataErrors=False}"
@@ -254,9 +258,11 @@
                                 Orientation="Horizontal">
                                 <TextBlock
                                     Text="{DynamicResource DbCommandTimeout}"
-                                    Style="{StaticResource DatabaseFieldLabel}" />
+                                    Style="{StaticResource DatabaseFieldLabel}"
+                                    MaxWidth="240" />
                                 <TextBlock
-                                    Style="{StaticResource RequiredFieldMark}" />
+                                    Style="{StaticResource RequiredFieldMark}"
+                                    MaxWidth="240" />
                             </StackPanel>
                             <StackPanel
                                 Orientation="Horizontal">
@@ -276,16 +282,19 @@
                                 <TextBlock
                                     Text="{DynamicResource DbSeconds}"
                                     VerticalAlignment="Top"
-                                    Margin="9,9,0,0" />
+                                    Margin="9,9,0,0"
+                                    MaxWidth="240" />
                             </StackPanel>
                         </StackPanel>
                         <StackPanel
                             Orientation="Horizontal">
                             <TextBlock
                                 Text="{DynamicResource DbConnectionString}"
-                                Style="{StaticResource DatabaseFieldLabel}" />
+                                Style="{StaticResource DatabaseFieldLabel}"
+                                MaxWidth="240" />
                             <TextBlock
-                                Style="{StaticResource RequiredFieldMark}" />
+                                Style="{StaticResource RequiredFieldMark}"
+                                MaxWidth="240" />
                         </StackPanel>
                         <AdornerDecorator>
                             <TextBox

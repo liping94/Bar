@@ -7,7 +7,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed class FlowParameterViewModel : BindableBase, IDataErrorInfo
+public sealed class FlowParameterViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDataErrorInfo
 {
     private readonly FlowNode _node;
     private readonly Action _changed;
@@ -18,11 +18,11 @@ public sealed class FlowParameterViewModel : BindableBase, IDataErrorInfo
     /// <summary>
     /// 标题。
     /// </summary>
-    public string Title => Descriptor.Metadata.Title;
+    [BarChip.Language.LocalizedProperty] public string Title => BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor.Metadata.Title);
     /// <summary>
     /// 描述信息。
     /// </summary>
-    public string Description => Descriptor.Metadata.Description;
+    [BarChip.Language.LocalizedProperty] public string Description => BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor.Metadata.Description);
     /// <summary>
     /// 是否为布尔类型。
     /// </summary>
@@ -73,7 +73,7 @@ public sealed class FlowParameterViewModel : BindableBase, IDataErrorInfo
 /// </summary>
 /// <param name="node">流程节点。</param>
 /// <param name="isInput">是否为输入端口。</param>
-public sealed class FlowPortViewModel(FlowNodeViewModel node, bool isInput) : BindableBase
+public sealed class FlowPortViewModel(FlowNodeViewModel node, bool isInput) : BarChip.Share.Localization.LocalizedBindableBase
 {
     private Point _anchor;
     private bool _connected;
@@ -95,7 +95,7 @@ public sealed class FlowPortViewModel(FlowNodeViewModel node, bool isInput) : Bi
     public bool IsConnected { get => _connected; set => SetProperty(ref _connected, value); }
 }
 
-public sealed class FlowConnectionViewModel : BindableBase
+public sealed class FlowConnectionViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
     private Point? _previewSource;
     private Point? _previewTarget;
@@ -174,7 +174,7 @@ public sealed class FlowConnectionViewModel : BindableBase
     { _previewSource = _previewTarget = null; AnchorChanged(null, new PropertyChangedEventArgs(null)); }
 }
 
-public sealed class FlowNodeViewModel : BindableBase
+public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
     private FlowNodeRunState _runState;
     /// <summary>
@@ -188,7 +188,7 @@ public sealed class FlowNodeViewModel : BindableBase
     /// <summary>
     /// 副标题。
     /// </summary>
-    public string Subtitle => RunState == FlowNodeRunState.None ? ModeLabel : FlowRunStepViewModel.StateText(RunState);
+    [BarChip.Language.LocalizedProperty] public string Subtitle => RunState == FlowNodeRunState.None ? ModeLabel : FlowRunStepViewModel.StateText(RunState);
     private readonly Action _changed;
     private readonly ActionCatalog? _catalog;
     /// <summary>
@@ -242,14 +242,14 @@ public sealed class FlowNodeViewModel : BindableBase
     /// <summary>
     /// 描述信息。
     /// </summary>
-    public string Description => IsMissing ? $"找不到 Action：{Model.GetActionId()}。配置已保留，请恢复程序集或重新选择处理。"
-        : IsBoundary ? (Model.Kind == FlowNodeKind.Start ? "在后续步骤之前执行开始处理。" : "正常走到结束节点时执行；前序失败或停止时不执行。")
-            + (Descriptor is null ? "可绑定 Action 或编写 C# 脚本。" : $"\n{Descriptor.Display}") : Descriptor?.Display ?? "";
+    [BarChip.Language.LocalizedProperty] public string Description => IsMissing ? BarChip.Language.LangService.Instance.Format("UiActionNotFound0ConfigurationIsRetainedRestoreThe", Model.GetActionId())
+        : IsBoundary ? (Model.Kind == FlowNodeKind.Start ? BarChip.Language.LangService.Instance.GetValue("UiRunTheStartHandlerBeforeSubsequentSteps") : BarChip.Language.LangService.Instance.GetValue("UiRunsWhenTheEndNodeIsReachedNormallySkipped"))
+            + (Descriptor is null ? BarChip.Language.LangService.Instance.GetValue("UiBindAnActionOrWriteACScript") : "\n" + BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor.Display)) : BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor?.Display) ?? "";
     /// <summary>
     /// 流程执行提示。
     /// </summary>
-    public string ExecutionHint => IsBoundary ? "内置逻辑默认执行 StartAction / EndAction，也可选择自定义 Action。C# 脚本会替代所选 Action。"
-        : "选择脚本时，将跳过原 Action 的执行逻辑。";
+    [BarChip.Language.LocalizedProperty] public string ExecutionHint => IsBoundary ? BarChip.Language.LangService.Instance.GetValue("UiBuiltInLogicRunsStartActionEndActionByDefaultA")
+        : BarChip.Language.LangService.Instance.GetValue("UiSelectingAScriptSkipsTheOriginalActionLogic");
     /// <summary>
     /// 图标资源。
     /// </summary>
@@ -261,20 +261,20 @@ public sealed class FlowNodeViewModel : BindableBase
     /// <summary>
     /// 图标提示文字。
     /// </summary>
-    public string IconToolTip => Icon.Warning is { } warning ? $"{Description}\n{warning}" : Description;
+    [BarChip.Language.LocalizedProperty] public string IconToolTip => Icon.Warning is { } warning ? $"{Description}\n{warning}" : Description;
     /// <summary>
     /// 可选运行模式。
     /// </summary>
     public static IReadOnlyList<KeyValuePair<FlowExecutionMode, string>> Modes { get; } = new[]
     {
-        new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.BuiltIn, "内置逻辑"),
-        new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.Script, "C# 脚本")
+        new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.BuiltIn, BarChip.Language.LangService.Instance.GetValue("UiBuiltInLogic")),
+        new KeyValuePair<FlowExecutionMode, string>(FlowExecutionMode.Script, BarChip.Language.LangService.Instance.GetValue("UiCScript"))
     };
     /// <summary>
     /// 执行或显示模式标签。
     /// </summary>
-    public string ModeLabel => Mode == FlowExecutionMode.Script ? "C# 脚本"
-        : IsBoundary ? Descriptor?.Name ?? (IsMissing ? "Action 缺失" : "未配置处理") : "内置逻辑";
+    [BarChip.Language.LocalizedProperty] public string ModeLabel => Mode == FlowExecutionMode.Script ? BarChip.Language.LangService.Instance.GetValue("UiCScript")
+        : IsBoundary ? Descriptor?.Name ?? (IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiMissingAction") : BarChip.Language.LangService.Instance.GetValue("UiNoHandlerConfigured")) : BarChip.Language.LangService.Instance.GetValue("UiBuiltInLogic");
     /// <summary>
     /// 初始化 FlowNodeViewModel 实例。
     /// </summary>
@@ -294,7 +294,7 @@ public sealed class FlowNodeViewModel : BindableBase
         if (catalog is not null) options.AddRange(catalog.Actions.Where(a => !a.IsBoundary || a.Id == defaultId)
             .Select(a => new KeyValuePair<string, string>(a.Id, a.Name)));
         if (IsBoundary && options.All(o => o.Key != model.GetActionId()))
-            options.Add(new(model.GetActionId(), descriptor?.Name ?? $"未找到：{model.GetActionId()}"));
+            options.Add(new(model.GetActionId(), descriptor?.Name ?? BarChip.Language.LangService.Instance.Format("UiNotFound0", model.GetActionId())));
         BoundaryActions = options;
     }
     /// <summary>
@@ -382,7 +382,7 @@ public sealed class FlowNodeViewModel : BindableBase
 /// 初始化 FlowActionLibraryItem 实例。
 /// </summary>
 /// <param name="descriptor">类型或设备的元数据描述。</param>
-public sealed class FlowActionLibraryItem(FlowActionDescriptor descriptor)
+public sealed class FlowActionLibraryItem(FlowActionDescriptor descriptor) : BarChip.Share.Localization.LocalizedBindableBase
 {
     /// <summary>
     /// 类型或设备的元数据描述。
@@ -391,11 +391,11 @@ public sealed class FlowActionLibraryItem(FlowActionDescriptor descriptor)
     /// <summary>
     /// 名称。
     /// </summary>
-    public string Name => Descriptor.Name;
+    [BarChip.Language.LocalizedProperty] public string Name => BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor.Name);
     /// <summary>
     /// 界面说明文字。
     /// </summary>
-    public string Display => Descriptor.Display;
+    [BarChip.Language.LocalizedProperty] public string Display => BarChip.Language.LangService.Instance.TranslateDisplay(Descriptor.Display);
     /// <summary>
     /// 图标资源。
     /// </summary>
@@ -403,5 +403,5 @@ public sealed class FlowActionLibraryItem(FlowActionDescriptor descriptor)
     /// <summary>
     /// 控件提示文字。
     /// </summary>
-    public string ToolTip => $"{Display}\n单击查看用法，指针模式下拖入画布添加。" + (Icon.Warning is { } warning ? $"\n{warning}" : "");
+    [BarChip.Language.LocalizedProperty] public string ToolTip => BarChip.Language.LangService.Instance.Format("Ui0ClickForUsageDragOntoTheCanvasIn", Display) + (Icon.Warning is { } warning ? $"\n{warning}" : "");
 }

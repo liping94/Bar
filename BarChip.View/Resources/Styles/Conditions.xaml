@@ -3,13 +3,13 @@
         <shared:SharedResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <!-- Keyed styles shared by the application; views only select resources. -->
-    <Style x:Key="CalSectionTitle" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="CalSectionTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
-    <Style x:Key="CalMuted" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="CalMuted" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -45,7 +45,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="CalCellText" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="CalCellText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Consolas"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="TextAlignment" Value="Right"/>
@@ -169,7 +169,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="CalibrationCalibrationMessageTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="CalibrationCalibrationMessageTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsError}" Value="True">
@@ -271,7 +271,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="ClassificationHasRulesTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="ClassificationHasRulesTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding HasRules}" Value="False">

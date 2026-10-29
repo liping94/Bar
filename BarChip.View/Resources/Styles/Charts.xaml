@@ -312,7 +312,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="CurvilinearIsDirtyTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="CurvilinearIsDirtyTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsDirty}" Value="True">
@@ -329,10 +329,10 @@
         </Style.Triggers>
     </Style>
     <Style TargetType="TextBlock" BasedOn="{StaticResource TextEllipsis}" x:Key="CurvilinearTypesCountTextBlockStyle">
-        <Setter Property="Text" Value="选择曲线类型"/>
+        <Setter Property="Text" Value="{DynamicResource UiSelectChartType}"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Types.Count}" Value="0">
-                <Setter Property="Text" Value="暂无曲线配置"/>
+                <Setter Property="Text" Value="{DynamicResource UiNoChartConfiguration}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -374,7 +374,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="ExpandedChartChartDialogTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="ExpandedChartChartDialogTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

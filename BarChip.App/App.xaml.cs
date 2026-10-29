@@ -215,7 +215,7 @@ namespace BarChip.App
                 Log.Error(ex, "初始化硬件配置失败");
                 HandyControl.Controls.Growl.Error(new HandyControl.Data.GrowlInfo
                 {
-                    Message = $"初始化硬件配置失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true
+                    Message = LangService.Instance.Format("HardwareStartupFailed", LangService.Instance.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true
                 });
             }
         }

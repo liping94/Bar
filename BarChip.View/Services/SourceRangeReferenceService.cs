@@ -21,7 +21,7 @@ public sealed class SourceRangeReferenceService(AppContext context)
         // 档位修改由同步服务更新条件；仅保留删除整台设备的工位引用保护。
         if (previous is null || next is not null) return "";
         var references = await ReadAsync(previous.Id);
-        if (next is null && references.Count > 0) return $"设备仍被引用：{references[0].Location}。请先替换工位设备。";
+        if (next is null && references.Count > 0) return BarChip.Language.LangService.Instance.Format("UiDeviceIsStillReferencedBy0ReplaceStationDevices", references[0].Location);
         return "";
     }
     /// <summary>
@@ -33,7 +33,7 @@ public sealed class SourceRangeReferenceService(AppContext context)
     {
         await context.InitParam;
         var result = new List<SourceRangeReference>();
-        if (context.Condition is { } live) Add(live,"当前编辑草稿",deviceId,result);
+        if (context.Condition is { } live) Add(live,BarChip.Language.LangService.Instance.GetValue("UiCurrentDraft"),deviceId,result);
         foreach (var (name,condition) in await context.ReadSavedHardwareConditionsAsync()) Add(condition,name,deviceId,result);
         return result;
     }

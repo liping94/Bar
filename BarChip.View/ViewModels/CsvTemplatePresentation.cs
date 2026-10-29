@@ -6,10 +6,18 @@ namespace BarChip.View.ViewModels;
 /// <summary>
 /// CSV 编辑选项的值和显示标签。
 /// </summary>
-/// <param name="Value">当前值。</param>
-/// <param name="Label">显示标签。</param>
-public sealed record CsvEditorOption(string Value, string Label)
+/// <param name="value">当前值。</param>
+/// <param name="label">显示标签或资源键。</param>
+public sealed class CsvEditorOption(string value, string label) : BarChip.Share.Localization.LocalizedBindableBase
 {
+    public string Value { get; } = value;
+
+    // 数字格式的选项对象不替换，切换语言只通知显示属性。
+    [BarChip.Language.LocalizedProperty]
+    public string Label => int.TryParse(Value, out var decimals)
+        ? BarChip.Language.LangService.Instance.Format("CsvDecimalPlaces", decimals)
+        : BarChip.Language.LangService.Instance.TranslateDisplay(label);
+
     /// <summary>
     /// 返回当前对象的显示文本。
     /// </summary>
@@ -196,15 +204,19 @@ public sealed record CsvEditorNote(int Index, string Label);
 /// <summary>
 /// CSV 公共来源选择项。
 /// </summary>
-/// <param name="Key">用于查找或绑定的键。</param>
-/// <param name="Label">显示标签。</param>
-/// <param name="PerChip">是否从当前芯片行取值。</param>
-public sealed record CsvSourceChoice(string Key, string Label, bool PerChip = false)
+/// <param name="key">用于查找或绑定的键。</param>
+/// <param name="label">已登记的来源标题。</param>
+/// <param name="perChip">是否从当前芯片行取值。</param>
+public sealed class CsvSourceChoice(string key, string label, bool perChip = false) : BarChip.Share.Localization.LocalizedBindableBase
 {
+    public string Key { get; } = key;
+    public string Label { get; } = label;
+    public bool PerChip { get; } = perChip;
     /// <summary>
     /// 界面说明文字。
     /// </summary>
-    public string Display => Key == "@literal" ? Label : Label + " · " + Key;
+    [BarChip.Language.LocalizedProperty]
+    public string Display => BarChip.Language.LangService.Instance.TranslateDisplay(Label) + (Key == "@literal" ? "" : " · " + Key);
     /// <summary>
     /// 返回当前对象的显示文本。
     /// </summary>

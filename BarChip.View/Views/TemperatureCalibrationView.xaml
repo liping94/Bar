@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -297,12 +298,14 @@
                                         Text="{Binding SelectedStation.CurrentText}"
                                         FontFamily="Consolas"
                                         FontSize="46"
-                                        Foreground="{DynamicResource SuccessBrush}" />
+                                        Foreground="{DynamicResource SuccessBrush}"
+                                        MaxWidth="240" />
                                     <TextBlock
                                         Text="℃"
                                         Style="{StaticResource TcHint}"
                                         VerticalAlignment="Bottom"
-                                        Margin="9,0,0,10" />
+                                        Margin="9,0,0,10"
+                                        MaxWidth="240" />
                                 </StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -349,7 +352,7 @@
                     <TextBlock
                         x:Name="TemperatureMessage"
                         uc:ResourceText.Key="{Binding MessageKey}"
-                        ToolTip="{Binding ErrorDetail}"
+                        ToolTip="{loc:Display Messages=True, Value={Binding ErrorDetail}}"
                         Style="{StaticResource TcMessage}"
                         AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
@@ -362,7 +365,7 @@
             VerticalAlignment="Center"
             Foreground="{DynamicResource TextSecondaryBrush}">
             <TextBlock.Style>
-                <Style
+                <Style BasedOn="{StaticResource TextLayout}"
                     TargetType="TextBlock">
                     <Setter
                         Property="Visibility"

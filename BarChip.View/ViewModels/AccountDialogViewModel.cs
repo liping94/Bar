@@ -15,7 +15,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="store">持久化存储。</param>
 /// <param name="authentication">账号认证服务。</param>
-public partial class AccountDialogViewModel(IPermissionStore store, IPermissionAuthenticationService authentication) : BindableBase, IDialogResultable<bool>
+public partial class AccountDialogViewModel(IPermissionStore store, IPermissionAuthenticationService authentication) : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
     private UserAccount? _session;
     private Dispatcher? _dispatcher;
@@ -31,19 +31,19 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// <summary>
     /// 标题。
     /// </summary>
-    public string Title => IsSwitch ? "切换用户" : "修改密码";
+    [BarChip.Language.LocalizedProperty] public string Title => IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiSwitchUser") : BarChip.Language.LangService.Instance.GetValue("UiChangePassword");
     /// <summary>
     /// 提交按钮文字。
     /// </summary>
-    public string SubmitText => IsBusy ? (IsSwitch ? "正在验证…" : "正在保存…") : (IsSwitch ? "验证并切换" : "保存新密码");
+    [BarChip.Language.LocalizedProperty] public string SubmitText => IsBusy ? (IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiVerifying") : BarChip.Language.LangService.Instance.GetValue("UiSaving")) : (IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiVerifyAndSwitch") : BarChip.Language.LangService.Instance.GetValue("UiSaveNewPassword"));
     /// <summary>
     /// 密码标签。
     /// </summary>
-    public string PasswordLabel => IsSwitch ? "登录密码" : "原密码";
+    [BarChip.Language.LocalizedProperty] public string PasswordLabel => IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiLoginPassword") : BarChip.Language.LangService.Instance.GetValue("UiCurrentPassword");
     /// <summary>
     /// 密码框提示文字。
     /// </summary>
-    public string PasswordPlaceholder => IsSwitch ? "请输入所选账号的密码" : "请输入当前密码";
+    [BarChip.Language.LocalizedProperty] public string PasswordPlaceholder => IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiEnterTheSelectedAccountSPassword") : BarChip.Language.LangService.Instance.GetValue("UiEnterCurrentPassword");
     /// <summary>
     /// 当前名称。
     /// </summary>
@@ -72,7 +72,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// <summary>
     /// 当前选中的角色信息。
     /// </summary>
-    public string SelectedRole => SelectedUser?.RoleText ?? "没有可切换的其他启用账号";
+    [BarChip.Language.LocalizedProperty] public string SelectedRole => SelectedUser?.RoleText ?? BarChip.Language.LangService.Instance.GetValue("UiNoOtherEnabledAccountsAvailable");
     /// <summary>
     /// 密码。
     /// </summary>
@@ -149,7 +149,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// <summary>
     /// 成功提示标题。
     /// </summary>
-    public string SuccessTitle => IsSwitch ? "用户已切换" : "密码修改成功";
+    [BarChip.Language.LocalizedProperty] public string SuccessTitle => IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiUserSwitched") : BarChip.Language.LangService.Instance.GetValue("UiPasswordChanged");
     /// <summary>
     /// 操作结果。
     /// </summary>
@@ -244,9 +244,9 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
             finally { _refreshingUsers = false; }
             SelectedUser = Users.FirstOrDefault(u => u.User.Id == selectedId) ?? Users.FirstOrDefault();
             RaisePropertyChanged(nameof(SelectedRole));
-            if (_session is null) ErrorMessage = "当前登录信息已失效，请重新登录。";
+            if (_session is null) ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiYourSessionHasExpiredSignInAgain");
         }
-        catch { ErrorMessage = "无法读取账号信息，请关闭弹窗后重试。"; }
+        catch { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiCannotReadAccountDetailsCloseTheDialogAndTry"); }
         SubmitCommand.NotifyCanExecuteChanged();
     }
 
@@ -257,10 +257,10 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// <returns>用户所分配角色的显示文本。</returns>
     private string RoleText(UserAccount user)
     {
-        if (user.IsSuperAdministrator) return "超级管理员";
+        if (user.IsSuperAdministrator) return BarChip.Language.LangService.Instance.GetValue("UiSuperAdministrator");
         var ids = store.GetUserRoleIds(user.Id!);
         var roles = store.GetRoles().Where(r => r.IsEnabled && ids.Contains(r.Id)).Select(r => r.Name).ToArray();
-        return roles.Length > 0 ? string.Join("、", roles) : "未分配角色";
+        return roles.Length > 0 ? string.Join("、", roles) : BarChip.Language.LangService.Instance.GetValue("UiNoRolesAssigned");
     }
 
     /// <summary>
@@ -269,7 +269,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// <param name="user">用户信息。</param>
     private void SetIdentity(UserAccount? user)
     {
-        CurrentName = user?.EffectiveDisplayName ?? "未登录";
+        CurrentName = user?.EffectiveDisplayName ?? BarChip.Language.LangService.Instance.GetValue("UiNotSignedIn");
         CurrentMeta = user is null ? "" : $"{user.UserName} · {RoleText(user)}";
     }
 
@@ -310,11 +310,11 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     {
         if (!CanSubmit()) return;
         ErrorMessage = "";
-        PasswordError = string.IsNullOrWhiteSpace(Password) ? (IsSwitch ? "请输入所选账号的登录密码。" : "请输入原密码。") : "";
+        PasswordError = string.IsNullOrWhiteSpace(Password) ? (IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiEnterTheSelectedAccountSLoginPassword") : BarChip.Language.LangService.Instance.GetValue("UiEnterTheCurrentPassword")) : "";
         if (!IsSwitch)
         {
-            NewPasswordError = !HasValidPassword ? "新密码需至少包含一个非空白字符。" : "";
-            ConfirmPasswordError = ConfirmPassword.Length == 0 ? "请再次输入新密码。" : ConfirmPassword != NewPassword ? "两次输入的新密码不一致。" : "";
+            NewPasswordError = !HasValidPassword ? BarChip.Language.LangService.Instance.GetValue("UiNewPasswordMustContainAtLeastOneNonWhitespace") : "";
+            ConfirmPasswordError = ConfirmPassword.Length == 0 ? BarChip.Language.LangService.Instance.GetValue("UiEnterTheNewPasswordAgain") : ConfirmPassword != NewPassword ? BarChip.Language.LangService.Instance.GetValue("UiNewPasswordsDoNotMatch") : "";
         }
         var invalid = PasswordError.Length > 0 ? "PasswordInput" : NewPasswordError.Length > 0 ? "NewPasswordInput" : ConfirmPasswordError.Length > 0 ? "ConfirmPasswordInput" : null;
         if (invalid is not null) { FocusRequested?.Invoke(invalid); return; }
@@ -329,15 +329,15 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
             {
                 PasswordError = result.ErrorMessage switch
                 {
-                    "LvAccountUnUse" => "该账号已停用，请联系管理员。",
-                    "LvNoAccount" => "该账号已被删除，请重新选择。",
-                    "LvPwdNotSet" => "该账号尚未设置密码，请联系管理员。",
-                    _ => IsSwitch ? "密码不正确，请重新输入所选账号的密码。" : "原密码不正确，请重新输入。"
+                    "LvAccountUnUse" => BarChip.Language.LangService.Instance.GetValue("UiThisAccountIsDisabledContactAnAdministrator"),
+                    "LvNoAccount" => BarChip.Language.LangService.Instance.GetValue("UiThisAccountWasDeletedSelectAnotherAccount"),
+                    "LvPwdNotSet" => BarChip.Language.LangService.Instance.GetValue("UiNoPasswordIsSetForThisAccountContactAn"),
+                    _ => IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiIncorrectPasswordEnterTheSelectedAccountSPasswordAgain") : BarChip.Language.LangService.Instance.GetValue("UiIncorrectCurrentPasswordTryAgain")
                 };
                 FocusRequested?.Invoke("PasswordInput"); return;
             }
             if (AccountInfo.Instance.User?.Id != _session?.Id)
-            { ErrorMessage = "登录身份已变化，请关闭弹窗后重试。"; return; }
+            { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiYourIdentityHasChangedCloseTheDialogAndTry"); return; }
 
             var user = result.User;
             // Resolve the display data before committing so a read error cannot mask a successful save.
@@ -356,7 +356,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
             ClearSensitiveData(); Result = true; IsSuccess = true;
             if (!IsSwitch) FocusRequested?.Invoke("SuccessClose");
         }
-        catch { ErrorMessage = IsSwitch ? "无法验证账号，请稍后重试。" : "密码未能保存，请重试；若仍失败，请联系管理员。"; }
+        catch { ErrorMessage = IsSwitch ? BarChip.Language.LangService.Instance.GetValue("UiCannotVerifyAccountTryAgainLater") : BarChip.Language.LangService.Instance.GetValue("UiCouldNotSaveThePasswordTryAgainContactAn"); }
         finally
         {
             IsBusy = false;

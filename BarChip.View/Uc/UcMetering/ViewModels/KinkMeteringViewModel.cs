@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -14,11 +14,11 @@ public class KinkMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions(
       [
-         new FuncItem{Description = "多阶拟合",FuncMode = FuncMode.MultiOrderDifferential}
+         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiHigherOrderFit"),FuncMode = FuncMode.MultiOrderDifferential}
       ],
       [
-         new AddFunItem{Description = "指定电流区间(mA)",AddMode = FuncAddMode.SpecifiedCurRange},
-         new AddFunItem{Description = "指定功率区间(mW)",AddMode = FuncAddMode.SpecifiedPowerRange}
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
       ]);
    }
 

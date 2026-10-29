@@ -6,7 +6,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public partial class OperationSettingsViewModel : BindableBase, IDialogResultable<bool>
+public partial class OperationSettingsViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
    private readonly Func<OperationSettingsViewModel, Task> _save;
    private int _lastCapacity = 34;
@@ -37,7 +37,7 @@ public partial class OperationSettingsViewModel : BindableBase, IDialogResultabl
    /// <summary>
    /// 标题。
    /// </summary>
-   public string Title => IsNew ? "新增料盒类型" : "料盒设置";
+   [BarChip.Language.LocalizedProperty] public string Title => IsNew ? BarChip.Language.LangService.Instance.GetValue("UiAddMagazineType") : BarChip.Language.LangService.Instance.GetValue("UiMagazineSettings");
    /// <summary>
    /// 名称。
    /// </summary>
@@ -70,13 +70,13 @@ public partial class OperationSettingsViewModel : BindableBase, IDialogResultabl
    /// 可选排列方向。
    /// </summary>
    public IReadOnlyList<MagazineDirectionItem> Directions { get; } = new[]
-   { new MagazineDirectionItem(MatrixArrangeDirection.RowFirst, "横向"), new MagazineDirectionItem(MatrixArrangeDirection.ColumnFirst, "纵向") };
+   { new MagazineDirectionItem(MatrixArrangeDirection.RowFirst, BarChip.Language.LangService.Instance.GetValue("UiHorizontal")), new MagazineDirectionItem(MatrixArrangeDirection.ColumnFirst, BarChip.Language.LangService.Instance.GetValue("UiVertical")) };
    /// <summary>
    /// 可选择的起始角。
    /// </summary>
    public IReadOnlyList<MagazineCornerItem> Corners { get; } = new[]
-   { new MagazineCornerItem(MatrixStartCorner.TopLeft, "左上 ↖"), new MagazineCornerItem(MatrixStartCorner.TopRight, "右上 ↗"),
-     new MagazineCornerItem(MatrixStartCorner.BottomLeft, "左下 ↙"), new MagazineCornerItem(MatrixStartCorner.BottomRight, "右下 ↘") };
+   { new MagazineCornerItem(MatrixStartCorner.TopLeft, BarChip.Language.LangService.Instance.GetValue("UiTopLeft2")), new MagazineCornerItem(MatrixStartCorner.TopRight, BarChip.Language.LangService.Instance.GetValue("UiTopRight2")),
+     new MagazineCornerItem(MatrixStartCorner.BottomLeft, BarChip.Language.LangService.Instance.GetValue("UiBottomLeft2")), new MagazineCornerItem(MatrixStartCorner.BottomRight, BarChip.Language.LangService.Instance.GetValue("UiBottomRight2")) };
    /// <summary>
    /// 容量。
    /// </summary>
@@ -159,9 +159,9 @@ public partial class OperationSettingsViewModel : BindableBase, IDialogResultabl
    {
       if (!CanEdit) return;
       if (!int.TryParse(Columns, out _) || !int.TryParse(Rows, out _) || !int.TryParse(Total, out _))
-      { ErrorMessage = "行数、列数和总孔位须为整数。"; return; }
+      { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiRowsColumnsAndTotalSlotsMustBeIntegers"); return; }
       if (!int.TryParse(Chips, out var chips) || chips is < 1 or > 1000)
-      { ErrorMessage = "每根 Bar 的 Chip 数应为 1–1000。"; return; }
+      { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"); return; }
       try { CreateType().Validate(); }
       catch (Exception ex) { ErrorMessage = ex.Message; return; }
       IsSaving = true; Result = false; ErrorMessage = ""; RefreshCommands();

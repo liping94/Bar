@@ -10,11 +10,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="IP 地址" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiIPAddress}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="LanAddress" Text="{Binding IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="端口" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiPort}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="LanPort" Text="{Binding Port,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -27,11 +27,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="GPIB 控制器编号" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiGPIBController}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="GpibBoard" Text="{Binding Board,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="设备地址（0–30）" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiDeviceAddress030}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="GpibAddress" Text="{Binding Address,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -44,11 +44,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="IP 地址" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiIPAddress}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="VxiAddress" Text="{Binding IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="仪器名称" Style="{StaticResource HardwareLabel}"/>
+                <TextBlock Text="{DynamicResource UiInstrumentName}" Style="{StaticResource HardwareLabel}"/>
                 <TextBox x:Name="VxiInstrument" Text="{Binding InstrumentName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
             </StackPanel>
         </Grid>
@@ -62,20 +62,20 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="串口" Style="{StaticResource HardwareLabel}"/>
+                    <TextBlock Text="{DynamicResource UiSerialPort}" Style="{StaticResource HardwareLabel}"/>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonSecondary}" Width="36" Height="36" Margin="8,0,0,0" ToolTip="刷新串口列表" Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshPortsCommand}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonSecondary}" Width="36" Height="36" Margin="8,0,0,0" ToolTip="{DynamicResource UiRefreshSerialPorts}" Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshPortsCommand}">
                             <Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceRefreshIcon}"/>
                         </Button>
                         <ComboBox x:Name="SerialPort" IsEditable="True" IsTextSearchEnabled="False" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.SerialPorts}" Text="{Binding PortName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
                     </DockPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="波特率" Style="{StaticResource HardwareLabel}"/>
+                    <TextBlock Text="{DynamicResource UiBaudRate}" Style="{StaticResource HardwareLabel}"/>
                     <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.BaudRates}" SelectedItem="{Binding BaudRate,Mode=TwoWay}"/>
                 </StackPanel>
             </Grid>
-            <Expander Header="高级串口设置" Margin="0,16,0,0" Foreground="{DynamicResource TextSecondaryBrush}">
+            <Expander Header="{DynamicResource UiAdvancedSerialSettings}" Margin="0,16,0,0" Foreground="{DynamicResource TextSecondaryBrush}">
                 <Grid Margin="0,14,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -88,22 +88,22 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel>
-                        <TextBlock Text="数据位" Style="{StaticResource HardwareLabel}"/>
+                        <TextBlock Text="{DynamicResource UiDataBits}" Style="{StaticResource HardwareLabel}"/>
                         <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.DataBits}" SelectedItem="{Binding DataBits,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="校验位" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.Parities}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Parity,Mode=TwoWay}"/>
+                        <TextBlock Text="{DynamicResource UiParity}" Style="{StaticResource HardwareLabel}"/>
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.Parities}" ItemTemplate="{StaticResource LocalizedTitleOptionTemplate}" SelectedValuePath="Value" SelectedValue="{Binding Parity,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Row="2">
-                        <TextBlock Text="停止位" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.StopBits}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding StopBits,Mode=TwoWay}"/>
+                        <TextBlock Text="{DynamicResource UiStopBits}" Style="{StaticResource HardwareLabel}"/>
+                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.StopBits}" ItemTemplate="{StaticResource LocalizedTitleOptionTemplate}" SelectedValuePath="Value" SelectedValue="{Binding StopBits,Mode=TwoWay}"/>
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="2">
-                        <TextBlock Text="流控" Style="{StaticResource HardwareLabel}"/>
+                        <TextBlock Text="{DynamicResource UiFlowControl}" Style="{StaticResource HardwareLabel}"/>
                         <ComboBox
                             ItemsSource="{x:Static vm:HardwareViewModel.Handshakes}"
-                            DisplayMemberPath="Title"
+                            ItemTemplate="{StaticResource LocalizedTitleOptionTemplate}"
                             SelectedValuePath="Value"
                             SelectedValue="{Binding Handshake,Mode=TwoWay}" />
                     </StackPanel>

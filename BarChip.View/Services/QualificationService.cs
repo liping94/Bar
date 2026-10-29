@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
 namespace BarChip.View.Services;
@@ -29,11 +29,11 @@ public static class QualificationService
         for (var i = 0; i < settings.Rules.Count; i++)
         {
             var rule = settings.Rules[i]; if (!rule.IsEnabled) continue;
-            var prefix = $"第 {i + 1} 行";
+            var prefix = BarChip.Language.LangService.Instance.Format("UiRow0", i + 1);
             if (rule.Target is null || !available.Contains(rule.Target))
-                errors.Add($"{prefix}：请选择已启用且点位存在的判断属性。");
+                errors.Add(BarChip.Language.LangService.Instance.Format("Ui0SelectAnEnabledCriterionWithAnExistingPoint", prefix));
             else if (rule.Min is not double min || rule.Max is not double max || !double.IsFinite(min) || !double.IsFinite(max) || min > max)
-                errors.Add($"{prefix}：请填写有限数值，且 Min ≤ Max；两端均包含。");
+                errors.Add(BarChip.Language.LangService.Instance.Format("Ui0EnterFiniteValuesWithMinMaxBothEnds", prefix));
         }
         return errors;
     }

@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Enums;
 using Newtonsoft.Json;

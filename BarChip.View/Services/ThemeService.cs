@@ -59,7 +59,7 @@ public sealed class ThemeService : BindableBase
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Trace.TraceWarning("读取主题偏好失败，使用默认深色主题。");
+                Trace.TraceWarning(BarChip.Language.LangService.Instance.GetValue("UiFailedToReadThemePreferenceUsingTheDefaultDark"));
             }
 
             await Application.Current.Dispatcher.InvokeAsync(() =>
@@ -110,7 +110,7 @@ public sealed class ThemeService : BindableBase
             return;
 
         var resources = FindResources(Application.Current.Resources)
-            ?? throw new InvalidOperationException("应用必须先加载 BarChip.Share/Resources.xaml。");
+            ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTheApplicationMustLoadBarChipShareResourcesXamlFirst"));
         var dictionaries = resources.MergedDictionaries;
         var skin = dictionaries.Single(dictionary => HasSource(dictionary, "/Themes/SkinDark.xaml")
                                                      || HasSource(dictionary, "/Themes/SkinDefault.xaml"));

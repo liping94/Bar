@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -13,7 +13,7 @@ public class BackPowerViewModel : CalcBaseViewModel
          [
          ],
          [
-            new AddFunItem{Description = "指定电流(mA)",AddMode = FuncAddMode.SpecifiedCur},
+            new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
          ]);
    }
 

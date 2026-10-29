@@ -13,7 +13,7 @@ public partial class StationDeviceMenu : UserControl
     private ScrollViewer? _scrollViewer;
     public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource), typeof(IEnumerable), typeof(StationDeviceMenu));
     public static readonly DependencyProperty SelectDeviceCommandProperty = DependencyProperty.Register(nameof(SelectDeviceCommand), typeof(ICommand), typeof(StationDeviceMenu));
-    public static readonly DependencyProperty HeaderProperty = DependencyProperty.Register(nameof(Header), typeof(string), typeof(StationDeviceMenu), new PropertyMetadata("添加设备"));
+    public static readonly DependencyProperty HeaderProperty = DependencyProperty.Register(nameof(Header), typeof(string), typeof(StationDeviceMenu), new PropertyMetadata(""));
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(Geometry), typeof(StationDeviceMenu));
 
     public IEnumerable? ItemsSource { get => (IEnumerable?)GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
@@ -21,7 +21,11 @@ public partial class StationDeviceMenu : UserControl
     public string Header { get => (string)GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
     public Geometry? Icon { get => (Geometry?)GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
-    public StationDeviceMenu() => InitializeComponent();
+    public StationDeviceMenu()
+    {
+        SetResourceReference(HeaderProperty, "UiAddDevice");
+        InitializeComponent();
+    }
 
     private void DeviceClicked(object sender, RoutedEventArgs e)
     {

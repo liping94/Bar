@@ -1,4 +1,4 @@
-﻿using BarChip.View.Enums;
+using BarChip.View.Enums;
 
 namespace BarChip.View.Conditions;
 /// <summary>
@@ -10,9 +10,9 @@ public class SpectralCondition: ConditionItem
    /// 初始化 SpectralCondition 实例。
    /// </summary>
    /// <param name="title">标题。</param>
-   public SpectralCondition(string? title = "光谱测试")
+   public SpectralCondition(string? title = null)
    {
-      Title = title;
+      Title = title ?? BarChip.Language.LangService.Instance.GetValue("UiSpectrumTest");
       Type = DataType.Osa;
    }
 }

@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
 namespace BarChip.View.Services;
@@ -9,7 +9,7 @@ public sealed record MeasurementGroup(string Id, string Name);
 public static class StationMeasurementCatalogue
 {
     public static IReadOnlyList<MeasurementGroup> Groups() =>
-        new[] { new MeasurementGroup("scalar", "单值属性") }
+        new[] { new MeasurementGroup("scalar", BarChip.Language.LangService.Instance.GetValue("UiScalarProperties")) }
             .Concat(GradeMetadata.Collections(typeof(ResultItem)).Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
 
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
@@ -22,7 +22,7 @@ public static class StationMeasurementCatalogue
             if (member.Collection is not { } collection)
             {
                 result.Add(new(new(member.MetricId), member.MemberPath, member.Label, member.Label,
-                    member.MemberPath, "scalar", "单值属性", null, null));
+                    member.MemberPath, "scalar", BarChip.Language.LangService.Instance.GetValue("UiScalarProperties"), null, null));
                 continue;
             }
             var points = sources[collection.SourceId];

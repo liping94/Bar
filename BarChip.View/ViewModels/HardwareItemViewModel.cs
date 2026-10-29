@@ -8,7 +8,7 @@ namespace BarChip.View.ViewModels;
 /// <summary>
 /// 每台设备保留独立编辑草稿，切换选择不会丢失未保存修改。
 /// </summary>
-public sealed class HardwareItemViewModel : BindableBase, IDisposable
+public sealed class HardwareItemViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
    private HardwareInfo? _saved;
    private HardwareInfo _draft;
@@ -73,7 +73,8 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    /// <summary>
    /// 型号状态说明。
    /// </summary>
-   public string ModelStatus => SelectedSourceModel?.ImplementationStatus ?? "请选择设备型号";
+   [BarChip.Language.LocalizedProperty] public string ModelStatus => BarChip.Language.LangService.Instance.GetValue(
+      SelectedSourceModel is null ? "UiSelectADeviceModel" : SelectedSourceModel.ImplementsSourceMeter ? "InstrumentDriverReady" : "InstrumentDriverPending");
    /// <summary>
    /// 未保存的编辑草稿。
    /// </summary>
@@ -101,7 +102,7 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    /// <summary>
    /// 类型名称。
    /// </summary>
-   public string TypeName => Draft.Kind.Title();
+   [BarChip.Language.LocalizedProperty] public string TypeName => Draft.Kind.Title();
    /// <summary>
    /// 通信连接。
    /// </summary>
@@ -113,32 +114,32 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   public string StatusText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
+   [BarChip.Language.LocalizedProperty] public string StatusText => Runtime.IsInUse ? BarChip.Language.LangService.Instance.GetValue("UiUsedByFlow") : Runtime.IsCancelling ? BarChip.Language.LangService.Instance.GetValue("UiCancelling") : Runtime.Status switch
    {
-      HardwareConnectionStatus.Connecting => "连接中",
-      HardwareConnectionStatus.Reconnecting => "正在重连",
-      HardwareConnectionStatus.Connected => "已连接",
-      HardwareConnectionStatus.Disconnecting => "正在断开",
-      HardwareConnectionStatus.Failed => "连接失败",
-      _ => "未连接"
+      HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiConnecting"),
+      HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiReconnecting"),
+      HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiConnected"),
+      HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting2"),
+      HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.GetValue("UiConnectionFailed"),
+      _ => BarChip.Language.LangService.Instance.GetValue("UiDisconnected")
    };
    /// <summary>
    /// 执行或显示模式文本。
    /// </summary>
-   public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title
-      ?? $"{HardwareConnectionRules.Title(Draft.ConnectionMode)}（当前型号不支持）";
+   [BarChip.Language.LocalizedProperty] public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title
+      ?? BarChip.Language.LangService.Instance.Format("Ui0UnsupportedByCurrentModel", HardwareConnectionRules.Title(Draft.ConnectionMode));
    /// <summary>
    /// 连接按钮文字。
    /// </summary>
-   public string ConnectText => Runtime.IsInUse ? "流程使用中" : Runtime.IsCancelling ? "正在取消…" : Runtime.Status switch
+   [BarChip.Language.LocalizedProperty] public string ConnectText => Runtime.IsInUse ? BarChip.Language.LangService.Instance.GetValue("UiUsedByFlow") : Runtime.IsCancelling ? BarChip.Language.LangService.Instance.GetValue("UiCancelling") : Runtime.Status switch
    {
-      HardwareConnectionStatus.Connected => "断开连接",
-      HardwareConnectionStatus.Reconnecting => "断开连接",
-      HardwareConnectionStatus.Connecting => "取消连接",
-      HardwareConnectionStatus.Disconnecting => "正在断开",
-      _ when IsDirty => "保存并连接",
-      HardwareConnectionStatus.Failed => "重新连接",
-      _ => "连接设备"
+      HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiDisconnect"),
+      HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnect"),
+      HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiCancelConnection"),
+      HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting2"),
+      _ when IsDirty => BarChip.Language.LangService.Instance.GetValue("UiSaveAndConnect"),
+      HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.GetValue("UiReconnect"),
+      _ => BarChip.Language.LangService.Instance.GetValue("UiConnectDevice")
    };
    /// <summary>
    /// 可选运行模式。

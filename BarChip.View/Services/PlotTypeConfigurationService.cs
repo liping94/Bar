@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using BarChip.View.Models;
 using FileOperation;
 
@@ -72,7 +72,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
             var document = await LocalStorage.Instance.GetAsync<Newtonsoft.Json.Linq.JObject>(_storageKey);
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", _storageKey);
             if (document is null && File.Exists(path))
-                throw new InvalidDataException("曲线类型配置文件无法读取，请修复文件后重新加载。");
+                throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCannotReadChartConfigurationFileRepairItAndReload"));
 
             var version = document?["Version"]?.Type == Newtonsoft.Json.Linq.JTokenType.Integer ? (int?)document["Version"] : null;
             if (document is null)
@@ -83,13 +83,13 @@ public sealed class PlotTypeConfigurationService(string storageKey)
             {
                 var empty = new PlotTypeLibrary { Version = CurrentVersion, Types = [] };
                 if (!await LocalStorage.Instance.WriteAsync(_storageKey, empty))
-                    throw new IOException("无法初始化空曲线类型库，请检查配置文件是否被占用。");
+                    throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiCannotInitializeAnEmptyChartLibraryCheckWhetherThe"));
                 _types = [];
             }
             else
             {
                 if (version != CurrentVersion)
-                    throw new InvalidDataException("曲线类型配置库版本无效，请检查文件后重试。");
+                    throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidChartLibraryVersionCheckTheFileAndTry"));
                 var library = document.ToObject<PlotTypeLibrary>()!;
                 if (ValidateLibrary(library, requireSavedRevision: true) is { } error)
                     throw new InvalidDataException(error);
@@ -116,12 +116,12 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         {
             var previous = _types.FirstOrDefault(type => string.Equals(type.ConfigId, snapshot.ConfigId, StringComparison.OrdinalIgnoreCase));
             if ((previous?.Revision ?? 0) != snapshot.Revision || (previous is not null && previous.ConfigId != snapshot.ConfigId))
-                throw new InvalidOperationException("此类型已被修改，请重新加载已保存配置后再编辑。");
-            if (previous is null && _types.Length >= 100) throw new InvalidOperationException("最多支持 100 个曲线类型。");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiThisTypeWasModifiedReloadSavedSettingsBeforeEditing"));
+            if (previous is null && _types.Length >= 100) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiMaximumOf100ChartTypes"));
             saved = snapshot with { Revision = snapshot.Revision + 1 };
             var next = previous is null ? _types.Append(saved).ToArray() : _types.Select(type => type.ConfigId == saved.ConfigId ? saved : type).ToArray();
             if (PlotConfigurationRules.ValidateChartBindings(next) is { } bindingError) throw new ArgumentException(bindingError);
-            await WriteAsync(next, "保存失败，原有生效配置保持不变。请检查文件是否被占用。");
+            await WriteAsync(next, BarChip.Language.LangService.Instance.GetValue("UiSaveFailedTheActiveConfigurationIsUnchangedCheckWhether"));
             _types = next;
         }
         finally { _gate.Release(); }
@@ -137,7 +137,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     public async Task ImportAsync(PlotTypeLibrary library)
     {
         if (library is null || library.Version != CurrentVersion)
-            throw new ArgumentException("仅支持导入 Version 3 曲线配置库。");
+            throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiOnlyVersion3ChartLibrariesCanBeImported"));
         if (ValidateLibrary(library, requireSavedRevision: true) is { } error)
             throw new ArgumentException(error);
         library = library with { Types = library.Types.Select(type => type.Snapshot()).ToArray() };
@@ -149,12 +149,12 @@ public sealed class PlotTypeConfigurationService(string storageKey)
             foreach (var type in library.Types)
             {
                 if (next.Any(existing => existing.ConfigId.Equals(type.ConfigId, StringComparison.OrdinalIgnoreCase)))
-                    throw new ArgumentException($"配置 ID {type.ConfigId} 已存在，导入已取消。");
+                    throw new ArgumentException(BarChip.Language.LangService.Instance.Format("UiConfigurationID0AlreadyExistsImportCancelled", type.ConfigId));
                 next.Add(type with { Revision = 1 });
             }
-            if (next.Count > 100) throw new ArgumentException("最多支持 100 个曲线类型。");
+            if (next.Count > 100) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiMaximumOf100ChartTypes"));
             if (PlotConfigurationRules.ValidateChartBindings(next) is { } bindingError) throw new ArgumentException(bindingError);
-            await WriteAsync(next.ToArray(), "导入保存失败，原配置保持不变。");
+            await WriteAsync(next.ToArray(), BarChip.Language.LangService.Instance.GetValue("UiCouldNotSaveImportedSettingsTheOriginalConfigurationIs"));
             _types = next.ToArray();
         }
         finally { _gate.Release(); }
@@ -169,12 +169,12 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     internal static string? ValidateLibrary(PlotTypeLibrary library, bool requireSavedRevision)
     {
-        if (library.Version != CurrentVersion) return "曲线类型配置库版本无效。";
-        if (library.Types is null || library.Types.Length > 100) return "曲线类型数量无效。";
+        if (library.Version != CurrentVersion) return BarChip.Language.LangService.Instance.GetValue("UiInvalidChartLibraryVersion");
+        if (library.Types is null || library.Types.Length > 100) return BarChip.Language.LangService.Instance.GetValue("UiInvalidNumberOfChartTypes");
         if (library.Types.Any(type => type is null || PlotConfigurationRules.Validate(type) is not null
-            || (requireSavedRevision ? type.Revision < 1 : type.Revision < 0))) return "曲线类型配置无效。";
+            || (requireSavedRevision ? type.Revision < 1 : type.Revision < 0))) return BarChip.Language.LangService.Instance.GetValue("UiInvalidChartTypeConfiguration");
         if (library.Types.Select(type => type.ConfigId).Distinct(StringComparer.OrdinalIgnoreCase).Count() != library.Types.Length)
-            return "配置 ID 重复。";
+            return BarChip.Language.LangService.Instance.GetValue("UiDuplicateConfigurationID");
         return PlotConfigurationRules.ValidateChartBindings(library.Types);
     }
 
@@ -200,7 +200,7 @@ public sealed class PlotTypeConfigurationService(string storageKey)
         foreach (EventHandler<PlotTypeChangedEventArgs> handler in Changed?.GetInvocationList() ?? Array.Empty<Delegate>())
         {
             try { handler(this, args); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceError("曲线配置更新通知失败：{0}", ex); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceError(BarChip.Language.LangService.Instance.GetValue("UiChartConfigurationNotificationFailed0"), ex); }
         }
     }
 }

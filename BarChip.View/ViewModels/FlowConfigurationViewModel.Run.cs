@@ -21,7 +21,7 @@ public sealed partial class FlowConfigurationViewModel
     /// </summary>
     public bool CanLocateRunSteps => _stationEpoch == _runStationEpoch;
     private bool _isRunning, _isStopping, _isRunPanelOpen;
-    private string _runSummary = "尚未试运行。", _runStationName = "";
+    private string _runSummary = BarChip.Language.LangService.Instance.GetValue("UiNoTrialRunYet"), _runStationName = "";
     /// <summary>
     /// 流程运行命令。
     /// </summary>
@@ -94,9 +94,9 @@ public sealed partial class FlowConfigurationViewModel
     {
         if (_runCancellation is null || IsStopping) return;
         IsStopping = true;
-        RunSummary = "正在停止，等待当前操作响应取消并释放设备…";
+        RunSummary = BarChip.Language.LangService.Instance.GetValue("UiStoppingWaitingForTheCurrentOperationToCancelAnd");
         try { _runCancellation.Cancel(); }
-        catch (AggregateException ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, "取消回调异常", ex)); }
+        catch (AggregateException ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, BarChip.Language.LangService.Instance.GetValue("UiCancellationCallbackError"), ex)); }
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ public sealed partial class FlowConfigurationViewModel
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task RunAsync()
     {
-        if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = "当前账号无权试运行流程。"; return; }
+        if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotRunAFlowTrial"); return; }
         if (Station is not { } station || IsRunning) return;
         var epoch = _stationEpoch;
         _runStationEpoch = epoch;
@@ -115,8 +115,8 @@ public sealed partial class FlowConfigurationViewModel
         IsStopping = false; IsRunning = true; IsRunPanelOpen = true;
         RunSteps.Clear(); RunLogs.Clear(); Issues.Clear();
         foreach (var node in Nodes) node.RunState = FlowNodeRunState.None;
-        RunStationName = station.Info?.Description is { Length: > 0 } name ? name : $"工位 {station.Id}";
-        RunSummary = "正在校验流程和脚本…";
+        RunStationName = station.Info?.Description is { Length: > 0 } name ? name : BarChip.Language.LangService.Instance.Format("UiStation0", station.Id);
+        RunSummary = BarChip.Language.LangService.Instance.GetValue("UiValidatingFlowAndScripts");
         var watch = Stopwatch.StartNew();
         var mailbox = new RunMailbox();
         bool SameStation() => epoch == _stationEpoch && Station?.Id == station.Id;
@@ -141,7 +141,7 @@ public sealed partial class FlowConfigurationViewModel
             var snapshot = FlowEditorServices.CaptureSnapshot(station);
             var common = _context.Condition is { } condition ? FlowEditorServices.CaptureSnapshot(condition) : null;
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
-                $"试运行“{RunStationName}”：使用工位绑定的真实设备和当前编辑快照。"));
+                BarChip.Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
             var definition = await Task.Run(() => Services.Builder.BuildStation(
                 snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(), RunStationName,
                 Services.CreateAction, snapshot, mailbox, cancellation.Token), cancellation.Token);
@@ -161,31 +161,31 @@ public sealed partial class FlowConfigurationViewModel
                 if (!next.TryGetValue(current.Id, out var id)) break;
                 current = map[id];
             }
-            RunSummary = "试运行中";
-            var process = new ProcessDefinition($"{RunStationName} · 试运行").Add(definition);
+            RunSummary = BarChip.Language.LangService.Instance.GetValue("UiTrialRunning");
+            var process = new ProcessDefinition(BarChip.Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
             if (common is not null) process.WithCommonSettings(common);
             var result = await Task.Run(() => new ProcessRunner<object>(process, mailbox)
                 .RunAsync(Services.CreateRunData(), cancellation.Token), cancellation.Token);
             Drain();
             RunSummary = result.State switch
             {
-                FlowExecutionState.Completed => $"试运行完成 · {watch.Elapsed.TotalSeconds:F2} 秒",
-                FlowExecutionState.Cancelled => $"试运行已停止 · {watch.Elapsed.TotalSeconds:F2} 秒",
-                _ => $"试运行失败：{result.Error?.GetBaseException().Message}"
+                FlowExecutionState.Completed => BarChip.Language.LangService.Instance.Format("UiTrialCompleted0F2S", watch.Elapsed.TotalSeconds),
+                FlowExecutionState.Cancelled => BarChip.Language.LangService.Instance.Format("UiTrialStopped0F2S", watch.Elapsed.TotalSeconds),
+                _ => BarChip.Language.LangService.Instance.Format("UiTrialRunFailed0", result.Error?.GetBaseException().Message)
             };
         }
         catch (FlowConfigurationException ex)
         {
             if (SameStation() && revision == _revision)
                 foreach (var issue in ex.Issues) Issues.Add(issue);
-            RunSummary = $"无法试运行：发现 {ex.Issues.Count} 个配置问题。";
+            RunSummary = BarChip.Language.LangService.Instance.Format("UiCannotRunTrial0ConfigurationIssuesFound", ex.Issues.Count);
             foreach (var issue in ex.Issues) AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, issue.Message));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        { RunSummary = "试运行已停止。"; }
+        { RunSummary = BarChip.Language.LangService.Instance.GetValue("UiTrialRunStopped"); }
         catch (Exception ex)
         {
-            RunSummary = $"试运行失败：{ex.GetBaseException().Message}";
+            RunSummary = BarChip.Language.LangService.Instance.Format("UiTrialRunFailed0", ex.GetBaseException().Message);
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, RunSummary, ex));
         }
         finally
@@ -245,12 +245,18 @@ public sealed partial class FlowConfigurationViewModel
 /// <param name="Level">日志级别。</param>
 /// <param name="Message">提示或日志消息。</param>
 /// <param name="Detail">详细信息。</param>
-public sealed record FlowRunLogItem(DateTimeOffset Timestamp, string Level, string Message, string? Detail)
+public sealed class FlowRunLogItem(DateTimeOffset timestamp, string level, string message, string? detail) : BarChip.Share.Localization.LocalizedBindableBase
 {
+    public DateTimeOffset Timestamp { get; } = timestamp;
+    public string Level { get; } = level;
+    public string Message { get; } = message;
+    public string? Detail { get; } = detail;
     /// <summary>
     /// 文本内容。
     /// </summary>
-    public string Text => $"{Timestamp:HH:mm:ss.fff} [{Level}] {Message}" + (Detail is null ? "" : $"\n{Detail}");
+    [BarChip.Language.LocalizedProperty]
+    public string Text => $"{Timestamp:HH:mm:ss.fff} [{Level}] {BarChip.Language.LangService.Instance.TranslateMessage(Message)}"
+        + (Detail is null ? "" : "\n" + BarChip.Language.LangService.Instance.TranslateMessage(Detail));
 }
 
 /// <summary>
@@ -258,7 +264,7 @@ public sealed record FlowRunLogItem(DateTimeOffset Timestamp, string Level, stri
 /// </summary>
 /// <param name="nodeId">流程节点标识。</param>
 /// <param name="name">名称。</param>
-public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BindableBase
+public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BarChip.Share.Localization.LocalizedBindableBase
 {
     private FlowNodeRunState _state = FlowNodeRunState.Pending;
     private TimeSpan _elapsed;
@@ -282,7 +288,7 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BindableBas
     /// <summary>
     /// 状态说明文本。
     /// </summary>
-    public string StatusText => $"{StateText(State)}" + (_elapsed > TimeSpan.Zero ? $" · {_elapsed.TotalSeconds:F2}s" : "");
+    [BarChip.Language.LocalizedProperty] public string StatusText => $"{StateText(State)}" + (_elapsed > TimeSpan.Zero ? $" · {_elapsed.TotalSeconds:F2}s" : "");
     /// <summary>
     /// 更新当前对象的显示或运行状态。
     /// </summary>
@@ -299,8 +305,8 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BindableBas
     /// <returns>流程状态对应的显示文字。</returns>
     public static string StateText(FlowNodeRunState state) => state switch
     {
-        FlowNodeRunState.Pending => "等待执行", FlowNodeRunState.Running => "执行中",
-        FlowNodeRunState.Completed => "已完成", FlowNodeRunState.Failed => "失败",
-        FlowNodeRunState.Cancelled => "已停止", FlowNodeRunState.NotExecuted => "未执行", _ => ""
+        FlowNodeRunState.Pending => BarChip.Language.LangService.Instance.GetValue("UiWaitingToRun"), FlowNodeRunState.Running => BarChip.Language.LangService.Instance.GetValue("UiRunning"),
+        FlowNodeRunState.Completed => BarChip.Language.LangService.Instance.GetValue("UiCompleted2"), FlowNodeRunState.Failed => BarChip.Language.LangService.Instance.GetValue("UiFailed"),
+        FlowNodeRunState.Cancelled => BarChip.Language.LangService.Instance.GetValue("UiStopped"), FlowNodeRunState.NotExecuted => BarChip.Language.LangService.Instance.GetValue("UiNotRun"), _ => ""
     };
 }

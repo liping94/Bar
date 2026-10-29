@@ -98,7 +98,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
       {
          { "User", result.User},
       };
-        _logger.LogInformation("用户登录:{@DialogParameters}", parameters);
+        _logger.LogInformation(BarChip.Language.LangService.Instance.GetValue("UiUserLoginDialogParameters"), parameters);
         RequestClose?.Invoke(new DialogResult(ButtonResult.OK, parameters));
     }
 

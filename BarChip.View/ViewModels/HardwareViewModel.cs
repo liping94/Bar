@@ -17,7 +17,7 @@ namespace BarChip.View.ViewModels;
 /// 初始化 HardwareViewModel 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-public partial class HardwareViewModel(HardwareService hardware) : BindableBase
+public partial class HardwareViewModel(HardwareService hardware) : BarChip.Share.Localization.LocalizedBindableBase
 {
    private bool _initialized;
    private bool _permissionSubscribed;
@@ -43,8 +43,8 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// </summary>
    public static IReadOnlyList<HardwareChoice<Parity>> Parities { get; } = new[]
    {
-      new HardwareChoice<Parity>(Parity.None, "无校验"), new(Parity.Odd, "奇校验"), new(Parity.Even, "偶校验"),
-      new(Parity.Mark, "标记校验"), new(Parity.Space, "空格校验")
+      new HardwareChoice<Parity>(Parity.None, BarChip.Language.LangService.Instance.GetValue("UiNoParity")), new(Parity.Odd, BarChip.Language.LangService.Instance.GetValue("UiOddParity")), new(Parity.Even, BarChip.Language.LangService.Instance.GetValue("UiEvenParity")),
+      new(Parity.Mark, BarChip.Language.LangService.Instance.GetValue("UiMarkParity")), new(Parity.Space, BarChip.Language.LangService.Instance.GetValue("UiSpaceParity"))
    };
    /// <summary>
    /// 串口停止位。
@@ -58,7 +58,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// </summary>
    public static IReadOnlyList<HardwareChoice<Handshake>> Handshakes { get; } = new[]
    {
-      new HardwareChoice<Handshake>(Handshake.None, "无"), new(Handshake.RequestToSend, "RTS / CTS"),
+      new HardwareChoice<Handshake>(Handshake.None, BarChip.Language.LangService.Instance.GetValue("UiNone")), new(Handshake.RequestToSend, "RTS / CTS"),
       new(Handshake.XOnXOff, "XON / XOFF"), new(Handshake.RequestToSendXOnXOff, "RTS / CTS + XON / XOFF")
    };
    /// <summary>
@@ -66,8 +66,8 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// </summary>
    public static IReadOnlyList<HardwareChoice<HardwareKind>> HardwareKinds { get; } = new[]
    {
-      new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, "源表"), new(HardwareKind.Spectrometer, "光谱仪"),
-      new(HardwareKind.MotionController, "运动控制")
+      new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, BarChip.Language.LangService.Instance.GetValue("UiSourceMeter")), new(HardwareKind.Spectrometer, BarChip.Language.LangService.Instance.GetValue("UiSpectrometer")),
+      new(HardwareKind.MotionController, BarChip.Language.LangService.Instance.GetValue("UiMotionControl"))
    };
 
    /// <summary>
@@ -107,7 +107,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// <summary>
    /// 设备信息摘要。
    /// </summary>
-   public string DeviceSummary => $"{Devices.Count(item => item.Runtime.Status == HardwareConnectionStatus.Connected)} / {Devices.Count} 台设备已连接";
+   [BarChip.Language.LocalizedProperty] public string DeviceSummary => BarChip.Language.LangService.Instance.Format("Ui01DevicesConnected", Devices.Count(item => item.Runtime.Status == HardwareConnectionStatus.Connected), Devices.Count);
    /// <summary>
    /// 是否允许添加条目。
    /// </summary>
@@ -155,7 +155,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          }
          NotifyCommands();
       }
-      catch (Exception ex) { ShowMessage($"加载硬件配置失败：{ex.Message}", true); }
+      catch (Exception ex) { ShowMessage(BarChip.Language.LangService.Instance.Format("UiFailedToLoadHardwareSettings0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
    }
 
    /// <summary>
@@ -169,7 +169,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       var info = await Dialog.Show<HardwareInfoView>(token: "HomePage")
          .Initialize<HardwareInfoViewModel>(vm => vm.Result = new HardwareCreationInfo
          {
-            Name = $"设备 {Devices.Count + 1}", Kind = HardwareKind.SourceMeter
+            Name = BarChip.Language.LangService.Instance.Format("UiDevice0", Devices.Count + 1), Kind = HardwareKind.SourceMeter
          }).GetResultAsync<HardwareCreationInfo?>();
       if (info is not null && CanAdd)
       {
@@ -191,7 +191,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       {
          Kind = kind, Name = name.Trim(),
          ConnectionMode = kind == HardwareKind.Spectrometer ? HardwareConnectionMode.Gpib : HardwareConnectionMode.Lan,
-         Model = kind == HardwareKind.MotionController ? "TCP 运动控制" : "",
+         Model = kind == HardwareKind.MotionController ? BarChip.Language.LangService.Instance.GetValue("UiTCPMotionControl") : "",
          Lan = kind == HardwareKind.MotionController ? new() { IpAddress = "127.0.0.1", Port = "5000" } : new()
       };
       var item = new HardwareItemViewModel(info, hardware.GetRuntime(info.Id), isNew: true, hardware: hardware);
@@ -228,7 +228,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// <returns>保存设备配置是否成功。</returns>
    internal async Task<bool> SaveDeviceAsync(HardwareItemViewModel item)
    {
-      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage("当前账号无权保存硬件配置。", true); return false; }
+      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotSaveHardwareSettings"), true); return false; }
       if (IsBusy || !item.CanEdit) return false;
       var error = item.Draft.Validate();
       if (error.Length > 0) { ShowMessage(error, true); return false; }
@@ -237,14 +237,14 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       {
          if (!await hardware.SaveAsync(item.Draft))
          {
-            ShowMessage("保存失败，请检查文件写入。修改仍保留在当前草稿中。", true);
+            ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn2"), true);
             return false;
          }
          item.MarkSaved(hardware.Devices.Single(info => info.Id == item.Id));
-         ShowMessage("配置已保存。", false);
+         ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiConfigurationSaved"), false);
          return true;
       }
-      catch (Exception ex) { ShowMessage($"保存失败：{ex.Message}", true); return false; }
+      catch (Exception ex) { ShowMessage(BarChip.Language.LangService.Instance.Format("UiSaveFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), true); return false; }
       finally { IsBusy = false; }
    }
 
@@ -255,7 +255,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    private void Revert()
    {
       CurrentDevice?.Revert();
-      ShowMessage("已撤销当前设备的修改。", false);
+      ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiRevertedChangesToTheCurrentDevice"), false);
    }
 
    /// <summary>
@@ -271,8 +271,8 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
       NotifyCommands();
       Growl.Ask(new GrowlInfo
       {
-         Message = $"确认删除 [{item.Draft.Name}] 的硬件配置？",
-         ConfirmStr = "删除", CancelStr = "取消", Token = "HomePage",
+         Message = BarChip.Language.LangService.Instance.Format("UiDeleteHardwareConfiguration0", item.Draft.Name),
+         ConfirmStr = BarChip.Language.LangService.Instance.GetValue("CsvTemplateDelete"), CancelStr = BarChip.Language.LangService.Instance.GetValue("DbCancel"), Token = "HomePage",
          ActionBeforeClose = confirmed =>
          {
             _deletePromptOpen = false;
@@ -290,14 +290,14 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// <returns>表示异步操作完成的任务。</returns>
    internal async Task RemoveDeviceAsync(HardwareItemViewModel item)
    {
-      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage("当前账号无权删除硬件配置。", true); return; }
+      if (!PermissionSession.Current.CanAccess("System.Settings.Hardware")) { ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotDeleteHardwareSettings"), true); return; }
       if (IsBusy || !item.CanEdit || !Devices.Contains(item)) return;
       IsBusy = true;
       try
       {
          if (!await hardware.DeleteAsync(item.Id))
          {
-            ShowMessage("删除保存失败，设备配置已保留。", true);
+            ShowMessage(BarChip.Language.LangService.Instance.GetValue("UiCouldNotSaveTheDeletionDeviceSettingsAreRetained"), true);
             return;
          }
          var index = Devices.IndexOf(item);
@@ -308,7 +308,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
             CurrentDevice = Devices.Count == 0 ? null : Devices[Math.Min(index, Devices.Count - 1)];
          RaisePropertyChanged(nameof(DeviceSummary));
       }
-      catch (Exception ex) { ShowMessage($"删除失败：{ex.Message}", true); }
+      catch (Exception ex) { ShowMessage(BarChip.Language.LangService.Instance.Format("UiDeleteFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
       finally { IsBusy = false; }
    }
 
@@ -339,7 +339,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          await hardware.ConnectAsync(item.Id);
          if (item.Runtime.Status == HardwareConnectionStatus.Failed) ShowMessage(item.Runtime.Message, true);
       }
-      catch (Exception ex) { ShowMessage($"连接操作失败：{ex.Message}", true); }
+      catch (Exception ex) { ShowMessage(BarChip.Language.LangService.Instance.Format("UiConnectionOperationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
    }
 
    /// <summary>
@@ -354,7 +354,7 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
          SerialPorts.Clear();
          foreach (var port in ports) SerialPorts.Add(port);
       }
-      catch (Exception ex) { ShowMessage($"无法枚举串口，可手动输入串口号。{ex.Message}", true); }
+      catch (Exception ex) { ShowMessage(BarChip.Language.LangService.Instance.Format("UiCannotEnumerateSerialPortsEnterAPortManually0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
    }
 
    /// <summary>

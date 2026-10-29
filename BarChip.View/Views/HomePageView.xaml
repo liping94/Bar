@@ -1,4 +1,4 @@
-﻿<Window
+<Window
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -87,10 +87,12 @@
                         Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
                         FontSize="15"
                         VerticalAlignment="Center"
-                        FontWeight="Bold" />
+                        FontWeight="Bold"
+                        MaxWidth="240" />
                     <ToggleButton
                         x:Name="SidebarToggle"
-                        Style="{StaticResource HeaderSidebarToggleStyle}">
+                        Style="{StaticResource HeaderSidebarToggleStyle}"
+                        MaxWidth="180" >
                         <Grid
                             Width="18"
                             Height="18">
@@ -358,14 +360,14 @@
                                     <Button
                                         Width="100"
                                         Style="{StaticResource ButtonDefault}"
-                                        Content="切换用户"
+                                        Content="{DynamicResource UiSwitchUser}"
                                         Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
                                         CommandParameter="{x:Static enums:UserOperation.ChangeAccount}" />
                                     <Button
                                         Grid.Row="1"
                                         Width="100"
                                         Style="{StaticResource ButtonDefault}"
-                                        Content="修改密码"
+                                        Content="{DynamicResource UiChangePassword}"
                                         Margin="0,10"
                                         Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
                                         CommandParameter="{x:Static enums:UserOperation.ModifyPassword}" />
@@ -374,12 +376,14 @@
                         </Grid>
                     </Popup>
                     <Button
-                        Command="{Binding MinimizeCommand}">
+                        Command="{Binding MinimizeCommand}"
+                        MaxWidth="180" >
                         <Image
                             Source="{DynamicResource WindowMinimize}" />
                     </Button>
                     <Button
-                        Command="{Binding StateChangedCommand}">
+                        Command="{Binding StateChangedCommand}"
+                        MaxWidth="180" >
                         <Image>
                             <Image.Resources>
                                 <ResourceDictionary
@@ -388,7 +392,8 @@
                         </Image>
                     </Button>
                     <Button
-                        Command="{Binding CloseCommand}">
+                        Command="{Binding CloseCommand}"
+                        MaxWidth="180" >
                         <Image
                             Source="{DynamicResource WindowClose}" />
                     </Button>
@@ -531,7 +536,7 @@
             <TextBlock
                 Grid.Column="1"
                 Grid.Row="1"
-                Text="当前账号暂无可用功能，请联系管理员分配角色。"
+                Text="{DynamicResource UiNoFeaturesAreAvailableForThisAccountContactAn}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Foreground="{DynamicResource TextSecondaryBrush}">

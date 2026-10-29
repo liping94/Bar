@@ -16,7 +16,7 @@ public sealed class MagazineTypeCondition : BindableBase
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name { get; set => SetProperty(ref field, value); } = "默认料盒";
+   public string Name { get; set => SetProperty(ref field, value); } = BarChip.Language.LangService.Instance.GetValue("UiDefaultMagazine");
    /// <summary>
    /// 行集合。
    /// </summary>
@@ -44,13 +44,13 @@ public sealed class MagazineTypeCondition : BindableBase
    public void Validate()
    {
       if (Id == Guid.Empty || string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 40)
-         throw new InvalidDataException("料盒名称不能为空，且不能超过 40 个字符。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiMagazineNameIsRequiredAndCannotExceed40Characters"));
       if (Rows is < 1 or > 100 || Columns is < 1 or > 100)
-         throw new InvalidDataException("行数和列数应为 1–100。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiRowsAndColumnsMustBeBetween1And100"));
       if (SlotCount < 1 || SlotCount > Math.Min(1000, Rows * Columns))
-         throw new InvalidDataException("总孔位应为 1–1000，且不能超过行数 × 列数。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTotalSlotsMustBe11000AndNoMore"));
       if (!Enum.IsDefined(typeof(MatrixArrangeDirection), Direction) || !Enum.IsDefined(typeof(MatrixStartCorner), StartCorner))
-         throw new InvalidDataException("料盒排列方式或起点无效。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidMagazineArrangementOrOrigin"));
    }
 
    /// <summary>

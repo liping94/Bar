@@ -49,9 +49,11 @@
             Orientation="Horizontal">
             <TextBlock
                 Text="{DynamicResource DbProvider}"
-                Style="{StaticResource DatabaseFieldLabel}" />
+                Style="{StaticResource DatabaseFieldLabel}"
+                MaxWidth="240" />
             <TextBlock
-                Style="{StaticResource RequiredFieldMark}" />
+                Style="{StaticResource RequiredFieldMark}"
+                MaxWidth="240" />
         </StackPanel>
         <AdornerDecorator>
             <ListBox
@@ -82,9 +84,11 @@
             Margin="0,20,0,0">
             <TextBlock
                 Text="{DynamicResource DbConnectionName}"
-                Style="{StaticResource DatabaseFieldLabel}" />
+                Style="{StaticResource DatabaseFieldLabel}"
+                MaxWidth="240" />
             <TextBlock
-                Style="{StaticResource RequiredFieldMark}" />
+                Style="{StaticResource RequiredFieldMark}"
+                MaxWidth="240" />
         </StackPanel>
         <AdornerDecorator>
             <TextBox
@@ -105,13 +109,15 @@
                 Content="{DynamicResource DbCancel}"
                 Style="{StaticResource ButtonSecondary}"
                 Command="{Binding CloseCommand}"
-                Margin="0,0,9,0" />
+                Margin="0,0,9,0"
+                MaxWidth="180" />
             <Button
                 Content="{DynamicResource DbAddAndConfigure}"
                 Style="{StaticResource ButtonAccent}"
                 Command="{Binding ConfirmCommand}"
                 IsDefault="True"
-                AutomationProperties.AutomationId="ConfirmDatabaseCreation" />
+                AutomationProperties.AutomationId="ConfirmDatabaseCreation"
+                MaxWidth="180" />
         </StackPanel>
     </StackPanel>
 </UserControl>

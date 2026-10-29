@@ -30,8 +30,8 @@ public sealed partial class CsvPublicSources
     public void Register<T>(string key, string label, Func<T?> read) where T : class
     {
         if (string.IsNullOrWhiteSpace(key) || !char.IsLetter(key[0]) || key.Any(c => !char.IsLetterOrDigit(c) && c != '_'))
-            throw new ArgumentException("来源 ID 只能使用字母、数字和下划线，并以字母开头。", nameof(key));
-        if (key is "document" or "chip" || typeof(CsvFileInfo).GetProperty(key) is not null || _rowSources.ContainsKey(key)) throw new ArgumentException("来源 ID 与已有或保留的来源冲突。");
+            throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiSourceIDsMustStartWithALetterAndContain"), nameof(key));
+        if (key is "document" or "chip" || typeof(CsvFileInfo).GetProperty(key) is not null || _rowSources.ContainsKey(key)) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiSourceIDConflictsWithAnExistingOrReservedSource"));
         _sources[key] = new(key, label, typeof(T), () => read());
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -50,12 +50,12 @@ public sealed partial class CsvPublicSources
     public (IReadOnlyList<CsvPublicField> Fields, Dictionary<string, object?> Values) Capture(CsvFileInfo file)
     {
         var fields = new List<CsvPublicField>();
-        var values = Describe(typeof(CsvFileInfo), file, "", "测试文件（示例）", CsvValueSource.Document, fields, 0);
+        var values = Describe(typeof(CsvFileInfo), file, "", BarChip.Language.LangService.Instance.GetValue("UiTestFileSample"), CsvValueSource.Document, fields, 0);
         foreach (var source in _sources.Values)
             values.Add(source.Key, Describe(source.Type, source.Read(), source.Key + ".", source.Label,
                 CsvValueSource.Document, fields, 0));
         Describe(typeof(CsvChipInfo), new CsvChipInfo { BarId = file.BarId, ChipNumber = 1, SlotNumber = 1 },
-            "", "当前 Chip（示例）", CsvValueSource.Common, fields, 0);
+            "", BarChip.Language.LangService.Instance.GetValue("UiCurrentChipSample"), CsvValueSource.Common, fields, 0);
         return (fields, values);
     }
 
@@ -91,13 +91,13 @@ public sealed partial class CsvPublicSources
             if (!scalar && (typeof(System.Collections.IEnumerable).IsAssignableFrom(valueType) || valueType == typeof(object))) continue;
             object? value;
             try { value = instance is null ? null : property.GetValue(instance); }
-            catch (Exception ex) { throw new InvalidOperationException($"无法读取公共来源 {label} 的 {prefix}{property.Name}。", ex); }
+            catch (Exception ex) { throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiCannotRead12FromCommonSource0", label, prefix, property.Name), ex); }
             var path = prefix + property.Name;
             if (scalar)
             {
                 snapshot[property.Name] = value;
                 fields.Add(new(property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? property.Name, label,
-                    path, source, value is null ? "（空）" : Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""));
+                    path, source, value is null ? BarChip.Language.LangService.Instance.GetValue("UiEmpty") : Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""));
             }
             else snapshot[property.Name] = Describe(valueType, value, path + ".", label, source, fields, depth + 1);
         }
@@ -130,54 +130,54 @@ public sealed class CsvFileInfo
     /// <summary>
     /// Bar 编号。
     /// </summary>
-    [DisplayName("Bar 编号")] public string? BarId { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiBarID")] public string? BarId { get; set; }
     /// <summary>
     /// Bar 名称。
     /// </summary>
-    [DisplayName("Bar 名称")] public string? BarName { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiBarName")] public string? BarName { get; set; }
     /// <summary>
     /// 产品型号。
     /// </summary>
-    [DisplayName("产品型号")] public string? Product { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiProductModel")] public string? Product { get; set; }
     /// <summary>
     /// 批次。
     /// </summary>
-    [DisplayName("批次")] public string? Batch { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiBatch")] public string? Batch { get; set; }
     /// <summary>
     /// 晶圆。
     /// </summary>
-    [DisplayName("晶圆")] public string? Wafer { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiWafer")] public string? Wafer { get; set; }
     /// <summary>
     /// 测试人员。
     /// </summary>
-    [DisplayName("测试人员")] public string? Tester { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiTester")] public string? Tester { get; set; }
     /// <summary>
     /// 测试开始时间。
     /// </summary>
-    [DisplayName("测试开始时间")] public DateTimeOffset? TestStartTime { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiTestStartTime")] public DateTimeOffset? TestStartTime { get; set; }
     /// <summary>
     /// 测试完成时间。
     /// </summary>
-    [DisplayName("测试完成时间")] public DateTimeOffset? TestEndTime { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiTestCompletionTime")] public DateTimeOffset? TestEndTime { get; set; }
     /// <summary>
     /// 导出时间。
     /// </summary>
-    [DisplayName("导出时间")] public DateTimeOffset? ExportTime { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiExportTime")] public DateTimeOffset? ExportTime { get; set; }
 }
 public sealed class CsvChipInfo
 {
     /// <summary>
     /// Bar 编号。
     /// </summary>
-    [DisplayName("Bar 编号")] public string? BarId { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiBarID")] public string? BarId { get; set; }
     /// <summary>
     /// Chip 编号。
     /// </summary>
-    [DisplayName("Chip 编号")] public int ChipNumber { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiChipNumber")] public int ChipNumber { get; set; }
     /// <summary>
     /// 孔位。
     /// </summary>
-    [DisplayName("孔位")] public int SlotNumber { get; set; }
+    [BarChip.Language.LocalizedDisplayName("UiSlot")] public int SlotNumber { get; set; }
 }
 /// <summary>
 /// 允许模板读取的型号和软件版本信息。
@@ -186,5 +186,5 @@ public sealed class CsvChipInfo
 /// <param name="ModelCode">测试型号编码。</param>
 /// <param name="SoftwareVersion">软件版本。</param>
 public sealed record CsvSystemInfo(
-    [property: DisplayName("当前型号")] string? ModelName, [property: DisplayName("型号编码")] string? ModelCode,
-    [property: DisplayName("软件版本")] string? SoftwareVersion);
+    [property: BarChip.Language.LocalizedDisplayName("UiCurrentModel")] string? ModelName, [property: BarChip.Language.LocalizedDisplayName("UiModelCode")] string? ModelCode,
+    [property: BarChip.Language.LocalizedDisplayName("UiSoftwareVersion")] string? SoftwareVersion);

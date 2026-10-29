@@ -16,7 +16,7 @@ using AppContext = BarChip.View.Store.AppContext;
 namespace BarChip.View.ViewModels;
 
 /// <summary>工位导航容器；增删改、设备校验及保存共用现有工作区。</summary>
-public partial class StationConfigurationViewModel : BindableBase, INavigationAware, IConditionDraft, IModelDraftCheckpoint
+public partial class StationConfigurationViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware, IConditionDraft, IModelDraftCheckpoint
 {
    private readonly IRegionManager _manager;
    private readonly OnDemandModuleLoader _modules;
@@ -44,7 +44,7 @@ public partial class StationConfigurationViewModel : BindableBase, INavigationAw
    public bool HasStation => CurrentStation is not null;
    public bool ShowStationActions => false;
    public bool ShowStationDelete => true;
-   public string StationName => CurrentStation?.Info?.Description ?? "未选择工位";
+   [BarChip.Language.LocalizedProperty] public string StationName => CurrentStation?.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("UiNoStationSelected");
    public IAsyncRelayCommand<StationCondition?> ModifyStationCommand => Workspace.ModifyStationCommand;
    public IRelayCommand<StationCondition?> DeleteStationCommand => Workspace.DeleteStationCommand;
    public IRelayCommand SaveDataCommand => Workspace.SaveDataCommand;
@@ -140,7 +140,7 @@ public partial class StationConfigurationViewModel : BindableBase, INavigationAw
       _flowRegion.RequestNavigate(nameof(FlowConfigurationView), result =>
       {
          if (result.Result == true) return;
-         NavigationError = $"流程配置加载失败：{result.Error?.Message}";
+         NavigationError = BarChip.Language.LangService.Instance.Format("UiFailedToLoadFlowConfiguration0", result.Error?.Message);
          DeactivateFlow();
       }, StationNavigation.For(CurrentStation.Id));
    }

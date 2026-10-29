@@ -9,7 +9,7 @@ namespace BarChip.View.ViewModels;
 /// <summary>
 /// 工位中的只读硬件引用。名称来自已保存目录，状态来自同一个运行会话。
 /// </summary>
-public sealed class HardwareReferenceViewModel : BindableBase
+public sealed class HardwareReferenceViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
    private HardwareInfo? _configuration;
    private HardwareRuntime? _runtime;
@@ -56,7 +56,7 @@ public sealed class HardwareReferenceViewModel : BindableBase
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name => _configuration?.Name ?? (IsMissing ? "原设备已移除" : "未选择");
+   [BarChip.Language.LocalizedProperty] public string Name => _configuration?.Name ?? (IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiOriginalDeviceRemoved") : BarChip.Language.LangService.Instance.GetValue("UiNotSelected"));
    /// <summary>
    /// 型号或编辑模型。
    /// </summary>
@@ -73,20 +73,20 @@ public sealed class HardwareReferenceViewModel : BindableBase
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   public string StatusText => IsMissing ? "不可用" : _runtime?.IsInUse == true ? "流程使用中"
-      : _runtime?.IsCancelling == true ? "正在取消…" : Status switch
+   [BarChip.Language.LocalizedProperty] public string StatusText => IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiUnavailable") : _runtime?.IsInUse == true ? BarChip.Language.LangService.Instance.GetValue("UiUsedByFlow")
+      : _runtime?.IsCancelling == true ? BarChip.Language.LangService.Instance.GetValue("UiCancelling") : Status switch
    {
-      HardwareConnectionStatus.Connected => "已连接",
-      HardwareConnectionStatus.Connecting => "连接中",
-      HardwareConnectionStatus.Reconnecting => "正在重连",
-      HardwareConnectionStatus.Disconnecting => "正在断开",
-      HardwareConnectionStatus.Failed => "连接失败",
-      _ => "未连接"
+      HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiConnected"),
+      HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiConnecting"),
+      HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiReconnecting"),
+      HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting2"),
+      HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.GetValue("UiConnectionFailed"),
+      _ => BarChip.Language.LangService.Instance.GetValue("UiDisconnected")
    };
    /// <summary>
    /// 详细信息。
    /// </summary>
-   public string Detail => IsMissing ? "原设备已从硬件目录移除，请重新选择。"
+   [BarChip.Language.LocalizedProperty] public string Detail => IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiTheOriginalDeviceWasRemovedFromTheCatalogSelect")
       : string.IsNullOrEmpty(_runtime?.Message) ? Name : _runtime.Message;
 
    /// <summary>

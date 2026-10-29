@@ -6,6 +6,12 @@
 
 颜色和图标通过 `DynamicResource` 响应主题切换；不要在局部样式重新合并固定主题以遮蔽当前资源。尺寸、模板继承和转换器等不随主题变化的资源可以静态引用。
 
+`Styles/Typography.xaml` 的 `TextLayout` 统一设置单行、省略号和全文 ToolTip，不强制前景色，保证按钮选中态与主题颜色正常继承。`TextPrimary`、`TextBody` 和 `TextEllipsis` 在此基础上添加语义颜色与对齐。字符串内容模板覆盖按钮、页签、表头等默认文本；固定选项使用 `LocalizedOptionTemplate` 等模板，以显示翻译而不修改绑定值。
+
+长文本布局必须给内容有限的可用宽度：工具栏按钮、页签设置最大宽度，图标与文本使用 `Auto` / `*` 两列 Grid。不要依靠水平 StackPanel 的无限测量来排布长标题。业务独立资源字典需要显式合并 Typography 后再继承 `TextLayout`；需要换行的说明和验证错误可在局部覆盖 `TextWrapping`。
+
+`Localization` 提供语言切换时只刷新标记属性的基类，具体接入和资源维护见 [国际化说明](../BarChip.Language/README.md)。
+
 `Styles/Validation.xaml` 提供共享必填标记 `RequiredFieldMark` 和控件下方的 `InlineValidationErrorTemplate`。绑定使用 `ObservableValidator`、`[Required]` / `[CustomValidation]` 和 `ValidatesOnNotifyDataErrors=True`。输入控件放在 `AdornerDecorator` 中，随后放置 `DataContext` 指向该控件的 `InlineValidationSpacer` 文本块；占位文本不可见，但会为错误换行预留真实高度。承载整个字段对象的 Content 绑定应关闭验证，避免默认红框重复显示。完整使用示例见 [数据库配置说明](../BarChip.View/数据库配置说明.md)。
 
 详见 [主题颜色说明](../主题颜色使用说明.md)、[资源组织](../BarChip.View/Resources/README.md) 和 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build BarChip.Share/BarChip.Share.csproj`；控件修改后在开发环境中检查深浅主题与交互状态。

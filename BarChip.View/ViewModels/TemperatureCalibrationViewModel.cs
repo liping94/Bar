@@ -364,7 +364,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     private static void AcceptReading(TemperatureCalibrationEditor row, TemperatureControllerReading reading)
     {
         if (!double.IsFinite(reading.Temperature) || !double.IsFinite(reading.Setpoint) || reading.Temperature < -273.15 || reading.Setpoint < -273.15)
-            throw new InvalidDataException("温控设备返回无效温度。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemperatureDeviceReturnedAnInvalidReading"));
         row.Reading = reading; row.ReadAt = DateTimeOffset.Now;
     }
     /// <summary>
@@ -392,7 +392,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
             {
                 AcceptReading(row, reading);
                 if (expectedOutput.HasValue && reading.OutputEnabled != expectedOutput.Value)
-                    throw new InvalidDataException("设备输出状态未按指令改变。");
+                    throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiDeviceOutputStateDidNotChangeAsInstructed"));
                 if (announce && ReferenceEquals(row, SelectedStation)) { ErrorDetail = ""; MessageKey = MatchesSaved(row) ? "TcReadComplete" : "TcSetpointMismatch"; }
                 else if (ReferenceEquals(row, SelectedStation) && MessageKey == "TcReadFailed") { ErrorDetail = ""; MessageKey = ""; }
             }
@@ -456,7 +456,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
                 var reading = await device.ReadAsync(token);
                 if (!double.IsFinite(reading.Setpoint) || !double.IsFinite(reading.Temperature) || reading.Temperature < -273.15
                     || Math.Abs(reading.Setpoint - row.Saved.ControllerSetpoint) > device.SetpointResolution / 2 + 1e-9)
-                    throw new InvalidOperationException("设备设定值已改变，请重新设置校准参数。");
+                    throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiDeviceSetpointChangedSetTheCalibrationParametersAgain"));
             }
             if (!IsCurrent(row, generation, device) || !HasPermission) throw new OperationCanceledException();
             await device.SetOutputAsync(enable, token);
@@ -470,15 +470,15 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     private async Task SaveRowsAsync(IReadOnlyList<TemperatureCalibrationEditor> rows)
     {
         PermissionSession.Current.Demand(ApplicationPermissions.Calibration);
-        if (_saving || rows.Any(row => row.IsBusy)) throw new InvalidOperationException("温度校准操作正在进行。");
+        if (_saving || rows.Any(row => row.IsBusy)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTemperatureCalibrationIsInProgress"));
         var values = rows.ToDictionary(row => row, row => row.Snapshot());
-        if (values.Any(pair => pair.Value is not { IsValid: true })) { MessageKey = "TcInvalid"; throw new InvalidOperationException("温度校准参数无效。"); }
+        if (values.Any(pair => pair.Value is not { IsValid: true })) { MessageKey = "TcInvalid"; throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiInvalidTemperatureCalibrationSettings")); }
         var originals = rows.ToDictionary(row => row, row => row.Saved);
         _saving = true; Refresh();
         try
         {
             foreach (var pair in values) pair.Key.Station.TemperatureCalibration = pair.Value!;
-            if (!await _context.SaveAsync()) throw new IOException("温度校准参数保存失败。");
+            if (!await _context.SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveTemperatureCalibrationSettings"));
             foreach (var row in rows) { row.Accept(); _context.NotifyStationConfigurationChanged(row.Id); }
             ErrorDetail = "";
         }

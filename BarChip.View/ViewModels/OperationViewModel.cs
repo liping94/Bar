@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
@@ -18,7 +18,7 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public partial class OperationViewModel : BindableBase, INavigationAware
+public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware
 {
    /// <summary>
    /// 获取指定工位的独立曲线配置服务。
@@ -317,7 +317,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    /// <summary>
    /// 详情标题。
    /// </summary>
-   public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? "曲线对比" : SelectedStation?.Name ?? "工位";
+   [BarChip.Language.LocalizedProperty] public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? BarChip.Language.LangService.Instance.GetValue("UiChartComparison") : SelectedStation?.Name ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation");
    /// <summary>
    /// 当前对比类别。
    /// </summary>
@@ -355,7 +355,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    /// <summary>
    /// 当前选择的摘要。
    /// </summary>
-   public string SelectionSummary => $"已选 {Bars.Count(b => b.IsSelected)} 根 · {Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount)} Chip";
+   [BarChip.Language.LocalizedProperty] public string SelectionSummary => BarChip.Language.LangService.Instance.Format("Ui0BarsSelected1Chips", Bars.Count(b => b.IsSelected), Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount));
    /// <summary>
    /// 已完成测试的 Bar 数量。
    /// </summary>
@@ -375,23 +375,23 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    /// <summary>
    /// Bar 统计指标标题。
    /// </summary>
-   public string BarMetricTitle => "今日完成 Bar";
+   [BarChip.Language.LocalizedProperty] public string BarMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiBarsCompletedToday");
    /// <summary>
    /// 芯片统计指标标题。
    /// </summary>
-   public string ChipMetricTitle => "今日完成 Chip";
+   [BarChip.Language.LocalizedProperty] public string ChipMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiChipsCompletedToday");
    /// <summary>
    /// 良率指标标题。
    /// </summary>
-   public string YieldMetricTitle => "今日良率 ▾";
+   [BarChip.Language.LocalizedProperty] public string YieldMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiTodaySYield");
    /// <summary>
    /// 良率面板标题。
    /// </summary>
-   public string YieldTitle => "设备生产良率";
+   [BarChip.Language.LocalizedProperty] public string YieldTitle => BarChip.Language.LangService.Instance.GetValue("UiDeviceProductionYield");
    /// <summary>
    /// 料盒状态显示范围。
    /// </summary>
-   public string MagazineStatusScope => IsIndependent ? $"状态 · {SelectedStation?.Name ?? "—"}" : "";
+   [BarChip.Language.LocalizedProperty] public string MagazineStatusScope => IsIndependent ? BarChip.Language.LangService.Instance.Format("UiStatus0", SelectedStation?.Name ?? "—") : "";
    /// <summary>
    /// 是否已有可计算良率的结果。
    /// </summary>
@@ -419,17 +419,17 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    /// <summary>
    /// 运行控制范围。
    /// </summary>
-   public string ControlScope => IsIndependent ? "全部工位" : "整线流程";
+   [BarChip.Language.LocalizedProperty] public string ControlScope => IsIndependent ? BarChip.Language.LangService.Instance.GetValue("UiAllStations") : BarChip.Language.LangService.Instance.GetValue("UiFullLineFlow");
    /// <summary>
    /// 流程配置摘要。
    /// </summary>
-   public string FlowSummary => IsIndependent
-      ? $"公共范围 {Bars.Count(b => b.IsSelected)} 根 Bar · 本站待测 {SelectedStation?.PendingCount ?? 0} 根"
-      : $"工位顺序 · {string.Join(" → ", Stations.Select(s => s.Name))}";
+   [BarChip.Language.LocalizedProperty] public string FlowSummary => IsIndependent
+      ? BarChip.Language.LangService.Instance.Format("UiSharedRange0BarsPendingHere1", Bars.Count(b => b.IsSelected), SelectedStation?.PendingCount ?? 0)
+      : BarChip.Language.LangService.Instance.Format("UiStationOrder0", string.Join(" → ", Stations.Select(s => s.Name)));
    /// <summary>
    /// 启动条件提示。
    /// </summary>
-   public string StartHint => IsIndependent ? "各工位按公共 Bar 范围独立执行本站流程" : "所选 Bar 逐根按工位顺序完成全部流程";
+   [BarChip.Language.LocalizedProperty] public string StartHint => IsIndependent ? BarChip.Language.LangService.Instance.GetValue("UiEachStationRunsItsFlowIndependentlyWithinTheShared") : BarChip.Language.LangService.Instance.GetValue("UiEachSelectedBarCompletesAllStationsInOrder");
 
    /// <summary>
    /// 根据当前选择和运行状态刷新 Bar 显示。
@@ -509,7 +509,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       catch (Exception ex)
       {
          if (!_active || version != _loadVersion) return;
-         IsLoading = false; LoadError = $"加载失败：{ex.GetBaseException().Message}";
+         IsLoading = false; LoadError = BarChip.Language.LangService.Instance.Format("UiLoadFailed0", ex.GetBaseException().Message);
          RaisePropertyChanged(nameof(IsReady)); NotifyState();
       }
    }
@@ -522,7 +522,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private async Task LoadDevicesAsync(int version)
    {
       try { await _hardware.InitializeAsync(); if (_active && version == _loadVersion) UpdateDevices(); }
-      catch (Exception ex) { if (_active && version == _loadVersion) Message = $"设备目录：{ex.GetBaseException().Message}"; }
+      catch (Exception ex) { if (_active && version == _loadVersion) Message = BarChip.Language.LangService.Instance.Format("UiDeviceCatalog0", ex.GetBaseException().Message); }
    }
 
    /// <summary>
@@ -594,7 +594,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       }
       if (SelectedStation is null || !Stations.Contains(SelectedStation)) SelectedStation = Stations.FirstOrDefault();
       var filter = ResultStationKey;
-      ResultStations.Replace(new[] { new OperationFilter("", "全部工位") }
+      ResultStations.Replace(new[] { new OperationFilter("", BarChip.Language.LangService.Instance.GetValue("UiAllStations")) }
          .Concat(Stations.Select(s => new OperationFilter(s.Id.ToString(), s.Name)))
          .Concat(_records.DistinctBy(r => r.StationId).Where(r => Stations.All(s => s.Id != r.StationId))
             .Select(r => new OperationFilter(r.StationId.ToString(), r.StationName))));
@@ -646,18 +646,18 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          if (_deviceStates.Add(state)) PropertyChangedEventManager.AddHandler(state, HardwareChanged, "");
          var status = state.Status switch
          {
-            Models.HardwareConnectionStatus.Connected => "已连接",
-            Models.HardwareConnectionStatus.Connecting => "连接中",
-            Models.HardwareConnectionStatus.Reconnecting => "正在重连",
-            Models.HardwareConnectionStatus.Disconnecting => "断开中",
-            Models.HardwareConnectionStatus.Failed => $"连接失败：{state.Message}",
-            _ => "未连接"
+            Models.HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiConnected"),
+            Models.HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiConnecting"),
+            Models.HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiReconnecting"),
+            Models.HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting"),
+            Models.HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.Format("UiConnectionFailed0", state.Message),
+            _ => BarChip.Language.LangService.Instance.GetValue("UiDisconnected")
          };
          return $"{device.Name} · {status}";
       }
       foreach (var s in Stations)
          s.Devices = s.Model.Info?.DeviceBindings is { Count: > 0 } bindings
-            ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : "未配置设备";
+            ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : BarChip.Language.LangService.Instance.GetValue("UiNoDevicesConfigured");
    }
    /// <summary>
    /// 在硬件访问服务变化后更新关联状态。
@@ -693,16 +693,16 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          var selected = new HashSet<int>();
          var tokens = SlotInput.Replace('，', ',').Replace('、', ',').Split(new[] { ',', ' ', ';', '；' }, StringSplitOptions.RemoveEmptyEntries);
-         if (tokens.Length == 0) throw new InvalidOperationException("请输入孔号，例如 1,3,8-12。");
+         if (tokens.Length == 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiEnterSlotNumbersEG13812"));
          foreach (var token in tokens)
          {
             var range = token.Split('-');
             if (range.Length is < 1 or > 2 || !int.TryParse(range[0], out var start)
                 || !int.TryParse(range[^1], out var end) || start < 1 || end < start || end > Bars.Count)
-               throw new InvalidOperationException($"孔号“{token}”无效。");
+               throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidSlotNumber0", token));
             for (var i = start; i <= end; i++) selected.Add(i);
          }
-         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException("所选孔位包含空孔或不可继续测试的 Bar。");
+         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlotsOrBarsThatCannot"));
          foreach (var b in Bars) b.IsSelected = selected.Contains(b.SlotNumber);
          Message = ""; NotifyState();
       }
@@ -760,7 +760,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private void PinStation(OperationStationViewModel? station)
    {
       if (station is null) return;
-      if (!station.IsPinned && Stations.Count(s => s.IsPinned) >= 4) { Message = "最多对比 4 个工位。"; return; }
+      if (!station.IsPinned && Stations.Count(s => s.IsPinned) >= 4) { Message = BarChip.Language.LangService.Instance.GetValue("UiCompareUpTo4Stations"); return; }
       station.IsPinned = !station.IsPinned;
       if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 2;
       RefreshCharts();
@@ -891,10 +891,10 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          if (text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
          return '"' + text.Replace("\"", "\"\"") + '"';
       }
-      var lines = new List<string> { "时间,上料盒,孔位,Bar,Bar ID,Chip,工位,工位 ID,模式,判定,Po(mW),Vf(V),波长(nm),产品,批次,晶圆,分档结果(JSON),合格条件结果(JSON)" };
+      var lines = new List<string> { BarChip.Language.LangService.Instance.GetValue("UiTimeMagazineSlotBarBarIDChipStationStation") };
       lines.AddRange(FilteredRecords().Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Bar.Box,
          r.Bar.SlotNumber, r.BarName, r.Bar.Id, r.ChipNumber, r.StationName, r.StationId,
-         r.Mode == OperationMode.Sequential ? "依次测试" : "独立测试", r.Verdict, r.Measurement.Power,
+         r.Mode == OperationMode.Sequential ? BarChip.Language.LangService.Instance.GetValue("UiSequentialTesting") : BarChip.Language.LangService.Instance.GetValue("UiIndependentTesting"), r.Verdict, r.Measurement.Power,
          r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer,
          Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()),
          Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
@@ -907,7 +907,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
    private void Export()
    {
       try { OperationExportService.Save(CreateCsv()); }
-      catch (Exception ex) { Message = $"导出失败：{ex.Message}"; }
+      catch (Exception ex) { Message = BarChip.Language.LangService.Instance.Format("UiExportFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
    }
    /// <summary>
    /// 通知更新运行状态。
@@ -925,7 +925,7 @@ public partial class OperationViewModel : BindableBase, INavigationAware
       {
          var pending = IsIndependent ? PendingBars(s, true).ToArray() : Array.Empty<OperationBarViewModel>();
          s.PendingCount = pending.Length;
-         s.PendingBars = string.Join(Environment.NewLine, pending.Select(b => $"孔位 {b.SlotLabel} · {b.Name}"));
+         s.PendingBars = string.Join(Environment.NewLine, pending.Select(b => BarChip.Language.LangService.Instance.Format("UiSlot01", b.SlotLabel, b.Name)));
          s.RefreshCommands();
       }
       RaisePropertyChanged(nameof(FlowSummary));

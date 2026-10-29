@@ -33,7 +33,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     private bool _isLibraryOpen = true;
     private FlowEditorTool _tool;
     private string _search = "";
-    private string _status = "拖动左侧 Action 到画布，从节点右侧端口连接到下一节点左侧端口。";
+    private string _status = BarChip.Language.LangService.Instance.GetValue("UiDragAnActionOntoTheCanvasConnectANode");
     private long _revision;
     private bool _validating;
     private CancellationTokenSource? _validation;
@@ -294,7 +294,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
         RunCommand.NotifyCanExecuteChanged();
-        Status = station is null ? "请选择工位。" : "";
+        Status = station is null ? BarChip.Language.LangService.Instance.GetValue("UiSelectAStation") : "";
         RefreshDeviceUses();
     }
     /// <summary>
@@ -351,7 +351,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     public bool Connect(FlowPortViewModel first, FlowPortViewModel second)
     {
         if (_configuration is null || IsPanTool) return false;
-        if (first.IsInput == second.IsInput) { Status = "请连接输出端口与输入端口。"; return false; }
+        if (first.IsInput == second.IsInput) { Status = BarChip.Language.LangService.Instance.GetValue("UiConnectAnOutputPortToAnInputPort"); return false; }
         var source = first.IsInput ? second : first;
         var target = first.IsInput ? first : second;
         var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id);
@@ -369,12 +369,12 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     public bool Reconnect(FlowConnectionViewModel connection, bool sourceEnd, FlowPortViewModel? port)
     {
         if (_configuration is null || IsPanTool || !Connections.Contains(connection)) return false;
-        if (port is null || !Nodes.Contains(port.Node)) { Status = "未选择新节点，保留原连接。"; return false; }
-        if (port.IsInput == sourceEnd) { Status = "起点需要输出端口，终点需要输入端口；原连接已保留。"; return false; }
+        if (port is null || !Nodes.Contains(port.Node)) { Status = BarChip.Language.LangService.Instance.GetValue("UiNoNewNodeSelectedOriginalConnectionRetained"); return false; }
+        if (port.IsInput == sourceEnd) { Status = BarChip.Language.LangService.Instance.GetValue("UiStartRequiresAnOutputPortAndEndRequiresAn"); return false; }
         var source = sourceEnd ? port : connection.Source;
         var target = sourceEnd ? connection.Target : port;
         var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id, connection.Model);
-        if (error is not null) { Status = $"{error} 原连接已保留。"; return false; }
+        if (error is not null) { Status = BarChip.Language.LangService.Instance.Format("Ui0OriginalConnectionRetained", error); return false; }
         if (source == connection.Source && target == connection.Target) return true;
         // 校验成功后一次性替换，拖动预览及取消不会修改保存模型。
         connection.Model.SourceId = source.Node.Model.Id; connection.Model.TargetId = target.Node.Model.Id;
@@ -445,10 +445,10 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             var issues = await Task.Run(() => Services.Validator.Validate(snapshot, true, cancellation.Token), cancellation.Token);
             if (_revision != revision) return;
             Issues.Clear(); foreach (var issue in issues) Issues.Add(issue);
-            Status = issues.Count == 0 ? "校验通过，可以转换为可执行流程。" : $"发现 {issues.Count} 个问题，点击问题可定位节点。";
+            Status = issues.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiValidationPassedTheFlowIsReadyToRun") : BarChip.Language.LangService.Instance.Format("Ui0IssuesFoundClickAnIssueToLocateIts", issues.Count);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (_revision == revision) Status = $"校验失败：{ex.Message}"; }
+        catch (Exception ex) { if (_revision == revision) Status = BarChip.Language.LangService.Instance.Format("UiValidationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
         finally { IsValidating = false; if (_validation == cancellation) _validation = null; }
     }
 }

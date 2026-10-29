@@ -1,5 +1,6 @@
 <UserControl
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -50,7 +51,7 @@
                 <TextBlock
                     x:Name="StationHeaderTitle"
                     VerticalAlignment="Center"
-                    Text="工位基本信息"
+                    Text="{DynamicResource UiStationDetails}"
                     FontSize="17"
                     FontWeight="Medium"
                     HorizontalAlignment="Left"
@@ -61,7 +62,7 @@
                     Width="30"
                     Height="30"
                     Padding="8"
-                    ToolTip="关闭"
+                    ToolTip="{DynamicResource DbDisabled}"
                     Command="{Binding CloseCommand}"
                     Style="{StaticResource StationHeaderAction}">
                     <Path
@@ -106,7 +107,7 @@
                                 Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock
-                            Text="名称"
+                            Text="{DynamicResource UiName}"
                             Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBox
                             Grid.Column="1"
@@ -115,7 +116,7 @@
                             Style="{StaticResource StationTextInput}" />
                         <TextBlock
                             Grid.Row="2"
-                            Text="前缀"
+                            Text="{DynamicResource UiPrefix}"
                             Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBox
                             Grid.Row="2"
@@ -125,7 +126,7 @@
                             Style="{StaticResource StationTextInput}" />
                         <TextBlock
                             Grid.Row="4"
-                            Text="索引"
+                            Text="{DynamicResource UiIndex}"
                             Foreground="{DynamicResource TextSecondaryBrush}" />
                         <hc:NumericUpDown
                             Grid.Row="4"
@@ -157,11 +158,12 @@
                                 Stretch="Uniform"
                                 Margin="0,0,8,0" />
                             <TextBlock
-                                Text="使用硬件"
-                                FontWeight="Medium" />
+                                Text="{DynamicResource UiHardwareUsage}"
+                                FontWeight="Medium"
+                                MaxWidth="240" />
                         </StackPanel>
                         <TextBlock
-                            Text="Key 区分大小写，工位内唯一"
+                            Text="{DynamicResource UiKeysAreCaseSensitiveAndUniqueWithinEachStation}"
                             FontSize="12"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource TextSecondaryBrush}"
@@ -183,7 +185,7 @@
             <StackPanel>
                 <TextBlock
                     x:Name="StationError"
-                    Text="{Binding ErrorMessage}"
+                    Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
                     Foreground="{DynamicResource DangerBrush}"
                     TextWrapping="Wrap"
                     FontSize="12"
@@ -201,7 +203,7 @@
                         x:Name="StationConfirm"
                         Width="88"
                         Height="36"
-                        Content="确定"
+                        Content="{DynamicResource Sure}"
                         Command="{Binding SureCommand}"
                         Style="{StaticResource StationPrimaryAction}"
                         IsDefault="True" />
@@ -209,7 +211,7 @@
                         x:Name="StationCancel"
                         Width="88"
                         Height="36"
-                        Content="取消"
+                        Content="{DynamicResource DbCancel}"
                         Command="{Binding CloseCommand}"
                         Margin="10,0,0,0" />
                 </StackPanel>

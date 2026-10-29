@@ -1,6 +1,7 @@
-﻿<UserControl
+<UserControl
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:n="https://miroiu.github.io/nodify"
     xmlns:local="clr-namespace:BarChip.View.Views"
@@ -135,7 +136,7 @@
                         Anchor="{Binding Anchor,Mode=OneWayToSource}"
                         IsConnected="{Binding IsConnected}"
                         Visibility="{Binding Node.HasInput,Converter={StaticResource FlowVisible}}"
-                        ToolTip="输入：连接前一个步骤" />
+                        ToolTip="{DynamicResource UiInputConnectPreviousStep}" />
                     <n:Connector
                         DataContext="{Binding Output}"
                         HorizontalAlignment="Right"
@@ -143,7 +144,7 @@
                         Anchor="{Binding Anchor,Mode=OneWayToSource}"
                         IsConnected="{Binding IsConnected}"
                         Visibility="{Binding Node.HasOutput,Converter={StaticResource FlowVisible}}"
-                        ToolTip="输出：连接下一个步骤" />
+                        ToolTip="{DynamicResource UiOutputConnectNextStep}" />
                     <Thumb
                         Style="{StaticResource FlowResizeHandle}"
                         Tag="NW"
@@ -328,7 +329,7 @@
                             Style="{StaticResource FlowConnectionHandle}"
                             Canvas.Left="{Binding SourceAnchor.X}"
                             Canvas.Top="{Binding SourceAnchor.Y}"
-                            ToolTip="拖动修改起点，Esc 取消"
+                            ToolTip="{DynamicResource UiDragToChangeStartEscToCancel}"
                             DragStarted="ConnectionHandleStarted"
                             DragDelta="ConnectionHandleMoved"
                             DragCompleted="ConnectionHandleCompleted" />
@@ -338,7 +339,7 @@
                             Style="{StaticResource FlowConnectionHandle}"
                             Canvas.Left="{Binding TargetAnchor.X}"
                             Canvas.Top="{Binding TargetAnchor.Y}"
-                            ToolTip="拖动修改终点，Esc 取消"
+                            ToolTip="{DynamicResource UiDragToChangeEndEscToCancel}"
                             DragStarted="ConnectionHandleStarted"
                             DragDelta="ConnectionHandleMoved"
                             DragCompleted="ConnectionHandleCompleted" />
@@ -380,56 +381,65 @@
                                 x:Name="LibraryToolButton"
                                 Content="{StaticResource ToolLibrary}"
                                 Style="{StaticResource FlowToolToggle}"
-                                ToolTip="Action 库"
-                                IsChecked="{Binding IsLibraryOpen,Mode=TwoWay}" />
+                                ToolTip="{DynamicResource UiActionLibrary2}"
+                                IsChecked="{Binding IsLibraryOpen,Mode=TwoWay}"
+                                MaxWidth="180" />
                             <Button
                                 x:Name="SelectToolButton"
                                 Content="{StaticResource ToolSelect}"
                                 Style="{StaticResource FlowSelectTool}"
-                                ToolTip="指针：选择和编辑元素"
-                                Command="{Binding SelectToolCommand}" />
+                                ToolTip="{DynamicResource UiPointerSelectAndEditItems}"
+                                Command="{Binding SelectToolCommand}"
+                                MaxWidth="180" />
                             <ToggleButton
                                 x:Name="PanToolButton"
                                 Content="{StaticResource ToolPan}"
                                 Style="{StaticResource FlowToolToggle}"
-                                ToolTip="手形：按住左键平移画布，再次点击退出"
-                                IsChecked="{Binding IsPanTool,Mode=TwoWay}" />
+                                ToolTip="{DynamicResource UiPanDragWithTheLeftMouseButtonClickAgain}"
+                                IsChecked="{Binding IsPanTool,Mode=TwoWay}"
+                                MaxWidth="180" />
                             <Button
                                 x:Name="ValidateFlowButton"
                                 Content="{StaticResource ToolValidate}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="校验流程"
-                                Command="{Binding ValidateCommand}" />
+                                ToolTip="{DynamicResource UiValidateFlow}"
+                                Command="{Binding ValidateCommand}"
+                                MaxWidth="180" />
                             <Button
                                 x:Name="RunFlowButton"
                                 Content="{StaticResource ToolRun}"
                                 Style="{StaticResource FlowToolButton}"
                                 Foreground="{DynamicResource SuccessBrush}"
-                                ToolTip="试运行当前工位（真实设备）"
-                                Command="{Binding RunCommand}" />
+                                ToolTip="{DynamicResource UiTrialRunThisStationRealHardware}"
+                                Command="{Binding RunCommand}"
+                                MaxWidth="180" />
                             <Button
                                 x:Name="StopFlowButton"
                                 Content="{StaticResource ToolStop}"
                                 Style="{StaticResource FlowToolButton}"
                                 Foreground="{DynamicResource DangerBrush}"
-                                ToolTip="停止试运行（等待当前操作响应取消）"
-                                Command="{Binding StopRunCommand}" />
+                                ToolTip="{DynamicResource UiStopTrialRunWaitForTheCurrentOperationTo}"
+                                Command="{Binding StopRunCommand}"
+                                MaxWidth="180" />
                             <ToggleButton
                                 x:Name="RunLogsButton"
                                 Content="{StaticResource ToolLogs}"
                                 Style="{StaticResource FlowToolToggle}"
-                                ToolTip="试运行状态和日志"
-                                IsChecked="{Binding IsRunPanelOpen,Mode=TwoWay}" />
+                                ToolTip="{DynamicResource UiTrialRunStatusAndLog}"
+                                IsChecked="{Binding IsRunPanelOpen,Mode=TwoWay}"
+                                MaxWidth="180" />
                             <Button
                                 Content="{StaticResource ToolDelete}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="删除选中的节点或连线（Delete）"
-                                Command="{Binding DeleteCommand}" />
+                                ToolTip="{DynamicResource UiDeleteSelectedNodesOrConnectionsDelete}"
+                                Command="{Binding DeleteCommand}"
+                                MaxWidth="180" />
                             <Button
                                 Content="{StaticResource ToolMinus}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="缩小"
-                                Click="ZoomOutClick" />
+                                ToolTip="{DynamicResource UiZoomOut}"
+                                Click="ZoomOutClick"
+                                MaxWidth="180" />
                             <TextBlock
                                 Text="{Binding Zoom,StringFormat={}{0:P0}}"
                                 Width="44"
@@ -438,25 +448,29 @@
                             <Button
                                 Content="{StaticResource ToolPlus}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="放大"
-                                Click="ZoomInClick" />
+                                ToolTip="{DynamicResource UiZoomIn}"
+                                Click="ZoomInClick"
+                                MaxWidth="180" />
                             <Button
                                 Content="{StaticResource ToolReset}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="复位视角与缩放"
-                                Click="ResetClick" />
+                                ToolTip="{DynamicResource UiResetViewAndZoom}"
+                                Click="ResetClick"
+                                MaxWidth="180" />
                             <Button
                                 Content="{StaticResource ToolFit}"
                                 Style="{StaticResource FlowToolButton}"
-                                ToolTip="适应全部节点"
-                                Click="FitClick" />
+                                ToolTip="{DynamicResource UiFitAllNodes}"
+                                Click="FitClick"
+                                MaxWidth="180" />
                             <ToggleButton
                                 x:Name="PropertiesToolButton"
                                 Content="{StaticResource ToolProperties}"
                                 Style="{StaticResource FlowToolToggle}"
-                                ToolTip="节点属性"
+                                ToolTip="{DynamicResource UiNodeProperties}"
                                 IsChecked="{Binding IsPropertiesOpen,Mode=TwoWay}"
-                                IsEnabled="{Binding CanShowProperties}" />
+                                IsEnabled="{Binding CanShowProperties}"
+                                MaxWidth="180" />
                         </WrapPanel>
                     </Border>
                     <Grid
@@ -505,10 +519,10 @@
                                         Height="30"
                                         Width="30"
                                         Content="{StaticResource ToolClose}"
-                                        ToolTip="收起 Action 库"
+                                        ToolTip="{DynamicResource UiCollapseActionLibrary}"
                                         Command="{Binding CloseLibraryCommand}" />
                                     <TextBlock
-                                        Text="ACTION 库"
+                                        Text="{DynamicResource UiActionLibrary}"
                                         Foreground="{DynamicResource TextSecondaryBrush}"
                                         FontSize="11"
                                         FontWeight="SemiBold"
@@ -518,7 +532,7 @@
                                     x:Name="ActionSearch"
                                     Grid.Row="1"
                                     Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                    ToolTip="搜索名称和用法"
+                                    ToolTip="{DynamicResource UiSearchNamesAndUsage}"
                                     Margin="0,0,0,10" />
                                 <ScrollViewer
                                     Grid.Row="2"
@@ -569,11 +583,11 @@
                                     Margin="0,14,0,0">
                                     <StackPanel>
                                         <TextBlock
-                                            Text="用法说明"
+                                            Text="{DynamicResource UiUsage}"
                                             FontWeight="SemiBold"
                                             Margin="0,0,0,8" />
                                         <TextBlock
-                                            Text="{Binding SelectedAction.Display,TargetNullValue=选择 Action 查看用法。}"
+                                            Text="{loc:Display NullKey=UiSelectAnActionToSeeItsUsage, Value={Binding SelectedAction.Display}}"
                                             TextWrapping="Wrap"
                                             Foreground="{DynamicResource TextSecondaryBrush}"
                                             FontSize="12" />
@@ -621,21 +635,21 @@
                                                     <Button
                                                         x:Name="ClosePropertiesButton"
                                                         DockPanel.Dock="Right"
-                                                        ToolTip="收起属性栏"
+                                                        ToolTip="{DynamicResource UiCollapsePropertiesPanel}"
                                                         Style="{StaticResource FlowToolButton}"
                                                         Width="30"
                                                         Height="30"
                                                         Content="{StaticResource ToolClose}"
                                                         Command="{Binding DataContext.ClosePropertiesCommand,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}" />
                                                     <TextBlock
-                                                        Text="节点属性"
+                                                        Text="{DynamicResource UiNodeProperties}"
                                                         FontSize="15"
                                                         FontWeight="SemiBold"
                                                         VerticalAlignment="Center"
                                                         Foreground="{DynamicResource TextPrimaryBrush}" />
                                                 </DockPanel>
                                                 <TextBlock
-                                                    Text="名称"
+                                                    Text="{DynamicResource UiName}"
                                                     Margin="0,0,0,6"
                                                     Foreground="{DynamicResource TextPrimaryBrush}" />
                                                 <TextBox
@@ -651,7 +665,7 @@
                                                     Visibility="{Binding IsBoundary,Converter={StaticResource FlowVisible}}"
                                                     Margin="0,0,0,12">
                                                     <TextBlock
-                                                        Text="处理 Action"
+                                                        Text="{DynamicResource UiHandlerAction}"
                                                         Margin="0,0,0,6" />
                                                     <ComboBox
                                                         x:Name="BoundaryActionSelector"
@@ -659,7 +673,7 @@
                                                         DisplayMemberPath="Value"
                                                         SelectedValuePath="Key"
                                                         SelectedValue="{Binding BoundaryActionId,Mode=TwoWay}"
-                                                        AutomationProperties.Name="开始或结束节点的处理 Action" />
+                                                        AutomationProperties.Name="{DynamicResource UiHandlerForStartOrEndNode}" />
                                                 </StackPanel>
                                                 <ItemsControl
                                                     ItemsSource="{Binding Parameters}" />
@@ -667,7 +681,7 @@
                                                     Margin="0,6,0,14"
                                                     Visibility="{Binding DataContext.HasDeviceUses,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource FlowVisible}}">
                                                     <TextBlock
-                                                        Text="脚本中的设备 Key"
+                                                        Text="{DynamicResource UiDeviceKeyInScript}"
                                                         FontWeight="SemiBold"
                                                         Foreground="{DynamicResource TextPrimaryBrush}"
                                                         Margin="0,0,0,8" />
@@ -702,11 +716,11 @@
                                                                             TextWrapping="Wrap"
                                                                             Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                         <TextBlock
-                                                                            Text="{Binding Summary.Picker.Selected.StatusText}"
+                                                                            Text="{loc:Display Messages=True, Value={Binding Summary.Picker.Selected.StatusText}}"
                                                                             FontSize="11"
                                                                             Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                         <TextBlock
-                                                                            Text="{Binding Error}"
+                                                                            Text="{loc:Display Messages=True, Value={Binding Error}}"
                                                                             FontSize="11"
                                                                             TextWrapping="Wrap"
                                                                             Foreground="{DynamicResource DangerBrush}" />
@@ -716,7 +730,7 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                     <TextBlock
-                                                        Text="动态 Key 在运行时校验"
+                                                        Text="{DynamicResource UiDynamicKeysAreValidatedAtRuntime}"
                                                         FontSize="11"
                                                         TextWrapping="Wrap"
                                                         Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -724,7 +738,7 @@
                                                 <StackPanel
                                                     Visibility="{Binding SupportsScript,Converter={StaticResource FlowVisible}}">
                                                     <TextBlock
-                                                        Text="执行方式"
+                                                        Text="{DynamicResource UiExecutionMode}"
                                                         Margin="0,0,0,6"
                                                         Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <ComboBox
@@ -734,7 +748,7 @@
                                                         SelectedValue="{Binding Mode}" />
                                                     <Button
                                                         x:Name="EditScriptButton"
-                                                        Content="编辑 C# 脚本…"
+                                                        Content="{DynamicResource UiEditCScript}"
                                                         Margin="0,12,0,0"
                                                         Style="{StaticResource ButtonDefault}"
                                                         Width="200"
@@ -782,19 +796,19 @@
                             Width="28"
                             Height="28"
                             Content="{StaticResource ToolClose}"
-                            ToolTip="收起运行面板（继续执行）"
+                            ToolTip="{DynamicResource UiCollapseRunPanelKeepRunning}"
                             Command="{Binding CloseRunPanelCommand}" />
                         <TextBlock
-                            Text="{Binding RunStationName,StringFormat=试运行 · {0}}"
+                            Text="{loc:Format Key=UiTrialRun0, Value={Binding RunStationName}}"
                             FontWeight="SemiBold"
                             VerticalAlignment="Center"
                             TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                     <TextBlock
                         Grid.Row="1"
-                        Text="{Binding RunSummary}"
+                        Text="{loc:Display Messages=True, Value={Binding RunSummary}}"
                         TextTrimming="CharacterEllipsis"
-                        ToolTip="{Binding RunSummary}"
+                        ToolTip="{loc:Display Messages=True, Value={Binding RunSummary}}"
                         Margin="0,4,0,8"
                         Foreground="{DynamicResource TextSecondaryBrush}" />
                     <Grid
@@ -813,17 +827,17 @@
                             Background="Transparent"
                             BorderThickness="0"
                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                            AutomationProperties.Name="试运行节点状态">
+                            AutomationProperties.Name="{DynamicResource UiTrialRunNodeStatus}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel
                                         Margin="0,3"
-                                        ToolTip="{Binding Error}">
+                                        ToolTip="{loc:Display Messages=True, Value={Binding Error}}">
                                         <TextBlock
                                             Text="{Binding Name}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            Text="{Binding StatusText}"
+                                            Text="{loc:Display Messages=True, Value={Binding StatusText}}"
                                             FontSize="11"
                                             Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
@@ -838,7 +852,7 @@
                             BorderThickness="0"
                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                             ScrollViewer.ScrollChanged="RunLogScrolled"
-                            AutomationProperties.Name="试运行日志"
+                            AutomationProperties.Name="{DynamicResource UiTrialRunLog}"
                             VirtualizingPanel.IsVirtualizing="True"
                             VirtualizingPanel.VirtualizationMode="Recycling">
                             <ListBox.ItemTemplate>
@@ -863,8 +877,8 @@
         </Grid>
         <TextBlock
             Grid.Row="1"
-            Text="{Binding Status}"
-            ToolTip="{Binding Status}"
+            Text="{loc:Display Messages=True, Value={Binding Status}}"
+            ToolTip="{loc:Display Messages=True, Value={Binding Status}}"
             TextTrimming="CharacterEllipsis"
             Margin="8,6,8,0"
             Foreground="{DynamicResource TextSecondaryBrush}"
@@ -880,7 +894,7 @@
             Margin="8,6,8,0"
             ItemsSource="{Binding Issues}"
             MaxHeight="100"
-            DisplayMemberPath="Message"
+            ItemTemplate="{StaticResource LocalizedMessageOptionTemplate}"
             SelectionChanged="IssueSelected"
             BorderThickness="0"
             Background="Transparent"

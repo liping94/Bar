@@ -37,7 +37,7 @@
                 <Grid
                     Margin="6">
                     <uc:ContainerFrame
-                        Title="EA 扫描条件"
+                        Title="{DynamicResource UiEAScanSettings}"
                         Padding="8"
                         MaxHeight="Infinity"
                         ShowCloseTool="False">
@@ -53,12 +53,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="起点电压" />
+                                    Text="{DynamicResource UiStartVoltage}" />
                                 <hc:NumericUpDown
                                     x:Name="StartVoltage"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.StartVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="起点电压（V）" />
+                                    AutomationProperties.Name="{DynamicResource UiStartVoltageV}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     Text="V"
@@ -75,12 +75,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="步进电压" />
+                                    Text="{DynamicResource UiVoltageStep}" />
                                 <hc:NumericUpDown
                                     x:Name="StepVoltage"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.StepVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="步进电压（V）"
+                                    AutomationProperties.Name="{DynamicResource UiVoltageStepV}"
                                     Increment="0.01" />
                                 <TextBlock
                                     Grid.Column="2"
@@ -98,12 +98,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="终点电压" />
+                                    Text="{DynamicResource UiEndVoltage}" />
                                 <hc:NumericUpDown
                                     x:Name="EndVoltage"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.EndVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="终点电压（V）" />
+                                    AutomationProperties.Name="{DynamicResource UiEndVoltageV}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     Text="V"
@@ -118,18 +118,18 @@
                                         Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="扫描模式" />
+                                    Text="{DynamicResource UiScanMode}" />
                                 <ComboBox
                                     x:Name="ScanMode"
                                     Grid.Column="1"
-                                    AutomationProperties.Name="扫描模式"
+                                    AutomationProperties.Name="{DynamicResource UiScanMode}"
                                     SelectedValuePath="Tag"
                                     SelectedValue="{Binding Parameters.ScanMode,Mode=TwoWay}">
                                     <ComboBoxItem
-                                        Content="连续扫描"
+                                        Content="{DynamicResource UiContinuousScan}"
                                         Tag="{x:Static conditions:EaScanMode.Continuous}" />
                                     <ComboBoxItem
-                                        Content="脉冲扫描"
+                                        Content="{DynamicResource UiPulseScan}"
                                         Tag="{x:Static conditions:EaScanMode.Pulse}" />
                                 </ComboBox>
                             </Grid>
@@ -144,12 +144,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="连续扫描周期" />
+                                    Text="{DynamicResource UiContinuousScanPeriod}" />
                                 <hc:NumericUpDown
                                     x:Name="ContinuousPeriod"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="连续扫描周期（μs）"
+                                    AutomationProperties.Name="{DynamicResource UiContinuousScanPeriodS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsContinuous}" />
                                 <TextBlock
@@ -168,12 +168,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="采样延时" />
+                                    Text="{DynamicResource CalSamplingDelay}" />
                                 <hc:NumericUpDown
                                     x:Name="SamplingDelay"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.SamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="采样延时（μs）"
+                                    AutomationProperties.Name="{DynamicResource UiSampleDelayS}"
                                     Minimum="0" />
                                 <TextBlock
                                     Grid.Column="2"
@@ -191,12 +191,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="积分时间" />
+                                    Text="{DynamicResource CalIntegrationTime}" />
                                 <hc:NumericUpDown
                                     x:Name="IntegrationTime"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="积分时间（μs）"
+                                    AutomationProperties.Name="{DynamicResource UiIntegrationTimeS}"
                                     Minimum="0" />
                                 <TextBlock
                                     Grid.Column="2"
@@ -214,12 +214,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="脉冲扫描宽度" />
+                                    Text="{DynamicResource UiPulseScanWidth}" />
                                 <hc:NumericUpDown
                                     x:Name="PulseWidth"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="脉冲扫描宽度（μs）"
+                                    AutomationProperties.Name="{DynamicResource UiPulseScanWidthS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsPulse}" />
                                 <TextBlock
@@ -238,12 +238,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="脉冲扫描周期" />
+                                    Text="{DynamicResource UiPulseScanPeriod}" />
                                 <hc:NumericUpDown
                                     x:Name="PulsePeriod"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="脉冲扫描周期（μs）"
+                                    AutomationProperties.Name="{DynamicResource UiPulseScanPeriodS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsPulse}" />
                                 <TextBlock
@@ -262,12 +262,12 @@
                                         Width="36" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="LD 电流" />
+                                    Text="{DynamicResource UiLDCurrent}" />
                                 <hc:NumericUpDown
                                     x:Name="LdCurrent"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.LdCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="LD 电流（mA）"
+                                    AutomationProperties.Name="{DynamicResource UiLDCurrentMA}"
                                     Minimum="0" />
                                 <TextBlock
                                     Grid.Column="2"
@@ -283,11 +283,11 @@
                                         Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="前光功率档位" />
+                                    Text="{DynamicResource UiFrontPowerRange}" />
                                 <ComboBox
                                     x:Name="FrontPowerRange"
                                     Grid.Column="1"
-                                    AutomationProperties.Name="前光功率档位"
+                                    AutomationProperties.Name="{DynamicResource UiFrontPowerRange}"
                                     ItemsSource="{Binding PowerRanges}"
                                     SelectedItem="{Binding SelectedPowerRange}"
                                     DisplayMemberPath="DisplayText" />
@@ -301,11 +301,11 @@
                                         Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="背光功率档位" />
+                                    Text="{DynamicResource UiBackPowerRange}" />
                                 <ComboBox
                                     x:Name="BackPowerRange"
                                     Grid.Column="1"
-                                    AutomationProperties.Name="背光功率档位"
+                                    AutomationProperties.Name="{DynamicResource UiBackPowerRange}"
                                     ItemsSource="{Binding BacklightRanges}"
                                     SelectedItem="{Binding SelectedBacklightRange}"
                                     DisplayMemberPath="DisplayText" />
@@ -319,11 +319,11 @@
                                         Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock
-                                    Text="EA 电流档位" />
+                                    Text="{DynamicResource UiEACurrentRange}" />
                                 <ComboBox
                                     x:Name="EaCurrentRange"
                                     Grid.Column="1"
-                                    AutomationProperties.Name="EA 电流档位"
+                                    AutomationProperties.Name="{DynamicResource UiEACurrentRange}"
                                     ItemsSource="{Binding CurrentRanges}"
                                     SelectedItem="{Binding SelectedCurrentRange}"
                                     DisplayMemberPath="DisplayText" />

@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using FileOperation.Csv;
 
@@ -49,10 +49,10 @@ public sealed class CsvTemplateCatalog
         sources ??= new(); var publicData = sources.Capture(SampleFile());
         DocumentSample = publicData.Values;
         Stations = (condition?.StationConditions ?? []).Select(station => new CsvTemplateStation(station.Id.ToString("D"),
-            station.Info?.Description ?? "工位", station.Info?.Prefix ?? "",
+            station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), station.Info?.Prefix ?? "",
             PointSourceCatalogue.Describe(station.GetType()).SelectMany(source =>
                 PointSourceCatalogue.Points(station, source).Select((point, index) => new CsvTemplateGroup(
-                    source.Id, point.PointId.ToString("D"), point.Name ?? $"点 {index + 1}", point.Describe()))).ToArray())).ToArray();
+                    source.Id, point.PointId.ToString("D"), point.Name ?? BarChip.Language.LangService.Instance.Format("UiPoint0", index + 1), point.Describe()))).ToArray())).ToArray();
         _samples = sources.CaptureRows(CreateSampleRecords(), out var rowFields);
         PublicFields = publicData.Fields.Concat(rowFields).ToArray();
     }
@@ -63,7 +63,7 @@ public sealed class CsvTemplateCatalog
     /// <returns>模板示例使用的文件级公共信息。</returns>
     public static CsvFileInfo SampleFile() => new()
     {
-        BarId = "BAR001", BarName = "示例 Bar", Product = "SAMPLE-01", Batch = "B20261026", Wafer = "W001", Tester = "示例人员",
+        BarId = "BAR001", BarName = BarChip.Language.LangService.Instance.GetValue("UiSampleBar"), Product = "SAMPLE-01", Batch = "B20261026", Wafer = "W001", Tester = BarChip.Language.LangService.Instance.GetValue("UiSampleTester"),
         TestStartTime = new DateTimeOffset(2026, 10, 26, 9, 0, 0, TimeSpan.FromHours(8)),
         TestEndTime = new DateTimeOffset(2026, 10, 26, 9, 5, 0, TimeSpan.FromHours(8)),
         ExportTime = new DateTimeOffset(2026, 10, 26, 9, 10, 0, TimeSpan.FromHours(8))

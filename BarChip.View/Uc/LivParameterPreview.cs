@@ -34,7 +34,11 @@ public sealed class LivParameterPreview : FrameworkElement
    {
       SetResourceReference(LineBrushProperty, "AccentTextBrush");
       SetResourceReference(TextBrushProperty, "TextSecondaryBrush");
+      WeakEventManager<BarChip.Language.LangService, EventArgs>.AddHandler(
+         BarChip.Language.LangService.Instance, nameof(BarChip.Language.LangService.LanguageChanged), LanguageChanged);
    }
+
+   private void LanguageChanged(object? sender, EventArgs e) => InvalidateVisual();
 
    /// <summary>
    /// 在配置变化后同步关联状态。
@@ -64,10 +68,12 @@ public sealed class LivParameterPreview : FrameworkElement
       if (Parameters is not { } p || ActualWidth < 80) return;
       var half = ActualWidth / 2;
       var pen = new Pen(LineBrush, 1.5);
+      // 每段文字限定在所属半区内，英文或大数值不会覆盖旁边的示意图。
       void Label(string text, double x, double y) => dc.DrawText(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-         new Typeface("Microsoft YaHei"), 11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y));
-      Label($"电流扫描 · {p.StartCurrent:G5} → {p.EndCurrent:G5} mA", 0, 0);
-      Label(p.IsPulse ? $"脉冲 · {p.PulseWidth:G5} / {p.PulsePeriod:G5} μs" : $"连续 · {p.ContinuousPeriod:G5} μs", half + 8, 0);
+         new Typeface("Microsoft YaHei"), 11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+         { MaxTextWidth = Math.Max(1, half - 16), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis }, new Point(x, y));
+      Label(BarChip.Language.LangService.Instance.Format("UiCurrentScan0G51G5MA", p.StartCurrent, p.EndCurrent), 0, 0);
+      Label(p.IsPulse ? BarChip.Language.LangService.Instance.Format("UiPulse0G51G5S", p.PulseWidth, p.PulsePeriod) : BarChip.Language.LangService.Instance.Format("UiContinuous0G5S", p.ContinuousPeriod), half + 8, 0);
       var start = p.StartCurrent; var end = p.EndCurrent;
       if (double.IsFinite(start) && double.IsFinite(end) && end >= start && p.StepCurrent > 0)
       {
@@ -78,9 +84,9 @@ public sealed class LivParameterPreview : FrameworkElement
             dc.DrawLine(pen, new Point(x, y), new Point(nextX, y)); dc.DrawLine(pen, new Point(nextX, y), new Point(nextX, nextY));
             x = nextX; y = nextY;
          }
-         Label($"步进 {p.StepCurrent:G5} mA", 0, 110);
+         Label(BarChip.Language.LangService.Instance.Format("UiStep0G5MA", p.StepCurrent), 0, 110);
       }
-      else Label("请输入有效扫描范围", 0, 64);
+      else Label(BarChip.Language.LangService.Instance.GetValue("UiEnterAValidScanRange"), 0, 64);
       var left = half + 16; var width = half - 24;
       if (!p.IsPulse) dc.DrawLine(pen, new Point(left, 40), new Point(left + width, 40));
       else if (double.IsFinite(p.PulseWidth) && double.IsFinite(p.PulsePeriod) && p.PulseWidth > 0 && p.PulsePeriod >= p.PulseWidth)
@@ -92,8 +98,8 @@ public sealed class LivParameterPreview : FrameworkElement
             dc.DrawLine(pen, new Point(x, 94), new Point(x, 40)); dc.DrawLine(pen, new Point(x, 40), new Point(next, 40));
             dc.DrawLine(pen, new Point(next, 40), new Point(next, 94)); dc.DrawLine(pen, new Point(next, 94), new Point(stop, 94));
          }
-         Label($"占空比 {duty:P0}", half + 8, 110);
+         Label(BarChip.Language.LangService.Instance.Format("UiDutyCycle0P0", duty), half + 8, 110);
       }
-      else Label("请输入有效脉冲时序", half + 8, 64);
+      else Label(BarChip.Language.LangService.Instance.GetValue("UiEnterValidPulseTiming"), half + 8, 64);
    }
 }

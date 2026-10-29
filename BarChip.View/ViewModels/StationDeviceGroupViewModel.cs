@@ -10,7 +10,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed class StationDeviceChoiceViewModel : BindableBase
+public sealed class StationDeviceChoiceViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
     private readonly StationDeviceGroupViewModel _group;
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class StationDeviceChoiceViewModel : BindableBase
     internal void Refresh() => RaisePropertyChanged(nameof(IsSelected));
 }
 
-public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
+public sealed class StationDeviceBindingViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
     private readonly StationDeviceGroupViewModel _group;
     private Guid _deviceId;
@@ -118,7 +118,7 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
         if (e.PropertyName != nameof(Picker.Selected) || _updating || Picker.Selected.Id == _deviceId) return;
         if (Picker.Selected.Id is not { } id || _group.Owner.AllBindings.Any(b => b != this && b.DeviceId == id))
         {
-            _group.Owner.ReportError("请选择未在本工位重复配置的同类型设备。移除请使用移除按钮。");
+            _group.Owner.ReportError(BarChip.Language.LangService.Instance.GetValue("UiSelectADeviceOfTheSameTypeThatIs"));
             _updating = true; try { Picker.Select(_deviceId); } finally { _updating = false; }
             return;
         }
@@ -131,7 +131,7 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
     public void Dispose() { Picker.PropertyChanged -= PickerChanged; Picker.Dispose(); }
 }
 
-public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
+public sealed class StationDeviceGroupViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
     private readonly HardwareService _hardware;
     /// <summary>
@@ -153,7 +153,7 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
     /// <summary>
     /// 摘要信息。
     /// </summary>
-    public string Summary => Bindings.Count == 0 ? "未选择 · 点击批量添加" : $"已选 {Bindings.Count} 台 · 点击批量添加";
+    [BarChip.Language.LocalizedProperty] public string Summary => Bindings.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiNothingSelectedClickToAddDevices") : BarChip.Language.LangService.Instance.Format("Ui0SelectedClickToAddAll", Bindings.Count);
     /// <summary>
     /// 可选项。
     /// </summary>
@@ -236,7 +236,7 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
     internal void Remove(StationDeviceBindingViewModel row)
     {
         var references = Owner.References(row.OriginalKey).Concat(Owner.References(row.Key)).Distinct().ToArray();
-        if (references.Length > 0) { Owner.ReportError($"Key“{row.OriginalKey}”正被 {string.Join("、", references)} 使用，不能移除；更换硬件请使用“替换”。"); return; }
+        if (references.Length > 0) { Owner.ReportError(BarChip.Language.LangService.Instance.Format("UiKey0IsUsedBy1AndCannotBe", row.OriginalKey, string.Join("、", references))); return; }
         Bindings.Remove(row); row.Dispose(); Owner.ReportError(""); RefreshSelections();
     }
     /// <summary>

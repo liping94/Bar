@@ -1,6 +1,7 @@
-﻿<UserControl
+<UserControl
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -40,7 +41,7 @@
             HorizontalScrollBarVisibility="Disabled">
             <uc:ContainerFrame
                 x:Name="TemperatureCard"
-                Title="载台温度参数"
+                Title="{DynamicResource UiStageTemperature}"
                 TitleHeight="40"
                 Margin="6"
                 Padding="0"
@@ -61,19 +62,19 @@
                                     Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="温控模式" />
+                                Text="{DynamicResource UiTemperatureMode}" />
                             <ComboBox
                                 x:Name="TemperatureMode"
                                 Grid.Column="1"
                                 Height="32"
-                                AutomationProperties.Name="温控模式"
+                                AutomationProperties.Name="{DynamicResource UiTemperatureMode}"
                                 SelectedValuePath="Tag"
                                 SelectedValue="{Binding Parameters.Mode,Mode=TwoWay}">
                                 <ComboBoxItem
-                                    Content="控温"
+                                    Content="{DynamicResource UiTemperatureControl}"
                                     Tag="{x:Static conditions:TemperatureControlMode.Controlled}" />
                                 <ComboBoxItem
-                                    Content="不控温"
+                                    Content="{DynamicResource UiNoTemperatureControl}"
                                     Tag="{x:Static conditions:TemperatureControlMode.Uncontrolled}" />
                             </ComboBox>
                         </Grid>
@@ -89,12 +90,12 @@
                                     Width="20" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="目标温度" />
+                                Text="{DynamicResource UiTargetTemperature}" />
                             <TextBox
                                 x:Name="TargetTemperature"
                                 Grid.Column="1"
                                 Style="{StaticResource TemperatureNumber}"
-                                AutomationProperties.Name="目标温度（℃）"
+                                AutomationProperties.Name="{DynamicResource UiTargetTemperatureC}"
                                 Text="{Binding TargetTemperature,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="2"
@@ -118,13 +119,13 @@
                                     Width="20" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="允许误差" />
+                                Text="{DynamicResource UiTolerance}" />
                             <TextBox
                                 x:Name="LowerTolerance"
                                 Grid.Column="1"
                                 Style="{StaticResource TemperatureNumber}"
                                 TextAlignment="Center"
-                                AutomationProperties.Name="温度误差下限（℃）"
+                                AutomationProperties.Name="{DynamicResource UiLowerToleranceC}"
                                 Text="{Binding LowerTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="2"
@@ -136,7 +137,7 @@
                                 Grid.Column="3"
                                 Style="{StaticResource TemperatureNumber}"
                                 TextAlignment="Center"
-                                AutomationProperties.Name="温度误差上限（℃）"
+                                AutomationProperties.Name="{DynamicResource UiUpperToleranceC}"
                                 Text="{Binding UpperTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="4"
@@ -155,7 +156,7 @@
                                     Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="温度显示颜色" />
+                                Text="{DynamicResource UiTemperatureColor}" />
                             <Button
                                 x:Name="TemperatureColorButton"
                                 Grid.Column="1"
@@ -164,8 +165,8 @@
                                 Padding="5"
                                 Style="{StaticResource ButtonDefault}"
                                 Command="{Binding OpenColorPickerCommand}"
-                                AutomationProperties.Name="温度显示颜色"
-                                ToolTip="选择首页实际温度的显示颜色">
+                                AutomationProperties.Name="{DynamicResource UiTemperatureColor}"
+                                ToolTip="{DynamicResource UiSelectTheHomePageTemperatureColor}">
                                 <Border
                                     Background="{Binding DisplayBrush}"
                                     CornerRadius="3"
@@ -186,7 +187,7 @@
                             Padding="12">
                             <Grid>
                                 <TextBlock
-                                    Text="首页实际温度 · 示例"
+                                    Text="{DynamicResource UiHomeTemperaturePreview}"
                                     Style="{StaticResource TemperatureHint}" />
                                 <TextBlock
                                     x:Name="TemperaturePreviewValue"
@@ -194,7 +195,7 @@
                                     FontFamily="Consolas"
                                     FontSize="22"
                                     Foreground="{Binding PreviewBrush}"
-                                    AutomationProperties.Name="温度颜色预览，示例值 25.0 摄氏度">
+                                    AutomationProperties.Name="{DynamicResource UiTemperatureColorPreviewAt250C}">
                                     <Run
                                         Text="25.0" />
                                     <Run
@@ -205,7 +206,7 @@
                         </Border>
                         <TextBlock
                             x:Name="TemperatureError"
-                            Text="{Binding ErrorMessage}"
+                            Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
                             TextWrapping="Wrap"
                             Foreground="{DynamicResource DangerBrush}"
                             Margin="0,12,0,0"
@@ -218,7 +219,7 @@
                         Padding="16,12">
                         <Grid>
                             <TextBlock
-                                Text="允许温度范围"
+                                Text="{DynamicResource UiAllowedTemperature}"
                                 Style="{StaticResource TemperatureHint}"
                                 Visibility="{Binding IsControlled,Converter={StaticResource TemperatureVisible}}" />
                             <TextBlock

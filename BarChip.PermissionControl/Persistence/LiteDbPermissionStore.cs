@@ -213,7 +213,7 @@ public sealed class LiteDbPermissionStore : IPermissionStore
             throw new InvalidOperationException($"User '{userId}' does not exist.");
 
          if (_users.FindById(userId)!.ToModel().IsSuperAdministrator)
-            throw new InvalidOperationException("超级管理员不能删除。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSuperAdministratorsCannotBeDeleted"));
 
          _userRoles.DeleteMany(assignment => assignment.UserId == userId);
          _permissionRules.DeleteMany(rule =>
@@ -251,7 +251,7 @@ public sealed class LiteDbPermissionStore : IPermissionStore
             throw new InvalidOperationException($"Role '{roleId}' does not exist.");
 
          if (_userRoles.Exists(assignment => assignment.RoleId == roleId))
-            throw new InvalidOperationException("角色正在使用，请先调整关联用户的角色。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiThisRoleIsInUseUpdateItsUserAssignments"));
 
          _userRoles.DeleteMany(assignment => assignment.RoleId == roleId);
          _permissionRules.DeleteMany(rule =>
@@ -333,7 +333,7 @@ public sealed class LiteDbPermissionStore : IPermissionStore
          EnsureRolesExist(ids);
          var previous = _users.FindById(user.Id)?.ToModel();
          if (previous?.IsSuperAdministrator == true && (!user.IsSuperAdministrator || user.IsEnabled == false))
-            throw new InvalidOperationException("超级管理员不能停用或降级。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSuperAdministratorsCannotBeDisabledOrDowngraded"));
          _users.Upsert(user.ToDocument());
          _userRoles.DeleteMany(a => a.UserId == user.Id);
          _permissionRules.DeleteMany(r => r.SubjectType == PermissionSubjectType.User && r.SubjectId == user.Id);

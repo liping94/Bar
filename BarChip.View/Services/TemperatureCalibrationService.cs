@@ -26,16 +26,16 @@ public sealed class TemperatureCalibrationService
     public void Bind(Guid stationId, ITemperatureCalibrationController controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
-        if (stationId == Guid.Empty) throw new ArgumentException("工位 ID 不能为空。", nameof(stationId));
+        if (stationId == Guid.Empty) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiStationIDCannotBeEmpty"), nameof(stationId));
         if (!double.IsFinite(controller.MinimumSetpoint) || !double.IsFinite(controller.MaximumSetpoint)
             || controller.MinimumSetpoint < -273.15 || controller.MinimumSetpoint > controller.MaximumSetpoint
             || !double.IsFinite(controller.SetpointResolution) || controller.SetpointResolution <= 0)
-            throw new ArgumentException("温控设备范围或分辨率无效。", nameof(controller));
+            throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiInvalidTemperatureDeviceRangeOrResolution"), nameof(controller));
         lock (_controllers)
         {
-            if (_controllers.ContainsKey(stationId)) throw new InvalidOperationException("工位已有温控设备，请先解绑。");
+            if (_controllers.ContainsKey(stationId)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiThisStationAlreadyHasATemperatureDeviceUnbindIt"));
             if (_controllers.Values.Any(value => ReferenceEquals(value, controller)))
-                throw new InvalidOperationException("同一个温控通道不能重复绑定多个工位。");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiATemperatureChannelCannotBeAssignedToMultipleStations"));
             _controllers.Add(stationId, controller);
         }
         Changed?.Invoke(this, EventArgs.Empty);

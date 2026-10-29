@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using System.Windows.Threading;
 using BarChip.Flow;
 using BarChip.Common.Models;
@@ -227,7 +227,7 @@ public partial class OperationViewModel
          }
          bar.RefreshTotals();
       }
-      foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = "准备流程"; }
+      foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = BarChip.Language.LangService.Instance.GetValue("UiPreparingFlow"); }
       NotifyState(); Message = "";
       try
       {
@@ -256,7 +256,7 @@ public partial class OperationViewModel
                      foreach (var chip in bar.Chips) chip.Records.Remove(station.Id);
                      started = true; stage.State = station.State = OperationState.Running;
                      bar.RefreshTotals();
-                     station.BarText = $"孔位 {bar.SlotLabel} · {bar.Name}";
+                     station.BarText = BarChip.Language.LangService.Instance.Format("UiSlot01", bar.SlotLabel, bar.Name);
                      station.ChipCount = bar.ChipCount; station.ChipNumber = 0;
                      foreach (var chart in station.Charts)
                      {
@@ -302,16 +302,16 @@ public partial class OperationViewModel
                      };
                      var result = await Task.Run(() => runner.RunAsync(data, job.Cancellation.Token));
                      if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
-                     if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException("流程执行失败。");
+                     if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
                      stage.State = station.State = OperationState.Completed; stage.EndCompleted = true;
-                     station.CurrentStep = "结束处理完成";
+                     station.CurrentStep = BarChip.Language.LangService.Instance.GetValue("UiEndHandlerCompleted");
                   }
                   catch
                   {
                      if (started || key == Guid.Empty && bar.Stages.Any(s => s.State == OperationState.Completed))
                      {
                         stage.State = station.State = job.Cancellation.IsCancellationRequested ? OperationState.Interrupted : OperationState.Failed;
-                        station.CurrentStep = job.Cancellation.IsCancellationRequested ? "已停止" : "执行失败";
+                        station.CurrentStep = job.Cancellation.IsCancellationRequested ? BarChip.Language.LangService.Instance.GetValue("UiStopped") : BarChip.Language.LangService.Instance.GetValue("UiExecutionFailed");
                      }
                      throw;
                   }
@@ -337,7 +337,7 @@ public partial class OperationViewModel
       catch (Exception ex)
       {
          Message = ex.GetBaseException().Message;
-         AddLog("运行", Message);
+         AddLog(BarChip.Language.LangService.Instance.GetValue("UiRun"), Message);
       }
       finally
       {

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using BarChip.View.Models;
 using FileOperation;
 using Newtonsoft.Json;
@@ -43,12 +43,12 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
             if (File.Exists(path))
             {
                 var document = JsonConvert.DeserializeObject<Document>(await File.ReadAllTextAsync(path))
-                    ?? throw new InvalidDataException("工位曲线配置为空。");
+                    ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty"));
                 if (document.Version != 1 || document.Stations is null)
-                    throw new InvalidDataException("工位曲线配置版本无效。");
+                    throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidStationChartConfigurationVersion"));
                 foreach (var entry in document.Stations)
                     if (entry.Key == Guid.Empty || entry.Value is null || PlotTypeConfigurationService.ValidateLibrary(entry.Value, true) is not null)
-                        throw new InvalidDataException("工位曲线配置无效。");
+                        throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidStationChartConfiguration"));
                 _libraries = document.Stations;
             }
             else if (File.Exists(FullPath(legacyKey)))
@@ -72,7 +72,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
     /// <returns>指定工位曲线库的独立副本；未保存的工位返回空库。</returns>
     public PlotTypeLibrary Read(Guid stationId)
     {
-        if (!_loaded) throw new InvalidOperationException("工位曲线配置尚未初始化。");
+        if (!_loaded) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationChartConfigurationIsNotInitialized"));
         return _libraries.TryGetValue(stationId, out var library) ? Clone(library) : new();
     }
 
@@ -91,7 +91,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SaveAsync(Guid stationId, PlotTypeLibrary library)
     {
-        if (!_loaded || stationId == Guid.Empty) throw new InvalidOperationException("工位曲线配置尚未初始化。");
+        if (!_loaded || stationId == Guid.Empty) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationChartConfigurationIsNotInitialized"));
         if (PlotTypeConfigurationService.ValidateLibrary(library, true) is { } error) throw new InvalidDataException(error);
         await _gate.WaitAsync();
         try
@@ -111,7 +111,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
     private async Task WriteAsync(Dictionary<Guid, PlotTypeLibrary> libraries)
     {
         if (!await LocalStorage.Instance.WriteAsync(StorageKey(legacyKey), new Document { Stations = libraries }))
-            throw new IOException("保存工位曲线配置失败，原配置保持不变。");
+            throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveStationChartSettingsTheOriginalConfiguration"));
     }
 
     /// <summary>

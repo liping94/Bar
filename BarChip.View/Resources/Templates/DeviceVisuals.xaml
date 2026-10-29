@@ -137,7 +137,8 @@
             <TextBlock
                 Text="{Binding Title}"
                 Foreground="{DynamicResource TextPrimaryBrush}"
-                VerticalAlignment="Center" />
+                VerticalAlignment="Center"
+                MaxWidth="240" />
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

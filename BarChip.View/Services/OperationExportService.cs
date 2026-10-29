@@ -12,7 +12,7 @@ internal static class OperationExportService
    /// <param name="csv">CSV 文本内容。</param>
    public static void Save(string csv)
    {
-      var dialog = new SaveFileDialog { Filter = "CSV 文件|*.csv", FileName = $"测试记录-{DateTime.Now:yyyyMMdd-HHmmss}.csv" };
+      var dialog = new SaveFileDialog { Filter = BarChip.Language.LangService.Instance.GetValue("UiCSVFilesCsv"), FileName = BarChip.Language.LangService.Instance.Format("UiTestRecords0YyyyMMddHHmmssCsv", DateTime.Now) };
       if (dialog.ShowDialog() == true) File.WriteAllText(dialog.FileName, csv, new UTF8Encoding(true));
    }
 }

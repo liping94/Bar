@@ -44,7 +44,7 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="AccountPasswordBoxPasswordTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="AccountPasswordBoxPasswordTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Password,ElementName=Field}" Value="">
@@ -53,7 +53,7 @@
         </Style.Triggers>
     </Style>
     <Style TargetType="ToggleButton" x:Key="AccountPasswordBoxRevealToggleButtonStyle">
-        <Setter Property="ToolTip" Value="显示密码"/>
+        <Setter Property="ToolTip" Value="{DynamicResource UiShowPassword}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
@@ -83,17 +83,17 @@
                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-                <Setter Property="ToolTip" Value="隐藏密码"/>
+                <Setter Property="ToolTip" Value="{DynamicResource UiHidePassword}"/>
                 <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="AccountDialogFieldLabel" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="AccountDialogFieldLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Margin" Value="0,18,0,8"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
-    <Style x:Key="AccountDialogError" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="AccountDialogError" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
@@ -197,7 +197,7 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="AccountDialogRule" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="AccountDialogRule" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="Margin" Value="0,0,12,0"/>

@@ -1,6 +1,7 @@
-﻿<UserControl x:Class="BarChip.PermissionControl.Views.PermissionManagementView"
+<UserControl x:Class="BarChip.PermissionControl.Views.PermissionManagementView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:security="clr-namespace:BarChip.PermissionControl"
              xmlns:vm="clr-namespace:BarChip.PermissionControl.ViewModels"
              xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -23,7 +24,7 @@
                     <DockPanel MinHeight="33">
                         <CheckBox DockPanel.Dock="Right" IsThreeState="True" IsChecked="{Binding IsSelected,Mode=TwoWay}" IsEnabled="{Binding CanEdit}" Margin="16,0,8,0" AutomationProperties.Name="{Binding Name}"/>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center" Margin="20,0,0,0"/>
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Display Value={Binding Name}}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Expander.Header>
                 <ItemsControl ItemsSource="{Binding Pages}" Margin="18,2,10,12">
@@ -34,7 +35,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected,Mode=TwoWay}" IsEnabled="{Binding CanEdit}" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True" Width="181" MinHeight="34" Margin="0,2,5,2"/>
+                            <CheckBox Content="{loc:Display Value={Binding Name}}" IsChecked="{Binding IsSelected,Mode=TwoWay}" IsEnabled="{Binding CanEdit}" ToolTip="{loc:Display Messages=True, Value={Binding Hint}}" ToolTipService.ShowOnDisabled="True" Width="181" MinHeight="34" Margin="0,2,5,2"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -53,12 +54,12 @@
                 </Grid.RowDefinitions>
                 <Grid Margin="24,16">
                     <StackPanel>
-                        <TextBlock Text="用户与角色" FontSize="21" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource HpMenuPolicy}" FontSize="21" FontWeight="SemiBold"/>
                     </StackPanel>
-                    <Button Content="×" Command="{Binding CloseCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Margin="0 -5 0 0" Height="32" FontSize="22" Style="{StaticResource ButtonDefault}" AutomationProperties.Name="关闭用户与角色"/>
+                    <Button Content="×" Command="{Binding CloseCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Margin="0 -5 0 0" Height="32" FontSize="22" Style="{StaticResource ButtonDefault}" AutomationProperties.Name="{DynamicResource UiCloseUsersAndRoles}"/>
                 </Grid>
                 <TabControl Grid.Row="1" x:Name="ManagementTabs" SelectedIndex="{Binding SelectedTab,Mode=TwoWay}" Style="{StaticResource PermissionManagementTabControlStyle}" BorderThickness="0">
-                    <TabItem Header="用户" security:PermissionGate.Code="Security.Permissions.Users" Style="{StaticResource PermissionManagementTabItemStyle}">
+                    <TabItem Header="{DynamicResource UiUsers}" security:PermissionGate.Code="Security.Permissions.Users" Style="{StaticResource PermissionManagementTabItemStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="292"/>
@@ -71,10 +72,10 @@
                                     <RowDefinition/>
                                 </Grid.RowDefinitions>
                                 <DockPanel Margin="18,18,18,12">
-                                    <Button Content="＋ 新增用户" Command="{Binding NewUserCommand}" DockPanel.Dock="Right" Style="{StaticResource UsersRolesAction}"/>
-                                    <TextBlock Text="全部用户" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Content="{DynamicResource UiAddUser}" Command="{Binding NewUserCommand}" DockPanel.Dock="Right" Style="{StaticResource UsersRolesAction}"/>
+                                    <TextBlock Text="{DynamicResource UiAllUsers}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
-                                <TextBox Grid.Row="1" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" Margin="18,0,18,12" MinHeight="35" ToolTip="搜索姓名或登录账号" AutomationProperties.Name="搜索用户"/>
+                                <TextBox Grid.Row="1" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" Margin="18,0,18,12" MinHeight="35" ToolTip="{DynamicResource UiSearchNamesOrAccounts}" AutomationProperties.Name="{DynamicResource UiSearchUsers}"/>
                                 <ListBox Grid.Row="2" ItemsSource="{Binding FilteredUsers}" SelectedItem="{Binding SelectedUser,Mode=TwoWay}" Margin="8,0,8,12" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource UsersRolesListItem}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
@@ -89,8 +90,8 @@
                             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="24,20" IsEnabled="{Binding HasUser}">
                                     <DockPanel Margin="0,0,0,20">
-                                        <CheckBox Content="已启用" IsChecked="{Binding UserEnabled}" IsEnabled="{Binding CanChangeUserStatus}" DockPanel.Dock="Right"/>
-                                        <TextBlock Text="账号资料" FontSize="17" FontWeight="SemiBold"/>
+                                        <CheckBox Content="{DynamicResource UiEnabled}" IsChecked="{Binding UserEnabled}" IsEnabled="{Binding CanChangeUserStatus}" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="{DynamicResource UiAccountDetails}" FontSize="17" FontWeight="SemiBold"/>
                                     </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -99,17 +100,17 @@
                                             <ColumnDefinition/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="显示名称" Style="{StaticResource UsersRolesLabel}"/>
+                                            <TextBlock Text="{DynamicResource UiDisplayName}" Style="{StaticResource UsersRolesLabel}"/>
                                             <TextBox Text="{Binding DisplayName,UpdateSourceTrigger=PropertyChanged}" MinHeight="36" MaxLength="30"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="登录账号" Style="{StaticResource UsersRolesLabel}"/>
+                                            <TextBlock Text="{DynamicResource UiLoginAccount}" Style="{StaticResource UsersRolesLabel}"/>
                                             <TextBox Text="{Binding LoginName,UpdateSourceTrigger=PropertyChanged}" MinHeight="36" MaxLength="40" IsReadOnly="{Binding IsSuperAdministrator}"/>
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="密码（已有账号留空则不修改）" Style="{StaticResource UsersRolesLabel}" Margin="0,16,0,7"/>
-                                    <PasswordBox x:Name="UserPasswordBox" MinHeight="36" PasswordChanged="PasswordChanged" AutomationProperties.Name="初始密码或重置密码"/>
-                                    <TextBlock Text="分配角色 · 可选择多个" Style="{StaticResource UsersRolesSection}"/>
+                                    <TextBlock Text="{DynamicResource UiPasswordLeaveEmptyToKeepTheExistingPassword}" Style="{StaticResource UsersRolesLabel}" Margin="0,16,0,7"/>
+                                    <PasswordBox x:Name="UserPasswordBox" MinHeight="36" PasswordChanged="PasswordChanged" AutomationProperties.Name="{DynamicResource UiInitialOrResetPassword}"/>
+                                    <TextBlock Text="{DynamicResource UiAssignRolesMultipleSelection}" Style="{StaticResource UsersRolesSection}"/>
                                     <ItemsControl ItemsSource="{Binding RoleChoices}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -124,15 +125,15 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="超级管理员始终保留全部已开放功能，无需分配角色。" Foreground="{DynamicResource AccentTextBrush}" Visibility="{Binding IsSuperAdministrator,Converter={StaticResource Visible}}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="可用功能 · 展开查看具体页签" Style="{StaticResource UsersRolesSection}"/>
+                                    <TextBlock Text="{DynamicResource UiSuperAdministratorsAlwaysHaveAccessToAllAvailableFeatures}" Foreground="{DynamicResource AccentTextBrush}" Visibility="{Binding IsSuperAdministrator,Converter={StaticResource Visible}}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{DynamicResource UiAvailableFeaturesExpandToViewTabs}" Style="{StaticResource UsersRolesSection}"/>
                                     <ItemsControl ItemsSource="{Binding UserAccess}" ItemTemplate="{StaticResource AccessTemplate}"/>
-                                    <Button Content="删除用户" Command="{Binding DeleteUserCommand}" IsEnabled="{Binding CanChangeUserStatus}" HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource UsersRolesAction}" Margin="0,18,0,0"/>
+                                    <Button Content="{DynamicResource UiDeleteUser}" Command="{Binding DeleteUserCommand}" IsEnabled="{Binding CanChangeUserStatus}" HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource UsersRolesAction}" Margin="0,18,0,0"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="角色" security:PermissionGate.Code="Security.Permissions.Roles" Style="{StaticResource PermissionManagementTabItemStyle}">
+                    <TabItem Header="{DynamicResource UiRoles}" security:PermissionGate.Code="Security.Permissions.Roles" Style="{StaticResource PermissionManagementTabItemStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="292"/>
@@ -145,8 +146,8 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <DockPanel Margin="18">
-                                    <Button Content="＋ 新增角色" Command="{Binding NewRoleCommand}" DockPanel.Dock="Right" Style="{StaticResource UsersRolesAction}"/>
-                                    <TextBlock Text="角色列表" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Content="{DynamicResource UiAddRole}" Command="{Binding NewRoleCommand}" DockPanel.Dock="Right" Style="{StaticResource UsersRolesAction}"/>
+                                    <TextBlock Text="{DynamicResource UiRoleList}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <ListBox Grid.Row="1" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole,Mode=TwoWay}" Margin="8,0" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource UsersRolesListItem}">
                                     <ListBox.ItemTemplate>
@@ -158,13 +159,13 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <TextBlock Grid.Row="2" Text="一次设置，多人共用。修改角色后，关联用户的可用功能会同步更新。" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12" Margin="20"/>
+                                <TextBlock Grid.Row="2" Text="{DynamicResource UiRoleChangesUpdateAccessForAllAssignedUsers}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12" Margin="20"/>
                             </Grid>
                             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="24,20" IsEnabled="{Binding HasRole}">
                                     <DockPanel Margin="0,0,0,20">
-                                        <CheckBox Content="角色已启用" IsChecked="{Binding RoleEnabled}" DockPanel.Dock="Right"/>
-                                        <TextBlock Text="角色设置" FontSize="17" FontWeight="SemiBold"/>
+                                        <CheckBox Content="{DynamicResource UiRoleEnabled}" IsChecked="{Binding RoleEnabled}" DockPanel.Dock="Right"/>
+                                        <TextBlock Text="{DynamicResource UiRoleSettings}" FontSize="17" FontWeight="SemiBold"/>
                                     </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -173,32 +174,32 @@
                                             <ColumnDefinition/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="角色名称" Style="{StaticResource UsersRolesLabel}"/>
+                                            <TextBlock Text="{DynamicResource UiRoleName}" Style="{StaticResource UsersRolesLabel}"/>
                                             <TextBox Text="{Binding RoleName,UpdateSourceTrigger=PropertyChanged}" MinHeight="36" MaxLength="30"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="角色说明（选填）" Style="{StaticResource UsersRolesLabel}"/>
+                                            <TextBlock Text="{DynamicResource UiRoleDescriptionOptional}" Style="{StaticResource UsersRolesLabel}"/>
                                             <TextBox Text="{Binding Description,UpdateSourceTrigger=PropertyChanged}" MinHeight="36" MaxLength="80"/>
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="模块与功能页签" Style="{StaticResource UsersRolesSection}"/>
-                                    <TextBlock Text="展开模块逐项选择；勾选模块可批量设置，半选表示仅允许部分页签。" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{DynamicResource UiModulesAndTabs}" Style="{StaticResource UsersRolesSection}"/>
+                                    <TextBlock Text="{DynamicResource UiExpandModulesToSelectIndividualTabsSelectAModule}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,12" TextWrapping="Wrap"/>
                                     <ItemsControl ItemsSource="{Binding RoleAccess}" ItemTemplate="{StaticResource AccessTemplate}"/>
-                                    <TextBlock Text="未授权的入口隐藏。已有明确拒绝规则优先于其他角色的允许。" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
-                                    <Button Content="删除角色" Command="{Binding DeleteRoleCommand}" HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource UsersRolesAction}" Margin="0,18,0,0"/>
+                                    <TextBlock Text="{DynamicResource UiUnauthorizedEntriesAreHiddenExplicitDenialsOverridePermissionsFrom}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                    <Button Content="{DynamicResource UiDeleteRole}" Command="{Binding DeleteRoleCommand}" HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource UsersRolesAction}" Margin="0,18,0,0"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
                     </TabItem>
                 </TabControl>
-                <TextBlock Grid.Row="2" Text="{Binding Message}" Foreground="{DynamicResource AccentTextBrush}" Margin="24,6" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock Grid.Row="2" Text="{loc:Display Messages=True, Value={Binding Message}}" Foreground="{DynamicResource AccentTextBrush}" Margin="24,6" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                 <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="24,12">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Content="撤销更改" Command="{Binding DiscardCommand}" IsEnabled="{Binding IsDirty}" Style="{StaticResource UsersRolesAction}" Margin="0,0,10,0"/>
-                            <Button Content="保存更改" Command="{Binding SaveCommand}" Style="{StaticResource ButtonAccent}" Padding="18,8" MinWidth="110"/>
+                            <Button Content="{DynamicResource UiRevertChanges}" Command="{Binding DiscardCommand}" IsEnabled="{Binding IsDirty}" Style="{StaticResource UsersRolesAction}" Margin="0,0,10,0" MaxWidth="180" />
+                            <Button Content="{DynamicResource UiSaveChanges}" Command="{Binding SaveCommand}" Style="{StaticResource ButtonAccent}" Padding="18,8" MinWidth="110" MaxWidth="180" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Display Messages=True, Value={Binding Status}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
             </Grid>

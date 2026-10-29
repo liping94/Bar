@@ -53,7 +53,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style
+    <Style BasedOn="{StaticResource TextLayout}"
         x:Key="DatabaseSearchPlaceholder"
         TargetType="TextBlock">
         <Setter Property="Visibility" Value="Collapsed" />
@@ -123,7 +123,7 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style
+    <Style BasedOn="{StaticResource TextLayout}"
         x:Key="DatabaseConnectionStatus"
         TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />

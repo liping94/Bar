@@ -29,15 +29,15 @@ public class MeteringConditionViewModel(AppContext context) : StationPageViewMod
       var condition = station.MeteringCondition ??= new Condition();
       condition.Items ??= [];
       Cards?.AddRange([
-         new IthMeteringViewModel(condition.GetOrCreateCondition(DataType.Ith,"Ith计算")),
-         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Rs,"Rs计算")),
-         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Se,"SE计算")),
-         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.PoKink,"前光Kink计算")),
-         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.BpoKink, "背光Kink计算")),
-         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Io,"Io电流计算")),
-         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Po,"Po前光功率计算")),
-         new BackPowerViewModel(condition.GetOrCreateCondition(DataType.Bpo,"Po背光功率计算")),
-         new VoltageMeteringViewModel (condition.GetOrCreateCondition(DataType.Vf,"Vf电压计算")),
+         new IthMeteringViewModel(condition.GetOrCreateCondition(DataType.Ith,BarChip.Language.LangService.Instance.GetValue("UiIthCalculation"))),
+         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Rs,BarChip.Language.LangService.Instance.GetValue("UiRsCalculation"))),
+         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Se,BarChip.Language.LangService.Instance.GetValue("UiSECalculation"))),
+         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.PoKink,BarChip.Language.LangService.Instance.GetValue("UiFrontPowerKinkCalculation"))),
+         new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.BpoKink, BarChip.Language.LangService.Instance.GetValue("UiBackPowerKinkCalculation"))),
+         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Io,BarChip.Language.LangService.Instance.GetValue("UiIoCurrentCalculation"))),
+         new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Po,BarChip.Language.LangService.Instance.GetValue("UiFrontPowerCalculation"))),
+         new BackPowerViewModel(condition.GetOrCreateCondition(DataType.Bpo,BarChip.Language.LangService.Instance.GetValue("UiBackPowerCalculation"))),
+         new VoltageMeteringViewModel (condition.GetOrCreateCondition(DataType.Vf,BarChip.Language.LangService.Instance.GetValue("UiVfVoltageCalculation"))),
       ]);
    }
 

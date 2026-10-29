@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using BarChip.Flow;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
@@ -26,7 +26,7 @@ public sealed record OperationChartRow(IReadOnlyList<OperationChartViewModel> Ch
 /// <param name="subtitle">副标题。</param>
 /// <param name="xLabel">横坐标标签。</param>
 /// <param name="yLabel">纵坐标标签。</param>
-public sealed class OperationChartViewModel(string key, string title, string subtitle, string xLabel, string yLabel) : BindableBase
+public sealed class OperationChartViewModel(string key, string title, string subtitle, string xLabel, string yLabel) : BarChip.Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 由动作、节点、扫描次数及测量点生成的运行图表键。
@@ -95,7 +95,7 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <summary>
    /// 没有内容时显示的提示。
    /// </summary>
-   public string EmptyMessage => IsMeasurementComplete ? "本次未返回曲线数据，请检查 Action 的数据提交" : "等待采集数据";
+   [BarChip.Language.LocalizedProperty] public string EmptyMessage => IsMeasurementComplete ? BarChip.Language.LangService.Instance.GetValue("UiNoChartDataReturnedCheckTheActionSData") : BarChip.Language.LangService.Instance.GetValue("UiWaitingForData");
    /// <summary>
    /// 是否具有运行数据。
    /// </summary>
@@ -110,7 +110,7 @@ public sealed class OperationChartViewModel(string key, string title, string sub
 
 }
 
-public sealed class OperationStationViewModel : BindableBase
+public sealed class OperationStationViewModel : BarChip.Share.Localization.LocalizedBindableBase
 {
    private readonly OperationViewModel _owner;
    /// <summary>
@@ -150,7 +150,7 @@ public sealed class OperationStationViewModel : BindableBase
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name => string.IsNullOrWhiteSpace(Model.Info?.Description) ? $"工位 {Model.Info?.Index + 1}" : Model.Info.Description;
+   [BarChip.Language.LocalizedProperty] public string Name => string.IsNullOrWhiteSpace(Model.Info?.Description) ? BarChip.Language.LangService.Instance.Format("UiStation0", Model.Info?.Index + 1) : Model.Info.Description;
    /// <summary>
    /// 数值或序号。
    /// </summary>
@@ -174,11 +174,11 @@ public sealed class OperationStationViewModel : BindableBase
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   public string StatusText => State switch
+   [BarChip.Language.LocalizedProperty] public string StatusText => State switch
    {
-      OperationState.Running => "测试中", OperationState.Paused => "已暂停", OperationState.Stopping => "停止中",
-      OperationState.Completed => "已完成", OperationState.Interrupted => "已中断", OperationState.Failed => "故障",
-      OperationState.Queued => "等待中", _ => "待机"
+      OperationState.Running => BarChip.Language.LangService.Instance.GetValue("UiTesting"), OperationState.Paused => BarChip.Language.LangService.Instance.GetValue("UiPaused"), OperationState.Stopping => BarChip.Language.LangService.Instance.GetValue("UiStopping"),
+      OperationState.Completed => BarChip.Language.LangService.Instance.GetValue("UiCompleted2"), OperationState.Interrupted => BarChip.Language.LangService.Instance.GetValue("UiInterrupted"), OperationState.Failed => BarChip.Language.LangService.Instance.GetValue("UiFault"),
+      OperationState.Queued => BarChip.Language.LangService.Instance.GetValue("UiWaiting"), _ => BarChip.Language.LangService.Instance.GetValue("UiIdle")
    };
    /// <summary>
    /// 是否正在执行操作。
@@ -293,7 +293,7 @@ public sealed class OperationStationViewModel : BindableBase
 /// </summary>
 /// <param name="stationId">工位的稳定标识。</param>
 /// <param name="name">名称。</param>
-public sealed class OperationBarStage(Guid stationId, string name) : BindableBase
+public sealed class OperationBarStage(Guid stationId, string name) : BarChip.Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 工位的稳定标识。
@@ -318,11 +318,11 @@ public sealed class OperationBarStage(Guid stationId, string name) : BindableBas
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   public string StatusText => State switch
+   [BarChip.Language.LocalizedProperty] public string StatusText => State switch
    {
-      OperationState.Running => "测试中", OperationState.Paused => "已暂停", OperationState.Stopping => "停止中",
-      OperationState.Completed => "已完成", OperationState.Interrupted => "已中断", OperationState.Failed => "故障",
-      OperationState.Queued => "等待中", _ => "待测"
+      OperationState.Running => BarChip.Language.LangService.Instance.GetValue("UiTesting"), OperationState.Paused => BarChip.Language.LangService.Instance.GetValue("UiPaused"), OperationState.Stopping => BarChip.Language.LangService.Instance.GetValue("UiStopping"),
+      OperationState.Completed => BarChip.Language.LangService.Instance.GetValue("UiCompleted2"), OperationState.Interrupted => BarChip.Language.LangService.Instance.GetValue("UiInterrupted"), OperationState.Failed => BarChip.Language.LangService.Instance.GetValue("UiFault"),
+      OperationState.Queued => BarChip.Language.LangService.Instance.GetValue("UiWaiting"), _ => BarChip.Language.LangService.Instance.GetValue("UiPending")
    };
 }
 
@@ -330,7 +330,7 @@ public sealed class OperationBarStage(Guid stationId, string name) : BindableBas
 /// 初始化 OperationChipViewModel 实例。
 /// </summary>
 /// <param name="number">数值或序号。</param>
-public sealed class OperationChipViewModel(int number) : BindableBase
+public sealed class OperationChipViewModel(int number) : BarChip.Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 数值或序号。
@@ -343,7 +343,7 @@ public sealed class OperationChipViewModel(int number) : BindableBase
    /// <summary>
    /// 测试判定。
    /// </summary>
-   public string Verdict { get; internal set => SetProperty(ref field, value); } = "待测";
+   public string Verdict { get; internal set => SetProperty(ref field, value); } = BarChip.Language.LangService.Instance.GetValue("UiPending");
    /// <summary>
    /// 测试记录集合。
    /// </summary>
@@ -356,7 +356,7 @@ public sealed class OperationChipViewModel(int number) : BindableBase
 /// <param name="slot">料盒槽位。</param>
 /// <param name="chipCount">芯片数量。</param>
 /// <param name="box">料盒配置。</param>
-public sealed class OperationBarViewModel(int slot, int chipCount, string box) : BindableBase
+public sealed class OperationBarViewModel(int slot, int chipCount, string box) : BarChip.Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 稳定标识。
@@ -414,7 +414,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   public string StatusText { get; internal set => SetProperty(ref field, value); } = "待测";
+   public string StatusText { get; internal set => SetProperty(ref field, value); } = BarChip.Language.LangService.Instance.GetValue("UiPending");
    /// <summary>
    /// 执行进度。
    /// </summary>
@@ -452,16 +452,16 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
       foreach (var chip in Chips)
       {
          if (Mode == OperationMode.Independent)
-            chip.Verdict = DisplayStationId is { } id && chip.Records.TryGetValue(id, out var record) ? record.Verdict : "待测";
+            chip.Verdict = DisplayStationId is { } id && chip.Records.TryGetValue(id, out var record) ? record.Verdict : BarChip.Language.LangService.Instance.GetValue("UiPending");
          else if (Stages.Count == 0 || Stages.Any(s => !chip.Records.ContainsKey(s.StationId)))
-            chip.Verdict = chip.Records.Count > 0 ? "部分完成" : "待测";
+            chip.Verdict = chip.Records.Count > 0 ? BarChip.Language.LangService.Instance.GetValue("UiPartiallyCompleted") : BarChip.Language.LangService.Instance.GetValue("UiPending");
          else chip.Verdict = chip.Records.Values.Any(r => r.Verdict == "NG") ? "NG"
             : chip.Records.Values.All(r => r.Verdict == "OK") ? "OK" : "未判定";
       }
       if (Mode == OperationMode.Independent)
       {
          State = stage?.State ?? OperationState.Idle;
-         StatusText = stage?.StatusText ?? "待测";
+         StatusText = stage?.StatusText ?? BarChip.Language.LangService.Instance.GetValue("UiPending");
          Progress = 100d * (stage?.CompletedChips ?? 0) / ChipCount;
       }
       else
@@ -470,7 +470,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
             OperationState.Failed, OperationState.Interrupted }.FirstOrDefault(state => Stages.Any(s => s.State == state));
          if (State == OperationState.Idle && Stages.Count > 0 && Stages.All(s => s.State == OperationState.Completed)) State = OperationState.Completed;
          var active = Stages.FirstOrDefault(s => s.State == State);
-         StatusText = State == OperationState.Completed ? "全部工位完成" : active is null ? "待测"
+         StatusText = State == OperationState.Completed ? BarChip.Language.LangService.Instance.GetValue("UiAllStationsCompleted") : active is null ? BarChip.Language.LangService.Instance.GetValue("UiPending")
             : State == OperationState.Running ? $"{active.Name} · {Stages.IndexOf(active) + 1}/{Stages.Count}" : active.StatusText;
          Progress = Stages.Count == 0 ? 0 : 100d * Stages.Sum(s => s.CompletedChips) / (Stages.Count * ChipCount);
       }
@@ -529,13 +529,13 @@ public sealed record OperationResultRow(DateTimeOffset Time, Guid StationId, str
    /// <summary>
    /// 参数分档结果摘要。
    /// </summary>
-   public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",
+   [BarChip.Language.LocalizedProperty] public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",
       GradeResults.GroupBy(g => g.Result.Status).Select(group => group.Key switch
       {
-         GradeMatchStatus.Matched => $"{group.Count()} 项已分档",
-         GradeMatchStatus.NG => $"{group.Count()} 项 NG",
-         GradeMatchStatus.Conflict => $"{group.Count()} 项冲突",
-         _ => $"{group.Count()} 项无效"
+         GradeMatchStatus.Matched => BarChip.Language.LangService.Instance.Format("Ui0BinnedItems", group.Count()),
+         GradeMatchStatus.NG => BarChip.Language.LangService.Instance.Format("Ui0NGItems", group.Count()),
+         GradeMatchStatus.Conflict => BarChip.Language.LangService.Instance.Format("Ui0Conflicts", group.Count()),
+         _ => BarChip.Language.LangService.Instance.Format("Ui0InvalidItems", group.Count())
       }));
 }
 

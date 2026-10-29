@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -13,8 +13,8 @@ public class VoltageMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions([],
       [
-         new AddFunItem{Description = "指定电流(mA)",AddMode = FuncAddMode.SpecifiedCur},
-         new AddFunItem{Description = "指定功率(mW)",AddMode = FuncAddMode.SpecifiedPower}
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
+         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtPowerMW"),AddMode = FuncAddMode.SpecifiedPower}
         
       ]);
    }

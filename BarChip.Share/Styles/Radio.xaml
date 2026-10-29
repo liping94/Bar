@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:uc="clr-namespace:BarChip.Share.Uc">
     <Style TargetType="uc:LineRadioButton">
+        <Setter Property="MaxWidth" Value="180"/>
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
@@ -64,6 +65,7 @@
         </Setter>
     </Style>
     <Style x:Key="SegmentLineRadioButton" TargetType="uc:LineRadioButton">
+        <Setter Property="MaxWidth" Value="180"/>
         <Setter Property="Background" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>

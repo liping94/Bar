@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using BarChip.View.Models;
 using System.IO;
 using System.Text;
@@ -44,7 +44,7 @@ public sealed class CsvTemplateStore(string storageKey)
         var stored = await LoadSavedAsync();
         if (stored is null) return null;
         var definition = CsvTemplateDefinition.Parse(stored.Designer
-            ?? throw new InvalidDataException("模板缺少测量集合定义，请重新配置模板。"));
+            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateIsMissingMeasurementCollectionDefinitionsConfigureItAgain")));
         // 正式导出重新解析当前属性路径，并拒绝失效指标。
         return definition.Compile();
     }
@@ -84,13 +84,13 @@ public sealed class CsvTemplateStore(string storageKey)
     public async Task SaveAsync(CsvDocumentTemplate template)
     {
         template = CsvTemplateDefinition.Parse(template.Designer
-            ?? throw new InvalidDataException("模板必须包含测量集合定义。")).Compile();
+            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateMustContainMeasurementCollectionDefinitions"))).Compile();
         await WriteAsync(template);
     }
     /// <summary>复制保留已保存的列；只校验定义结构，不裁剪历史字段。</summary>
     internal async Task SaveCopyAsync(CsvDocumentTemplate template)
     {
-        CsvTemplateDefinition.Parse(template.Designer ?? throw new InvalidDataException("模板缺少版本 3 的测量集合定义。"));
+        CsvTemplateDefinition.Parse(template.Designer ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateIsMissingVersion3MeasurementCollectionDefinitions")));
         await WriteAsync(template);
     }
     private async Task WriteAsync(CsvDocumentTemplate template)

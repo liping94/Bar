@@ -7,7 +7,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public abstract class PlotPropertyEditor : BindableBase, IDataErrorInfo
+public abstract class PlotPropertyEditor : BarChip.Share.Localization.LocalizedBindableBase, IDataErrorInfo
 {
     /// <summary>
     /// 错误信息。
@@ -121,21 +121,21 @@ public sealed class PlotAxisEditor : PlotPropertyEditor
     /// <summary>
     /// 坐标轴位置文本。
     /// </summary>
-    public string PositionText => Position switch { PlotAxisPosition.Left => "左侧", PlotAxisPosition.Right => "右侧", PlotAxisPosition.Top => "顶部", _ => "底部" };
+    [BarChip.Language.LocalizedProperty] public string PositionText => Position switch { PlotAxisPosition.Left => BarChip.Language.LangService.Instance.GetValue("UiLeft"), PlotAxisPosition.Right => BarChip.Language.LangService.Instance.GetValue("UiRight"), PlotAxisPosition.Top => BarChip.Language.LangService.Instance.GetValue("UiTop"), _ => BarChip.Language.LangService.Instance.GetValue("UiBottom") };
     /// <summary>
     /// 可选位置。
     /// </summary>
-    public IEnumerable<PlotChoice<PlotAxisPosition>> Positions => (Direction == PlotAxisDirection.X
+    [BarChip.Language.LocalizedProperty] public IEnumerable<PlotChoice<PlotAxisPosition>> Positions => (Direction == PlotAxisDirection.X
         ? new[] { PlotAxisPosition.Bottom, PlotAxisPosition.Top } : new[] { PlotAxisPosition.Left, PlotAxisPosition.Right })
-        .Select(p => new PlotChoice<PlotAxisPosition>(p, p switch { PlotAxisPosition.Left => "左侧", PlotAxisPosition.Right => "右侧", PlotAxisPosition.Top => "顶部", _ => "底部" }));
+        .Select(p => new PlotChoice<PlotAxisPosition>(p, p switch { PlotAxisPosition.Left => BarChip.Language.LangService.Instance.GetValue("UiLeft"), PlotAxisPosition.Right => BarChip.Language.LangService.Instance.GetValue("UiRight"), PlotAxisPosition.Top => BarChip.Language.LangService.Instance.GetValue("UiTop"), _ => BarChip.Language.LangService.Instance.GetValue("UiBottom") }));
     public override string this[string name] => name switch
     {
-        nameof(Title) when Title?.Length > 60 => "标题不能超过 60 字。",
-        nameof(Color) when !PlotConfigurationRules.ValidColor(Color) => "颜色格式为 #RRGGBB。",
-        nameof(Minimum) when !PlotConfigurationRules.Number(Minimum, out _) => "请输入有效数值。",
-        nameof(Maximum) when !PlotConfigurationRules.Number(Maximum, out _) => "请输入有效数值。",
-        nameof(Minimum) or nameof(Maximum) when D(Minimum) >= D(Maximum) => "最小值必须小于最大值。",
-        nameof(TickInterval) when !PlotConfigurationRules.Number(TickInterval, out var n) || n <= 0 => "刻度间隔必须大于 0。",
+        nameof(Title) when Title?.Length > 60 => BarChip.Language.LangService.Instance.GetValue("UiTitleCannotExceed60Characters"),
+        nameof(Color) when !PlotConfigurationRules.ValidColor(Color) => BarChip.Language.LangService.Instance.GetValue("UiColorMustUseRRGGBBFormat"),
+        nameof(Minimum) when !PlotConfigurationRules.Number(Minimum, out _) => BarChip.Language.LangService.Instance.GetValue("CalInvalidNumber"),
+        nameof(Maximum) when !PlotConfigurationRules.Number(Maximum, out _) => BarChip.Language.LangService.Instance.GetValue("CalInvalidNumber"),
+        nameof(Minimum) or nameof(Maximum) when D(Minimum) >= D(Maximum) => BarChip.Language.LangService.Instance.GetValue("UiMinimumMustBeLessThanMaximum"),
+        nameof(TickInterval) when !PlotConfigurationRules.Number(TickInterval, out var n) || n <= 0 => BarChip.Language.LangService.Instance.GetValue("UiTickIntervalMustBeGreaterThan0"),
         _ => ""
     };
     /// <summary>
@@ -203,10 +203,10 @@ public sealed class PlotSeriesEditor : PlotPropertyEditor
     public bool Visible { get; set => SetProperty(ref field, value); }
     public override string this[string name] => name switch
     {
-        nameof(Name) when string.IsNullOrWhiteSpace(Name) || Name.Length > 60 => "请输入 1–60 字的名称。",
-        nameof(SourceKey) when !PlotConfigurationRules.ValidId(SourceKey) => "数据键以字母开头，可使用字母、数字、点、下划线和连字符。",
-        nameof(Color) when !PlotConfigurationRules.ValidColor(Color) => "颜色格式为 #RRGGBB。",
-        nameof(Width) when !PlotConfigurationRules.Number(Width, out var n) || n < .5 || n > 8 => "线宽范围为 0.5–8。",
+        nameof(Name) when string.IsNullOrWhiteSpace(Name) || Name.Length > 60 => BarChip.Language.LangService.Instance.GetValue("UiEnterANameWith160Characters"),
+        nameof(SourceKey) when !PlotConfigurationRules.ValidId(SourceKey) => BarChip.Language.LangService.Instance.GetValue("UiDataKeysMustStartWithALetterAndContain"),
+        nameof(Color) when !PlotConfigurationRules.ValidColor(Color) => BarChip.Language.LangService.Instance.GetValue("UiColorMustUseRRGGBBFormat"),
+        nameof(Width) when !PlotConfigurationRules.Number(Width, out var n) || n < .5 || n > 8 => BarChip.Language.LangService.Instance.GetValue("UiLineWidthMustBeBetween05And8"),
         _ => ""
     };
     /// <summary>
@@ -220,7 +220,7 @@ public sealed class PlotSeriesEditor : PlotPropertyEditor
     public PlotSeriesDefinition Snapshot() => new() { Id = Id, Name = Name, SourceKey = SourceKey, XAxisId = XAxisId, YAxisId = YAxisId, Color = Color, Width = D(Width), LineStyle = LineStyle, Marker = Marker, Opacity = Opacity / 100, Visible = Visible };
 }
 
-public sealed class PlotTypeEditor : BindableBase
+public sealed class PlotTypeEditor : BarChip.Share.Localization.LocalizedBindableBase
 {
     private bool _restoring;
     /// <summary>
@@ -288,7 +288,7 @@ public sealed class PlotTypeEditor : BindableBase
     /// <summary>
     /// 状态说明。
     /// </summary>
-    public string Status => Saved is null ? "新建草稿" : IsDirty ? "未保存修改" : $"已保存 v{Saved.Revision}";
+    [BarChip.Language.LocalizedProperty] public string Status => Saved is null ? BarChip.Language.LangService.Instance.GetValue("UiNewDraft") : IsDirty ? BarChip.Language.LangService.Instance.GetValue("UiUnsavedChanges2") : BarChip.Language.LangService.Instance.Format("UiSavedV0", Saved.Revision);
     /// <summary>
     /// 坐标轴配置集合。
     /// </summary>
@@ -312,7 +312,7 @@ public sealed class PlotTypeEditor : BindableBase
     /// <summary>
     /// 摘要信息。
     /// </summary>
-    public string Summary => $"{XAxes.Count()} X 轴 · {YAxes.Count()} Y 轴 · {Series.Count} Series";
+    [BarChip.Language.LocalizedProperty] public string Summary => BarChip.Language.LangService.Instance.Format("Ui0XAxes1YAxes2Series", XAxes.Count(), YAxes.Count(), Series.Count);
     /// <summary>
     /// 错误信息。
     /// </summary>
@@ -322,7 +322,11 @@ public sealed class PlotTypeEditor : BindableBase
     /// </summary>
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
-    private void ChildChanged(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName is not (nameof(PlotAxisEditor.DisplayName) or nameof(PlotAxisEditor.PositionText))) Edited(); }
+    private void ChildChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // 语言只刷新显示和选项列表，不能让已保存的曲线变成待保存草稿。
+        if (e.PropertyName is not (nameof(PlotAxisEditor.DisplayName) or nameof(PlotAxisEditor.PositionText) or nameof(PlotAxisEditor.Positions))) Edited();
+    }
     /// <summary>
     /// 标记编辑内容变化并刷新相关状态。
     /// </summary>
@@ -399,7 +403,7 @@ public sealed record PlotChoice<T>(T Value, string Name);
 /// <param name="ownerName">所属对象名称。</param>
 /// <param name="changed">状态变化后的回调。</param>
 public sealed class PlotActionChoice(string id, string name, bool available, bool associated,
-    string ownerName, Action<PlotActionChoice, bool> changed) : BindableBase
+    string ownerName, Action<PlotActionChoice, bool> changed) : BarChip.Share.Localization.LocalizedBindableBase
 {
     private bool _setting;
     /// <summary>
@@ -439,7 +443,7 @@ public sealed class PlotActionChoice(string id, string name, bool available, boo
     /// <summary>
     /// 状态说明。
     /// </summary>
-    public string Status => OwnerName.Length > 0 ? $"已关联 · {OwnerName}" : !IsAvailable ? "程序集未加载" : IsAssociated ? "已关联" : "可关联";
+    [BarChip.Language.LocalizedProperty] public string Status => OwnerName.Length > 0 ? BarChip.Language.LangService.Instance.Format("UiLinked0", OwnerName) : !IsAvailable ? BarChip.Language.LangService.Instance.GetValue("UiAssemblyNotLoaded") : IsAssociated ? BarChip.Language.LangService.Instance.GetValue("UiLinked") : BarChip.Language.LangService.Instance.GetValue("UiAvailableToLink");
 
     /// <summary>
     /// 设置 Action 来源的关联和占用状态。

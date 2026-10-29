@@ -15,8 +15,8 @@ public static class PermissionConfirmation
       {
          Message = message,
          Token = token,
-         ConfirmStr = "确认",
-         CancelStr = "取消",
+         ConfirmStr = BarChip.Language.LangService.Instance.GetValue("TsvSure"),
+         CancelStr = BarChip.Language.LangService.Instance.GetValue("DbCancel"),
          ActionBeforeClose = confirmed => { completion.TrySetResult(confirmed); return true; }
       });
       return await completion.Task;

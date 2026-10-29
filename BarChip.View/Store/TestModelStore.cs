@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using System.IO;
 using System.Text;
 using BarChip.View.Conditions;
@@ -156,7 +156,7 @@ public sealed class TestModelStore
                 if (File.Exists(IndexPath))
                 {
                     _index = JsonConvert.DeserializeObject<TestModelIndex>(await File.ReadAllTextAsync(IndexPath))
-                        ?? throw new InvalidDataException("测试型号索引为空。");
+                        ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTestModelIndexIsEmpty"));
                     ValidateIndex(_index);
                 }
                 else await MigrateLegacyAsync();
@@ -205,7 +205,7 @@ public sealed class TestModelStore
             foreach (var model in _index!.Models)
             {
                 var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(model.Id)),JsonSettings)
-                    ?? throw new InvalidDataException($"型号“{model.Name}”的参数文件为空，无法检查硬件引用。");
+                    ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmptyHardware", model.Name));
                 condition.NormalizeStations(); result.Add((model.Name,condition));
             }
             return result;
@@ -254,12 +254,12 @@ public sealed class TestModelStore
         try
         {
             name = name.Trim(); code = code.Trim();
-            if (name.Length is < 1 or > 48) throw new ArgumentException("型号名称长度应为 1–48 个字符。");
+            if (name.Length is < 1 or > 48) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelNameMustContain148Characters"));
             if (code.Length is < 1 or > 32 || !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Za-z0-9][A-Za-z0-9_-]*$"))
-                throw new ArgumentException("型号编码只能包含字母、数字、- 和 _，且必须以字母或数字开头。");
+                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelCodeMustStartWithALetterOrNumber"));
             if (_index!.Models.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || m.Code.Equals(code, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("型号名称或编码已存在。");
-            if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException("空白创建不能复制参数。");
+                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelNameOrCodeAlreadyExists"));
+            if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiBlankCreationCannotCopyParameters"));
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
@@ -267,7 +267,7 @@ public sealed class TestModelStore
                 ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
-                throw new ArgumentException("复制范围包含来源型号未保存的模块。");
+                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiCopyScopeIncludesUnsavedModulesInTheSourceModel"));
             var stationIds = new Dictionary<Guid, Guid>();
             var condition = CopyCondition(source?.Condition, modules, stationIds);
             condition.NormalizeStations();
@@ -282,11 +282,11 @@ public sealed class TestModelStore
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv))
             {
                 var template = await new CsvTemplateStore(source.CsvTemplatePath).LoadSavedAsync()
-                    ?? throw new InvalidDataException("来源型号没有模板导出配置。");
+                    ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTheSourceModelHasNoTemplateExportConfiguration"));
                 foreach (var binding in template.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test))
                 {
                     if (!Guid.TryParse(binding.TestKey, out var oldId) || !stationIds.TryGetValue(oldId, out var newId))
-                        throw new InvalidDataException("模板引用的工位已不存在，请先修复来源型号的模板。");
+                        throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiAReferencedStationNoLongerExistsRepairTheSource"));
                     // 测量配置随型号复制且保留 PointId；历史绑定留待模板页处理。
                     binding.TestKey = newId.ToString("D");
                 }
@@ -324,9 +324,9 @@ public sealed class TestModelStore
         await _gate.WaitAsync();
         try
         {
-            if (_index!.ActiveId == id) throw new InvalidOperationException("请先切换到其他型号再删除当前型号。");
-            if (_index.Models.Count <= 1) throw new InvalidOperationException("至少保留一个测试型号。");
-            if (_index.Models.All(m => m.Id != id)) throw new InvalidOperationException("型号不存在。");
+            if (_index!.ActiveId == id) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSwitchToAnotherModelBeforeDeletingTheCurrentOne"));
+            if (_index.Models.Count <= 1) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiKeepAtLeastOneTestModel"));
+            if (_index.Models.All(m => m.Id != id)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
             var next = CloneIndex(_index);
             next.Models.RemoveAll(m => m.Id == id);
             await WriteJsonAtomicAsync(IndexPath, next);
@@ -349,7 +349,7 @@ public sealed class TestModelStore
         await _gate.WaitAsync();
         try
         {
-            if (_index!.Models.All(m => m.Id != id)) throw new InvalidOperationException("型号不存在。");
+            if (_index!.Models.All(m => m.Id != id)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
             await WriteTextAtomicAsync(Param(id), snapshot);
             var next = CloneIndex(_index);
             next.Models.Single(m => m.Id == id).UpdatedAt = DateTimeOffset.UtcNow;
@@ -389,7 +389,7 @@ public sealed class TestModelStore
     /// <returns>表示异步操作完成的任务。</returns>
     private async Task MigrateLegacyAsync()
     {
-        var info = new TestModelInfo { Id = Guid.NewGuid(), Name = "默认型号", Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
+        var info = new TestModelInfo { Id = Guid.NewGuid(), Name = BarChip.Language.LangService.Instance.GetValue("UiDefaultModel"), Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
         Directory.CreateDirectory(Folder(info.Id));
         var oldParam = Path.Combine(_legacyRoot, "Param");
         var oldPlots = Path.Combine(_legacyRoot, "PlotTypes");
@@ -410,10 +410,10 @@ public sealed class TestModelStore
     private async Task<TestModelPackage> LoadUnlockedAsync(Guid id)
     {
         var info = _index!.Models.FirstOrDefault(m => m.Id == id)
-            ?? throw new InvalidOperationException("型号不存在。");
-        if (!File.Exists(Param(id))) throw new InvalidDataException($"型号“{info.Name}”的参数文件不存在。");
+            ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
+        if (!File.Exists(Param(id))) throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0DoesNotExist", info.Name));
         var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(id)), JsonSettings)
-            ?? throw new InvalidDataException($"型号“{info.Name}”的参数文件为空。");
+            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmpty", info.Name));
         var needsStationIds = condition.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
         condition.NormalizeStations();
         if (needsStationIds) await WriteJsonAtomicAsync(Param(id), condition);
@@ -487,7 +487,7 @@ public sealed class TestModelStore
             index.Models.Select(m => m.Id).Distinct().Count() != index.Models.Count ||
             index.Models.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count ||
             index.Models.Select(m => m.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count)
-            throw new InvalidDataException("测试型号索引无效。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidTestModelIndex"));
     }
 
     /// <summary>

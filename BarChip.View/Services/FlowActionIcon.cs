@@ -46,7 +46,7 @@ public sealed class FlowActionIcon
    {
       var geometry = System.Windows.Media.Geometry.Parse(data);
       if (geometry.Bounds.IsEmpty || geometry.Bounds.Width <= 0 || geometry.Bounds.Height <= 0)
-         throw new FormatException("图标路径没有可见面积。");
+         throw new FormatException(BarChip.Language.LangService.Instance.GetValue("UiIconPathHasNoVisibleArea"));
       geometry.Freeze();
       return geometry;
    }
@@ -83,7 +83,7 @@ public sealed class FlowActionIcon
          if (!string.IsNullOrWhiteSpace(metadata.IconResource))
          {
             using var stream = descriptor.ActionType.Assembly.GetManifestResourceStream(metadata.IconResource)
-                ?? throw new FileNotFoundException($"找不到嵌入图片：{metadata.IconResource}");
+                ?? throw new FileNotFoundException(BarChip.Language.LangService.Instance.Format("UiEmbeddedImageNotFound0", metadata.IconResource));
             var decoder = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             var bitmap = decoder.Frames[0];
             bitmap.Freeze();
@@ -100,10 +100,10 @@ public sealed class FlowActionIcon
             "IrVr" => new FlowActionIcon(Parse("M1,3 H15 V13 H1 Z M3,5 H13 M3,8 H13 M3,11 H13 M7,3 V13")),
             "GradeCharge"=>new FlowActionIcon(Parse("M1,3 H15 V13 H1 Z M4,8 L7,11 L12,5")),
             "Action" or "" or null => Generic,
-            _ => new(Generic.Geometry, warning: $"未识别内置图标“{metadata.Icon}”，已使用通用图标。")
+            _ => new(Generic.Geometry, warning: BarChip.Language.LangService.Instance.Format("UiUnknownBuiltInIcon0UsingTheDefaultIcon", metadata.Icon))
          };
       }
       catch (Exception ex) when (ex is IOException or FormatException or ArgumentException or NotSupportedException or InvalidOperationException)
-      { return new(Generic.Geometry, warning: $"图标加载失败，已使用通用图标：{ex.Message}"); }
+      { return new(Generic.Geometry, warning: BarChip.Language.LangService.Instance.Format("UiIconLoadFailedUsingTheDefaultIcon0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message))); }
    }
 }

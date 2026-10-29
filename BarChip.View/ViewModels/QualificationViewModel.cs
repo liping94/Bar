@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
@@ -24,9 +24,9 @@ public partial class QualificationViewModel : StationPageViewModel
     public ObservableCollection<QualificationRuleEditor> Rules { get; } = new();
     public ObservableCollection<GradeNode> AvailableMetrics { get; } = new();
     public bool IsEmpty => Rules.Count == 0;
-    public string Summary => $"参与判断 {Rules.Count(r => r.IsEnabled)} / {Rules.Count} 行";
+    [BarChip.Language.LocalizedProperty] public string Summary => BarChip.Language.LangService.Instance.Format("UiEvaluationEnabled01Rows", Rules.Count(r => r.IsEnabled), Rules.Count);
     public bool HasStation => Station is not null;
-    public string PropertySummary => $"{Properties.Count} 项属性 · 已启用 {Properties.Count(p => p.IsEnabled)} 项";
+    [BarChip.Language.LocalizedProperty] public string PropertySummary => BarChip.Language.LangService.Instance.Format("Ui0Properties1Enabled", Properties.Count, Properties.Count(p => p.IsEnabled));
     public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
     public bool HasError => ErrorMessage.Length > 0;
 
@@ -118,7 +118,7 @@ public partial class QualificationViewModel : StationPageViewModel
             }
             if (HasStation)
                 foreach (var group in StationMeasurementCatalogue.Groups().Where(g => !_roots.Any(n => n.Key == "group:" + g.Id)))
-                    _roots.Add(Group("group:" + group.Id, 0, group.Name, "尚未配置测量点"));
+                    _roots.Add(Group("group:" + group.Id, 0, group.Name, BarChip.Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
             Sync(AvailableMetrics, Properties.Where(p => p.IsEnabled).ToArray());
             foreach (var rule in Rules) rule.Refresh();
             RefreshTree(); Validate();

@@ -4,11 +4,11 @@
         <shared:SharedResourceDictionary Source="/BarChip.View;component/Resources/Styles/Charts.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <!-- Keyed styles shared by the application; views only select resources. -->
-    <Style TargetType="TextBlock" x:Key="OperationSettingsTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationSettingsTextBlockStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style TargetType="TextBlock" x:Key="OperationSettingsIsReadOnlyTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationSettingsIsReadOnlyTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsReadOnly}" Value="True">
@@ -16,7 +16,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="OperationSettingsErrorMessageTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationSettingsErrorMessageTextBlockStyle">
         <Style.Triggers>
             <DataTrigger Binding="{Binding ErrorMessage}" Value="">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -24,7 +24,7 @@
         </Style.Triggers>
     </Style>
     <controls:TemperatureReadingBrushConverter x:Key="TemperatureReadingBrush"/>
-    <Style x:Key="StationTemperatureValue" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="StationTemperatureValue" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Consolas"/>
         <Setter Property="FontSize" Value="22"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -42,7 +42,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="StationTemperatureStatus" TargetType="TextBlock">
+    <Style BasedOn="{StaticResource TextLayout}" x:Key="StationTemperatureStatus" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         <Style.Triggers>
@@ -272,7 +272,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="OperationMagazineErrorTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationMagazineErrorTextBlockStyle">
         <Style.Triggers>
             <DataTrigger Binding="{Binding MagazineError}" Value="">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -319,7 +319,7 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" x:Key="OperationMessageTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationMessageTextBlockStyle">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Message}" Value="">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -469,7 +469,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="OperationChartsCountTextBlockStyle">
+    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationChartsCountTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding Charts.Count}" Value="0">

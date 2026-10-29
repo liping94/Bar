@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows;
 using BarChip.PermissionControl;
 using BarChip.View.Constant;
@@ -58,14 +58,14 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    /// 条目集合。
    /// </summary>
    public ObservableCollection<ConditionPageItem> Items { get; } = [
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuTest"), NavigateView = "TestConditionView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuMetering"), NavigateView = "MeteringConditionView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuSpectral"), NavigateView = "SpectralConditionView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuEa"), NavigateView = "EaConditionView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuTemperature"), NavigateView = "TemperatureView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuQualification"), NavigateView = "QualificationView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuClassification"), NavigateView = "ClassificationView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" }
+      new() { Title = "TsvMenuTest", NavigateView = "TestConditionView" },
+      new() { Title = "TsvMenuMetering", NavigateView = "MeteringConditionView" },
+      new() { Title = "TsvMenuSpectral", NavigateView = "SpectralConditionView" },
+      new() { Title = "TsvMenuEa", NavigateView = "EaConditionView" },
+      new() { Title = "TsvMenuTemperature", NavigateView = "TemperatureView" },
+      new() { Title = "TsvMenuQualification", NavigateView = "QualificationView" },
+      new() { Title = "TsvMenuClassification", NavigateView = "ClassificationView" },
+      new() { Title = "TsvMenuCurvilinear", NavigateView = "CurvilinearView" }
    ];
 
    /// <summary>
@@ -118,7 +118,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
          _stationId = null;
          _pendingNavigation = false;
          ClearVisiblePage();
-         NavigationError = $"导航失败：{ex.Message}";
+         NavigationError = BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message));
          throw;
       }
    }
@@ -165,12 +165,12 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       _pendingNavigation = false;
       if (!PermissionSession.Current.CanNavigate(CurrentPage.NavigateView))
       {
-         ClearVisiblePage(); NavigationError = "当前账号无权使用此页签。"; return;
+         ClearVisiblePage(); NavigationError = BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisTab"); return;
       }
       if (CurrentPage.NavigateView == nameof(Views.FlowConfigurationView)) _modules.Load(PrismModuleNames.FlowRuntimeModule);
       _manager.RequestNavigate(RegionConstant.ConditionRegion, CurrentPage.NavigateView, result =>
       {
-         NavigationError = result.Result == true ? null : $"导航失败：{result.Error?.Message ?? "无法打开工位子页。"}";
+         NavigationError = result.Result == true ? null : BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? BarChip.Language.LangService.Instance.GetValue("UiCannotOpenTheStationPage"));
          if (result.Result != true)
             ClearVisiblePage();
       }, StationNavigation.For(id));

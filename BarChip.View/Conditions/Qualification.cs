@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using BarChip.Common.Models;
 using Newtonsoft.Json;
@@ -28,7 +28,7 @@ public sealed class Qualification
     {
         EnabledMetricKeys ??= new(); Rules ??= new();
         if (Rules.Any(r => r is null))
-            throw new InvalidDataException("合格条件包含空判断项。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiPassCriteriaContainEmptyEntries"));
     }
 }
 

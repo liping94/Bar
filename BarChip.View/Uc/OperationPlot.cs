@@ -269,7 +269,7 @@ public sealed class OperationPlot : ContentControl
       if(!IsLoaded)return;
       var store=ConfigurationService;
       _resolvedId = ConfigurationId;
-      if(store is null||ConfigurationId.Length == 0){if(Configuration is null&&ConfigurationId.Length>0)ErrorText="未提供曲线配置库。";Schedule(true);return;}
+      if(store is null||ConfigurationId.Length == 0){if(Configuration is null&&ConfigurationId.Length>0)ErrorText=BarChip.Language.LangService.Instance.GetValue("UiNoChartLibraryProvided");Schedule(true);return;}
       _subscribedStore=store;store.Changed+=StoreChanged;
       try
       {
@@ -305,7 +305,7 @@ public sealed class OperationPlot : ContentControl
    /// 更新配置有效状态。
    /// </summary>
    private void UpdateConfigurationStatus() => ErrorText = _resolvedConfiguration is not null || _resolvedId.Length == 0 ? "" :
-      UseBasicStyleWhenMissingConfiguration ? $"未配置 {_resolvedId}，当前使用基础样式" : $"找不到曲线类型：{_resolvedId}";
+      UseBasicStyleWhenMissingConfiguration ? BarChip.Language.LangService.Instance.Format("Ui0IsNotConfiguredUsingBasicStyling", _resolvedId) : BarChip.Language.LangService.Instance.Format("UiChartTypeNotFound0", _resolvedId);
    /// <summary>
    /// 根据视口请求更新图表显示范围。
    /// </summary>

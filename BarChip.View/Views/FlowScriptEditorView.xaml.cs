@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using BarChip.Flow;
+using BarChip.Language;
 using BarChip.View.Services;
 using BarChip.View.ViewModels;
 using Microsoft.Web.WebView2.Core;
@@ -25,6 +26,8 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
     private bool _initialized;
     private FrameworkElement? _dialogHost;
     private Size? _restoreSize;
+    private IReadOnlyList<FlowScriptDiagnostic>? _diagnostics;
+    private int _diagnosticRevision;
     /// <summary>
     /// 数据来源文本。
     /// </summary>
@@ -47,16 +50,17 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
     /// <param name="usage">参数或设备的使用场景。</param>
     /// <param name="title">标题。</param>
     /// <param name="userDataFolder">WebView2 用户数据目录。</param>
-    public FlowScriptEditorView(CSharpScriptService scripts, ThemeService theme, string source, string usage, string title = "C# 脚本",
+    public FlowScriptEditorView(CSharpScriptService scripts, ThemeService theme, string source, string usage, string? title = null,
         string? userDataFolder = null)
     {
         InitializeComponent();
         _scripts = scripts; _theme = theme; _userDataFolder = userDataFolder; SourceText = source ?? "";
-        DataContext = DialogModel = new FlowScriptEditorViewModel(title);
-        Usage.Text = usage;
+        DataContext = DialogModel = new FlowScriptEditorViewModel(title ?? LangService.Instance.GetValue("UiCScript"));
+        Usage.Text = LangService.Instance.TranslateMessage(usage);
         Loaded += InitializeEditor;
         Unloaded += (_, _) => Dispose();
         PropertyChangedEventManager.AddHandler(theme, OnThemeChanged, nameof(ThemeService.CurrentTheme));
+        WeakEventManager<LangService, EventArgs>.AddHandler(LangService.Instance, nameof(LangService.LanguageChanged), OnLanguageChanged);
     }
     /// <summary>
     /// 初始化 WebView2 中的 Monaco 脚本编辑器。
@@ -77,7 +81,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         try
         {
             var folder = Path.Combine(System.AppContext.BaseDirectory, "FlowEditorWeb", "dist");
-            if (!File.Exists(Path.Combine(folder, "index.html"))) throw new FileNotFoundException("缺少本地 Monaco 资源，请重新发布完整程序。");
+            if (!File.Exists(Path.Combine(folder, "index.html"))) throw new FileNotFoundException(BarChip.Language.LangService.Instance.GetValue("UiLocalMonacoAssetsAreMissingPublishTheCompleteApplication"));
             var profile = _userDataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "FlowEditorWebView");
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             if (_closed) return;
@@ -91,11 +95,11 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             { if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) || uri.Host != EditorHost) args.Cancel = true; };
             Browser.CoreWebView2.NewWindowRequested += (_, args) => args.Handled = true;
             Browser.CoreWebView2.NavigationCompleted += (_, args) =>
-            { if (!args.IsSuccess) ShowUnavailable($"编辑器加载失败：{args.WebErrorStatus}"); };
+            { if (!args.IsSuccess) ShowUnavailable(BarChip.Language.LangService.Instance.Format("UiEditorLoadFailed0", args.WebErrorStatus)); };
             Browser.Source = new Uri($"https://{EditorHost}/index.html");
         }
-        catch (WebView2RuntimeNotFoundException) { ShowUnavailable("未安装 Microsoft Edge WebView2 Runtime。请安装后重新打开；原脚本已保留。"); }
-        catch (Exception ex) { if (!_closed) ShowUnavailable($"无法打开脚本编辑器：{ex.Message} 原脚本已保留。"); }
+        catch (WebView2RuntimeNotFoundException) { ShowUnavailable(BarChip.Language.LangService.Instance.GetValue("UiMicrosoftEdgeWebView2RuntimeIsNotInstalledInstallIt")); }
+        catch (Exception ex) { if (!_closed) ShowUnavailable(BarChip.Language.LangService.Instance.Format("UiCannotOpenScriptEditor0TheOriginalScriptIs", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message))); }
     }
     /// <summary>
     /// 显示脚本编辑器初始化失败的原因。
@@ -131,9 +135,10 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             switch (message.GetProperty("type").GetString())
             {
                 case "ready":
-                    Post(new { type = "initialize", text = SourceText, dark = _theme.CurrentTheme == ThemeMode.Dark });
+                    Post(new { type = "initialize", text = SourceText, dark = _theme.CurrentTheme == ThemeMode.Dark,
+                        language = LangService.Instance.CurrentLanguage, strings = EditorStrings() });
                     CheckButton.IsEnabled = ApplyButton.IsEnabled = true;
-                    Diagnostics.Text = "编辑器已就绪。Ctrl+F 查找，Ctrl+H 替换，Ctrl+Space 显示上下文提示。";
+                    Diagnostics.Text = BarChip.Language.LangService.Instance.GetValue("UiEditorReadyCtrlFToFindCtrlHTo");
                     _ready.TrySetResult(true);
                     break;
                 case "text":
@@ -143,7 +148,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
-        { Diagnostics.Text = "编辑器消息无效，请关闭后重试。"; }
+        { Diagnostics.Text = BarChip.Language.LangService.Instance.GetValue("UiInvalidEditorMessageCloseAndTryAgain"); }
     }
     /// <summary>
     /// 读取文本内容。
@@ -167,14 +172,23 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         var (text, revision) = await ReadTextAsync();
         var diagnostics = await Task.Run(() => _scripts.Check(text, _lifetime.Token), _lifetime.Token);
         if (_closed) return diagnostics;
-        Post(new { type = "diagnostics", revision, items = diagnostics.Select(item => new
+        _diagnostics = diagnostics;
+        _diagnosticRevision = revision;
+        ShowDiagnostics();
+        return diagnostics;
+    }
+
+    // 缓存诊断及对应版本，只重画提示，不因切换语言重新执行或覆盖脚本。
+    private void ShowDiagnostics()
+    {
+        if (_diagnostics is not { } diagnostics) return;
+        Post(new { type = "diagnostics", revision = _diagnosticRevision, items = diagnostics.Select(item => new
         {
-            message = item.Message, isError = item.IsError, startLine = item.StartLine,
+            message = LangService.Instance.TranslateMessage(item.Message), isError = item.IsError, startLine = item.StartLine,
             startColumn = item.StartColumn, endLine = item.EndLine, endColumn = item.EndColumn
         }) });
-        Diagnostics.Text = diagnostics.Count == 0 ? "编译检查通过；未执行脚本。"
-            : string.Join(Environment.NewLine, diagnostics.Select(d => $"{(d.IsError ? "错误" : "警告")} {d.StartLine}:{d.StartColumn}  {d.Message}"));
-        return diagnostics;
+        Diagnostics.Text = diagnostics.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiCompilationPassedScriptWasNotExecuted")
+            : string.Join(Environment.NewLine, diagnostics.Select(d => $"{(d.IsError ? BarChip.Language.LangService.Instance.GetValue("UiError") : BarChip.Language.LangService.Instance.GetValue("UiWarning"))} {d.StartLine}:{d.StartColumn}  {LangService.Instance.TranslateMessage(d.Message)}"));
     }
     /// <summary>
     /// 读取脚本文本并执行编译校验。
@@ -186,7 +200,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         CheckButton.IsEnabled = false;
         try { await CheckAsync(); }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!_closed) Diagnostics.Text = $"检查失败：{ex.Message}"; }
+        catch (Exception ex) { if (!_closed) Diagnostics.Text = BarChip.Language.LangService.Instance.Format("UiCheckFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
         finally { if (!_closed) CheckButton.IsEnabled = true; }
     }
     /// <summary>
@@ -204,7 +218,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         ApplyButton.IsEnabled = false;
         try { await CaptureAsync(); if (!_closed) { DialogModel.Result = SourceText; DialogModel.CloseAction?.Invoke(); } }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!_closed) { Diagnostics.Text = $"无法读取编辑内容：{ex.Message}"; ApplyButton.IsEnabled = true; } }
+        catch (Exception ex) { if (!_closed) { Diagnostics.Text = BarChip.Language.LangService.Instance.Format("UiCannotReadEditorContents0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); ApplyButton.IsEnabled = true; } }
     }
     /// <summary>
     /// 在宿主尺寸变化后调整脚本编辑器。
@@ -253,6 +267,25 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
     /// <param name="e">事件参数。</param>
     private void OnThemeChanged(object? sender, PropertyChangedEventArgs e) =>
         Post(new { type = "theme", dark = _theme.CurrentTheme == ThemeMode.Dark });
+
+    // 只更新网页的提示和补全说明，不重置脚本文本、撤销栈或光标。
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        Post(new { type = "language", language = LangService.Instance.CurrentLanguage, strings = EditorStrings() });
+        if (_diagnostics is not null) ShowDiagnostics();
+        else Diagnostics.Text = LangService.Instance.TranslateMessage(Diagnostics.Text);
+        Usage.Text = LangService.Instance.TranslateMessage(Usage.Text);
+    }
+
+    private static object EditorStrings() => new
+    {
+        title = LangService.Instance.GetValue("UiCScript"),
+        message = LangService.Instance.GetValue("ScriptSnippetMessage"),
+        acquireDevice = LangService.Instance.GetValue("ScriptAcquireDevice"),
+        acquireTwoMeters = LangService.Instance.GetValue("ScriptAcquireTwoMeters"),
+        deviceComment = LangService.Instance.GetValue("ScriptDeviceComment"),
+        context = LangService.Instance.GetValue("ScriptContext")
+    };
     /// <summary>
     /// 释放当前实例使用的资源。
     /// </summary>
@@ -264,6 +297,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         foreach (var request in _requests.Values) request.TrySetCanceled();
         _requests.Clear();
         PropertyChangedEventManager.RemoveHandler(_theme, OnThemeChanged, nameof(ThemeService.CurrentTheme));
+        WeakEventManager<LangService, EventArgs>.RemoveHandler(LangService.Instance, nameof(LangService.LanguageChanged), OnLanguageChanged);
         if (_dialogHost is not null) _dialogHost.SizeChanged -= HostSizeChanged;
         Browser.Dispose();
     }

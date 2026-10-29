@@ -26,10 +26,10 @@ public static class StationNavigation
    {
       // 同时支持对象参数和 URI 中的字符串参数。
       if (!Guid.TryParse(parameters[StationId]?.ToString(), out var id) || id == Guid.Empty)
-         throw new InvalidDataException("导航缺少有效的工位 ID。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiNavigationRequiresAValidStationID"));
       var stations = context.Condition?.StationConditions.Where(station => station.Id == id).ToArray();
       if (stations is not { Length: 1 })
-         throw new InvalidDataException($"工位 {id} 不存在、已删除或 ID 重复。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiStation0IsMissingDeletedOrHasADuplicate", id));
       return stations[0];
    }
 }

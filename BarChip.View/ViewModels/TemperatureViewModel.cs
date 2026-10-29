@@ -59,8 +59,8 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 指定日期范围的生产统计。
     /// </summary>
-    public string RangeSummary => !IsControlled ? "当前工位不控温，已填写的参数保留。"
-        : HasError ? "填写有效参数后显示允许温度范围。"
+    [BarChip.Language.LocalizedProperty] public string RangeSummary => !IsControlled ? BarChip.Language.LangService.Instance.GetValue("UiTemperatureControlIsOffForThisStationEnteredParameters")
+        : HasError ? BarChip.Language.LangService.Instance.GetValue("UiEnterValidParametersToSeeTheAllowedTemperatureRange")
         : $"{Parameters!.TargetTemperature + Parameters.LowerTolerance:0.####} ～ {Parameters.TargetTemperature + Parameters.UpperTolerance:0.####} ℃";
     /// <summary>
     /// 十六进制颜色文本。

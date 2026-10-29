@@ -50,7 +50,7 @@ internal sealed class SessionProductionStatistics
     /// <returns>异步返回本次会话在查询范围内的产量和良率统计。</returns>
     public Task<ProductionSummary> QueryAsync(DateTimeOffset start, DateTimeOffset end)
     {
-        if (end <= start) throw new ArgumentException("统计结束时间必须晚于开始时间。");
+        if (end <= start) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiStatisticsEndTimeMustBeLaterThanStartTime"));
         var grouped = _events.Where(e => e.Row.Time >= start && e.Row.Time < end)
             .OrderBy(e => e.Row.Time).GroupBy(e => (e.Row.Bar.Id, e.Row.ChipNumber)).ToArray();
         var ok = 0; var ng = 0; var unjudged = 0;

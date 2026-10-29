@@ -87,7 +87,7 @@ public sealed record PlotSeriesDefinition
     /// <summary>
     /// 名称。
     /// </summary>
-    public string Name { get; init; } = "曲线 1";
+    public string Name { get; init; } = BarChip.Language.LangService.Instance.GetValue("UiChart1");
     /// <summary>
     /// 曲线数值通道的数据键，用于匹配 Series 配置。
     /// </summary>
@@ -240,26 +240,26 @@ public static class PlotConfigurationRules
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public static string? Validate(PlotTypeDefinition? type)
     {
-        if (type is null || !ValidId(type.ConfigId)) return "配置 ID 以字母开头，可使用字母、数字、点、下划线和连字符。";
-        if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return "类型名称不能为空，且不超过 60 字。";
-        if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return "图表标题或副标题过长。";
-        if (!Enum.IsDefined(type.LegendPosition)) return "图例位置无效。";
-        if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return "每种类型最多支持 100 根轴、100 条 Series 和 100 个图表 Key。";
-        if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return "图表 Key 无效或重复。";
-        if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return "配置包含空项。";
-        if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return "轴或 Series 的 ID 重复。";
+        if (type is null || !ValidId(type.ConfigId)) return BarChip.Language.LangService.Instance.GetValue("UiConfigurationIDsMustStartWithALetterAndContain");
+        if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return BarChip.Language.LangService.Instance.GetValue("UiTypeNameIsRequiredAndCannotExceed60Characters");
+        if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return BarChip.Language.LangService.Instance.GetValue("UiChartTitleOrSubtitleIsTooLong");
+        if (!Enum.IsDefined(type.LegendPosition)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
+        if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return BarChip.Language.LangService.Instance.GetValue("UiEachTypeSupportsUpTo100Axes100Series");
+        if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return BarChip.Language.LangService.Instance.GetValue("UiInvalidOrDuplicateChartKey");
+        if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return BarChip.Language.LangService.Instance.GetValue("UiConfigurationContainsEmptyEntries");
+        if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return BarChip.Language.LangService.Instance.GetValue("UiDuplicateAxisOrSeriesID");
         foreach (var a in type.Axes)
         {
-            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return "坐标轴位置、标题显示方式或方向不匹配。";
-            if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return "轴标题或颜色无效。";
-            if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return $"{a.Id.ToUpperInvariant()} 的最小值必须小于最大值。";
-            if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return "刻度参数无效。";
+            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return BarChip.Language.LangService.Instance.GetValue("UiAxisPositionTitleDisplayOrDirectionDoesNotMatch");
+            if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidAxisTitleOrColor");
+            if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return BarChip.Language.LangService.Instance.Format("Ui0MinimumMustBeLessThanMaximum", a.Id.ToUpperInvariant());
+            if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidTickSettings");
         }
         foreach (var s in type.Series)
         {
-            if (!ValidId(s.Id) || !ValidId(s.SourceKey) || string.IsNullOrWhiteSpace(s.Name) || s.Name.Length > 60) return "Series 名称或数据键无效。";
-            if (!type.Axes.Any(a => a.Id == s.XAxisId && a.Direction == PlotAxisDirection.X) || !type.Axes.Any(a => a.Id == s.YAxisId && a.Direction == PlotAxisDirection.Y)) return $"{s.Name} 必须绑定有效的 X 轴和 Y 轴。";
-            if (!ValidColor(s.Color) || !double.IsFinite(s.Width) || s.Width is < .5 or > 8 || !double.IsFinite(s.Opacity) || s.Opacity is < .1 or > 1 || !Enum.IsDefined(s.LineStyle) || !Enum.IsDefined(s.Marker)) return "Series 的颜色或线条样式无效。";
+            if (!ValidId(s.Id) || !ValidId(s.SourceKey) || string.IsNullOrWhiteSpace(s.Name) || s.Name.Length > 60) return BarChip.Language.LangService.Instance.GetValue("UiInvalidSeriesNameOrDataKey");
+            if (!type.Axes.Any(a => a.Id == s.XAxisId && a.Direction == PlotAxisDirection.X) || !type.Axes.Any(a => a.Id == s.YAxisId && a.Direction == PlotAxisDirection.Y)) return BarChip.Language.LangService.Instance.Format("Ui0MustBindToValidXAndYAxes", s.Name);
+            if (!ValidColor(s.Color) || !double.IsFinite(s.Width) || s.Width is < .5 or > 8 || !double.IsFinite(s.Opacity) || s.Opacity is < .1 or > 1 || !Enum.IsDefined(s.LineStyle) || !Enum.IsDefined(s.Marker)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidSeriesColorOrLineStyle");
         }
         return null;
     }
@@ -273,6 +273,6 @@ public static class PlotConfigurationRules
         var duplicate = types.SelectMany(type => type.ActionIds.Select(key => (Key: key, Type: type.Name)))
             .GroupBy(item => item.Key, StringComparer.Ordinal)
             .FirstOrDefault(group => group.Count() > 1);
-        return duplicate is null ? null : $"图表 Key {duplicate.Key} 已关联到多个曲线类型：{string.Join("、", duplicate.Select(item => item.Type))}。";
+        return duplicate is null ? null : BarChip.Language.LangService.Instance.Format("UiChartKey0IsLinkedToMultipleChartTypes", duplicate.Key, string.Join("、", duplicate.Select(item => item.Type)));
     }
 }

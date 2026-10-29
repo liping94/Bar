@@ -126,7 +126,7 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
             foreach(var property in new[]{nameof(CurrentRanges),nameof(VoltageRanges),nameof(PowerRanges),nameof(BacklightRanges),nameof(SelectedCurrentRange),nameof(SelectedVoltageRange),nameof(SelectedPowerRange),nameof(SelectedBacklightRange)}) RaisePropertyChanged(property);
         }
         catch(Exception e) when(e is ArgumentException or InvalidOperationException or OverflowException)
-        { Growl.Error(new GrowlInfo { Message=$"档位配置无法解析：{e.Message}",Token="HomePage",WaitTime=5 }); }
+        { Growl.Error(new GrowlInfo { Message=BarChip.Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message),Token="HomePage",WaitTime=5 }); }
         finally { RefreshingRanges=false; }
     }
 }

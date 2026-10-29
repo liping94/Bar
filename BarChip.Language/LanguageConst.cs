@@ -15,7 +15,7 @@ public class LanguageConst
     /// 可用语言列表。
     /// </summary>
     public  ObservableCollection<LanguageInfo>? LanguageInfos { get; } = [
-     new LanguageInfo(LangService.Instance.GetValue("Chinese"),"zh-CN"),
-     new LanguageInfo(LangService.Instance.GetValue("English"),"en-US"),
+     new LanguageInfo("简体中文","zh-CN"),
+     new LanguageInfo("English","en-US"),
     ];
 }

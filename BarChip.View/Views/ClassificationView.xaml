@@ -1,6 +1,7 @@
-﻿<UserControl
+<UserControl
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -49,8 +50,8 @@
                         Click="GradeColorClick"
                         Command="{Binding DataContext.OpenColorPickerCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         CommandParameter="{Binding}"
-                        ToolTip="选择档位颜色"
-                        AutomationProperties.Name="选择档位颜色" />
+                        ToolTip="{DynamicResource UiSelectBinColor}"
+                        AutomationProperties.Name="{DynamicResource UiSelectBinColor}" />
                     <TextBox
                         BorderThickness="0"
                         Padding="0,3"
@@ -59,7 +60,7 @@
                         Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
                         TextAlignment="Center"
                         MaxLength="20"
-                        AutomationProperties.Name="档位名称" />
+                        AutomationProperties.Name="{DynamicResource UiBinName}" />
                 </Grid>
             </DataTemplate>
             <DataTemplate
@@ -71,15 +72,15 @@
                         BorderThickness="0"
                         Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}"
                         TextAlignment="Center"
-                        AutomationProperties.Name="最小值 Min"
-                        ToolTip="最小值 Min" />
+                        AutomationProperties.Name="{DynamicResource UiMinimum2}"
+                        ToolTip="{DynamicResource UiMinimum2}" />
                     <TextBox
                         BorderThickness="0"
                         Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}"
                         TextAlignment="Center"
                         Margin="0,6,0,0"
-                        AutomationProperties.Name="最大值 Max"
-                        ToolTip="最大值 Max" />
+                        AutomationProperties.Name="{DynamicResource UiMaximum2}"
+                        ToolTip="{DynamicResource UiMaximum2}" />
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
@@ -125,7 +126,7 @@
                     <StackPanel
                         Margin="0,2,0,12">
                         <TextBlock
-                            Text="分档属性"
+                            Text="{DynamicResource UiBinProperties}"
                             FontSize="15"
                             FontWeight="SemiBold" />
                         <TextBlock
@@ -146,10 +147,10 @@
                                     Width="36" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="属性" />
+                                Text="{DynamicResource UiProperties}" />
                             <TextBlock
                                 Grid.Column="1"
-                                Text="启用"
+                                Text="{DynamicResource DbEnabled}"
                                 HorizontalAlignment="Center" />
                         </Grid>
                     </Border>
@@ -188,11 +189,13 @@
                                                 Width="17" />
                                             <TextBlock
                                                 Text="{Binding PropertyName}"
-                                                FontWeight="SemiBold" />
+                                                FontWeight="SemiBold"
+                                                MaxWidth="240" />
                                             <TextBlock
-                                                Text="{Binding DisplayName}"
+                                                Text="{loc:Display Metric=True, Value={Binding DisplayName}}"
                                                 Style="{StaticResource GradeMuted}"
-                                                Margin="8,0,0,0" />
+                                                Margin="8,0,0,0"
+                                                MaxWidth="240" />
                                         </StackPanel>
                                     </Button>
                                     <Border
@@ -237,12 +240,14 @@
                         Orientation="Horizontal"
                         Margin="0,12,0,0">
                         <Button
-                            Content="全部启用"
-                            Command="{Binding EnableAllCommand}" />
+                            Content="{DynamicResource UiEnableAll}"
+                            Command="{Binding EnableAllCommand}"
+                            MaxWidth="180" />
                         <Button
-                            Content="全部停用"
+                            Content="{DynamicResource UiDisableAll}"
                             Command="{Binding DisableAllCommand}"
-                            Margin="8,0,0,0" />
+                            Margin="8,0,0,0"
+                            MaxWidth="180" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -262,18 +267,20 @@
                         Margin="0,0,0,12">
                         <Button
                             DockPanel.Dock="Right"
-                            Content="＋ 添加判断项"
+                            Content="{DynamicResource UiAddCriterion}"
                             Command="{Binding AddRuleCommand}" />
                         <StackPanel
                             Orientation="Horizontal">
                             <TextBlock
-                                Text="档位范围"
+                                Text="{DynamicResource UiBinRanges}"
                                 FontSize="15"
-                                FontWeight="SemiBold" />
+                                FontWeight="SemiBold"
+                                MaxWidth="240" />
                             <TextBlock
-                                Text="10 档"
+                                Text="{DynamicResource Ui10Bins}"
                                 Foreground="{DynamicResource TextMutedBrush}"
-                                Margin="12,0" />
+                                Margin="12,0"
+                                MaxWidth="240" />
                         </StackPanel>
                     </DockPanel>
                     <Grid
@@ -306,9 +313,9 @@
                                     Width="200">
                                     <DataGridTemplateColumn.Header>
                                         <TextBlock
-                                            Text="判断项"
+                                            Text="{DynamicResource UiCriteria}"
                                             HorizontalAlignment="Center"
-                                            ToolTip="更换判断项会清空范围" />
+                                            ToolTip="{DynamicResource UiChangingTheCriterionClearsItsRanges}" />
                                     </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -329,30 +336,30 @@
                                                 <CheckBox
                                                     Grid.RowSpan="2"
                                                     IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                    ToolTip="勾选后参与参数分档；取消勾选保留配置，不参与分档。"
-                                                    AutomationProperties.Name="参与分档" />
+                                                    ToolTip="{DynamicResource UiEnableForBinningDisablingKeepsTheConfiguration}"
+                                                    AutomationProperties.Name="{DynamicResource UiUseForBinning}" />
                                                 <ComboBox
                                                     x:Name="MetricInput"
                                                     Grid.Column="1"
                                                     Grid.RowSpan="2"
                                                     ItemsSource="{Binding DataContext.AvailableMetrics,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                    DisplayMemberPath="SelectionLabel"
+                                                    ItemTemplate="{StaticResource LocalizedSelectionLabelOptionTemplate}"
                                                     SelectedItem="{Binding SelectedMetric,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                                     IsEnabled="{Binding IsEnabled}"
                                                     ToolTip="{Binding SelectedMetric.SelectionLabel}"
                                                     FontSize="11"
-                                                    AutomationProperties.Name="判断项" />
+                                                    AutomationProperties.Name="{DynamicResource UiCriteria}" />
                                                 <TextBlock
                                                     Grid.RowSpan="2"
                                                     Grid.ColumnSpan="2"
                                                     VerticalAlignment="Bottom"
                                                     Margin="0 0 0 -13"
                                                     HorizontalAlignment="Center"
-                                                    Text="{Binding SelectionHint}"
+                                                    Text="{loc:Display Messages=True, Value={Binding SelectionHint}}"
                                                     Foreground="{DynamicResource WarningBrush}"
                                                     FontSize="10"
                                                     TextTrimming="CharacterEllipsis"
-                                                    ToolTip="{Binding SelectionHint}" />
+                                                    ToolTip="{loc:Display Messages=True, Value={Binding SelectionHint}}" />
                                             </Grid>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -363,7 +370,7 @@
                                     MaxWidth="30">
                                     <DataGridTemplateColumn.Header>
                                         <TextBlock
-                                            Text="范围"
+                                            Text="{DynamicResource UiRange}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center" />
                                     </DataGridTemplateColumn.Header>
@@ -636,8 +643,8 @@
                                                 Padding="0"
                                                 Command="{Binding DataContext.RemoveRuleCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"
-                                                ToolTip="删除判断项"
-                                                AutomationProperties.Name="删除判断项">
+                                                ToolTip="{DynamicResource UiDeleteCriterion}"
+                                                AutomationProperties.Name="{DynamicResource UiDeleteCriterion}">
                                                 <Image
                                                     Source="{StaticResource DeleteUser}" />
                                             </Button>
@@ -647,7 +654,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock
-                            Text="暂无判断项"
+                            Text="{DynamicResource UiNoCriteria}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Foreground="{DynamicResource TextMutedBrush}"
@@ -669,7 +676,7 @@
             Padding="12,9"
             Margin="0,10,0,0">
             <TextBlock
-                Text="{Binding ErrorMessage}"
+                Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
                 Foreground="{DynamicResource WarningBrush}"
                 TextWrapping="Wrap" />
         </Border>

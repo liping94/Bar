@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using BarChip.Language;
 using BarChip.PermissionControl;
@@ -167,14 +167,14 @@ public partial class HomePageViewModel(
          if (succeeded && operation == UserOperation.ChangeAccount)
             HandyControl.Controls.Growl.Success(new HandyControl.Data.GrowlInfo
             {
-               Message = $"用户已切换：{model.CurrentName}", Token = "HomePage",
+               Message = BarChip.Language.LangService.Instance.Format("UiUserSwitched0", model.CurrentName), Token = "HomePage",
                ShowDateTime = false, WaitTime = 2
             });
       }
       catch
       {
          HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
-         { Message = "无法打开账号操作，请稍后重试。", Token = "HomePage" });
+         { Message = BarChip.Language.LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"), Token = "HomePage" });
       }
       finally { model?.ClearSensitiveData(); }
    }
@@ -250,7 +250,6 @@ public partial class HomePageViewModel(
       var menus = await ResourceLoader.LoadJsonFromResourceAsync<List<MenuInfo>>("BarChip.View.Settings.menus.json");
       if (menus?.Any() == true)
       {
-         menus.ForEach(p => p.Title = LangService.Instance.GetValue(p.Title!));
          _allMenus = menus;
          RefreshAuthorizedMenus();
       }

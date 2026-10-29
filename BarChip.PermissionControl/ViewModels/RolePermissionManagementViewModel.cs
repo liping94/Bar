@@ -147,7 +147,7 @@ public partial class RolePermissionManagementViewModel : BindableBase
          return;
 
       var selected = RoleId;
-      if (!await PermissionConfirmation.ConfirmAsync("确定删除当前角色及其全部用户关联和角色权限吗？"))
+      if (!await PermissionConfirmation.ConfirmAsync(BarChip.Language.LangService.Instance.GetValue("UiDeleteThisRoleAllUserAssignmentsAndItsPermissions")))
          return;
 
       if (!Equals(selected, RoleId)) return;

@@ -1,5 +1,6 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <CornerRadius x:Key="ButtonRadius" BottomLeft="4" BottomRight="4" TopLeft="4" TopRight="4"/>
     <Thickness x:Key="DialogMargin" Bottom="5" Top="5" Left="5" Right="5"/>
@@ -117,6 +118,7 @@
     <!-- HandyControl 主色兼容键；实心主按钮背景优先用 TitleBrush，前景用 OnAccentBrush。 -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="{DynamicResource ThemeAccentColor}"/>
     <Style x:Key="WorkspaceTabItem" TargetType="ListBoxItem">
+        <Setter Property="MaxWidth" Value="160"/>
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="Margin" Value="0,0,4,0"/>
@@ -134,7 +136,7 @@
                             CornerRadius="4"
                             Padding="{TemplateBinding Padding}">
                             <TextBlock
-                                Text="{Binding Title}"
+                                Text="{loc:Display Value={Binding Title}}"
                                 Foreground="{TemplateBinding Foreground}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"/>

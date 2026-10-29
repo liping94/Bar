@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Enums;
+using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.Flow;
 using BarChip.View.Conditions;
@@ -19,18 +19,18 @@ public sealed class OperationExecutionService(FlowEditorServices services)
    /// <param name="cancellationToken">用于取消操作的令牌。</param>
    public void Validate(StationCondition station, CancellationToken cancellationToken = default)
    {
-      if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.Info?.Description} 未配置流程。");
+      if (station.FlowConfiguration is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0HasNoFlowConfigured", station.Info?.Description));
       var issues = services.Validator.Validate(station.FlowConfiguration, true, cancellationToken);
       if (issues.Count != 0) throw new FlowConfigurationException(issues);
       PointSourceCatalogue.Validate(station);
       foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
          if (services.Catalog.Find(node.GetActionId())?.Metadata.PointSource is { } sourceId
              && !PointSourceCatalogue.Describe(station.GetType()).Any(s => s.Id == sourceId))
-            throw new InvalidOperationException($"流程动作引用了不存在的测量来源：{sourceId}。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiFlowActionReferencesAMissingMeasurementSource0", sourceId));
       var gradingErrors = ClassificationService.Validate(station);
-      if (gradingErrors.Count != 0) throw new InvalidOperationException($"分档配置无效：{gradingErrors[0]}");
+      if (gradingErrors.Count != 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidBinningConfiguration0", gradingErrors[0]));
       var qualificationErrors = QualificationService.Validate(station);
-      if (qualificationErrors.Count != 0) throw new InvalidOperationException($"合格条件无效：{qualificationErrors[0]}");
+      if (qualificationErrors.Count != 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidPassCriteria0", qualificationErrors[0]));
    }
 
    /// <summary>
@@ -86,7 +86,7 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       /// <summary>
       /// 名称。
       /// </summary>
-      public string Name => "Chip 测试";
+      [BarChip.Language.LocalizedProperty] public string Name => BarChip.Language.LangService.Instance.GetValue("UiChipTest");
       /// <summary>
       /// 异步执行当前操作。
       /// </summary>
@@ -130,7 +130,7 @@ public sealed class OperationExecutionService(FlowEditorServices services)
                         await action.ExecuteAsync(actionContext, cancellationToken);
                         cancellationToken.ThrowIfCancellationRequested();
                         if (metadata.RequiresCurve && !data.HasCurve(data.CurrentChartKey))
-                           throw new InvalidOperationException($"{metadata.Name} {data.CurrentPoint?.Name} 未返回曲线数据。");
+                           throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui01ReturnedNoChartData", metadata.Name, data.CurrentPoint?.Name));
                      }
                   }
                   finally { data.EndAction(); }

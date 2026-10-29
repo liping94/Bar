@@ -5,7 +5,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed partial class SourceRangeDialogViewModel : BindableBase, IDialogResultable<bool>
+public sealed partial class SourceRangeDialogViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
     private SourceRangeRole _role;
     private string? _modelId;
@@ -46,11 +46,11 @@ public sealed partial class SourceRangeDialogViewModel : BindableBase, IDialogRe
     /// <summary>
     /// 标题。
     /// </summary>
-    public string Title => IsCopy ? "复制档位" : $"添加{SourceRangeRoles.Get(_role).Title}";
+    [BarChip.Language.LocalizedProperty] public string Title => IsCopy ? BarChip.Language.LangService.Instance.GetValue("UiCopyRanges") : BarChip.Language.LangService.Instance.Format("UiAdd0", SourceRangeRoles.Get(_role).Title);
     /// <summary>
     /// 确认操作的回调文本。
     /// </summary>
-    public string ConfirmText => IsCopy ? "复制" : "添加";
+    [BarChip.Language.LocalizedProperty] public string ConfirmText => IsCopy ? BarChip.Language.LangService.Instance.GetValue("CsvTemplateDuplicate") : BarChip.Language.LangService.Instance.GetValue("UiAdd");
     /// <summary>
     /// 错误信息。
     /// </summary>
@@ -74,9 +74,9 @@ public sealed partial class SourceRangeDialogViewModel : BindableBase, IDialogRe
     [RelayCommand]
     private void Confirm()
     {
-        if (Editor is null || !Editor.CanEdit) { Error = "设备当前不可编辑。"; return; }
+        if (Editor is null || !Editor.CanEdit) { Error = BarChip.Language.LangService.Instance.GetValue("UiDeviceCannotBeEditedNow"); return; }
         if (Editor.SelectedRole.Role != _role || Editor.ModelId != _modelId)
-        { Error = "配置已变更，请重新打开。"; return; }
+        { Error = BarChip.Language.LangService.Instance.GetValue("UiConfigurationChangedReopenToContinue"); return; }
         var count = Editor.Rows.Count;
         if (IsCopy) Editor.CopyCommand.Execute(null);
         else if (UseDefinition) Editor.AddDefinitionCommand.Execute(null);

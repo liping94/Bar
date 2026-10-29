@@ -39,7 +39,7 @@ public sealed class FlowEditorServices(ActionCatalog catalog, CSharpScriptServic
     /// <param name="type">类型。</param>
     /// <returns>供当前节点独立使用的动作实例。</returns>
     public IFlowAction CreateAction(Type type) => actionFactory?.Invoke(type)
-        ?? throw new InvalidOperationException("试运行未配置 Action 工厂，请通过应用容器注册 FlowEditorServices。");
+        ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiNoActionFactoryConfiguredForTrialRunsRegisterFlowEditorServices"));
     /// <summary>
     /// 为本次流程执行创建独立的业务数据。
     /// </summary>
@@ -70,7 +70,7 @@ public sealed class FlowEditorServices(ActionCatalog catalog, CSharpScriptServic
     {
         var snapshot = CaptureSnapshot(station);
         return Builder.BuildStation(snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(),
-            snapshot.Info?.Description is { Length: > 0 } name ? name : $"工位 {snapshot.Id}", actionFactory, snapshot, progress, cancellationToken);
+            snapshot.Info?.Description is { Length: > 0 } name ? name : BarChip.Language.LangService.Instance.Format("UiStation0", snapshot.Id), actionFactory, snapshot, progress, cancellationToken);
     }
 
     /// <summary>

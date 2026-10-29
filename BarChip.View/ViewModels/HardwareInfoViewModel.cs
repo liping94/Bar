@@ -54,8 +54,8 @@ public partial class HardwareInfoViewModel : BindableBase, IDialogResultable<Har
    [RelayCommand]
    private void Sure()
    {
-      if (string.IsNullOrWhiteSpace(Result?.Name)) { ErrorMessage = "请输入设备名称。"; return; }
-      if (Result.IsSourceMeter && Result.SelectedModel is null) { ErrorMessage = "请选择源表型号。"; return; }
+      if (string.IsNullOrWhiteSpace(Result?.Name)) { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceName"); return; }
+      if (Result.IsSourceMeter && Result.SelectedModel is null) { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiSelectASourceMeterModel"); return; }
       Result.Name = Result.Name.Trim();
       CloseAction?.Invoke();
    }

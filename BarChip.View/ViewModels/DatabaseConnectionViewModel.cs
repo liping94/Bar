@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BarChip.View.ViewModels;
 
 /// <summary>一个固定名称、固定类型的数据库配置编辑组。</summary>
-public sealed class DatabaseConnectionViewModel : ObservableValidator
+public sealed class DatabaseConnectionViewModel : BarChip.Share.Localization.LocalizedObservableValidator
 {
     private readonly JObject _source;
     private readonly string _originalString;
@@ -181,7 +181,7 @@ public sealed class DatabaseConnectionViewModel : ObservableValidator
             var windows = new[] { "true", "yes", "sspi" }.Contains(auth, StringComparer.OrdinalIgnoreCase);
             var known = windows || string.IsNullOrEmpty(auth) || new[] { "false", "no" }.Contains(auth, StringComparer.OrdinalIgnoreCase);
             Add("Auth", "DbAuthentication", options: new[] { new DatabaseParameterOption("Windows", "DbWindowsAuth"), new("Password", "DbPasswordAuth"), new("Custom", "DbCustom") }, value: known ? windows ? "Windows" : "Password" : "Custom");
-            Add("Encrypt", "DbEncryption", options: new[] { new DatabaseParameterOption("", "DbDriverDefault"), new("True", "DbEnabled"), new("False", "DbDisabled"), new("Strict", "DbStrict") });
+            Add("Encrypt", "DbEncryption", options: new[] { new DatabaseParameterOption("", "DbDriverDefault"), new("True", "DbEnabled"), new("False", "DbDisabled"), new(BarChip.Language.LangService.Instance.GetValue("DbStrict"), "DbStrict") });
             if (windows) return;
         }
         else Add("Source", "DbSource", true, required: true);
@@ -213,7 +213,7 @@ public sealed class DatabaseConnectionViewModel : ObservableValidator
 }
 
 /// <summary>数据库表单字段；使用资源键支持页面实时切换语言。</summary>
-public class DatabaseParameterViewModel : ObservableValidator
+public class DatabaseParameterViewModel : BarChip.Share.Localization.LocalizedObservableValidator
 {
     private readonly Action<DatabaseParameterViewModel> _changed;
     private string _value;

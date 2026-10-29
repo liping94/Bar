@@ -1,4 +1,4 @@
-﻿using BarChip.Common.Models;
+using BarChip.Common.Models;
 using BarChip.View.Models;
 using Newtonsoft.Json;
 using Prism.Mvvm;
@@ -46,9 +46,9 @@ public class ProcessCondition
       foreach (var station in StationConditions)
       {
          if (station is null)
-            throw new InvalidDataException("工位配置中存在空项。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiStationConfigurationContainsEmptyEntries"));
          if (station.Id != Guid.Empty && !ids.Add(station.Id))
-            throw new InvalidDataException($"工位 ID 重复：{station.Id}。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiDuplicateStationID0", station.Id));
       }
       for (var i = 0; i < StationConditions.Count; i++)
       {
@@ -58,7 +58,7 @@ public class ProcessCondition
             do { station.Id = Guid.NewGuid(); } while (!ids.Add(station.Id));
          }
          station.Info ??= new StationInfo { Index = i };
-         station.Info.Description ??= $"工位{i + 1}";
+         station.Info.Description ??= BarChip.Language.LangService.Instance.Format("UiStation02", i + 1);
          station.Info.Prefix ??= "";
          PointSourceCatalogue.Validate(station);
          (station.Classification ??= new()).Normalize();

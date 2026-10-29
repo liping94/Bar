@@ -29,9 +29,9 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
             if (!requiredDevices.HasFlag(kind)) continue;
             var matches = bindings.DeviceBindings.Where(b => b.Kind == kind).ToArray();
             if (matches.Length == 0)
-                throw new InvalidOperationException($"工位“{context.Station.Name}”未配置{DeviceTitle(kind)}。");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiStation0HasNo1Configured", context.Station.Name, DeviceTitle(kind)));
             if (matches.Length != 1)
-                throw new InvalidOperationException($"工位“{context.Station.Name}”的{DeviceTitle(kind)}配置数量为 {matches.Length}，请按 Key 申请；不能自动选择第一台。");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiStation0Has2DevicesOfType1Request", context.Station.Name, DeviceTitle(kind), matches.Length));
             requests.Add(new(kind, matches[0].Key));
         }
         return AcquireAsync(context, requests, cancellationToken);
@@ -49,7 +49,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(requests);
-        var rangeRequests = requests.ToArray().Select(r => r is null ? null : r with { Ranges = r.Ranges?.ToArray() ?? throw new ArgumentException("档位请求不能为 null。") }).ToArray();
+        var rangeRequests = requests.ToArray().Select(r => r is null ? null : r with { Ranges = r.Ranges?.ToArray() ?? throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiRangeRequestCannotBeNull")) }).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
         await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
         var bindings = context.GetStationSettings<IStationHardwareBindings>();
@@ -57,16 +57,16 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         {
             var configured = bindings.DeviceBindings.ToArray();
             StationDeviceKeys.Validate(configured);
-            if (requests.Count == 0) throw new ArgumentException("请至少申请一个设备 Key。");
+            if (requests.Count == 0) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiRequestAtLeastOneDeviceKey"));
             var keys = new HashSet<string>(StringComparer.Ordinal);
             var resolved = rangeRequests.Select(request =>
             {
-                if (request is null || !StationDeviceKeys.IsDeviceKind(request.Kind)) throw new ArgumentException("设备请求类型无效。");
+                if (request is null || !StationDeviceKeys.IsDeviceKind(request.Kind)) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiInvalidDeviceRequestType"));
                 var key = StationDeviceKeys.Normalize(request.Key);
-                if (!keys.Add(key)) throw new ArgumentException($"重复申请设备 Key“{key}”。");
+                if (!keys.Add(key)) throw new ArgumentException(BarChip.Language.LangService.Instance.Format("UiDuplicateDeviceKeyRequest0", key));
                 var binding = configured.SingleOrDefault(b => StationDeviceKeys.Normalize(b.Key) == key)
-                    ?? throw new InvalidOperationException($"未配置设备 Key“{key}”。");
-                if (binding.Kind != request.Kind) throw new InvalidOperationException($"设备 Key“{key}”不是{DeviceTitle(request.Kind)}。");
+                    ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiDeviceKey0IsNotConfigured", key));
+                if (binding.Kind != request.Kind) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiDeviceKey0IsNot1", key, DeviceTitle(request.Kind)));
                 return binding with { Key = key };
             }).ToArray();
             var descriptions = new List<string>();
@@ -79,22 +79,22 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                 foreach (var binding in resolved)
                 {
                     var saved = hardware.Devices.SingleOrDefault(device => device.Id == binding.DeviceId)
-                        ?? throw new InvalidOperationException($"Key“{binding.Key}”的设备（{binding.DeviceId}）已删除或不存在。");
+                        ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiTheDevice1ForKey0WasDeletedOr", binding.Key, binding.DeviceId));
                     var device = HardwareService.Describe(saved);
-                    if (device.Kind != binding.Kind) throw new InvalidOperationException($"Key“{binding.Key}”的实际设备不是{DeviceTitle(binding.Kind)}。");
+                    if (device.Kind != binding.Kind) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiThePhysicalDeviceForKey0IsNot1", binding.Key, DeviceTitle(binding.Kind)));
                     var rangeList = rangeRequests.Single(r => StationDeviceKeys.Normalize(r!.Key) == binding.Key)!.Ranges;
-                    if (rangeList.Select(r=>r.Role).Distinct().Count()!=rangeList.Count) throw new InvalidOperationException("同一设备的档位角色重复。");
+                    if (rangeList.Select(r=>r.Role).Distinct().Count()!=rangeList.Count) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiDuplicateRangeRoleForTheSameDevice"));
                     foreach (var range in rangeList)
                     {
-                        if (binding.Kind != StationDeviceKinds.SourceMeter) throw new InvalidOperationException("只有源表支持档位请求。");
-                        if (string.IsNullOrWhiteSpace(range.RangeId) || string.IsNullOrWhiteSpace(range.ModelId)) throw new InvalidOperationException("旧档位尚未关联型号，请在测试条件中重新选择。");
+                        if (binding.Kind != StationDeviceKinds.SourceMeter) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiOnlySourceMetersSupportRangeRequests"));
+                        if (string.IsNullOrWhiteSpace(range.RangeId) || string.IsNullOrWhiteSpace(range.ModelId)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiThePreviousRangeHasNoModelAssignedSelectAgain"));
                         var selection = new Conditions.InstrumentRange((double)range.Value, range.UnitCode)
                         { ExactValue=range.Value,ModelId=range.ModelId,RangeId=range.RangeId,CapabilityVersion=range.CapabilityVersion,DeviceKey=binding.Key };
                         var error = SourceRangeSelections.Validate(saved,binding.Key,range.Role,selection,requireVerified:true);
                         if(error.Length>0)throw new InvalidOperationException(error);
                     }
                     result.Add(binding.Key, device);
-                    descriptions.Add($"设备 Key“{binding.Key}” → {saved.Name} · {saved.Model} · {saved.Endpoint}");
+                    descriptions.Add(BarChip.Language.LangService.Instance.Format("UiDeviceKey0123", binding.Key, saved.Name, saved.Model, saved.Endpoint));
                 }
                 return result;
             }).ConfigureAwait(false);
@@ -111,7 +111,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"工位“{context.Station.Name}”（{bindings.StationId}）获取设备失败：{ex.Message}", ex);
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiStation01FailedToAcquireDevice2", context.Station.Name, bindings.StationId, BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), ex);
         }
     }
 
@@ -122,9 +122,9 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
     /// <returns>设备的可读显示名称。</returns>
     private static string DeviceTitle(StationDeviceKinds kind) => kind switch
     {
-        StationDeviceKinds.SourceMeter => "源表",
-        StationDeviceKinds.Spectrometer => "光谱仪",
-        StationDeviceKinds.MotionController => "运动控制器",
+        StationDeviceKinds.SourceMeter => BarChip.Language.LangService.Instance.GetValue("UiSourceMeter"),
+        StationDeviceKinds.Spectrometer => BarChip.Language.LangService.Instance.GetValue("UiSpectrometer"),
+        StationDeviceKinds.MotionController => BarChip.Language.LangService.Instance.GetValue("UiMotionController"),
         _ => kind.ToString()
     };
 }

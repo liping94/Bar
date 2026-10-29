@@ -58,15 +58,15 @@ public sealed class TemperatureCondition : BindableBase
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public string? GetValidationError()
     {
-        if (!Enum.IsDefined(typeof(TemperatureControlMode), Mode)) return "请选择控温或不控温。";
-        if (!IsValidColor(DisplayColor)) return "温度显示颜色无效，请重新选择颜色。";
+        if (!Enum.IsDefined(typeof(TemperatureControlMode), Mode)) return BarChip.Language.LangService.Instance.GetValue("UiSelectATemperatureControlMode");
+        if (!IsValidColor(DisplayColor)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidTemperatureColorSelectAnotherColor");
         if (!IsControlled) return null;
-        if (!IsFinite(TargetTemperature)) return "目标温度必须是有效数字。";
-        if (!IsFinite(LowerTolerance)) return "温度误差下限必须是有效数字。";
-        if (!IsFinite(UpperTolerance)) return "温度误差上限必须是有效数字。";
-        if (LowerTolerance > UpperTolerance) return "误差上限不能小于下限。";
+        if (!IsFinite(TargetTemperature)) return BarChip.Language.LangService.Instance.GetValue("UiTargetTemperatureMustBeAValidNumber");
+        if (!IsFinite(LowerTolerance)) return BarChip.Language.LangService.Instance.GetValue("UiLowerTemperatureToleranceMustBeAValidNumber");
+        if (!IsFinite(UpperTolerance)) return BarChip.Language.LangService.Instance.GetValue("UiUpperTemperatureToleranceMustBeAValidNumber");
+        if (LowerTolerance > UpperTolerance) return BarChip.Language.LangService.Instance.GetValue("UiUpperToleranceCannotBeLessThanLowerTolerance");
         if (!IsFinite(TargetTemperature + LowerTolerance) || !IsFinite(TargetTemperature + UpperTolerance))
-            return "允许温度范围超出有效数字范围。";
+            return BarChip.Language.LangService.Instance.GetValue("UiAllowedTemperatureExceedsTheNumericRange");
         return null;
     }
 }

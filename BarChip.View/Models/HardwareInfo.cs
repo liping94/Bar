@@ -112,16 +112,16 @@ public class HardwareInfo : HardwareSettings
    {
       var errors = new[] { this[nameof(Name)], this[nameof(Model)], this[nameof(Timeout)] };
       if (!Enum.IsDefined(typeof(HardwareKind), Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), ConnectionMode))
-         return "设备类型或连接方式无效。";
+         return BarChip.Language.LangService.Instance.GetValue("UiInvalidDeviceOrConnectionType");
       var connectionError = HardwareConnectionRules.Validate(this);
       if (connectionError.Length > 0) return connectionError;
       if (Kind == HardwareKind.SourceMeter)
       {
          var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(ModelId);
-         if (descriptor is null) return "请选择有效的源表型号。";
+         if (descriptor is null) return BarChip.Language.LangService.Instance.GetValue("UiSelectAValidSourceMeterModel");
          if (SourceRanges is not null)
          {
-            if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return "档位配置与源表型号不一致。";
+            if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return BarChip.Language.LangService.Instance.GetValue("UiRangeSettingsDoNotMatchTheSourceMeterModel");
             var rangeError = SourceRanges.Validate();
             if (rangeError.Length > 0) return rangeError;
          }
@@ -136,9 +136,9 @@ public class HardwareInfo : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(Name) when string.IsNullOrWhiteSpace(Name) => "请输入设备名称。",
-      nameof(Model) when string.IsNullOrWhiteSpace(Model) => "请输入设备型号。",
-      nameof(Timeout) when !InRange(Timeout, 1, 600000) => "通信超时须为 1–600000 ms。",
+      nameof(Name) when string.IsNullOrWhiteSpace(Name) => BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceName"),
+      nameof(Model) when string.IsNullOrWhiteSpace(Model) => BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceModel"),
+      nameof(Timeout) when !InRange(Timeout, 1, 600000) => BarChip.Language.LangService.Instance.GetValue("UiCommunicationTimeoutMustBe1600000Ms"),
       nameof(ConnectionMode) => HardwareConnectionRules.Validate(this),
       _ => ""
    };
@@ -207,8 +207,8 @@ public class LanHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(IpAddress) when !IsIp(IpAddress) => "请输入有效的 IPv4 地址。",
-      nameof(Port) when !InRange(Port, 1, 65535) => "端口须为 1–65535。",
+      nameof(IpAddress) when !IsIp(IpAddress) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
+      nameof(Port) when !InRange(Port, 1, 65535) => BarChip.Language.LangService.Instance.GetValue("UiPortMustBeBetween1And65535"),
       _ => ""
    };
 }
@@ -254,12 +254,12 @@ public class SerialHardwareSettings : HardwareSettings
    protected override string GetError(string property) => property switch
    {
       nameof(PortName) when !System.Text.RegularExpressions.Regex.IsMatch(PortName?.Trim() ?? "", @"\ACOM[1-9][0-9]*\z",
-         System.Text.RegularExpressions.RegexOptions.IgnoreCase) => "请输入有效串口，例如 COM3。",
-      nameof(BaudRate) when BaudRate <= 0 => "波特率必须大于 0。",
-      nameof(DataBits) when DataBits is < 5 or > 8 => "数据位须为 5–8。",
-      nameof(Parity) when !Enum.IsDefined(typeof(Parity), Parity) => "请选择有效的校验位。",
-      nameof(StopBits) when !Enum.IsDefined(typeof(StopBits), StopBits) || StopBits == StopBits.None => "请选择有效的停止位。",
-      nameof(Handshake) when !Enum.IsDefined(typeof(Handshake), Handshake) => "请选择有效的流控方式。",
+         System.Text.RegularExpressions.RegexOptions.IgnoreCase) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidSerialPortEGCOM3"),
+      nameof(BaudRate) when BaudRate <= 0 => BarChip.Language.LangService.Instance.GetValue("UiBaudRateMustBeGreaterThan0"),
+      nameof(DataBits) when DataBits is < 5 or > 8 => BarChip.Language.LangService.Instance.GetValue("UiDataBitsMustBeBetween5And8"),
+      nameof(Parity) when !Enum.IsDefined(typeof(Parity), Parity) => BarChip.Language.LangService.Instance.GetValue("UiSelectValidParity"),
+      nameof(StopBits) when !Enum.IsDefined(typeof(StopBits), StopBits) || StopBits == StopBits.None => BarChip.Language.LangService.Instance.GetValue("UiSelectValidStopBits"),
+      nameof(Handshake) when !Enum.IsDefined(typeof(Handshake), Handshake) => BarChip.Language.LangService.Instance.GetValue("UiSelectValidFlowControl"),
       _ => ""
    };
 }
@@ -287,8 +287,8 @@ public class GpibHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(Board) when !InRange(Board, 0, 255) => "GPIB 控制器编号须为 0–255。",
-      nameof(Address) when !InRange(Address, 0, 30) => "GPIB 设备地址须为 0–30。",
+      nameof(Board) when !InRange(Board, 0, 255) => BarChip.Language.LangService.Instance.GetValue("UiGPIBControllerMustBeBetween0And255"),
+      nameof(Address) when !InRange(Address, 0, 30) => BarChip.Language.LangService.Instance.GetValue("UiGPIBDeviceAddressMustBeBetween0And30"),
       _ => ""
    };
 }
@@ -316,9 +316,9 @@ public class VxiHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(IpAddress) when !IsIp(IpAddress) => "请输入有效的 IPv4 地址。",
+      nameof(IpAddress) when !IsIp(IpAddress) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
       nameof(InstrumentName) when string.IsNullOrWhiteSpace(InstrumentName) || InstrumentName.Contains("::")
-         => "请输入有效的仪器名称，例如 inst0。",
+         => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidInstrumentNameEGInst0"),
       _ => ""
    };
 }
@@ -339,9 +339,9 @@ public static class HardwareLabels
    /// <returns>硬件类型的显示名称。</returns>
    public static string Title(this HardwareKind kind) => kind switch
    {
-      HardwareKind.SourceMeter => "源表",
-      HardwareKind.Spectrometer => "光谱仪",
-      HardwareKind.MotionController => "运动控制",
-      _ => "未知设备"
+      HardwareKind.SourceMeter => BarChip.Language.LangService.Instance.GetValue("UiSourceMeter"),
+      HardwareKind.Spectrometer => BarChip.Language.LangService.Instance.GetValue("UiSpectrometer"),
+      HardwareKind.MotionController => BarChip.Language.LangService.Instance.GetValue("UiMotionControl"),
+      _ => BarChip.Language.LangService.Instance.GetValue("UiUnknownDevice")
    };
 }

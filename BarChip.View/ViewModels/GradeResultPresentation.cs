@@ -8,6 +8,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="result">操作结果。</param>
 public sealed class GradeResultPresentation(GradeMatchResult result)
+    : BarChip.Share.Localization.LocalizedBindableBase
 {
     /// <summary>
     /// 操作结果。
@@ -48,11 +49,11 @@ public sealed class GradeResultPresentation(GradeMatchResult result)
     /// <summary>
     /// 状态说明文本。
     /// </summary>
-    public string StatusText => Result.Status switch
+    [BarChip.Language.LocalizedProperty] public string StatusText => Result.Status switch
     {
-        GradeMatchStatus.Matched => "已分档",
+        GradeMatchStatus.Matched => BarChip.Language.LangService.Instance.GetValue("UiBinned"),
         GradeMatchStatus.NG => "NG",
-        GradeMatchStatus.Conflict => "档位冲突",
-        _ => "无效数据"
+        GradeMatchStatus.Conflict => BarChip.Language.LangService.Instance.GetValue("UiRangeConflict"),
+        _ => BarChip.Language.LangService.Instance.GetValue("UiInvalidData")
     };
 }

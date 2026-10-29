@@ -40,7 +40,7 @@ public partial class CommonParamViewModel(IRegionManager manager) : BindableBase
     {
         if (!_active || CurrentPage?.NavigateView is null || !manager.Regions.ContainsRegionWithName(RegionConstant.CommonParameterRegion)) return;
         if (!PermissionSession.Current.CanNavigate(CurrentPage.NavigateView)) return;
-        manager.RequestNavigate(RegionConstant.CommonParameterRegion, CurrentPage.NavigateView, r => NavigationError = r.Result == true ? null : $"导航失败：{r.Error?.Message}");
+        manager.RequestNavigate(RegionConstant.CommonParameterRegion, CurrentPage.NavigateView, r => NavigationError = r.Result == true ? null : BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", r.Error?.Message));
     }
     /// <summary>
     /// 接收导航参数并刷新当前页面的数据。

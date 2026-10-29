@@ -39,7 +39,7 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
       if (error.Length > 0)
          throw new ArgumentException(error);
       if (configuration.Kind == HardwareKind.MotionController)
-         throw new ArgumentException("运动控制须使用运控客户端工厂。");
+         throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiMotionControlRequiresTheMotionClientFactory"));
       var timeout = int.Parse(configuration.Timeout);
       InstrumentOption options = configuration.ConnectionMode switch
       {
@@ -64,7 +64,7 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
             Timeout = timeout,
             ResourceName = $"TCPIP0::{configuration.Vxi.IpAddress.Trim()}::{configuration.Vxi.InstrumentName.Trim()}::INSTR"
          },
-         _ => throw new NotSupportedException("不支持的连接方式。")
+         _ => throw new NotSupportedException(BarChip.Language.LangService.Instance.GetValue("UiUnsupportedConnectionType"))
       };
       return CommunicationFactory.Create(options);
    }
@@ -182,7 +182,7 @@ public sealed class HardwareService : IDisposable
          HardwareKind.SourceMeter => StationDeviceKinds.SourceMeter,
          HardwareKind.Spectrometer => StationDeviceKinds.Spectrometer,
          HardwareKind.MotionController => StationDeviceKinds.MotionController,
-         _ => throw new ArgumentException("未知设备类型。")
+         _ => throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiUnknownDeviceType"))
       },
       info.Name, info.Kind == HardwareKind.SourceMeter ? info.ModelId : info.Model);
 
@@ -208,7 +208,7 @@ public sealed class HardwareService : IDisposable
             TcpConnectionState.Failed => HardwareConnectionStatus.Failed,
             _ => HardwareConnectionStatus.Disconnected
          };
-         runtime.Message = state == TcpConnectionState.Failed ? args.Error?.Message ?? "运控连接失败，请重新连接。" : "";
+         runtime.Message = state == TcpConnectionState.Failed ? args.Error?.Message ?? BarChip.Language.LangService.Instance.GetValue("UiMotionControllerConnectionFailedReconnect") : "";
       }
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
@@ -256,22 +256,22 @@ public sealed class HardwareService : IDisposable
       var path = Path.IsPathRooted(_storageKey) ? _storageKey :
          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", _storageKey);
       if (loaded is null && File.Exists(path))
-         throw new InvalidDataException("硬件配置文件无法读取，请检查文件内容。原文件未修改。");
+         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCannotReadHardwareConfigurationCheckTheFileContentsThe"));
       var ids = new HashSet<Guid>();
       foreach (var info in loaded ?? new())
       {
          if (info is null || info.Id == Guid.Empty || !ids.Add(info.Id))
-            throw new InvalidDataException("硬件配置存在空项、空 ID 或重复 ID。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiHardwareConfigurationContainsEmptyEntriesEmptyIDsOrDuplicate"));
          if (!Enum.IsDefined(typeof(HardwareKind), info.Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), info.ConnectionMode))
-            throw new InvalidDataException("硬件配置包含未知设备类型或连接方式。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiHardwareConfigurationContainsAnUnknownDeviceOrConnectionType"));
          if (info.Lan is null || info.Serial is null || info.Gpib is null || info.Vxi is null)
-            throw new InvalidDataException("硬件配置缺少连接参数，请重新配置设备。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiHardwareConnectionParametersAreMissingConfigureTheDeviceAgain"));
          if (info.Kind == HardwareKind.SourceMeter && Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(info.ModelId) is null)
-            throw new InvalidDataException("源表配置缺少有效的型号 ID，请重新配置设备。");
+            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiSourceMeterConfigurationRequiresAValidModelIDConfigure"));
          if (info.SourceRanges is { } profile)
          {
             var error = profile.Validate();
-            if (error.Length > 0 || profile.ModelId != info.ModelId) throw new InvalidDataException($"设备“{info.Name}”档位配置无效：{(error.Length > 0 ? error : "型号不一致")}。原文件未修改。");
+            if (error.Length > 0 || profile.ModelId != info.ModelId) throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiInvalidRangesForDevice01TheOriginalFile", info.Name, (error.Length > 0 ? error : BarChip.Language.LangService.Instance.GetValue("UiModelMismatch"))));
          }
       }
       void Publish()
@@ -296,14 +296,14 @@ public sealed class HardwareService : IDisposable
       {
          if (_disposed) throw new ObjectDisposedException(nameof(HardwareService));
          if (draft.Id == Guid.Empty || !string.IsNullOrEmpty(draft.Validate()))
-            throw new ArgumentException(draft.Validate().Length > 0 ? draft.Validate() : "硬件 ID 不能为空。");
+            throw new ArgumentException(draft.Validate().Length > 0 ? draft.Validate() : BarChip.Language.LangService.Instance.GetValue("UiHardwareIDCannotBeEmpty"));
          if (GetRuntime(draft.Id).IsLocked)
-            throw new InvalidOperationException("请先断开设备，再保存配置。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiDisconnectTheDeviceBeforeSavingSettings"));
          var previous = _devices.SingleOrDefault(d => d.Id == draft.Id);
          var descriptor = draft.Kind == HardwareKind.SourceMeter
             ? Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(draft.ModelId) : null;
          var previousId = previous is null ? null : Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(previous.ModelId)?.Id;
-         if (previousId is not null && previousId != descriptor?.Id) throw new InvalidOperationException("已有设备不能更换型号；请新建设备并在工位替换引用。");
+         if (previousId is not null && previousId != descriptor?.Id) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiAnExistingDeviceSModelCannotChangeCreateA"));
          if (previous?.SourceRanges is { } oldProfile && draft.SourceRanges is { } updated)
             foreach (var old in oldProfile.Entries)
             {
@@ -311,7 +311,7 @@ public sealed class HardwareService : IDisposable
                if (next is not null && (next.Role != old.Role || next.ProtocolKey != old.ProtocolKey ||
                    Instrument.Units.UnitCatalog.ParseValue(next.Value, next.UnitCode, Instrument.Models.SourceRangeRoles.Get(next.Role).Quantity).BaseValue !=
                    Instrument.Units.UnitCatalog.ParseValue(old.Value, old.UnitCode, Instrument.Models.SourceRangeRoles.Get(old.Role).Quantity).BaseValue))
-                  throw new InvalidOperationException("既有档位标识的物理含义和协议映射不能改变，请添加新的档位。");
+                  throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiAnExistingRangeSPhysicalMeaningAndProtocolMapping"));
             }
          if (ConfigurationGuard is { } guard)
          {
@@ -347,7 +347,7 @@ public sealed class HardwareService : IDisposable
       try
       {
          if (GetRuntime(id).IsLocked)
-            throw new InvalidOperationException("请先断开设备，再删除配置。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiDisconnectTheDeviceBeforeDeletingSettings"));
          if (ConfigurationGuard is { } guard)
          {
             var error = await guard(_devices.SingleOrDefault(d => d.Id == id), null);
@@ -395,7 +395,7 @@ public sealed class HardwareService : IDisposable
                timeout.CancelAfter(int.Parse(configuration.Timeout));
                try { await client.ConnectAsync(timeout.Token); }
                catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-               { throw new TimeoutException("连接运动控制服务器超时。"); }
+               { throw new TimeoutException(BarChip.Language.LangService.Instance.GetValue("UiConnectionToMotionControlServerTimedOut")); }
                cancellation.Token.ThrowIfCancellationRequested();
                if (_disposed) throw new OperationCanceledException();
                DeviceRuntime.AttachMotion(Describe(configuration), client);
@@ -415,7 +415,7 @@ public sealed class HardwareService : IDisposable
                created = _factory.Create(configuration);
                created.Open();
                cancellation.Token.ThrowIfCancellationRequested();
-               if (!created.IsConnected) throw new IOException("通信会话未能建立。");
+               if (!created.IsConnected) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished"));
                return created;
             }
             catch { created?.Dispose(); throw; }
@@ -429,7 +429,7 @@ public sealed class HardwareService : IDisposable
          catch { connection.Dispose(); throw; }
          runtime.Status = HardwareConnectionStatus.Connected;
          runtime.DriverMessage = DeviceRuntime.SupportsDriver(Describe(configuration))
-            ? "测量驱动已注册，流程使用时创建实例。" : $"通信已连接；型号“{configuration.Model}”尚未注册测量驱动。";
+            ? BarChip.Language.LangService.Instance.GetValue("UiMeasurementDriverRegisteredAnInstanceIsCreatedWhenUsed") : BarChip.Language.LangService.Instance.Format("UiCommunicationConnectedModel0HasNoMeasurementDriverRegistered", configuration.Model);
       }
       catch (OperationCanceledException)
       {
@@ -439,7 +439,7 @@ public sealed class HardwareService : IDisposable
       {
          runtime.Status = HardwareConnectionStatus.Failed;
          runtime.Message = ex is DllNotFoundException or FileNotFoundException or TypeInitializationException
-            ? $"通信驱动不可用，请检查 VISA 运行环境。{ex.Message}" : ex.Message;
+            ? BarChip.Language.LangService.Instance.Format("UiCommunicationDriverUnavailableCheckTheVISARuntime0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)) : BarChip.Language.LangService.Instance.TranslateMessage(ex.Message);
       }
       finally
       {
@@ -482,7 +482,7 @@ public sealed class HardwareService : IDisposable
       catch (Exception ex)
       {
          runtime.Status = HardwareConnectionStatus.Failed;
-         runtime.Message = $"关闭连接失败：{ex.Message}";
+         runtime.Message = BarChip.Language.LangService.Instance.Format("UiFailedToCloseConnection0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message));
       }
    }
 

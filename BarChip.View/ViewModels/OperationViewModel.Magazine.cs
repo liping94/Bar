@@ -42,12 +42,12 @@ public partial class OperationViewModel
    /// <summary>
    /// 料盒配置摘要。
    /// </summary>
-   public string MagazineSummary => $"{BoxRows} 行 × {BoxColumns} 列 · {Bars.Count} 孔 · {Settings?.ChipsPerBar ?? 24} Chip / Bar";
+   [BarChip.Language.LocalizedProperty] public string MagazineSummary => BarChip.Language.LangService.Instance.Format("Ui0Rows1Columns2Slots3ChipsBar", BoxRows, BoxColumns, Bars.Count, Settings?.ChipsPerBar ?? 24);
    /// <summary>
    /// 料盒排列顺序。
    /// </summary>
-   public string MagazineOrder => $"{(BoxDirection == MatrixArrangeDirection.RowFirst ? "横向" : "纵向")} · {BoxStartCorner switch
-      { MatrixStartCorner.TopRight => "右上", MatrixStartCorner.BottomLeft => "左下", MatrixStartCorner.BottomRight => "右下", _ => "左上" }}起点";
+   [BarChip.Language.LocalizedProperty] public string MagazineOrder => BarChip.Language.LangService.Instance.Format("Ui01Origin", (BoxDirection == MatrixArrangeDirection.RowFirst ? BarChip.Language.LangService.Instance.GetValue("UiHorizontal") : BarChip.Language.LangService.Instance.GetValue("UiVertical")), BoxStartCorner switch
+      { MatrixStartCorner.TopRight => BarChip.Language.LangService.Instance.GetValue("UiTopRight"), MatrixStartCorner.BottomLeft => BarChip.Language.LangService.Instance.GetValue("UiBottomLeft"), MatrixStartCorner.BottomRight => BarChip.Language.LangService.Instance.GetValue("UiBottomRight"), _ => BarChip.Language.LangService.Instance.GetValue("UiTopLeft") });
    /// <summary>
    /// 是否允许选择料盒。
    /// </summary>
@@ -84,7 +84,7 @@ public partial class OperationViewModel
    private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, int chips, OperationMode mode, string box)
    {
       type.Validate();
-      if (chips is < 1 or > 1000) throw new InvalidOperationException("每根 Bar 的 Chip 数应为 1–1000。");
+      if (chips is < 1 or > 1000) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"));
       return Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, chips, box)
          { Mode = mode }).ToArray();
    }
@@ -98,7 +98,7 @@ public partial class OperationViewModel
       _magazineType = type; BoxColumns = type.Columns; BoxRows = type.Rows; _boxSequence++;
       Bars.Replace(bars); SlotInput = ""; RefreshBarDisplay();
       SelectedResult = null; SelectedBar = Bars.FirstOrDefault();
-      ResultBars.Replace(new[] { new OperationFilter("", "全部 Bar") }.Concat(_records.Select(r => r.Bar).Concat(Bars)
+      ResultBars.Replace(new[] { new OperationFilter("", BarChip.Language.LangService.Instance.GetValue("UiAllBars")) }.Concat(_records.Select(r => r.Bar).Concat(Bars)
          .DistinctBy(b => b.Id).Select(b => new OperationFilter(b.Id.ToString(), $"{b.Box} / {b.Name}"))));
       PublishMagazineTypes(); NotifyState();
    }
@@ -147,8 +147,8 @@ public partial class OperationViewModel
       if (isNew)
       {
          var number = 1;
-         while (MagazineTypes.Any(t => t.Name == $"料盒 {number}")) number++;
-         MagazineDraft.Name = $"料盒 {number}";
+         while (MagazineTypes.Any(t => t.Name == BarChip.Language.LangService.Instance.Format("UiMagazine0", number))) number++;
+         MagazineDraft.Name = BarChip.Language.LangService.Instance.Format("UiMagazine0", number);
       }
       MagazineDraft.CloseAction = CloseMagazineSettings;
       IsMagazineSettingsOpen = true;
@@ -202,13 +202,13 @@ public partial class OperationViewModel
    private async Task SaveMagazineAsync(MagazineTypeCondition type, int chips, bool isNew)
    {
       BarChip.PermissionControl.PermissionSession.Current.Demand("Test.Operation.Magazine");
-      if (!CanEdit) throw new InvalidOperationException("测试期间不能修改料盒设置。");
+      if (!CanEdit) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiMagazineSettingsCannotChangeDuringTesting"));
       type.Validate();
       var settings = Settings!;
       if (settings.MagazineTypes.Any(t => t.Id != type.Id && string.Equals(t.Name.Trim(), type.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-         throw new InvalidOperationException("料盒名称已存在。");
+         throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiMagazineNameAlreadyExists"));
       var exists = settings.MagazineTypes.Any(t => t.Id == type.Id);
-      if (isNew ? exists : !exists) throw new InvalidOperationException("料盒类型已变更，请重新打开设置。");
+      if (isNew ? exists : !exists) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiMagazineTypeChangedReopenSettings"));
       _savingSettings = true; NotifyState();
       var previous = (settings.MagazineColumns, settings.SlotsPerColumn, settings.ChipsPerBar, settings.MagazineTypes, settings.SelectedMagazineTypeId);
       try
@@ -224,7 +224,7 @@ public partial class OperationViewModel
          settings.MagazineTypes = new ObservableCollection<MagazineTypeCondition>(types);
          settings.SelectedMagazineTypeId = type.Id;
          (settings.MagazineColumns, settings.SlotsPerColumn, settings.ChipsPerBar) = (type.Columns, type.Rows, chips);
-         if (!await _context.SaveAsync()) throw new IOException("保存料盒设置失败。");
+         if (!await _context.SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveMagazineSettings"));
          if (prepared is not null) PublishMagazine(type, prepared); else PublishMagazineTypes();
       }
       catch

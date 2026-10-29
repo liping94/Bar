@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using BarChip.View.Models;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -29,23 +29,23 @@ public partial class CsvTemplateDesignerViewModel
     /// <summary>
     /// 型号或编辑模型名称。
     /// </summary>
-    public string ModelName => _context.ActiveModel?.Name ?? "当前型号";
+    [BarChip.Language.LocalizedProperty] public string ModelName => _context.ActiveModel?.Name ?? BarChip.Language.LangService.Instance.GetValue("UiCurrentModel");
     /// <summary>
     /// 保存状态提示。
     /// </summary>
-    public string SaveStatus => IsDirty ? "有未保存的修改" : _persisted ? "已保存到当前型号" : "尚未保存";
+    [BarChip.Language.LocalizedProperty] public string SaveStatus => IsDirty ? BarChip.Language.LangService.Instance.GetValue("DbModified") : _persisted ? BarChip.Language.LangService.Instance.GetValue("UiSavedToCurrentModel") : BarChip.Language.LangService.Instance.GetValue("UiNotSavedYet");
     /// <summary>
     /// 数据来源摘要。
     /// </summary>
-    public string SourceSummary => $"已接入 {SourceChoices.Count} 个对象 · 测试结果为 3 颗 Chip 示例";
+    [BarChip.Language.LocalizedProperty] public string SourceSummary => BarChip.Language.LangService.Instance.Format("Ui0SourcesSampleResultsFor3Chips", SourceChoices.Count);
     /// <summary>
     /// 摘要信息。
     /// </summary>
-    public string Summary => $"1 个 Bar　/　3 颗 Chip　/　{_definition.Stations.Count} 个工位　/　{OutputColumns.Count} 列";
+    [BarChip.Language.LocalizedProperty] public string Summary => BarChip.Language.LangService.Instance.Format("Ui1Bar3Chips0Stations1Columns", _definition.Stations.Count, OutputColumns.Count);
     /// <summary>
     /// 工位数量。
     /// </summary>
-    public string StationCount => $"已选 {_definition.Stations.Count} 个";
+    [BarChip.Language.LocalizedProperty] public string StationCount => BarChip.Language.LangService.Instance.Format("Ui0Selected", _definition.Stations.Count);
     /// <summary>
     /// 测试条件摘要。
     /// </summary>
@@ -81,7 +81,7 @@ public partial class CsvTemplateDesignerViewModel
     {
         if (!CanEdit || !HasUnavailableMetrics) return;
         Change(definition => definition.RemoveUnavailableMetrics());
-        Message = "失效字段已从草稿移除，可撤销；可重新选择需要的指标，保存时会备份原模板。";
+        Message = BarChip.Language.LangService.Instance.GetValue("UiUnavailableFieldsWereRemovedFromTheDraftYouCan");
         Notify();
     }
     /// <summary>
@@ -124,19 +124,19 @@ public partial class CsvTemplateDesignerViewModel
     /// <summary>
     /// 默认列名生成方式可选项。
     /// </summary>
-    public static IReadOnlyList<CsvEditorOption> NamingChoices { get; } = [new("code", "工位_导出名"), new("label", "工位_指标名称"), new("suffix", "导出名_工位")];
+    public static IReadOnlyList<CsvEditorOption> NamingChoices { get; } = [new("code", BarChip.Language.LangService.Instance.GetValue("UiStationExportName")), new("label", BarChip.Language.LangService.Instance.GetValue("UiStationMetricName")), new("suffix", BarChip.Language.LangService.Instance.GetValue("UiExportNameStation"))];
     /// <summary>
     /// 可选数值格式。
     /// </summary>
-    public static IReadOnlyList<CsvEditorOption> NumberFormats { get; } = [new("raw", "原始值"), .. Enumerable.Range(0, 7).Select(i => new CsvEditorOption(i.ToString(), i + " 位小数"))];
+    public static IReadOnlyList<CsvEditorOption> NumberFormats { get; } = [new("raw", BarChip.Language.LangService.Instance.GetValue("UiRawValue")), .. Enumerable.Range(0, 7).Select(i => new CsvEditorOption(i.ToString(), i + BarChip.Language.LangService.Instance.GetValue("UiDecimalPlaces")))];
     /// <summary>
     /// 可选的列格式。
     /// </summary>
-    public static IReadOnlyList<CsvEditorOption> ColumnFormats { get; } = [.. NumberFormats, new("yyyy-MM-dd", "日期  yyyy-MM-dd"), new("yyyy-MM-dd HH:mm:ss", "日期和时间"), new("O", "完整时间（含时区）")];
+    public static IReadOnlyList<CsvEditorOption> ColumnFormats { get; } = [.. NumberFormats, new("yyyy-MM-dd", BarChip.Language.LangService.Instance.GetValue("UiDateYyyyMMDd")), new("yyyy-MM-dd HH:mm:ss", BarChip.Language.LangService.Instance.GetValue("UiDateAndTime")), new("O", BarChip.Language.LangService.Instance.GetValue("UiFullTimestampWithTimeZone"))];
     /// <summary>
     /// CSV 字段分隔符可选项。
     /// </summary>
-    public static IReadOnlyList<CsvEditorOption> DelimiterChoices { get; } = [new(",", "逗号 ,"), new(";", "分号 ;"), new("\t", "Tab")];
+    public static IReadOnlyList<CsvEditorOption> DelimiterChoices { get; } = [new(",", BarChip.Language.LangService.Instance.GetValue("UiComma")), new(";", BarChip.Language.LangService.Instance.GetValue("UiSemicolon")), new("\t", "Tab")];
     /// <summary>
     /// 文件说明区可选字段。
     /// </summary>
@@ -204,7 +204,7 @@ public partial class CsvTemplateDesignerViewModel
     /// <summary>
     /// 已配置公共字段的数量。
     /// </summary>
-    public string ManagedCount => _definition.PublicFields.Count == 0 ? "管理字段" : $"管理字段 ({_definition.PublicFields.Count})";
+    [BarChip.Language.LocalizedProperty] public string ManagedCount => _definition.PublicFields.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiManageFields") : BarChip.Language.LangService.Instance.Format("UiManageFields0", _definition.PublicFields.Count);
 
     /// <summary>
     /// 应用一次编辑并记录撤销历史。
@@ -261,8 +261,8 @@ public partial class CsvTemplateDesignerViewModel
     {
         var custom = _definition.PublicFields.FirstOrDefault(f => f.Id == id);
         var chip = custom?.PerChip == true || custom?.SourceId == "chip" || custom is null && id is "ChipNumber" or "SlotNumber";
-        var source = custom?.IsLiteral == true ? "固定内容" : custom is null ? chip ? "Chip 记录" : "测试文件记录" : SourceChoices.FirstOrDefault(s => s.Key == custom.SourceId)?.Label ?? "来源未接入";
-        return (custom?.Label ?? CsvTemplateDefinition.StandardFields[id], source, chip);
+        var source = custom?.IsLiteral == true ? BarChip.Language.LangService.Instance.GetValue("CsvTemplateLiteral") : custom is null ? chip ? BarChip.Language.LangService.Instance.GetValue("UiChipRecords") : BarChip.Language.LangService.Instance.GetValue("UiTestFileRecord") : SourceChoices.FirstOrDefault(s => s.Key == custom.SourceId)?.Label ?? BarChip.Language.LangService.Instance.GetValue("UiSourceUnavailable");
+        return (custom?.Label ?? BarChip.Language.LangService.Instance.TranslateDisplay(CsvTemplateDefinition.StandardFields[id]), source, chip);
     }
     /// <summary>
     /// 取得指定工位当前选中的测量点。
@@ -307,7 +307,7 @@ public partial class CsvTemplateDesignerViewModel
             Reconcile(SourceChoices, _catalog.PublicFields.GroupBy(SourceKey).Select(g =>
                 SourceChoices.FirstOrDefault(s => s.Key == g.Key && s.Label == g.First().SourceLabel && s.PerChip == (g.First().Source == CsvValueSource.Common))
                     ?? new(g.Key, g.First().SourceLabel, g.First().Source == CsvValueSource.Common))
-                .Append(SourceChoices.FirstOrDefault(s => s.Key == "@literal") ?? new("@literal", "固定内容")).ToArray());
+                .Append(SourceChoices.FirstOrDefault(s => s.Key == "@literal") ?? new("@literal", BarChip.Language.LangService.Instance.GetValue("CsvTemplateLiteral"))).ToArray());
             var publicIds = CsvTemplateDefinition.StandardFields.Keys.Concat(_definition.PublicFields.Select(f => f.Id)).ToArray();
             UpdateChoices(FileChoices, publicIds.Where(id => !PublicInfo(id).Chip).Select(id =>
             { var f = PublicInfo(id); return (id, f.Label, f.Source, _definition.FileFields.Contains(id), "", "common", ""); }), (id, on) => Change(s => Select(s.FileFields, id, on)));
@@ -315,12 +315,12 @@ public partial class CsvTemplateDesignerViewModel
             { var f = PublicInfo(id); return (id, f.Label, f.Source, _definition.Common.Contains(id), "", "common", ""); }), (id, on) => Change(s => Select(s.Common, id, on)));
             var stations = CsvTemplateDefinition.Conditions(_catalog).Concat(_definition.StationSnapshots.Where(s => _definition.Stations.Contains(s.StationId) && _catalog.Stations.All(l => l.Key != s.StationId))).ToArray();
             UpdateChoices(StationChoices, stations.Select(s => (s.StationId, s.Code + "   " + s.Name,
-                _catalog.Stations.All(l => l.Key != s.StationId) ? "工位不存在，请重新选择" : s.Points.Count == 0 ? "无测量点" : string.Join(" / ", s.Points.Select(p => p.Label())),
+                _catalog.Stations.All(l => l.Key != s.StationId) ? BarChip.Language.LangService.Instance.GetValue("UiStationIsUnavailableSelectAgain") : s.Points.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiNoMeasurementPoints") : string.Join(" / ", s.Points.Select(p => p.Label())),
                 _definition.Stations.Contains(s.StationId), "", Tone(s.Code), "")), (id, on) => Change(s =>
                 { if (s.StationSnapshots.All(x => x.StationId != id)) s.StationSnapshots.Add(stations.Single(x => x.StationId == id)); Select(s.Stations, id, on); }));
             foreach (var (items, point) in new[] { (ResultMetrics, false), (PointMetrics, true) })
                 UpdateChoices(items, CsvTemplateDefinition.AllMetrics.Where(m => m.Point == point).Select(m =>
-                    (m.Id, m.SelectionLabel, m.Point ? "各工位的每个已选测量点" : "每个工位的单值测试结果", _definition.Metrics.Contains(m.Id), m.Unit, "common", "")),
+                    (m.Id, m.SelectionLabel, m.Point ? BarChip.Language.LangService.Instance.GetValue("UiEachSelectedMeasurementPointAtEachStation") : BarChip.Language.LangService.Instance.GetValue("UiScalarTestResultsForEachStation"), _definition.Metrics.Contains(m.Id), m.Unit, "common", "")),
                     (id, on) => Change(s => Select(s.Metrics, id, on)));
             var template = _definition.CompileEditorLayout(out var columnKeys);
             var columns = template.Columns.Select((column, index) =>
@@ -335,12 +335,12 @@ public partial class CsvTemplateDesignerViewModel
                 var point = station?.Points.FirstOrDefault(p => p.Key == key.Split('|')[1]);
                 var metric = CsvTemplateDefinition.AllMetrics.FirstOrDefault(m => m.Id == item.Metric);
                 item.Tone = Tone(station?.Code);
-                item.Condition = common ? PublicInfo(item.Metric).Source : point?.Label() ?? "单值结果";
-                item.Label = common ? PublicInfo(item.Metric).Label : metric!.Label + (metric.Unit.Length > 0 ? " · " + metric.Unit : "");
-                item.BindingText = value.Source == CsvValueSource.Literal ? "固定内容：" + value.Text : common ? (value.Source == CsvValueSource.Common ? "当前 Chip · " : "文件公共信息 · ") + value.Path
-                    : $"工位：{value.TestKey}\n" + (point is null ? value.Path : $"测量点：{point.PointId}\n{value.CollectionPath} → {value.Path}");
-                item.Error = string.IsNullOrWhiteSpace(column.Header) ? "请填写表头" : _invalidColumn == index ? Error
-                    : common && value.Source != CsvValueSource.Literal && !_catalog.PublicFields.Any(f => f.Source == value.Source && f.Path == value.Path) ? "来源待重新选择" : "";
+                item.Condition = common ? PublicInfo(item.Metric).Source : point?.Label() ?? BarChip.Language.LangService.Instance.GetValue("UiScalarResults");
+                item.Label = common ? PublicInfo(item.Metric).Label : BarChip.Language.LangService.Instance.TranslateDisplay(metric!.Label) + (metric.Unit.Length > 0 ? " · " + metric.Unit : "");
+                item.BindingText = value.Source == CsvValueSource.Literal ? BarChip.Language.LangService.Instance.GetValue("UiFixedContent") + value.Text : common ? (value.Source == CsvValueSource.Common ? BarChip.Language.LangService.Instance.GetValue("UiCurrentChip2") : BarChip.Language.LangService.Instance.GetValue("UiFileCommonFields")) + value.Path
+                    : BarChip.Language.LangService.Instance.Format("UiStation03", value.TestKey) + (point is null ? value.Path : BarChip.Language.LangService.Instance.Format("UiMeasurementPoint012", point.PointId, value.CollectionPath, value.Path));
+                item.Error = string.IsNullOrWhiteSpace(column.Header) ? BarChip.Language.LangService.Instance.GetValue("UiEnterAHeader") : _invalidColumn == index ? Error
+                    : common && value.Source != CsvValueSource.Literal && !_catalog.PublicFields.Any(f => f.Source == value.Source && f.Path == value.Path) ? BarChip.Language.LangService.Instance.GetValue("UiSelectSourceAgain") : "";
                 return item;
             }).ToArray(); Reconcile(OutputColumns, columns);
             var segments = new List<List<CsvPreviewColumn>>();
@@ -352,7 +352,7 @@ public partial class CsvTemplateDesignerViewModel
                 var id = segment[0].Group; var key = segment[0].Key;
                 var group = OutputGroups.FirstOrDefault(g => g.Key == key) ?? new() { Key = key, GroupId = id };
                 var station = _definition.StationSnapshots.FirstOrDefault(s => s.StationId == id);
-                group.Label = station is null ? "公共信息" : station.Code + " · " + station.Name; group.Tone = Tone(station?.Code);
+                group.Label = station is null ? BarChip.Language.LangService.Instance.GetValue("UiCommonFields") : station.Code + " · " + station.Name; group.Tone = Tone(station?.Code);
                 group.Width = segment.Count * 136; var index = stationOrder.IndexOf(id);
                 group.CanMoveLeft = index > 0; group.CanMoveRight = index >= 0 && index < stationOrder.Count - 1;
                 group.HasOverrides = _definition.StationRules.ContainsKey(id) || _definition.PointSelections.ContainsKey(id) || _definition.ExcludedColumns.Any(k => k.StartsWith(id + "|")); return group;
@@ -365,14 +365,14 @@ public partial class CsvTemplateDesignerViewModel
             }
             DataRows.Clear();
             for (var i = 0; i < 3; i++) DataRows.Add(new(HeaderLine + i + 1, Preview?.Rows[HeaderLine + i]
-                ?? columns.Select(_ => NeedsSync ? "待同步" : "").ToArray(), i % 2 == 0));
-            Tokens.Clear(); foreach (var group in OutputGroups) Tokens.Add(new(group.Label + " " + (group.Width / 136) + " 列", group.Tone));
+                ?? columns.Select(_ => NeedsSync ? BarChip.Language.LangService.Instance.GetValue("UiSyncNeeded") : "").ToArray(), i % 2 == 0));
+            Tokens.Clear(); foreach (var group in OutputGroups) Tokens.Add(new(group.Label + " " + (group.Width / 136) + BarChip.Language.LangService.Instance.GetValue("UiColumns2"), group.Tone));
             Notes.Clear(); foreach (var (note, i) in _definition.Notes.Select((n, i) => (n, i))) Notes.Add(new(i, note.Label + (note.Value.Length > 0 ? " · " + note.Value : "")));
             ManagedFields.Clear(); foreach (var field in _definition.PublicFields)
             {
                 var path = field.SourceId is "document" or "chip" ? field.Path : field.SourceId + "." + field.Path;
-                ManagedFields.Add(new(field.Id, field.Label, field.IsLiteral ? "固定内容：" + field.Text : field.SourceId + "." + field.Path,
-                    field.IsLiteral || _catalog.PublicFields.Any(f => f.Path == path && SourceKey(f) == field.SourceId) ? "" : "来源或属性不存在，请重新选择"));
+                ManagedFields.Add(new(field.Id, field.Label, field.IsLiteral ? BarChip.Language.LangService.Instance.GetValue("UiFixedContent") + field.Text : field.SourceId + "." + field.Path,
+                    field.IsLiteral || _catalog.PublicFields.Any(f => f.Path == path && SourceKey(f) == field.SourceId) ? "" : BarChip.Language.LangService.Instance.GetValue("UiSourceOrPropertyMissingSelectAgain")));
             }
             RefreshDrawer();
             foreach (var name in new[] { nameof(ModelName), nameof(SaveStatus), nameof(SourceSummary), nameof(Summary), nameof(StationCount), nameof(ConditionSummary), nameof(HeaderLine), nameof(HasColumns),
@@ -512,11 +512,11 @@ public partial class CsvTemplateDesignerViewModel
     /// <summary>
     /// 公共字段编辑窗口标题。
     /// </summary>
-    public string PublicDialogTitle => _publicId is null ? _addingDataColumn ? "新增数据列" : "新增公共字段" : "修改公共字段";
+    [BarChip.Language.LocalizedProperty] public string PublicDialogTitle => _publicId is null ? _addingDataColumn ? BarChip.Language.LangService.Instance.GetValue("UiAddDataColumn2") : BarChip.Language.LangService.Instance.GetValue("UiAddCommonField2") : BarChip.Language.LangService.Instance.GetValue("UiEditCommonField");
     /// <summary>
     /// 公共字段确认按钮文字。
     /// </summary>
-    public string PublicSubmitText => _publicId is null ? "添加到模板" : "保存修改";
+    [BarChip.Language.LocalizedProperty] public string PublicSubmitText => _publicId is null ? BarChip.Language.LangService.Instance.GetValue("UiAddToTemplate") : BarChip.Language.LangService.Instance.GetValue("UiSaveChanges2");
     /// <summary>
     /// 所选公共数据来源。
     /// </summary>
@@ -589,15 +589,15 @@ public partial class CsvTemplateDesignerViewModel
     /// <summary>
     /// 公共字段的固定值。
     /// </summary>
-    public string PublicValue => IsLiteralSource ? PublicText : PublicProperty?.Value ?? "请选择对象中的属性";
+    [BarChip.Language.LocalizedProperty] public string PublicValue => IsLiteralSource ? PublicText : PublicProperty?.Value ?? BarChip.Language.LangService.Instance.GetValue("UiSelectAnObjectProperty");
     /// <summary>
     /// 公共字段的取值绑定。
     /// </summary>
-    public string PublicBinding => IsLiteralSource ? "每行输出相同内容" : PublicProperty is null ? "" : PublicSource?.Key + "." + PublicProperty.Path;
+    [BarChip.Language.LocalizedProperty] public string PublicBinding => IsLiteralSource ? BarChip.Language.LangService.Instance.GetValue("UiRepeatTheSameContentInEveryRow") : PublicProperty is null ? "" : PublicSource?.Key + "." + PublicProperty.Path;
     /// <summary>
     /// 可选公共对象属性数量。
     /// </summary>
-    public string PublicPropertyCount => $"可选 {PropertyChoices.Count} 个属性，可滚动或搜索选择";
+    [BarChip.Language.LocalizedProperty] public string PublicPropertyCount => BarChip.Language.LangService.Instance.Format("Ui0PropertiesAvailableScrollOrSearchToSelect", PropertyChoices.Count);
     /// <summary>
     /// 公共信息错误信息。
     /// </summary>
@@ -612,7 +612,7 @@ public partial class CsvTemplateDesignerViewModel
         foreach (var field in _catalog.PublicFields.Where(f => SourceKey(f) == PublicSource?.Key))
         {
             var path = PublicSource!.Key is "document" or "chip" ? field.Path : field.Path[(PublicSource.Key.Length + 1)..];
-            if ((field.Label + " " + path).Contains(PropertySearch, StringComparison.OrdinalIgnoreCase)) PropertyChoices.Add(new(path, field.Label, field.Preview));
+            if ((BarChip.Language.LangService.Instance.TranslateDisplay(field.Label) + " " + path).Contains(PropertySearch, StringComparison.OrdinalIgnoreCase)) PropertyChoices.Add(new(path, field.Label, field.Preview));
         }
         PublicProperty = PropertyChoices.FirstOrDefault(p => p.Path == selection) ?? PropertyChoices.FirstOrDefault(); RaisePropertyChanged(nameof(PublicPropertyCount));
     }
@@ -639,7 +639,7 @@ public partial class CsvTemplateDesignerViewModel
         _publicId = id; _addingDataColumn = dataColumn; _publicNameEdited = false; PublicError = ""; PropertySearch = "";
         var existing = _definition.PublicFields.FirstOrDefault(f => f.Id == id);
         var source = existing?.IsLiteral == true || existing is null && dataColumn ? "@literal" : existing?.SourceId;
-        if (existing is not null && SourceChoices.All(s => s.Key != source)) SourceChoices.Add(new(source!, "来源尚未接入", existing.PerChip || existing.SourceId == "chip"));
+        if (existing is not null && SourceChoices.All(s => s.Key != source)) SourceChoices.Add(new(source!, BarChip.Language.LangService.Instance.GetValue("UiSourceNotConnectedYet"), existing.PerChip || existing.SourceId == "chip"));
         PublicSource = SourceChoices.FirstOrDefault(s => s.Key == source) ?? SourceChoices.FirstOrDefault();
         RefreshProperties(existing?.Path);
         PublicText = existing?.Text ?? "";
@@ -648,7 +648,7 @@ public partial class CsvTemplateDesignerViewModel
         PublicInRows = dataColumn || !CanPlaceAtTop || existing is not null && _definition.Common.Contains(id!);
         var column = OutputColumns.FirstOrDefault(c => c.Key == "common|" + id);
         PublicColumnPosition = column is not null ? OutputColumns.IndexOf(column) + 1 : dataColumn ? OutputColumns.Count + 1 : _definition.Common.Count + 1;
-        if (existing is { IsLiteral: false } && PropertyChoices.All(p => p.Path != existing.Path)) { PublicProperty = null; PublicError = "原属性不存在，请重新选择。"; }
+        if (existing is { IsLiteral: false } && PropertyChoices.All(p => p.Path != existing.Path)) { PublicProperty = null; PublicError = BarChip.Language.LangService.Instance.GetValue("UiTheOriginalPropertyIsUnavailableSelectAgain"); }
         RaisePropertyChanged(nameof(PublicDialogTitle)); RaisePropertyChanged(nameof(PublicSubmitText)); RaisePropertyChanged(nameof(PublicMaxPosition)); Overlay = "public";
     }
     /// <summary>
@@ -658,8 +658,8 @@ public partial class CsvTemplateDesignerViewModel
     {
         if (!CanEdit) return;
         if (PublicSource is null || !IsLiteralSource && PublicProperty is null || string.IsNullOrWhiteSpace(PublicName) || !(PublicAtTop || PublicInRows))
-        { PublicError = "请选择内容来源、填写输出名称，并选择输出位置。"; return; }
-        if (PublicAtTop && !CanPlaceAtTop) { PublicError = "Chip 信息只能放在数据行。"; return; }
+        { PublicError = BarChip.Language.LangService.Instance.GetValue("UiSelectAContentSourceEnterAnOutputNameAnd"); return; }
+        if (PublicAtTop && !CanPlaceAtTop) { PublicError = BarChip.Language.LangService.Instance.GetValue("UiChipInformationCanOnlyAppearInDataRows"); return; }
         var id = _publicId ?? "custom-" + Guid.NewGuid(); var label = PublicName.Trim();
         try
         {
@@ -703,7 +703,7 @@ public partial class CsvTemplateDesignerViewModel
     [RelayCommand] private void ApplyNote()
     {
         if (!CanEdit) return;
-        if (string.IsNullOrWhiteSpace(NoteLabel)) { NoteError = "请填写说明文字。"; return; }
+        if (string.IsNullOrWhiteSpace(NoteLabel)) { NoteError = BarChip.Language.LangService.Instance.GetValue("UiEnterNoteText"); return; }
         try { var definition = Definition; definition.Notes.Add(new() { Label = NoteLabel, Value = NoteValue }); UpdateDefinition(definition.Json()); CloseOverlay(); }
         catch (Exception ex) { NoteError = ex.Message; }
     }
@@ -780,22 +780,22 @@ public partial class CsvTemplateDesignerViewModel
         if (IsStationDrawer && _definition.StationSnapshots.FirstOrDefault(s => s.StationId == _drawerStation) is { } station)
         {
             DrawerTitle = station.Code + " · " + station.Name;
-            DrawerIntro = "本工位的测量点来自测试条件。默认输出所有点；指标的增减只影响当前工位。";
+            DrawerIntro = BarChip.Language.LangService.Instance.GetValue("UiMeasurementPointsComeFromStationTestConditionsAllPoints");
             var selected = SelectedPoints(station).Select(p => p.Key).ToHashSet(); var active = MetricsFor(station.StationId).Select(m => m.Id).ToHashSet();
             UpdateChoices(DrawerPoints, station.Points.Select(p => (p.Key, p.Label(), p.SourceId + " · " + p.Name, selected.Contains(p.Key), "", "common", "")),
                 (id, on) => Change(s => { if (!s.PointSelections.TryGetValue(_drawerStation, out var points)) s.PointSelections[_drawerStation] = points = station.Points.Select(p => p.Key).ToList(); Select(points, id, on); }));
             _definition.StationRules.TryGetValue(station.StationId, out var rule);
             foreach (var (items, point) in new[] { (DrawerResultMetrics, false), (DrawerPointMetrics, true) })
                 UpdateChoices(items, CsvTemplateDefinition.AllMetrics.Where(m => m.Point == point).Select(m => (m.Id, m.SelectionLabel, "", active.Contains(m.Id), m.Unit, "common",
-                    rule?.Include.Contains(m.Id) == true ? "单独添加" : rule?.Exclude.Contains(m.Id) == true ? "单独排除" : "")), ChangeStationMetric);
-            DrawerSummary = $"当前 {selected.Count} 个测量点，输出 {OutputColumns.Count(c => c.Group == _drawerStation)} 列。" + (_definition.PointSelections.ContainsKey(_drawerStation) ? "点位模式：手动选择。" : "点位模式：全部配置点。");
+                    rule?.Include.Contains(m.Id) == true ? BarChip.Language.LangService.Instance.GetValue("UiAddIndividually") : rule?.Exclude.Contains(m.Id) == true ? BarChip.Language.LangService.Instance.GetValue("UiExcludeIndividually") : "")), ChangeStationMetric);
+            DrawerSummary = BarChip.Language.LangService.Instance.Format("Ui0MeasurementPoints1OutputColumns", selected.Count, OutputColumns.Count(c => c.Group == _drawerStation)) + (_definition.PointSelections.ContainsKey(_drawerStation) ? BarChip.Language.LangService.Instance.GetValue("UiPointModeManualSelection") : BarChip.Language.LangService.Instance.GetValue("UiPointModeAllConfiguredPoints"));
         }
         if (IsColumnDrawer)
         {
             SelectedOutputColumn = OutputColumns.FirstOrDefault(c => c.Key == _drawerColumn);
             if (SelectedOutputColumn is not { } column) { CloseOverlay(); return; }
-            DrawerTitle = "调整这一列"; DrawerIntro = "来源：" + column.Condition + " / " + column.Label;
-            DrawerSummary = "改表头不会改变数据来源。工位与测量点始终按稳定 ID 匹配。";
+            DrawerTitle = BarChip.Language.LangService.Instance.GetValue("UiEditThisColumn"); DrawerIntro = BarChip.Language.LangService.Instance.GetValue("UiSource2") + column.Condition + " / " + column.Label;
+            DrawerSummary = BarChip.Language.LangService.Instance.GetValue("UiChangingHeadersDoesNotChangeDataSourcesStationsAnd");
             RaisePropertyChanged(nameof(ColumnFormat)); RaisePropertyChanged(nameof(CanApplyAllFormats)); RaisePropertyChanged(nameof(ColumnPosition)); RaisePropertyChanged(nameof(CanEditColumnSource));
         }
     }

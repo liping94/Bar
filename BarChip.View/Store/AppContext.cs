@@ -41,7 +41,7 @@ public class AppContext
     public void BindHardware(HardwareService hardware)
     {
         if (_sourceRanges is not null && !ReferenceEquals(_sourceRanges.Hardware, hardware))
-            throw new InvalidOperationException("参数上下文已经关联其它硬件目录。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTheParameterContextIsAlreadyLinkedToAnotherHardware"));
         _sourceRanges ??= new SourceRangeSynchronizationService(this, hardware);
         _sourceRanges.SynchronizeAll();
     }
@@ -76,10 +76,10 @@ public class AppContext
         Models = modelStore ?? (enableModels ? new TestModelStore() : null);
         _legacyPlotKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
         CsvTemplates = new Services.CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
-        CsvSources.Register("CurrentHome", "首页输入（当前值）", () => Condition?.OperationCondition);
-        CsvSources.Register("System", "系统信息（当前值）", () => new CsvSystemInfo(ActiveModel?.Name, ActiveModel?.Code,
+        CsvSources.Register("CurrentHome", BarChip.Language.LangService.Instance.GetValue("UiHomeInputsCurrent"), () => Condition?.OperationCondition);
+        CsvSources.Register("System", BarChip.Language.LangService.Instance.GetValue("UiSystemInformationCurrent"), () => new CsvSystemInfo(ActiveModel?.Name, ActiveModel?.Code,
             System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString()));
-        CsvSources.RegisterRow("ChipSummary", "Chip 测试汇总", row => new CsvChipResultSummary(row.TestResults.Count(result => result is not null)));
+        CsvSources.RegisterRow("ChipSummary", BarChip.Language.LangService.Instance.GetValue("UiChipTestSummary"), row => new CsvChipResultSummary(row.TestResults.Count(result => result is not null)));
     }
 
     public event EventHandler<StationConfigurationChangedEventArgs>? StationPlotsChanged;
@@ -92,7 +92,7 @@ public class AppContext
     public PlotTypeConfigurationService GetPlotTypes(Guid stationId)
     {
         if (_stationPlots is null || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
-            throw new InvalidOperationException("工位不存在或参数尚未初始化。");
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationIsMissingOrParametersAreNotInitialized"));
         lock (_plotServices)
         {
             if (_plotServices.TryGetValue(stationId, out var existing)) return existing;
@@ -100,7 +100,7 @@ public class AppContext
             var service = new PlotTypeConfigurationService(scope.Read(stationId), async library =>
             {
                 if (!ReferenceEquals(scope, _stationPlots) || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
-                    throw new InvalidOperationException("工位已删除或型号已切换，不能保存原工位曲线。");
+                    throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationDeletedOrModelChangedCannotSaveChartsFor"));
                 await scope.SaveAsync(stationId, library);
             });
             service.Changed += (_, _) => StationPlotsChanged?.Invoke(this, new(stationId));
@@ -126,8 +126,8 @@ public class AppContext
         var path = Path.IsPathRooted(_parameterPath) ? _parameterPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pss","Storage",_parameterPath);
         if (!File.Exists(path)) return Array.Empty<(string,ProcessCondition)>();
         var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),new JsonSerializerSettings { TypeNameHandling=TypeNameHandling.Auto })
-            ?? throw new InvalidDataException("参数文件无法读取，不能检查硬件引用。");
-        condition.NormalizeStations(); return new[] { ("已保存参数",condition) };
+            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCannotReadParameterFileToCheckHardwareReferences"));
+        condition.NormalizeStations(); return new[] { (BarChip.Language.LangService.Instance.GetValue("UiSavedParameters"),condition) };
     }
     /// <summary>
     /// 可选测试型号。
@@ -199,7 +199,7 @@ public class AppContext
         var needsStationIds = condition!.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
         condition.NormalizeStations();
         if (needsStationIds && loadedFromFile && !await LocalStorage.Instance.WriteAsync(_parameterPath, condition))
-            throw new IOException("保存旧参数工位身份失败，无法迁移曲线配置。");
+            throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveStationIdentitiesChartSettingsCouldNot"));
         Condition = condition;
         if (_stationPlots is null)
         {
@@ -258,7 +258,7 @@ public class AppContext
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SaveUnsavedModelChangesAsync()
     {
-        if (HasUnsavedCondition && !await SaveAsync()) throw new IOException("保存当前型号参数失败。");
+        if (HasUnsavedCondition && !await SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveParametersForTheCurrentModel"));
         await SavePendingModelDraftsAsync();
     }
 
@@ -278,7 +278,7 @@ public class AppContext
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SwitchModelAsync(Guid id)
     {
-        if (Models is null) throw new InvalidOperationException("当前环境没有启用测试型号库。");
+        if (Models is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTheTestModelLibraryIsNotEnabledInThis"));
         await InitParam;
         if (ActiveModel?.Id == id) return;
         var previousCondition = Condition;
@@ -367,16 +367,16 @@ public class AppContext
         foreach (var station in Condition!.StationConditions)
         {
             if (!(station.TemperatureCalibration ??= new()).IsValid)
-                throw new InvalidOperationException($"{station.Info?.Description}的温度校准参数无效。");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureCalibrationSettingsAreInvalid", station.Info?.Description));
             var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError();
             if (temperatureError is not null)
-                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的温度条件未完成：{temperatureError}");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
             var errors = Services.ClassificationService.Validate(station);
             if (errors.Count > 0)
-                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的分档配置未完成：{errors[0]}");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0BinningConfigurationIsIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), errors[0]));
             var qualificationErrors = Services.QualificationService.Validate(station);
             if (qualificationErrors.Count > 0)
-                throw new InvalidOperationException($"{station.Info?.Description ?? "工位"}的合格条件未完成：{qualificationErrors[0]}");
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
         }
         var saved = Models is not null && ActiveModel is not null
             ? await SaveModelConditionAsync() : await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);

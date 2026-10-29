@@ -8,7 +8,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed class GradeNode : BindableBase
+public sealed class GradeNode : BarChip.Share.Localization.LocalizedBindableBase
 {
     private readonly Action<GradeNode>? _toggleEnabled;
     /// <summary>
@@ -96,7 +96,7 @@ public sealed class GradeNode : BindableBase
     public void Toggle() { IsExpanded = !IsExpanded; RaisePropertyChanged(nameof(Chevron)); }
 }
 
-public sealed class ClassificationRangeEditor : BindableBase, IDisposable
+public sealed class ClassificationRangeEditor : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
     /// <summary>
     /// 型号或编辑模型。
@@ -174,7 +174,7 @@ public sealed class ClassificationRangeEditor : BindableBase, IDisposable
     public void Dispose() => Model.PropertyChanged -= OnChanged;
 }
 
-public sealed class ClassificationRuleEditor : BindableBase, IDisposable
+public sealed class ClassificationRuleEditor : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
 {
     private readonly Func<IReadOnlyList<GradeNode>> _metrics;
     private readonly Action _edited;
@@ -230,12 +230,12 @@ public sealed class ClassificationRuleEditor : BindableBase, IDisposable
     /// <summary>
     /// 选择操作提示。
     /// </summary>
-    public string SelectionHint => !IsEnabled ? "不参与分档 · 配置保留"
-        : HasMissingSelection ? "属性停用或点位缺失 · 原范围保留" : Model.Target is null ? "请选择判断项" : "";
+    [BarChip.Language.LocalizedProperty] public string SelectionHint => !IsEnabled ? BarChip.Language.LangService.Instance.GetValue("UiBinningDisabledSettingsRetained")
+        : HasMissingSelection ? BarChip.Language.LangService.Instance.GetValue("UiPropertyDisabledOrPointMissingRangesRetained") : Model.Target is null ? BarChip.Language.LangService.Instance.GetValue("UiSelectACriterion") : "";
     /// <summary>
     /// 属性元数据路径。
     /// </summary>
-    public string PropertyPath => SelectedMetric?.PropertyPath ?? (Model.Target is { } target ? $"{target.CollectionId ?? ""}{(target.PointId is null ? "" : "[缺失点位]")}{(target.CollectionId is null ? "" : ".")}{target.MetricId}" : "");
+    [BarChip.Language.LocalizedProperty] public string PropertyPath => SelectedMetric?.PropertyPath ?? (Model.Target is { } target ? $"{target.CollectionId ?? ""}{(target.PointId is null ? "" : BarChip.Language.LangService.Instance.GetValue("UiMissingPoint"))}{(target.CollectionId is null ? "" : ".")}{target.MetricId}" : "");
     /// <summary>
     /// 刷新界面或缓存中的当前状态。
     /// </summary>

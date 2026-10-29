@@ -1,4 +1,4 @@
-﻿using Prism.Mvvm;
+using Prism.Mvvm;
 
 using System.Collections.ObjectModel;
 using System.ComponentModel;

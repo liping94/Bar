@@ -9,7 +9,7 @@ public partial class AccountPasswordBox : UserControl
     public static readonly DependencyProperty PasswordProperty = DependencyProperty.Register(nameof(Password), typeof(string), typeof(AccountPasswordBox),
         new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnPasswordValueChanged));
     public static readonly DependencyProperty PlaceholderProperty = DependencyProperty.Register(nameof(Placeholder), typeof(string), typeof(AccountPasswordBox), new PropertyMetadata(""));
-    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(string), typeof(AccountPasswordBox), new PropertyMetadata("密码"));
+    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(string), typeof(AccountPasswordBox), new PropertyMetadata(""));
     /// <summary>
     /// 密码。
     /// </summary>
@@ -25,7 +25,11 @@ public partial class AccountPasswordBox : UserControl
     /// <summary>
     /// 初始化 AccountPasswordBox 实例。
     /// </summary>
-    public AccountPasswordBox() => InitializeComponent();
+    public AccountPasswordBox()
+    {
+        SetResourceReference(LabelProperty, "DbPassword");
+        InitializeComponent();
+    }
     /// <summary>
     /// 将键盘焦点移入密码编辑控件。
     /// </summary>

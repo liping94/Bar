@@ -1,4 +1,4 @@
-﻿using BarChip.PermissionControl.Abstractions;
+using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Enums;
 using BarChip.PermissionControl.Models;
 
@@ -36,26 +36,26 @@ public static class ApplicationPermissions
    /// </summary>
    public static IReadOnlyList<Group> Groups { get; } = new[]
    {
-      new Group(Operation, "测试操作", "OperationView", new[] {
-         new Page(Operation + ".Stations", "工位"), new Page(Operation + ".Chips", "Bar / Chip"),
-         new Page(Operation + ".Comparison", "曲线对比"), new Page(Operation + ".Results", "测试记录"),
-         new Page(Operation + ".Logs", "日志"), new Page(Operation + ".Magazine", "上料盒") }),
-      new Group(Parameters, "测试参数", "TestSettingView", new[] {
-         new Page(Parameters + ".Test", "测试条件", "TestConditionView"),
-         new Page(Parameters + ".Metering", "计量点条件", "MeteringConditionView"),
-         new Page(Parameters + ".Spectral", "光谱测试条件", "SpectralConditionView"),
-         new Page(Parameters + ".Ea", "EA测试条件", "EaConditionView"),
-         new Page(Parameters + ".Temperature", "温度条件", "TemperatureView"),
-         new Page(Parameters + ".Qualification", "合格条件", "QualificationView"),
-         new Page(Parameters + ".Classification", "参数分档规格", "ClassificationView"),
-         new Page(Parameters + ".Curves", "曲线坐标", "CurvilinearView"),
-         new Page(Parameters + ".Flow", "流程配置", "FlowConfigurationView"),
-         new Page(Parameters + ".TemplateCsv", "模板配置", "CsvTemplateDesignerView") }),
-      new Group(Settings, "系统配置", "SystemSettingView", new[] {
-         new Page(Settings + ".Hardware", "硬件配置", "HardwareView"), new Page(Settings + ".Database", "数据配置", "DataBaseView"),
-         new Page(Settings + ".Storage", "数据存储", Available:false), new Page(Settings + ".Factory", "工厂模式", Available:false) }),
-      new Group(Calibration, "系统校准", "CalibrationView", new[] { new Page(Calibration, "系统校准", "CalibrationView") }),
-      new Group(Accounts, "用户与角色", "PermissionManagementView", new[] { new Page(Users,"用户"), new Page(Roles,"角色") })
+      new Group(Operation, BarChip.Language.LangService.Instance.GetValue("HpOperation"), "OperationView", new[] {
+         new Page(Operation + ".Stations", BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", "Bar / Chip"),
+         new Page(Operation + ".Comparison", BarChip.Language.LangService.Instance.GetValue("UiChartComparison")), new Page(Operation + ".Results", BarChip.Language.LangService.Instance.GetValue("UiTestRecords")),
+         new Page(Operation + ".Logs", BarChip.Language.LangService.Instance.GetValue("UiLog")), new Page(Operation + ".Magazine", BarChip.Language.LangService.Instance.GetValue("UiMagazine")) }),
+      new Group(Parameters, BarChip.Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
+         new Page(Parameters + ".Test", BarChip.Language.LangService.Instance.GetValue("TsvMenuTest"), "TestConditionView"),
+         new Page(Parameters + ".Metering", BarChip.Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
+         new Page(Parameters + ".Spectral", BarChip.Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
+         new Page(Parameters + ".Ea", BarChip.Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),
+         new Page(Parameters + ".Temperature", BarChip.Language.LangService.Instance.GetValue("TsvMenuTemperature"), "TemperatureView"),
+         new Page(Parameters + ".Qualification", BarChip.Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
+         new Page(Parameters + ".Classification", BarChip.Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
+         new Page(Parameters + ".Curves", BarChip.Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
+         new Page(Parameters + ".Flow", BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView"),
+         new Page(Parameters + ".TemplateCsv", BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
+      new Group(Settings, BarChip.Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
+         new Page(Settings + ".Hardware", BarChip.Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", BarChip.Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
+         new Page(Settings + ".Storage", BarChip.Language.LangService.Instance.GetValue("UiDataStorage"), Available:false), new Page(Settings + ".Factory", BarChip.Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
+      new Group(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
+      new Group(Accounts, BarChip.Language.LangService.Instance.GetValue("HpMenuPolicy"), "PermissionManagementView", new[] { new Page(Users,BarChip.Language.LangService.Instance.GetValue("UiUsers")), new Page(Roles,BarChip.Language.LangService.Instance.GetValue("UiRoles")) })
    };
    /// <summary>
    /// 可导航页面集合。

@@ -24,7 +24,7 @@ public sealed class PermissionNavigationLoader : IRegionNavigationContentLoader
    public object LoadContent(IRegion region, NavigationContext context)
    {
       var target = Uri.UnescapeDataString(context.Uri.OriginalString.Split('?')[0].TrimStart('/'));
-      if (!PermissionSession.Current.CanNavigate(target)) throw new UnauthorizedAccessException("当前账号无权打开该页面。");
+      if (!PermissionSession.Current.CanNavigate(target)) throw new UnauthorizedAccessException(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotOpenThisPage"));
       return _inner.LoadContent(region, context);
    }
 }

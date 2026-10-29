@@ -111,17 +111,17 @@ internal sealed class ConfiguredPlotRenderer
             .GroupBy(series => series.SourceKey!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var missing = configuration.Series.Where(s => s.Visible && !sources.ContainsKey(s.SourceKey)).Select(s => s.SourceKey).Distinct().ToArray();
         var issues = new List<string>();
-        if (duplicateKeys.Length > 0) issues.Add("数据键重复：" + string.Join("、", duplicateKeys));
-        if (data.Count > keyedData.Length) issues.Add("曲线数据缺少 SourceKey");
+        if (duplicateKeys.Length > 0) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiDuplicateDataKeys") + string.Join("、", duplicateKeys));
+        if (data.Count > keyedData.Length) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiChartDataIsMissingSourceKey"));
         foreach (var source in keyedData)
         {
             if (source.X is null || source.Y is null || source.X.Length != source.Y.Length)
-                issues.Add($"数据键 {source.SourceKey} 的 X/Y 长度不匹配");
-            else if (source.X.Length == 0) issues.Add($"数据键 {source.SourceKey} 的数据为空");
+                issues.Add(BarChip.Language.LangService.Instance.Format("UiXYLengthMismatchForDataKey0", source.SourceKey));
+            else if (source.X.Length == 0) issues.Add(BarChip.Language.LangService.Instance.Format("UiDataKey0IsEmpty", source.SourceKey));
             else if (!source.X.All(double.IsFinite) || !source.Y.All(double.IsFinite))
-                issues.Add($"数据键 {source.SourceKey} 包含非有限数值");
+                issues.Add(BarChip.Language.LangService.Instance.Format("UiDataKey0ContainsNonFiniteValues", source.SourceKey));
         }
-        if (missing.Length > 0 && data.Count > 0) issues.Add("缺少有效数据：" + string.Join("、", missing));
+        if (missing.Length > 0 && data.Count > 0) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiMissingValidData") + string.Join("、", missing));
         MissingSources = string.Join("；", issues);
         foreach (var s in configuration.Series.Where(s => s.Visible))
         {

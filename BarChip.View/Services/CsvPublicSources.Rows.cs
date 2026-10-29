@@ -24,9 +24,9 @@ public sealed partial class CsvPublicSources
     public void RegisterRow<T>(string key, string label, Func<CsvAggregateRecord, T?> read) where T : class
     {
         if (string.IsNullOrWhiteSpace(key) || !char.IsLetter(key[0]) || key.Any(c => !char.IsLetterOrDigit(c) && c != '_'))
-            throw new ArgumentException("来源 ID 只能使用字母、数字和下划线，并以字母开头。", nameof(key));
+            throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiSourceIDsMustStartWithALetterAndContain"), nameof(key));
         if (key is "document" or "chip" || typeof(CsvChipInfo).GetProperty(key) is not null || _sources.ContainsKey(key))
-            throw new ArgumentException("来源 ID 与已有或保留的来源冲突。", nameof(key));
+            throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiSourceIDConflictsWithAnExistingOrReservedSource"), nameof(key));
         _rowSources[key] = new(key, label, typeof(T), row => read(row));
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -55,10 +55,10 @@ public sealed partial class CsvPublicSources
             {
                 object? value;
                 try { value = source.Read(record); }
-                catch (Exception ex) { throw new InvalidOperationException($"第 {result.Count + 1} 颗 Chip 的“{source.Label}”计算失败：{ex.Message}", ex); }
+                catch (Exception ex) { throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiChip0CalculationOf1Failed2", result.Count + 1, source.Label, BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), ex); }
                 var snapshot = Describe(source.Type, value, source.Key + ".", source.Label, CsvValueSource.Common,
                     result.Count == 0 ? descriptions : [], 0);
-                if (!common.TryAdd(source.Key, snapshot)) throw new InvalidOperationException($"Chip 数据中已存在 {source.Key}，请为逐行来源选择独立的 ID。");
+                if (!common.TryAdd(source.Key, snapshot)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiChipDataAlreadyContains0ChooseAUniqueID", source.Key));
             }
             result.Add(new(common, record.TestResults));
         }
@@ -79,7 +79,7 @@ public sealed partial class CsvPublicSources
         if (value is IReadOnlyDictionary<string, object?> dictionary)
             return dictionary.ToDictionary(p => p.Key, p => p.Value is null || p.Value is string || p.Value.GetType().IsValueType
                 ? p.Value : SnapshotCommon(p.Value, depth + 1), StringComparer.Ordinal);
-        return Describe(value.GetType(), value, "", "当前 Chip", CsvValueSource.Common, [], depth);
+        return Describe(value.GetType(), value, "", BarChip.Language.LangService.Instance.GetValue("UiCurrentChip"), CsvValueSource.Common, [], depth);
     }
 }
 
@@ -87,4 +87,4 @@ public sealed partial class CsvPublicSources
 /// 单颗芯片的工位结果数量汇总。
 /// </summary>
 /// <param name="ResultCount">操作结果数量。</param>
-public sealed record CsvChipResultSummary([property: DisplayName("工位结果数")] int ResultCount);
+public sealed record CsvChipResultSummary([property: BarChip.Language.LocalizedDisplayName("UiStationResultCount")] int ResultCount);
