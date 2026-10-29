@@ -149,7 +149,9 @@ public sealed class FlowRuntimeModule : IModule
    /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
-      //Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(FlowRuntimeModule).Assembly);
+      // 生产运行和编辑器试运行共用此注册入口，必须先注入 Action 工厂，再解析执行服务。
+      // 保留按需模块加载：进入首页时不扫描动作目录，每个运行节点仍创建独立的 Action。
+      Services.FlowEditorServices.Register(containerRegistry, typeof(StartAction).Assembly, typeof(FlowRuntimeModule).Assembly);
       containerRegistry.RegisterSingleton<Services.OperationExecutionService>(provider =>
       {
          Services.OperationStartupMetrics.Mark("execution-created");

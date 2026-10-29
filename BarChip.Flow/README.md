@@ -61,7 +61,7 @@ Action 工厂、业务数据工厂及脚本都不应直接操作 WPF 控件；�
 
 1. 在业务类库添加具体类，实现 `IFlowAction` 或继承 `FlowAction<TData>`，引用 `FlowEngine`。
 2. 在类上标记 `[FlowAction]`，在需要编辑的公开属性上标记 `[FlowParameter]`。
-3. 在 `ConditionNavigationModule.RegisterTypes` 中已有的 `FlowEditorServices.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
+3. 在 `FlowRuntimeModule.RegisterTypes` 中已有的 `FlowEditorServices.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
 4. 重新编译启动，在 Action 库搜索、拖入、连线并校验，最后点击原有“保存”按钮。
 
 下面是可以直接复制的完整例子，源文件为 [RepeatLogAction.cs](Examples/RepeatLogAction.cs)。该源文件由自动化测试直接编译并执行，文档目录不自动注册成生产内置 Action。

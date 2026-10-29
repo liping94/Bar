@@ -568,25 +568,24 @@
                                         Style="{StaticResource TestModelPrimary}" />
                                 </StackPanel>
                                 <Button
-                                    x:Name="MoreButton"
-                                    Style="{StaticResource TestModelIconButton}"
-                                    Content="···"
-                                    FontWeight="Bold"
+                                    Command="{Binding AskDeleteCommand}"
+                                    IsEnabled="{Binding CanDelete}"
+                                    Style="{StaticResource TestModelSecondary}"
+                                    Foreground="{DynamicResource DangerBrush}"
                                     VerticalAlignment="Center"
-                                    Click="OnMoreClick"
-                                    ToolTip="更多操作"
-                                    AutomationProperties.Name="更多型号操作"
+                                    ToolTip="删除选中型号；正在使用的型号不可删除"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    AutomationProperties.Name="删除型号"
                                     HorizontalAlignment="Left">
-                                    <Button.ContextMenu>
-                                        <ContextMenu
-                                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
-                                            <MenuItem
-                                                Header="删除型号"
-                                                Command="{Binding AskDeleteCommand}"
-                                                IsEnabled="{Binding CanDelete}"
-                                                Foreground="{DynamicResource DangerBrush}" />
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <Path
+                                            Data="{StaticResource TestModelDeleteIcon}"
+                                            Style="{StaticResource TestModelButtonIcon}"
+                                            Margin="0,0,8,0" />
+                                        <TextBlock
+                                            Text="删除型号" />
+                                    </StackPanel>
                                 </Button>
                             </Grid>
                             <Grid

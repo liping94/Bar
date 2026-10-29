@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using BarChip.View.ViewModels;
@@ -93,19 +92,10 @@ public partial class TestModelDialogView : UserControl
         }
     }
 
-    private void OnMoreClick(object sender, RoutedEventArgs e)
-    {
-        if (MoreButton.ContextMenu is not { } menu) return;
-        menu.PlacementTarget = MoreButton;
-        menu.Placement = PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
-
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || DataContext is not TestModelDialogViewModel model) return;
-        // 下拉框和更多菜单先处理自己的 Esc，下一次才退出当前编辑状态。
-        if (MoreButton.ContextMenu?.IsOpen == true) { MoreButton.ContextMenu.IsOpen = false; e.Handled = true; return; }
+        // 下拉框先处理自己的 Esc，下一次才退出当前编辑状态。
         if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true }) return;
         model.CloseCommand.Execute(null);
         e.Handled = true;

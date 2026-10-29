@@ -22,6 +22,8 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，`FlowEditorServices` 连接动作目录、脚本和工位构建器，执行由 `BarChip.Flow` / `FlowEngine` 完成。CSV 模板页面使用原生 WPF，`CsvTemplateDefinition.Compile` 将分组规则展开为通用文件模板。
 
+生产开始或进入流程编辑器时，按需加载 `FlowRuntimeModule`。该模块必须先调用 `FlowEditorServices.Register`，注册动作目录、脚本服务及通过容器创建独立 Action 的工厂，再注册 `OperationExecutionService`。遗漏该调用会导致单工位、单颗 Chip 也在“开始”节点报“未配置 Action 工厂”。新增动作程序集统一追加到此调用中，不能通过注释注册来优化首页启动；首页延迟加载由 `OperationExecutionFactory` 负责。
+
 `AppContext` 协调型号切换、统一保存及草稿恢复。设备目录变化通过 `SourceRangeSynchronizationService` 同步所有工位的档位引用，即使对应条件页面尚未打开也会同步。
 
 光谱点位的默认名称为 `Osa0`、`Osa1` 等，由通用计量编辑器根据条件类型和序号生成。`SpectralMeteringViewModel` 初始化时固定使用 `DataType.Osa`，避免旧配置中保存的枚举数字因枚举顺序变化被读成 `Vf`。已有点位名称和 `PointId` 保持原样，名称仍可在页面中编辑；维护时不要通过调整枚举顺序修正单个页面的名称。

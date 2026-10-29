@@ -479,6 +479,8 @@ public partial class OperationViewModel : BindableBase, INavigationAware
          await RefreshTodaySummaryAsync();
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
+         // 启动会恢复上次使用的型号，但不会触发手动切换事件；主动刷新已绑定的型号名称。
+         RaisePropertyChanged(nameof(ActiveModelName));
          Settings = _context.Condition!.OperationCondition ??= new();
          Settings.IsLocked = true;
          if (!_initialized)
