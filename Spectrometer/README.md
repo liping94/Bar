@@ -6,4 +6,4 @@
 
 具体型号协议和算法需要由设备实现补充。`BarChip.Flow/Actions/OsaScanAction.cs` 当前演示按工位键联合申请源表与光谱仪，不代表完整光谱扫描算法已完成。
 
-构建：`dotnet build Spectrometer/Spectrometer.csproj`；接入链路由 `BarChip.Hardware.Tests` 验证。设备租约见 [硬件层说明](../BarChip.Hardware/README.md)，点位与曲线身份见 [综合说明](../PROJECT_GUIDE.md)。
+构建：`dotnet build Spectrometer/Spectrometer.csproj`。设备接入后检查采集与释放行为；设备租约见 [硬件层说明](../BarChip.Hardware/README.md)，点位与曲线身份见 [综合说明](../PROJECT_GUIDE.md)。

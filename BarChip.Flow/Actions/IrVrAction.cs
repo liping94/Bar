@@ -3,19 +3,19 @@ using FlowEngine;
 namespace BarChip.Flow.Actions;
 
 [FlowAction("builtin.irvr","IRVR测试", Display = "IRVR测试",SupportsScript = true,Icon = "IrVr")]
-public class IrVrAction : IFlowAction
+public class IrVrAction : BaseAction
 {
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name => "irvr测试";
+   public override string Name => "irvr测试";
    /// <summary>
    /// 逐点生成 IRVR 演示数据，并向当前反向电流通道追加采样点。
    /// </summary>
    /// <param name="context">执行上下文。</param>
    /// <param name="cancellationToken">用于取消操作的令牌。</param>
    /// <returns>表示异步操作完成的任务。</returns>
-   public async Task ExecuteAsync(
+   public override async Task ExecuteAsync(
       IProcessContext context,
       CancellationToken cancellationToken)
    {

@@ -95,16 +95,19 @@ public sealed class HardwareRuntimeService : IDisposable
     /// </summary>
     /// <param name="device">设备配置。</param>
     /// <param name="connection">通信连接。</param>
-    public void Attach(HardwareDevice device, ICommunication connection)
+    /// <param name="connectionMode">已经打开的会话使用的接口。</param>
+    public void Attach(HardwareDevice device, ICommunication connection, InstrumentConnectionMode connectionMode)
     {
         ArgumentNullException.ThrowIfNull(connection);
         if (device.Id == Guid.Empty || device.Kind is not (StationDeviceKinds.SourceMeter or StationDeviceKinds.Spectrometer))
             throw new ArgumentException("设备 ID 或类型无效。", nameof(device));
+        if (!Enum.IsDefined(typeof(InstrumentConnectionMode), connectionMode))
+            throw new ArgumentOutOfRangeException(nameof(connectionMode));
         lock (_sync)
         {
             ThrowIfDisposed();
             if (!connection.IsConnected) throw new InvalidOperationException("不能注册尚未连接的通信会话。");
-            if (!_connections.TryAdd(device.Id, new Entry(device, connection)))
+            if (!_connections.TryAdd(device.Id, new Entry(device, connection, connectionMode)))
                 throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
         }
     }
@@ -222,7 +225,7 @@ public sealed class HardwareRuntimeService : IDisposable
                 Notify(entry.Device.Id);
                 if (entry.Motion is null && entry.Driver is null)
                 {
-                    var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed!), linked.Token)
+                    var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed!, entry.ConnectionMode), linked.Token)
                         .ConfigureAwait(false);
                     if (entry.Device.Kind == StationDeviceKinds.SourceMeter ? driver is not ISourceMeter : driver is not ISpectrometer)
                     {
@@ -330,9 +333,10 @@ public sealed class HardwareRuntimeService : IDisposable
         /// </summary>
         /// <param name="device">设备配置。</param>
         /// <param name="connection">通信连接。</param>
-        public Entry(HardwareDevice device, ICommunication connection)
+        public Entry(HardwareDevice device, ICommunication connection, InstrumentConnectionMode connectionMode)
         {
             Device = device; Connection = connection; Borrowed = new BorrowedCommunication(connection);
+            ConnectionMode = connectionMode;
         }
         /// <summary>
         /// 初始化 Entry 实例。
@@ -349,6 +353,8 @@ public sealed class HardwareRuntimeService : IDisposable
         /// 通信连接。
         /// </summary>
         public ICommunication? Connection { get; }
+        /// <summary>仪器连接的接口，随会话固定。</summary>
+        public InstrumentConnectionMode ConnectionMode { get; }
         /// <summary>
         /// 借用的通信接口。
         /// </summary>
@@ -448,11 +454,6 @@ public sealed class HardwareRuntimeService : IDisposable
         /// 运动控制器接口。
         /// </summary>
         public ITcpCommunicationClient MotionController => Motion(GetSingle(StationDeviceKinds.MotionController));
-        /// <summary>
-        /// 运行日志输出入口。
-        /// </summary>
-        public ITcpCommunicationClient Monitor => MotionController;
-
         /// <summary>
         /// 取得已申请的运动控制客户端。
         /// </summary>

@@ -1,4 +1,4 @@
-# 多数据库存储使用说明
+﻿# 多数据库存储使用说明
 
 **业务构造函数注入 `IDatabaseServiceFactory`，自行调用 `Create(DatabaseProvider.SQLite)` 选择连接，获得统一的 `IDataService`。应用只注册工厂接口；每个创建的实例固定对应一个连接，通过泛型方法操作不同实体。**
 
@@ -53,7 +53,7 @@ _data.Insert(resultItem.Snapshot());
 // _data.Insert<ResultItem>(resultItem.Snapshot());
 ```
 
-`Snapshot()` 捕获当前测量值及独立的光谱点数组，避免后续测试修改正在保存的数据。同一对象的快照保留同一 `Id`；重复插入同一 ID 会抛出 `DuplicateKeyException`。更新已有结果调用 `Update` / `UpdateAsync`；新结果使用新对象或分配新 ID。复测覆盖、保留历史及写入时机由业务决定。
+`Snapshot()` 捕获当前测量值及独立的测量点集合，避免后续测试修改正在保存的数据。同一对象的快照保留同一 `Id`；重复插入同一 ID 会抛出 `DuplicateKeyException`。更新已有结果调用 `Update` / `UpdateAsync`；新结果使用新对象或分配新 ID。复测覆盖、保留历史及写入时机由业务决定。
 
 首次部署时，在你选择的初始化位置创建表/集合一次：
 
@@ -68,6 +68,8 @@ await data.EnsureEntityAsync<ResultItem>(createIfMissing: false);
 ## 3. 配置连接字符串
 
 应用读取可执行文件目录的 `database.json`。源文件是 `BarChip.App/database.json`，构建和发布时自动复制。完整四库示例见 [database.example.json](database.example.json)。
+
+原生 WPF“系统设置 → 数据配置”左侧只列出已添加连接，支持从 SQLite、SQL Server、Oracle、LiteDB 中选择类型新增连接，同类型可添加多个连接；右侧编辑参数，必填项有红色星号和控件下方的验证原因。支持删除、导入、撤销和保存，详见 [数据库配置页面](../BarChip.View/数据库配置说明.md)。`DatabaseConfigurationFile` 负责原文件校验、原子替换、备份及外部修改检测；环境变量只在运行时覆盖，不写回文件。已有名称和类型只读，删除默认连接时清除该引用，保存后重启生效。离线 [HTML 原型](Prototype/index.html) 保留作设计参考。
 
 ```json
 {
@@ -142,12 +144,12 @@ var page = await data.QueryAsync(new QuerySpec<ResultItem>
     Limit = 50
 });
 
-long count = await data.CountAsync<ResultItem>(item => item.Pout > 20);
+long count = await data.CountAsync<ResultItem>(item => item.Ith > 20);
 
 bool updated = await data.UpdateAsync(snapshot);
 int changed = await data.UpdateWhereAsync<ResultItem>(
     item => item.Id == id,
-    item => new ResultItem { Vop = 2.5 });
+    item => new ResultItem { Rank = "A" });
 
 bool deleted = await data.DeleteAsync<ResultItem>(id);
 
@@ -218,7 +220,7 @@ await data.InsertAsync(resultItem.Snapshot());
 | `[DatabaseIndex(Unique = true)]` | 普通非 JSON 属性的单字段索引 |
 | `[JsonColumn]` | 数组、列表、字典或嵌套对象整体序列化保存和还原 |
 
-现有 `ResultItem` 已标记 `[Table("ResultItems")]`、`[Key] Id` 和 `[JsonColumn] OsaPoints`。测量值按普通字段保存，光谱点数组整体保存，包括点位 ID、中心波长、峰值功率、边模抑制比。没有新增 Chip、Bar、工位或测试时间字段。
+`ResultItem` 标记 `[Table("TestResult")]`、`[Key] Id`，保存 Bar/Chip 身份、测试轮次、工位、产品信息快照、状态和测量值；`Vfs`、`Pos`、`Bpos`、`OsaPoints` 均为 JSON 列。`BarTestRun` 映射 `BarTestRuns`，保存本轮必测计划；`ChipTestSummary` 映射 `ChipTestSummaries`，保存最终结论和所用结果 ID。`BarInfo`、`ChipInfo` 仅用于内存组织。详细约束、初始化和迁移说明见 [测试数据模型说明](../BarChip.Common/测试数据模型说明.md)。
 
 实体需要公共无参构造函数，映射属性需要公共读写。不支持复合主键、自增主键、专有 `Column.TypeName`、`Table.Schema` 或自动处理表关联。普通字段支持字符串、布尔、有符号整数、byte、浮点数、decimal、枚举、GUID、时间、字节数组及可空形式。
 
@@ -256,27 +258,23 @@ await data.ExecuteAsync(session =>
 
 旧存储接口、额外结果记录类型、SQLite 专用实现、自动写入及写失败重试按钮均已移除。上述回调现在只更新界面和 `SessionProductionStatistics`。图表、分档、CSV 所需运行时对象保留。账号权限继续使用原权限模块的 LiteDB。
 
-已有 `ProductionRecords.db` 及历史表不会被删除、读取或迁移。你显式初始化时会创建 `ResultItems` 表/集合，显式调用数据服务时才保存结果。生产页统计仅针对本次运行，重启后不加载旧数据库统计。
+已有 `ProductionRecords.db`、旧 `ResultItems` 及历史表不会被删除或自动迁移。显式初始化 `ResultItem` 时创建或检查 `TestResult` 表/集合，已有表缺少字段时需显式迁移；显式调用数据服务时才保存结果。轮次和汇总表也由业务按需初始化。生产页统计仅针对本次运行，重启后不加载旧数据库统计。
 
-## 9. 验证
-
-```powershell
-dotnet run --project BarChip.Data.Tests/BarChip.Data.Tests.csproj
-dotnet run --project BarChip.View.Tests/BarChip.View.Tests.csproj -- --filter DataService
-dotnet run --project BarChip.View.Tests/BarChip.View.Tests.csproj -- --filter ProductionSession
-```
-
-数据层在隔离的临时 SQLite/LiteDB 文件中验证工厂接口枚举选择、实例连接身份、同类型多连接消歧、类型不匹配报错、实例复用/释放及 `IDataService` 的完整泛型契约。覆盖不同实体固定写入同一连接、相同实体在不同实例之间隔离、环境变量、ResultItem/JSON、批量回滚、取消操作及重启。页面测试仅注册 `IDatabaseServiceFactory`，在没有默认连接的情况下解析业务对象，由同一个调用方选择 SQLite 和 LiteDB 并验证数据隔离。
-
-使用 .NET 6、SqlSugarCore 5.1.4.221、LiteDB 5.0.21。SQL Server / Oracle 仅在提供专用测试连接后运行服务器契约；未提供连接时显示 `[SKIP]`，不代表验证通过。测试创建 `BarDataContractTests` 和 `ResultItems`，只清理本次测试插入的数据，保留表。
+## 9. 构建与验证
 
 ```powershell
-$env:PSS_BAR_TEST_SQLSERVER = 'Server=TEST_HOST;Database=TEST_DATABASE;Integrated Security=True;Encrypt=True'
-$env:PSS_BAR_TEST_ORACLE = 'Data Source=TEST_HOST:1521/TEST_SERVICE;User Id=TEST_USER;Password=TEST_PASSWORD'
-dotnet run --project BarChip.Data.Tests/BarChip.Data.Tests.csproj
+dotnet build BarChip.Data/BarChip.Data.csproj
 ```
+
+独立自动化测试工程已移除。接入业务持久化时，使用开发数据库检查连接选择、同类型多连接消歧、类型匹配、实例复用与释放、实体读写、快照、批量回滚及重启读取。
+
+使用 .NET 6、SqlSugarCore 5.1.4.221、LiteDB 5.0.21。SQL Server / Oracle 的连通性和读写行为需要在专用开发数据库中单独验收。
 
 
 ## 源码与项目导航
 
-公共接口和配置位于 [BarChip.Data.Abstractions](../BarChip.Data.Abstractions/README.md)。本项目的 DatabaseServiceFactory 管理连接服务生命周期，DatabaseSession 管理会话，EntityMetadata 与 QueryGuard 约束实体和表达式，NativeMapping 处理各数据库映射。契约测试见 [BarChip.Data.Tests](../BarChip.Data.Tests/README.md)，结果快照及业务持久化边界见 [综合技术说明](../PROJECT_GUIDE.md)。
+公共接口和配置位于 [BarChip.Data.Abstractions](../BarChip.Data.Abstractions/README.md)。本项目的 DatabaseServiceFactory 管理连接服务生命周期，DatabaseSession 管理会话，EntityMetadata 与 QueryGuard 约束实体和表达式，NativeMapping 处理各数据库映射。结果快照及业务持久化边界见 [综合技术说明](../PROJECT_GUIDE.md)。
+
+## 声明式测量集合
+
+ResultItem 的可扩展点集合统一写入 MeasurementData JSON 列，强类型集合使用 NotMapped、JsonIgnore。集合和指标用稳定 Id 保存，新增集合不增加数据库列，Snapshot 自动复制数据属性。现有数据库不会自动迁移或删除旧列。详见 [从零接入测量集合](../BarChip.View/分档扩展与集合来源接入说明.md)。

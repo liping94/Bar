@@ -4,6 +4,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:commonModule="clr-namespace:BarChip.Common;assembly=BarChip.Common"
     x:Class="BarChip.View.Views.LoginView"
@@ -108,33 +109,12 @@
                         Foreground="{DynamicResource TextSecondaryBrush}"
                         FontSize="13"
                         Margin="0,20,0,8" />
-                    <Border
-                        Style="{StaticResource LoginField}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="28" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Path
-                                Data="M4,8 V5 A4,4 0 0 1 12,5 V8 M2,8 H14 V18 H2 Z M8,12 V14"
-                                Stroke="{DynamicResource TextSecondaryBrush}"
-                                StrokeThickness="1.5"
-                                Width="16"
-                                Height="18"
-                                Stretch="Uniform"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center" />
-                            <PasswordBox
-                                x:Name="PasswordInput"
-                                Grid.Column="1"
-                                Style="{StaticResource LoginPassword}"
-                                hc:InfoElement.Placeholder="{DynamicResource LvPwdHolder}"
-                                AutomationProperties.Name="{DynamicResource LvPasswordLabel}"
-                                PasswordChanged="PasswordInput_OnPasswordChanged" />
-                        </Grid>
-                    </Border>
+                    <!-- 复用账号密码框，保留锁图标并支持查看密码。 -->
+                    <uc:AccountPasswordBox
+                        x:Name="PasswordInput"
+                        Password="{Binding Password,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                        Placeholder="{DynamicResource LvPwdHolder}"
+                        Label="{DynamicResource LvPasswordLabel}" />
                     <Grid
                         Margin="0,28,0,0">
                         <Grid.ColumnDefinitions>

@@ -22,21 +22,20 @@ public sealed class TcpCommunication : ICommunication
     /// <summary>
     /// 创建 TCP 通信对象。
     /// </summary>
-    /// <param name="ip">仪表 IP 地址。</param>
-    /// <param name="port">仪表 TCP 端口。</param>
-    /// <param name="timeout">发送和接收超时时间，单位 ms。</param>
-    public TcpCommunication(string ip, int port, int timeout = 3000)
+    /// <param name="option">网口连接配置。</param>
+    public TcpCommunication(LanOption option)
     {
-        if (string.IsNullOrWhiteSpace(ip))
-            throw new ArgumentException("IP 地址不能为空", nameof(ip));
-        if (port is < 1 or > 65535)
-            throw new ArgumentOutOfRangeException(nameof(port));
-        if (timeout <= 0)
-            throw new ArgumentOutOfRangeException(nameof(timeout));
+        ArgumentNullException.ThrowIfNull(option);
+        if (string.IsNullOrWhiteSpace(option.IpAddress))
+            throw new ArgumentException("IP 地址不能为空", nameof(option.IpAddress));
+        if (option.Port is < 1 or > 65535)
+            throw new ArgumentOutOfRangeException(nameof(option.Port));
+        if (option.Timeout <= 0)
+            throw new ArgumentOutOfRangeException(nameof(option.Timeout));
 
-        _ip = ip;
-        _port = port;
-        _timeout = timeout;
+        _ip = option.IpAddress.Trim();
+        _port = option.Port;
+        _timeout = option.Timeout;
     }
 
     /// <summary>

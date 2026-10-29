@@ -38,6 +38,7 @@ public partial class HomePageViewModel(
 {
    private Task? _initialization;
    private string? _navigationTarget;
+   private IRegionNavigationService? _mainNavigation;
    private List<MenuInfo> _allMenus = new();
    /// <summary>
    /// 当前用户是否没有可访问菜单。
@@ -352,6 +353,16 @@ public partial class HomePageViewModel(
       // 因此导航前先加载 MainNavigationModule，保证 RequestNavigate 能解析到对应 View。
       // OnDemandModuleLoader 会自动去重，多次菜单切换不会重复初始化模块。
       moduleLoader.Load(PrismModuleNames.MainNavigationModule);
+      if (manager.Regions.ContainsRegionWithName(RegionConstant.MainRegion))
+      {
+         var navigation = manager.Regions[RegionConstant.MainRegion].NavigationService;
+         if (!ReferenceEquals(navigation, _mainNavigation))
+         {
+            if (_mainNavigation is not null) _mainNavigation.Navigated -= MainNavigated;
+            _mainNavigation = navigation;
+            _mainNavigation.Navigated += MainNavigated;
+         }
+      }
       OperationStartupMetrics.Mark("main-module-ready");
 
       // 模块加载完成后再发起区域导航，Prism 会在此时按需创建目标 View。
@@ -360,5 +371,14 @@ public partial class HomePageViewModel(
       {
          if (result.Result != true && _navigationTarget == menu.ViewName) _navigationTarget = null;
       });
+   }
+
+   private void MainNavigated(object? sender, RegionNavigationEventArgs e)
+   {
+      var target = e.Uri.OriginalString.Split('?')[0];
+      var menu = MenuInfos?.FirstOrDefault(item => item.ViewName == target);
+      if (menu is null) return;
+      _navigationTarget = target;
+      CurrentMenu = menu;
    }
 }

@@ -11,15 +11,9 @@ public class MappingProfile : Profile
     public MappingProfile()
     {
         CreateMap<StationInfo, StationInfoBase>()
-            .ForMember(d => d.SourceMeterId, o => o.Ignore())
-            .ForMember(d => d.SpectrometerId, o => o.Ignore())
-            .ForMember(d => d.MotionControllerId, o => o.Ignore())
             .ForMember(d => d.DeviceBindings, o => o.Ignore())
             .AfterMap((s, d) => d.DeviceBindings = s.DeviceBindings.ToList());
         CreateMap<StationInfoBase, StationInfo>()
-            .ForMember(d => d.SourceMeterId, o => o.Ignore())
-            .ForMember(d => d.SpectrometerId, o => o.Ignore())
-            .ForMember(d => d.MotionControllerId, o => o.Ignore())
             .ForMember(d => d.DeviceBindings, o => o.Ignore())
             .AfterMap((s, d) => d.DeviceBindings = s.DeviceBindings.ToList());
     }

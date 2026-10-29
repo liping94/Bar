@@ -76,29 +76,30 @@
             x:Name="SaveBar"
             Grid.Column="2"
             HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
-            <Button
-                x:Name="SaveParametersButton"
-                Height="34"
-                Width="104"
-                FontSize="13"
-                Content="保存全部"
-                ToolTip="保存所有测试参数和工位配置"
-                Command="{Binding SaveDataCommand}"
-                Style="{StaticResource StationPrimaryAction}" />
-            <TextBlock
-                x:Name="UnsavedMarker"
-                Text="*"
-                Foreground="{DynamicResource WarningBrush}"
-                FontSize="20"
-                FontWeight="SemiBold"
-                Margin="0,-7,-3,0"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                IsHitTestVisible="False"
-                AutomationProperties.Name="有未保存的修改"
-                Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}" />
+            VerticalAlignment="Center">
+            <Grid Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
+                <Button
+                    x:Name="SaveParametersButton"
+                    Height="34"
+                    Width="104"
+                    FontSize="13"
+                    Content="保存全部"
+                    ToolTip="保存所有测试参数和工位配置"
+                    Command="{Binding SaveDataCommand}"
+                    Style="{StaticResource StationPrimaryAction}" />
+                <TextBlock
+                    x:Name="UnsavedMarker"
+                    Text="*"
+                    Foreground="{DynamicResource WarningBrush}"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Margin="0,-7,-3,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    IsHitTestVisible="False"
+                    AutomationProperties.Name="有未保存的修改"
+                    Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}" />
+            </Grid>
         </Grid>
         <Border
             x:Name="StationPanel"
@@ -145,19 +146,6 @@
                             VerticalAlignment="Center"
                             FontSize="11" />
                     </StackPanel>
-                    <Button
-                        HorizontalAlignment="Right"
-                        Width="26"
-                        Height="26"
-                        security:PermissionGate.Code="Test.Parameters.Station"
-                        Command="{Binding AddStationCommand}"
-                        Click="AddStationClicked"
-                        ToolTip="新增工位">
-                        <Image
-                            Source="{DynamicResource AddUser}"
-                            Width="16"
-                            Height="16" />
-                    </Button>
                 </Grid>
                 <Grid
                     Grid.Row="2"

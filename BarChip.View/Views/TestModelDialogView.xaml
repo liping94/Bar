@@ -3,17 +3,24 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.TestModelDialogView"
     mc:Ignorable="d"
-    d:DataContext="{d:DesignInstance Type=vm:TestModelDialogViewModel, IsDesignTimeCreatable=False}"
-    Width="790"
-    Height="560"
+    d:DataContext="{d:DesignInstance Type=vm:TestModelDialogViewModel,IsDesignTimeCreatable=False}"
+    Width="1000"
+    Height="620"
     Style="{StaticResource ShadowUserControl}"
     Background="{DynamicResource SurfaceBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
-    FontSize="13">
+    FontSize="13"
+    Loaded="OnLoaded"
+    Unloaded="OnUnloaded"
+    PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <ResourceDictionary
+            Source="/BarChip.View;component/Resources/Templates/TestModels.xaml" />
+    </UserControl.Resources>
     <UserControl.DataContext>
         <vm:TestModelDialogViewModel />
     </UserControl.DataContext>
@@ -24,45 +31,17 @@
                 Command="{Binding LoadedCommand}" />
         </hc:EventTrigger>
     </hc:Interaction.Triggers>
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter
-            x:Key="Visible" />
-        <DataTemplate
-            x:Key="ModuleEditor">
-            <CheckBox
-                IsChecked="{Binding IsSelected}"
-                IsEnabled="{Binding CanSelect}"
-                ToolTip="{Binding Description}"
-                Height="32"
-                Margin="3,1"
-                Padding="5,0,0,0">
-                <StackPanel
-                    Orientation="Horizontal">
-                    <TextBlock
-                        Text="{Binding Title}"
-                        FontSize="12"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        Text=" · 必需"
-                        FontSize="10"
-                        Foreground="{DynamicResource AccentTextBrush}"
-                        VerticalAlignment="Center"
-                        Visibility="{Binding IsRequired,Converter={StaticResource Visible}}" />
-                </StackPanel>
-            </CheckBox>
-        </DataTemplate>
-    </UserControl.Resources>
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition
-                Height="Auto" />
-            <RowDefinition
-                Height="*" />
-        </Grid.RowDefinitions>
-        <Border
-            Style="{StaticResource CompactDialogHeader}">
+        <Grid
+            IsEnabled="{Binding IsInteractive}">
+            <Grid.RowDefinitions>
+                <RowDefinition
+                    Height="64" />
+                <RowDefinition
+                    Height="*" />
+            </Grid.RowDefinitions>
             <Grid
-                VerticalAlignment="Center">
+                Margin="24,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
                         Width="*" />
@@ -70,497 +49,650 @@
                         Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel
+                    Orientation="Horizontal"
                     VerticalAlignment="Center">
+                    <Path
+                        Data="{StaticResource TestModelLayersIcon}"
+                        Style="{StaticResource TestModelIcon}"
+                        Stroke="{DynamicResource AccentTextBrush}"
+                        Width="21"
+                        Height="21"
+                        Margin="0,0,11,0" />
                     <TextBlock
                         Text="测试型号"
-                        FontSize="17"
+                        FontSize="18"
                         FontWeight="SemiBold"
-                        Foreground="{DynamicResource HeaderTextBrush}" />
+                        VerticalAlignment="Center" />
                 </StackPanel>
-                <Button
+                <StackPanel
                     Grid.Column="1"
-                    Command="{Binding CloseCommand}"
-                    Style="{StaticResource ModelHeaderClose}"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    ToolTip="关闭"
-                    AutomationProperties.Name="关闭型号管理">
-                    <Path
-                        Data="M 0,0 L 10,10 M 0,10 L 10,0"
-                        Width="11"
-                        Height="11"
-                        Stroke="{DynamicResource HeaderTextBrush}"
-                        StrokeThickness="1.6"
-                        Stretch="Uniform" />
-                </Button>
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <Button
+                        Command="{Binding CloseCommand}"
+                        Style="{StaticResource TestModelIconButton}"
+                        ToolTip="关闭"
+                        AutomationProperties.Name="关闭型号管理">
+                        <Path
+                            Data="{StaticResource TestModelCloseIcon}"
+                            Style="{StaticResource TestModelButtonIcon}" />
+                    </Button>
+                </StackPanel>
             </Grid>
-        </Border>
-        <Grid
-            Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition
-                    Width="214" />
-                <ColumnDefinition
-                    Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border
-                Background="{DynamicResource SurfaceAltBrush}"
-                BorderBrush="{DynamicResource DividerBrush}"
-                BorderThickness="0,0,1,0">
-                <Grid>
+            <Grid
+                Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="225" />
+                    <ColumnDefinition
+                        Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    Padding="16,22,16,16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="*" />
+                            <RowDefinition
+                                Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel
+                            IsEnabled="{Binding CanBrowse}">
+                            <DockPanel
+                                Margin="5,0,5,13">
+                                <TextBlock
+                                    DockPanel.Dock="Right"
+                                    Text="{Binding Models.Count}"
+                                    Style="{StaticResource TestModelCaption}" />
+                                <TextBlock
+                                    Text="型号库"
+                                    Style="{StaticResource TestModelCaption}" />
+                            </DockPanel>
+                            <Grid>
+                                <TextBox
+                                    x:Name="SearchInput"
+                                    Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
+                                    Style="{StaticResource TestModelInput}"
+                                    Padding="33,4,30,4"
+                                    AutomationProperties.Name="搜索型号名称或编码" />
+                                <Path
+                                    Data="{StaticResource TestModelSearchIcon}"
+                                    Style="{StaticResource TestModelIcon}"
+                                    Width="14"
+                                    Height="14"
+                                    HorizontalAlignment="Left"
+                                    Margin="11,0,0,0"
+                                    IsHitTestVisible="False" />
+                                <TextBlock
+                                    Text="搜索名称或编码"
+                                    FontSize="11"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Margin="33,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False"
+                                    Style="{StaticResource TestModelDialogSearchTextBlockStyle}" />
+                                <Button
+                                    Command="{Binding ClearSearchCommand}"
+                                    Style="{StaticResource TestModelIconButton}"
+                                    Width="26"
+                                    Height="26"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,0,3,0"
+                                    Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}"
+                                    AutomationProperties.Name="清空搜索">
+                                    <Path
+                                        Data="{StaticResource TestModelCloseIcon}"
+                                        Style="{StaticResource TestModelButtonIcon}" />
+                                </Button>
+                            </Grid>
+                            <Button
+                                Command="{Binding StartCreateCommand}"
+                                Style="{StaticResource TestModelSoftButton}"
+                                Margin="0,12,0,16"
+                                HorizontalAlignment="Stretch">
+                                <StackPanel
+                                    Orientation="Horizontal">
+                                    <Path
+                                        Data="{StaticResource TestModelPlusIcon}"
+                                        Style="{StaticResource TestModelButtonIcon}"
+                                        Margin="0,0,8,0" />
+                                    <TextBlock
+                                        Text="新建型号" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Grid
+                            Grid.Row="1">
+                            <ListBox
+                                x:Name="ModelList"
+                                ItemsSource="{Binding ModelView}"
+                                SelectedItem="{Binding SelectedModel}"
+                                IsEnabled="{Binding CanBrowse}"
+                                ItemContainerStyle="{StaticResource TestModelListItem}"
+                                ItemTemplate="{StaticResource TestModelListTemplate}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                AutomationProperties.Name="已保存型号" />
+                            <StackPanel
+                                VerticalAlignment="Top"
+                                Margin="0,24,0,0"
+                                Visibility="{Binding HasNoModels,Converter={StaticResource TestModelVisible}}">
+                                <TextBlock
+                                    Text="没有找到匹配的型号"
+                                    Style="{StaticResource TestModelCaption}"
+                                    HorizontalAlignment="Center" />
+                                <Button
+                                    Content="清空搜索"
+                                    Command="{Binding ClearSearchCommand}"
+                                    Style="{StaticResource ModelSmallAction}"
+                                    Margin="0,10,0,0"
+                                    HorizontalAlignment="Center"
+                                    Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+                <Grid
+                    Grid.Column="1">
                     <Grid.RowDefinitions>
-                        <RowDefinition
-                            Height="78" />
                         <RowDefinition
                             Height="*" />
                         <RowDefinition
-                            Height="52" />
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel
-                        Margin="12,10,12,6">
-                        <DockPanel
-                            Margin="0,0,0,6">
-                            <TextBlock
-                                DockPanel.Dock="Right"
-                                Text="{Binding Models.Count}"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                FontSize="11" />
-                            <TextBlock
-                                Text="已保存型号"
-                                FontWeight="SemiBold"
-                                FontSize="12" />
-                        </DockPanel>
-                        <Grid>
-                            <TextBox
-                                Style="{StaticResource ModelInput}"
-                                Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                AutomationProperties.Name="搜索型号名称或编码" />
-                            <TextBlock
-                                Text="搜索名称或编码"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                Margin="9,0,0,0"
-                                VerticalAlignment="Center"
-                                IsHitTestVisible="False">
-                                <TextBlock.Style>
-                                    <StaticResource
-                                        ResourceKey="TestModelDialogSearchTextBlockStyle" />
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                    </StackPanel>
-                    <ListBox
-                        Grid.Row="1"
-                        ItemsSource="{Binding ModelView}"
-                        SelectedItem="{Binding SelectedModel}"
-                        ItemContainerStyle="{StaticResource ModelListItem}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Margin="7,0,7,6"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel>
-                                    <Grid>
+                    <!-- 只有内容区滚动；确认与新建按钮始终保留在底部。 -->
+                    <ScrollViewer
+                        x:Name="ContentScroll"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+                        <Grid
+                            Margin="28,25,28,22">
+                            <StackPanel
+                                Visibility="{Binding IsDetail,Converter={StaticResource TestModelVisible}}">
+                                <StackPanel
+                                    Visibility="{Binding HasSelectedModel,Converter={StaticResource TestModelVisible}}">
+                                    <Grid
+                                        Margin="0,0,0,24">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="100" />
                                             <ColumnDefinition
                                                 Width="*" />
                                             <ColumnDefinition
                                                 Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            Text="{Binding Name}"
-                                            FontWeight="SemiBold"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text="{Binding CurrentLabel}"
-                                            Foreground="{DynamicResource AccentTextBrush}"
-                                            FontSize="10"
-                                            Margin="5,0,0,0" />
+                                        <StackPanel>
+                                            <TextBlock
+                                                Text="工位"
+                                                Style="{StaticResource TestModelCaption}"
+                                                Margin="0,0,4,5" />
+                                            <TextBlock
+                                                FontSize="24"
+                                                FontWeight="SemiBold">
+                                                <Run
+                                                    Text="{Binding SelectedModel.StationCount,Mode=OneWay}" />
+                                                <Run
+                                                    Text=" 个"
+                                                    FontSize="12"
+                                                    FontWeight="Normal" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1">
+                                            <TextBlock
+                                                Text="已保存配置"
+                                                Style="{StaticResource TestModelCaption}"
+                                                Margin="0,0,0,5" />
+                                            <TextBlock
+                                                FontSize="24"
+                                                FontWeight="SemiBold">
+                                                <Run
+                                                    Text="{Binding SelectedModel.ModuleCount,Mode=OneWay}" />
+                                                <Run
+                                                    Text=" 项"
+                                                    FontSize="12"
+                                                    FontWeight="Normal" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="2">
+                                            <TextBlock
+                                                Text="最近修改"
+                                                Style="{StaticResource TestModelCaption}"
+                                                Margin="0,0,0,10" />
+                                            <TextBlock
+                                                Text="{Binding DetailUpdated}"
+                                                FontSize="12" />
+                                        </StackPanel>
                                     </Grid>
-                                    <TextBlock
-                                        Text="{Binding Subtitle}"
-                                        FontSize="10"
-                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                        Margin="0,3,0,0" />
+                                    <ItemsControl
+                                        ItemsSource="{Binding DetailStationNames}"
+                                        ItemTemplate="{StaticResource TestModelStationTemplate}"
+                                        Margin="0,0,0,12">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid
+                                                    Columns="2" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                    <DockPanel
+                                        Margin="0,0,0,12">
+                                        <TextBlock
+                                            Text="配置内容"
+                                            FontWeight="SemiBold" />
+                                    </DockPanel>
+                                    <ItemsControl
+                                        ItemsSource="{Binding DetailGroups}"
+                                        ItemTemplate="{StaticResource TestModelDetailGroup}" />
                                 </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                                <TextBlock
+                                    Text="从左侧选择型号查看配置"
+                                    Style="{StaticResource TestModelCaption}"
+                                    Margin="0,30,0,0"
+                                    HorizontalAlignment="Center"
+                                    Visibility="{Binding HasNoSelection,Converter={StaticResource TestModelVisible}}" />
+                            </StackPanel>
+                            <StackPanel
+                                Visibility="{Binding IsCreating,Converter={StaticResource TestModelVisible}}">
+                                <Button
+                                    Command="{Binding CancelCreateCommand}"
+                                    Style="{StaticResource ModelSmallAction}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,0,15">
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <Path
+                                            Data="{StaticResource TestModelBackIcon}"
+                                            Style="{StaticResource TestModelButtonIcon}"
+                                            Margin="0,0,7,0" />
+                                        <TextBlock
+                                            Text="返回型号详情" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock
+                                    Text="新建测试型号"
+                                    FontSize="23"
+                                    FontWeight="SemiBold"
+                                    Margin="0,0,0,24" />
+                                <Grid
+                                    Margin="0,0,0,22">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="18" />
+                                        <ColumnDefinition
+                                            Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Margin="0,0,0,8">
+                                            <TextBlock
+                                                Text="型号名称"
+                                                Style="{StaticResource TestModelCaption}" />
+                                            <TextBlock
+                                                Style="{StaticResource RequiredFieldMark}" />
+                                        </StackPanel>
+                                        <AdornerDecorator>
+                                            <TextBox
+                                                x:Name="NewNameInput"
+                                                Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                                                Style="{StaticResource TestModelInput}"
+                                                MaxLength="48"
+                                                AutomationProperties.Name="新型号名称" />
+                                        </AdornerDecorator>
+                                        <TextBlock
+                                            DataContext="{Binding ElementName=NewNameInput}"
+                                            Style="{StaticResource InlineValidationSpacer}" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Margin="0,0,0,8">
+                                            <TextBlock
+                                                Text="型号编码"
+                                                Style="{StaticResource TestModelCaption}" />
+                                            <TextBlock
+                                                Style="{StaticResource RequiredFieldMark}" />
+                                        </StackPanel>
+                                        <AdornerDecorator>
+                                            <TextBox
+                                                x:Name="NewCodeInput"
+                                                Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                                                Style="{StaticResource TestModelInput}"
+                                                MaxLength="32"
+                                                AutomationProperties.Name="新型号编码" />
+                                        </AdornerDecorator>
+                                        <TextBlock
+                                            DataContext="{Binding ElementName=NewCodeInput}"
+                                            Style="{StaticResource InlineValidationSpacer}" />
+                                        <TextBlock
+                                            Text="字母或数字开头，可包含 - 和 _"
+                                            Style="{StaticResource TestModelCaption}"
+                                            FontSize="11"
+                                            Margin="0,7,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock
+                                    Text="初始配置"
+                                    FontWeight="SemiBold"
+                                    Margin="0,0,0,12" />
+                                <UniformGrid
+                                    Columns="2"
+                                    Margin="0,0,0,18">
+                                    <RadioButton
+                                        Content="空白创建"
+                                        GroupName="CreationMode"
+                                        Style="{StaticResource TestModelMode}"
+                                        IsChecked="{Binding IsBlankCreation,Mode=OneWay}"
+                                        Command="{Binding CreateBlankCommand}"
+                                        Margin="0,0,3,0" />
+                                    <RadioButton
+                                        Content="从已有型号复制"
+                                        GroupName="CreationMode"
+                                        Style="{StaticResource TestModelMode}"
+                                        IsChecked="{Binding IsCopying,Mode=OneWay}"
+                                        Command="{Binding CopyFromExistingCommand}"
+                                        Margin="3,0,0,0" />
+                                </UniformGrid>
+                                <Border
+                                    Background="{DynamicResource SectionBrush}"
+                                    CornerRadius="7"
+                                    Padding="22,28"
+                                    Visibility="{Binding IsBlankCreation,Converter={StaticResource TestModelVisible}}">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="从默认运行配置开始"
+                                            HorizontalAlignment="Center" />
+                                        <TextBlock
+                                            Text="不复制工位与测试参数，创建后按需配置。"
+                                            Style="{StaticResource TestModelCaption}"
+                                            TextAlignment="Center"
+                                            Margin="0,9,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel
+                                    Visibility="{Binding IsCopying,Converter={StaticResource TestModelVisible}}">
+                                    <DockPanel
+                                        Margin="0,0,0,20">
+                                        <TextBlock
+                                            DockPanel.Dock="Left"
+                                            Text="来源型号"
+                                            Style="{StaticResource TestModelCaption}"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,14,0" />
+                                        <ComboBox
+                                            ItemsSource="{Binding Models}"
+                                            SelectedItem="{Binding SelectedSource}"
+                                            DisplayMemberPath="Name"
+                                            Height="36"
+                                            AutomationProperties.Name="复制来源型号" />
+                                    </DockPanel>
+                                    <DockPanel
+                                        Margin="0,0,0,12">
+                                        <StackPanel
+                                            DockPanel.Dock="Right"
+                                            Orientation="Horizontal">
+                                            <Button
+                                                Content="推荐"
+                                                Command="{Binding SelectRecommendedCommand}"
+                                                Style="{StaticResource ModelSmallAction}"
+                                                ToolTip="复制已保存配置，默认不含设备绑定"
+                                                Margin="0,0,6,0" />
+                                            <Button
+                                                Content="全选"
+                                                Command="{Binding SelectAllCommand}"
+                                                Style="{StaticResource ModelSmallAction}"
+                                                Margin="0,0,6,0" />
+                                            <Button
+                                                Content="清空"
+                                                Command="{Binding ClearModulesCommand}"
+                                                Style="{StaticResource ModelSmallAction}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                            <TextBlock
+                                                Text="复制范围"
+                                                FontWeight="SemiBold" />
+                                            <TextBlock
+                                                Text="{Binding SelectedCount}"
+                                                Style="{StaticResource TestModelCaption}"
+                                                Foreground="{DynamicResource AccentTextBrush}"
+                                                Margin="9,0,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Expander
+                                        Header="{Binding OperationGroupTitle}"
+                                        Style="{StaticResource TestModelGroup}"
+                                        IsExpanded="{Binding IsOperationExpanded,Mode=TwoWay}">
+                                        <ItemsControl
+                                            ItemsSource="{Binding OperationModules}"
+                                            ItemTemplate="{StaticResource TestModelModuleEditor}"
+                                            ItemsPanel="{StaticResource TestModelModulePanel}" />
+                                    </Expander>
+                                    <Expander
+                                        Header="{Binding TestGroupTitle}"
+                                        Style="{StaticResource TestModelGroup}"
+                                        IsExpanded="{Binding IsTestExpanded,Mode=TwoWay}">
+                                        <ItemsControl
+                                            ItemsSource="{Binding TestModules}"
+                                            ItemTemplate="{StaticResource TestModelModuleEditor}"
+                                            ItemsPanel="{StaticResource TestModelModulePanel}" />
+                                    </Expander>
+                                    <Expander
+                                        Header="{Binding CommonGroupTitle}"
+                                        Style="{StaticResource TestModelGroup}"
+                                        IsExpanded="{Binding IsCommonExpanded,Mode=TwoWay}">
+                                        <ItemsControl
+                                            ItemsSource="{Binding CommonModules}"
+                                            ItemTemplate="{StaticResource TestModelModuleEditor}"
+                                            ItemsPanel="{StaticResource TestModelModulePanel}" />
+                                    </Expander>
+                                    <TextBlock
+                                        Text="依赖项自动勾选；生产批次与操作员不随型号复制。"
+                                        Style="{StaticResource TestModelCaption}"
+                                        FontSize="11"
+                                        Margin="0,5,0,0" />
+                                    <TextBlock
+                                        Text="已包含设备绑定，使用前请核对实际硬件。"
+                                        Style="{StaticResource TestModelCaption}"
+                                        Foreground="{DynamicResource WarningBrush}"
+                                        FontSize="11"
+                                        Margin="0,7,0,0"
+                                        Visibility="{Binding IncludesDevices,Converter={StaticResource TestModelVisible}}" />
+                                    <TextBlock
+                                        Text="{Binding CopyDependencyError}"
+                                        Foreground="{DynamicResource DangerBrush}"
+                                        TextWrapping="Wrap"
+                                        Margin="0,5,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{Binding Error}"
+                        Style="{StaticResource TestModelDialogErrorTextBlockStyle}"
+                        Foreground="{DynamicResource DangerBrush}"
+                        TextWrapping="Wrap"
+                        FontSize="12"
+                        Margin="28,4,28,12"
+                        AutomationProperties.LiveSetting="Assertive" />
                     <Border
                         Grid.Row="2"
-                        BorderBrush="{DynamicResource DividerBrush}"
-                        BorderThickness="0,1,0,0"
-                        Padding="12,9">
-                        <Button
-                            Content="＋ 新增型号"
-                            Command="{Binding StartCreateCommand}"
-                            Style="{StaticResource ModelSecondary}"
-                            HorizontalAlignment="Stretch" />
-                    </Border>
-                </Grid>
-            </Border>
-            <Grid
-                Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition
-                        Height="*" />
-                    <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
-                        Height="54" />
-                </Grid.RowDefinitions>
-                <ScrollViewer
-                    Grid.Row="0"
-                    VerticalScrollBarVisibility="Auto"
-                    HorizontalScrollBarVisibility="Disabled">
-                    <Grid
-                        Margin="18,15,18,12">
-                        <StackPanel
-                            Visibility="{Binding IsDetail,Converter={StaticResource Visible}}">
-                            <TextBlock
-                                Text="{Binding DetailTitle}"
-                                FontSize="19"
-                                FontWeight="SemiBold" />
-                            <TextBlock
-                                Text="{Binding DetailCode}"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                FontSize="12"
-                                Margin="0,3,0,14" />
-                            <Border
-                                Background="{DynamicResource SectionBrush}"
-                                CornerRadius="6"
-                                Padding="13,10">
-                                <UniformGrid
-                                    Columns="3">
-                                    <StackPanel>
-                                        <TextBlock
-                                            Text="工位"
-                                            Foreground="{DynamicResource TextSecondaryBrush}"
-                                            FontSize="11" />
-                                        <TextBlock
-                                            Text="{Binding DetailStations}"
-                                            FontSize="15"
-                                            FontWeight="SemiBold"
-                                            Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock
-                                            Text="配置模块"
-                                            Foreground="{DynamicResource TextSecondaryBrush}"
-                                            FontSize="11" />
-                                        <TextBlock
-                                            Text="{Binding DetailModules}"
-                                            FontSize="15"
-                                            FontWeight="SemiBold"
-                                            Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock
-                                            Text="最近修改"
-                                            Foreground="{DynamicResource TextSecondaryBrush}"
-                                            FontSize="11" />
-                                        <TextBlock
-                                            Text="{Binding DetailUpdated}"
-                                            FontSize="15"
-                                            FontWeight="SemiBold"
-                                            Margin="0,3,0,0" />
-                                    </StackPanel>
-                                </UniformGrid>
-                            </Border>
-                            <TextBlock
-                                Text="已保存内容"
-                                FontWeight="SemiBold"
-                                Margin="0,18,0,6" />
-                            <TextBlock
-                                Text="{Binding DetailSummary}"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                Text="生产批次与操作员不随型号复制；复制设备绑定后请核对实际硬件。"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                TextWrapping="Wrap"
-                                Margin="0,13,0,0" />
-                        </StackPanel>
-                        <StackPanel
-                            Visibility="{Binding IsCreating,Converter={StaticResource Visible}}">
-                            <TextBlock
-                                Text="新增测试型号"
-                                FontSize="18"
-                                FontWeight="SemiBold" />
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        Padding="25,17">
+                        <Grid>
                             <Grid
-                                Margin="0,13,0,12">
+                                Visibility="{Binding IsDetail,Converter={StaticResource TestModelVisible}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="*" />
                                     <ColumnDefinition
-                                        Width="10" />
-                                    <ColumnDefinition
-                                        Width="*" />
+                                        Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock
-                                        Text="型号名称 *"
-                                        FontSize="11"
-                                        Margin="0,0,0,5" />
-                                    <TextBox
-                                        Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged}"
-                                        Style="{StaticResource ModelInput}"
-                                        AutomationProperties.Name="新型号名称" />
-                                </StackPanel>
                                 <StackPanel
-                                    Grid.Column="2">
-                                    <TextBlock
-                                        Text="型号编码 *"
-                                        FontSize="11"
-                                        Margin="0,0,0,5" />
-                                    <TextBox
-                                        Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged}"
-                                        Style="{StaticResource ModelInput}"
-                                        AutomationProperties.Name="新型号编码" />
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock
-                                Text="复制来源"
-                                FontSize="11"
-                                Margin="0,0,0,5" />
-                            <DockPanel>
-                                <Button
-                                    DockPanel.Dock="Right"
-                                    Content="空白创建"
-                                    Command="{Binding CreateBlankCommand}"
-                                    Style="{StaticResource ModelSecondary}"
-                                    Margin="8,0,0,0"
-                                    AutomationProperties.Name="不复制参数，空白创建" />
-                                <ComboBox
-                                    ItemsSource="{Binding Models}"
-                                    SelectedItem="{Binding SelectedSource}"
-                                    DisplayMemberPath="Name"
-                                    Height="32"
-                                    AutomationProperties.Name="选择复制来源" />
-                            </DockPanel>
-                            <DockPanel
-                                Margin="0,12,0,8">
-                                <StackPanel
-                                    DockPanel.Dock="Right"
+                                    Grid.Column="1"
                                     Orientation="Horizontal">
                                     <Button
-                                        Content="推荐"
-                                        Command="{Binding SelectRecommendedCommand}"
-                                        Style="{StaticResource ModelSmallAction}"
-                                        Margin="0,0,5,0" />
+                                        Command="{Binding CopySelectedCommand}"
+                                        IsEnabled="{Binding HasSelectedModel}"
+                                        Style="{StaticResource TestModelSecondary}"
+                                        Margin="0,0,9,0">
+                                        <StackPanel
+                                            Orientation="Horizontal">
+                                            <Path
+                                                Data="{StaticResource TestModelCopyIcon}"
+                                                Style="{StaticResource TestModelButtonIcon}"
+                                                Margin="0,0,8,0" />
+                                            <TextBlock
+                                                Text="复制为新型号" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button
-                                        Content="全选"
-                                        Command="{Binding SelectAllCommand}"
-                                        Style="{StaticResource ModelSmallAction}"
-                                        Margin="0,0,5,0" />
-                                    <Button
-                                        Content="清空"
-                                        Command="{Binding ClearModulesCommand}"
-                                        Style="{StaticResource ModelSmallAction}" />
+                                        x:Name="UseButton"
+                                        Content="{Binding UseLabel}"
+                                        Command="{Binding UseCommand}"
+                                        IsEnabled="{Binding CanUse}"
+                                        Style="{StaticResource TestModelPrimary}" />
                                 </StackPanel>
+                                <Button
+                                    x:Name="MoreButton"
+                                    Style="{StaticResource TestModelIconButton}"
+                                    Content="···"
+                                    FontWeight="Bold"
+                                    VerticalAlignment="Center"
+                                    Click="OnMoreClick"
+                                    ToolTip="更多操作"
+                                    AutomationProperties.Name="更多型号操作"
+                                    HorizontalAlignment="Left">
+                                    <Button.ContextMenu>
+                                        <ContextMenu
+                                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
+                                            <MenuItem
+                                                Header="删除型号"
+                                                Command="{Binding AskDeleteCommand}"
+                                                IsEnabled="{Binding CanDelete}"
+                                                Foreground="{DynamicResource DangerBrush}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                            </Grid>
+                            <Grid
+                                Visibility="{Binding IsCreating,Converter={StaticResource TestModelVisible}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <StackPanel
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                                    <TextBlock
-                                        Text="复制范围"
-                                        FontWeight="SemiBold"
-                                        FontSize="12" />
-                                    <TextBlock
-                                        Text="{Binding SelectedCount}"
-                                        Foreground="{DynamicResource AccentTextBrush}"
-                                        FontSize="11"
-                                        Margin="8,0,0,0" />
+                                    Grid.Column="1"
+                                    Orientation="Horizontal">
+                                    <Button
+                                        Content="取消"
+                                        Command="{Binding CancelCreateCommand}"
+                                        Style="{StaticResource TestModelSecondary}"
+                                        Margin="0,0,9,0" />
+                                    <Button
+                                        Content="创建型号"
+                                        Command="{Binding CreateCommand}"
+                                        IsEnabled="{Binding CanCreate}"
+                                        Style="{StaticResource TestModelPrimary}"
+                                        IsDefault="True" />
                                 </StackPanel>
-                            </DockPanel>
-                            <Expander
-                                Header="{Binding OperationGroupTitle}"
-                                Style="{StaticResource ModelGroup}"
-                                IsExpanded="{Binding IsOperationExpanded,Mode=TwoWay}">
-                                <ItemsControl
-                                    ItemsSource="{Binding OperationModules}"
-                                    ItemTemplate="{StaticResource ModuleEditor}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid
-                                                Columns="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </Expander>
-                            <Expander
-                                Header="{Binding TestGroupTitle}"
-                                Style="{StaticResource ModelGroup}"
-                                IsExpanded="{Binding IsTestExpanded,Mode=TwoWay}">
-                                <ItemsControl
-                                    ItemsSource="{Binding TestModules}"
-                                    ItemTemplate="{StaticResource ModuleEditor}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid
-                                                Columns="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </Expander>
-                            <Expander
-                                Header="{Binding CommonGroupTitle}"
-                                Style="{StaticResource ModelGroup}"
-                                IsExpanded="{Binding IsCommonExpanded,Mode=TwoWay}">
-                                <ItemsControl
-                                    ItemsSource="{Binding CommonModules}"
-                                    ItemTemplate="{StaticResource ModuleEditor}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid
-                                                Columns="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </Expander>
-                        </StackPanel>
-                    </Grid>
-                </ScrollViewer>
-                <TextBlock
-                    Grid.Row="1"
-                    Text="{Binding Error}"
-                    Foreground="{DynamicResource DangerBrush}"
-                    TextWrapping="Wrap"
-                    FontSize="11"
-                    Margin="18,2,18,5">
-                    <TextBlock.Style>
-                        <StaticResource
-                            ResourceKey="TestModelDialogErrorTextBlockStyle" />
-                    </TextBlock.Style>
-                </TextBlock>
-                <Border
-                    Grid.Row="2"
-                    Background="{DynamicResource SurfaceAltBrush}"
-                    BorderBrush="{DynamicResource DividerBrush}"
-                    BorderThickness="0,1,0,0"
-                    Padding="17,10">
-                    <Grid>
-                        <Grid
-                            Visibility="{Binding IsDetail,Converter={StaticResource Visible}}">
-                            <Button
-                                Content="删除"
-                                Command="{Binding AskDeleteCommand}"
-                                IsEnabled="{Binding CanDelete}"
-                                Style="{StaticResource ModelSecondary}"
-                                Foreground="{DynamicResource DangerBrush}"
-                                HorizontalAlignment="Left" />
-                            <StackPanel
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Right">
-                                <Button
-                                    Content="以此新增"
-                                    Command="{Binding CopySelectedCommand}"
-                                    Style="{StaticResource ModelSecondary}"
-                                    Margin="0,0,7,0" />
-                                <Button
-                                    Content="使用型号"
-                                    Command="{Binding UseCommand}"
-                                    IsEnabled="{Binding CanUse}"
-                                    Style="{StaticResource ModelPrimary}" />
-                            </StackPanel>
+                            </Grid>
                         </Grid>
-                        <StackPanel
-                            Orientation="Horizontal"
-                            HorizontalAlignment="Right"
-                            Visibility="{Binding IsCreating,Converter={StaticResource Visible}}">
-                            <Button
-                                Content="取消"
-                                Command="{Binding CancelCreateCommand}"
-                                Style="{StaticResource ModelSecondary}"
-                                Margin="0,0,7,0" />
-                            <Button
-                                Content="创建型号"
-                                Command="{Binding CreateCommand}"
-                                Style="{StaticResource ModelPrimary}" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                    </Border>
+                </Grid>
             </Grid>
         </Grid>
+        <!-- 确认层出现时停用背景，Tab 键仅在确认按钮之间移动。 -->
         <Grid
-            Grid.RowSpan="2"
-            Panel.ZIndex="20"
-            Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource Visible}}">
+            Visibility="{Binding IsConfirmationOpen,Converter={StaticResource TestModelVisible}}"
+            Panel.ZIndex="10">
             <Border
-                Background="#AA000000" />
+                Background="{StaticResource TestModelScrim}" />
             <Border
-                Width="380"
+                Width="470"
+                MaxWidth="{Binding ActualWidth,RelativeSource={RelativeSource AncestorType=UserControl}}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Background="{DynamicResource SurfaceBrush}"
-                CornerRadius="8"
-                Padding="20">
+                CornerRadius="10"
+                Padding="26"
+                IsEnabled="{Binding CanRespond}"
+                KeyboardNavigation.TabNavigation="Cycle">
                 <StackPanel>
+                    <Path
+                        Data="{StaticResource TestModelWarningIcon}"
+                        Style="{StaticResource TestModelIcon}"
+                        Stroke="{DynamicResource WarningBrush}"
+                        Width="27"
+                        Height="27"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,0,16" />
                     <TextBlock
-                        Text="删除测试型号？"
-                        FontSize="16"
-                        FontWeight="SemiBold" />
-                    <TextBlock
-                        Text="该型号及已保存参数将被删除，此操作无法撤销。"
-                        TextWrapping="Wrap"
-                        Margin="0,10,0,17" />
-                    <StackPanel
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right">
-                        <Button
-                            Content="取消"
-                            Command="{Binding CancelDeleteCommand}"
-                            Style="{StaticResource ModelSecondary}"
-                            Margin="0,0,7,0" />
-                        <Button
-                            Content="确认删除"
-                            Command="{Binding ConfirmDeleteCommand}"
-                            Style="{StaticResource ModelPrimary}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </Grid>
-        <Grid
-            Grid.RowSpan="2"
-            Panel.ZIndex="21"
-            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource Visible}}">
-            <Border
-                Background="#AA000000" />
-            <Border
-                Width="435"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Background="{DynamicResource SurfaceBrush}"
-                CornerRadius="8"
-                Padding="20">
-                <StackPanel>
-                    <TextBlock
-                        Text="当前型号有未保存修改"
-                        FontSize="16"
+                        Text="{Binding ConfirmationTitle}"
+                        FontSize="19"
                         FontWeight="SemiBold"
-                        Margin="0,0,0,17" />
-                    <StackPanel
-                        Orientation="Horizontal"
+                        TextWrapping="Wrap"
+                        Margin="0,0,0,12" />
+                    <TextBlock
+                        Text="{Binding ConfirmationMessage}"
+                        Style="{StaticResource TestModelCaption}"
+                        Margin="0,0,0,25" />
+                    <WrapPanel
                         HorizontalAlignment="Right">
                         <Button
+                            x:Name="ConfirmationCancel"
                             Content="取消"
-                            Command="{Binding CancelSwitchCommand}"
-                            Style="{StaticResource ModelSecondary}"
-                            Margin="0,0,7,0" />
+                            Command="{Binding CancelConfirmationCommand}"
+                            Style="{StaticResource TestModelSecondary}"
+                            Margin="0,0,8,0" />
+                        <Button
+                            Content="删除型号"
+                            Command="{Binding ConfirmDeleteCommand}"
+                            Style="{StaticResource TestModelSecondary}"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Visibility="{Binding IsDeleteConfirmOpen,Converter={StaticResource TestModelVisible}}" />
+                        <Button
+                            Content="放弃新建"
+                            Command="{Binding ConfirmDiscardCommand}"
+                            Style="{StaticResource TestModelSecondary}"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Visibility="{Binding IsDiscardConfirmOpen,Converter={StaticResource TestModelVisible}}" />
                         <Button
                             Content="放弃并切换"
                             Command="{Binding DiscardAndSwitchCommand}"
-                            Style="{StaticResource ModelSecondary}"
-                            Margin="0,0,7,0" />
+                            Style="{StaticResource TestModelSecondary}"
+                            Margin="0,0,8,0"
+                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}" />
                         <Button
                             Content="保存并切换"
                             Command="{Binding SaveAndSwitchCommand}"
-                            Style="{StaticResource ModelPrimary}" />
-                    </StackPanel>
+                            Style="{StaticResource TestModelPrimary}"
+                            Visibility="{Binding IsUnsavedOpen,Converter={StaticResource TestModelVisible}}" />
+                    </WrapPanel>
                 </StackPanel>
             </Border>
         </Grid>
+        <ProgressBar
+            Height="3"
+            VerticalAlignment="Bottom"
+            IsIndeterminate="True"
+            Visibility="{Binding IsBusy,Converter={StaticResource TestModelVisible}}"
+            Panel.ZIndex="20" />
     </Grid>
 </UserControl>

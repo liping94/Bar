@@ -93,7 +93,7 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();
             containerRegistry.RegisterDialogWindow<DialogHostView>();
-            var path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().FullName)!, "data.db");
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", "data.db");
             var options = new LiteDbPermissionOptions(path);
             var store = new LiteDbPermissionStore(options);
             ApplicationPermissions.Register(store);

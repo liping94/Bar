@@ -1,0 +1,116 @@
+<UserControl
+    x:Class="BarChip.View.Uc.StationDeviceMenu"
+    x:Name="Menu"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
+    Focusable="False"
+    Loaded="MenuLoaded"
+    Unloaded="MenuUnloaded"
+    IsVisibleChanged="MenuVisibilityChanged"
+    IsEnabledChanged="MenuEnabledChanged">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <shared:SharedResourceDictionary Source="/BarChip.View;component/Resources/Templates/StationDevicePresentation.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid PreviewKeyDown="MenuKeyDown">
+        <ToggleButton
+            x:Name="MenuToggle"
+            Style="{StaticResource StationDeviceMenuToggle}"
+            ToolTip="{Binding Header, ElementName=Menu}"
+            AutomationProperties.Name="{Binding Header, ElementName=Menu}">
+            <Path
+                Data="{Binding Icon, ElementName=Menu}"
+                Style="{StaticResource DeviceIcon}"
+                Stroke="{Binding Foreground, ElementName=MenuToggle}" />
+        </ToggleButton>
+        <Popup
+            x:Name="DevicePopup"
+            PlacementTarget="{Binding ElementName=MenuToggle}"
+            Placement="Bottom"
+            VerticalOffset="4"
+            IsOpen="{Binding IsChecked, ElementName=MenuToggle, Mode=TwoWay}"
+            StaysOpen="{Binding IsMouseOver, ElementName=MenuToggle}"
+            AllowsTransparency="True"
+            PopupAnimation="None"
+            Opened="PopupOpened">
+            <Border
+                x:Name="PopupSurface"
+                Background="{DynamicResource PopupBrush}"
+                CornerRadius="10"
+                Padding="12"
+                Margin="8"
+                Width="360"
+                MaxHeight="420"
+                PreviewKeyDown="MenuKeyDown">
+                <Border.Effect>
+                    <DropShadowEffect
+                        BlurRadius="16"
+                        ShadowDepth="3"
+                        Opacity=".25" />
+                </Border.Effect>
+                <Grid KeyboardNavigation.TabNavigation="Cycle">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Text="{Binding Header, ElementName=Menu}"
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextPrimaryBrush}"
+                        Margin="4,4,4,14" />
+                    <ScrollViewer
+                        Grid.Row="1"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Style="{StaticResource HardwareEditorScrollViewer}">
+                        <ItemsControl
+                            x:Name="DeviceItems"
+                            ItemsSource="{Binding ItemsSource, ElementName=Menu}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button
+                                        Style="{StaticResource StationDeviceChoiceButton}"
+                                        Click="DeviceClicked"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        ToolTip="{Binding Detail}">
+                                        <ContentControl
+                                            Content="{Binding}"
+                                            ContentTemplate="{StaticResource StationDeviceSummary}"
+                                            HorizontalContentAlignment="Stretch" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <!-- 图片不含文案；简短含义仅提供给悬浮提示与辅助功能。 -->
+                    <Image
+                        x:Name="EmptyDeviceImage"
+                        Grid.Row="1"
+                        Source="{StaticResource DeviceUnavailableImage}"
+                        Width="172"
+                        Height="132"
+                        Margin="0,16,0,24"
+                        Stretch="Uniform"
+                        ToolTip="{DynamicResource StationDeviceEmpty}"
+                        AutomationProperties.Name="{DynamicResource StationDeviceEmpty}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasItems, ElementName=DeviceItems}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -12,7 +12,8 @@ public static class ApplicationPermissions
    public const string Operation = "Test.Operation", Parameters = "Test.Parameters", Settings = "System.Settings",
       Calibration = "System.Calibration", Accounts = "Security.Permissions",
       Users = Accounts + ".Users", Roles = Accounts + ".Roles",
-      StationParameters = Parameters + ".Station", CommonParameters = Parameters + ".Common";
+      StationParameters = Parameters + ".Station", CommonParameters = Parameters + ".Common",
+      StationConfiguration = "Test.StationConfiguration";
 
    /// <summary>
    /// 页面。
@@ -68,6 +69,7 @@ public static class ApplicationPermissions
    public static string? ForView(string view) => view switch
    {
       "ConditionBaseView" => StationParameters, "CommonParamView" => CommonParameters,
+      "StationConfigurationView" => StationConfiguration,
       _ => Groups.FirstOrDefault(g => g.View == view)?.Code ?? Pages.FirstOrDefault(p => p.View == view)?.Code
    };
    /// <summary>
@@ -77,7 +79,9 @@ public static class ApplicationPermissions
    /// <returns>权限目录中的页面定义集合。</returns>
    public static IEnumerable<Page> Leaves(string code) => code switch
    {
-      StationParameters => Groups[1].Pages.Where(p => p.Code != Parameters + ".TemplateCsv"), CommonParameters => Groups[1].Pages.Where(p => p.Code == Parameters + ".TemplateCsv"),
+      // Navigation moved; existing station and flow grants retain their meaning.
+      StationConfiguration => Leaves(StationParameters),
+      StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != Parameters + ".TemplateCsv"), CommonParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code == Parameters + ".TemplateCsv"),
       _ => Groups.FirstOrDefault(g => g.Code == code)?.Pages ?? Pages.Where(p => p.Code == code)
    };
 
@@ -88,8 +92,10 @@ public static class ApplicationPermissions
    public static void Register(IPermissionStore store)
    {
       var existing = store.GetModules().ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
-      if (existing.TryGetValue(Parameters + ".Csv", out var retired) && retired.Id == "builtin:" + Parameters + ".Csv")
-      { store.DeleteModule(retired.Id); existing.Remove(retired.Code); }
+      // 已删除的内置页面同时退出权限目录，避免角色编辑中留下无效入口。
+      foreach (var suffix in new[] { ".Csv", ".Measurements" })
+         if (existing.TryGetValue(Parameters + suffix, out var retired) && retired.Id == "builtin:" + Parameters + suffix)
+         { store.DeleteModule(retired.Id); existing.Remove(retired.Code); }
       foreach (var group in Groups)
       {
          if (!existing.TryGetValue(group.Code, out var parent))

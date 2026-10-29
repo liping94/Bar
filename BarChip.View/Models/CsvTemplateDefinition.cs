@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Reflection;
 using BarChip.Common.Models;
@@ -21,7 +21,7 @@ public sealed class CsvTemplateDefinition
     /// <summary>
     /// 分组模板编辑定义的结构版本。
     /// </summary>
-    [JsonProperty("version")] public int Version { get; set; } = 2;
+    [JsonProperty("version")] public int Version { get; set; } = 3;
     /// <summary>
     /// 名称。
     /// </summary>
@@ -45,7 +45,7 @@ public sealed class CsvTemplateDefinition
     /// <summary>
     /// 共用的输出指标键。
     /// </summary>
-    [JsonProperty("metrics")] public List<string> Metrics { get; set; } = ["CenterWavelength"];
+    [JsonProperty("metrics")] public List<string> Metrics { get; set; } = AllMetrics.Take(1).Select(m => m.Id).ToList();
     /// <summary>
     /// 模板编制时的工位和测量点快照。
     /// </summary>
@@ -55,7 +55,7 @@ public sealed class CsvTemplateDefinition
     /// </summary>
     [JsonProperty("stationRules")] public Dictionary<string, CsvStationRule> StationRules { get; set; } = [];
     /// <summary>
-    /// 各工位选中的光谱点标识。
+    /// 各工位选中的测量点标识。
     /// </summary>
     [JsonProperty("pointSelections")] public Dictionary<string, List<string>> PointSelections { get; set; } = [];
     /// <summary>
@@ -107,25 +107,11 @@ public sealed class CsvTemplateDefinition
     /// </summary>
     [JsonProperty("notes")] public List<CsvNote> Notes { get; set; } = [];
 
-    public static readonly CsvMetric[] AllMetrics = [.. ReadMetrics<ResultItem>(), .. ReadMetrics<OsaPoint>(point: true)];
+    // CSV 与分档、合格判断读取同一份指标描述；CLR 路径只在生成输出绑定时使用。
+    public static readonly CsvMetric[] AllMetrics = GradeMetadata.Describe(typeof(ResultItem))
+        .Select(m => new CsvMetric(m.Key, m.DisplayName, m.ExportName ?? m.MetricId, m.Unit,
+            m.MemberPath, m.Collection?.PropertyPath, m.Collection?.SourceId, m.Collection?.DisplayName)).ToArray();
 
-    /// <summary>
-    /// 从可导出的结果属性中读取指标名称和单位。
-    /// </summary>
-    /// <param name="point">测量点。</param>
-    /// <returns>允许输出的结果指标集合。</returns>
-    private static IEnumerable<CsvMetric> ReadMetrics<T>(bool point = false)
-    {
-        foreach (var property in typeof(T).GetProperties(BindingFlags.Instance | BindingFlags.Public).OrderBy(p => p.MetadataToken))
-        {
-            // 导出名称必须显式声明；属性原名仅用于稳定取值绑定。
-            if (property.GetCustomAttribute<ExportNameAttribute>() is not { } export) continue;
-            var description = property.GetCustomAttribute<GradeAttribute>()?.DisplayName ?? export.Name;
-            var separator = description.IndexOf(" / ", StringComparison.Ordinal);
-            yield return new(property.Name, separator < 0 ? description : description[..separator], export.Name,
-                separator < 0 ? "" : description[(separator + 3)..], point);
-        }
-    }
     public static readonly string[] Formats = ["raw", "0", "1", "2", "3", "4", "5", "6", "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "O"];
     public static readonly Dictionary<string, string> StandardFields = new()
     { ["ChipNumber"] = "Chip 编号", ["SlotNumber"] = "孔位", ["BarId"] = "Bar 编号", ["Batch"] = "批次",
@@ -142,12 +128,12 @@ public sealed class CsvTemplateDefinition
     /// 生成测量点在列标题中使用的条件说明。
     /// </summary>
     /// <param name="catalog">动作或配置目录。</param>
-    /// <returns>包含名称、稳定标识和光谱点的工位快照集合。</returns>
+    /// <returns>包含名称、稳定标识和测量点的工位快照集合。</returns>
     public static List<CsvStationSnapshot> Conditions(CsvTemplateCatalog catalog) => catalog.Stations.Select(s => new CsvStationSnapshot
     {
         StationId = s.Key, Name = s.Label, Code = string.IsNullOrWhiteSpace(s.Prefix) ? s.Label : s.Prefix,
-        SpectralPoints = s.Groups.Where(g => g.Key.Length > 0).Select(g => new CsvPointSnapshot
-        { PointId = g.Key, Name = g.Label, Value = g.Value, IsPower = g.Unit == "mW", IthEnabled = g.Ith }).ToList()
+        Points = s.Groups.Select(g => new CsvPointSnapshot
+        { SourceId = g.SourceId, PointId = g.Key, Name = g.Label, ConditionLabel = g.ConditionLabel }).ToList()
     }).ToList();
     /// <summary>
     /// 将模板编辑定义序列化为 JSON。
@@ -155,21 +141,53 @@ public sealed class CsvTemplateDefinition
     /// <returns>当前模板编辑定义的 JSON 文本。</returns>
     public JObject Json() => JObject.FromObject(this);
     /// <summary>
-    /// 解析并验证导入的 CSV 分组编辑定义。
+    /// 解析并校验分组定义的结构，保留当前模型中暂不可用的字段引用。
     /// </summary>
     /// <param name="json">JSON 配置内容。</param>
     /// <returns>从 JSON 还原并验证的模板编辑定义。</returns>
     public static CsvTemplateDefinition Parse(JObject json)
     {
-        // 兼容旧模板；测试条件现在统一包含单位，不再保存独立的单位开关。
-        if (json.Property("conditionUnits") is not null)
-        {
-            json = (JObject)json.DeepClone();
-            json.Remove("conditionUnits");
-        }
+        // 先检查存储格式，避免把不支持的旧模板误报为模型属性缺失。
+        Require(json.Value<string>("kind") == "bar-csv-resultitem-template"
+            && json["version"]?.Type == JTokenType.Integer && json.Value<int>("version") == 3,
+            "此模板格式不受支持，当前仅支持版本 3。请按当前配置新建模板，或导入版本 3 模板。");
         var value = json.ToObject<CsvTemplateDefinition>(JsonSerializer.Create(new() { TypeNameHandling = TypeNameHandling.None,
             ObjectCreationHandling = ObjectCreationHandling.Replace, MissingMemberHandling = MissingMemberHandling.Error, MaxDepth = 32 })) ?? throw new InvalidDataException("模板为空。");
         value.Validate(); return value;
+    }
+    /// <summary>
+    /// 枚举模板保存的指标列键，包括暂时取消选择的列设置。
+    /// </summary>
+    private IEnumerable<string> ReferencedColumns() => ExcludedColumns.Concat(ColumnOrder)
+        .Concat(Orders.Values.SelectMany(order => order)).Concat(Overrides.Keys)
+        .Where(key => !key.StartsWith("common|", StringComparison.Ordinal));
+    /// <summary>
+    /// 按当前导出清单查找不存在或已改变标量/点位来源的指标，不修改模板。
+    /// </summary>
+    /// <returns>需要操作员处理的指标名称。</returns>
+    public IReadOnlyList<string> GetUnavailableMetrics()
+    {
+        var available = AllMetrics.ToDictionary(metric => metric.Id, StringComparer.Ordinal);
+        return Metrics.Concat(StationRules.Values.SelectMany(rule => rule.Include.Concat(rule.Exclude)))
+            .Where(id => !available.ContainsKey(id))
+            .Concat(ReferencedColumns().Select(key => key.Split('|'))
+                .Where(parts => !available.TryGetValue(parts[2], out var metric) || metric.Point != (parts[1] != "scalar")
+                    || metric.Point && !parts[1].StartsWith(metric.SourceId + "/", StringComparison.Ordinal))
+                .Select(parts => parts[2])).Distinct(StringComparer.Ordinal).ToArray();
+    }
+    /// <summary>
+    /// 仅在操作员明确要求时移除失效指标；调用方通过草稿历史支持撤销。
+    /// </summary>
+    public void RemoveUnavailableMetrics()
+    {
+        var unavailable = GetUnavailableMetrics().ToHashSet(StringComparer.Ordinal);
+        bool RemoveColumn(string key) => !key.StartsWith("common|", StringComparison.Ordinal) && unavailable.Contains(key.Split('|')[2]);
+        Metrics.RemoveAll(unavailable.Contains);
+        foreach (var rule in StationRules.Values)
+        { rule.Include.RemoveAll(unavailable.Contains); rule.Exclude.RemoveAll(unavailable.Contains); }
+        ExcludedColumns.RemoveAll(RemoveColumn); ColumnOrder.RemoveAll(RemoveColumn);
+        foreach (var order in Orders.Values) order.RemoveAll(RemoveColumn);
+        foreach (var key in Overrides.Keys.Where(RemoveColumn).ToArray()) Overrides.Remove(key);
     }
     /// <summary>
     /// 检查模板约束，不满足时报告配置错误。
@@ -200,11 +218,40 @@ public sealed class CsvTemplateDefinition
     private static void Selection(List<string>? values, IEnumerable<string> allowed)
     { Require(values is not null && values.Distinct().Count() == values.Count && values.All(allowed.Contains), "模板含重复或不存在的选择。"); }
     /// <summary>
-    /// 检查模板身份、字段来源、工位点位、列顺序和格式约束。
+    /// 指标只保存属性标识；结构校验不依赖当前结果模型是否仍有这个属性。
+    /// </summary>
+    private static bool StableId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-zA-Z][a-zA-Z0-9_.-]{0,79}$");
+    private static bool MetricId(string? id) => id is not null && id.Split('/').Length is 1 or 2 && id.Split('/').All(StableId);
+    /// <summary>
+    /// 检查指标名称格式和重复选择，不检查模型成员。
+    /// </summary>
+    private static void MetricSelection(List<string>? values) => Require(values is not null
+        && values.Distinct().Count() == values.Count && values.All(MetricId), "指标名称无效或重复。");
+    /// <summary>
+    /// 校验列键的格式及模板内部工位/点位引用，不读取结果模型。
+    /// </summary>
+    internal bool IsColumnKeyValid(string? key, bool allowCommon = true)
+    {
+        if (key is null) return false;
+        var parts = key.Split('|');
+        if (parts.Length == 2 && parts[0] == "common")
+            return allowCommon && (StandardFields.ContainsKey(parts[1]) || PublicFields.Any(field => field.Id == parts[1]));
+        if (parts.Length != 3 || !MetricId(parts[2])) return false;
+        var station = StationSnapshots.FirstOrDefault(snapshot => snapshot.StationId == parts[0]);
+        return station is not null && (parts[1] == "scalar" || station.Points.Any(point => point.Key == parts[1]));
+    }
+    /// <summary>
+    /// 检查列集合的重复键及内部引用，可限定到指定工位。
+    /// </summary>
+    private void ColumnSelection(List<string>? values, bool allowCommon = true, string? station = null) => Require(values is not null
+        && values.Distinct().Count() == values.Count && values.All(key => IsColumnKeyValid(key, allowCommon)
+            && (station is null || key.StartsWith(station + "|", StringComparison.Ordinal))), "模板含重复或无效的列引用。");
+    /// <summary>
+    /// 只检查模板结构及内部引用。属性可用性在预览、保存和导出时单独检查。
     /// </summary>
     public void Validate()
     {
-        Require(Kind == "bar-csv-resultitem-template" && Version == 2, "请选择新方案的版本 2 模板。");
+        Require(Kind == "bar-csv-resultitem-template" && Version == 3, "请选择测量集合方案的版本 3 模板。");
         Require(ArrayStartIndex >= 0, "数组起始索引必须是非负整数。");
         Require(Text(Name, 80, true) && Formats.Take(8).Contains(Decimals) && new[] { "code", "label", "suffix" }.Contains(Naming)
             && new[] { ",", ";", "\t" }.Contains(Delimiter), "模板名称或文件设置无效。");
@@ -217,14 +264,14 @@ public sealed class CsvTemplateDefinition
         foreach (var s in StationSnapshots)
         {
             Require(s is not null && Guid.TryParse(s.StationId, out _) && Text(s.Code, 80) && Text(s.Name, 120)
-                && s.SpectralPoints is { Count: <= 256 }, "工位配置无效。");
-            foreach (var p in s.SpectralPoints) Require(p is not null && Guid.TryParse(p.PointId, out _) && Text(p.Name, 180, true) && double.IsFinite(p.Value), "光谱点无效。");
-            Require(s.SpectralPoints.Select(p => p.PointId).Distinct().Count() == s.SpectralPoints.Count, "光谱点身份重复。");
+                && s.Points is { Count: <= 256 }, "工位配置无效。");
+            foreach (var p in s.Points) Require(p is not null && Guid.TryParse(p.PointId, out var pointId) && pointId != Guid.Empty && StableId(p.SourceId) && Text(p.Name, 180, true) && Text(p.ConditionLabel, 2000, true), "测量点无效。");
+            Require(s.Points.Select(p => p.Key).Distinct().Count() == s.Points.Count, "测量点身份重复。");
         }
         var stationIds = StationSnapshots.Select(s => s.StationId).ToArray();
         Require(stationIds.Distinct().Count() == stationIds.Length, "工位身份重复。");
-        var metricIds = AllMetrics.Select(m => m.Id).ToArray(); var fields = StandardFields.Keys.Concat(PublicFields.Select(f => f.Id)).ToArray();
-        Selection(Stations, stationIds); Selection(Metrics, metricIds); Selection(Common, fields);
+        var fields = StandardFields.Keys.Concat(PublicFields.Select(f => f.Id)).ToArray();
+        Selection(Stations, stationIds); MetricSelection(Metrics); Selection(Common, fields);
         Selection(FileFields, fields.Except(new[] { "ChipNumber", "SlotNumber" }));
         foreach (var id in FileFields)
         {
@@ -232,16 +279,14 @@ public sealed class CsvTemplateDefinition
             Require(field?.PerChip != true && field?.SourceId != "chip", "Chip 字段只能放在数据行。");
         }
         foreach (var (id, rule) in StationRules)
-        { Require(stationIds.Contains(id) && rule is not null, "工位规则无效。"); Selection(rule.Include, metricIds); Selection(rule.Exclude, metricIds); Require(!rule.Include.Intersect(rule.Exclude).Any(), "工位指标规则冲突。"); }
+        { Require(stationIds.Contains(id) && rule is not null, "工位规则无效。"); MetricSelection(rule.Include); MetricSelection(rule.Exclude); Require(!rule.Include.Intersect(rule.Exclude).Any(), "工位指标规则冲突。"); }
         foreach (var (id, points) in PointSelections)
-        { Require(stationIds.Contains(id), "光谱点选择引用未知工位。"); Selection(points, StationSnapshots.Single(s => s.StationId == id).SpectralPoints.Select(p => p.PointId)); }
-        var keys = StationSnapshots.SelectMany(s => AllMetrics.SelectMany(m => m.Point
-            ? s.SpectralPoints.Select(p => Key(s.StationId, p.PointId, m.Id)) : new[] { Key(s.StationId, null, m.Id) })).ToArray();
-        Selection(ExcludedColumns, keys);
-        Selection(ColumnOrder, keys.Concat(fields.Select(f => "common|" + f)));
-        foreach (var (id, order) in Orders) { Require(stationIds.Contains(id), "工位排序无效。"); Selection(order, keys.Where(k => k.StartsWith(id + "|"))); }
+        { Require(stationIds.Contains(id), "测量点选择引用未知工位。"); Selection(points, StationSnapshots.Single(s => s.StationId == id).Points.Select(p => p.Key)); }
+        ColumnSelection(ExcludedColumns, allowCommon: false);
+        ColumnSelection(ColumnOrder);
+        foreach (var (id, order) in Orders) { Require(stationIds.Contains(id), "工位排序无效。"); ColumnSelection(order, allowCommon: false, station: id); }
         foreach (var (key, item) in Overrides)
-            Require((keys.Contains(key) || fields.Any(f => key == "common|" + f)) && item is not null
+            Require(IsColumnKeyValid(key) && item is not null
                 && (item.Header is null || Text(item.Header, 150, true)) && (item.Format is null || Formats.Contains(item.Format)), "单列名称或格式无效。");
         foreach (var note in Notes) Require(note is not null && Text(note.Label, 200) && Text(note.Value, 500, true), "说明行无效。");
     }
@@ -284,7 +329,20 @@ public sealed class CsvTemplateDefinition
     /// <returns>经过验证的完整 CSV 文件模板。</returns>
     public CsvDocumentTemplate Compile(out IReadOnlyList<string> columnKeys)
     {
+        Validate();
+        var unavailable = GetUnavailableMetrics();
+        Require(unavailable.Count == 0, "指标不可用，请重新选择或移除：" + string.Join("、", unavailable));
+        return CompileEditorLayout(out columnKeys);
+    }
+    /// <summary>
+    /// 为编辑器生成可用列的布局。失效引用仍留在定义中，不能用此布局保存或导出。
+    /// </summary>
+    /// <param name="columnKeys">可用列的稳定键。</param>
+    /// <returns>供编辑器显示的列布局。</returns>
+    internal CsvDocumentTemplate CompileEditorLayout(out IReadOnlyList<string> columnKeys)
+    {
         Validate(); var template = new CsvDocumentTemplate { SplitChar = Delimiter, Designer = Json() };
+        var unavailable = GetUnavailableMetrics().ToHashSet(StringComparer.Ordinal);
         var entriesByKey = new Dictionary<string, CsvDocumentColumn>();
         foreach (var id in FileFields) { var field = Public(id); template.PreambleRows.Add([new() { Text = field.Label }, field.Binding]); }
         foreach (var note in Notes) template.PreambleRows.Add(note.Value.Length == 0 ? [new() { Text = note.Label }] : [new() { Text = note.Label }, new() { Text = note.Value }]);
@@ -297,24 +355,27 @@ public sealed class CsvTemplateDefinition
         foreach (var id in Stations)
         {
             var station = StationSnapshots.Single(s => s.StationId == id); StationRules.TryGetValue(id, out var rule);
-            var metrics = AllMetrics.Where(m => (Metrics.Contains(m.Id) || rule?.Include.Contains(m.Id) == true) && rule?.Exclude.Contains(m.Id) != true).ToArray();
-            var points = station.SpectralPoints.Where(p => !PointSelections.TryGetValue(id, out var selected) || selected.Contains(p.PointId));
+            var metrics = AllMetrics.Where(m => !unavailable.Contains(m.Id)
+                && (Metrics.Contains(m.Id) || rule?.Include.Contains(m.Id) == true) && rule?.Exclude.Contains(m.Id) != true).ToArray();
+            var points = station.Points.Where(p => !PointSelections.TryGetValue(id, out var selected) || selected.Contains(p.Key));
             var entries = metrics.Where(m => !m.Point).Select(m => (Metric: m, Point: (CsvPointSnapshot?)null))
-                .Concat(points.SelectMany(p => metrics.Where(m => m.Point).Select(m => (Metric: m, Point: (CsvPointSnapshot?)p)))).ToArray();
+                .Concat(points.SelectMany(p => metrics.Where(m => m.SourceId == p.SourceId).Select(m => (Metric: m, Point: (CsvPointSnapshot?)p)))).ToArray();
             var columns = new Dictionary<string, CsvDocumentColumn>();
             foreach (var (metric, point) in entries)
             {
-                var key = Key(id, point?.PointId, metric.Id); if (ExcludedColumns.Contains(key)) continue;
+                var key = Key(id, point?.Key, metric.Id); if (ExcludedColumns.Contains(key)) continue;
                 Overrides.TryGetValue(key, out var edit);
                 var condition = point is null || !ShowCondition ? "" : point.Label();
                 var name = Naming == "label" ? metric.Label : metric.ExportName;
                 // 起始索引只影响表头编号；筛选点位、移动列或结果数组乱序不改变点位编号。
-                if (point is not null) name += ((long)ArrayStartIndex + station.SpectralPoints.IndexOf(point)).ToString(CultureInfo.InvariantCulture);
+                // 不同集合可以复用同一种元素或短名称，默认表头也要带上集合身份，避免重名。
+                if (point is not null) name = (Naming == "label" ? metric.CollectionName : metric.Id.Split('/')[0]) + "_" + name;
+                if (point is not null) name += ((long)ArrayStartIndex + station.Points.Where(p => p.SourceId == point.SourceId).ToList().IndexOf(point)).ToString(CultureInfo.InvariantCulture);
                 var stationCode = UseStationPrefix ? station.Code : "";
                 var parts = Naming == "suffix" ? new[] { name, condition, stationCode } : new[] { stationCode, name, condition };
                 columns.Add(key, new() { Header = edit?.Header ?? string.Join("_", parts.Where(p => p.Length > 0)), Value = new()
-                { Source = CsvValueSource.Test, TestKey = id, Path = point is null ? "Result." + metric.Id : metric.Id,
-                    CollectionPath = point is null ? "" : "Result.OsaPoints", ItemKey = point?.PointId ?? "", Format = Format(edit?.Format ?? Decimals) } });
+                { Source = CsvValueSource.Test, TestKey = id, Path = point is null ? "Result." + metric.MemberPath : metric.MemberPath,
+                    CollectionPath = point is null ? "" : "Result." + metric.CollectionPath, ItemKey = point?.PointId ?? "", Format = Format(edit?.Format ?? Decimals) } });
             }
             var order = Orders.GetValueOrDefault(id) ?? [];
             foreach (var key in order.Where(columns.ContainsKey).Concat(columns.Keys.Where(k => !order.Contains(k)))) entriesByKey.Add(key, columns[key]);
@@ -358,7 +419,7 @@ public sealed class CsvTemplateDefinition
     /// <param name="position">坐标轴位置。</param>
     public void PlaceColumn(string key, int position)
     {
-        Compile(out var keys); var order = keys.ToList();
+        CompileEditorLayout(out var keys); var order = keys.ToList();
         if (!order.Remove(key)) return;
         order.Insert(Math.Clamp(position - 1, 0, order.Count), key); SetColumnOrder(order);
     }
@@ -369,6 +430,9 @@ public sealed class CsvTemplateDefinition
     /// <returns>失效来源的说明；全部可用时为空文本。</returns>
     public string? CheckSources(CsvTemplateCatalog catalog)
     {
+        var unavailable = GetUnavailableMetrics();
+        if (unavailable.Count > 0) return "指标不可用：" + string.Join("、", unavailable)
+            + "。原配置已保留，这些列暂不预览；请移除失效字段并按需重新选择后再保存或导出。";
         if (string.IsNullOrWhiteSpace(Name)) return "请填写模板名称。";
         foreach (var id in Stations)
         {
@@ -404,12 +468,14 @@ public sealed class CsvTemplateDefinition
 /// <param name="ExportName">指标导出名称。</param>
 /// <param name="Unit">数值单位。</param>
 /// <param name="Point">测量点。</param>
-public sealed record CsvMetric(string Id, string Label, string ExportName, string Unit, bool Point = false)
+public sealed record CsvMetric(string Id, string Label, string ExportName, string Unit,
+    string MemberPath, string? CollectionPath, string? SourceId, string? CollectionName)
 {
     /// <summary>
     /// 当前选择标签。
     /// </summary>
-    public string SelectionLabel => $"{Label}（{ExportName}）";
+    public bool Point => CollectionPath is not null;
+    public string SelectionLabel => (CollectionName is null ? "" : CollectionName + " · ") + $"{Label}（{ExportName}）";
 }
 public sealed class CsvStationSnapshot
 {
@@ -426,42 +492,24 @@ public sealed class CsvStationSnapshot
     /// </summary>
     public string Name { get; set; } = "";
     /// <summary>
-    /// 光谱测量点集合。
+    /// 测量点集合。
     /// </summary>
-    public List<CsvPointSnapshot> SpectralPoints { get; set; } = [];
+    public List<CsvPointSnapshot> Points { get; set; } = [];
     // 配置点的顺序决定表头索引，配置重排后也需要同步；取值依然使用 PointId。
     /// <summary>
     /// 用于比较内容是否变化的签名。
     /// </summary>
-    [JsonIgnore] public string Signature => JsonConvert.SerializeObject(new { Code, Name, Points = SpectralPoints.Select(p => new { p.PointId, p.Value, p.IsPower, p.IthEnabled }) });
+    [JsonIgnore] public string Signature => JsonConvert.SerializeObject(new { Code, Name, Points = Points.Select(p => new { p.SourceId, p.PointId, p.Name, p.ConditionLabel }) });
 }
+/// <summary>模板只保存来源、点身份和说明，不复制专用条件字段。</summary>
 public sealed class CsvPointSnapshot
 {
-    /// <summary>
-    /// 测量点的稳定标识。
-    /// </summary>
+    public string SourceId { get; set; } = "";
     public string PointId { get; set; } = "";
-    /// <summary>
-    /// 名称。
-    /// </summary>
     public string Name { get; set; } = "";
-    /// <summary>
-    /// 当前值。
-    /// </summary>
-    public double Value { get; set; }
-    /// <summary>
-    /// 是否功率。
-    /// </summary>
-    public bool IsPower { get; set; }
-    /// <summary>
-    /// 是否启用阈值电流计算。
-    /// </summary>
-    public bool IthEnabled { get; set; }
-    /// <summary>
-    /// 生成列或测量点的显示标签。
-    /// </summary>
-    /// <returns>包含测量条件的列标签。</returns>
-    public string Label() => (IthEnabled ? "ITH" + (Value >= 0 ? "+" : "") : "") + Value.ToString("G", CultureInfo.InvariantCulture) + (IsPower ? "mW" : "mA");
+    public string ConditionLabel { get; set; } = "";
+    [JsonIgnore] public string Key => $"{SourceId}/{PointId}";
+    public string Label() => string.IsNullOrWhiteSpace(ConditionLabel) ? Name : ConditionLabel;
 }
 public sealed class CsvPublicDefinition
 {

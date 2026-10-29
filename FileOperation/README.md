@@ -13,4 +13,4 @@ CSV 有两套明确的入口：
 
 文件模块不依赖 WPF，也不查找全局业务对象。模板来源对象由调用方提供；字段发现与型号编辑属于视图层。
 
-使用示例见 [CSV 导出](Csv/README.md)、[CSV 文件模板](Csv/DOCUMENT_TEMPLATE.md)。整体原理见 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build FileOperation/FileOperation.csproj`；CSV 回归：`dotnet run --project BarChip.View.Tests -- --filter Csv`。
+使用示例见 [CSV 导出](Csv/README.md)、[CSV 文件模板](Csv/DOCUMENT_TEMPLATE.md)。整体原理见 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build FileOperation/FileOperation.csproj`；修改导出逻辑后检查生成文件的表头、格式和转义。

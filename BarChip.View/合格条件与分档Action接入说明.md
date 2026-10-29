@@ -2,11 +2,13 @@
 
 合格条件页使用当前工位的配置，保存位置为 `StationCondition.Qualification`。与参数分档规格一样，左侧 `EnabledMetricKeys` 只控制可选属性，右侧 `Rules` 单独控制判断行及是否参与判断。左侧停用属性会保留已有行、目标和范围；启用行引用不可用属性时，保存和运行都会报告配置错误。
 
-LIV 使用 `ResultItem` 外层带 `[Grade]` 的数值属性；OSA 使用 `OsaPoint` 内部带 `[Grade]` 的数值属性，并按光谱配置中的 `PointId` 展开。新增此类属性自动进入目录，不需要手写页面选项。光谱结果按稳定身份匹配，不能以数组位置或点名代替 `PointId`。
+单值组使用 ResultItem 外层的 Grade 数值属性；集合按 PointSource 和配置点 PointId 展开。集合分组自动生成，不需要手写页面选项。完整步骤见 [从零接入测量集合](分档扩展与集合来源接入说明.md)。
 
-两个列表中每行最前面的复选框均绑定该行的 `IsEnabled`，同时控制编辑状态和是否参与计算。未勾选的行保留属性和范围，跳过该行的属性及范围校验，不进入判定计划，也不产生判定或分档明细；重新勾选后按保留的配置参与判定。左侧属性仍然可选，不会因右侧取消勾选而被停用。
+规则列表中每行最前面的复选框均绑定该行的 `IsEnabled`，同时控制编辑状态和是否参与计算。未勾选的行保留属性和范围，跳过该行的属性及范围校验，不进入判定计划，也不产生判定或分档明细；重新勾选后按保留的配置参与判定。左侧属性仍然可选，不会因右侧取消勾选而被停用。
 
 全部行均未勾选时，合格性返回 `NotConfigured`，不覆盖已有 Chip 结论；分档返回空集合。运行前创建的计划会冻结当时的行勾选状态，后续编辑应用于新创建的计划，不改变已经启动的测试。
+
+合格条件的属性表头和判断项表头与参数分档规格统一，背景复用 `SurfaceAltBrush`，文字复用 `TextPrimaryBrush`，随主题切换。后续调整表头颜色时继续使用公共主题资源，强调色用于添加等操作按钮。
 
 ## 在 Action 中调用扩展方法
 
@@ -65,15 +67,14 @@ IReadOnlyList<GradeMatchResult> grades = result.EvaluateGrades(gradePlan);
 
 ```csharp
 var rule = new QualificationRuleDefinition(
-    1, QualificationGroup.Liv,
-    new GradeMetricTarget(nameof(ResultItem.Ith)),
+    1,
+    new GradeMetricTarget("ith"),
     "阈值电流 / mA", 3, 65);
 QualificationMatchResult item = rule.Evaluate(result);
 
 var osaRule = new QualificationRuleDefinition(
-    2, QualificationGroup.Osa,
-    new GradeMetricTarget(nameof(OsaPoint.CenterWavelength),
-        nameof(ResultItem.OsaPoints), configuredPointId),
+    2,
+    new GradeMetricTarget("wavelength", "osa", configuredPointId),
     "光谱点中心波长 / nm", 970, 980);
 var osaItem = osaRule.Evaluate(result);
 ```
@@ -99,7 +100,11 @@ var osaItem = osaRule.Evaluate(result);
 - `BeginChip()` 清空测量结果和判定明细。已经采集的记录不随配置修改或下一颗测试改变。
 - `RecordEvaluation` 保留已有 NG：之前调用 `SetVerdict(false)` 后，后续合格判断不会把它覆盖为 OK。未配置合格条件时保留原结论。
 - 测试记录 CSV 包含 `合格条件结果(JSON)` 和 `分档结果(JSON)`，可追溯每项失败原因及范围。
-- 旧参数文件缺少 `Qualification` 时恢复为空配置。新增型号可独立选择复制“合格条件”；使用 OSA 条件时同时复制对应的“光谱测试”配置，保留点位关联。
+- 复制“合格条件”或“属性分档”时自动包含“测量点条件”，扫描全部来源并保留关联。旧规则字段没有转换入口。
 - 本次增加的是运行判定和配置持久化，不会自动把测试结果写入数据库。
 
 相关实现：`BarChip.Common/Models/QualificationEvaluation.cs`、`ResultEvaluationExtensions.cs`、`BarChip.View/Services/QualificationService.cs`、`BarChip.Flow/Actions/GradeChargeAction.cs`。
+
+## 合格判断列表
+
+所有判断项直接添加到同一列表，不再先选择单值或集合分组。每行可选择左侧已启用的任意属性，切换属性会清空该行范围；关闭属性保留原规则和范围。规则只保存启用状态、目标及上下限，不再保存 GroupId。左侧属性目录仍按集合与配置点展开，便于查找。

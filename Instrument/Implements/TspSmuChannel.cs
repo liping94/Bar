@@ -281,7 +281,7 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
                 "end",
                 "end"
             ];
-            scripts = scripts.Select(p => $"{p}\r").ToList();
+            scripts = [.. scripts.Select(p => $"{p}\r")];
             _commands.ExecuteScript(scripts);
         }
         catch (Exception e)
@@ -347,13 +347,13 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
                 "end",
                 "end",
             ];
-            scripts = scripts.Select(p => $"{p}\r").ToList();
+            scripts = [.. scripts.Select(p => $"{p}\r")];
             _commands.ExecuteScript(scripts);
         }
         catch (Exception e)
         {
             var error = _commands.DescribeError(e);
-            _commands.Publish(new OutputInfo { Code = e.HResult, Message = error });
+            _commands.Publish(new OutputInfo(e.HResult, error));
             DisableOutput();
         }
     }
@@ -481,7 +481,7 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
                 $"local triggerPulsewidth = {Format(triggerPulseWidth)}",
                 "sweep_current_level(starti, stopi, npulse, pulse_period, pulse_width, meas_aperture, meas_delay, rangev, rangei, bias_current,triggerIO,triggerIOIM,triggerIOEA,print_data,triggerPulsewidth)",
             ];
-            scripts = scripts.Select(p => $"{p}\r").ToList();
+            scripts = [.. scripts.Select(p => $"{p}\r")];
             _commands.ExecuteScript(scripts);
         }
         catch (Exception e)
@@ -536,7 +536,7 @@ public sealed class TspSmuChannel : SmuChannel, ITspSmuChannel
                 $"local triggerPulsewidth ={Format(triggerPulseWidth)}",
                 "sweep_current_level(starti, stopi, npulse, pulse_period, pulse_width, meas_aperture, meas_delay, rangev, rangei, bias_current,triggerIO,triggerIOIM,triggerIOEA,print_data,triggerPulsewidth)",
             ];
-            scripts = scripts.Select(p => $"{p}\r").ToList();
+            scripts = [.. scripts.Select(p => $"{p}\r")];
             _commands.ExecuteScript(scripts);
         }
         catch (Exception e)

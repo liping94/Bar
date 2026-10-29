@@ -125,7 +125,8 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    /// <summary>
    /// 执行或显示模式文本。
    /// </summary>
-   public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title ?? "未知连接";
+   public string ModeText => Modes.SingleOrDefault(mode => mode.Value == Draft.ConnectionMode)?.Title
+      ?? $"{HardwareConnectionRules.Title(Draft.ConnectionMode)}（当前型号不支持）";
    /// <summary>
    /// 连接按钮文字。
    /// </summary>
@@ -142,11 +143,22 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    /// <summary>
    /// 可选运行模式。
    /// </summary>
-   public IReadOnlyList<HardwareChoice<HardwareConnectionMode>> Modes => Draft.Kind == HardwareKind.MotionController
-      ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "TCP/IP") }
-      : Draft.Kind == HardwareKind.SourceMeter
-      ? new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Serial, "串口 Serial") }
-      : new[] { new HardwareChoice<HardwareConnectionMode>(HardwareConnectionMode.Lan, "网口 LAN"), new(HardwareConnectionMode.Gpib, "GPIB"), new(HardwareConnectionMode.Vxi11, "VXI-11") };
+   public IReadOnlyList<HardwareChoice<HardwareConnectionMode>> Modes => HardwareConnectionRules.GetSupportedModes(Draft)
+      .Select(mode => new HardwareChoice<HardwareConnectionMode>(mode,
+         Draft.Kind == HardwareKind.MotionController ? "TCP/IP" : HardwareConnectionRules.Title(mode))).ToArray();
+
+   /// <summary>
+   /// 候选刷新时 WPF 会暂时清空选择；忽略 null，避免把清空动作当成用户选择。
+   /// </summary>
+   public HardwareConnectionMode? SelectedConnectionMode
+   {
+      get => HardwareConnectionRules.GetSupportedModes(Draft).Contains(Draft.ConnectionMode) ? Draft.ConnectionMode : null;
+      set
+      {
+         if (value is { } mode && HardwareConnectionRules.GetSupportedModes(Draft).Contains(mode))
+            Draft.ConnectionMode = mode;
+      }
+   }
 
    /// <summary>
    /// 标记已保存的状态。
@@ -172,6 +184,7 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       _draft = draft;
       Subscribe(_draft);
       RaisePropertyChanged(nameof(Draft));
+      RaisePropertyChanged(nameof(Modes));
       Notify();
    }
    /// <summary>
@@ -207,6 +220,11 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
       Notify();
       if (args.PropertyName is nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
       { Ranges?.Reload(); RaisePropertyChanged(nameof(SelectedSourceModel)); RaisePropertyChanged(nameof(ModelStatus)); }
+      if (args.PropertyName is nameof(HardwareInfo.Kind) or nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
+      {
+         RaisePropertyChanged(nameof(Modes));
+         RaisePropertyChanged(nameof(SelectedConnectionMode));
+      }
    }
    /// <summary>
    /// 在设备运行状态变化后更新关联状态。
@@ -220,7 +238,7 @@ public sealed class HardwareItemViewModel : BindableBase, IDisposable
    private void Notify()
    {
       foreach (var property in new[] { nameof(IsDirty), nameof(HasSavedConfiguration), nameof(CanEdit),
-         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedSourceModel), nameof(ModelStatus) })
+         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedSourceModel), nameof(ModelStatus), nameof(SelectedConnectionMode) })
          RaisePropertyChanged(property);
    }
    /// <summary>

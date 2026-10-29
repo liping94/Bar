@@ -342,15 +342,15 @@ await exporter.ExportAsync(
 - 普通导出配置中出现 `side: true` 时会抛出异常；这种配置应使用聚合导出 API。
 - 聚合配置存在 `side: true`、同时 `testResults` 非空但 `prefix` 未配置时会抛出异常。
 
-## 8. 最小可运行验证
+## 8. 构建与验证
 
-仓库已有真实 JSON 配置测试，可直接运行：
+从仓库根目录构建：
 
 ```powershell
-dotnet run --project FileOperation.Tests\FileOperation.Tests.csproj
+dotnet build FileOperation/FileOperation.csproj
 ```
 
-其中聚合示例配置在 `FileOperation.Tests/Configs/aggregate.json`，测试调用在 `FileOperation.Tests/Program.cs`。
+修改导出配置后，使用上文示例检查普通和聚合表头、属性取值、追加时的表头一致性以及 CSV 转义。
 
 
 ## 完整文件模板

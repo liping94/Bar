@@ -155,14 +155,16 @@ public partial class UserPermissionManagementViewModel : BindableBase
    /// 删除当前用户；调用前应由界面确认。
    /// </summary>
    [RelayCommand(CanExecute = nameof(CanDeleteSelectedUser))]
-   private void DeleteSelectedUser()
+   private async Task DeleteSelectedUser()
    {
       if (!IsPersistedUser)
          return;
 
-      if (!PermissionConfirmation.Confirm("确定删除当前用户及其全部角色关联吗？"))
+      var selected = UserId;
+      if (!await PermissionConfirmation.ConfirmAsync("确定删除当前用户及其全部角色关联吗？"))
          return;
 
+      if (!Equals(selected, UserId)) return;
       ExecuteDatabaseAction(() =>
       {
          _store.DeleteUser(UserId);

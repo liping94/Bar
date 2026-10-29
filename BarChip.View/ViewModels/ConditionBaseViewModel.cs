@@ -65,8 +65,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuTemperature"), NavigateView = "TemperatureView" },
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuQualification"), NavigateView = "QualificationView" },
       new() { Title = Language.LangService.Instance.GetValue("TsvMenuClassification"), NavigateView = "ClassificationView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" },
-      new() { Title = Language.LangService.Instance.GetValue("TsvMenuFlow"), NavigateView = "FlowConfigurationView" }
+      new() { Title = Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), NavigateView = "CurvilinearView" }
    ];
 
    /// <summary>
@@ -215,7 +214,8 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    {
       var previous = _currentPage?.NavigateView;
       Items.Clear();
-      foreach (var page in ApplicationPermissions.Leaves(ApplicationPermissions.StationParameters).Where(p => PermissionSession.Current.CanAccess(p.Code)))
+      foreach (var page in ApplicationPermissions.Leaves(ApplicationPermissions.StationParameters)
+         .Where(p => p.View != nameof(Views.FlowConfigurationView) && PermissionSession.Current.CanAccess(p.Code)))
          Items.Add(new ConditionPageItem { Title = page.Name, NavigateView = page.View });
       _currentPage = Items.FirstOrDefault(p => p.NavigateView == previous) ?? Items.FirstOrDefault();
       RaisePropertyChanged(nameof(CurrentPage)); _pendingNavigation = true;

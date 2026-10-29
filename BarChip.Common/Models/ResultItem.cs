@@ -1,13 +1,15 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using BarChip.Data.Abstractions;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace BarChip.Common.Models;
 
 /// <summary>
-/// 测试结果项
+/// 一颗 Chip 在一个工位的一次测量记录，包含测试当时的身份、产品信息和测量值。
 /// </summary>
-[Table("ResultItems")]
+[Table("TestResult")]
 public class ResultItem
 {
    /// <summary>
@@ -16,101 +18,122 @@ public class ResultItem
    [Key]
    public Guid Id { get; set; } = Guid.NewGuid();
 
+   /// <summary>所属测试轮次，由调用方传入，整根 Bar 重测时使用新的轮次。</summary>
+   [DatabaseIndex]
+   public Guid TestRunId { get; set; }
+
+   /// <summary>实物 Bar 的稳定身份。</summary>
+   [DatabaseIndex]
+   public Guid BarId { get; set; }
+
+   /// <summary>测试当时的 Bar 编号。</summary>
+   [MaxLength(128)]
+   public string? BarNo { get; set; }
+
+   /// <summary>所属 Bar 内的芯片标识，重测时保持不变。</summary>
+   [MaxLength(128)]
+   public string? ChipId { get; set; }
+
+   /// <summary>芯片在 Bar 上的位置，从 1 开始。</summary>
+   public int ChipNumber { get; set; }
+
+
+   /// <summary>实际测量时间；由测量完成处填写，保存重试时沿用原时间。</summary>
+   public DateTimeOffset? TestTime { get; set; }
+
+   /// <summary>测试当时的操作人员。</summary>
+   [MaxLength(128)]
+   public string? Operator { get; set; }
+
+   /// <summary>测试当时的晶圆编号。</summary>
+   [MaxLength(128)]
+   public string? WaferNo { get; set; }
+
+   /// <summary>测试当时的产品编号。</summary>
+   [MaxLength(128)]
+   public string? ProductNo { get; set; }
+
+   /// <summary>测试当时的生产批次，不等同于 TestRunId。</summary>
+   [MaxLength(128)]
+   public string? LotNo { get; set; }
+
    /// <summary>
    /// 阈值电流 / mA。
    /// </summary>
-   [Grade("阈值电流 / mA")]
+   [Grade("阈值电流", Id = "ith", Unit = "mA")]
    [ExportName("Ith")]
    public double? Ith { get; set; }
+
+   /// <summary>本次测量的分档结果。</summary>
+   public string? Rank { get; set; }
+
+   /// <summary>本次测量的不合格代码。</summary>
+   public string? NgCode { get; set; }
+
+   /// <summary>关联文件的时间，保留现有字段；实际测量时间使用 TestTime。</summary>
+   public DateTime? FileTime { get; set; }
+
    /// <summary>
-   /// 工作电流 / mA。
+   /// 电压
    /// </summary>
-   [Grade("工作电流 / mA")]
-   [ExportName("Iop")]
-   public double? Iop { get; set; }
+   [JsonColumn]
+   public List<double> Vfs { get; set; } = [];
+
    /// <summary>
-   /// 工作电压 / V。
+   /// 前光功率
    /// </summary>
-   [Grade("工作电压 / V")]
-   [ExportName("Vop")]
-   public double? Vop { get; set; }
+   [JsonColumn]
+   public List<double> Pos { get; set; } = [];
+
+
    /// <summary>
-   /// 输出功率 / mW。
+   /// 背光功率
    /// </summary>
-   [Grade("输出功率 / mW")]
-   [ExportName("Pout")]
-   public double? Pout { get; set; }
-   /// <summary>
-   /// 峰值波长 / nm。
-   /// </summary>
-   [Grade("峰值波长 / nm")]
-   [ExportName("PeakWL")]
-   public double? PeakWavelength { get; set; }
-   /// <summary>
-   /// 斜率效率 / W/A。
-   /// </summary>
-   [Grade("斜率效率 / W/A")]
-   [ExportName("SE")]
-   public double? SlopeEfficiency { get; set; }
-   /// <summary>
-   /// 光谱宽度 / nm。
-   /// </summary>
-   [Grade("光谱宽度 / nm")]
-   [ExportName("Width")]
-   public double? SpectralWidth { get; set; }
-   /// <summary>
-   /// 串联电阻 / Ω。
-   /// </summary>
-   [Grade("串联电阻 / Ω")]
-   [ExportName("Rs")]
-   public double? SeriesResistance { get; set; }
+   [JsonColumn]
+   public List<double> Bpos { get; set; } = [];
+
    /// <summary>
    /// 光谱点。
    /// </summary>
-   [Grade("光谱点")]
-   [JsonColumn]
-   public OsaPoint[] OsaPoints { get; set; } = [];
+   [Grade("光谱点", Id = "osa")]
+   [NotMapped, JsonIgnore]
+   public List<OsaPoint> OsaPoints { get; set; } = [];
+
+   /// <summary>所有带 Grade 的结果集合按稳定 ID 存入同一列，新增集合无需新增数据库列。</summary>
+   [JsonColumn, SnapshotIgnore]
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public Dictionary<string, JArray> MeasurementData
+   {
+      get => MeasurementPayload.Capture(this);
+      set => MeasurementPayload.Restore(this, value);
+   }
 
    /// <summary>
    /// 当前数值与点位结果的独立副本，防止下一颗测试改写历史记录。
    /// </summary>
    /// <returns>当前对象的副本。</returns>
-   public ResultItem Snapshot()
-   {
-      var copy = (ResultItem)MemberwiseClone();
-      copy.OsaPoints = OsaPoints?.Select(point => point?.Snapshot()!).ToArray() ?? [];
-      return copy;
-   }
+   public ResultItem Snapshot() => DataSnapshot.Copy(this);
 }
 
-public sealed class OsaPoint : IGradePoint
+public sealed class OsaPoint : ResultPointBase
 {
-   /// <summary>
-   /// 测量点的稳定标识。
-   /// </summary>
-   public Guid PointId { get; set; }
    /// <summary>
    /// 中心波长 / nm。
    /// </summary>
-   [Grade("中心波长 / nm")]
+   [Grade("中心波长", Id = "wavelength", Unit = "nm")]
    [ExportName("WL")]
    public double? CenterWavelength { get; set; }
    /// <summary>
    /// 峰值功率 / dBm。
    /// </summary>
-   [Grade("峰值功率 / dBm")]
+   [Grade("峰值功率", Id = "peak-power", Unit = "dBm")]
    [ExportName("PeakPower")]
    public double? PeakPower { get; set; }
    /// <summary>
    /// 边模抑制比。
    /// </summary>
-   [Grade(("边模抑制比"))]
+   [Grade("边模抑制比", Id = "smsr", Unit = "dB")]
    [ExportName("SmSr")]
    public double? SmSr { get; set; }
-   /// <summary>
-   /// 创建当前数据的快照。
-   /// </summary>
-   /// <returns>当前对象的副本。</returns>
-   public OsaPoint Snapshot() => (OsaPoint)MemberwiseClone();
 }
 

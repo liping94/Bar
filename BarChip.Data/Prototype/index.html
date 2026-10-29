@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>数据配置 · PSS BAR</title>
+    <style>
+        /* 使用项目主题中的语义色，分组靠留白与底色区分，不加容器描边。 */
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8; --surface: #fff; --input: #e9ecf0; --hover: #e0e4ea;
+            --text: #25282d; --muted: #5e6570; --primary: #2867c7; --primary-hover: #2057ad;
+            --soft: #edf3fc; --accent-text: #2867c7; --error: #b52e40; --error-bg: #fbeef0;
+            font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+            background: var(--bg); color: var(--text);
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #181818; --surface: #222; --input: #303030; --hover: #3a3a3a;
+            --text: #e8e8ea; --muted: #b5b5b9; --primary: #2f6fc2; --primary-hover: #3576c4;
+            --soft: #202c3d; --accent-text: #8cbcf8; --error: #ff858f; --error-bg: #40292d;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; }
+        button, input, textarea, select { font: inherit; color: inherit; }
+        button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 6px; background: var(--input); padding: 8px 15px; cursor: pointer; white-space: nowrap; }
+        button:hover:not(:disabled) { background: var(--hover); }
+        button:disabled { opacity: .45; cursor: default; }
+        button.primary { background: var(--primary); color: #fff; }
+        button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+        button.icon-button { padding: 8px; width: 36px; height: 36px; flex: none; }
+        :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+        input, textarea, select { min-width: 0; width: 100%; background: var(--input); border: 0; border-radius: 5px; padding: 9px 11px; }
+        input:focus, textarea:focus, select:focus { background: var(--soft); }
+        input[aria-invalid="true"] { outline: 2px solid var(--error); }
+        textarea { line-height: 1.7; resize: vertical; }
+        .mono { font-family: Consolas, "Cascadia Code", monospace; font-size: 13px; }
+        .ico { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .muted { color: var(--muted); }
+        .small { font-size: 12px; }
+        [hidden] { display: none !important; }
+        .page { max-width: 1180px; margin: 0 auto; padding: 26px 28px; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+        .breadcrumb { display: flex; align-items: center; gap: 13px; font-size: 15px; }
+        .breadcrumb span { color: var(--muted); }
+        h1 { font-size: 16px; font-weight: 600; margin: 0; }
+        .tools { display: flex; gap: 8px; }
+        .settings { background: var(--surface); border-radius: 9px; padding: 6px 26px; }
+        .group { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 26px; padding: 25px 0; }
+        .group + .group { padding-top: 19px; }
+        .group-heading { display: flex; align-items: flex-start; gap: 10px; padding-top: 1px; min-width: 0; }
+        .group-heading .ico { color: var(--muted); margin-top: 5px; }
+        .group-heading h2 { margin: 0; font-size: 14px; font-weight: 600; }
+        .group-heading small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+        .group-content { min-width: 0; }
+        .fields { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px 18px; }
+        .field { grid-column: span 6; min-width: 0; }
+        .field.third { grid-column: span 4; }
+        .field.two-thirds { grid-column: span 8; }
+        .field.full { grid-column: 1 / -1; }
+        .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+        .password { display: flex; gap: 6px; }
+        .password input { flex: 1; }
+        .unit { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+        .unit input { max-width: 140px; }
+        .unit span { font-size: 12px; color: var(--muted); }
+        details { margin-top: 11px; }
+        summary { width: fit-content; color: var(--muted); font-size: 12px; cursor: pointer; padding: 3px 0; }
+        summary:hover { color: var(--accent-text); }
+        .advanced { margin-top: 10px; padding: 17px; background: var(--bg); border-radius: 6px; display: grid; gap: 14px; }
+        .advanced .hint { font-size: 11px; color: var(--muted); margin: 0; line-height: 1.7; }
+        .field-error { color: var(--error); font-size: 12px; margin: 10px 0 0; }
+        .actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; }
+        .actions-buttons { display: flex; gap: 9px; }
+        .status { font-size: 12px; color: var(--muted); }
+        .file-note { color: var(--muted); margin: 10px 0 0; font-size: 11px; text-align: right; }
+        .error { padding: 12px 15px; border-radius: 6px; background: var(--error-bg); color: var(--error); margin-top: 16px; font-size: 12px; white-space: pre-line; }
+        @media (max-width: 860px) { .group { grid-template-columns: 135px minmax(0, 1fr); gap: 18px; } .settings { padding: 4px 20px; } .field.third, .field.two-thirds { grid-column: span 6; } }
+        @media (max-width: 620px) { .page { padding: 18px 14px; } .page-header { gap: 8px; } .breadcrumb { gap: 8px; font-size: 13px; } h1 { font-size: 14px; } .tools button { padding: 8px 10px; font-size: 12px; } .tools { gap: 6px; } .group { grid-template-columns: 1fr; gap: 17px; padding: 22px 0; } .group-heading { align-items: center; } .group-heading .ico { margin: 0; } .group-heading > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; } .group-heading small { margin: 0; } .actions { flex-wrap: wrap; } .file-note { text-align: left; } }
+        @media (max-width: 400px) { .field, .field.third, .field.two-thirds { grid-column: 1 / -1; } .breadcrumb > span:first-child, .breadcrumb > span:nth-child(2) { display: none; } .settings { padding: 0 17px; } }
+        /* 与设备配置一致：左侧只列已添加的连接，右侧编辑当前连接。 */
+        :root { --rail: #eef0f3; --section: #f5f6f8; --subtle: #9096a0; --amber: #b37b1e; }
+        :root[data-theme="dark"] {
+            --bg: #18191b; --rail: #121315; --surface: #222426; --section: #1d1f21;
+            --input: #2e3033; --hover: #373a3e; --text: #e7e9ed; --muted: #a1a6b0;
+            --subtle: #737a86; --soft: #25354a; --accent-text: #91baff; --amber: #e0ae64;
+        }
+        body { height: 100vh; overflow: hidden; font-size: 13px; }
+        .appbar { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; background: var(--rail); }
+        .brand { display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; }
+        .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; background: #2e6ec4; color: white; border-radius: 6px; font-size: 15px; }
+        .appbar-right { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 12px; }
+        .prototype-tag { color: var(--subtle); font-size: 11px; }
+        .appbar .icon-button { width: 28px; height: 28px; background: transparent; }
+        .workspace { height: calc(100vh - 46px); display: grid; grid-template-columns: 170px minmax(0, 1fr); }
+        .sidebar { padding: 22px 10px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--rail); }
+        .nav-item { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 7px; color: var(--muted); }
+        .nav-item.active { background: var(--soft); color: var(--accent-text); font-weight: 600; }
+        .nav-item:last-child { margin-top: auto; }
+        .page { max-width: none; margin: 0; padding: 14px 24px 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+        .tabs { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 9px; padding: 7px; min-height: 49px; flex: none; }
+        .tab { display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 6px; color: var(--subtle); }
+        .tab.active { background: var(--soft); color: var(--accent-text); }
+        .page-header { margin: 19px 0 16px; min-height: 36px; flex: none; }
+        .file-name { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; min-width: 0; }
+        .file-name code { font: 12px Consolas, monospace; color: var(--text); }
+        .file-name span { color: var(--subtle); }
+        button { min-height: 34px; padding: 8px 13px; transition: background .14s, color .14s; }
+        button.primary { background: #326fc0; }
+        button.primary:hover:not(:disabled) { background: #407ed0; }
+        #configForm { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        .manager { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+        .connection-panel { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-radius: 9px; padding: 17px 10px 10px; }
+        .list-heading { display: flex; gap: 8px; align-items: center; padding: 0 7px 16px; font-weight: 600; }
+        .list-heading .ico { color: var(--muted); width: 15px; }
+        .count { margin-left: auto; background: var(--input); color: var(--muted); padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 400; }
+        .search { position: relative; margin: 0 3px 12px; }
+        .search .ico { position: absolute; top: 10px; left: 10px; width: 14px; height: 14px; color: var(--subtle); }
+        .search input { font-size: 12px; padding: 8px 10px 8px 32px; height: 34px; background: var(--section); }
+        #connectionList { overflow-y: auto; flex: 1; }
+        .connection-item { display: flex; text-align: left; align-items: flex-start; width: 100%; gap: 10px; padding: 14px 11px; margin-bottom: 5px; background: transparent; white-space: normal; }
+        .connection-item.selected { background: var(--soft); }
+        .connection-item > .ico { color: var(--accent-text); margin-top: 2px; width: 18px; height: 18px; }
+        .connection-item .summary { flex: 1; min-width: 0; }
+        .connection-item strong { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .connection-item .type { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+        .connection-item .endpoint { display: block; color: var(--subtle); font: 11px/1.5 Consolas, monospace; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dirty-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-top: 7px; flex: none; }
+        .list-empty { color: var(--subtle); font-size: 12px; text-align: center; padding: 25px 0; }
+        .settings { min-height: 0; overflow-y: auto; padding: 28px 30px; background: var(--surface); border-radius: 9px; }
+        .editor-head { display: flex; align-items: center; gap: 13px; margin-bottom: 29px; }
+        .provider-mark { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 10px; background: var(--soft); color: var(--accent-text); flex: none; }
+        .provider-mark .ico { width: 23px; height: 23px; }
+        .editor-title { flex: 1; min-width: 0; }
+        .editor-title h2 { font-size: 17px; font-weight: 600; margin: 0 0 3px; overflow-wrap: anywhere; }
+        .editor-type { color: var(--muted); font-size: 12px; }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; background: var(--input); color: var(--muted); }
+        .badge.modified { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+        .delete-button { color: var(--muted); background: var(--input); margin-left: 3px; }
+        .delete-button:hover { background: var(--error-bg) !important; color: var(--error); }
+        .editor-content { max-width: 960px; }
+        .name-row { margin-bottom: 20px; max-width: 420px; }
+        .fields { gap: 20px; }
+        .field label { margin-bottom: 8px; }
+        input, select { height: 38px; }
+        input::placeholder, textarea::placeholder { color: var(--subtle); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 12px; }
+        details { margin-top: 26px; }
+        summary { padding: 7px 0; font-size: 12px; }
+        .advanced { background: var(--section); padding: 20px; gap: 20px; }
+        .advanced .field { width: 100%; }
+        .error { flex: none; margin-top: 10px; max-height: 100px; overflow: auto; }
+        .actions { min-height: 75px; flex: none; margin: 0; }
+        .footer-status { display: flex; flex-direction: column; gap: 4px; }
+        .footer-status small { color: var(--subtle); font-size: 11px; }
+        .status { display: flex; gap: 7px; align-items: center; }
+        .status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--subtle); }
+        .status.modified::before { background: var(--amber); }
+        .empty-state { min-height: 320px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+        .empty-state .provider-mark { width: 64px; height: 64px; border-radius: 16px; }
+        .empty-state h2 { margin: 0; font-size: 17px; font-weight: 500; }
+        .empty-state p { margin: -8px 0 4px; color: var(--muted); font-size: 12px; }
+        dialog { color: var(--text); background: var(--surface); border: 0; border-radius: 13px; padding: 27px; width: min(560px, calc(100vw - 32px)); box-shadow: 0 24px 90px #0006; }
+        dialog::backdrop { background: #090b10a6; backdrop-filter: blur(3px); }
+        .dialog-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+        .dialog-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+        .dialog-heading .icon-button { background: transparent; min-height: 28px; width: 28px; height: 28px; }
+        .dialog-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+        .dialog-label span { color: var(--subtle); }
+        .type-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 23px; }
+        .type-option { text-align: left; position: relative; display: flex; align-items: center; gap: 12px; padding: 17px 14px; border-radius: 8px; background: var(--section); cursor: pointer; }
+        .type-option:hover { background: var(--hover); }
+        .type-option:has(input:checked) { background: var(--soft); }
+        .type-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .type-option:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+        .type-option > .ico { color: var(--muted); width: 25px; height: 25px; }
+        .type-option:has(input:checked) > .ico { color: var(--accent-text); }
+        .type-option strong { display: block; font-size: 13px; font-weight: 600; }
+        .type-option small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+        .type-option .check { position: absolute; right: 12px; top: 12px; color: var(--accent-text); opacity: 0; }
+        .type-option:has(input:checked) .check { opacity: 1; }
+        .type-option .check .ico { width: 14px; height: 14px; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 26px; }
+        .dialog-error { color: var(--error); margin: 10px 0 0; font-size: 12px; }
+        .dialog-copy { color: var(--muted); font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+        .danger { background: #b9424f; color: white; }
+        .danger:hover:not(:disabled) { background: #ce4d5b; }
+        @media (min-width: 1600px) { .manager { grid-template-columns: 280px minmax(0, 1fr); } .page { padding: 18px 30px 0; } .settings { padding: 32px 38px; } }
+        @media (max-width: 1100px) { .workspace { grid-template-columns: 64px minmax(0, 1fr); } .nav-item { padding: 13px; } .nav-item span { display: none; } .sidebar { padding-left: 10px; padding-right: 10px; } .manager { grid-template-columns: 220px minmax(0, 1fr); } .page { padding: 12px 16px 0; } .settings { padding: 24px; } }
+        @media (max-width: 760px) { body { height: auto; overflow: auto; } .workspace { display: block; height: auto; } .sidebar { display: none; } .page { padding: 12px; } .manager { display: flex; flex-direction: column; } .connection-panel { max-height: 210px; } #connectionList { display: flex; overflow-x: auto; } .connection-item { min-width: 185px; width: 185px; flex: none; margin: 0 6px 0 0; } .search { display: none; } .settings { min-height: 380px; overflow: visible; padding: 22px; } .tabs { overflow-x: auto; } .tab { white-space: nowrap; padding: 8px 11px; } .file-name span { display: none; } .actions { padding: 14px 0 4px; gap: 12px; } .footer-status { width: 100%; } .actions-buttons { margin-left: auto; } .editor-head { gap: 10px; } .editor-title h2 { font-size: 16px; } .field, .field.third, .field.two-thirds { grid-column: 1 / -1; } .prototype-tag { display: none; } }
+    </style>
+</head>
+<body>
+    <header class="appbar">
+        <div class="brand"><span class="brand-mark">B</span>PSS BAR</div>
+        <div class="appbar-right"><span class="prototype-tag">交互原型</span><button id="themeButton" class="icon-button" aria-label="切换浅色主题" title="切换浅色主题"><span data-icon="sun"></span></button><span>管理员</span></div>
+    </header>
+    <div class="workspace">
+    <aside class="sidebar" aria-label="应用导航">
+        <div class="nav-item"><span data-icon="play"></span><span>测试操作</span></div>
+        <div class="nav-item"><span data-icon="sliders"></span><span>测试参数</span></div>
+        <div class="nav-item"><span data-icon="monitor"></span><span>工位配置</span></div>
+        <div class="nav-item active"><span data-icon="settings"></span><span>系统配置</span></div>
+        <div class="nav-item"><span data-icon="tool"></span><span>系统校准</span></div>
+        <div class="nav-item"><span data-icon="users"></span><span>用户与角色</span></div>
+    </aside>
+    <main class="page" aria-label="数据配置">
+        <nav class="tabs" aria-label="系统配置">
+            <span class="tab"><span data-icon="sliders"></span>硬件配置</span>
+            <span class="tab active" aria-current="page"><span data-icon="database"></span>数据配置</span>
+            <span class="tab"><span data-icon="server"></span>数据存储</span>
+            <span class="tab"><span data-icon="factory"></span>工厂模式</span>
+        </nav>
+        <header class="page-header">
+            <div class="file-name"><span data-icon="file"></span><code>database.json</code><span>应用配置</span></div>
+            <div class="tools">
+                <button id="importButton"><span data-icon="folder"></span>读取配置</button>
+                <button id="addButton" class="primary"><span data-icon="plus"></span>添加数据库</button>
+            </div>
+        </header>
+        <form id="configForm" novalidate>
+            <div class="manager">
+                <aside class="connection-panel" aria-label="已配置数据库">
+                    <div class="list-heading"><span data-icon="grid"></span>已配置数据库<span id="connectionCount" class="count">1</span></div>
+                    <div class="search"><span data-icon="search"></span><input id="searchInput" aria-label="搜索数据库" placeholder="搜索名称或类型" autocomplete="off"></div>
+                    <div id="connectionList"></div>
+                </aside>
+                <div class="settings" id="settings"></div>
+            </div>
+            <div class="error" id="error" role="alert" hidden></div>
+            <footer class="actions">
+                <div class="footer-status"><span class="status" id="status" role="status" aria-live="polite">未修改</span><small>保存后重启应用生效</small></div>
+                <div class="actions-buttons">
+                    <button type="button" id="resetButton" disabled>撤销修改</button>
+                    <button type="submit" class="primary" id="saveButton"><span data-icon="save"></span>保存配置</button>
+                </div>
+            </footer>
+        </form>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </main>
+    </div>
+    <dialog id="addDialog" aria-labelledby="addTitle">
+        <form id="addForm" novalidate>
+            <header class="dialog-heading"><h2 id="addTitle">添加数据库</h2><button type="button" class="icon-button" data-close="addDialog" aria-label="关闭"><span data-icon="close"></span></button></header>
+            <div class="dialog-label" id="typeLabel">数据库类型<span>4 种可选</span></div>
+            <div class="type-options" id="typeOptions" role="radiogroup" aria-labelledby="typeLabel"></div>
+            <div class="field"><label for="newName">连接名称</label><input id="newName" autocomplete="off" spellcheck="false" placeholder="例如：ProductionSql" maxlength="80"></div>
+            <p id="addError" class="dialog-error" role="alert" hidden></p>
+            <footer class="dialog-actions"><button type="button" data-close="addDialog">取消</button><button type="submit" class="primary"><span data-icon="plus"></span>添加并配置</button></footer>
+        </form>
+    </dialog>
+    <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+        <header class="dialog-heading"><h2 id="confirmTitle"></h2><button type="button" class="icon-button" data-close="confirmDialog" aria-label="关闭"><span data-icon="close"></span></button></header>
+        <p class="dialog-copy" id="confirmText"></p>
+        <footer class="dialog-actions"><button type="button" data-close="confirmDialog">取消</button><button type="button" id="confirmButton" class="danger">删除</button></footer>
+    </dialog>
+    <script>
+        'use strict';
+        // 原型只在内存中编辑与导出配置，新增连接由类型选择器明确创建。
+        // 保留原配置字段及额外参数；不建立数据库连接，不写入应用目录。
+        const $ = id => document.getElementById(id);
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const icons = {
+            plus: '<path d="M12 5v14M5 12h14"/>',
+            close: '<path d="m6 6 12 12M18 6 6 18"/>',
+            check: '<path d="m5 12 4 4L19 6"/>',
+            trash: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+            search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+            grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+            file: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 14h6m-6 3h6"/>',
+            play: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4z"/>',
+            sliders: '<path d="M3 7h18M3 17h18M8 4v6m8 4v6"/>',
+            monitor: '<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4M7 7h10m-10 4h6"/>',
+            settings: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v3m0 4v3M7 12h3m4 0h3"/><circle cx="12" cy="12" r="3"/>',
+            tool: '<path d="m14 6 4 4 3-3a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8z"/>',
+            users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m3 10v-3a6 6 0 0 0-3-5"/>',
+            factory: '<path d="M3 21V10l6-4v6l6-4v13zm12 0h6V3h-4v5M6 16h1m4 0h1"/>',
+            database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+            server: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.1M7 17.5h.1"/>',
+            folder: '<path d="M3 7V4h6l2 3h10v13H3zM3 11h18"/>',
+            save: '<path d="M3 3h15l3 3v15H3zM7 3v6h10V3M7 21v-8h10v8"/>',
+            eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+            moon: '<path d="M20 14A8.5 8.5 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z"/>',
+            sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'
+        };
+        const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
+        document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
+        const providers = { SQLite: 'SQLite', SqlServer: 'SQL Server', Oracle: 'Oracle', LiteDB: 'LiteDB' };
+        const providerInfo = {
+            SQLite: { icon: 'database', detail: '本地文件', name: 'LocalSqlite' },
+            SqlServer: { icon: 'server', detail: '关系型数据库', name: 'FactorySql' },
+            Oracle: { icon: 'server', detail: '关系型数据库', name: 'FactoryOracle' },
+            LiteDB: { icon: 'database', detail: '本地文档数据库', name: 'LocalLite' }
+        };
+        const sample = { Database: { DefaultConnection: 'LocalSqlite', Connections: {
+            LocalSqlite: { Provider: 'SQLite', ConnectionString: 'Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords.db', CommandTimeoutSeconds: 30 }
+        } } };
+        let config = clone(sample), baseline = clone(sample), rows = [], revision = 0, selectedName = 'LocalSqlite';
+        const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+        const keyOf = (object, key) => Object.keys(object).find(name => name.toLowerCase() === key.toLowerCase());
+        const get = (object, key) => object[keyOf(object, key)];
+        const set = (object, key, value) => object[keyOf(object, key) ?? key] = value;
+        const rawOf = row => get(row.entry, 'ConnectionString');
+        const setRaw = (row, value) => set(row.entry, 'ConnectionString', value);
+        const dirty = () => JSON.stringify(config) !== JSON.stringify(baseline);
+        const aliases = {
+            file: ['data source', 'datasource', 'filename'], liteFile: ['filename'], mode: ['connection'],
+            server: ['server', 'data source', 'address', 'addr', 'network address'], database: ['database', 'initial catalog'],
+            auth: ['integrated security', 'trusted_connection'], user: ['user id', 'uid', 'user'],
+            password: ['password', 'pwd'], encrypt: ['encrypt'], source: ['data source']
+        };
+
+        // 引号内的分号与双写引号属于值；保留原始片段，防止编辑字段时丢掉额外驱动参数。
+        function parsePairs(raw) {
+            const chunks = []; let start = 0, quote = null;
+            for (let i = 0; i < raw.length; i++) {
+                const ch = raw[i];
+                if (quote) {
+                    if (ch === quote) { if (raw[i + 1] === quote) i++; else quote = null; }
+                } else if ((ch === '"' || ch === "'") && /^\s*[^=;]+?=\s*$/.test(raw.slice(start, i))) quote = ch;
+                else if (ch === ';') { chunks.push(raw.slice(start, i)); start = i + 1; }
+            }
+            if (quote) throw Error('连接字符串中的引号未闭合，请在高级参数中修正。');
+            chunks.push(raw.slice(start));
+            return chunks.filter(s => s.trim()).map(chunk => {
+                const index = chunk.indexOf('=');
+                if (index <= 0) throw Error('连接字符串须使用“键=值”，多个参数以分号分隔。');
+                const key = chunk.slice(0, index).trim(); let value = chunk.slice(index + 1).trim();
+                if (!key) throw Error('连接参数名称不能为空。');
+                if (value[0] === '"' || value[0] === "'") {
+                    const q = value[0];
+                    if (value.at(-1) !== q || value.length < 2) throw Error('连接参数引号格式无效。');
+                    const inner = value.slice(1, -1);
+                    for (let i = 0; i < inner.length; i++) if (inner[i] === q && inner[++i] !== q) throw Error('连接参数引号格式无效。');
+                    value = inner.split(q + q).join(q);
+                }
+                return { key, value, original: chunk.trim() };
+            });
+        }
+        const readPair = (pairs, names) => [...pairs].reverse().find(p => names.includes(p.key.toLowerCase()))?.value ?? '';
+        const quoteValue = value => /[;"']|^\s|\s$/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+        function changePair(raw, names, canonical, value) {
+            const pairs = parsePairs(raw), result = []; let inserted = false;
+            for (const pair of pairs) {
+                if (!names.includes(pair.key.toLowerCase())) { result.push(pair.original); continue; }
+                if (!inserted && value !== null) result.push(`${pair.key}=${quoteValue(value)}`);
+                inserted = true;
+            }
+            if (!inserted && value !== null) result.push(`${canonical}=${quoteValue(value)}`);
+            return result.join(';');
+        }
+
+        // 只读取结构，不重新组装原 JSON；未编辑的字段、命名和配置节逐项保留。
+        function inspect(root, allowEmpty = false) {
+            if (!isObject(root)) throw Error('配置根节点必须是 JSON 对象。');
+            if (Object.keys(root).filter(key => key.toLowerCase() === 'database').length !== 1) throw Error('需要唯一的 Database 配置节。');
+            const db = get(root, 'Database');
+            if (!isObject(db) || !isObject(get(db, 'Connections'))) throw Error('需要 Database.Connections 对象。');
+            function checkKeys(object, allowed, label) {
+                const seen = new Set();
+                for (const key of Object.keys(object)) {
+                    const lower = key.toLowerCase();
+                    if (!allowed.includes(lower)) throw Error(`${label}不支持属性 ${key}。`);
+                    if (seen.has(lower)) throw Error(`${label}存在重复属性 ${key}。`);
+                    seen.add(lower);
+                }
+            }
+            checkKeys(db, ['defaultconnection', 'connections'], 'Database ');
+            const names = new Set();
+            const result = Object.entries(get(db, 'Connections')).map(([name, entry]) => {
+                if (!name.trim() || names.has(name.toLowerCase())) throw Error('连接名称不能为空或重复（不区分大小写）。');
+                names.add(name.toLowerCase());
+                if (!isObject(entry)) throw Error(`配置 ${name} 必须是对象。`);
+                checkKeys(entry, ['provider', 'connectionstring', 'commandtimeoutseconds'], `${name} `);
+                const p = get(entry, 'Provider');
+                const provider = typeof p === 'string' && Object.keys(providers).find(key => key.toLowerCase() === p.toLowerCase());
+                if (!provider) throw Error(`${name} 的 Provider 不受支持。`);
+                if (typeof get(entry, 'ConnectionString') !== 'string') throw Error(`${name} 的 ConnectionString 必须是字符串。`);
+                return { name, entry, provider };
+            });
+            if (!result.length && !allowEmpty) throw Error('请至少添加一个数据库后再保存。');
+            if (keyOf(db, 'DefaultConnection') !== undefined) {
+                const name = get(db, 'DefaultConnection');
+                if (typeof name !== 'string' || !names.has(name.toLowerCase())) throw Error('原文件的 DefaultConnection 必须引用已有连接。');
+            }
+            return result;
+        }
+        function validate(root) {
+            const errors = [], paths = new Set(); let entries;
+            try { entries = inspect(root); } catch (e) { return [e.message]; }
+            for (const row of entries) {
+                // 与应用配置保持一致：省略时默认 30 秒，显式填写时必须为正整数。
+                const timeoutKey = keyOf(row.entry, 'CommandTimeoutSeconds');
+                const timeout = timeoutKey === undefined ? 30 : row.entry[timeoutKey];
+                if (!Number.isInteger(timeout) || timeout <= 0 || timeout > 2147483647) errors.push(`${row.name}：命令超时应为 1–2147483647 的整数。`);
+                const raw = rawOf(row);
+                if (!raw.trim()) { errors.push(`${row.name}：连接字符串不能为空。`); continue; }
+                try {
+                    const pairs = parsePairs(raw);
+                    if (row.provider === 'SQLite' || row.provider === 'LiteDB') {
+                        const file = readPair(pairs, row.provider === 'SQLite' ? aliases.file : aliases.liteFile);
+                        if (!file.trim() || file.startsWith(':')) errors.push(`${row.name}：请填写有效的数据库文件路径。`);
+                        else {
+                            const normalized = [];
+                            for (const part of file.replace(/\//g, '\\').toLowerCase().split('\\')) {
+                                if (part === '.') continue;
+                                if (part === '..' && normalized.length && normalized.at(-1) !== '..') normalized.pop(); else normalized.push(part);
+                            }
+                            const key = normalized.join('\\');
+                            if (paths.has(key)) errors.push(`${row.name}：不能与其它配置使用同一个本地数据库文件。`);
+                            paths.add(key);
+                        }
+                        const mode = readPair(pairs, aliases.mode);
+                        if (row.provider === 'LiteDB' && mode && !/^(direct|shared)$/i.test(mode)) errors.push(`${row.name}：访问模式须为 Direct 或 Shared。`);
+                    } else if (row.provider === 'SqlServer' && !readPair(pairs, aliases.server).trim()) errors.push(`${row.name}：请填写服务器地址。`);
+                    else if (row.provider === 'Oracle' && !readPair(pairs, aliases.source).trim()) errors.push(`${row.name}：请填写数据源。`);
+                } catch (e) { errors.push(`${row.name}：${e.message}`); }
+            }
+            return errors;
+        }
+        function inputField(index, param, label, value, size = '', type = 'text') {
+            const id = `field-${index}-${param}`;
+            const hints = { server: '服务器地址，例如 192.168.1.20,1433', database: '数据库名称', source: '例如 192.168.1.20:1521/ORCL', user: '数据库账号', file: '数据库文件的完整路径' };
+            return `<div class="field ${size}"><label for="${id}">${label}</label><input id="${id}" data-row="${index}" data-param="${param}" class="${type === 'text' ? 'mono' : ''}" type="${type}" value="${escapeHtml(value)}" placeholder="${hints[param] || ''}" autocomplete="off" spellcheck="false"></div>`;
+        }
+        function selectField(index, param, label, value, options, size = '') {
+            const id = `field-${index}-${param}`;
+            if (!options.some(([key]) => key.toLowerCase() === value.toLowerCase())) options = [[value, value || '驱动默认'], ...options];
+            return `<div class="field ${size}"><label for="${id}">${label}</label><select id="${id}" data-row="${index}" data-param="${param}">${options.map(([key, text]) => `<option value="${escapeHtml(key)}" ${key.toLowerCase() === value.toLowerCase() ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></div>`;
+        }
+        function credentials(index, value) {
+            return inputField(index, 'user', '用户名', value('user')) + `<div class="field"><label for="field-${index}-password">密码</label><div class="password"><input id="field-${index}-password" data-row="${index}" data-param="password" type="password" value="${escapeHtml(value('password'))}" autocomplete="new-password"><button type="button" class="icon-button" data-eye="${index}" aria-label="显示 ${escapeHtml(rows[index].name)} 的密码" aria-pressed="false">${icon('eye')}</button></div></div>`;
+        }
+        function renderFields(index) {
+            const row = rows[index]; let pairs;
+            try { pairs = parsePairs(rawOf(row)); $(`error-${index}`).hidden = true; }
+            catch (e) {
+                $(`fields-${index}`).innerHTML = '';
+                $(`error-${index}`).hidden = false; $(`error-${index}`).textContent = e.message;
+                $(`advanced-${index}`).open = true; return;
+            }
+            const value = name => readPair(pairs, aliases[name]);
+            let html = '';
+            if (row.provider === 'SQLite') html = inputField(index, 'file', '数据库文件路径', value('file'), 'full');
+            if (row.provider === 'LiteDB') html = inputField(index, 'file', '数据库文件路径', value('liteFile'), 'two-thirds') + selectField(index, 'mode', '访问模式', value('mode'), [['', '驱动默认（Direct）'], ['Direct', 'Direct'], ['Shared', 'Shared']], 'third');
+            if (row.provider === 'SqlServer') {
+                html = inputField(index, 'server', '服务器地址', value('server')) + inputField(index, 'database', '数据库名称', value('database'));
+                const integrated = /^(true|yes|sspi)$/i.test(value('auth'));
+                const knownAuth = !value('auth') || /^(true|yes|sspi|false|no)$/i.test(value('auth'));
+                html += selectField(index, 'auth', '身份验证', knownAuth ? integrated ? 'windows' : 'password' : 'custom', [['windows', 'Windows 身份验证'], ['password', '数据库账号'], ...(!knownAuth ? [['custom', '自定义（高级参数）']] : [])]);
+                html += selectField(index, 'encrypt', '传输加密', value('encrypt'), [['', '驱动默认'], ['True', '启用'], ['False', '关闭'], ['Strict', 'Strict']]);
+                if (!integrated) html += credentials(index, value);
+            }
+            if (row.provider === 'Oracle') html = inputField(index, 'source', '数据源', value('source'), 'full') + credentials(index, value);
+            $(`fields-${index}`).innerHTML = html;
+        }
+        function rowDirty(row) {
+            const saved = get(get(baseline, 'Database'), 'Connections');
+            return !Object.hasOwn(saved, row.name) || JSON.stringify(row.entry) !== JSON.stringify(saved[row.name]);
+        }
+        function endpoint(row) {
+            try {
+                const pairs = parsePairs(rawOf(row));
+                if (row.provider === 'SQLite' || row.provider === 'LiteDB') return readPair(pairs, row.provider === 'SQLite' ? aliases.file : aliases.liteFile).split(/[\\/]/).at(-1) || '待配置';
+                return readPair(pairs, row.provider === 'SqlServer' ? aliases.server : aliases.source) || '待配置';
+            } catch { return '待修正'; }
+        }
+        function renderList() {
+            const query = $('searchInput').value.trim().toLowerCase();
+            const filtered = rows.filter(row => `${row.name} ${providers[row.provider]}`.toLowerCase().includes(query));
+            $('connectionCount').textContent = rows.length;
+            $('connectionList').innerHTML = filtered.map(row => `<button type="button" class="connection-item ${row.name === selectedName ? 'selected' : ''}" data-select="${escapeHtml(row.name)}" aria-pressed="${row.name === selectedName}">
+                ${icon(providerInfo[row.provider].icon)}<span class="summary"><strong>${escapeHtml(row.name)}</strong><span class="type">${providers[row.provider]}</span><span class="endpoint">${escapeHtml(endpoint(row))}</span></span>${rowDirty(row) ? '<span class="dirty-dot" title="未保存" aria-label="未保存"></span>' : ''}</button>`).join('')
+                || `<div class="list-empty">${query ? '没有匹配的数据库' : '尚未添加数据库'}</div>`;
+        }
+        function render() {
+            rows = inspect(config, true);
+            if (!rows.some(row => row.name === selectedName)) selectedName = rows[0]?.name ?? null;
+            renderList();
+            const index = rows.findIndex(row => row.name === selectedName), row = rows[index];
+            if (!row) {
+                $('settings').innerHTML = `<div class="empty-state"><div class="provider-mark">${icon('database')}</div><h2>尚未添加数据库</h2><p>选择数据库类型，添加你的第一个连接</p><button type="button" class="primary" data-add>${icon('plus')}添加数据库</button></div>`;
+                refreshStatus(); return;
+            }
+            $('settings').innerHTML = `<section aria-labelledby="editorTitle">
+                <header class="editor-head"><div class="provider-mark">${icon(providerInfo[row.provider].icon)}</div><div class="editor-title"><h2 id="editorTitle">${escapeHtml(row.name)}</h2><span class="editor-type">${providers[row.provider]} · ${providerInfo[row.provider].detail}</span></div><span class="badge" id="editorBadge"></span><button type="button" class="icon-button delete-button" data-delete aria-label="删除此连接" title="删除此连接">${icon('trash')}</button></header>
+                <div class="editor-content">
+                    <div class="fields" id="fields-${index}"></div>
+                    <p class="field-error" id="error-${index}" role="alert" hidden></p>
+                    <details id="advanced-${index}"><summary>高级参数</summary><div class="advanced">
+                        ${row.provider !== 'LiteDB' ? `<div class="field"><label for="field-${index}-timeout">命令超时</label><div class="unit"><input id="field-${index}-timeout" data-row="${index}" data-param="timeout" type="number" min="1" max="2147483647" step="1" value="${escapeHtml(get(row.entry, 'CommandTimeoutSeconds') ?? 30)}" aria-describedby="timeout-hint-${index}"><span>秒</span></div><p class="hint" id="timeout-hint-${index}">SQL 命令执行的等待时间，默认 30 秒。</p></div>` : ''}
+                        <div class="field"><label for="raw-${index}">连接字符串（包含密码）</label><textarea id="raw-${index}" data-row="${index}" data-param="raw" class="mono" rows="3" spellcheck="false">${escapeHtml(rawOf(row))}</textarea></div>
+                        ${row.provider === 'SQLite' || row.provider === 'LiteDB' ? '<p class="hint">路径支持 %LOCALAPPDATA% 等环境变量。</p>' : ''}
+                    </div></details>
+                </div>
+            </section>`;
+            renderFields(index); refreshStatus();
+        }
+        function refreshStatus(message) {
+            $('resetButton').disabled = !dirty();
+            $('saveButton').disabled = !rows.length;
+            $('status').textContent = message || (dirty() ? '有未保存的修改' : '未修改');
+            $('status').classList.toggle('modified', dirty());
+            const row = rows.find(item => item.name === selectedName);
+            if (row && $('editorBadge')) {
+                $('editorBadge').textContent = rowDirty(row) ? '未保存' : '已配置';
+                $('editorBadge').classList.toggle('modified', rowDirty(row));
+            }
+        }
+        function changeField(event) {
+            const target = event.target, param = target.dataset.param;
+            if (!param) return;
+            const index = Number(target.dataset.row), row = rows[index], value = target.value;
+            try {
+                if (param === 'timeout') set(row.entry, 'CommandTimeoutSeconds', value === '' ? null : Number(value));
+                else if (param === 'raw') { setRaw(row, value); renderFields(index); }
+                else if (param === 'auth') {
+                    if (value === 'custom') return;
+                    let raw = changePair(rawOf(row), aliases.auth, 'Integrated Security', value === 'windows' ? 'True' : 'False');
+                    if (value === 'windows') {
+                        raw = changePair(raw, aliases.user, 'User Id', null);
+                        raw = changePair(raw, aliases.password, 'Password', null);
+                    }
+                    setRaw(row, raw); renderFields(index);
+                } else {
+                    const map = {
+                        file: [row.provider === 'SQLite' ? aliases.file : aliases.liteFile, row.provider === 'SQLite' ? 'Data Source' : 'Filename'],
+                        mode: [aliases.mode, 'Connection'], server: [aliases.server, 'Server'], database: [aliases.database, 'Database'],
+                        user: [aliases.user, 'User Id'], password: [aliases.password, 'Password'], encrypt: [aliases.encrypt, 'Encrypt'], source: [aliases.source, 'Data Source']
+                    };
+                    if (map[param]) setRaw(row, changePair(rawOf(row), ...map[param], value === '' ? null : value));
+                }
+                if (param !== 'raw') $(`raw-${index}`).value = rawOf(row);
+                revision++; $('error').hidden = true; refreshStatus(); renderList();
+            } catch (e) { showError(e.message); }
+        }
+        function showError(message) { $('error').hidden = false; $('error').textContent = message; }
+        function save() {
+            const errors = validate(config);
+            if (errors.length) { showError(errors.join('\n')); return; }
+            const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2) + '\n'], { type: 'application/json;charset=utf-8' }));
+            const link = document.createElement('a'); link.href = url; link.download = 'database.json'; document.body.append(link); link.click(); link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            baseline = clone(config); $('error').hidden = true; renderList(); refreshStatus('已导出 database.json');
+        }
+        const connectionObject = () => get(get(config, 'Database'), 'Connections');
+        const nameError = (name, except) => !name.trim() ? '请填写连接名称。'
+            : rows.some(row => row.name !== except && row.name.toLowerCase() === name.trim().toLowerCase()) ? '该连接名称已存在，请使用不同的名称。' : '';
+        function suggestName(provider) {
+            const base = providerInfo[provider].name;
+            let name = base, suffix = 2;
+            while (nameError(name)) name = `${base}_${suffix++}`;
+            return name;
+        }
+        function openAdd() {
+            $('typeOptions').innerHTML = Object.entries(providers).map(([provider, title], index) => `<label class="type-option"><input type="radio" name="provider" value="${provider}" ${index === 0 ? 'checked' : ''}>${icon(providerInfo[provider].icon)}<span><strong>${title}</strong><small>${providerInfo[provider].detail}</small></span><span class="check">${icon('check')}</span></label>`).join('');
+            $('newName').value = suggestName('SQLite'); $('newName').dataset.automatic = 'true';
+            $('addError').hidden = true; $('addDialog').showModal();
+        }
+        function confirmAction(title, message, label, action, danger = false) {
+            $('confirmTitle').textContent = title; $('confirmText').textContent = message;
+            $('confirmButton').textContent = label; $('confirmButton').className = danger ? 'danger' : 'primary';
+            $('confirmButton').onclick = () => { $('confirmDialog').close(); action(); };
+            $('confirmDialog').showModal();
+        }
+        $('addButton').addEventListener('click', openAdd);
+        $('typeOptions').addEventListener('change', event => {
+            if ($('newName').dataset.automatic === 'true') $('newName').value = suggestName(event.target.value);
+            $('addError').hidden = true;
+        });
+        $('newName').addEventListener('input', () => { $('newName').dataset.automatic = $('newName').value ? 'false' : 'true'; $('addError').hidden = true; });
+        $('addForm').addEventListener('submit', event => {
+            event.preventDefault();
+            const name = $('newName').value.trim(), error = nameError(name);
+            if (error) { $('addError').textContent = error; $('addError').hidden = false; $('newName').focus(); return; }
+            const provider = document.querySelector('input[name="provider"]:checked').value;
+            const fileName = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+            const initial = {
+                SQLite: `Data Source=${quoteValue('%LOCALAPPDATA%\\Pss\\Storage\\' + fileName + '.db')}`,
+                LiteDB: `Filename=${quoteValue('%LOCALAPPDATA%\\Pss\\Storage\\' + fileName + '.litedb')};Connection=Direct`,
+                SqlServer: 'Server=;Database=;Integrated Security=True;Encrypt=True',
+                Oracle: 'Data Source=;User Id=;Password='
+            };
+            // defineProperty 避免特殊名称成为对象原型 setter。
+            Object.defineProperty(connectionObject(), name, { value: { Provider: provider, ConnectionString: initial[provider] }, enumerable: true, configurable: true, writable: true });
+            selectedName = name; revision++; $('searchInput').value = ''; $('addDialog').close(); $('error').hidden = true; render();
+            $('settings').scrollTop = 0; $('settings').querySelector('[data-param]')?.focus();
+        });
+        document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
+        $('searchInput').addEventListener('input', renderList);
+        $('connectionList').addEventListener('click', event => {
+            const button = event.target.closest('[data-select]'); if (!button) return;
+            selectedName = button.dataset.select; $('error').hidden = true; render(); $('settings').scrollTop = 0;
+        });
+        $('configForm').addEventListener('submit', event => { event.preventDefault(); save(); });
+        $('settings').addEventListener('input', event => { if (event.target.tagName !== 'SELECT') changeField(event); });
+        $('settings').addEventListener('change', event => {
+            if (event.target.tagName === 'SELECT') changeField(event);
+        });
+        $('settings').addEventListener('click', event => {
+            if (event.target.closest('[data-add]')) { openAdd(); return; }
+            if (event.target.closest('[data-delete]')) {
+                const name = selectedName;
+                confirmAction('删除数据库配置', `确定删除“${name}”的连接配置？数据库文件和其中的数据将保留。`, '删除配置', () => {
+                    delete connectionObject()[name];
+                    const db = get(config, 'Database');
+                    if (get(db, 'DefaultConnection')?.toLowerCase() === name.toLowerCase()) delete db[keyOf(db, 'DefaultConnection')];
+                    revision++; $('error').hidden = true; render();
+                }, true);
+                return;
+            }
+            const button = event.target.closest('[data-eye]'); if (!button) return;
+            const index = Number(button.dataset.eye), field = $(`field-${index}-password`), show = field.type === 'password';
+            field.type = show ? 'text' : 'password'; button.setAttribute('aria-pressed', String(show));
+            button.setAttribute('aria-label', `${show ? '隐藏' : '显示'} ${rows[index].name} 的密码`);
+        });
+        $('resetButton').addEventListener('click', () => {
+            confirmAction('撤销修改', '恢复到最近读取或导出的配置？尚未保存的新增、删除和参数修改将被撤销。', '撤销修改', () => {
+                config = clone(baseline); revision++; $('searchInput').value = ''; $('error').hidden = true; render();
+            });
+        });
+        $('importButton').addEventListener('click', () => $('importFile').click());
+        $('importFile').addEventListener('change', async event => {
+            const file = event.target.files[0]; if (!file) return;
+            const startRevision = revision;
+            try {
+                if (file.size > 2 * 1024 * 1024) throw Error('请选择小于 2 MB 的配置文件。');
+                const incoming = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+                const errors = validate(incoming);
+                if (errors.length) throw Error(errors.join('\n'));
+                if (startRevision !== revision) throw Error('读取期间配置已修改，请重新选择文件。');
+                const apply = () => {
+                    config = incoming; baseline = clone(incoming); revision++; $('searchInput').value = ''; $('error').hidden = true; render();
+                    refreshStatus('已读取 ' + file.name);
+                };
+                if (dirty()) confirmAction('读取配置', '读取文件将替换当前未保存的修改，是否继续？', '读取配置', apply);
+                else apply();
+            } catch (e) { showError(e instanceof SyntaxError ? 'JSON 格式错误，当前配置未改变。' : e.message); }
+            finally { event.target.value = ''; }
+        });
+        $('themeButton').addEventListener('click', () => {
+            const dark = document.documentElement.dataset.theme !== 'dark';
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+            const label = dark ? '切换浅色主题' : '切换深色主题';
+            $('themeButton').innerHTML = icon(dark ? 'sun' : 'moon'); $('themeButton').setAttribute('aria-label', label); $('themeButton').title = label;
+        });
+        window.addEventListener('beforeunload', event => { if (dirty()) { event.preventDefault(); event.returnValue = ''; } });
+        render();
+    </script>
+</body>
+</html>

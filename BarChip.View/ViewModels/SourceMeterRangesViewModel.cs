@@ -159,7 +159,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// </summary>
     /// <param name="info">描述信息。</param>
     /// <returns>匹配的设备型号描述；未找到时为 null。</returns>
-    internal static InstrumentModelDescriptor? Resolve(HardwareInfo info) => InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(info.ModelId) ? info.Model : info.ModelId);
+    internal static InstrumentModelDescriptor? Resolve(HardwareInfo info) => InstrumentModelCatalog.BuiltIn.Find(info.ModelId);
     /// <summary>
     /// 条目集合。
     /// </summary>

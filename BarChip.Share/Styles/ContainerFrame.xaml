@@ -62,6 +62,18 @@
                                 <ContentPresenter Content="{TemplateBinding Content}"/>
                             </ScrollViewer>
                         </Border>
+                        <TextBlock Margin="0,6"  Foreground="{TemplateBinding Foreground}" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Text="{Binding RelativeSource={RelativeSource TemplatedParent},Path=Tips}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource TemplatedParent},Path=ShowTip}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="ShowCloseTool" Value="False">

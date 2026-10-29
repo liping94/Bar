@@ -1,4 +1,4 @@
-using BarChip.Common.Models;
+﻿using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using FileOperation.Csv;
 
@@ -9,10 +9,9 @@ namespace BarChip.View.Services;
 /// </summary>
 /// <param name="Key">用于查找或绑定的键。</param>
 /// <param name="Label">显示标签。</param>
-/// <param name="Value">当前值。</param>
-/// <param name="Unit">数值单位。</param>
-/// <param name="Ith">是否使用阈值电流条件。</param>
-public sealed record CsvTemplateGroup(string Key, string Label, double Value, string Unit, bool Ith);
+/// <param name="SourceId">测量点的来源标识。</param>
+/// <param name="ConditionLabel">条件类型生成的显示说明。</param>
+public sealed record CsvTemplateGroup(string SourceId, string Key, string Label, string ConditionLabel);
 /// <summary>
 /// 模板中的工位及条件分组。
 /// </summary>
@@ -51,8 +50,9 @@ public sealed class CsvTemplateCatalog
         DocumentSample = publicData.Values;
         Stations = (condition?.StationConditions ?? []).Select(station => new CsvTemplateStation(station.Id.ToString("D"),
             station.Info?.Description ?? "工位", station.Info?.Prefix ?? "",
-            OperationExecutionService.SpectralPoints(station).Select(point => new CsvTemplateGroup(point.PointId.ToString("D"),
-                point.Name, point.Value, point.IsPower ? "mW" : "mA", point.IthEnabled)).ToArray())).ToArray();
+            PointSourceCatalogue.Describe(station.GetType()).SelectMany(source =>
+                PointSourceCatalogue.Points(station, source).Select((point, index) => new CsvTemplateGroup(
+                    source.Id, point.PointId.ToString("D"), point.Name ?? $"点 {index + 1}", point.Describe()))).ToArray())).ToArray();
         _samples = sources.CaptureRows(CreateSampleRecords(), out var rowFields);
         PublicFields = publicData.Fields.Concat(rowFields).ToArray();
     }
@@ -82,17 +82,44 @@ public sealed class CsvTemplateCatalog
             Stations.Select((station, index) => (object)new
             {
                 StationId = Guid.Parse(station.Key),
-                Result = new ResultItem
-                {
-                    Ith = 12 + chip * .1 + index * .2, Iop = 100 + chip, Vop = 1.8 + chip * .01 + index * .02,
-                    Pout = 10 + chip + index, PeakWavelength = 1550 + chip * .01, SlopeEfficiency = .5 + chip * .01,
-                    SpectralWidth = .1 + chip * .001, SeriesResistance = 2 + chip * .1,
-                    OsaPoints = station.Groups.Where(g => g.Key.Length > 0).Select((g, p) => new OsaPoint
-                    {
-                        PointId = Guid.Parse(g.Key), CenterWavelength = 1550 + index + chip * .01 + p * .1,
-                        PeakPower = -10 + chip * .1 + p, SmSr = 40 + chip + p
-                    }).ToArray()
-                }
+                Result = SampleResult(station, chip, index)
             }))).ToArray();
+
+    /// <summary>按元数据生成预览示例；新增集合无需编写样例分支。</summary>
+    private static ResultItem SampleResult(CsvTemplateStation station, int chip, int stationIndex)
+    {
+        var result = new ResultItem();
+        foreach (var member in GradeMetadata.Describe(typeof(ResultItem)).Where(m => m.Collection is null))
+            SetSample(result, member, chip + stationIndex + 0.1);
+        foreach (var collection in GradeMetadata.Collections(typeof(ResultItem)))
+        {
+            var items = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(collection.ElementType))!;
+            foreach (var point in station.Groups.Where(g => g.SourceId == collection.SourceId))
+            {
+                var item = (ResultPointBase)Activator.CreateInstance(collection.ElementType)!;
+                item.PointId = Guid.Parse(point.Key);
+                foreach (var member in GradeMetadata.Describe(typeof(ResultItem)).Where(m => m.Collection == collection))
+                    SetSample(item, member, chip + stationIndex + items.Count + 0.1);
+                items.Add(item);
+            }
+            collection.Write(result, items);
+        }
+        return result;
+    }
+
+    private static void SetSample(object owner, GradeMember member, double value)
+    {
+        foreach (var property in member.Access.Take(member.Access.Count - 1))
+        {
+            var next = property.GetValue(owner);
+            if (next is null && property.SetMethod?.IsPublic == true)
+            { next = Activator.CreateInstance(property.PropertyType); property.SetValue(owner, next); }
+            if (next is null) return;
+            owner = next;
+        }
+        var leaf = member.Access[^1];
+        if (leaf.SetMethod?.IsPublic == true)
+            leaf.SetValue(owner, Convert.ChangeType(value, Nullable.GetUnderlyingType(leaf.PropertyType) ?? leaf.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+    }
 
 }

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using BarChip.Common.Models;
@@ -7,53 +7,6 @@ using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
-
-public sealed class QualificationGroupEditor : BindableBase
-{
-    /// <summary>
-    /// 分组。
-    /// </summary>
-    public QualificationGroup Group { get; }
-    /// <summary>
-    /// 标题。
-    /// </summary>
-    public string Title => Group == QualificationGroup.Liv ? "LIV 测试结果" : "OSA 测试结果";
-    /// <summary>
-    /// 当前可用的测试指标。
-    /// </summary>
-    public ObservableCollection<GradeNode> AvailableMetrics { get; } = new();
-    /// <summary>
-    /// 配置规则。
-    /// </summary>
-    public ObservableCollection<QualificationRuleEditor> Rules { get; } = new();
-    /// <summary>
-    /// 添加判定规则的命令。
-    /// </summary>
-    public RelayCommand AddRuleCommand { get; }
-    /// <summary>
-    /// 摘要信息。
-    /// </summary>
-    public string Summary => $"参与判断 {Rules.Count(r => r.IsEnabled)} / {Rules.Count} 行";
-    /// <summary>
-    /// 是否没有有效内容。
-    /// </summary>
-    public bool IsEmpty => Rules.Count == 0;
-    /// <summary>
-    /// 初始化 QualificationGroupEditor 实例。
-    /// </summary>
-    /// <param name="group">分组。</param>
-    /// <param name="add">新增条目的回调。</param>
-    public QualificationGroupEditor(QualificationGroup group, Action add)
-    { Group = group; AddRuleCommand = new(add, () => AvailableMetrics.Count > 0); }
-    /// <summary>
-    /// 刷新界面或缓存中的当前状态。
-    /// </summary>
-    public void Refresh()
-    {
-        foreach (var name in new[] { nameof(Summary), nameof(IsEmpty) }) RaisePropertyChanged(name);
-        AddRuleCommand.NotifyCanExecuteChanged();
-    }
-}
 
 public sealed class QualificationRuleEditor : BindableBase, IDisposable
 {
@@ -66,9 +19,9 @@ public sealed class QualificationRuleEditor : BindableBase, IDisposable
     /// </summary>
     public QualificationRule Model { get; }
     /// <summary>
-    /// 所属对象。
+    /// 所有判断行共用的已启用属性。
     /// </summary>
-    public QualificationGroupEditor Owner { get; }
+    public IReadOnlyList<GradeNode> AvailableMetrics { get; }
     /// <summary>
     /// 移除选中项命令。
     /// </summary>
@@ -77,12 +30,12 @@ public sealed class QualificationRuleEditor : BindableBase, IDisposable
     /// 初始化 QualificationRuleEditor 实例。
     /// </summary>
     /// <param name="model">型号或编辑模型。</param>
-    /// <param name="owner">所属对象。</param>
+    /// <param name="availableMetrics">所有已启用的判断属性。</param>
     /// <param name="edited">编辑发生后的回调。</param>
     /// <param name="remove">移除选中项。</param>
-    public QualificationRuleEditor(QualificationRule model, QualificationGroupEditor owner, Action edited, Action<QualificationRule> remove)
+    public QualificationRuleEditor(QualificationRule model, IReadOnlyList<GradeNode> availableMetrics, Action edited, Action<QualificationRule> remove)
     {
-        Model = model; Owner = owner; _edited = edited; _remove = remove;
+        Model = model; AvailableMetrics = availableMetrics; _edited = edited; _remove = remove;
         _min = Format(model.Min); _max = Format(model.Max);
         RemoveCommand = new(() => _remove(Model)); Model.PropertyChanged += OnChanged;
     }
@@ -95,11 +48,11 @@ public sealed class QualificationRuleEditor : BindableBase, IDisposable
     /// </summary>
     public GradeNode? SelectedMetric
     {
-        get => Owner.AvailableMetrics.FirstOrDefault(m => m.Definition!.Target == Model.Target);
+        get => AvailableMetrics.FirstOrDefault(m => m.Definition!.Target == Model.Target);
         set
         {
             // 下拉来源移除时 WPF 回写 null，必须保留目标及范围以便重新启用恢复。
-            if (value?.Definition is null || !Owner.AvailableMetrics.Contains(value) || value.Definition.Target == Model.Target) return;
+            if (value?.Definition is null || !AvailableMetrics.Contains(value) || value.Definition.Target == Model.Target) return;
             _writing = true;
             try { Model.Target = value.Definition.Target; Model.Min = Model.Max = null; _min = _max = ""; }
             finally { _writing = false; }

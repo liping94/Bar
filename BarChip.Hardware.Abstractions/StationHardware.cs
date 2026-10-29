@@ -10,8 +10,7 @@ public enum StationDeviceKinds
 {
     SourceMeter = 1,
     Spectrometer = 2,
-    MotionController = 4,
-    Monitor = MotionController
+    MotionController = 4
 }
 
 /// <summary>
@@ -24,21 +23,9 @@ public interface IStationHardwareBindings
     /// </summary>
     Guid StationId { get; }
     /// <summary>
-    /// 源表设备标识。
-    /// </summary>
-    Guid? SourceMeterId { get; }
-    /// <summary>
-    /// 光谱仪设备标识。
-    /// </summary>
-    Guid? SpectrometerId { get; }
-    /// <summary>
-    /// 运动控制器设备标识。
-    /// </summary>
-    Guid? MotionControllerId => null;
-    /// <summary>
     /// 工位中的设备绑定集合。
     /// </summary>
-    IReadOnlyList<StationDeviceBinding> DeviceBindings => StationDeviceKeys.FromLegacy(SourceMeterId, SpectrometerId, MotionControllerId);
+    IReadOnlyList<StationDeviceBinding> DeviceBindings { get; }
 }
 
 public interface IStationHardware
@@ -61,8 +48,7 @@ public interface IStationHardware
     /// <param name="cancellationToken">用于取消操作的令牌。</param>
     /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
-        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
-        => throw new NotSupportedException("此设备服务尚不支持按 Key 申请设备。");
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -75,19 +61,19 @@ public interface IStationDevicesLease : IDisposable
     /// </summary>
     /// <param name="key">用于查找或绑定的键。</param>
     /// <returns>已申请设备对应的源表接口。</returns>
-    ISourceMeter GetSourceMeter(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
+    ISourceMeter GetSourceMeter(string key);
     /// <summary>
     /// 获取光谱仪接口。
     /// </summary>
     /// <param name="key">用于查找或绑定的键。</param>
     /// <returns>已申请设备对应的光谱仪接口。</returns>
-    ISpectrometer GetSpectrometer(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
+    ISpectrometer GetSpectrometer(string key);
     /// <summary>
     /// 获取运动控制器接口。
     /// </summary>
     /// <param name="key">用于查找或绑定的键。</param>
     /// <returns>运动控制通信客户端。</returns>
-    ITcpCommunicationClient GetMotionController(string key) => throw new NotSupportedException("此租用未提供设备 Key。");
+    ITcpCommunicationClient GetMotionController(string key);
    /// <summary>
    /// 源表对象
    /// </summary>
@@ -100,10 +86,6 @@ public interface IStationDevicesLease : IDisposable
     /// 运控对象
     /// </summary>
     ITcpCommunicationClient MotionController { get; }
-    /// <summary>
-    /// 运行日志输出入口。
-    /// </summary>
-    ITcpCommunicationClient Monitor => MotionController;
 }
 
 /// <summary>

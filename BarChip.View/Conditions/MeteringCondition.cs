@@ -66,7 +66,7 @@ public class ConditionItem : BindableBase
    /// 条件项集合。
    /// </summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-   public ObservableCollection<ConditionBaseItem> ConditionItems { get; set; } = new();
+   public ObservableCollection<ConditionBaseItem> ConditionItems { get; set => SetProperty(ref field, value); } = new();
 
    /// <summary>
    /// 计量算法。

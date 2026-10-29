@@ -1,4 +1,5 @@
-﻿using BarChip.Flow;
+﻿using BarChip.Common.Models;
+using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
 using BarChip.View.ViewModels;
@@ -24,6 +25,7 @@ public static class OperationChartInstances
     {
         catalog ??= BuiltIns.Value;
         var result = new List<OperationChartViewModel>();
+        var points = PointSourceCatalogue.Capture(station);
         foreach (var node in station.FlowConfiguration?.Nodes.Where(n => n.Kind == FlowNodeKind.Action) ?? Enumerable.Empty<FlowNode>())
         {
             var actionId = node.GetActionId();
@@ -33,12 +35,12 @@ public static class OperationChartInstances
             var count = OperationChartIdentity.ScanCount(node);
             for (var scan = 1; scan <= count; scan++)
             {
-                if (actionId == "builtin.osa")
-                    foreach (var point in OperationExecutionService.SpectralPoints(station)) Add(scan, point);
+                if (catalog.Find(actionId)!.Metadata.PointSource is { } sourceId)
+                    foreach (var point in points.Points(sourceId)) Add(scan, point);
                 else Add(scan, null);
             }
 
-            void Add(int scan, OperationSpectralPoint? point)
+            void Add(int scan, MeasurementPoint? point)
             {
                 var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
                 var title = point is not null ? $"{name} · {point.Name}" : count > 1 ? $"{name} · 第 {scan} 次" : name;

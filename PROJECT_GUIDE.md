@@ -163,7 +163,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 ## 9. 合格判定、分档与结果保存
 
-`ResultItem` 保存单次测试指标，`OsaPoint.PointId` 将光谱结果与配置点关联。`IResultEvaluationSettings` 从工位配置生成规则计划，业务通过 `EvaluateQualification` / `EvaluateGrades` 使用。
+`BarInfo`、`ChipInfo` 组织实物身份；`ResultItem` 保存单颗芯片、单个工位的一次完整测试记录及产品信息快照，`BarTestRun` 保存本轮计划，`ChipTestSummary` 保存最终结论与来源结果 ID。详细约束见 [测试数据模型说明](BarChip.Common/测试数据模型说明.md)。这些模型不自动接入数据库插入流程。`OsaPoint.PointId` 将光谱结果与配置点关联。`IResultEvaluationSettings` 从工位配置生成规则计划，业务通过 `EvaluateQualification` / `EvaluateGrades` 使用。
 
 合格范围为闭区间 `[Min, Max]`，分档区间为左闭右开 `[Min, Max)`。缺失点、重复点、空值或非有限数值不能当作零；空合格计划不产生“自动合格”结论。分档匹配、未匹配、冲突与无效结果分别保留状态，分档本身不替业务决定整颗 Chip 的最终结论。批量数据需要同一规则时，先创建计划，再复用接收计划的重载。
 
@@ -187,6 +187,6 @@ d:DataContext="{d:DesignInstance Type=vm:CurvilinearViewModel, IsDesignTimeCreat
 
 先读 `App.xaml.cs` 的组合注册，再沿 `AppContext → StationCondition → FlowConfiguration → FlowDefinitionBuilder → OperationRunData` 阅读运行链路。查看图表时沿 `PlotTypeDefinition → OperationChartInstances → OperationPlot → ConfiguredPlotRenderer`；查看模板时沿 `CsvTemplateDefinition.Compile → CsvPublicSources → CsvExport.Document`。
 
-XAML 使用四空格缩进，元素和属性分行。方法注释采用简短 `summary`，参数、返回值说明各自用途；模型属性说明业务含义、单位或标识用途。长篇架构解释集中写在文档，避免为每个方法重复堆砌 `remarks` 和 `exception`。注释与文档修改也应执行构建，涉及 XAML 时运行相关真实 WPF 回归。
+XAML 使用四空格缩进，元素和属性分行。方法注释采用简短 `summary`，参数、返回值说明各自用途；模型属性说明业务含义、单位或标识用途。长篇架构解释集中写在文档，避免为每个方法重复堆砌 `remarks` 和 `exception`。修改后执行解决方案构建，涉及 XAML 时在开发环境中人工检查相关页面的绑定、交互和主题。独立自动化测试项目已移除。
 
 各项目 README、验证入口及常用命令集中在 [根目录文档索引](README.md)。

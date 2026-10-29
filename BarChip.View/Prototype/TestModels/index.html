@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>测试型号 · BAR CHIP</title>
+    <style>
+        /* 所有视图共享语义颜色；区域依靠底色和间距区分，不加容器描边。 */
+        :root {
+            color-scheme: dark;
+            --canvas: #121416; --rail: #1b1e21; --surface: #232629; --raised: #2b2f33;
+            --input: #30353a; --hover: #383e44; --text: #edf0f3; --muted: #a4adb7;
+            --quiet: #929da8; --blue: #2f6fc2; --blue-hover: #3476d0; --blue-text: #91bbff;
+            --blue-soft: #263b55; --green: #7dd9b1; --green-soft: #243d34;
+            --amber: #e9bf79; --amber-soft: #393329; --red: #ff9a9f; --red-soft: #442d32;
+            --shadow: 0 24px 80px #0005; --button-text: #fff;
+            font: 14px/1.55 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+            background: var(--canvas); color: var(--text);
+        }
+        :root[data-theme="light"] {
+            color-scheme: light;
+            --canvas: #e9edf2; --rail: #f0f3f7; --surface: #fff; --raised: #f3f5f8;
+            --input: #e8edf3; --hover: #dde5ef; --text: #202b39; --muted: #5e6c7d;
+            --quiet: #647386; --blue: #286dcc; --blue-hover: #205eb5; --blue-text: #2265c0;
+            --blue-soft: #e3edfc; --green: #267350; --green-soft: #e4f3ec;
+            --amber: #885b1c; --amber-soft: #faf0de; --red: #b63a45; --red-soft: #fbe9ec;
+            --shadow: 0 24px 80px #263e5c16;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-width: 320px; }
+        button, input, select { font: inherit; color: inherit; }
+        button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 16px; min-height: 40px; background: var(--input); border: 0; border-radius: 7px; cursor: pointer; transition: background .15s, color .15s; }
+        button:hover:not(:disabled) { background: var(--hover); }
+        button:disabled { opacity: .45; cursor: not-allowed; }
+        button.primary { background: var(--blue); color: var(--button-text); font-weight: 600; }
+        button.primary:hover:not(:disabled) { background: var(--blue-hover); }
+        button.soft { background: var(--blue-soft); color: var(--blue-text); }
+        button.soft:hover:not(:disabled) { background: color-mix(in srgb, var(--blue-soft), var(--blue) 15%); }
+        button.ghost { background: transparent; color: var(--muted); }
+        button.ghost:hover:not(:disabled) { background: var(--input); color: var(--text); }
+        button.icon-button { width: 36px; min-height: 36px; padding: 8px; flex: none; }
+        button.danger { color: var(--red); background: var(--red-soft); }
+        button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--red-soft), var(--red) 15%); }
+        button.text-button { min-height: 30px; padding: 3px 8px; font-size: 12px; background: transparent; color: var(--blue-text); }
+        :focus-visible { outline: 2px solid var(--blue-text); outline-offset: 3px; }
+        input:not([type="checkbox"]), select { width: 100%; min-width: 0; background: var(--input); border: 0; border-radius: 6px; padding: 11px 12px; }
+        input::placeholder { color: var(--quiet); }
+        input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+        input[aria-invalid="true"] { outline: 2px solid var(--red); }
+        input[type="checkbox"] { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; flex: none; cursor: pointer; }
+        h1, h2, h3, p { margin: 0; }
+        h1 { font-size: 18px; font-weight: 600; }
+        h2 { font-size: 28px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+        h3 { font-size: 14px; font-weight: 600; }
+        .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .muted { color: var(--muted); }
+        .small { font-size: 12px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; letter-spacing: .3px; }
+        .row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .between { justify-content: space-between; }
+        .wrap { flex-wrap: wrap; }
+        [hidden] { display: none !important; }
+        .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 5px; font-size: 11px; white-space: nowrap; font-weight: 500; }
+        .badge.active { color: var(--green); background: var(--green-soft); }
+        .badge.neutral { color: var(--muted); background: var(--input); }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+        .shell { max-width: 1248px; margin: auto; padding: 25px 44px 18px; }
+        .appbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
+        .brand { gap: 11px; font-size: 12px; font-weight: 600; letter-spacing: 2px; }
+        .brand-symbol { color: var(--blue-text); background: var(--blue-soft); border-radius: 7px; padding: 7px; display: flex; }
+        .appbar-caption { margin-left: 17px; letter-spacing: 0; font-weight: 400; color: var(--muted); }
+        .manager { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+        .manager-header { min-height: 73px; padding: 17px 24px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+        .manager-title { gap: 11px; }
+        .manager-title > .icon { color: var(--blue-text); width: 21px; height: 21px; }
+        .current-context { color: var(--muted); font-size: 12px; gap: 9px; padding-right: 14px; }
+        .current-context strong { color: var(--text); font-weight: 500; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .current-context .dot { color: var(--green); }
+        .manager-body { display: grid; grid-template-columns: 246px minmax(0, 1fr); height: min(650px, calc(100dvh - 220px)); min-height: 440px; }
+        .sidebar { background: var(--rail); padding: 23px 16px 17px; display: flex; flex-direction: column; gap: 17px; min-width: 0; min-height: 0; }
+        .sidebar-heading { padding: 0 5px; font-size: 12px; color: var(--muted); }
+        .count { font-size: 11px; color: var(--muted); background: var(--input); padding: 1px 7px; border-radius: 5px; }
+        .search { position: relative; }
+        .search > .icon { position: absolute; left: 12px; top: 12px; color: var(--quiet); width: 16px; height: 16px; }
+        .search input { padding: 10px 32px 10px 36px; font-size: 12px; background: var(--surface); }
+        .search button { position: absolute; right: 5px; top: 6px; min-height: 28px; width: 28px; padding: 5px; }
+        .new-model { width: 100%; }
+        .model-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+        .model-list > * { flex-shrink: 0; }
+        .model-item { text-align: left; justify-content: flex-start; align-items: flex-start; position: relative; width: 100%; padding: 15px 13px; gap: 11px; background: transparent; }
+        .model-item:hover:not(:disabled) { background: var(--surface); }
+        .model-item.selected { background: var(--blue-soft); }
+        .model-item.selected:hover:not(:disabled) { background: var(--blue-soft); }
+        .model-item.selected::before { content: ""; position: absolute; width: 3px; height: 25px; background: var(--blue); left: 0; top: 16px; border-radius: 0 3px 3px 0; }
+        .model-item > .icon { margin-top: 3px; color: var(--quiet); width: 17px; height: 17px; }
+        .model-item.selected > .icon { color: var(--blue-text); }
+        .model-item-content { min-width: 0; flex: 1; }
+        .model-name { font-weight: 600; overflow-wrap: anywhere; }
+        .model-item .badge { font-size: 10px; padding: 2px 5px; }
+        .model-code { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+        .model-meta { margin-top: 10px; font-size: 11px; color: var(--muted); }
+        .model-meta .warning-dot { color: var(--amber); }
+        .list-empty { text-align: center; color: var(--muted); padding: 28px 8px; font-size: 12px; }
+        .sidebar-foot { margin-top: auto; padding: 24px 5px 0; font-size: 11px; color: var(--quiet); }
+        .sidebar-foot .icon { width: 14px; height: 14px; }
+        .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .content { padding: 29px 32px 26px; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hover) transparent; }
+        .model-heading { display: flex; align-items: flex-start; gap: 15px; }
+        .model-avatar { width: 52px; height: 52px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue-text); border-radius: 12px; flex: none; }
+        .model-avatar .icon { width: 26px; height: 26px; stroke-width: 1.4; }
+        .model-identity { flex: 1; min-width: 0; }
+        .model-identity .mono { color: var(--muted); margin-top: 7px; overflow-wrap: anywhere; }
+        .more-wrap { position: relative; }
+        .more-menu { position: absolute; right: 0; top: 43px; z-index: 2; width: 168px; padding: 6px; border-radius: 8px; background: var(--raised); box-shadow: var(--shadow); }
+        .more-menu button { width: 100%; background: transparent; justify-content: flex-start; font-size: 12px; color: var(--red); }
+        .summary-stats { display: flex; align-items: flex-start; gap: 36px; margin: 25px 0 21px; }
+        .stat-label { color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+        .stat-value { font-size: 24px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+        .stat-unit { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 7px; }
+        .date-stat { margin-left: auto; padding-top: 3px; }
+        .date-stat .stat-value { font-size: 13px; font-weight: 400; padding-top: 7px; }
+        .notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; background: var(--amber-soft); border-radius: 7px; color: var(--amber); font-size: 12px; margin-bottom: 24px; }
+        .notice .icon { width: 16px; height: 16px; margin-top: 2px; }
+        .notice strong { font-weight: 500; }
+        .notice span { opacity: .9; }
+        .station-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+        .station-tile { padding: 12px 14px; border-radius: 7px; background: var(--raised); }
+        .station-tile > .icon { color: var(--blue-text); }
+        .station-tile span { margin-left: auto; }
+        .section-heading { margin-bottom: 12px; }
+        .section-heading .small { color: var(--quiet); }
+        .config-groups { display: grid; gap: 9px; }
+        .config-group { background: var(--raised); border-radius: 8px; overflow: hidden; }
+        .config-group summary { cursor: pointer; display: flex; align-items: center; gap: 11px; padding: 15px 16px; list-style: none; }
+        .config-group summary::-webkit-details-marker { display: none; }
+        .config-group summary:hover { background: color-mix(in srgb, var(--raised), var(--hover) 50%); }
+        .config-group summary > .icon:first-child { color: var(--muted); }
+        .group-title { font-size: 13px; font-weight: 500; }
+        .group-count { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+        .group-count strong { color: var(--text); font-weight: 500; }
+        .chevron { color: var(--quiet); width: 14px; height: 14px; transition: transform .15s; }
+        details[open] > summary > .chevron { transform: rotate(180deg); }
+        .module-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 0 16px 16px; }
+        .module-chip { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 5px; background: var(--surface); font-size: 12px; min-width: 0; }
+        .module-chip .icon { width: 14px; height: 14px; color: var(--blue-text); }
+        .module-chip.absent { background: transparent; color: var(--quiet); }
+        .module-chip.absent .icon { color: var(--quiet); }
+        .module-chip span { overflow-wrap: anywhere; }
+        .main-footer { padding: 18px 32px; background: color-mix(in srgb, var(--surface), var(--rail) 40%); display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 81px; flex-shrink: 0; }
+        .footer-hint { color: var(--muted); font-size: 11px; line-height: 1.7; max-width: 220px; }
+        .footer-hint .icon { width: 15px; height: 15px; color: var(--green); }
+        .main-footer .primary { min-width: 137px; }
+        .prototype-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 5px 0; color: var(--quiet); font-size: 11px; }
+        .prototype-bar label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .prototype-bar input { width: 13px; height: 13px; }
+        .prototype-bar button { font-size: 11px; padding: 3px 7px; min-height: 26px; }
+        .create-heading { margin-bottom: 24px; }
+        .create-heading h2 { font-size: 23px; }
+        .create-heading .ghost { margin-left: -9px; padding: 4px 8px; min-height: 30px; font-size: 12px; margin-bottom: 12px; }
+        .form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+        .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+        .required { color: var(--blue-text); }
+        .field-hint { color: var(--quiet); font-size: 11px; margin-top: 7px; }
+        .field-error { color: var(--red); font-size: 12px; margin-top: 7px; }
+        .source-modes { display: flex; gap: 5px; background: var(--rail); border-radius: 7px; padding: 4px; margin: 12px 0 17px; }
+        .source-modes button { flex: 1; background: transparent; color: var(--muted); font-size: 12px; min-height: 36px; padding: 8px; }
+        .source-modes button[aria-pressed="true"] { background: var(--input); color: var(--text); box-shadow: 0 2px 5px #0001; }
+        .source-select { display: flex; align-items: center; gap: 15px; font-size: 12px; margin-bottom: 20px; }
+        .source-select label { white-space: nowrap; color: var(--muted); }
+        .source-select select { padding: 10px 12px; }
+        .copy-toolbar { margin-bottom: 11px; gap: 8px; }
+        .copy-toolbar .row { gap: 1px; }
+        .copy-module-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 10px; padding: 0 16px 14px; }
+        .module-option { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; padding: 8px 0; min-width: 0; }
+        .module-option.unavailable { opacity: .5; cursor: not-allowed; }
+        .module-option input:disabled { cursor: not-allowed; }
+        .module-option span { overflow-wrap: anywhere; }
+        .dependency { color: var(--blue-text); font-size: 10px; white-space: nowrap; }
+        .copy-note { color: var(--muted); font-size: 11px; margin-top: 13px; }
+        .copy-note.hardware { color: var(--amber); }
+        .blank-info { padding: 28px 20px; background: var(--raised); border-radius: 8px; text-align: center; }
+        .blank-info > .icon { color: var(--quiet); width: 29px; height: 29px; margin-bottom: 10px; }
+        .blank-info p { color: var(--muted); font-size: 12px; margin-top: 6px; }
+        dialog { background: var(--surface); color: var(--text); border: 0; border-radius: 12px; box-shadow: var(--shadow); padding: 28px; width: min(460px, calc(100% - 32px)); }
+        dialog::backdrop { background: #080b10a6; backdrop-filter: blur(3px); }
+        dialog h2 { font-size: 19px; margin: 16px 0 10px; }
+        .dialog-symbol { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; color: var(--amber); background: var(--amber-soft); }
+        .dialog-symbol.destructive { color: var(--red); background: var(--red-soft); }
+        .dialog-copy { color: var(--muted); font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 25px; }
+        .dialog-actions button { font-size: 12px; padding: 9px 12px; }
+        .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); display: flex; align-items: center; gap: 9px; padding: 13px 19px; background: var(--input); box-shadow: var(--shadow); border-radius: 9px; z-index: 10; font-size: 13px; overflow-wrap: anywhere; }
+        .toast .icon { color: var(--green); }
+        .workbench { min-height: 595px; display: grid; place-content: center; text-align: center; gap: 18px; padding: 35px; background: var(--surface); border-radius: 12px; }
+        .workbench > .model-avatar { margin: auto; }
+        .workbench .station-strip { margin: 8px auto; min-width: 280px; }
+        .workbench .primary { justify-self: center; }
+        @media (min-width: 1440px) { .shell { padding-top: 42px; } .appbar { margin-bottom: 32px; } }
+        @media (max-width: 1050px) {
+            .shell { padding: 20px 24px; } .manager-body { grid-template-columns: 224px minmax(0, 1fr); }
+            .content { padding: 26px 24px; } .main-footer { padding: 18px 24px; flex-wrap: wrap; }
+            .module-grid, .copy-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .summary-stats { gap: 25px; }
+        }
+        @media (max-width: 760px) {
+            .shell { padding: 16px; } .appbar { margin-bottom: 17px; } .appbar-caption { display: none; }
+            .manager-header { padding: 15px 18px; } .current-context { padding-right: 0; } .current-context > span:not(.dot) { display: none; }
+            .manager-body { grid-template-columns: minmax(0, 1fr); height: auto; } .sidebar { padding: 17px 18px; gap: 12px; }
+            .sidebar-heading, .sidebar-foot { display: none; } .sidebar-controls { display: flex; gap: 10px; }
+            .sidebar-controls .search { flex: 1; } .sidebar-controls .new-model { width: auto; }
+            .model-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; }
+            .model-item { padding: 12px; } .model-meta { margin-top: 7px; }
+            .content { padding: 24px; overflow: visible; } .current-context strong { max-width: 145px; }
+            .module-grid, .copy-module-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .prototype-bar { font-size: 10px; } .appbar .badge { display: none; }
+        }
+        @media (min-width: 761px) { .sidebar-controls .new-model { margin-top: 12px; } }
+        @media (max-width: 480px) {
+            .shell { padding: 10px; } .manager-header { padding: 13px; gap: 8px; } h1 { font-size: 16px; }
+            .manager-title { gap: 8px; } .manager-title > .icon { display: none; } .current-context { font-size: 11px; gap: 5px; }
+            .current-context strong { max-width: 115px; } .manager-header > .row { gap: 6px; }
+            .sidebar { padding: 14px; } .sidebar-controls .new-model { padding: 8px 11px; font-size: 12px; }
+            .model-item > .icon { display: none; } .model-item .row { gap: 5px; flex-wrap: wrap; }
+            .model-name { font-size: 12px; } .model-code { font-size: 10px; } .model-meta { font-size: 10px; flex-wrap: wrap; gap: 5px; }
+            .content { padding: 22px 18px; } h2 { font-size: 24px; } .model-avatar { width: 44px; height: 44px; border-radius: 9px; }
+            .model-heading { gap: 11px; } .summary-stats { gap: 22px; flex-wrap: wrap; } .date-stat { margin-left: 0; }
+            .date-stat .stat-value { font-size: 11px; } .stat-value { font-size: 23px; } .stat-unit { margin-left: 4px; }
+            .module-grid, .copy-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 12px; padding-right: 12px; }
+            .module-chip { padding: 8px 6px; } .config-group summary { padding: 14px 12px; }
+            .group-title { font-size: 12px; } .group-count { font-size: 10px; }
+            .main-footer { padding: 16px 18px; } .footer-actions { width: 100%; } .footer-actions button { flex: 1; padding: 10px; font-size: 12px; }
+            .main-footer .primary { min-width: 0; } .form-fields { grid-template-columns: 1fr; gap: 15px; }
+            .copy-toolbar { align-items: flex-start; flex-direction: column; } .station-strip { grid-template-columns: 1fr; }
+            .workbench { padding: 25px 15px; } .workbench .station-strip { min-width: 220px; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        @media (pointer: coarse) { button { min-height: 44px; } .module-option { min-height: 44px; } input:not([type="checkbox"]), select { font-size: 16px; } }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <header class="appbar">
+            <div class="row brand"><span class="brand-symbol" data-icon="chip"></span>BAR CHIP<span class="appbar-caption">测试工作台</span></div>
+            <div class="row"><span class="badge neutral">交互原型</span><button id="theme-toggle" class="ghost icon-button" aria-label="切换到浅色主题" title="切换到浅色主题" data-icon="sun"></button></div>
+        </header>
+        <section id="manager" class="manager" aria-labelledby="manager-title">
+            <header class="manager-header">
+                <div class="row manager-title"><span data-icon="layers"></span><h1 id="manager-title">测试型号</h1></div>
+                <div class="row">
+                    <div class="row current-context"><span class="dot"></span><span>正在使用</span><strong id="active-name">默认型号</strong></div>
+                    <button id="close-manager" class="ghost icon-button" aria-label="关闭型号管理" title="关闭" data-icon="close"></button>
+                </div>
+            </header>
+            <div class="manager-body">
+                <aside class="sidebar" aria-label="型号库">
+                    <div class="row between sidebar-heading"><span>型号库</span><span id="model-count" class="count">2</span></div>
+                    <div class="sidebar-controls">
+                        <div class="search">
+                            <span data-icon="search"></span>
+                            <input id="search" type="search" placeholder="搜索名称或编码" aria-label="搜索型号名称或编码" autocomplete="off">
+                            <button id="clear-search" class="ghost icon-button" aria-label="清空搜索" data-icon="close" hidden></button>
+                        </div>
+                        <button id="new-model" class="soft new-model"><span data-icon="plus"></span>新建型号</button>
+                    </div>
+                    <nav id="model-list" class="model-list" aria-label="已保存型号"></nav>
+                    <div class="sidebar-foot row"><span data-icon="folder"></span>每个型号独立保存测试配置</div>
+                </aside>
+                <main id="main" class="main"></main>
+            </div>
+        </section>
+        <section id="workbench" class="workbench" aria-label="测试工作台" hidden></section>
+        <footer class="prototype-bar">
+            <span id="storage-note">交互原型 · 示例数据仅保存在此浏览器</span>
+            <div class="row wrap">
+                <label><input id="simulate-dirty" type="checkbox">模拟未保存修改</label>
+                <button id="reset-demo" class="ghost">重置演示</button>
+            </div>
+        </footer>
+    </div>
+    <dialog id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-copy"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script>
+        'use strict';
+
+        // 单文件、离线运行；此处仅模拟界面状态，不读取或修改正式 WPF 配置。
+        const $ = (selector, root = document) => root.querySelector(selector);
+        const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+        const paths = {
+            chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4M18 9h4m-4 6h4"/><path d="M10 10h4v4h-4z"/>',
+            layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
+            box: '<path d="m12 3 9 5v9l-9 5-9-5V8l9-5Zm0 10 9-5M3 8l9 5v9M7.5 5.5l9 5"/>',
+            search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+            plus: '<path d="M12 5v14M5 12h14"/>',
+            close: '<path d="m6 6 12 12M6 18 18 6"/>',
+            check: '<path d="m5 12 4 4L19 6"/>',
+            circleCheck: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+            minus: '<path d="M6 12h12"/>',
+            chevron: '<path d="m7 10 5 5 5-5"/>',
+            arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+            back: '<path d="M20 12H5m6-6-6 6 6 6"/>',
+            copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+            station: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8m-4-5v5M7 8h5m-5 4h9"/>',
+            activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+            sliders: '<path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h2m4 0h10M10 3v6m5 0v6M6 15v6"/>',
+            folder: '<path d="M3 7V5h6l2 2h10v13H3V7Z"/>',
+            sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+            moon: '<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>',
+            alert: '<path d="m12 3 10 17H2L12 3Z"/><path d="M12 9v5m0 3v.1"/>',
+            more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+            trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+            file: '<path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M8 13h8m-8 4h5"/>'
+        };
+        const icon = (name, extra = '') => `<svg class="icon ${extra}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.box}</svg>`;
+        document.querySelectorAll('[data-icon]').forEach(element => {
+            if (element.tagName === 'SPAN' && !element.className) element.outerHTML = icon(element.dataset.icon);
+            else element.innerHTML = icon(element.dataset.icon);
+        });
+
+        // 模块名称、分组、复制依赖对应 TestModelDialogViewModel / TestModelStore。
+        const modules = [
+            { id: 'Run', label: '运行默认值', description: '测试模式、料盒与 Bar / Chip 布局', group: 'operation' },
+            { id: 'Stations', label: '工位结构', description: '工位名称、顺序和前缀', group: 'operation' },
+            { id: 'Devices', label: '设备绑定', description: '工位与实际硬件的关联', group: 'operation' },
+            { id: 'Liv', label: '加电 / LIV', description: '电流、脉冲及扫描条件', group: 'test' },
+            { id: 'Metering', label: '计量点', description: '测试点与计量条件', group: 'test' },
+            { id: 'Measurements', label: '测量点条件', description: '测量集合来源及配置', group: 'test' },
+            { id: 'Ea', label: 'EA 测试', description: 'EA 扫描条件', group: 'test' },
+            { id: 'Temperature', label: '温度条件', description: '温控模式、目标和误差', group: 'test' },
+            { id: 'Grade', label: '属性分档', description: '属性启用和档位范围', group: 'test' },
+            { id: 'Qualification', label: '合格条件', description: '判断行与合格范围', group: 'test' },
+            { id: 'Plots', label: '曲线坐标', description: '各工位曲线类型、坐标与关联', group: 'test' },
+            { id: 'Flow', label: '流程配置', description: '节点、连线与脚本参数', group: 'test' },
+            { id: 'TemplateCsv', label: '模板配置', description: '文件说明、数据列和取值绑定', group: 'common' }
+        ];
+        const groups = [
+            { id: 'operation', label: '运行与工位', icon: 'station' },
+            { id: 'test', label: '工位测试参数', icon: 'activity' },
+            { id: 'common', label: '公共参数', icon: 'sliders' }
+        ];
+        const storageKey = 'barchip-test-model-prototype-v1';
+        const seed = () => ({
+            version: 1, activeId: 'default', selectedId: 'test', theme: 'dark',
+            models: [
+                { id: 'test', name: '测试', code: 'Test', updated: '2026-10-29 10:32', stations: [], modules: ['Run', 'TemplateCsv'], templateDependencies: [] },
+                { id: 'default', name: '默认型号', code: 'DEFAULT', updated: '2026-10-29 09:15', stations: ['左台', '右台'], modules: modules.map(item => item.id), templateDependencies: ['Stations', 'Measurements'] }
+            ]
+        });
+        function validState(value) {
+            if (!value || value.version !== 1 || !Array.isArray(value.models) || !value.models.length || value.models.length > 500) return false;
+            const ids = new Set(), names = new Set(), codes = new Set();
+            for (const model of value.models) {
+                if (!model || typeof model.id !== 'string' || ids.has(model.id) || typeof model.name !== 'string' || !model.name.trim() || model.name.length > 48 || names.has(model.name.toLowerCase()) || typeof model.code !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(model.code) || codes.has(model.code.toLowerCase()) || typeof model.updated !== 'string' || !Array.isArray(model.stations) || !model.stations.every(item => typeof item === 'string') || !Array.isArray(model.modules) || !model.modules.every(id => modules.some(item => item.id === id)) || !Array.isArray(model.templateDependencies) || !model.templateDependencies.every(id => model.modules.includes(id))) return false;
+                ids.add(model.id); names.add(model.name.toLowerCase()); codes.add(model.code.toLowerCase());
+            }
+            return ids.has(value.activeId) && ids.has(value.selectedId) && ['dark', 'light'].includes(value.theme);
+        }
+        let state = seed(), storageAvailable = true;
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            if (validState(saved)) state = saved;
+        } catch { storageAvailable = false; }
+        let draft = null, dirty = false, managerOpen = true, toastTimer;
+        const selected = () => state.models.find(model => model.id === state.selectedId);
+        const active = () => state.models.find(model => model.id === state.activeId);
+        function persist() {
+            try { localStorage.setItem(storageKey, JSON.stringify(state)); storageAvailable = true; }
+            catch { storageAvailable = false; }
+            $('#storage-note').textContent = storageAvailable ? '交互原型 · 示例数据仅保存在此浏览器' : '交互原型 · 当前浏览器无法保存，刷新后恢复示例';
+        }
+        function notify(message) {
+            clearTimeout(toastTimer);
+            $('#toast').innerHTML = `${icon('circleCheck')}<span>${escapeHtml(message)}</span>`;
+            $('#toast').hidden = false;
+            toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 3500);
+        }
+        function setTheme() {
+            document.documentElement.dataset.theme = state.theme;
+            const label = state.theme === 'dark' ? '切换到浅色主题' : '切换到深色主题';
+            $('#theme-toggle').innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+            $('#theme-toggle').setAttribute('aria-label', label);
+            $('#theme-toggle').title = label;
+        }
+        function renderList() {
+            const query = $('#search').value.trim().toLowerCase();
+            const visible = state.models.filter(model => `${model.name} ${model.code}`.toLowerCase().includes(query));
+            $('#model-count').textContent = query ? `${visible.length} / ${state.models.length}` : state.models.length;
+            $('#clear-search').hidden = !$('#search').value;
+            $('#search').disabled = !!draft;
+            $('#clear-search').disabled = !!draft;
+            $('#new-model').disabled = !!draft;
+            $('#model-list').innerHTML = visible.length ? visible.map(model => `
+                <button class="model-item ${model.id === state.selectedId ? 'selected' : ''}" data-select="${escapeHtml(model.id)}" aria-pressed="${model.id === state.selectedId}" ${draft ? 'disabled' : ''}>
+                    ${icon('box')}
+                    <span class="model-item-content">
+                        <span class="row between"><span class="model-name">${escapeHtml(model.name)}</span>${model.id === state.activeId ? '<span class="badge active">使用中</span>' : ''}</span>
+                        <span class="model-code mono" style="display:block">${escapeHtml(model.code)}</span>
+                        <span class="model-meta row">${model.stations.length ? `${model.stations.length} 个工位` : '<span class="dot warning-dot"></span>未配置工位'}<span>·</span>${model.modules.length} 项配置</span>
+                    </span>
+                </button>`).join('') : '<div class="list-empty">没有找到匹配的型号<br><button class="text-button" data-action="clear-search">清空搜索</button></div>';
+        }
+        function detailGroups(model) {
+            return groups.map(group => {
+                const items = modules.filter(item => item.group === group.id);
+                const count = items.filter(item => model.modules.includes(item.id)).length;
+                return `<details class="config-group" ${group.id === 'operation' ? 'open' : ''}>
+                    <summary>${icon(group.icon)}<span class="group-title">${group.label}</span><span class="group-count">${count ? `<strong>${count}</strong> / ${items.length} 项已保存` : '尚未保存'}</span>${icon('chevron', 'chevron')}</summary>
+                    <div class="module-grid">${items.map(item => {
+                        const saved = model.modules.includes(item.id);
+                        return `<div class="module-chip ${saved ? '' : 'absent'}" title="${escapeHtml(item.description)} · ${saved ? '已保存' : '未保存'}">${icon(saved ? 'check' : 'minus')}<span>${item.label}</span><span class="sr-only">${saved ? '已保存' : '未保存'}</span></div>`;
+                    }).join('')}</div>
+                </details>`;
+            }).join('');
+        }
+        function renderDetail() {
+            const model = selected(), isActive = model.id === state.activeId;
+            $('#main').innerHTML = `
+                <div class="content">
+                    <div class="model-heading">
+                        <div class="model-avatar">${icon('box')}</div>
+                        <div class="model-identity"><div class="row wrap"><h2>${escapeHtml(model.name)}</h2>${isActive ? '<span class="badge active"><span class="dot"></span>使用中</span>' : ''}</div><p class="mono">${escapeHtml(model.code)}</p></div>
+                        <div class="more-wrap">
+                            <button class="ghost icon-button" data-action="more" aria-label="更多型号操作" aria-expanded="false" aria-controls="more-menu" title="更多操作">${icon('more')}</button>
+                            <div id="more-menu" class="more-menu" hidden><button data-action="delete" ${isActive || state.models.length === 1 ? 'disabled title="不能删除正在使用的型号"' : ''}>${icon('trash')}删除型号</button></div>
+                        </div>
+                    </div>
+                    <div class="summary-stats">
+                        <div><div class="stat-label">工位</div><div class="stat-value">${model.stations.length}<span class="stat-unit">个</span></div></div>
+                        <div><div class="stat-label">已保存配置</div><div class="stat-value">${model.modules.length}<span class="stat-unit">项</span></div></div>
+                        <div class="date-stat"><div class="stat-label">最近修改</div><div class="stat-value">${escapeHtml(model.updated)}</div></div>
+                    </div>
+                    ${model.stations.length ? `<div class="station-strip">${model.stations.map((name, index) => `<div class="station-tile row">${icon('station')}<strong class="small">${escapeHtml(name)}</strong><span class="mono muted">${String(index + 1).padStart(2, '0')}</span></div>`).join('')}</div>` : `<div class="notice">${icon('alert')}<div><strong>尚未配置工位</strong><br><span>可切换到此型号，开始测试前需先添加工位。</span></div></div>`}
+                    <div class="row between section-heading"><h3>配置内容</h3><span class="small">展开查看已保存项</span></div>
+                    <div class="config-groups">${detailGroups(model)}</div>
+                </div>
+                <footer class="main-footer">
+                    <div class="footer-hint">${isActive ? `<span class="row">${icon('circleCheck')}当前工作台正在使用此型号</span>` : '切换后载入此型号的已保存配置'}</div>
+                    <div class="row footer-actions"><button data-action="copy">${icon('copy')}复制为新型号</button><button class="primary" data-action="use" ${isActive ? 'disabled' : ''}>${isActive ? icon('check') + '正在使用' : '使用此型号' + icon('arrow')}</button></div>
+                </footer>`;
+        }
+        function renderWorkbench() {
+            const model = active();
+            $('#workbench').innerHTML = `<div class="model-avatar">${icon('box')}</div><div><p class="muted small">当前测试型号</p><h2 style="margin-top:8px">${escapeHtml(model.name)}</h2><p class="mono muted" style="margin-top:8px">${escapeHtml(model.code)}</p></div>
+                ${model.stations.length ? `<div class="station-strip">${model.stations.map(name => `<div class="station-tile row">${icon('station')}${escapeHtml(name)}<span class="muted small">待机</span></div>`).join('')}</div>` : '<p class="muted small">暂无工位，请在正式应用的工位配置中添加。</p>'}
+                <button class="primary" data-action="open-manager">${icon('layers')}管理测试型号</button>`;
+        }
+        function render() {
+            $('#active-name').textContent = active().name;
+            $('#active-name').title = active().name;
+            $('#manager').hidden = !managerOpen;
+            $('#workbench').hidden = managerOpen;
+            $('#simulate-dirty').checked = dirty;
+            renderList();
+            if (draft) renderCreate(); else renderDetail();
+            renderWorkbench();
+        }
+
+        // 用“用户主动选择 + 自动依赖”的并集，避免依赖解除后残留误选项。
+        function copySelection() {
+            const requested = new Set(draft?.requested || []), required = new Set();
+            const source = state.models.find(model => model.id === draft?.sourceId);
+            if (!draft || draft.mode !== 'copy' || !source) return { selected: new Set(), required, missing: [] };
+            if (requested.has('TemplateCsv')) source.templateDependencies.forEach(id => required.add(id));
+            if (requested.has('Grade') || requested.has('Qualification')) required.add('Measurements');
+            if ([...requested, ...required].some(id => id === 'Devices' || modules.some(item => item.id === id && item.group === 'test'))) required.add('Stations');
+            const selected = new Set([...requested, ...required]);
+            return { selected, required, missing: [...selected].filter(id => !source.modules.includes(id)) };
+        }
+        function startCreate(sourceId = null) {
+            draft = { name: '', code: '', mode: sourceId ? 'copy' : 'blank', sourceId: sourceId || state.activeId, requested: [], opens: new Set(['operation', 'test', 'common']) };
+            if (sourceId) selectPreset('recommended');
+            render();
+            $('#new-name').focus();
+        }
+        function selectPreset(preset) {
+            const source = state.models.find(model => model.id === draft.sourceId);
+            draft.requested = preset === 'none' ? [] : source.modules.filter(id => preset === 'all' || id !== 'Devices');
+        }
+        function renderCreate() {
+            $('#main').innerHTML = `
+                <div class="content">
+                    <div class="create-heading"><button class="ghost" data-action="cancel-create">${icon('back')}返回型号详情</button><h2>新建测试型号</h2></div>
+                    <form id="create-form" novalidate>
+                        <div class="form-fields">
+                            <div class="field"><label for="new-name">型号名称 <span class="required">*</span></label><input id="new-name" name="name" required maxlength="48" value="${escapeHtml(draft.name)}" placeholder="如：980 nm 标准测试" autocomplete="off" aria-describedby="name-error"><p id="name-error" class="field-error" role="alert" hidden></p></div>
+                            <div class="field"><label for="new-code">型号编码 <span class="required">*</span></label><input id="new-code" name="code" required maxlength="32" value="${escapeHtml(draft.code)}" placeholder="如：BAR-980" autocomplete="off" spellcheck="false" aria-describedby="code-hint code-error"><p id="code-hint" class="field-hint">字母或数字开头，可包含 - 和 _</p><p id="code-error" class="field-error" role="alert" hidden></p></div>
+                        </div>
+                        <h3>初始配置</h3>
+                        <div class="source-modes" role="group" aria-label="初始配置来源">
+                            <button type="button" data-mode="blank" aria-pressed="${draft.mode === 'blank'}">${icon('file')}空白创建</button>
+                            <button type="button" data-mode="copy" aria-pressed="${draft.mode === 'copy'}">${icon('copy')}从已有型号复制</button>
+                        </div>
+                        <div id="copy-content" ${draft.mode === 'copy' ? '' : 'hidden'}>
+                            <div class="source-select"><label for="copy-source">来源型号</label><select id="copy-source">${state.models.map(model => `<option value="${escapeHtml(model.id)}" ${model.id === draft.sourceId ? 'selected' : ''}>${escapeHtml(model.name)} · ${escapeHtml(model.code)}</option>`).join('')}</select></div>
+                            <div class="row between copy-toolbar"><h3>复制范围 <span id="copy-count" class="count"></span></h3><div class="row"><button type="button" class="text-button" data-preset="recommended" title="复制已保存配置，默认不含设备绑定">推荐</button><button type="button" class="text-button" data-preset="all">全选</button><button type="button" class="text-button" data-preset="none">清空</button></div></div>
+                            <div id="copy-groups" class="config-groups"></div>
+                            <p class="copy-note">依赖项自动勾选；生产批次与操作员不随型号复制。</p>
+                            <p id="hardware-note" class="copy-note hardware" hidden>已包含设备绑定，使用前请核对实际硬件。</p>
+                            <p id="dependency-error" class="field-error" role="alert" hidden></p>
+                        </div>
+                        <div class="blank-info" ${draft.mode === 'blank' ? '' : 'hidden'}>${icon('file')}<h3>从默认运行配置开始</h3><p>不复制工位与测试参数，创建后按需配置。</p></div>
+                    </form>
+                </div>
+                <footer class="main-footer"><div id="create-summary" class="footer-hint" aria-live="polite"></div><div class="row footer-actions"><button data-action="cancel-create">取消</button><button class="primary" type="submit" form="create-form">创建型号${icon('plus')}</button></div></footer>`;
+            renderCopyGroups();
+        }
+        function renderCopyGroups() {
+            const source = state.models.find(model => model.id === draft.sourceId);
+            const selection = copySelection();
+            $('#copy-count').textContent = `已选 ${selection.selected.size} 项`;
+            $('#copy-groups').innerHTML = groups.map(group => {
+                const items = modules.filter(item => item.group === group.id);
+                const available = items.filter(item => source.modules.includes(item.id));
+                return `<details class="config-group" data-group="${group.id}" ${draft.opens.has(group.id) ? 'open' : ''}>
+                    <summary>${icon(group.icon)}<span class="group-title">${group.label}</span><span class="group-count">${items.filter(item => selection.selected.has(item.id)).length} / ${available.length} 项可复制</span>${icon('chevron', 'chevron')}</summary>
+                    <div class="copy-module-grid">${items.map(item => {
+                        const has = source.modules.includes(item.id), required = selection.required.has(item.id);
+                        return `<label class="module-option ${has ? '' : 'unavailable'}" title="${escapeHtml(item.description)}${!has ? '；来源未保存' : required ? '；已选模块依赖此项' : ''}"><input type="checkbox" data-module="${item.id}" ${selection.selected.has(item.id) ? 'checked' : ''} ${!has || required ? 'disabled' : ''}><span>${item.label}</span>${required ? '<small class="dependency">必需</small>' : ''}</label>`;
+                    }).join('')}</div>
+                </details>`;
+            }).join('');
+            $('#hardware-note').hidden = !selection.selected.has('Devices');
+            $('#dependency-error').hidden = !selection.missing.length;
+            $('#dependency-error').textContent = selection.missing.length ? '来源缺少依赖配置，请调整复制范围。' : '';
+            $('#create-summary').textContent = draft.mode === 'blank' ? '创建后保留当前使用的型号' : `复制 ${selection.selected.size} 项配置 · 创建后可再切换使用`;
+            $('#main button[form="create-form"]').disabled = !!selection.missing.length;
+        }
+        function rememberDraft() {
+            if (!draft) return;
+            draft.name = $('#new-name').value;
+            draft.code = $('#new-code').value;
+            draft.opens = new Set([...document.querySelectorAll('#copy-groups details[open]')].map(element => element.dataset.group));
+        }
+        function validateField(field, message) {
+            const input = $(`#new-${field}`), error = $(`#${field}-error`);
+            input.setAttribute('aria-invalid', String(!!message));
+            error.textContent = message;
+            error.hidden = !message;
+        }
+        function nowText() {
+            const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+            const part = type => parts.find(item => item.type === type).value;
+            return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}`;
+        }
+        function createModel(event) {
+            event.preventDefault();
+            if (!draft) return;
+            rememberDraft();
+            const name = draft.name.trim(), code = draft.code.trim();
+            const nameError = !name ? '请输入型号名称' : name.length > 48 ? '名称最多 48 个字符' : state.models.some(model => model.name.toLowerCase() === name.toLowerCase()) ? '此型号名称已存在' : '';
+            const codeError = !code ? '请输入型号编码' : !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(code) ? '使用 1–32 位字母、数字、- 或 _，以字母或数字开头' : state.models.some(model => model.code.toLowerCase() === code.toLowerCase()) ? '此型号编码已存在' : '';
+            validateField('name', nameError); validateField('code', codeError);
+            if (nameError || codeError) { $(nameError ? '#new-name' : '#new-code').focus(); return; }
+            const selection = copySelection();
+            if (selection.missing.length) return;
+            const source = state.models.find(model => model.id === draft.sourceId);
+            // 正式服务会保留运行默认值；这里仅保存可供演示的配置摘要。
+            const moduleIds = [...new Set(['Run', ...selection.selected])];
+            const model = { id: globalThis.crypto?.randomUUID?.() || `model-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, code, updated: nowText(), stations: selection.selected.has('Stations') ? [...source.stations] : [], modules: moduleIds, templateDependencies: selection.selected.has('TemplateCsv') ? [...source.templateDependencies] : [] };
+            state.models.unshift(model); state.selectedId = model.id; draft = null;
+            $('#search').value = '';
+            persist(); render();
+            $('#main [data-action="use"]').focus();
+            notify(`已创建“${name}”，当前使用的型号未改变`);
+        }
+
+        // 使用原生 dialog 提供焦点约束、Esc 取消和键盘访问，避免自绘弹层漏焦点。
+        function confirmAction({ title, copy, destructive = false, actions }) {
+            const dialog = $('#confirmation');
+            const previousFocus = document.activeElement;
+            dialog.innerHTML = `<div class="dialog-symbol ${destructive ? 'destructive' : ''}">${icon(destructive ? 'trash' : 'alert')}</div><h2 id="confirmation-title">${escapeHtml(title)}</h2><p id="confirmation-copy" class="dialog-copy">${escapeHtml(copy)}</p><div class="dialog-actions"><button data-confirm="cancel" autofocus>取消</button>${actions.map((action, index) => `<button class="${action.className || ''}" data-confirm="${index}">${escapeHtml(action.label)}</button>`).join('')}</div>`;
+            dialog.onclick = event => {
+                const button = event.target.closest('[data-confirm]');
+                if (!button) return;
+                const choice = button.dataset.confirm;
+                dialog.close();
+                if (choice !== 'cancel') {
+                    actions[Number(choice)].run();
+                    if (document.activeElement === document.body) (managerOpen ? $('#close-manager') : $('#workbench button')).focus();
+                } else if (previousFocus?.isConnected) previousFocus.focus();
+            };
+            dialog.showModal();
+        }
+        function cancelCreate(callback) {
+            rememberDraft();
+            const leave = () => { draft = null; render(); callback?.(); if (managerOpen) $('#new-model').focus(); };
+            if (draft && (draft.name.trim() || draft.code.trim())) {
+                confirmAction({ title: '放弃新建型号？', copy: '已填写的名称、编码和复制选择将被丢弃。', actions: [{ label: '放弃新建', className: 'danger', run: leave }] });
+            } else leave();
+        }
+        function useModel() {
+            const targetId = selected().id;
+            if (targetId === state.activeId) return;
+            const switchTo = save => {
+                if (save) active().updated = nowText();
+                state.activeId = targetId; dirty = false;
+                persist(); render();
+                $('#close-manager').focus();
+                notify(`已切换为“${active().name}”`);
+            };
+            if (dirty) confirmAction({ title: '当前型号有未保存修改', copy: `“${active().name}”的修改尚未保存。切换到“${selected().name}”前，请选择如何处理。`, actions: [{ label: '放弃修改并切换', className: 'ghost', run: () => switchTo(false) }, { label: '保存并切换', className: 'primary', run: () => switchTo(true) }] });
+            else switchTo(false);
+        }
+        function deleteModel() {
+            const model = selected();
+            if (model.id === state.activeId || state.models.length === 1) return;
+            $('#more-menu').hidden = true;
+            $('[data-action="more"]').setAttribute('aria-expanded', 'false');
+            $('[data-action="more"]').focus();
+            confirmAction({ title: `删除“${model.name}”？`, copy: `型号 ${model.code} 及其已保存配置将从此原型中移除，当前使用的型号不受影响。`, destructive: true, actions: [{ label: '删除型号', className: 'danger', run: () => {
+                state.models = state.models.filter(item => item.id !== model.id);
+                state.selectedId = state.activeId; $('#search').value = '';
+                persist(); render(); notify('型号已删除');
+            } }] });
+        }
+        function closeManager() {
+            const close = () => { managerOpen = false; render(); $('#workbench button').focus(); };
+            if (draft) cancelCreate(close); else close();
+        }
+
+        $('#search').addEventListener('input', renderList);
+        $('#clear-search').onclick = () => { $('#search').value = ''; renderList(); $('#search').focus(); };
+        $('#new-model').onclick = () => startCreate();
+        $('#close-manager').onclick = closeManager;
+        $('#theme-toggle').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; setTheme(); persist(); };
+        $('#simulate-dirty').onchange = event => { dirty = event.target.checked; notify(dirty ? '已模拟当前型号存在未保存修改' : '已清除未保存修改模拟'); };
+        $('#reset-demo').onclick = () => confirmAction({ title: '重置演示数据？', copy: '本原型中新增的型号和选择将清除，恢复“测试”和“默认型号”。', actions: [{ label: '重置演示', className: 'primary', run: () => {
+            state = seed(); draft = null; dirty = false; managerOpen = true;
+            $('#search').value = ''; setTheme(); persist(); render(); notify('已恢复初始示例');
+        } }] });
+        $('#model-list').addEventListener('click', event => {
+            const button = event.target.closest('[data-select]');
+            if (button && !draft) { state.selectedId = button.dataset.select; persist(); render(); $(`[data-select="${CSS.escape(state.selectedId)}"]`).focus(); }
+        });
+        document.addEventListener('click', event => {
+            const button = event.target.closest('[data-action]');
+            const menu = $('#more-menu');
+            if (menu && !event.target.closest('.more-wrap')) { menu.hidden = true; $('[data-action="more"]')?.setAttribute('aria-expanded', 'false'); }
+            if (!button || button.disabled) return;
+            switch (button.dataset.action) {
+                case 'clear-search': $('#clear-search').click(); break;
+                case 'copy': startCreate(selected().id); break;
+                case 'use': useModel(); break;
+                case 'delete': deleteModel(); break;
+                case 'cancel-create': cancelCreate(); break;
+                case 'more': menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); break;
+                case 'open-manager': managerOpen = true; render(); $('#search').focus(); break;
+            }
+        });
+        $('#main').addEventListener('input', event => {
+            if (!draft) return;
+            if (event.target.id === 'new-name' || event.target.id === 'new-code') {
+                rememberDraft(); validateField(event.target.id === 'new-name' ? 'name' : 'code', '');
+            }
+        });
+        $('#main').addEventListener('click', event => {
+            if (!draft) return;
+            const mode = event.target.closest('[data-mode]'), preset = event.target.closest('[data-preset]');
+            if (mode) {
+                rememberDraft();
+                if (draft.mode === mode.dataset.mode) return;
+                draft.mode = mode.dataset.mode;
+                if (draft.mode === 'copy' && !draft.requested.length) selectPreset('recommended');
+                renderCreate(); $(`[data-mode="${draft.mode}"]`).focus();
+            }
+            if (preset) { rememberDraft(); selectPreset(preset.dataset.preset); renderCopyGroups(); }
+        });
+        $('#main').addEventListener('change', event => {
+            if (!draft) return;
+            if (event.target.id === 'copy-source') { rememberDraft(); draft.sourceId = event.target.value; selectPreset('recommended'); renderCopyGroups(); }
+            if (event.target.matches('[data-module]')) {
+                rememberDraft();
+                const moduleId = event.target.dataset.module;
+                draft.requested = event.target.checked ? [...new Set([...draft.requested, moduleId])] : draft.requested.filter(id => id !== moduleId);
+                renderCopyGroups();
+                $(`[data-module="${moduleId}"]`).focus();
+            }
+        });
+        $('#main').addEventListener('submit', createModel);
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || $('#confirmation').open) return;
+            const menu = $('#more-menu');
+            if (menu && !menu.hidden) { menu.hidden = true; $('[data-action="more"]').setAttribute('aria-expanded', 'false'); $('[data-action="more"]').focus(); }
+            else if (managerOpen) { event.preventDefault(); closeManager(); }
+        });
+        setTheme(); render(); persist();
+    </script>
+</body>
+</html>

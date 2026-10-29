@@ -19,10 +19,13 @@
             <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.Rs}">
                 <Setter Property="Data" Value="{StaticResource EaElectricalIcon}"/>
             </DataTrigger>
-            <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.Iop}">
+            <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.Io}">
                 <Setter Property="Data" Value="{StaticResource EaCurrentIcon}"/>
             </DataTrigger>
-            <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.PoBpo}">
+            <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.Po}">
+                <Setter Property="Data" Value="{StaticResource EaPowerIcon}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Condition.Type}" Value="{x:Static enums:DataType.Bpo}">
                 <Setter Property="Data" Value="{StaticResource EaPowerIcon}"/>
             </DataTrigger>
         </Style.Triggers>

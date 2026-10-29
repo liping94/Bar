@@ -14,18 +14,11 @@ public abstract class InstrumentBase : IInstrument
     /// 创建仪表基类。
     /// </summary>
     /// <param name="options">配置选项。</param>
-    protected InstrumentBase(InstrumentOptions options)
-        : this(CommunicationFactory.Create(options))
+    protected InstrumentBase(InstrumentOption options)
     {
-    }
-
-    /// <summary>
-    /// 使用指定通信对象创建仪表基类。
-    /// </summary>
-    /// <param name="communication">底层通信对象。</param>
-    protected InstrumentBase(ICommunication communication)
-    {
-        Communication = communication ?? throw new ArgumentNullException(nameof(communication));
+        // 在分配连接前检查具体型号，避免绕过页面后创建不受支持的连接。
+        Metadata.InstrumentConnectionCapabilities.Validate(GetType(), options);
+        Communication = CommunicationFactory.Create(options);
         Commands = new CommandExecutor(this);
     }
 

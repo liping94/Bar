@@ -1,3 +1,4 @@
+﻿using System.Linq.Expressions;
 using BarChip.Common.Models;
 using System.Text.RegularExpressions;
 
@@ -9,28 +10,6 @@ namespace BarChip.Flow;
 public static class OperationCurveSources
 {
    public const string ReverseCurrent = "reverseCurrent";
-}
-
-/// <summary>
-/// 单个光谱点的运行快照。Position 是配置集合的位置，不依赖可重复的显示名称。
-/// </summary>
-/// <param name="Position">坐标轴位置。</param>
-/// <param name="ConfigurationIndex">配置信息索引。</param>
-/// <param name="Name">名称。</param>
-/// <param name="Value">当前值。</param>
-/// <param name="IsPower">是否功率。</param>
-/// <param name="IthEnabled">是否启用阈值电流计算。</param>
-public sealed record OperationSpectralPoint(int Position, int ConfigurationIndex, string Name,
-   double Value, bool IsPower, bool IthEnabled)
-{
-   /// <summary>
-   /// 用于查找或绑定的键。
-   /// </summary>
-   public string Key => $"spectrum:{Position}";
-   /// <summary>
-   /// 与配置及 OsaPoint 结果相同的稳定身份；Key 保留现有图表寻址行为。
-   /// </summary>
-   public Guid PointId { get; init; }
 }
 
 /// <summary>
@@ -116,9 +95,9 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
 /// <param name="barName">Bar 名称。</param>
 /// <param name="slotNumber">料盒槽位号。</param>
 /// <param name="chipCount">芯片数量。</param>
-/// <param name="spectralPoints">光谱测量点集合。</param>
+/// <param name="pointPlan">冻结的测量点计划。</param>
 public sealed class OperationRunData(Guid stationId, Guid barId, string barName, int slotNumber,
-   int chipCount, IReadOnlyList<OperationSpectralPoint> spectralPoints)
+   int chipCount, PointPlan pointPlan)
 {
    private const string IrvrCurrentName = "反向电流 (μA)";
    private readonly object _curveSync = new();
@@ -180,17 +159,17 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// </summary>
    public int ChipCount { get; } = chipCount;
    /// <summary>
-   /// 光谱测量点集合。
+   /// 本次运行的全部测量点计划。
    /// </summary>
-   public IReadOnlyList<OperationSpectralPoint> SpectralPoints { get; } = spectralPoints;
+   public PointPlan PointPlan { get; } = pointPlan ?? throw new ArgumentNullException(nameof(pointPlan));
    /// <summary>
    /// 芯片编号。
    /// </summary>
    public int ChipNumber { get; private set; }
    /// <summary>
-   /// 当前光谱测量点。
+   /// 当前动作正在测量的配置点。
    /// </summary>
-   public OperationSpectralPoint? SpectralPoint { get; set; }
+   public MeasurementPoint? CurrentPoint { get; set; }
    /// <summary>
    /// 是否通过测试。
    /// </summary>
@@ -235,11 +214,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// 当前节点、扫描次数及测量点对应的运行图表键。
    /// </summary>
    public string CurrentChartKey => CurrentActionId is { } id
-      ? OperationChartIdentity.Create(id, CurrentNodeId, ScanNumber, SpectralPoint?.PointId)
+      ? OperationChartIdentity.Create(id, CurrentNodeId, ScanNumber, CurrentPoint?.PointId)
       : throw new InvalidOperationException("当前没有正在执行的 Action 节点。");
 
    /// <summary>
-   /// 设置当前动作、节点、扫描次数及光谱点上下文。
+   /// 设置当前动作、节点和扫描次数；测量点由对应来源的逐点执行器设置。
    /// </summary>
    /// <param name="actionId">动作目录中的稳定标识。</param>
    /// <param name="nodeId">流程节点标识。</param>
@@ -253,7 +232,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>
    /// 清除当前动作执行上下文。
    /// </summary>
-   public void EndAction() { CurrentActionId = null; CurrentNodeId = Guid.Empty; ScanNumber = 1; SpectralPoint = null; }
+   public void EndAction() { CurrentActionId = null; CurrentNodeId = Guid.Empty; ScanNumber = 1; CurrentPoint = null; }
    /// <summary>
    /// 保存当前运行图表的完整曲线数据。
    /// </summary>
@@ -303,7 +282,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       {
          ChipNumber = chipNumber;
          EndAction();
-         SpectralPoint = null;
+         CurrentPoint = null;
          Passed = null;
          Power = Voltage = Wavelength = null;
          Result = new();
@@ -315,26 +294,16 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    }
 
    /// <summary>
-   /// 上报当前配置点的已计算测量值，不从曲线猜测中心波长或单位。
+   /// 按当前运行点写入完整结果 DTO。校验来源和身份，复制全部数据，重复测量替换同一配置点。
    /// </summary>
-   /// <param name="centerWavelength">中心波长。</param>
-   /// <param name="peakPower">峰值功率。</param>
-   public void RecordSpectralResult(double? centerWavelength, double? peakPower)
+   public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, T measurement) where T : ResultPointBase
    {
-      if (ChipNumber < 1 || SpectralPoint is not { } point)
-         throw new InvalidOperationException("请在当前 Chip 的光谱点测试中上报结果。");
-      if (point.PointId == Guid.Empty || SpectralPoints.Count(p => p.PointId == point.PointId) != 1)
-         throw new InvalidOperationException("当前光谱点的配置身份缺失、重复或不属于本次测试。");
-      if (centerWavelength.HasValue && !double.IsFinite(centerWavelength.Value)
-          || peakPower.HasValue && !double.IsFinite(peakPower.Value))
-         throw new ArgumentException("光谱测量值必须是有限数值，缺测请使用 null。");
-      var points = Result.OsaPoints?.ToList() ?? [];
-      if (points.Count(p => p?.PointId == point.PointId) > 1)
-         throw new InvalidOperationException("测试结果包含重复点位身份。");
-      var value = new OsaPoint { PointId = point.PointId, CenterWavelength = centerWavelength, PeakPower = peakPower };
-      var index = points.FindIndex(p => p?.PointId == point.PointId);
-      if (index < 0) points.Add(value); else points[index] = value;
-      Result.OsaPoints = [.. points];
+      lock (_curveSync)
+      {
+         EnsureChip();
+         var point = CurrentPoint ?? throw new InvalidOperationException("当前动作没有测量点上下文。");
+         PointResultWriter.Record(Result, PointPlan, collection, point, measurement);
+      }
    }
 
    /// <summary>
@@ -344,9 +313,9 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <param name="intensity">光谱强度数据。</param>
    public void RecordSpectrum(double[] wavelength, double[] intensity)
    {
-      if (SpectralPoint is null) throw new InvalidOperationException("当前没有正在执行的光谱点。");
+      if (CurrentPoint is null) throw new InvalidOperationException("当前没有正在执行的光谱点。");
       RecordCurves(CurrentChartKey,
-         [new OperationCurveSeries(SpectralPoint.Name, wavelength, intensity) { SourceKey = "intensity" }]);
+         [new OperationCurveSeries(CurrentPoint.Name, wavelength, intensity) { SourceKey = "intensity" }]);
    }
 
    /// <summary>

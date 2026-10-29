@@ -44,9 +44,8 @@ public static class UnitCatalog
     /// <summary>
     /// 全部支持的物理量单位。
     /// </summary>
-    public static IReadOnlyList<UnitDefinition> All { get; } = Array.AsReadOnly(new[]
-    {
-        new UnitDefinition(UnitId.Ampere, "A", "A", QuantityKind.ElectricCurrent, 1m),
+    public static IReadOnlyList<UnitDefinition> All { get; } = Array.AsReadOnly([
+       new UnitDefinition(UnitId.Ampere, "A", "A", QuantityKind.ElectricCurrent, 1m),
         new UnitDefinition(UnitId.Milliampere, "mA", "mA", QuantityKind.ElectricCurrent, .001m),
         new UnitDefinition(UnitId.Microampere, "uA", "μA", QuantityKind.ElectricCurrent, .000001m),
         new UnitDefinition(UnitId.Volt, "V", "V", QuantityKind.Voltage, 1m),
@@ -54,7 +53,7 @@ public static class UnitCatalog
         new UnitDefinition(UnitId.Watt, "W", "W", QuantityKind.Power, 1m),
         new UnitDefinition(UnitId.Milliwatt, "mW", "mW", QuantityKind.Power, .001m),
         new UnitDefinition(UnitId.Microwatt, "uW", "μW", QuantityKind.Power, .000001m)
-    });
+    ]);
     private static readonly IReadOnlyDictionary<string, UnitDefinition> ByCode = CreateCodes();
     /// <summary>
     /// 构建支持的单位代码索引。

@@ -23,17 +23,19 @@
             <DataTemplate DataType="{x:Type models:SimpleConditionItem}">
                 <Grid HorizontalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="40"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="20"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Width="40"/>
-                    <hc:NumericUpDown Minimum="0" VerticalAlignment="Center" Margin="5, 0 0 0" Grid.Column="1" Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock VerticalAlignment="Center" Grid.Column="2" Text="~" HorizontalAlignment="Center"/>
-                    <hc:NumericUpDown Minimum="0" Grid.Column="3" VerticalAlignment="Center" Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Height="20" Width="20" Grid.Column="4" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
+                    <TextBox Grid.Column="0"  Margin="5 0" Width="30" Text="{Binding Index,Mode=TwoWay}" Visibility="{Binding ShowIndex,Converter={StaticResource Boolean2VisibilityConverter }}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Width="40"/>
+                    <hc:NumericUpDown Minimum="0" VerticalAlignment="Center" Margin="5, 0 0 0" Grid.Column="2" Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock VerticalAlignment="Center" Grid.Column="3" Text="~" HorizontalAlignment="Center"/>
+                    <hc:NumericUpDown Minimum="0" Grid.Column="4" VerticalAlignment="Center" Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Height="20" Width="20" Grid.Column="5" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
                         <Image Source="{DynamicResource DeleteUser}"/>
                     </Button>
                 </Grid>
@@ -41,13 +43,15 @@
             <DataTemplate DataType="{x:Type models:CustomConditionItem}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
-                    <hc:NumericUpDown Grid.Column="1" VerticalAlignment="Center" Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Height="20" Width="20" Grid.Column="2" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" Margin="5 0 0 0" CommandParameter="{Binding .}">
+                    <TextBox Grid.Column="0"  Margin="5 0" Width="30" Text="{Binding Index,Mode=TwoWay}" Visibility="{Binding ShowIndex,Converter={StaticResource Boolean2VisibilityConverter }}"/>
+                    <TextBox Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
+                    <hc:NumericUpDown Grid.Column="2" VerticalAlignment="Center" Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Height="20" Width="20" Grid.Column="3" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" Margin="5 0 0 0" CommandParameter="{Binding .}">
                         <Image Source="{DynamicResource DeleteUser}"/>
                     </Button>
                 </Grid>
@@ -55,6 +59,7 @@
             <DataTemplate DataType="{x:Type models:ExtendConditionItem}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="20"/>
@@ -65,15 +70,16 @@
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="20"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox VerticalAlignment="Center" Grid.Column="0" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
-                    <hc:NumericUpDown VerticalAlignment="Center" Grid.Column="1" Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="+" Margin="3,0"/>
-                    <CheckBox VerticalAlignment="Center" Cursor="Hand" Grid.Column="3" Content="Ith" IsChecked="{Binding IthStartEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Grid.Column="4" Margin="3,0" VerticalAlignment="Center" Text="~"/>
-                    <hc:NumericUpDown Grid.Column="5" VerticalAlignment="Center" Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Grid.Column="6" VerticalAlignment="Center" Text="+" Margin="3,0"/>
-                    <CheckBox Cursor="Hand" Content="Ith" Grid.Column="7" VerticalAlignment="Center" IsChecked="{Binding IthEndEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Grid.Column="8" Height="20" Width="20" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
+                    <TextBox Grid.Column="0"  Margin="5 0" Width="30" Text="{Binding Index,Mode=TwoWay}" Visibility="{Binding ShowIndex,Converter={StaticResource Boolean2VisibilityConverter }}"/>
+                    <TextBox VerticalAlignment="Center" Grid.Column="1" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
+                    <hc:NumericUpDown VerticalAlignment="Center" Grid.Column="2" Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="+" Margin="3,0"/>
+                    <CheckBox VerticalAlignment="Center" Cursor="Hand" Grid.Column="4" Content="Ith" IsChecked="{Binding IthStartEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="5" Margin="3,0" VerticalAlignment="Center" Text="~"/>
+                    <hc:NumericUpDown Grid.Column="6" VerticalAlignment="Center" Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="7" VerticalAlignment="Center" Text="+" Margin="3,0"/>
+                    <CheckBox Cursor="Hand" Content="Ith" Grid.Column="8" VerticalAlignment="Center" IsChecked="{Binding IthEndEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Grid.Column="9" Height="20" Width="20" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
                         <Image Source="{DynamicResource DeleteUser}"/>
                     </Button>
                 </Grid>
@@ -81,17 +87,19 @@
             <DataTemplate DataType="{x:Type models:SingleConditionWithIth}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="50"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="30"/>
                         <ColumnDefinition Width="40"/>
                         <ColumnDefinition Width="20"/>
                     </Grid.ColumnDefinitions>
-                    <TextBox VerticalAlignment="Center" Grid.Column="0" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
-                    <hc:NumericUpDown VerticalAlignment="Center" Grid.Column="1" Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Text="+" Margin="3,0"/>
-                    <CheckBox Cursor="Hand" Grid.Column="3" VerticalAlignment="Center" Content="Ith" IsChecked="{Binding IthEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Grid.Column="4" Height="20" Width="20" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
+                    <TextBox Grid.Column="0"  Margin="5 0" Width="30" Text="{Binding Index,Mode=TwoWay}" Visibility="{Binding ShowIndex,Converter={StaticResource Boolean2VisibilityConverter }}"/>
+                    <TextBox VerticalAlignment="Center" Grid.Column="1" Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Margin="0 0 5 0"/>
+                    <hc:NumericUpDown VerticalAlignment="Center" Grid.Column="2" Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Center" Text="+" Margin="3,0"/>
+                    <CheckBox Cursor="Hand" Grid.Column="4" VerticalAlignment="Center" Content="Ith" IsChecked="{Binding IthEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button ToolTipService.InitialShowDelay="0" ToolTip="删除" Grid.Column="5" Height="20" Width="20" Style="{StaticResource ButtonDefault}" Command="{Binding RelativeSource={RelativeSource AncestorType=local:IthMeteringView},Path=DataContext.DeleteItemCommand}" CommandParameter="{Binding .}">
                         <Image Source="{DynamicResource DeleteUser}"/>
                     </Button>
                 </Grid>

@@ -1,3 +1,5 @@
+﻿using Newtonsoft.Json.Linq;
+using BarChip.View.Models;
 using System.IO;
 using System.Text;
 using FileOperation.Csv;
@@ -39,8 +41,39 @@ public sealed class CsvTemplateStore(string storageKey)
     /// <returns>异步返回已保存的 CSV 文件模板；文件不存在时为 null。</returns>
     public async Task<CsvDocumentTemplate?> LoadAsync()
     {
+        var stored = await LoadSavedAsync();
+        if (stored is null) return null;
+        var definition = CsvTemplateDefinition.Parse(stored.Designer
+            ?? throw new InvalidDataException("模板缺少测量集合定义，请重新配置模板。"));
+        // 正式导出重新解析当前属性路径，并拒绝失效指标。
+        return definition.Compile();
+    }
+    /// <summary>编辑页只使用当前定义。旧格式直接创建当前配置的草稿，不转换旧字段，也不显示版本提示。</summary>
+    internal async Task<(CsvTemplateDefinition Definition, bool IsSaved)> LoadForEditingAsync(CsvTemplateCatalog catalog)
+    {
         await _gate.WaitAsync();
-        try { return File.Exists(FilePath) ? CsvDocumentJson.Deserialize(await File.ReadAllTextAsync(FilePath)) : null; }
+        try
+        {
+            if (!File.Exists(FilePath)) return (CsvTemplateDefinition.Create(catalog), false);
+            var document = JObject.Parse(await File.ReadAllTextAsync(FilePath));
+            var designer = document.GetValue("Designer", StringComparison.OrdinalIgnoreCase) as JObject;
+            if (designer?.Value<string>("kind") != "bar-csv-resultitem-template"
+                || designer["version"]?.Type != JTokenType.Integer || designer.Value<int>("version") != 3)
+                return (CsvTemplateDefinition.Create(catalog), false);
+            return (CsvTemplateDefinition.Parse(designer), true);
+        }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>启动和型号复制只读取持久化结构，不检查当前模型的指标或重建输出列。</summary>
+    internal async Task<CsvDocumentTemplate?> LoadSavedAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (!File.Exists(FilePath)) return null;
+            return CsvDocumentJson.Deserialize(await File.ReadAllTextAsync(FilePath));
+        }
         finally { _gate.Release(); }
     }
     /// <summary>
@@ -50,6 +83,18 @@ public sealed class CsvTemplateStore(string storageKey)
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SaveAsync(CsvDocumentTemplate template)
     {
+        template = CsvTemplateDefinition.Parse(template.Designer
+            ?? throw new InvalidDataException("模板必须包含测量集合定义。")).Compile();
+        await WriteAsync(template);
+    }
+    /// <summary>复制保留已保存的列；只校验定义结构，不裁剪历史字段。</summary>
+    internal async Task SaveCopyAsync(CsvDocumentTemplate template)
+    {
+        CsvTemplateDefinition.Parse(template.Designer ?? throw new InvalidDataException("模板缺少版本 3 的测量集合定义。"));
+        await WriteAsync(template);
+    }
+    private async Task WriteAsync(CsvDocumentTemplate template)
+    {
         CsvExport.ValidateDocumentTemplate(template);
         var json = CsvDocumentJson.Serialize(template);
         await _gate.WaitAsync();
@@ -58,7 +103,13 @@ public sealed class CsvTemplateStore(string storageKey)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(FilePath))!);
             await File.WriteAllTextAsync(temporary, json, new UTF8Encoding(false));
-            File.Move(temporary, FilePath, true);
+            // 保留被替换的用户配置；备份与替换一起完成，备份失败时不覆盖原文件。
+            if (File.Exists(FilePath))
+            {
+                var backup = FilePath + ".backup-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff") + "-" + Guid.NewGuid().ToString("N");
+                File.Replace(temporary, FilePath, backup);
+            }
+            else File.Move(temporary, FilePath);
         }
         finally
         {

@@ -1,4 +1,4 @@
-using BarChip.Common.Enums;
+﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.Flow;
 using BarChip.View.Conditions;
@@ -13,18 +13,6 @@ namespace BarChip.View.Services;
 public sealed class OperationExecutionService(FlowEditorServices services)
 {
    /// <summary>
-   /// 从工位光谱配置提取运行用的测量点快照。
-   /// </summary>
-   /// <param name="station">工位。</param>
-   /// <returns>供本次运行使用的光谱测量点配置集合。</returns>
-   public static IReadOnlyList<OperationSpectralPoint> SpectralPoints(StationCondition station)
-      => (station.SpectralCondition?.ConditionItems ?? new()).Select((point, position) =>
-         new OperationSpectralPoint(position, point.Index, point.Name ?? $"光谱 {position + 1}",
-            (point as CustomConditionItem)?.Value ?? 0,
-            point.AddFunItem?.AddMode == FuncAddMode.SpecifiedPower,
-            point is SingleConditionWithIth { IthEnable: true }) { PointId = point.PointId }).ToArray();
-
-   /// <summary>
    /// 检查配置的内容和引用是否有效。
    /// </summary>
    /// <param name="station">工位。</param>
@@ -34,8 +22,11 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.Info?.Description} 未配置流程。");
       var issues = services.Validator.Validate(station.FlowConfiguration, true, cancellationToken);
       if (issues.Count != 0) throw new FlowConfigurationException(issues);
-      var points = SpectralPoints(station);
-      if (points.Any(p => !double.IsFinite(p.Value))) throw new InvalidOperationException("光谱点数值无效。");
+      PointSourceCatalogue.Validate(station);
+      foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
+         if (services.Catalog.Find(node.GetActionId())?.Metadata.PointSource is { } sourceId
+             && !PointSourceCatalogue.Describe(station.GetType()).Any(s => s.Id == sourceId))
+            throw new InvalidOperationException($"流程动作引用了不存在的测量来源：{sourceId}。");
       var gradingErrors = ClassificationService.Validate(station);
       if (gradingErrors.Count != 0) throw new InvalidOperationException($"分档配置无效：{gradingErrors[0]}");
       var qualificationErrors = QualificationService.Validate(station);
@@ -77,7 +68,7 @@ public sealed class OperationExecutionService(FlowEditorServices services)
       var station = new StationDefinition(source.Name).WithSettings(snapshot);
       station.Add(actions.First().Second);
       station.Add(new ChipLoopAction(actions.Where(a => a.First.Kind == FlowNodeKind.Action)
-         .Select(a => (a.First, a.Second)).ToArray(), measurements, grading, qualification));
+         .Select(a => (a.First, a.Second, services.Catalog.Find(a.First.GetActionId())!.Metadata)).ToArray(), measurements, grading, qualification));
       station.Add(actions.Last().Second);
       return new ProcessRunner<OperationRunData>(new ProcessDefinition(source.Name).WithCommonSettings(common).Add(station), logger);
    }
@@ -89,7 +80,7 @@ public sealed class OperationExecutionService(FlowEditorServices services)
    /// <param name="measurements">测量数据集合。</param>
    /// <param name="grading">已验证的参数分档计划。</param>
    /// <param name="qualification">已验证的合格判定计划。</param>
-   private sealed class ChipLoopAction((FlowNode Node, IFlowAction Action)[] actions,
+   private sealed class ChipLoopAction((FlowNode Node, IFlowAction Action, FlowActionAttribute Metadata)[] actions,
       IProgress<OperationChipMeasurement> measurements, GradeEvaluationPlan grading, QualificationEvaluationPlan qualification) : IFlowAction
    {
       /// <summary>
@@ -110,7 +101,7 @@ public sealed class OperationExecutionService(FlowEditorServices services)
             await context.WaitIfPausedAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             data.BeginChip(chip);
-            foreach (var (node, action) in actions)
+            foreach (var (node, action, metadata) in actions)
             {
                var id = node.GetActionId();
                for (var scan = 1; scan <= OperationChartIdentity.ScanCount(node); scan++)
@@ -121,23 +112,25 @@ public sealed class OperationExecutionService(FlowEditorServices services)
                      var actionContext = new ActionContext(context, action);
                      await context.WaitIfPausedAsync(cancellationToken);
                      cancellationToken.ThrowIfCancellationRequested();
-                     if (id == "builtin.osa")
+                     // 目录元数据同样适用于脚本包装的 Action，不依赖动作 CLR 类型或内置 Id。
+                     if (metadata.PointSource is { } sourceId)
                      {
-                        foreach (var point in data.SpectralPoints)
+                        foreach (var point in data.PointPlan.Points(sourceId))
                         {
                            await context.WaitIfPausedAsync(cancellationToken);
                            cancellationToken.ThrowIfCancellationRequested();
-                           data.SpectralPoint = point;
-                           await action.ExecuteAsync(actionContext, cancellationToken);
-                           cancellationToken.ThrowIfCancellationRequested();
-                           if (!data.HasCurve(data.CurrentChartKey)) throw new InvalidOperationException($"光谱点“{point.Name}”未返回测量数据。");
+                           data.CurrentPoint = point;
+                           await Execute();
                         }
-                        data.SpectralPoint = null;
                      }
-                     else
+                     else await Execute();
+
+                     async Task Execute()
                      {
                         await action.ExecuteAsync(actionContext, cancellationToken);
-                        if (id == "builtin.liv" && !data.HasCurve(data.CurrentChartKey)) throw new InvalidOperationException("LIV 未返回测量数据。");
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (metadata.RequiresCurve && !data.HasCurve(data.CurrentChartKey))
+                           throw new InvalidOperationException($"{metadata.Name} {data.CurrentPoint?.Name} 未返回曲线数据。");
                      }
                   }
                   finally { data.EndAction(); }

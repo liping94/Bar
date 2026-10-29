@@ -12,11 +12,12 @@ namespace BarChip.Hardware.Abstractions;
 public sealed record HardwareDevice(Guid Id, StationDeviceKinds Kind, string Name, string Model);
 
 /// <summary>
-/// Connection 已打开且由运行服务拥有。工厂不得另建连接或执行测量/输出命令。
+/// Connection 已打开且由运行服务拥有，ConnectionMode 为其实际接口。工厂不得另建连接或执行测量/输出命令。
 /// </summary>
 /// <param name="Device">设备配置。</param>
 /// <param name="Connection">通信连接。</param>
-public sealed record HardwareDriverContext(HardwareDevice Device, ICommunication Connection);
+/// <param name="ConnectionMode">已经打开的连接所使用的接口。</param>
+public sealed record HardwareDriverContext(HardwareDevice Device, ICommunication Connection, InstrumentConnectionMode ConnectionMode);
 
 public interface IHardwareDriverFactory
 {

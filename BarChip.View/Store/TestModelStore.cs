@@ -1,3 +1,4 @@
+﻿using BarChip.Common.Models;
 using System.IO;
 using System.Text;
 using BarChip.View.Conditions;
@@ -17,7 +18,7 @@ public enum ModelCopyModule
     Devices = 1 << 2,
     Liv = 1 << 3,
     Metering = 1 << 4,
-    Spectrum = 1 << 5,
+    Measurements = 1 << 5,
     Ea = 1 << 6,
     Grade = 1 << 7,
     Flow = 1 << 8,
@@ -261,8 +262,9 @@ public sealed class TestModelStore
             if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException("空白创建不能复制参数。");
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
+            if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv | ModelCopyModule.Metering |
-                ModelCopyModule.Spectrum | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
+                ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
                 throw new ArgumentException("复制范围包含来源型号未保存的模块。");
@@ -279,24 +281,22 @@ public sealed class TestModelStore
             }
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv))
             {
-                var template = await new CsvTemplateStore(source.CsvTemplatePath).LoadAsync()
+                var template = await new CsvTemplateStore(source.CsvTemplatePath).LoadSavedAsync()
                     ?? throw new InvalidDataException("来源型号没有模板导出配置。");
                 foreach (var binding in template.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test))
                 {
                     if (!Guid.TryParse(binding.TestKey, out var oldId) || !stationIds.TryGetValue(oldId, out var newId))
                         throw new InvalidDataException("模板引用的工位已不存在，请先修复来源型号的模板。");
-                    if (!string.IsNullOrEmpty(binding.CollectionPath) &&
-                        (!Guid.TryParse(binding.ItemKey, out var pointId) ||
-                         source.Condition.StationConditions.Single(s => s.Id == oldId).SpectralCondition?.ConditionItems?.Any(p => p.PointId == pointId) != true))
-                        throw new InvalidDataException("模板引用的光谱点已不存在，请先修复来源型号的模板。");
+                    // 测量配置随型号复制且保留 PointId；历史绑定留待模板页处理。
                     binding.TestKey = newId.ToString("D");
                 }
                 if (template.Designer is { } editor)
                 {
                     var definition = CsvTemplateDefinition.Parse(editor);
-                    definition.Remap(stationIds); template = definition.Compile();
+                    // 复制只重映射身份，保留历史字段、表头和列顺序；不按当前模型重新编译。
+                    definition.Remap(stationIds); template.Designer = definition.Json();
                 }
-                await new CsvTemplateStore(CsvTemplate(id)).SaveAsync(template);
+                await new CsvTemplateStore(CsvTemplate(id)).SaveCopyAsync(template);
             }
             var info = new TestModelInfo { Id = id, Name = name, Code = code, UpdatedAt = DateTimeOffset.UtcNow };
             var next = CloneIndex(_index);
@@ -372,7 +372,7 @@ public sealed class TestModelStore
         if (condition.StationConditions.Any(s => s.Info?.DeviceBindings.Count > 0)) modules |= ModelCopyModule.Devices;
         if (condition.StationConditions.Any(s => s.LivCondition is not null)) modules |= ModelCopyModule.Liv;
         if (condition.StationConditions.Any(s => s.MeteringCondition is not null)) modules |= ModelCopyModule.Metering;
-        if (condition.StationConditions.Any(s => s.SpectralCondition is not null)) modules |= ModelCopyModule.Spectrum;
+        if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
         if (condition.StationConditions.Any(s => s.EaCondition is not null)) modules |= ModelCopyModule.Ea;
         if (condition.StationConditions.Any(s => s.Classification is not null)) modules |= ModelCopyModule.Grade;
         if (condition.StationConditions.Any(s => s.Qualification is not null)) modules |= ModelCopyModule.Qualification;
@@ -419,11 +419,12 @@ public sealed class TestModelStore
         if (needsStationIds) await WriteJsonAtomicAsync(Param(id), condition);
         var plots = new StationPlotConfigurationStore(Plots(id));
         await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
-        var template = await new CsvTemplateStore(CsvTemplate(id)).LoadAsync();
+        var template = await new CsvTemplateStore(CsvTemplate(id)).LoadSavedAsync();
         var bindings = template?.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test).ToArray() ?? [];
         var dependencies = bindings.Length == 0 ? ModelCopyModule.None : ModelCopyModule.Stations;
-        if (bindings.Any(b => !string.IsNullOrEmpty(b.CollectionPath))) dependencies |= ModelCopyModule.Spectrum;
-        if (template?.Designer is { } editor && CsvTemplateDefinition.Parse(editor).Stations.Count > 0) dependencies |= ModelCopyModule.Stations | ModelCopyModule.Spectrum;
+        if (bindings.Any(b => !string.IsNullOrEmpty(b.CollectionPath))) dependencies |= ModelCopyModule.Measurements;
+        // 启动只读取模板的工位依赖，不解析 Designer 或检查当前结果模型的属性。
+        if (template?.Designer?["stations"] is Newtonsoft.Json.Linq.JArray { Count: > 0 }) dependencies |= ModelCopyModule.Stations | ModelCopyModule.Measurements;
         return new(CloneInfo(info), condition, Param(id), Plots(id), CsvTemplate(id)) { TemplateDependencies = dependencies, StationPlots = plots };
     }
 
@@ -460,7 +461,9 @@ public sealed class TestModelStore
             };
             if (modules.HasFlag(ModelCopyModule.Liv)) station.LivCondition = old.LivCondition;
             if (modules.HasFlag(ModelCopyModule.Metering)) station.MeteringCondition = old.MeteringCondition;
-            if (modules.HasFlag(ModelCopyModule.Spectrum)) station.SpectralCondition = old.SpectralCondition;
+            if (modules.HasFlag(ModelCopyModule.Measurements))
+                foreach (var sourceDefinition in PointSourceCatalogue.Describe(old.GetType()))
+                    sourceDefinition.Property.SetValue(station, sourceDefinition.Property.GetValue(old));
             if (modules.HasFlag(ModelCopyModule.Ea)) station.EaCondition = old.EaCondition;
             if (modules.HasFlag(ModelCopyModule.Grade)) station.Classification = old.Classification;
             if (modules.HasFlag(ModelCopyModule.Qualification)) station.Qualification = old.Qualification;

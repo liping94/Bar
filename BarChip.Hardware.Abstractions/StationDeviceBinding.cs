@@ -51,26 +51,6 @@ public static class StationDeviceKeys
     }
 
     /// <summary>
-    /// 将旧版设备绑定转换为统一绑定结构。
-    /// </summary>
-    /// <param name="source">数据来源。</param>
-    /// <param name="spectrum">光谱测量点标识。</param>
-    /// <param name="motion">运动控制客户端。</param>
-    /// <returns>工位设备绑定配置集合。</returns>
-    public static IReadOnlyList<StationDeviceBinding> FromLegacy(Guid? source, Guid? spectrum, Guid? motion)
-    {
-        var result = new List<StationDeviceBinding>();
-        void Add(Guid? id, string key, string alias, StationDeviceKinds kind)
-        {
-            if (id is { } value && value != Guid.Empty) result.Add(new(value, key, alias, kind, value));
-        }
-        Add(source, SourceMeter, "源表", StationDeviceKinds.SourceMeter);
-        Add(spectrum, Spectrometer, "光谱仪", StationDeviceKinds.Spectrometer);
-        Add(motion, MotionController, "运动控制", StationDeviceKinds.MotionController);
-        return result;
-    }
-
-    /// <summary>
     /// 检查配置的内容和引用是否有效。
     /// </summary>
     /// <param name="bindings">绑定集合。</param>

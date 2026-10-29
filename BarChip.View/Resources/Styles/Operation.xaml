@@ -553,4 +553,5 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <Geometry x:Key="OperationSuccessToastIcon">M5,12 L9,16 19,6</Geometry>
 </ResourceDictionary>

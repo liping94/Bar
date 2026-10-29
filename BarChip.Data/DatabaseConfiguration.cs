@@ -43,6 +43,24 @@ public static class DatabaseConfiguration
                 var name = current.Property(parts[^1], StringComparison.OrdinalIgnoreCase)?.Name ?? parts[^1];
                 current[name] = Convert.ToString(entry.Value);
             }
+            return ReadOptions(root);
+        }
+        catch (DatabaseConfigurationException) { throw; }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
+        { throw new DatabaseConfigurationException("无法读取数据库配置，请检查 database.json 的格式、访问权限及环境变量。"); }
+    }
+
+    /// <summary>
+    /// 解析已准备好的配置；编辑器使用原文件，运行时先应用环境变量再调用这里。
+    /// </summary>
+    /// <param name="root">数据库配置根对象。</param>
+    /// <returns>未打开连接的配置选项。</returns>
+    internal static DatabaseOptions ReadOptions(JObject root)
+    {
+        try
+        {
+            var settings = new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error };
+            settings.Converters.Add(new StringEnumConverter { AllowIntegerValues = false });
             var section = root.GetValue("Database", StringComparison.OrdinalIgnoreCase)
                 ?? throw new DatabaseConfigurationException("缺少 Database 配置节。");
             if (section is not JObject sectionObject || sectionObject.GetValue("Connections", StringComparison.OrdinalIgnoreCase) is not JObject connections || connections.Properties().Any(p =>
@@ -57,7 +75,7 @@ public static class DatabaseConfiguration
                 ?? throw new DatabaseConfigurationException("Database 配置不能为空。");
         }
         catch (DatabaseConfigurationException) { throw; }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
-        { throw new DatabaseConfigurationException("无法读取数据库配置，请检查 database.json 的格式、访问权限及环境变量。"); }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        { throw new DatabaseConfigurationException("数据库配置结构或字段类型无效。"); }
     }
 }

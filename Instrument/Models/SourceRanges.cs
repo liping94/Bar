@@ -30,13 +30,12 @@ public static class SourceRangeRoles
     /// <summary>
     /// 全部条目。
     /// </summary>
-    public static IReadOnlyList<SourceRangeRoleDefinition> All { get; } = Array.AsReadOnly(new[]
-    {
-        new SourceRangeRoleDefinition(SourceRangeRole.Current, "电流档位", "LD 驱动电流量程", QuantityKind.ElectricCurrent),
+    public static IReadOnlyList<SourceRangeRoleDefinition> All { get; } = Array.AsReadOnly([
+       new SourceRangeRoleDefinition(SourceRangeRole.Current, "电流档位", "LD 驱动电流量程", QuantityKind.ElectricCurrent),
         new SourceRangeRoleDefinition(SourceRangeRole.Voltage, "电压档位", "电压测量量程", QuantityKind.Voltage),
         new SourceRangeRoleDefinition(SourceRangeRole.Power, "功率档位", "前光探测电流量程；光功率换算由标定处理", QuantityKind.ElectricCurrent),
         new SourceRangeRoleDefinition(SourceRangeRole.Backlight, "背光档位", "背光探测电流量程；光功率换算由标定处理", QuantityKind.ElectricCurrent)
-    });
+    ]);
     /// <summary>
     /// 获取指定键对应的值。
     /// </summary>
@@ -137,7 +136,7 @@ public sealed class SourceRangeProfile
     /// <summary>
     /// 条目集合。
     /// </summary>
-    public List<ConfiguredSourceRange> Entries { get; set; } = new();
+    public List<ConfiguredSourceRange> Entries { get; set; } = [];
 
     /// <summary>
     /// 检查档位角色、单位、数值、身份及默认项配置。

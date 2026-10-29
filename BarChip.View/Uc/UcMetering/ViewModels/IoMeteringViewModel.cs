@@ -4,13 +4,11 @@ using BarChip.View.Conditions;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
-/// <summary>
-/// 指定电流  指定电压  指定功率
-/// </summary>
+
 public class IoMeteringViewModel : CalcBaseViewModel
 {
    /// <summary>
-   /// 初始化 IoMeteringViewModel 实例。
+   /// 指定电流  指定电压  指定功率 无算法
    /// </summary>
    /// <param name="item">当前条目。</param>
    public IoMeteringViewModel(ConditionItem? item = null):base(item)

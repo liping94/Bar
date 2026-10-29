@@ -10,4 +10,6 @@ public class RegionConstant
 
    public const string TestSettingContentRegion = "TestSettingContentRegion";
    public const string CommonParameterRegion = "CommonParameterRegion";
+
+   public const string StationConfigurationRegion = "StationConfigurationRegion";
 }

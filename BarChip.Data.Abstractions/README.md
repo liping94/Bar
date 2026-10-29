@@ -1,4 +1,4 @@
-# BarChip.Data.Abstractions
+﻿# BarChip.Data.Abstractions
 
 面向 `net6.0` 的数据库契约。`IDatabaseServiceFactory` 按 `DatabaseProvider` 和连接名称创建固定连接的 `IDataService`；业务用泛型方法操作实体。
 
@@ -6,4 +6,8 @@
 
 应用注册工厂，具体业务决定连接选择和写入时机。该契约不包含“测试完成后自动保存”的约定。
 
-完整示例与支持范围见 [数据库使用说明](../BarChip.Data/README.md)。构建：`dotnet build BarChip.Data.Abstractions/BarChip.Data.Abstractions.csproj`；契约验证：`dotnet run --project BarChip.Data.Tests`。
+完整示例与支持范围见 [数据库使用说明](../BarChip.Data/README.md)。构建：`dotnet build BarChip.Data.Abstractions/BarChip.Data.Abstractions.csproj`。
+
+## 声明式测量集合
+
+ResultItem 的可扩展点集合统一写入 MeasurementData JSON 列，强类型集合使用 NotMapped、JsonIgnore。集合和指标用稳定 Id 保存，新增集合不增加数据库列，Snapshot 自动复制数据属性。现有数据库不会自动迁移或删除旧列。详见 [从零接入测量集合](../BarChip.View/分档扩展与集合来源接入说明.md)。

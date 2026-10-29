@@ -1,4 +1,4 @@
-using BarChip.Common.Models;
+﻿using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
 namespace BarChip.View.Services;
@@ -9,29 +9,17 @@ namespace BarChip.View.Services;
 public static class QualificationService
 {
     /// <summary>
-    /// 获取当前工位可用于合格性判定的外部属性及各光谱点的内部属性。
+    /// 获取当前工位可用于合格性判定的外部属性及各测量点的内部属性。
     /// </summary>
-    /// <param name="station">提供光谱点配置的非空工位对象。</param>
+    /// <param name="station">提供测量点配置的非空工位对象。</param>
     /// <returns>包含 LIV 外部属性和 OsaPoints 内部属性的定义集合，尚未按属性启用状态筛选。</returns>
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
-        => ClassificationService.Metrics(station).Where(m => m.Target.CollectionPath is null
-            || m.Target.CollectionPath == nameof(ResultItem.OsaPoints)).ToArray();
-    /// <summary>
-    /// 检查属性目标的结构是否符合指定的合格性判定分组。
-    /// </summary>
-    /// <param name="target">待检查的非空属性目标。</param>
-    /// <param name="group">目标应归属的 LIV 或 OSA 分组。</param>
-    /// <returns>目标结构符合分组要求时为 <see langword="true" />；否则为 <see langword="false" />。</returns>
-    public static bool BelongsTo(GradeMetricTarget target, QualificationGroup group) => group switch
-    {
-        QualificationGroup.Liv => target.CollectionPath is null && target.PointId is null,
-        QualificationGroup.Osa => target.CollectionPath == nameof(ResultItem.OsaPoints) && target.PointId is { } id && id != Guid.Empty,
-        _ => false
-    };
+        => StationMeasurementCatalogue.Metrics(station);
+
     /// <summary>
     /// 验证当前工位中启用的合格规则是否具有可用属性及有效范围。
     /// </summary>
-    /// <param name="station">包含合格条件和光谱点配置的非空工位对象。</param>
+    /// <param name="station">包含合格条件和测量点配置的非空工位对象。</param>
     /// <returns>按规则配置顺序排列的错误消息；验证通过时返回空集合。</returns>
     public static IReadOnlyList<string> Validate(StationCondition station)
     {
@@ -41,9 +29,9 @@ public static class QualificationService
         for (var i = 0; i < settings.Rules.Count; i++)
         {
             var rule = settings.Rules[i]; if (!rule.IsEnabled) continue;
-            var prefix = $"第 {i + 1} 行（{rule.Group.ToString().ToUpperInvariant()}）";
-            if (rule.Target is null || !available.Contains(rule.Target) || !BelongsTo(rule.Target, rule.Group))
-                errors.Add($"{prefix}：请选择本组已启用且点位存在的判断属性。");
+            var prefix = $"第 {i + 1} 行";
+            if (rule.Target is null || !available.Contains(rule.Target))
+                errors.Add($"{prefix}：请选择已启用且点位存在的判断属性。");
             else if (rule.Min is not double min || rule.Max is not double max || !double.IsFinite(min) || !double.IsFinite(max) || min > max)
                 errors.Add($"{prefix}：请填写有限数值，且 Min ≤ Max；两端均包含。");
         }
@@ -60,7 +48,7 @@ public static class QualificationService
         if (errors.Count > 0) throw new InvalidOperationException(errors[0]);
         var metrics = Metrics(station).ToDictionary(m => m.Target);
         return new(station.Qualification.Rules.Select((rule, index) => (rule, index)).Where(p => p.rule.IsEnabled)
-            .Select(p => new QualificationRuleDefinition(p.index + 1, p.rule.Group, p.rule.Target!,
+            .Select(p => new QualificationRuleDefinition(p.index + 1, p.rule.Target!,
                 metrics[p.rule.Target!].SelectionLabel, p.rule.Min!.Value, p.rule.Max!.Value)));
     }
     /// <summary>

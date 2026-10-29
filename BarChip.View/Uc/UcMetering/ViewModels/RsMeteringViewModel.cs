@@ -7,7 +7,7 @@ namespace BarChip.View.Uc.UcMetering.ViewModels;
 public class RsMeteringViewModel : CalcBaseViewModel
 {
    /// <summary>
-   /// 初始化 RsMeteringViewModel 实例。
+   /// 两点拟合 线性拟合 指定电流区间(mA) 指定功率区间(mW)
    /// </summary>
    /// <param name="item">当前条目。</param>
    public RsMeteringViewModel(ConditionItem? item = null) : base(item)

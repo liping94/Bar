@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
 
@@ -26,49 +26,22 @@ public sealed record GradeMetricDefinition(GradeMetricTarget Target, string Prop
 }
 
 /// <summary>
-/// 将类型元数据和当前工位的光谱配置组合，不依赖测试结果实例。
+/// 将类型元数据和当前工位的测量配置组合，不依赖测试结果实例。
 /// </summary>
 public static class ClassificationService
 {
     /// <summary>
-    /// 根据 ResultItem 的 Grade 元数据及当前工位光谱点配置生成可选属性定义。
+    /// 根据 ResultItem 的 Grade 元数据及当前工位测量点配置生成可选属性定义。
     /// </summary>
-    /// <param name="station">提供光谱点配置的非空工位对象。</param>
+    /// <param name="station">提供测量点配置的非空工位对象。</param>
     /// <returns>全部外部属性及按配置点展开的集合属性，不按属性启用状态筛选。</returns>
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
-    {
-        station.SpectralCondition?.NormalizePointIds();
-        var result = new List<GradeMetricDefinition>();
-        foreach (var member in GradeMetadata.Describe(typeof(ResultItem)))
-        {
-            if (member.CollectionPath is null)
-            {
-                result.Add(new(new(member.MemberPath), member.MemberPath, member.DisplayName, member.DisplayName,
-                    member.MemberPath, "scalar", "单值属性", null, null));
-                continue;
-            }
-            // 集合来源集中注册于此；Common 模型不依赖 View 层工位配置。
-            if (member.CollectionPath != nameof(ResultItem.OsaPoints))
-                throw new InvalidOperationException($"尚未为集合 {member.CollectionPath} 注册配置点来源。");
-            var points = station.SpectralCondition?.ConditionItems;
-            if (points is null) continue;
-            for (var i = 0; i < points.Count; i++)
-            {
-                var point = points[i];
-                var name = string.IsNullOrWhiteSpace(point.Name) ? $"光谱点 {i + 1}" : point.Name;
-                result.Add(new(new(member.MemberPath, member.CollectionPath, point.PointId), member.MemberPath,
-                    member.DisplayName, $"{name} [{i}] · {member.DisplayName}", $"{member.CollectionPath}[{i}].{member.MemberPath}",
-                    member.CollectionPath, member.CollectionDisplayName ?? member.CollectionPath,
-                    $"{member.CollectionPath}/{point.PointId:D}", $"{name} [{i}]"));
-            }
-        }
-        return result;
-    }
+        => StationMeasurementCatalogue.Metrics(station);
 
     /// <summary>
     /// 验证工位档位信息以及启用规则的属性可用性和数值范围。
     /// </summary>
-    /// <param name="station">包含分档条件和光谱点配置的非空工位对象。</param>
+    /// <param name="station">包含分档条件和测量点配置的非空工位对象。</param>
     /// <returns>先按档位、再按规则和区间顺序排列的错误消息；验证通过时返回空集合。</returns>
     public static IReadOnlyList<string> Validate(StationCondition station)
     {

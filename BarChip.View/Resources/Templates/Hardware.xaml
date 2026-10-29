@@ -101,7 +101,11 @@
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="2">
                         <TextBlock Text="流控" Style="{StaticResource HardwareLabel}"/>
-                        <ComboBox ItemsSource="{x:Static vm:HardwareViewModel.FlowControls}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding FlowControl,Mode=TwoWay}"/>
+                        <ComboBox
+                            ItemsSource="{x:Static vm:HardwareViewModel.Handshakes}"
+                            DisplayMemberPath="Title"
+                            SelectedValuePath="Value"
+                            SelectedValue="{Binding Handshake,Mode=TwoWay}" />
                     </StackPanel>
                 </Grid>
             </Expander>

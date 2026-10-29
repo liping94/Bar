@@ -1,4 +1,4 @@
-namespace FlowEngine;
+﻿namespace FlowEngine;
 
 /// <summary>
 /// 将具体 Action 暴露给流程编辑器。Id 发布后应保持稳定。
@@ -36,6 +36,10 @@ public sealed class FlowActionAttribute(string id, string name) : Attribute
     /// 是否支持脚本执行。
     /// </summary>
     public bool SupportsScript { get; set; }
+    /// <summary>逐点执行的条件来源标识；未指定时每次扫描执行一次。</summary>
+    public string? PointSource { get; set; }
+    /// <summary>动作结束时是否必须已上报当前图表的曲线。</summary>
+    public bool RequiresCurve { get; set; }
 }
 
 /// <summary>

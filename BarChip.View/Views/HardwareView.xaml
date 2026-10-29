@@ -441,7 +441,7 @@
                                             x:Name="ConnectionModes"
                                             ItemsSource="{Binding Modes}"
                                             SelectedValuePath="Value"
-                                            SelectedValue="{Binding Draft.ConnectionMode,Mode=TwoWay}"
+                                            SelectedValue="{Binding SelectedConnectionMode,Mode=TwoWay}"
                                             Background="Transparent"
                                             BorderThickness="0"
                                             Padding="0"

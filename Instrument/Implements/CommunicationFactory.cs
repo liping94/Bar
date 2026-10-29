@@ -2,61 +2,18 @@ using Instrument.Interfaces;
 
 namespace Instrument.Implements;
 
-/// <summary>
-/// 根据通用仪表配置创建通信对象。
-/// </summary>
-internal static class CommunicationFactory
+/// <summary>统一校验公共配置，由具体配置类型创建通信对象。</summary>
+public static class CommunicationFactory
 {
-    /// <summary>
-    /// 根据输入配置创建实例。
-    /// </summary>
-    /// <param name="options">配置选项。</param>
-    /// <returns>仪器使用的通信连接。</returns>
-    public static ICommunication Create(InstrumentOptions options)
+    /// <summary>创建通信对象；此步骤不会主动打开连接。</summary>
+    public static ICommunication Create(InstrumentOption option)
     {
-        ArgumentNullException.ThrowIfNull(options);
-
-        if (options.Timeout <= 0)
-            throw new ArgumentOutOfRangeException(nameof(options.Timeout), "通信超时时间必须大于 0");
-
-        return options.CommunicationType switch
-        {
-            CommunicationType.Tcp => CreateTcp(options),
-            CommunicationType.Visa => CreateVisa(options),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(options.CommunicationType),
-                options.CommunicationType,
-                "不支持的通信方式")
-        };
-    }
-
-    /// <summary>
-    /// 创建 TCP 仪器通信连接。
-    /// </summary>
-    /// <param name="options">配置选项。</param>
-    /// <returns>仪器使用的通信连接。</returns>
-    private static ICommunication CreateTcp(InstrumentOptions options)
-    {
-        if (string.IsNullOrWhiteSpace(options.IpAddress))
-            throw new ArgumentException("TCP 通信必须配置 IP 地址", nameof(options.IpAddress));
-        if (options.Port is not { } port)
-            throw new ArgumentException("TCP 通信必须配置端口", nameof(options.Port));
-        if (port is < 1 or > 65535)
-            throw new ArgumentOutOfRangeException(nameof(options.Port), "TCP 端口必须在 1 到 65535 之间");
-
-        return new TcpCommunication(options.IpAddress, port, options.Timeout);
-    }
-
-    /// <summary>
-    /// 创建 VISA 仪器通信连接。
-    /// </summary>
-    /// <param name="options">配置选项。</param>
-    /// <returns>仪器使用的通信连接。</returns>
-    private static ICommunication CreateVisa(InstrumentOptions options)
-    {
-        if (string.IsNullOrWhiteSpace(options.VisaResourceName))
-            throw new ArgumentException("VISA 通信必须配置资源名称", nameof(options.VisaResourceName));
-
-        return new VisaCommunication(options.VisaResourceName, options.Timeout);
+        ArgumentNullException.ThrowIfNull(option);
+        if (option.Timeout <= 0)
+            throw new ArgumentOutOfRangeException(nameof(option.Timeout), "通信超时时间必须大于 0。");
+        if (!Enum.IsDefined(typeof(InstrumentConnectionMode), option.ConnectionMode))
+            throw new ArgumentException("配置的连接接口无效。", nameof(option));
+        return option.CreateCommunication()
+            ?? throw new InvalidOperationException("连接配置未创建通信对象。");
     }
 }

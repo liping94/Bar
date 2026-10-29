@@ -14,6 +14,8 @@
 
 普通按钮复用 `ButtonSecondary`，主按钮复用 `ButtonAccent`；文字复用 `TextPrimary`、`TextBody`、`TextEllipsis`。所有复选框继承 `CheckBoxDefault`，业务变体只调整尺寸和间距，不复制模板。只有 `IsChecked` 控制勾选填色；鼠标点击不会留下焦点文字色或底色，Tab 键导航通过 `FocusVisualStyle` 显示独立提示。
 
+字段验证复用 `BarChip.Share/Styles/Validation.xaml`：`RequiredFieldMark` 标记必填，`InlineValidationErrorTemplate` 在控件下方显示 `INotifyDataErrorInfo` 错误，`InlineValidationSpacer` 预留对应的换行高度。数据库页面已以 `[Required]` 和 `[CustomValidation]` 接入文本框、下拉框、密码控件和类型选择列表；不要另加页面级红框或用总错误标签代替字段原因。
+
 `Scopes` 不定义新的控件外观。不同区域确实需要不同默认尺寸、行样式或弹出层样式时，在这里选择现有全局样式，避免把某个业务页面的隐式样式应用到全程序。局部作用域和数据模板只引用已加载的全局资源，不能再次合并整个基础控件或业务样式目录，否则会覆盖父区域的隐式样式，改变嵌套控件的尺寸及布局。
 
 跨字典的 `StaticResource` / `BasedOn` 依赖必须显式合并。使用 `BarChip.Share.Resources.SharedResourceDictionary` 和完整的 `/程序集;component/Resources/...` 路径，按 UI Dispatcher 共享同一个字典实例，避免每个业务字典复制调色板和基础样式。依赖必须保持无环。
@@ -22,7 +24,9 @@
 
 新增样式优先继承已有资源，把新定义加入相应业务目录。流程编辑器的拖拽事件保留在页面控件上，不放进资源字典的 `EventSetter`。
 
-验证：`BarChip.View.Tests` 的 `--filter TestShared` 会加载并封存所有样式，检查延迟资源依赖，并在深浅主题中验证复选框保留焦点时的勾选、取消、悬停、三态和禁用状态。
+样式修改后构建应用，在开发环境中打开相关页面，检查资源加载及深浅主题下复选框的勾选、取消、悬停、焦点、三态和禁用状态。
+
+型号管理的具名样式位于 `Styles/TestModels.xaml`，只读摘要与复制选项位于 `Templates/TestModels.xaml`。折叠分组和创建方式选择器的 `ContentPresenter` 显式传递 `Foreground`，分组文字绑定 `TextPrimaryBrush`，避免深色主题出现黑字。工作台底部的短时成功提示复用 `Styles/Operation.xaml` 中的 `OperationToastSurface`，计时由 ViewModel 管理，不在样式中加入循环动画。
 
 
 ## 页面排版与设计时绑定

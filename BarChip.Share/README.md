@@ -6,4 +6,6 @@
 
 颜色和图标通过 `DynamicResource` 响应主题切换；不要在局部样式重新合并固定主题以遮蔽当前资源。尺寸、模板继承和转换器等不随主题变化的资源可以静态引用。
 
-详见 [主题颜色说明](../主题颜色使用说明.md)、[资源组织](../BarChip.View/Resources/README.md) 和 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build BarChip.Share/BarChip.Share.csproj`；实际控件回归：`dotnet run --project BarChip.View.Tests -- --filter TestShared`。
+`Styles/Validation.xaml` 提供共享必填标记 `RequiredFieldMark` 和控件下方的 `InlineValidationErrorTemplate`。绑定使用 `ObservableValidator`、`[Required]` / `[CustomValidation]` 和 `ValidatesOnNotifyDataErrors=True`。输入控件放在 `AdornerDecorator` 中，随后放置 `DataContext` 指向该控件的 `InlineValidationSpacer` 文本块；占位文本不可见，但会为错误换行预留真实高度。承载整个字段对象的 Content 绑定应关闭验证，避免默认红框重复显示。完整使用示例见 [数据库配置说明](../BarChip.View/数据库配置说明.md)。
+
+详见 [主题颜色说明](../主题颜色使用说明.md)、[资源组织](../BarChip.View/Resources/README.md) 和 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build BarChip.Share/BarChip.Share.csproj`；控件修改后在开发环境中检查深浅主题与交互状态。

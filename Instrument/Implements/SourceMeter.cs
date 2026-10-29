@@ -14,17 +14,8 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     /// 创建源表基类
     /// </summary>
     /// <param name="options">配置选项。</param>
-    protected SourceMeter(InstrumentOptions options)
+    protected SourceMeter(InstrumentOption options)
         : base(options)
-    {
-    }
-
-    /// <summary>
-    /// 使用指定通信对象创建源表基类。
-    /// </summary>
-    /// <param name="communication">底层通信对象。</param>
-    protected SourceMeter(ICommunication communication)
-        : base(communication)
     {
     }
 
@@ -61,36 +52,5 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
             throw new InvalidOperationException($"通道 {channel.Name} 已注册。");
     }
 
-    /// <summary>
-    /// 将业务档位映射为电流值，单位 mA。
-    /// </summary>
-    /// <param name="level">日志级别。</param>
-    /// <returns>换算为目标单位后的电流值。</returns>
-    public virtual double SwitchCur(int level) => level switch
-    {
-        0 => 0.0001,
-        1 => 0.001,
-        2 => 0.01,
-        3 => 0.1,
-        4 => 1,
-        5 => 10,
-        6 => 100,
-        7 => 1000,
-        8 => 3000,
-        _ => 1000
-    };
-
-    /// <summary>
-    /// 将业务档位映射为电压值，单位 V。
-    /// </summary>
-    /// <param name="level">日志级别。</param>
-    /// <returns>换算为目标单位后的电压值。</returns>
-    public virtual double SwitchVoltage(int level) => level switch
-    {
-        0 => 0.1,
-        1 => 1,
-        2 => 6,
-        3 => 40,
-        _ => 10
-    };
+   
 }

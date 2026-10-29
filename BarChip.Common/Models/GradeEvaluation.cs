@@ -1,4 +1,4 @@
-namespace BarChip.Common.Models;
+﻿namespace BarChip.Common.Models;
 
 /// <summary>
 /// 表示单个属性的参数分档状态。
@@ -54,7 +54,7 @@ public sealed class GradeRuleDefinition
     /// </summary>
     public int RuleNumber { get; }
     /// <summary>
-    /// 获取属性路径及可选的光谱点位标识。
+    /// 获取稳定指标身份及可选的测量点标识。
     /// </summary>
     public GradeMetricTarget Target { get; }
     /// <summary>
@@ -70,12 +70,14 @@ public sealed class GradeRuleDefinition
     /// 验证并复制档位区间，创建单条属性分档规则。
     /// </summary>
     /// <param name="ruleNumber">规则在原配置中的序号，由调用方提供。</param>
-    /// <param name="target">被分档属性的路径及可选的光谱点位标识。</param>
+    /// <param name="target">被分档属性的稳定身份及可选的测量点标识。</param>
     /// <param name="displayName">用于分档明细的属性显示名称。</param>
     /// <param name="intervals">非空的档位区间序列；档位编号必须唯一，且每个区间满足有限数值 Min &lt; Max。</param>
     public GradeRuleDefinition(int ruleNumber, GradeMetricTarget target, string displayName, IEnumerable<GradeInterval> intervals)
     {
         ArgumentNullException.ThrowIfNull(target);
+        GradeMetadata.ValidateTarget(target);
+        if (ruleNumber < 1) throw new ArgumentOutOfRangeException(nameof(ruleNumber));
         ArgumentNullException.ThrowIfNull(intervals);
         var values = intervals.ToArray();
         if (values.Length == 0 || values.Any(i => i is null || i.Grade is null
@@ -89,7 +91,7 @@ public sealed class GradeRuleDefinition
     /// <summary>
     /// 读取目标属性值，并检查其匹配的全部档位区间。
     /// </summary>
-    /// <param name="result">包含待分档属性及光谱点结果的测试结果。</param>
+    /// <param name="result">包含待分档属性及测量点结果的测试结果。</param>
     /// <returns>唯一匹配时返回 Matched，无匹配时返回 NG，多重匹配时返回 Conflict； 无法读取有效测量值时返回 InvalidResult，并将 Value 设为 <see langword="null" />。</returns>
     public GradeMatchResult Evaluate(ResultItem result)
     {

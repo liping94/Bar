@@ -22,9 +22,8 @@ public sealed class HardwareDriverRegistry : IHardwareDriverFactory
         var registry = new HardwareDriverRegistry();
         var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find("keithley.2602b")
             ?? throw new InvalidOperationException("内置源表型号目录缺少 Keithley 2602B。");
-        foreach (var model in descriptor.Aliases.Append(descriptor.Id).Append(descriptor.DisplayName).Distinct(StringComparer.OrdinalIgnoreCase))
-            registry.RegisterSourceMeter(model, (context, _) =>
-                new ValueTask<ISourceMeter>(new Keithley2602B(context.Connection)));
+        registry.RegisterSourceMeter(descriptor.Id, (context, _) =>
+            new ValueTask<ISourceMeter>(new Keithley2602B(new BorrowedInstrumentOption(context.Connection, context.ConnectionMode))));
         return registry;
     }
 

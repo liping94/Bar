@@ -10,6 +10,11 @@
     <ApplicationIcon>Icons\Icon.ico</ApplicationIcon>
     <RootNamespace>BarChip.App</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <!--只输出中文语言文件夹-->
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <!-- 只选择 Windows x64 的运行时依赖 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
 
   <ItemGroup>

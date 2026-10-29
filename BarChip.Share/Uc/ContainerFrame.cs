@@ -156,4 +156,35 @@ public class ContainerFrame : ContentControl
       get => (object)GetValue(CloseParameterProperty);
       set => SetValue(CloseParameterProperty, value);
    }
+
+
+
+   /// <summary>
+   /// 底部提示说明
+   /// </summary>
+   public string? Tips
+   {
+      get => (string?)GetValue(TipsProperty);
+      set => SetValue(TipsProperty, value);
+   }
+
+   // Using a DependencyProperty as the backing store for Tips.  This enables animation, styling, binding, etc...
+   public static readonly DependencyProperty TipsProperty =
+       DependencyProperty.Register("Tips", typeof(string), typeof(ContainerFrame), new PropertyMetadata(null));
+
+
+   /// <summary>
+   /// 是否显示底部说明
+   /// </summary>
+   public bool ShowTip
+   {
+      get => (bool)GetValue(ShowTipProperty);
+      set => SetValue(ShowTipProperty, value);
+   }
+
+   // Using a DependencyProperty as the backing store for ShowTip.  This enables animation, styling, binding, etc...
+   public static readonly DependencyProperty ShowTipProperty =
+       DependencyProperty.Register("ShowTip", typeof(bool), typeof(ContainerFrame), new PropertyMetadata(false));
+
+
 }

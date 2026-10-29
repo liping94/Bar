@@ -1,0 +1,117 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.DatabaseConnectionDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:DatabaseConnectionDialogViewModel,IsDesignTimeCreatable=False}"
+    Width="540"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    Style="{StaticResource ShadowUserControl}">
+    <UserControl.Resources>
+        <ResourceDictionary
+            Source="/BarChip.View;component/Resources/Templates/Database.xaml" />
+    </UserControl.Resources>
+    <UserControl.DataContext>
+        <vm:DatabaseConnectionDialogViewModel />
+    </UserControl.DataContext>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
+    </UserControl.InputBindings>
+    <StackPanel
+        Margin="26">
+        <DockPanel
+            Margin="0,0,0,24">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonSecondary}"
+                Width="28"
+                Height="28"
+                Padding="7"
+                Command="{Binding CloseCommand}"
+                ToolTip="{DynamicResource DbClose}">
+                <Path
+                    Data="{StaticResource DeviceCloseIcon}"
+                    Style="{StaticResource DeviceIcon}" />
+            </Button>
+            <TextBlock
+                Text="{DynamicResource DbAdd}"
+                FontSize="18"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel
+            Orientation="Horizontal">
+            <TextBlock
+                Text="{DynamicResource DbProvider}"
+                Style="{StaticResource DatabaseFieldLabel}" />
+            <TextBlock
+                Style="{StaticResource RequiredFieldMark}" />
+        </StackPanel>
+        <AdornerDecorator>
+            <ListBox
+                x:Name="ProviderPicker"
+                ItemsSource="{x:Static vm:DatabaseConnectionDialogViewModel.Providers}"
+                SelectedItem="{Binding SelectedProvider,Mode=TwoWay,ValidatesOnNotifyDataErrors=True}"
+                ItemTemplate="{StaticResource DatabaseProviderChoice}"
+                ItemContainerStyle="{StaticResource DatabaseProviderItem}"
+                Validation.ErrorTemplate="{StaticResource InlineValidationErrorTemplate}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                AutomationProperties.AutomationId="DatabaseProviderPicker">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid
+                            Columns="2" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+        </AdornerDecorator>
+        <TextBlock
+            DataContext="{Binding ElementName=ProviderPicker}"
+            Style="{StaticResource InlineValidationSpacer}" />
+        <StackPanel
+            Orientation="Horizontal"
+            Margin="0,20,0,0">
+            <TextBlock
+                Text="{DynamicResource DbConnectionName}"
+                Style="{StaticResource DatabaseFieldLabel}" />
+            <TextBlock
+                Style="{StaticResource RequiredFieldMark}" />
+        </StackPanel>
+        <AdornerDecorator>
+            <TextBox
+                x:Name="NameInput"
+                Text="{Binding ConnectionName,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                Style="{StaticResource DatabaseInput}"
+                MaxLength="80"
+                AutomationProperties.AutomationId="DatabaseConnectionName" />
+        </AdornerDecorator>
+        <TextBlock
+            DataContext="{Binding ElementName=NameInput}"
+            Style="{StaticResource InlineValidationSpacer}" />
+        <StackPanel
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
+            Margin="0,26,0,0">
+            <Button
+                Content="{DynamicResource DbCancel}"
+                Style="{StaticResource ButtonSecondary}"
+                Command="{Binding CloseCommand}"
+                Margin="0,0,9,0" />
+            <Button
+                Content="{DynamicResource DbAddAndConfigure}"
+                Style="{StaticResource ButtonAccent}"
+                Command="{Binding ConfirmCommand}"
+                IsDefault="True"
+                AutomationProperties.AutomationId="ConfirmDatabaseCreation" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

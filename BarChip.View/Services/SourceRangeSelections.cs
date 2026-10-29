@@ -28,7 +28,7 @@ public static class SourceRangeSelections
     /// <param name="device">设备配置。</param>
     /// <returns>匹配的设备型号描述；未找到时为 null。</returns>
     public static InstrumentModelDescriptor? Model(HardwareInfo? device) => device is null ? null :
-        InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(device.ModelId) ? device.Model : device.ModelId);
+        InstrumentModelCatalog.BuiltIn.Find(device.ModelId);
     /// <summary>
     /// 取得当前角色实际可用的档位。
     /// </summary>

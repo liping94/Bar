@@ -22,8 +22,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     public ClassificationViewModel(AppContext context) : base(context) => _context = context;
     private readonly Dictionary<string, GradeNode> _nodes = new();
     private readonly List<GradeNode> _roots = new();
-    private readonly List<ConditionBaseItem> _observedPoints = new();
-    private ObservableCollection<ConditionBaseItem>? _pointSource;
+    private PointSourceObserver? _sourceObserver;
     private bool _refreshing;
     private ClassificationGrade? _colorTarget;
     /// <summary>
@@ -91,9 +90,7 @@ public partial class ClassificationViewModel : StationPageViewModel
             Settings.Rules.CollectionChanged += OnRulesChanged;
             Settings.EnabledMetricKeys.CollectionChanged += OnEnabledChanged;
             foreach (var model in Settings.Rules) Rules.Add(CreateRule(model));
-            _pointSource = station!.SpectralCondition?.ConditionItems;
-            if (_pointSource is not null) CollectionChangedEventManager.AddHandler(_pointSource, OnPointsChanged);
-            ObservePoints();
+            _sourceObserver = new(station!, () => { RefreshCatalogue(); Edited(); });
         }
         RefreshCatalogue();
     }
@@ -114,40 +111,13 @@ public partial class ClassificationViewModel : StationPageViewModel
             Settings.Rules.CollectionChanged -= OnRulesChanged;
             Settings.EnabledMetricKeys.CollectionChanged -= OnEnabledChanged;
         }
-        if (_pointSource is not null) CollectionChangedEventManager.RemoveHandler(_pointSource, OnPointsChanged);
-        foreach (var point in _observedPoints) PropertyChangedEventManager.RemoveHandler(point, OnPointChanged, "");
-        _observedPoints.Clear(); _pointSource = null;
+        _sourceObserver?.Dispose(); _sourceObserver = null;
     }
     /// <summary>
-    /// 订阅光谱点集合及其属性变化。
+    /// 档位名称或颜色变化后重新校验并发布配置变更；测量点来源监听不包含档位信息。
     /// </summary>
-    private void ObservePoints()
-    {
-        foreach (var point in _observedPoints) PropertyChangedEventManager.RemoveHandler(point, OnPointChanged, "");
-        _observedPoints.Clear();
-        foreach (var point in _pointSource ?? new())
-        {
-            if (point is null) continue;
-            _observedPoints.Add(point); PropertyChangedEventManager.AddHandler(point, OnPointChanged, "");
-        }
-    }
-    /// <summary>
-    /// 在测量点集合变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) { ObservePoints(); RefreshCatalogue(); Edited(); }
-    /// <summary>
-    /// 在测量点变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void OnPointChanged(object? sender, PropertyChangedEventArgs e) { if (!_refreshing) { RefreshCatalogue(); Edited(); } }
-    /// <summary>
-    /// 在配置信息变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
+    /// <param name="sender">发生变化的档位。</param>
+    /// <param name="e">属性变更信息。</param>
     private void OnConfigurationChanged(object? sender, PropertyChangedEventArgs e) => Edited();
     /// <summary>
     /// 在是否启用变化后更新关联状态。
@@ -184,7 +154,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     private GradeNode Group(string key, int depth, string title, string detail)
     {
         if (!_nodes.TryGetValue(key, out var node))
-            _nodes[key] = node = new(key, depth) { IsExpanded = key != "group:scalar" || _pointSource?.Count is not > 0 };
+            _nodes[key] = node = new(key, depth) { IsExpanded = true };
         node.SetGroup(title, detail); return node;
     }
     /// <summary>
@@ -214,8 +184,9 @@ public partial class ClassificationViewModel : StationPageViewModel
                 leaf.Update(definition); leaf.IsEnabled = Settings?.EnabledMetricKeys.Contains(leaf.Key) == true;
                 parent.Children.Add(leaf); GradeProperties.Add(leaf);
             }
-            if (Station is not null && !_roots.Any(n => n.Key == "group:" + nameof(ResultItem.OsaPoints)))
-                _roots.Add(Group("group:" + nameof(ResultItem.OsaPoints), 0, "光谱点", "尚未配置光谱点"));
+            if (Station is not null)
+                foreach (var item in StationMeasurementCatalogue.Groups().Where(g => !_roots.Any(n => n.Key == "group:" + g.Id)))
+                    _roots.Add(Group("group:" + item.Id, 0, item.Name, "尚未配置测量点"));
             var enabled = GradeProperties.Where(p => p.IsEnabled).ToArray();
             foreach (var stale in AvailableMetrics.Where(p => !enabled.Contains(p)).ToArray()) AvailableMetrics.Remove(stale);
             for (var i = 0; i < enabled.Length; i++)

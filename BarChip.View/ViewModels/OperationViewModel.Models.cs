@@ -6,6 +6,8 @@ using BarChip.View.Services;
 using BarChip.View.Store;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
+using HandyControl.Controls;
+using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using Dialog = HandyControl.Controls.Dialog;
 
@@ -15,6 +17,7 @@ public partial class OperationViewModel
 {
     private DateTime _todayDate = DateTime.Today;
     private DispatcherTimer? _todayTimer;
+
     /// <summary>
     /// 当前测试型号名称。
     /// </summary>
@@ -56,9 +59,12 @@ public partial class OperationViewModel
     private async Task OpenModelDialogAsync()
     {
         if (!CanOpenModels) return;
-        _ = await Dialog.Show<TestModelDialogView>(token: "HomePage")
+        var switched = await Dialog.Show<TestModelDialogView>(token: "HomePage")
             .Initialize<TestModelDialogViewModel>(vm => vm.Initialize(SwitchModelFromDialogAsync))
             .GetResultAsync<bool?>();
+        // 对话框返回成功时才提示，取消、重复选择和切换失败都不会显示成功消息。
+        if (switched == true && _context.ActiveModel is { } activeModel)
+           Growl.Success(new GrowlInfo{Message = $"切换到【{activeModel.Name}】成功",WaitTime = 2,ShowCloseButton = false,ShowDateTime = false,FlowDirection = FlowDirection.RightToLeft,Token="Toast"});
     }
 
     /// <summary>

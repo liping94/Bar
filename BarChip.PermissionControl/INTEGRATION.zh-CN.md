@@ -48,11 +48,10 @@ PermissionSession.Current.Demand("Test.Parameters.Flow");
 
 ## 验证
 
-`BarChip.View.Tests/PermissionIntegrationTests.cs` 覆盖默认拒绝、目录迁移、事务回滚、多角色拒绝优先、真实 WPF 编辑、页签隐藏、账号切换、撤权回退、直接导航以及关键操作入口。测试使用临时或内存数据库，不修改正式账号数据。
+权限修改后，在开发环境中人工检查默认拒绝、目录迁移、事务回滚、多角色拒绝优先、WPF 编辑、页签隐藏、账号切换、撤权回退、直接导航以及关键操作入口。
 
 ```powershell
-dotnet build BarChip.View.Tests/BarChip.View.Tests.csproj --artifacts-path artifacts/permission-validation
-dotnet artifacts/permission-validation/bin/BarChip.View.Tests/debug/BarChip.View.Tests.dll --filter TestPermission
+dotnet build BarChip.App/BarChip.App.csproj
 ```
 
 HTML 原型仍在 `design/users-and-roles.html`，仅用于交互演示，浏览器数据不连接真实账号数据库。

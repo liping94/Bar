@@ -27,17 +27,13 @@ public sealed class Qualification
     public void Normalize()
     {
         EnabledMetricKeys ??= new(); Rules ??= new();
-        if (Rules.Any(r => r is null || !Enum.IsDefined(typeof(QualificationGroup), r.Group)))
-            throw new InvalidDataException("合格条件包含空判断项或无效分组。");
+        if (Rules.Any(r => r is null))
+            throw new InvalidDataException("合格条件包含空判断项。");
     }
 }
 
 public sealed class QualificationRule : BindableBase
 {
-    /// <summary>
-    /// 分组。
-    /// </summary>
-    public QualificationGroup Group { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 获取或设置本行是否参与合格性判定，同时控制本行属性与范围的编辑状态。
     /// </summary>

@@ -15,19 +15,8 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
     /// </summary>
     /// <param name="options">配置选项。</param>
     /// <param name="measurementSource">测量来源。</param>
-    protected ScpiDigitalMultimeter(InstrumentOptions options, string measurementSource)
+    protected ScpiDigitalMultimeter(InstrumentOption options, string measurementSource)
         : base(options)
-    {
-        _measurementSource = ValidateMeasurementSource(measurementSource);
-    }
-
-    /// <summary>
-    /// 初始化 ScpiDigitalMultimeter 实例。
-    /// </summary>
-    /// <param name="communication">仪器通信连接。</param>
-    /// <param name="measurementSource">测量来源。</param>
-    protected ScpiDigitalMultimeter(ICommunication communication, string measurementSource)
-        : base(communication)
     {
         _measurementSource = ValidateMeasurementSource(measurementSource);
     }

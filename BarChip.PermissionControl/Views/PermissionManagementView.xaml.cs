@@ -14,7 +14,7 @@ public partial class PermissionManagementView : UserControl
       InitializeComponent();
       Loaded += (_, _) => Subscribe();
       DataContextChanged += (_, _) => Subscribe();
-      Unloaded += (_, _) => { if (_model is not null) { _model.PropertyChanged -= Changed; _model.Password = ""; } UserPasswordBox.Clear(); _model = null; };
+      Unloaded += (_, _) => { if (_model is not null) { _model.CancelConfirmation(); _model.PropertyChanged -= Changed; _model.Password = ""; } UserPasswordBox.Clear(); _model = null; };
    }
    /// <summary>
    /// 订阅当前对象所需的变化事件。

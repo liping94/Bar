@@ -1,18 +1,8 @@
 ﻿namespace BarChip.Common.Models;
 
-public class ConditionBaseItem : System.ComponentModel.INotifyPropertyChanged, IGradePoint
+public class ConditionBaseItem : PointConditionBase
 {
-   private string? _name;
-   private Guid _pointId = Guid.NewGuid();
    private AddFunItem? _addFunItem;
-   /// <summary>
-   /// 测量点的稳定标识。
-   /// </summary>
-   public Guid PointId { get => _pointId; set => Set(ref _pointId, value); }
-   /// <summary>
-   /// 名称。
-   /// </summary>
-   public string? Name { get => _name; set => Set(ref _name, value); }
 
    /// <summary>
    /// 从零开始的索引。
@@ -27,20 +17,8 @@ public class ConditionBaseItem : System.ComponentModel.INotifyPropertyChanged, I
    /// <summary>
    /// 界面显示的序号。
    /// </summary>
-   public bool DisplayIndex { get; set; } = false;
+   public bool ShowIndex { get; set; } = false;
 
-   public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-   /// <summary>
-   /// 设置指定属性或配置的值。
-   /// </summary>
-   /// <param name="field">字段。</param>
-   /// <param name="value">待处理的值。</param>
-   /// <param name="name">名称。</param>
-   protected void Set<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
-   {
-      if (EqualityComparer<T>.Default.Equals(field, value)) return;
-      field = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
-   }
 }
 
 /// <summary>
@@ -48,6 +26,11 @@ public class ConditionBaseItem : System.ComponentModel.INotifyPropertyChanged, I
 /// </summary>
 public class CustomConditionItem : ConditionBaseItem
 {
+   /// <summary>单点条件负责自身的显示语义，导出器不识别光谱专用字段。</summary>
+   public override string Describe() => (this is SingleConditionWithIth { IthEnable: true } ? "ITH" + (Value >= 0 ? "+" : "") : "")
+      + Value.ToString("G", System.Globalization.CultureInfo.InvariantCulture)
+      + (AddFunItem?.AddMode == Enums.FuncAddMode.SpecifiedPower ? "mW" : "mA");
+
    private double _value;
    /// <summary>
    /// 当前值。

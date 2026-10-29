@@ -1,9 +1,6 @@
-﻿using System.Collections.ObjectModel;
-using BarChip.Common.Enums;
+﻿using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.View.Conditions;
-using BarChip.View.Uc.UcMetering.Enums;
-using BarChip.View.Uc.UcMetering.Models;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 

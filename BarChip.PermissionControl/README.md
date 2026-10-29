@@ -375,13 +375,7 @@ logger.Info(new
 dotnet build .\BarChip.PermissionControl\BarChip.PermissionControl.csproj --configuration Release
 ```
 
-运行隔离验证：
-
-```powershell
-dotnet run --project .\BarChip.View.Tests\BarChip.View.Tests.csproj --configuration Release -- --filter TestPermission
-```
-
-验证内容包括：
+权限修改后，使用开发账号和独立数据库人工检查：
 
 - LiteDB 文件关闭重开后的模块、用户、角色和权限持久化；
 - 角色授权、角色显式拒绝、继承和默认拒绝；
@@ -415,4 +409,8 @@ LiteDB 官方资料：
 - 索引：https://www.litedb.org/docs/indexes/
 
 
-项目全貌、页面鉴权与导航的关系见 [综合技术说明](../PROJECT_GUIDE.md)。当前用户操作说明见 [使用指南](USAGE.zh-CN.md)，接口验证由 BarChip.View.Tests 的权限专项执行。
+项目全貌、页面鉴权与导航的关系见 [综合技术说明](../PROJECT_GUIDE.md)。当前用户操作说明见 [使用指南](USAGE.zh-CN.md)。
+
+### Growl 异步确认
+
+所有原消息框确认入口统一调用 `PermissionConfirmation.ConfirmAsync`，内部通过 HandyControl `Growl.Ask` 的回调返回结果，不使用阻塞等待。用户与角色弹窗使用独立的 `PermissionManagement` 宿主；等待期间禁用编辑，选择切换先恢复原选项，确认后才离开草稿。视图卸载或权限会话变化时取消未完成确认。旧用户、角色、模块管理的删除命令也改为异步，并在确认后核对选中项。新增确认操作应复用该入口，并处理离页取消及确认后的权限检查。

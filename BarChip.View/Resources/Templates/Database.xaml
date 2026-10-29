@@ -1,0 +1,311 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:views="clr-namespace:BarChip.View.Views"
+    mc:Ignorable="d">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+            Source="/BarChip.View;component/Resources/Templates/DeviceVisuals.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Geometry
+        x:Key="DatabaseServerIcon">M3,2 H17 V8 H3 Z M3,12 H17 V18 H3 Z M6,5 H7 M6,15 H7</Geometry>
+    <Style
+        x:Key="DatabaseProviderIcon"
+        TargetType="Path"
+        BasedOn="{StaticResource DeviceIcon}">
+        <Setter Property="Data" Value="{StaticResource DatabaseServerIcon}" />
+        <Setter Property="Stroke" Value="{DynamicResource AccentTextBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsLocal}" Value="True">
+                <Setter Property="Data" Value="{StaticResource DeviceDatabaseIcon}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <DataTemplate
+        x:Key="DatabaseTextField">
+        <StackPanel>
+            <AdornerDecorator>
+                <TextBox
+                    x:Name="FieldInput"
+                    Style="{StaticResource DatabaseInput}"
+                    Text="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                    AutomationProperties.AutomationId="{Binding Key}" />
+            </AdornerDecorator>
+            <TextBlock
+                DataContext="{Binding ElementName=FieldInput}"
+                Style="{StaticResource InlineValidationSpacer}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabasePasswordField">
+        <StackPanel>
+            <AdornerDecorator>
+                <uc:AccountPasswordBox
+                    x:Name="FieldInput"
+                    Height="36"
+                    MinHeight="36"
+                    Password="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                    Validation.ErrorTemplate="{StaticResource InlineValidationErrorTemplate}"
+                    Label="{DynamicResource DbPassword}"
+                    AutomationProperties.AutomationId="{Binding Key}" />
+            </AdornerDecorator>
+            <TextBlock
+                DataContext="{Binding ElementName=FieldInput}"
+                Style="{StaticResource InlineValidationSpacer}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabaseChoiceField">
+        <StackPanel>
+            <AdornerDecorator>
+                <ComboBox
+                    x:Name="FieldInput"
+                    Height="36"
+                    ItemsSource="{Binding Options}"
+                    SelectedValuePath="Value"
+                    SelectedValue="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                    Validation.ErrorTemplate="{StaticResource InlineValidationErrorTemplate}"
+                    AutomationProperties.AutomationId="{Binding Key}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <TextBlock
+                                    uc:ResourceText.Key="{Binding LabelKey}" />
+                                <TextBlock
+                                    Text="{Binding Detail}"
+                                    Margin="5,0,0,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </AdornerDecorator>
+            <TextBlock
+                DataContext="{Binding ElementName=FieldInput}"
+                Style="{StaticResource InlineValidationSpacer}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabaseParameterField"
+        DataType="{x:Type vm:DatabaseParameterViewModel}">
+        <StackPanel
+            d:DataContext="{d:DesignInstance Type=vm:DatabaseParameterViewModel,IsDesignTimeCreatable=False}"
+            Margin="0,0,18,20">
+            <StackPanel
+                Orientation="Horizontal">
+                <TextBlock
+                    Style="{StaticResource DatabaseFieldLabel}"
+                    uc:ResourceText.Key="{Binding LabelKey}" />
+                <TextBlock
+                    Style="{StaticResource RequiredFieldMark}"
+                    Visibility="{Binding IsRequired,Converter={StaticResource DatabaseVisibility}}" />
+            </StackPanel>
+            <ContentControl
+                Content="{Binding ValidatesOnNotifyDataErrors=False}"
+                Style="{StaticResource DatabaseEditorHost}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabaseConnectionSummary"
+        DataType="{x:Type vm:DatabaseConnectionViewModel}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Path
+                Style="{StaticResource DatabaseProviderIcon}"
+                VerticalAlignment="Top"
+                Margin="0,2,10,0" />
+            <StackPanel
+                Grid.Column="1">
+                <TextBlock
+                    Text="{Binding Name}"
+                    FontWeight="SemiBold"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Text="{Binding ProviderName}"
+                    FontSize="11"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    Margin="0,5,0,0" />
+                <TextBlock
+                    Text="{Binding Endpoint}"
+                    FontSize="11"
+                    Foreground="{DynamicResource TextMutedBrush}"
+                    TextTrimming="CharacterEllipsis"
+                    Margin="0,4,0,0" />
+            </StackPanel>
+            <Ellipse
+                Grid.Column="2"
+                Width="5"
+                Height="5"
+                Fill="{DynamicResource WarningBrush}"
+                VerticalAlignment="Top"
+                Margin="7,6,0,0"
+                ToolTip="{DynamicResource DbModifiedShort}"
+                Visibility="{Binding IsDirty,Converter={StaticResource DatabaseVisibility}}" />
+        </Grid>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabaseProviderChoice"
+        DataType="{x:Type vm:DatabaseProviderChoice}">
+        <StackPanel
+            Orientation="Horizontal">
+            <Path
+                Style="{StaticResource DatabaseProviderIcon}"
+                Width="25"
+                Height="25"
+                Margin="0,0,12,0" />
+            <StackPanel>
+                <TextBlock
+                    Text="{Binding Name}"
+                    FontWeight="SemiBold" />
+                <TextBlock
+                    uc:ResourceText.Key="{Binding DescriptionKey}"
+                    Foreground="{DynamicResource TextSecondaryBrush}"
+                    FontSize="11"
+                    Margin="0,6,0,0" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate
+        x:Key="DatabaseConnectionEditor"
+        DataType="{x:Type vm:DatabaseConnectionViewModel}">
+        <StackPanel
+            d:DataContext="{d:DesignInstance Type=vm:DatabaseConnectionViewModel,IsDesignTimeCreatable=False}"
+            Margin="28,26,10,26">
+            <DockPanel
+                Margin="0,0,18,28">
+                <Button
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource DatabaseDeleteButton}"
+                    Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=views:DataBaseView}}"
+                    ToolTip="{DynamicResource DbDelete}"
+                    AutomationProperties.AutomationId="DeleteDatabase">
+                    <Path
+                        Style="{StaticResource DeviceButtonIcon}"
+                        Data="{StaticResource DeviceDeleteIcon}"
+                        Margin="0" />
+                </Button>
+                <TextBlock
+                    DockPanel.Dock="Right"
+                    uc:ResourceText.Key="{Binding StatusKey}"
+                    Style="{StaticResource DatabaseConnectionStatus}"
+                    Margin="14,0" />
+                <Border
+                    DockPanel.Dock="Left"
+                    Background="{DynamicResource AccentSoftBrush}"
+                    CornerRadius="9"
+                    Width="42"
+                    Height="42"
+                    Margin="0,0,13,0">
+                    <Path
+                        Style="{StaticResource DatabaseProviderIcon}"
+                        Width="23"
+                        Height="23" />
+                </Border>
+                <StackPanel>
+                    <TextBlock
+                        Text="{Binding Name}"
+                        FontSize="17"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Text="{Binding ProviderName}"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        FontSize="12"
+                        Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+            <ItemsControl
+                ItemsSource="{Binding Parameters}"
+                ItemTemplate="{StaticResource DatabaseParameterField}"
+                ItemContainerStyle="{StaticResource DatabaseFieldContainer}"
+                IsEnabled="{Binding CanEditParameters}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Expander
+                Header="{DynamicResource DbAdvanced}"
+                IsExpanded="{Binding IsAdvancedExpanded,Mode=TwoWay}"
+                Foreground="{DynamicResource TextSecondaryBrush}"
+                Background="Transparent"
+                BorderThickness="0"
+                HorizontalContentAlignment="Stretch"
+                Margin="0,4,18,0">
+                <Border
+                    Background="{DynamicResource SectionBrush}"
+                    CornerRadius="6"
+                    Padding="20"
+                    Margin="0,10,0,0">
+                    <StackPanel>
+                        <StackPanel
+                            Visibility="{Binding HasCommandTimeout,Converter={StaticResource DatabaseVisibility}}"
+                            Margin="0,0,0,20">
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <TextBlock
+                                    Text="{DynamicResource DbCommandTimeout}"
+                                    Style="{StaticResource DatabaseFieldLabel}" />
+                                <TextBlock
+                                    Style="{StaticResource RequiredFieldMark}" />
+                            </StackPanel>
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <StackPanel>
+                                    <AdornerDecorator>
+                                        <TextBox
+                                            x:Name="TimeoutInput"
+                                            Text="{Binding TimeoutSeconds,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                                            Style="{StaticResource DatabaseInput}"
+                                            Width="180"
+                                            AutomationProperties.AutomationId="CommandTimeoutSeconds" />
+                                    </AdornerDecorator>
+                                    <TextBlock
+                                        DataContext="{Binding ElementName=TimeoutInput}"
+                                        Style="{StaticResource InlineValidationSpacer}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Text="{DynamicResource DbSeconds}"
+                                    VerticalAlignment="Top"
+                                    Margin="9,9,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Text="{DynamicResource DbConnectionString}"
+                                Style="{StaticResource DatabaseFieldLabel}" />
+                            <TextBlock
+                                Style="{StaticResource RequiredFieldMark}" />
+                        </StackPanel>
+                        <AdornerDecorator>
+                            <TextBox
+                                x:Name="ConnectionStringInput"
+                                Text="{Binding ConnectionString,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
+                                Style="{StaticResource DatabaseInput}"
+                                TextWrapping="Wrap"
+                                AcceptsReturn="True"
+                                MinHeight="76"
+                                MaxHeight="200"
+                                VerticalScrollBarVisibility="Auto"
+                                FontFamily="Consolas"
+                                AutomationProperties.AutomationId="ConnectionString" />
+                        </AdornerDecorator>
+                        <TextBlock
+                            DataContext="{Binding ElementName=ConnectionStringInput}"
+                            Style="{StaticResource InlineValidationSpacer}" />
+                    </StackPanel>
+                </Border>
+            </Expander>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

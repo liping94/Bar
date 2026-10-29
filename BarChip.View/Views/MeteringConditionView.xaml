@@ -23,7 +23,17 @@
                     Source="/BarChip.View;component/Resources/Templates/ConditionIcons.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <DataTemplate
+                DataType="{x:Type cards:BackPowerViewModel}">
+                <cardViews:IthMeteringView
+                    prism:ViewModelLocator.AutoWireViewModel="False" />
+            </DataTemplate>
+            <DataTemplate
                 DataType="{x:Type cards:IthMeteringViewModel}">
+                <cardViews:IthMeteringView
+                    prism:ViewModelLocator.AutoWireViewModel="False" />
+            </DataTemplate>
+            <DataTemplate
+                DataType="{x:Type cards:VoltageMeteringViewModel}">
                 <cardViews:IthMeteringView
                     prism:ViewModelLocator.AutoWireViewModel="False" />
             </DataTemplate>
@@ -56,10 +66,10 @@
                             Margin="6">
                             <uc:ContainerFrame
                                 Title="{Binding Condition.Title}"
-                                Width="420"
                                 Height="Auto"
+                                MinWidth="300"
                                 Padding="8"
-                                ShowCloseTool="False">
+                                >
                                 <ContentControl
                                     Content="{Binding}" />
                             </uc:ContainerFrame>

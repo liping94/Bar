@@ -14,6 +14,13 @@
     "viewName": "TestSettingView"
   },
   {
+    "code": "Test.StationConfiguration",
+    "title": "HpStation",
+    "image": "Station",
+    "checkImage": "CheckStation",
+    "viewName": "StationConfigurationView"
+  },
+  {
     "code": "System.Settings",
     "title": "HpSetting",
     "image": "Setting",

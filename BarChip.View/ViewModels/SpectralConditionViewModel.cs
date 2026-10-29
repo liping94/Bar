@@ -5,7 +5,7 @@ using AppContext = BarChip.View.Store.AppContext;
 namespace BarChip.View.ViewModels;
 
 /// <summary>
-/// 初始化 SpectralConditionViewModel 实例。
+/// 光谱计量配置。
 /// </summary>
 /// <param name="context">应用型号与测试参数上下文。</param>
 public class SpectralConditionViewModel(AppContext context) : StationPageViewModel(context)

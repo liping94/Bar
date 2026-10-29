@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using BarChip.View.Models;
 using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -71,6 +71,20 @@ public partial class CsvTemplateDesignerViewModel
     /// </summary>
     public bool HasMessage => Message.Length > 0;
     /// <summary>
+    /// 当前模型无法提供的指标仍保留在模板中，由操作员明确处理。
+    /// </summary>
+    public bool HasUnavailableMetrics => _definition.GetUnavailableMetrics().Count > 0;
+    /// <summary>
+    /// 清理失效指标及关联列设置，使用普通编辑流程支持撤销和重做。
+    /// </summary>
+    [RelayCommand] private void RemoveUnavailableMetrics()
+    {
+        if (!CanEdit || !HasUnavailableMetrics) return;
+        Change(definition => definition.RemoveUnavailableMetrics());
+        Message = "失效字段已从草稿移除，可撤销；可重新选择需要的指标，保存时会备份原模板。";
+        Notify();
+    }
+    /// <summary>
     /// 是否需要同步条件快照。
     /// </summary>
     public bool NeedsSync => _definition.Stations.Any(id =>
@@ -140,7 +154,7 @@ public partial class CsvTemplateDesignerViewModel
     /// </summary>
     public ObservableCollection<CsvEditorChoice> ResultMetrics { get; } = [];
     /// <summary>
-    /// 光谱点输出指标。
+    /// 测量点输出指标。
     /// </summary>
     public ObservableCollection<CsvEditorChoice> PointMetrics { get; } = [];
     /// <summary>
@@ -184,7 +198,7 @@ public partial class CsvTemplateDesignerViewModel
     /// </summary>
     public ObservableCollection<CsvEditorChoice> DrawerResultMetrics { get; } = [];
     /// <summary>
-    /// 抽屉中的光谱点指标。
+    /// 抽屉中的测量点指标。
     /// </summary>
     public ObservableCollection<CsvEditorChoice> DrawerPointMetrics { get; } = [];
     /// <summary>
@@ -251,12 +265,12 @@ public partial class CsvTemplateDesignerViewModel
         return (custom?.Label ?? CsvTemplateDefinition.StandardFields[id], source, chip);
     }
     /// <summary>
-    /// 取得指定工位当前选中的光谱测量点。
+    /// 取得指定工位当前选中的测量点。
     /// </summary>
     /// <param name="station">工位。</param>
-    /// <returns>当前选择的光谱点快照集合。</returns>
-    private IEnumerable<CsvPointSnapshot> SelectedPoints(CsvStationSnapshot station) => station.SpectralPoints.Where(p =>
-        !_definition.PointSelections.TryGetValue(station.StationId, out var selected) || selected.Contains(p.PointId));
+    /// <returns>当前选择的测量点快照集合。</returns>
+    private IEnumerable<CsvPointSnapshot> SelectedPoints(CsvStationSnapshot station) => station.Points.Where(p =>
+        !_definition.PointSelections.TryGetValue(station.StationId, out var selected) || selected.Contains(p.Key));
     /// <summary>
     /// 计算指定工位应用例外规则后的有效指标。
     /// </summary>
@@ -301,14 +315,14 @@ public partial class CsvTemplateDesignerViewModel
             { var f = PublicInfo(id); return (id, f.Label, f.Source, _definition.Common.Contains(id), "", "common", ""); }), (id, on) => Change(s => Select(s.Common, id, on)));
             var stations = CsvTemplateDefinition.Conditions(_catalog).Concat(_definition.StationSnapshots.Where(s => _definition.Stations.Contains(s.StationId) && _catalog.Stations.All(l => l.Key != s.StationId))).ToArray();
             UpdateChoices(StationChoices, stations.Select(s => (s.StationId, s.Code + "   " + s.Name,
-                _catalog.Stations.All(l => l.Key != s.StationId) ? "工位不存在，请重新选择" : s.SpectralPoints.Count == 0 ? "无光谱点" : string.Join(" / ", s.SpectralPoints.Select(p => p.Label())),
+                _catalog.Stations.All(l => l.Key != s.StationId) ? "工位不存在，请重新选择" : s.Points.Count == 0 ? "无测量点" : string.Join(" / ", s.Points.Select(p => p.Label())),
                 _definition.Stations.Contains(s.StationId), "", Tone(s.Code), "")), (id, on) => Change(s =>
                 { if (s.StationSnapshots.All(x => x.StationId != id)) s.StationSnapshots.Add(stations.Single(x => x.StationId == id)); Select(s.Stations, id, on); }));
             foreach (var (items, point) in new[] { (ResultMetrics, false), (PointMetrics, true) })
                 UpdateChoices(items, CsvTemplateDefinition.AllMetrics.Where(m => m.Point == point).Select(m =>
-                    (m.Id, m.SelectionLabel, m.Point ? "各工位的每个已选光谱点" : "每个工位的单值测试结果", _definition.Metrics.Contains(m.Id), m.Unit, "common", "")),
+                    (m.Id, m.SelectionLabel, m.Point ? "各工位的每个已选测量点" : "每个工位的单值测试结果", _definition.Metrics.Contains(m.Id), m.Unit, "common", "")),
                     (id, on) => Change(s => Select(s.Metrics, id, on)));
-            var template = _definition.Compile(out var columnKeys);
+            var template = _definition.CompileEditorLayout(out var columnKeys);
             var columns = template.Columns.Select((column, index) =>
             {
                 var value = column.Value; var common = value.Source != CsvValueSource.Test;
@@ -316,15 +330,15 @@ public partial class CsvTemplateDesignerViewModel
                 var item = OutputColumns.FirstOrDefault(c => c.Key == key) ?? new CsvPreviewColumn(key,
                     (id, header) => Change(s => { if (!s.Overrides.TryGetValue(id, out var edit)) s.Overrides[id] = edit = new(); edit.Header = header; }, "header:" + key));
                 item.SetHeader(column.Header); item.Group = common ? "common" : value.TestKey;
-                item.Metric = common ? key[7..] : value.Path.Replace("Result.", "");
+                item.Metric = common ? key[7..] : key.Split('|')[2];
                 var station = _definition.StationSnapshots.FirstOrDefault(s => s.StationId == value.TestKey);
-                var point = station?.SpectralPoints.FirstOrDefault(p => p.PointId == value.ItemKey);
+                var point = station?.Points.FirstOrDefault(p => p.Key == key.Split('|')[1]);
                 var metric = CsvTemplateDefinition.AllMetrics.FirstOrDefault(m => m.Id == item.Metric);
                 item.Tone = Tone(station?.Code);
                 item.Condition = common ? PublicInfo(item.Metric).Source : point?.Label() ?? "单值结果";
                 item.Label = common ? PublicInfo(item.Metric).Label : metric!.Label + (metric.Unit.Length > 0 ? " · " + metric.Unit : "");
                 item.BindingText = value.Source == CsvValueSource.Literal ? "固定内容：" + value.Text : common ? (value.Source == CsvValueSource.Common ? "当前 Chip · " : "文件公共信息 · ") + value.Path
-                    : $"工位：{value.TestKey}\n" + (point is null ? value.Path : $"光谱点：{point.PointId}\nResult.OsaPoints → {value.Path}");
+                    : $"工位：{value.TestKey}\n" + (point is null ? value.Path : $"测量点：{point.PointId}\n{value.CollectionPath} → {value.Path}");
                 item.Error = string.IsNullOrWhiteSpace(column.Header) ? "请填写表头" : _invalidColumn == index ? Error
                     : common && value.Source != CsvValueSource.Literal && !_catalog.PublicFields.Any(f => f.Source == value.Source && f.Path == value.Path) ? "来源待重新选择" : "";
                 return item;
@@ -362,7 +376,7 @@ public partial class CsvTemplateDesignerViewModel
             }
             RefreshDrawer();
             foreach (var name in new[] { nameof(ModelName), nameof(SaveStatus), nameof(SourceSummary), nameof(Summary), nameof(StationCount), nameof(ConditionSummary), nameof(HeaderLine), nameof(HasColumns),
-                nameof(HasError), nameof(HasMessage), nameof(NeedsSync), nameof(TemplateName), nameof(Naming), nameof(ArrayStartIndex), nameof(Decimals), nameof(Delimiter), nameof(Blank), nameof(UseStationPrefix), nameof(ShowCondition),
+                nameof(HasError), nameof(HasMessage), nameof(HasUnavailableMetrics), nameof(NeedsSync), nameof(TemplateName), nameof(Naming), nameof(ArrayStartIndex), nameof(Decimals), nameof(Delimiter), nameof(Blank), nameof(UseStationPrefix), nameof(ShowCondition),
                 nameof(ManagedCount), nameof(CsvText), nameof(HasNoStations), nameof(MaxColumnPosition), nameof(PublicMaxPosition) }) RaisePropertyChanged(name);
         }
         finally { _refreshing = false; }
@@ -428,12 +442,13 @@ public partial class CsvTemplateDesignerViewModel
         {
             var index = s.StationSnapshots.FindIndex(old => old.StationId == current.StationId);
             if (index >= 0) s.StationSnapshots[index] = current; else s.StationSnapshots.Add(current);
-            if (s.PointSelections.TryGetValue(current.StationId, out var points)) points.RemoveAll(id => current.SpectralPoints.All(p => p.PointId != id));
+            if (s.PointSelections.TryGetValue(current.StationId, out var points)) points.RemoveAll(id => current.Points.All(p => p.Key != id));
         }
-        var keys = s.StationSnapshots.SelectMany(st => CsvTemplateDefinition.AllMetrics.SelectMany(m => m.Point ? st.SpectralPoints.Select(p => CsvTemplateDefinition.Key(st.StationId, p.PointId, m.Id)) : [CsvTemplateDefinition.Key(st.StationId, null, m.Id)])).ToHashSet();
-        s.ExcludedColumns.RemoveAll(k => !keys.Contains(k)); foreach (var order in s.Orders.Values) order.RemoveAll(k => !keys.Contains(k));
-        s.ColumnOrder.RemoveAll(k => !k.StartsWith("common|") && !keys.Contains(k));
-        foreach (var key in s.Overrides.Keys.Where(k => !k.StartsWith("common|") && !keys.Contains(k)).ToArray()) s.Overrides.Remove(key);
+        // 同步只处理工位/点位变化，不能顺便删除当前模型已不可用的字段。
+        s.ExcludedColumns.RemoveAll(k => !s.IsColumnKeyValid(k));
+        foreach (var order in s.Orders.Values) order.RemoveAll(k => !s.IsColumnKeyValid(k));
+        s.ColumnOrder.RemoveAll(k => !s.IsColumnKeyValid(k));
+        foreach (var key in s.Overrides.Keys.Where(k => !s.IsColumnKeyValid(k)).ToArray()) s.Overrides.Remove(key);
     });
 
     /// <summary>
@@ -765,22 +780,22 @@ public partial class CsvTemplateDesignerViewModel
         if (IsStationDrawer && _definition.StationSnapshots.FirstOrDefault(s => s.StationId == _drawerStation) is { } station)
         {
             DrawerTitle = station.Code + " · " + station.Name;
-            DrawerIntro = "本工位的光谱点来自测试条件。默认输出所有点；指标的增减只影响当前工位。";
-            var selected = SelectedPoints(station).Select(p => p.PointId).ToHashSet(); var active = MetricsFor(station.StationId).Select(m => m.Id).ToHashSet();
-            UpdateChoices(DrawerPoints, station.SpectralPoints.Select(p => (p.PointId, p.Label(), p.Name, selected.Contains(p.PointId), "", "common", "")),
-                (id, on) => Change(s => { if (!s.PointSelections.TryGetValue(_drawerStation, out var points)) s.PointSelections[_drawerStation] = points = station.SpectralPoints.Select(p => p.PointId).ToList(); Select(points, id, on); }));
+            DrawerIntro = "本工位的测量点来自测试条件。默认输出所有点；指标的增减只影响当前工位。";
+            var selected = SelectedPoints(station).Select(p => p.Key).ToHashSet(); var active = MetricsFor(station.StationId).Select(m => m.Id).ToHashSet();
+            UpdateChoices(DrawerPoints, station.Points.Select(p => (p.Key, p.Label(), p.SourceId + " · " + p.Name, selected.Contains(p.Key), "", "common", "")),
+                (id, on) => Change(s => { if (!s.PointSelections.TryGetValue(_drawerStation, out var points)) s.PointSelections[_drawerStation] = points = station.Points.Select(p => p.Key).ToList(); Select(points, id, on); }));
             _definition.StationRules.TryGetValue(station.StationId, out var rule);
             foreach (var (items, point) in new[] { (DrawerResultMetrics, false), (DrawerPointMetrics, true) })
                 UpdateChoices(items, CsvTemplateDefinition.AllMetrics.Where(m => m.Point == point).Select(m => (m.Id, m.SelectionLabel, "", active.Contains(m.Id), m.Unit, "common",
                     rule?.Include.Contains(m.Id) == true ? "单独添加" : rule?.Exclude.Contains(m.Id) == true ? "单独排除" : "")), ChangeStationMetric);
-            DrawerSummary = $"当前 {selected.Count} 个光谱点，输出 {OutputColumns.Count(c => c.Group == _drawerStation)} 列。" + (_definition.PointSelections.ContainsKey(_drawerStation) ? "点位模式：手动选择。" : "点位模式：全部配置点。");
+            DrawerSummary = $"当前 {selected.Count} 个测量点，输出 {OutputColumns.Count(c => c.Group == _drawerStation)} 列。" + (_definition.PointSelections.ContainsKey(_drawerStation) ? "点位模式：手动选择。" : "点位模式：全部配置点。");
         }
         if (IsColumnDrawer)
         {
             SelectedOutputColumn = OutputColumns.FirstOrDefault(c => c.Key == _drawerColumn);
             if (SelectedOutputColumn is not { } column) { CloseOverlay(); return; }
             DrawerTitle = "调整这一列"; DrawerIntro = "来源：" + column.Condition + " / " + column.Label;
-            DrawerSummary = "改表头不会改变数据来源。工位与光谱点始终按稳定 ID 匹配。";
+            DrawerSummary = "改表头不会改变数据来源。工位与测量点始终按稳定 ID 匹配。";
             RaisePropertyChanged(nameof(ColumnFormat)); RaisePropertyChanged(nameof(CanApplyAllFormats)); RaisePropertyChanged(nameof(ColumnPosition)); RaisePropertyChanged(nameof(CanEditColumnSource));
         }
     }
@@ -839,7 +854,7 @@ public partial class CsvTemplateDesignerViewModel
         {
             var metric = CsvTemplateDefinition.AllMetrics.Single(m => m.Id == column.Metric);
             foreach (var station in s.StationSnapshots)
-            foreach (var key in metric.Point ? station.SpectralPoints.Select(p => CsvTemplateDefinition.Key(station.StationId, p.PointId, metric.Id)) : [CsvTemplateDefinition.Key(station.StationId, null, metric.Id)])
+            foreach (var key in metric.Point ? station.Points.Where(p => p.SourceId == metric.SourceId).Select(p => CsvTemplateDefinition.Key(station.StationId, p.Key, metric.Id)) : [CsvTemplateDefinition.Key(station.StationId, null, metric.Id)])
             { if (!s.Overrides.TryGetValue(key, out var edit)) s.Overrides[key] = edit = new(); edit.Format = ColumnFormat; }
         });
     }

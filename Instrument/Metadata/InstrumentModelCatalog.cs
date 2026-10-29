@@ -27,13 +27,14 @@ public sealed class InstrumentModelAttribute(string id, string displayName, stri
     /// </summary>
     public string Description { get; } = description;
     /// <summary>
-    /// 可识别的别名集合。
-    /// </summary>
-    public string[] Aliases { get; set; } = Array.Empty<string>();
-    /// <summary>
     /// 型号能力描述类型。
     /// </summary>
     public Type? CapabilitiesType { get; set; }
+
+    /// <summary>
+    /// 型号支持的连接方式，加入型号目录时必须明确声明。
+    /// </summary>
+    public InstrumentConnectionMode[] SupportedConnectionModes { get; set; } = Array.Empty<InstrumentConnectionMode>();
 }
 
 /// <summary>
@@ -43,12 +44,16 @@ public sealed class InstrumentModelAttribute(string id, string displayName, stri
 /// <param name="DisplayName">显示名称。</param>
 /// <param name="Description">描述信息。</param>
 /// <param name="DriverType">实现该型号的驱动类型。</param>
-/// <param name="Aliases">可识别的别名集合。</param>
 /// <param name="CapabilityVersion">型号能力定义版本。</param>
 /// <param name="Ranges">范围集合。</param>
 public sealed record InstrumentModelDescriptor(string Id, string DisplayName, string Description, Type DriverType,
-    IReadOnlyList<string> Aliases, string CapabilityVersion, IReadOnlyList<SourceRangeDefinition> Ranges)
+    string CapabilityVersion, IReadOnlyList<SourceRangeDefinition> Ranges)
 {
+    /// <summary>
+    /// 型号明确支持的连接方式。
+    /// </summary>
+    public IReadOnlyList<InstrumentConnectionMode> SupportedConnectionModes { get; init; } = Array.Empty<InstrumentConnectionMode>();
+
     /// <summary>
     /// 是否实现源表能力。
     /// </summary>
@@ -89,13 +94,12 @@ public sealed class InstrumentModelCatalog
     private InstrumentModelCatalog(List<InstrumentModelDescriptor> models, List<string> diagnostics)
         => (Models, Diagnostics) = (models.AsReadOnly(), diagnostics.AsReadOnly());
     /// <summary>
-    /// 按型号标识或别名查找设备能力描述。
+    /// 按稳定型号 ID 查找设备能力描述。
     /// </summary>
-    /// <param name="idOrAlias">型号标识或别名。</param>
+    /// <param name="id">型号稳定标识。</param>
     /// <returns>匹配的设备型号描述；未找到时为 null。</returns>
-    public InstrumentModelDescriptor? Find(string? idOrAlias) => Models.FirstOrDefault(m =>
-        string.Equals(m.Id, idOrAlias?.Trim(), StringComparison.OrdinalIgnoreCase)
-        || m.Aliases.Append(m.DisplayName).Any(a => string.Equals(a, idOrAlias?.Trim(), StringComparison.OrdinalIgnoreCase)));
+    public InstrumentModelDescriptor? Find(string? id) => Models.FirstOrDefault(m =>
+        string.Equals(m.Id, id?.Trim(), StringComparison.OrdinalIgnoreCase));
     /// <summary>
     /// 扫描类型元数据并收集可用定义。
     /// </summary>
@@ -124,8 +128,9 @@ public sealed class InstrumentModelCatalog
                         throw new InvalidOperationException("型号特性必须标注在具体仪器类上。");
                     if (string.IsNullOrWhiteSpace(metadata.Id) || string.IsNullOrWhiteSpace(metadata.DisplayName))
                         throw new InvalidOperationException("型号 ID 和显示名不能为空。");
-                    var identifiers = metadata.Aliases.Append(metadata.DisplayName).Append(metadata.Id).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                    if (identifiers.Any(x => x.Length == 0 || names.Contains(x))) throw new InvalidOperationException("型号 ID 或别名重复。");
+                    var connectionModes = InstrumentConnectionCapabilities.GetSupportedModes(type);
+                    if (connectionModes.Count == 0) throw new InvalidOperationException("型号必须声明支持的连接方式。");
+                    if (names.Contains(metadata.Id.Trim())) throw new InvalidOperationException("型号 ID 重复。");
                     ISourceRangeCapabilities? capabilities = null;
                     if (metadata.CapabilitiesType is { } provider)
                     {
@@ -137,9 +142,12 @@ public sealed class InstrumentModelCatalog
                         foreach (var range in capabilities.Ranges) { if (range.Value <= 0m) throw new InvalidOperationException("型号量程必须大于 0。"); _ = range.BaseValue; }
                     }
                     models.Add(new(metadata.Id.Trim(), metadata.DisplayName.Trim(), metadata.Description, type,
-                        Array.AsReadOnly(metadata.Aliases.ToArray()), capabilities?.Version ?? "pending",
-                        Array.AsReadOnly(capabilities?.Ranges.ToArray() ?? Array.Empty<SourceRangeDefinition>())));
-                    names.UnionWith(identifiers);
+                        capabilities?.Version ?? "pending",
+                        Array.AsReadOnly(capabilities?.Ranges.ToArray() ?? Array.Empty<SourceRangeDefinition>()))
+                    {
+                        SupportedConnectionModes = connectionModes
+                    });
+                    names.Add(metadata.Id.Trim());
                 }
                 catch (Exception ex) { diagnostics.Add($"{type.FullName}：{ex.Message}"); }
             }

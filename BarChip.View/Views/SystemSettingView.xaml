@@ -48,8 +48,7 @@
             CornerRadius="8"
             Padding="6"
             Margin="12,0,12,4">
-            <StackPanel
-                Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal">
                 <RadioButton
                     Style="{StaticResource SettingsTab}"
                     IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=HardwareView,Mode=OneWay}"

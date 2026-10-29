@@ -14,9 +14,12 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="moduleLoader">按需模块加载器。</param>
 /// <param name="manager">Prism 区域管理器。</param>
-public partial class SystemSettingViewModel(OnDemandModuleLoader moduleLoader,IRegionManager manager) : BindableBase
+public partial class SystemSettingViewModel(OnDemandModuleLoader moduleLoader,IRegionManager manager) : BindableBase, INavigationAware
 {
    private bool _subscribed;
+   private string? _requestedPage;
+   private Guid? _stationId;
+   public bool HasStationContext { get; private set => SetProperty(ref field, value); }
 
    /// <summary>
    /// 在页面加载后初始化内容和导航。
@@ -25,6 +28,8 @@ public partial class SystemSettingViewModel(OnDemandModuleLoader moduleLoader,IR
    private void Loaded()
    {
       if (!_subscribed) { WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged); _subscribed = true; }
+      RegionManager.UpdateRegions();
+      if (_requestedPage is { } page) { _requestedPage = null; NavigateSystemRegion(page); }
       RefreshNavigation();
    }
    /// <summary>
@@ -56,7 +61,8 @@ public partial class SystemSettingViewModel(OnDemandModuleLoader moduleLoader,IR
       var region = manager.Regions[RegionConstant.SystemSetting];
       foreach (var view in region.ActiveViews.ToArray()) region.Deactivate(view);
       region.NavigationService.Journal.Clear();
-      var first = ApplicationPermissions.Groups[2].Pages.FirstOrDefault(p => p.View is not null && PermissionSession.Current.CanAccess(p.Code));
+      var first = ApplicationPermissions.Groups.First(group => group.Code == ApplicationPermissions.Settings).Pages
+         .FirstOrDefault(p => p.View is not null && PermissionSession.Current.CanAccess(p.Code));
       CurrentView = null;
       if (first?.View is { } target) NavigateSystemRegion(target);
    }
@@ -79,4 +85,21 @@ public partial class SystemSettingViewModel(OnDemandModuleLoader moduleLoader,IR
 
       });
    }
+
+   [RelayCommand]
+   private void OpenStationConfiguration()
+   {
+      if (!PermissionSession.Current.CanNavigate(nameof(StationConfigurationView))) return;
+      var parameters = _stationId is { } id ? StationNavigation.For(id) : new NavigationParameters();
+      manager.RequestNavigate(RegionConstant.MainRegion, nameof(StationConfigurationView), parameters);
+   }
+
+   public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+   public void OnNavigatedTo(NavigationContext navigationContext)
+   {
+      _requestedPage = navigationContext.Parameters.TryGetValue<string>("SettingsPage", out var page) ? page : null;
+      _stationId = navigationContext.Parameters.TryGetValue<Guid>("StationId", out var id) ? id : null;
+      HasStationContext = navigationContext.Parameters.TryGetValue<bool>("ReturnToStation", out var value) && value;
+   }
+   public void OnNavigatedFrom(NavigationContext navigationContext) { }
 }

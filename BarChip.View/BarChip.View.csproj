@@ -10,11 +10,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-      <_Parameter1>BarChip.View.Tests</_Parameter1>
-    </AssemblyAttribute>
-  </ItemGroup>
-  <ItemGroup>
     <None Remove="Images\HomePage\关闭.png" />
     <None Remove="Images\HomePage\最大化.png" />
     <None Remove="Images\HomePage\最小化.png" />

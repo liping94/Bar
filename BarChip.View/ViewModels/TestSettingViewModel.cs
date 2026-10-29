@@ -30,7 +30,8 @@ namespace BarChip.View.ViewModels;
 /// <param name="hardware">硬件访问服务。</param>
 public partial class TestSettingViewModel(
    IRegionManager manager, IMapper mapper,
-   OnDemandModuleLoader moduleLoader, AppContext context, HardwareService hardware) : BindableBase
+   OnDemandModuleLoader moduleLoader, AppContext context, HardwareService hardware,
+   StationSelectionStore? selection = null) : BindableBase, INavigationAware
 {
    private bool _initialized;
    private bool _viewLoaded;
@@ -38,18 +39,6 @@ public partial class TestSettingViewModel(
    private bool _savePromptOpen;
    private long _stationVersion;
 
-   /// <summary>
-   /// 源表接口。
-   /// </summary>
-   public HardwarePickerViewModel SourceMeter { get; } = new(hardware, HardwareKind.SourceMeter);
-   /// <summary>
-   /// 光谱仪接口。
-   /// </summary>
-   public HardwarePickerViewModel Spectrometer { get; } = new(hardware, HardwareKind.Spectrometer);
-   /// <summary>
-   /// 运动控制器接口。
-   /// </summary>
-   public HardwarePickerViewModel MotionController { get; } = new(hardware, HardwareKind.MotionController);
    /// <summary>
    /// 设备信息摘要集合。
    /// </summary>
@@ -80,6 +69,7 @@ public partial class TestSettingViewModel(
          var previous = field;
          if (SetProperty(ref field, value))
          {
+            if (value is not null && selection is not null) selection.StationId = value.Id;
             if (previous?.Info is { } oldInfo)
                PropertyChangedEventManager.RemoveHandler(oldInfo, OnStationInfoChanged, "");
             if (value?.Info is { } info)
@@ -101,15 +91,14 @@ public partial class TestSettingViewModel(
    /// 是否具有工位。
    /// </summary>
    public bool HasStation => CurrentStation is not null;
+   public bool ShowStationActions => false;
+   public bool ShowStationDelete => false;
 
    /// <summary>
    /// 刷新硬件访问服务。
    /// </summary>
    private void RefreshHardware()
    {
-      SourceMeter.Select(CurrentStation?.Info?.SourceMeterId);
-      Spectrometer.Select(CurrentStation?.Info?.SpectrometerId);
-      MotionController.Select(CurrentStation?.Info?.MotionControllerId);
       foreach (var summary in DeviceSummaries) summary.Dispose();
       DeviceSummaries.Clear();
       foreach (var binding in CurrentStation?.Info?.DeviceBindings ?? new()) DeviceSummaries.Add(new(binding, hardware));
@@ -122,7 +111,7 @@ public partial class TestSettingViewModel(
    /// <param name="args">事件参数。</param>
    private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
    {
-      if (args.PropertyName is nameof(StationInfo.DeviceBindings) or nameof(StationInfo.SourceMeterId) or nameof(StationInfo.SpectrometerId) or nameof(StationInfo.MotionControllerId))
+      if (args.PropertyName == nameof(StationInfo.DeviceBindings))
          RefreshHardware();
       MarkStationChanged();
    }
@@ -160,7 +149,7 @@ public partial class TestSettingViewModel(
    /// <summary>
    /// 是否允许编辑。
    /// </summary>
-   private bool CanEdit => _initialized && PermissionSession.Current.CanAccess(ApplicationPermissions.StationParameters);
+   private bool CanEdit => _initialized && PermissionSession.Current.CanAccess(ApplicationPermissions.StationConfiguration);
    /// <summary>
    /// 是否允许保存。
    /// </summary>
@@ -174,6 +163,14 @@ public partial class TestSettingViewModel(
    private async Task LoadedAsync()
    {
       _viewLoaded = true;
+      await InitializeWorkspaceAsync();
+      RegionManager.UpdateRegions();
+      NavigateSelection();
+      await InitializeHardwareAsync();
+   }
+
+   internal async Task InitializeWorkspaceAsync()
+   {
       try
       {
          context.BindHardware(hardware);
@@ -185,8 +182,10 @@ public partial class TestSettingViewModel(
                context, nameof(context.StationConfigurationChanged), OnStationConfigurationChanged);
             WeakEventManager<AppContext, Store.ActiveModelChangedEventArgs>.AddHandler(
                context, nameof(context.ActiveModelChanged), OnActiveModelChanged);
+            WeakEventManager<AppContext, Store.StationRemovedEventArgs>.AddHandler(
+               context, nameof(context.StationRemoved), OnStationRemoved);
             Stations = context.Condition!.StationConditions;
-            CurrentStation = Stations.FirstOrDefault();
+            CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
             HasStationChanges = context.HasUnsavedCondition;
             _initialized = true;
             AddStationCommand.NotifyCanExecuteChanged();
@@ -194,18 +193,20 @@ public partial class TestSettingViewModel(
             DeleteStationCommand.NotifyCanExecuteChanged();
             SaveDataCommand.NotifyCanExecuteChanged();
          }
-         RegionManager.UpdateRegions();
-         NavigateSelection();
-         // 硬件目录读取失败不阻止现有参数页使用，也不清空已经保存的引用。
-         try { await hardware.InitializeAsync(); }
-         catch (Exception ex)
-         {
-            Growl.Error(new GrowlInfo { Message = $"硬件目录读取失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true });
-         }
       }
       catch (Exception ex)
       {
          Growl.Error(new GrowlInfo { Message = $"初始化失败：{ex.Message}", WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
+      }
+   }
+
+   internal async Task InitializeHardwareAsync()
+   {
+      // Hardware lookup must not delay the first parameter page navigation.
+      try { await hardware.InitializeAsync(); }
+      catch (Exception ex)
+      {
+         Growl.Error(new GrowlInfo { Message = $"硬件目录读取失败：{ex.Message}", Token = "HomePage", ShowCloseButton = true });
       }
    }
 
@@ -222,7 +223,8 @@ public partial class TestSettingViewModel(
       {
          CurrentStation = null;
          Stations = context.Condition!.StationConditions;
-         CurrentStation = Stations.FirstOrDefault();
+         if (selection?.StationId is { } oldId && Stations.All(s => s.Id != oldId)) selection.StationId = null;
+         CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
          _stationVersion = 0;
          HasStationChanges = context.HasUnsavedCondition;
       }
@@ -372,7 +374,7 @@ public partial class TestSettingViewModel(
          Message = LangService.Instance.GetValue("TsvSaveTip"),
          ConfirmStr = LangService.Instance.GetValue("TsvSure"),
          CancelStr = LangService.Instance.GetValue("TsvCancel"),
-         Token = "TestSetting",
+         Token = "HomePage",
          ActionBeforeClose = confirmed =>
          {
             _savePromptOpen = false;
@@ -397,6 +399,7 @@ public partial class TestSettingViewModel(
       string message;
       try
       {
+         context.PrepareConditionDrafts();
          var version = _stationVersion;
          var success = await context.SaveAsync();
          if (success) await context.SavePendingModelDraftsAsync();
@@ -435,7 +438,7 @@ public partial class TestSettingViewModel(
    /// </summary>
    private void NavigateSelection()
    {
-      if (!_initialized)
+      if (!_initialized || !_viewLoaded)
          return;
       moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
       var target = CurrentStation is null ? nameof(CommonParamView) : nameof(ConditionBaseView);
@@ -469,4 +472,29 @@ public partial class TestSettingViewModel(
    /// 在页面卸载时清理订阅和临时状态。
    /// </summary>
    [RelayCommand] private void Unloaded() => _viewLoaded = false;
+
+   [RelayCommand]
+   private void OpenStationConfiguration()
+   {
+      if (!PermissionSession.Current.CanNavigate(nameof(StationConfigurationView))) return;
+      var parameters = CurrentStation is { } station ? StationNavigation.For(station.Id) : new NavigationParameters();
+      manager.RequestNavigate(RegionConstant.MainRegion, nameof(StationConfigurationView), parameters);
+   }
+
+   public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+   public void OnNavigatedTo(NavigationContext navigationContext)
+   {
+      if (navigationContext.Parameters.TryGetValue<Guid>("StationId", out var id))
+      {
+         if (selection is not null) selection.StationId = id;
+         if (_initialized) CurrentStation = Stations?.FirstOrDefault(s => s.Id == id) ?? Stations?.FirstOrDefault();
+      }
+   }
+   public void OnNavigatedFrom(NavigationContext navigationContext) => _viewLoaded = false;
+
+   private void OnStationRemoved(object? sender, Store.StationRemovedEventArgs args)
+   {
+      if (!_changingStations && CurrentStation?.Id == args.StationId) CurrentStation = Stations?.FirstOrDefault();
+      if (selection?.StationId == args.StationId) selection.StationId = null;
+   }
 }

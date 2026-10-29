@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
@@ -452,7 +452,7 @@ public sealed class CalibrationStationEditor : BindableBase, IDisposable
         _syncingPoints = true;
         try
         {
-            Station.SpectralCondition?.NormalizePointIds();
+            BarChip.Common.Models.PointSourceCatalogue.Validate(Station);
             var source = Station.SpectralCondition?.ConditionItems;
             if (!ReferenceEquals(_spectralPoints, source))
             {

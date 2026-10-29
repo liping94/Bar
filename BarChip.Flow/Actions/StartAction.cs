@@ -3,13 +3,13 @@ using FlowEngine;
 namespace BarChip.Flow.Actions;
 
 [FlowAction(Id, "开始", Display = "流程开始时执行初始化和准备处理。", SupportsScript = true, IconGeometry = "M4,2 L16,9 4,16 Z")]
-public sealed class StartAction : IFlowAction
+public sealed class StartAction : BaseAction
 {
     public const string Id = "builtin.start";
     /// <summary>
     /// 名称。
     /// </summary>
-    public string Name => "开始";
+    public override string Name => "开始";
 
     /// <summary>
     /// 提供开始节点的业务扩展入口，当前不执行设备操作。
@@ -17,7 +17,7 @@ public sealed class StartAction : IFlowAction
     /// <param name="context">执行上下文。</param>
     /// <param name="cancellationToken">用于取消操作的令牌。</param>
     /// <returns>表示异步操作完成的任务。</returns>
-    public Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+    public override Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // 在这里编写开始处理，例如初始化本次测试数据、准备工位。

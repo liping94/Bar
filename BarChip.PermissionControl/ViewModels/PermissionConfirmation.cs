@@ -1,24 +1,24 @@
-using System.Windows;
+using HandyControl.Controls;
+using HandyControl.Data;
 
 namespace BarChip.PermissionControl.ViewModels;
 
-/// <summary>
-/// ViewModel 删除命令使用的统一确认入口。
-/// </summary>
-internal static class PermissionConfirmation
+/// <summary>通过 Growl 的确认回调异步返回结果，不阻塞界面线程。</summary>
+public static class PermissionConfirmation
 {
-   /// <summary>
-   /// 确认当前编辑内容。
-   /// </summary>
-   /// <param name="message">提示或日志消息。</param>
-   /// <returns>确认当前编辑内容是否成功。</returns>
-   internal static bool Confirm(string message)
+   public static async Task<bool> ConfirmAsync(string message, string? token = null, CancellationToken cancellationToken = default)
    {
-      return MessageBox.Show(
-         message,
-         "确认操作",
-         MessageBoxButton.YesNo,
-         MessageBoxImage.Warning,
-         MessageBoxResult.No) == MessageBoxResult.Yes;
+      if (cancellationToken.IsCancellationRequested) return false;
+      var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+      using var registration = cancellationToken.Register(() => completion.TrySetResult(false));
+      Growl.Ask(new GrowlInfo
+      {
+         Message = message,
+         Token = token,
+         ConfirmStr = "确认",
+         CancelStr = "取消",
+         ActionBeforeClose = confirmed => { completion.TrySetResult(confirmed); return true; }
+      });
+      return await completion.Task;
    }
 }

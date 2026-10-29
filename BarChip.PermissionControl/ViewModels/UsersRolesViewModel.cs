@@ -66,7 +66,7 @@ public sealed class AccessGroup : BindableBase
    /// <param name="readOnly">是否禁止编辑。</param>
    public AccessGroup(string name, IEnumerable<AccessChoice> pages, bool readOnly = false)
    {
-      Name = name; Pages = new(pages); IsReadOnly = readOnly;
+      Name = name; Pages = [.. pages]; IsReadOnly = readOnly;
       IsExpanded = name == "测试参数";
       foreach (var page in Pages) page.PropertyChanged += (_, _) => { if (!_updating) Refresh(); };
    }
@@ -112,7 +112,49 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <summary>
    /// 确认操作的回调。
    /// </summary>
-   public Func<string, bool> Confirm { get; set; } = PermissionConfirmation.Confirm;
+   public Func<string, Task<bool>>? Confirm { get; set; }
+   private bool _confirmationPending;
+   private int _confirmationVersion;
+   private CancellationTokenSource? _confirmationCancellation;
+   public bool CanInteract => !_confirmationPending;
+
+   /// <summary>离开视图时取消待确认操作，旧提示不能影响之后的编辑。</summary>
+   public void CancelConfirmation()
+   {
+      _confirmationVersion++;
+      _confirmationCancellation?.Cancel();
+      HandyControl.Controls.Growl.Clear("PermissionManagement");
+   }
+
+   private async Task<bool> AskAsync(string message)
+   {
+      if (_confirmationPending) return false;
+      var version = _confirmationVersion;
+      _confirmationPending = true; RaisePropertyChanged(nameof(CanInteract)); SaveCommand.NotifyCanExecuteChanged();
+      using var cancellation = new CancellationTokenSource();
+      _confirmationCancellation = cancellation;
+      try
+      {
+         var result = await (Confirm?.Invoke(message) ?? PermissionConfirmation.ConfirmAsync(message, "PermissionManagement", cancellation.Token));
+         return result && version == _confirmationVersion;
+      }
+      finally
+      {
+         _confirmationCancellation = null;
+         _confirmationPending = false; RaisePropertyChanged(nameof(CanInteract)); SaveCommand.NotifyCanExecuteChanged();
+      }
+   }
+
+   /// <summary>选择绑定先恢复旧值，确认后再切换，取消时保留草稿。</summary>
+   private async void ChangeSelection(string property, Action apply)
+   {
+      if (_loading) { apply(); return; }
+      if (_confirmationPending) { RestoreSelection(property); return; }
+      if (!IsDirty) { apply(); return; }
+      RestoreSelection(property);
+      try { if (await LeaveDraftAsync()) apply(); }
+      catch (Exception ex) { Message = ex.Message; }
+   }
    /// <summary>
    /// 初始化 UsersRolesViewModel 实例。
    /// </summary>
@@ -138,23 +180,23 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <summary>
    /// 用户集合。
    /// </summary>
-   public ObservableCollection<UserAccount> Users { get; } = new();
+   public ObservableCollection<UserAccount> Users { get; } = [];
    /// <summary>
    /// 角色集合。
    /// </summary>
-   public ObservableCollection<RoleDefinition> Roles { get; } = new();
+   public ObservableCollection<RoleDefinition> Roles { get; } = [];
    /// <summary>
    /// 可分配的角色选项。
    /// </summary>
-   public ObservableCollection<AccessChoice> RoleChoices { get; } = new();
+   public ObservableCollection<AccessChoice> RoleChoices { get; } = [];
    /// <summary>
    /// 用户的权限预览。
    /// </summary>
-   public ObservableCollection<AccessGroup> UserAccess { get; } = new();
+   public ObservableCollection<AccessGroup> UserAccess { get; } = [];
    /// <summary>
    /// 角色的权限配置。
    /// </summary>
-   public ObservableCollection<AccessGroup> RoleAccess { get; } = new();
+   public ObservableCollection<AccessGroup> RoleAccess { get; } = [];
    /// <summary>
    /// 筛选后的用户集合。
    /// </summary>
@@ -166,15 +208,15 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <summary>
    /// 当前选中的页签。
    /// </summary>
-   public int SelectedTab { get => _tab; set { if (_tab == value) return; if (!LeaveDraft()) { RestoreSelection(nameof(SelectedTab)); return; } SetProperty(ref _tab, value); Reload(); } }
+   public int SelectedTab { get => _tab; set { if (_tab == value) return; ChangeSelection(nameof(SelectedTab), () => { SetProperty(ref _tab, value, nameof(SelectedTab)); Reload(); }); } }
    /// <summary>
    /// 当前选中的用户信息。
    /// </summary>
-   public UserAccount? SelectedUser { get => _user; set { if (ReferenceEquals(_user, value)) return; if (!_loading && !LeaveDraft()) { RestoreSelection(nameof(SelectedUser)); return; } SetProperty(ref _user, value); LoadUser(); } }
+   public UserAccount? SelectedUser { get => _user; set { if (ReferenceEquals(_user, value)) return; ChangeSelection(nameof(SelectedUser), () => { SetProperty(ref _user, value, nameof(SelectedUser)); LoadUser(); }); } }
    /// <summary>
    /// 当前选中的角色信息。
    /// </summary>
-   public RoleDefinition? SelectedRole { get => _role; set { if (ReferenceEquals(_role, value)) return; if (!_loading && !LeaveDraft()) { RestoreSelection(nameof(SelectedRole)); return; } SetProperty(ref _role, value); LoadRole(); } }
+   public RoleDefinition? SelectedRole { get => _role; set { if (ReferenceEquals(_role, value)) return; ChangeSelection(nameof(SelectedRole), () => { SetProperty(ref _role, value, nameof(SelectedRole)); LoadRole(); }); } }
    /// <summary>
    /// 恢复当前选择。
    /// </summary>
@@ -256,7 +298,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// 处理离开当前用户或角色编辑前的草稿。
    /// </summary>
    /// <returns>处理离开当前用户或角色编辑前的草稿是否成功。</returns>
-   private bool LeaveDraft() => !IsDirty || Confirm("还有未保存的更改，是否放弃本次修改？");
+   private async Task<bool> LeaveDraftAsync() => CanInteract && (!IsDirty || await AskAsync("还有未保存的更改，是否放弃本次修改？"));
    /// <summary>
    /// 当前操作所需的权限编码。
    /// </summary>
@@ -268,13 +310,15 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <param name="e">事件参数。</param>
    private void AccessChanged(object? sender, EventArgs e)
    {
+      CancelConfirmation();
       SaveCommand.NotifyCanExecuteChanged();
       if (!PermissionSession.Current.CanAccess(RequiredCode))
       {
-         _loading = true; Password = ""; _loading = false; IsDirty = false;
+         _loading = true; Password = ""; IsDirty = false;
          if (PermissionSession.Current.CanAccess(ApplicationPermissions.Users)) SelectedTab = 0;
          else if (PermissionSession.Current.CanAccess(ApplicationPermissions.Roles)) SelectedTab = 1;
          else CloseAction?.Invoke();
+         _loading = false;
       }
    }
    /// <summary>
@@ -303,7 +347,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
       _newUser = _user is not null && Users.All(u => u.Id != _user.Id);
       DisplayName = _user?.DisplayName ?? ""; LoginName = _user?.UserName ?? ""; Password = ""; UserEnabled = _user?.IsEnabled != false;
       RoleChoices.Clear();
-      var assigned = _user is not null && !_newUser ? _store.GetUserRoleIds(_user.Id!) : Array.Empty<string>();
+      var assigned = _user is not null && !_newUser ? _store.GetUserRoleIds(_user.Id!) : [];
       foreach (var role in Roles)
       {
          var choice = new AccessChoice { Id = role.Id, Name = role.Name + (role.IsEnabled ? "" : "（已停用）"), IsSelected = assigned.Contains(role.Id), CanEdit = !IsSuperAdministrator };
@@ -321,7 +365,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
       if (_store is null || _user is null) return;
       var data = _store.LoadDataSet();
       var preview = new UserAccount { Id = "preview", UserName = "preview", DisplayName = "preview", IsEnabled = UserEnabled, IsSuperAdministrator = IsSuperAdministrator };
-      using var service = new PermissionService(new(data.Modules, new[] { preview }, data.Roles,
+      using var service = new PermissionService(new(data.Modules, [preview], data.Roles,
          RoleChoices.Where(c => c.IsSelected).Select(c => new UserRoleAssignment(preview.Id, c.Id)), data.PermissionRules.Where(r => r.SubjectType == PermissionSubjectType.Role)));
       UserAccess.Clear();
       foreach (var group in ApplicationPermissions.Groups)
@@ -343,8 +387,8 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          IsEnabled = true
       };
       var leafIds = data.Modules.Where(m => ApplicationPermissions.Pages.Any(p => p.Code == m.Code)).Select(m => m.Id).ToHashSet();
-      return new(new(data.Modules, new[] { new UserAccount { Id = "preview", UserName = "preview" } }, new[] { role },
-         new[] { new UserRoleAssignment("preview", role.Id) }, data.PermissionRules.Where(r => r.SubjectType == PermissionSubjectType.Role && r.SubjectId == role.Id && (!retainedOnly || !leafIds.Contains(r.ModuleId)))));
+      return new(new(data.Modules, [new UserAccount { Id = "preview", UserName = "preview" }], [role],
+         [new UserRoleAssignment("preview", role.Id)], data.PermissionRules.Where(r => r.SubjectType == PermissionSubjectType.Role && r.SubjectId == role.Id && (!retainedOnly || !leafIds.Contains(r.ModuleId)))));
    }
    /// <summary>
    /// 加载角色信息。
@@ -377,33 +421,34 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// <summary>
    /// 创建新的用户编辑草稿。
    /// </summary>
-   [RelayCommand] private void NewUser()
+   [RelayCommand] private async Task NewUser()
    {
-      if (!PermissionSession.Current.CanAccess(ApplicationPermissions.Users) || !LeaveDraft()) return;
+      if (!PermissionSession.Current.CanAccess(ApplicationPermissions.Users) || !await LeaveDraftAsync()) return;
       _loading = true; SelectedUser = new UserAccount { Id = Guid.NewGuid().ToString("N"), UserName = "" }; _loading = false; IsDirty = true;
    }
    /// <summary>
    /// 创建新的角色编辑草稿。
    /// </summary>
-   [RelayCommand] private void NewRole()
+   [RelayCommand] private async Task NewRole()
    {
-      if (!PermissionSession.Current.CanAccess(ApplicationPermissions.Roles) || !LeaveDraft()) return;
+      if (!PermissionSession.Current.CanAccess(ApplicationPermissions.Roles) || !await LeaveDraftAsync()) return;
       _loading = true; SelectedRole = new RoleDefinition(Guid.NewGuid().ToString("N"), ""); _loading = false; IsDirty = true;
    }
    /// <summary>
    /// 判断当前编辑内容是否允许保存。
    /// </summary>
    /// <returns>当前编辑内容是否允许保存的判断结果。</returns>
-   private bool CanSave() => IsDirty && PermissionSession.Current.CanAccess(RequiredCode);
+   private bool CanSave() => CanInteract && IsDirty && PermissionSession.Current.CanAccess(RequiredCode);
    /// <summary>
    /// 保存当前编辑内容。
    /// </summary>
-   [RelayCommand(CanExecute = nameof(CanSave))] private void Save()
+   [RelayCommand(CanExecute = nameof(CanSave))] private async Task Save()
    {
       try
       {
+         if (!CanInteract) return;
          PermissionSession.Current.Demand(RequiredCode);
-         if (SelectedTab == 0) SaveUser(); else if (!SaveRole()) return;
+         if (SelectedTab == 0) SaveUser(); else if (!await SaveRole()) return;
          Reload(); Message = "已保存，权限已同步生效。";
       }
       catch (Exception e) { Message = e.GetBaseException().Message; }
@@ -429,7 +474,7 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
    /// 保存角色信息。
    /// </summary>
    /// <returns>保存角色信息是否成功。</returns>
-   private bool SaveRole()
+   private async Task<bool> SaveRole()
    {
       if (_role is null || string.IsNullOrWhiteSpace(RoleName)) throw new InvalidOperationException("请填写角色名称。");
       var modules = _store!.GetModules().ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
@@ -444,42 +489,45 @@ public partial class UsersRolesViewModel : BindableBase, IDialogResultable<bool>
          else if (old.Any(r => r.ModuleId == module.Id && r.Effect == PermissionEffect.Deny) || inherited.HasPermission("preview", choice.Id))
             rules.Add(new(PermissionSubjectType.Role, _role.Id, module.Id, PermissionEffect.Deny));
       }
-      if (!_newRole && _store.GetUsers().Any(u => _store.GetUserRoleIds(u.Id!).Contains(_role.Id)) && !Confirm("保存后，使用该角色的用户将立即按新的页签权限访问。是否保存？")) return false;
+      if (!_newRole && _store.GetUsers().Any(u => _store.GetUserRoleIds(u.Id!).Contains(_role.Id)) && !await AskAsync("保存后，使用该角色的用户将立即按新的页签权限访问。是否保存？")) return false;
+      PermissionSession.Current.Demand(ApplicationPermissions.Roles);
       _store.SaveRoleWithPermissions(_role with { Name = RoleName.Trim(), Description = Description.Trim(), IsEnabled = RoleEnabled }, rules);
       return true;
    }
    /// <summary>
    /// 发起放弃当前草稿的操作。
    /// </summary>
-   [RelayCommand] private void Discard() { Reload(); }
+   [RelayCommand] private void Discard() { if (CanInteract) Reload(); }
    /// <summary>
    /// 删除用户信息。
    /// </summary>
-   [RelayCommand] private void DeleteUser()
+   [RelayCommand] private async Task DeleteUser()
    {
       try
       {
+         if (!CanInteract) return;
          PermissionSession.Current.Demand(ApplicationPermissions.Users);
          if (_user is null || _newUser || IsSuperAdministrator) return;
-         if (Confirm($"删除用户「{_user.EffectiveDisplayName}」及其角色关联？")) { _store!.DeleteUser(_user.Id!); Reload(); }
+         if (await AskAsync($"删除用户「{_user.EffectiveDisplayName}」及其角色关联？")) { PermissionSession.Current.Demand(ApplicationPermissions.Users); _store!.DeleteUser(_user.Id!); Reload(); }
       }
       catch (Exception e) { Message = e.Message; }
    }
    /// <summary>
    /// 删除角色信息。
    /// </summary>
-   [RelayCommand] private void DeleteRole()
+   [RelayCommand] private async Task DeleteRole()
    {
       try
       {
+         if (!CanInteract) return;
          PermissionSession.Current.Demand(ApplicationPermissions.Roles);
          if (_role is null || _newRole) return;
-         if (Confirm($"删除角色「{_role.Name}」？正在使用的角色需要先解除用户关联。")) { _store!.DeleteRole(_role.Id); Reload(); }
+         if (await AskAsync($"删除角色「{_role.Name}」？正在使用的角色需要先解除用户关联。")) { PermissionSession.Current.Demand(ApplicationPermissions.Roles); _store!.DeleteRole(_role.Id); Reload(); }
       }
       catch (Exception e) { Message = e.Message; }
    }
    /// <summary>
    /// 确认草稿处理结果后清空密码并关闭编辑窗口。
    /// </summary>
-   [RelayCommand] private void Close() { if (LeaveDraft()) { _loading = true; Password = ""; _loading = false; CloseAction?.Invoke(); } }
+   [RelayCommand] private async Task Close() { if (await LeaveDraftAsync()) { _loading = true; Password = ""; _loading = false; CloseAction?.Invoke(); } }
 }

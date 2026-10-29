@@ -16,17 +16,8 @@ public abstract class TspInstrumentBase : SourceMeter
     /// 初始化 TspInstrumentBase 实例。
     /// </summary>
     /// <param name="options">配置选项。</param>
-    protected TspInstrumentBase(InstrumentOptions options)
+    protected TspInstrumentBase(InstrumentOption options)
         : base(options)
-    {
-    }
-
-    /// <summary>
-    /// 初始化 TspInstrumentBase 实例。
-    /// </summary>
-    /// <param name="communication">仪器通信连接。</param>
-    protected TspInstrumentBase(ICommunication communication)
-        : base(communication)
     {
     }
 

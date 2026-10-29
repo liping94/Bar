@@ -7,7 +7,7 @@ namespace BarChip.Flow.Actions;
 /// 初始化 DualSourceAccessAction 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-[FlowAction("example.dual-source", "双源表设备访问示例", Display = "按 smu1、smu2 获取两台源表；仅演示访问，不执行扫描。", SupportsScript = true, Icon = "Liv")]
+//[FlowAction("example.dual-source", "双源表设备访问示例", Display = "按 smu1、smu2 获取两台源表；仅演示访问，不执行扫描。", SupportsScript = true, Icon = "Liv")]
 public sealed class DualSourceAccessAction(IStationHardware hardware) : IFlowAction
 {
     /// <summary>

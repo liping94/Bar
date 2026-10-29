@@ -2,6 +2,7 @@
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Accounts.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Devices.xaml"/>
+        <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Database.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Parameters.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Conditions.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Navigation.xaml"/>
@@ -9,5 +10,6 @@
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Flow.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Operation.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Dialogs.xaml"/>
+        <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/TestModels.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using BarChip.PermissionControl;
 using BarChip.View.Models;
@@ -22,7 +22,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     private CsvTemplateDefinition _definition = new();
     private readonly Stack<string> _undo = new(), _redo = new();
     private string _saved = "";
-    private bool _initialized, _persisted, _legacy;
+    private bool _initialized, _persisted;
     /// <summary>
     /// 初始化 CsvTemplateDesignerViewModel 实例。
     /// </summary>
@@ -144,12 +144,12 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     private async Task LoadModelAsync()
     {
         var catalog = new CsvTemplateCatalog(_context.Condition, _context.CsvSources);
-        var stored = await _context.CsvTemplates.LoadAsync();
-        var definition = stored?.Designer is { } designer ? CsvTemplateDefinition.Parse(designer) : CsvTemplateDefinition.Create(catalog);
-        _catalog = catalog; _definition = definition; _legacy = stored is not null && stored.Designer is null;
-        _persisted = stored?.Designer is not null; _saved = CurrentJson; _initialized = true;
+        var loaded = await _context.CsvTemplates.LoadForEditingAsync(catalog);
+        _catalog = catalog; _definition = loaded.Definition;
+        _persisted = loaded.IsSaved;
+        _saved = loaded.IsSaved ? CurrentJson : ""; _initialized = true;
         _undo.Clear(); _redo.Clear(); EndEdit(); CloseOverlay();
-        Message = _legacy ? "当前文件来自旧编辑方式，已打开新方案的初始草稿；保存时会备份旧文件。" : "";
+        Message = "";
         RefreshPreview();
     }
     /// <summary>
@@ -228,9 +228,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         var template = Snapshot(); var json = CurrentJson; IsBusy = true;
         try
         {
-            if (_legacy && File.Exists(_context.CsvTemplates.FilePath))
-                File.Copy(_context.CsvTemplates.FilePath, _context.CsvTemplates.FilePath + ".legacy-" + DateTime.Now.ToString("yyyyMMddHHmmssfff"), false);
-            await _context.CsvTemplates.SaveAsync(template); _saved = json; _persisted = true; _legacy = false; Message = "模板已保存到当前型号。";
+            await _context.CsvTemplates.SaveAsync(template); _saved = json; _persisted = true; Message = "模板已保存到当前型号。";
         }
         finally { IsBusy = false; Notify(); }
     }
@@ -250,8 +248,9 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         if (json.Length > 1024 * 1024) throw new InvalidDataException("模板文件不能超过 1 MB。");
         var root = JObject.Parse(json.TrimStart('\ufeff'));
         var state = root["kind"] is not null ? root : CsvDocumentJson.Deserialize(json).Designer
-            ?? throw new InvalidDataException("此模板没有新方案的分组定义，请选择新模板或 HTML 原型导出的版本 2 模板。");
-        UpdateDefinition(state); Message = "模板已导入。工位和点位按 ID 匹配，未匹配的来源需要重新选择。"; Notify();
+            ?? throw new InvalidDataException("此模板没有新方案的分组定义，请重新配置版本 3 模板。");
+        UpdateDefinition(state); Message = "模板已导入。工位和点位按 ID 匹配；不可用的字段已保留，请按提示处理。";
+        Notify();
     }
     /// <summary>
     /// 读取并验证导入的 CSV 模板文件。
@@ -300,7 +299,13 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     /// 在型号切换后重新加载该型号的配置。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
-    public async Task ReloadForModelAsync() { await LoadModelAsync(); Notify(); }
+    public async Task ReloadForModelAsync()
+    {
+        _initialized = false; IsBusy = true; Message = "";
+        try { await LoadModelAsync(); }
+        catch (Exception ex) { Error = "模板加载失败：" + ex.Message; Preview = null; }
+        finally { IsBusy = false; Notify(); }
+    }
     /// <summary>
     /// CSV 模板编辑内容及撤销重做历史的快照。
     /// </summary>
@@ -309,14 +314,13 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     /// <param name="Undo">可撤销的编辑历史。</param>
     /// <param name="Redo">可重做的编辑历史。</param>
     /// <param name="Persisted">是否已保存到文件。</param>
-    /// <param name="Legacy">是否采用旧版配置。</param>
     /// <param name="Message">提示或日志消息。</param>
-    private sealed record Checkpoint(string Json, string Saved, string[] Undo, string[] Redo, bool Persisted, bool Legacy, string Message);
+    private sealed record Checkpoint(string Json, string Saved, string[] Undo, string[] Redo, bool Persisted, string Message);
     /// <summary>
     /// 捕获当前页面尚未保存的编辑状态。
     /// </summary>
     /// <returns>可用于恢复当前编辑状态的草稿快照。</returns>
-    public object CaptureDraft() => new Checkpoint(CurrentJson, _saved, _undo.ToArray(), _redo.ToArray(), _persisted, _legacy, Message);
+    public object CaptureDraft() => new Checkpoint(CurrentJson, _saved, _undo.ToArray(), _redo.ToArray(), _persisted, Message);
     /// <summary>
     /// 恢复此前捕获的编辑状态。
     /// </summary>
@@ -326,7 +330,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         var state = (Checkpoint)checkpoint; _definition = CsvTemplateDefinition.Parse(JObject.Parse(state.Json)); _saved = state.Saved;
         _undo.Clear(); foreach (var item in Enumerable.Reverse(state.Undo)) _undo.Push(item);
         _redo.Clear(); foreach (var item in Enumerable.Reverse(state.Redo)) _redo.Push(item);
-        _persisted = state.Persisted; _legacy = state.Legacy; Message = state.Message; RefreshSources();
+        _persisted = state.Persisted; Message = state.Message; RefreshSources();
     }
     /// <summary>
     /// 判断当前页面实例能否复用于本次导航。

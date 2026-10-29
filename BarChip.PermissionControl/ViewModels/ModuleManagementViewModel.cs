@@ -204,14 +204,16 @@ public partial class ModuleManagementViewModel : BindableBase
    /// 删除当前模块。调用前应由界面向管理员确认。
    /// </summary>
    [RelayCommand(CanExecute = nameof(CanDeleteSelectedModule))]
-   private void DeleteSelectedModule()
+   private async Task DeleteSelectedModule()
    {
       if (SelectedNode is null)
          return;
 
-      if (!PermissionConfirmation.Confirm("确定删除当前模块吗？存在子模块时不会执行删除。"))
+      var selected = SelectedNode;
+      if (!await PermissionConfirmation.ConfirmAsync("确定删除当前模块吗？存在子模块时不会执行删除。"))
          return;
 
+      if (!Equals(selected, SelectedNode)) return;
       ExecuteDatabaseAction(() =>
       {
          _store.DeleteModule(SelectedNode.Module.Id);

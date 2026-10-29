@@ -235,7 +235,7 @@ public sealed class ClassificationRuleEditor : BindableBase, IDisposable
     /// <summary>
     /// 属性元数据路径。
     /// </summary>
-    public string PropertyPath => SelectedMetric?.PropertyPath ?? (Model.Target is { } target ? $"{target.CollectionPath ?? ""}{(target.PointId is null ? "" : "[缺失点位]")}{(target.CollectionPath is null ? "" : ".")}{target.MemberPath}" : "");
+    public string PropertyPath => SelectedMetric?.PropertyPath ?? (Model.Target is { } target ? $"{target.CollectionId ?? ""}{(target.PointId is null ? "" : "[缺失点位]")}{(target.CollectionId is null ? "" : ".")}{target.MetricId}" : "");
     /// <summary>
     /// 刷新界面或缓存中的当前状态。
     /// </summary>

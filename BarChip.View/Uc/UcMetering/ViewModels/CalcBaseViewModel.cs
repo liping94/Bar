@@ -27,7 +27,7 @@ public abstract partial class CalcBaseViewModel : BindableBase
    /// <summary>
    /// 计量算法项集合。
    /// </summary>
-   public ObservableCollection<FuncItem> FuncItems { get; } = new();
+   public ObservableCollection<FuncItem> FuncItems { get; } = [];
 
    /// <summary>
    /// 可添加的算法项。
@@ -62,10 +62,10 @@ public abstract partial class CalcBaseViewModel : BindableBase
       FuncItems.Clear();
       AddFunItems.Clear();
 
-      foreach (var item in funcItems ?? Enumerable.Empty<FuncItem>())
+      foreach (var item in funcItems ?? [])
          FuncItems.Add(item);
 
-      foreach (var item in addFunItems ?? Enumerable.Empty<AddFunItem>())
+      foreach (var item in addFunItems ?? [])
          AddFunItems.Add(item);
 
       if (savedMode is null)

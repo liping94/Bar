@@ -110,4 +110,4 @@ client.Dispose();
 
 ## 与工位硬件层的关系
 
-运动控制访问通过硬件运行时及设备租约借用本客户端。当前单连接严格 FIFO，请求关联用本地 TaskId；它不表示服务端支持任意乱序响应。调用方仍需处理超时、取消和重连后的业务状态。整体分层见 [综合技术说明](../PROJECT_GUIDE.md)，设备借用回归位于 [BarChip.Hardware.Tests](../BarChip.Hardware.Tests/README.md)。
+运动控制访问通过硬件运行时及设备租约借用本客户端。当前单连接严格 FIFO，请求关联用本地 TaskId；它不表示服务端支持任意乱序响应。调用方仍需处理超时、取消和重连后的业务状态。整体分层见 [综合技术说明](../PROJECT_GUIDE.md)，设备借用方式见 [硬件层说明](../BarChip.Hardware/README.md)。

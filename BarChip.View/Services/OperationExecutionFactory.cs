@@ -27,7 +27,7 @@ public sealed class OperationExecutionFactory(OnDemandModuleLoader modules, ICon
    public Task<OperationExecutionService> GetAsync()
    {
       modules.Load(PrismModuleNames.FlowRuntimeModule);
-      if (_creation is null || _creation.IsFaulted) _creation = Task.Run(() => container.Resolve<OperationExecutionService>());
+      if (_creation is null || _creation.IsFaulted) _creation = Task.Run(container.Resolve<OperationExecutionService>);
       return _creation;
    }
 }

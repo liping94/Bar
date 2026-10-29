@@ -1,33 +1,33 @@
+﻿using Newtonsoft.Json;
 namespace BarChip.Common.Models;
 
-/// <summary>
-/// 数值属性表示可分档叶子；集合或对象属性表示可展开的分组。
-/// </summary>
-/// <param name="displayName">显示名称。</param>
-[AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
+/// <summary>数值指标或结果集合；Id 是稳定业务身份。</summary>
+[AttributeUsage(AttributeTargets.Property)]
 public sealed class GradeAttribute(string displayName) : Attribute
 {
-    /// <summary>
-    /// 显示名称。
-    /// </summary>
     public string DisplayName { get; } = displayName;
+    public string Id { get; set; } = "";
+    public string? Source { get; set; }
+    public string Unit { get; set; } = "";
 }
 
-/// <summary>
-/// 配置点与结果点共享的持久化身份，不依赖数组位置。
-/// </summary>
-public interface IGradePoint
+/// <summary>声明工位属性或其内部集合为配置点来源。</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PointSourceAttribute(string id, string? itemsProperty = null) : Attribute
 {
-    /// <summary>
-    /// 测量点的稳定标识。
-    /// </summary>
-    Guid PointId { get; }
+    public string Id { get; } = id;
+    public string? ItemsProperty { get; } = itemsProperty;
 }
 
-/// <summary>
-/// 通过成员路径和稳定测量点标识定位的判定指标。
-/// </summary>
-/// <param name="MemberPath">结果数值属性路径。</param>
-/// <param name="CollectionPath">数据集合路径。</param>
-/// <param name="PointId">测量点的稳定标识。</param>
-public sealed record GradeMetricTarget(string MemberPath, string? CollectionPath = null, Guid? PointId = null);
+public interface IGradePoint { Guid PointId { get; } }
+
+/// <summary>持久化规则使用业务标识，属性路径只在目录内部解析。</summary>
+[JsonObject(MissingMemberHandling = MissingMemberHandling.Error)]
+public sealed record GradeMetricTarget([property: JsonProperty(Required = Required.Always)] string MetricId, string? CollectionId = null, Guid? PointId = null);
+
+/// <summary>结果身份由通用写入器从运行计划复制，不在结果 DTO 中随机创建。</summary>
+public abstract class ResultPointBase : IGradePoint
+{
+    [JsonRequired]
+    public Guid PointId { get; set; }
+}

@@ -1,4 +1,4 @@
-# 工位流程配置
+﻿# 工位流程配置
 
 入口：**参数设置 → 选中工位 → 流程配置**。先从左侧拖入 Action，再把开始节点右侧端口连接到 Action 左侧端口，依次连接到结束节点。连线决定执行顺序，与坐标、保存文件中的数组顺序无关。
 
@@ -251,18 +251,14 @@ pnpm build
 
 提交源文件、锁文件及更新后的 `dist`。`dist` 内保留 Monaco 许可证和打包器生成的许可声明。脚本窗口使用本地虚拟站点和 JSON 消息桥传递文本，不把用户 C# 拼接成 JavaScript。
 
-## 验证
+## 构建与验证
 
 ```text
-dotnet run --project BarChip.Flow.Tests
-dotnet run --project FlowEngine.Tests
-dotnet run --project BarChip.View.Tests -- --filter Flow
-dotnet run --project BarChip.View.Tests
+dotnet build BarChip.Flow/BarChip.Flow.csproj
+dotnet build BarChip.App/BarChip.App.csproj
 ```
 
-UI 测试使用隐藏 WPF 宿主、临时参数文件和独立 WebView 配置。可设置 `BAR_FLOW_PREVIEW_DIR` 输出实际画布及脚本编辑器截图。测试不连接设备、不读写正式 Param 文件。
-
-本次结果及原有失败项见 [验证记录](VERIFICATION.md)。
+流程修改后，在开发环境中检查动作目录、图结构校验、脚本诊断、保存恢复及暂停和取消行为。界面修改同时检查画布、脚本窗口与深浅主题。
 
 ## 代码阅读与曲线数据
 
@@ -270,4 +266,8 @@ UI 测试使用隐藏 WPF 宿主、临时参数文件和独立 WebView 配置。
 
 动作通过 `OperationRunData` 提交曲线：Action 键决定图表来源，节点 ID、扫描序号和光谱点决定运行实例，`SourceKey` 匹配 Series。`RecordCurrentCurves` 替换整图，追加接口用于流式采样；共用 X 的多列数据应一次提交以保持通道一致。新增键无需增加专属图表控件。
 
-完整原理见 [综合技术说明](../PROJECT_GUIDE.md)，曲线配置见 [图表接入](../BarChip.View/新增图表类型接入说明.md)。使用 `dotnet run --project BarChip.Flow.Tests` 验证目录、图结构、脚本、快照和曲线数据。
+完整原理见 [综合技术说明](../PROJECT_GUIDE.md)，曲线配置见 [图表接入](../BarChip.View/新增图表类型接入说明.md)。
+
+## 声明式测量点执行
+
+Action 通过 FlowAction.PointSource 声明逐点执行，生产执行器从 OperationRunData.PointPlan 取得点并设置 CurrentPoint。CurrentPoint.Configuration<T>() 返回独立条件副本，使用 RecordPoint(r => r.OsaPoints, new OsaPoint { ... }) 写入完整结果。RequiresCurve 独立控制曲线要求。新集合不增加执行器分支，详见 [从零接入测量集合](../BarChip.View/分档扩展与集合来源接入说明.md)。

@@ -98,17 +98,9 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
         set { if (SetProperty(ref field, value)) ConfirmPasswordError = ""; }
     } = "";
     /// <summary>
-    /// 密码长度是否符合要求。
+    /// 与凭据创建规则一致：至少包含一个非空白字符，不裁剪用户输入。
     /// </summary>
-    public bool HasLength => NewPassword.Length is >= 8 and <= 32;
-    /// <summary>
-    /// 密码是否同时包含字母和数字。
-    /// </summary>
-    public bool HasLettersAndDigits => NewPassword.Any(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z') && NewPassword.Any(c => c is >= '0' and <= '9');
-    /// <summary>
-    /// 当前值是否与原值不同。
-    /// </summary>
-    public bool IsDifferent => Password.Length > 0 && NewPassword.Length > 0 && Password != NewPassword;
+    public bool HasValidPassword => !string.IsNullOrWhiteSpace(NewPassword);
     /// <summary>
     /// 密码错误信息。
     /// </summary>
@@ -286,7 +278,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
     /// </summary>
     private void NotifyRules()
     {
-        RaisePropertyChanged(nameof(HasLength)); RaisePropertyChanged(nameof(HasLettersAndDigits)); RaisePropertyChanged(nameof(IsDifferent));
+        RaisePropertyChanged(nameof(HasValidPassword));
     }
 
     /// <summary>
@@ -321,7 +313,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
         PasswordError = string.IsNullOrWhiteSpace(Password) ? (IsSwitch ? "请输入所选账号的登录密码。" : "请输入原密码。") : "";
         if (!IsSwitch)
         {
-            NewPasswordError = !HasLength ? "新密码长度需为 8–32 位。" : !HasLettersAndDigits ? "新密码需要同时包含字母和数字。" : !IsDifferent ? "新密码不能与原密码相同。" : "";
+            NewPasswordError = !HasValidPassword ? "新密码需至少包含一个非空白字符。" : "";
             ConfirmPasswordError = ConfirmPassword.Length == 0 ? "请再次输入新密码。" : ConfirmPassword != NewPassword ? "两次输入的新密码不一致。" : "";
         }
         var invalid = PasswordError.Length > 0 ? "PasswordInput" : NewPasswordError.Length > 0 ? "NewPasswordInput" : ConfirmPasswordError.Length > 0 ? "ConfirmPasswordInput" : null;

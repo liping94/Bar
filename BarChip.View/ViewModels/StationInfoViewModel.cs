@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using BarChip.Hardware.Abstractions;
 
 namespace BarChip.View.ViewModels;
@@ -39,6 +41,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// 错误说明。
    /// </summary>
    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
+   public event EventHandler? Changed;
 
    /// <summary>
    /// 初始化当前对象的编辑或运行状态。
@@ -54,7 +57,45 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Groups.Clear();
       foreach (var kind in new[] { HardwareKind.SourceMeter, HardwareKind.Spectrometer, HardwareKind.MotionController })
          Groups.Add(new(this, hardware, kind, Result.DeviceBindings));
+      Result.PropertyChanged += InputChanged;
+      foreach (var group in Groups)
+      {
+         group.Bindings.CollectionChanged += BindingsChanged;
+         foreach (var row in group.Bindings) row.PropertyChanged += InputChanged;
+      }
       ErrorMessage = "";
+   }
+
+   private void InputChanged(object? sender, PropertyChangedEventArgs e)
+   {
+      if (e.PropertyName is nameof(StationDeviceBindingViewModel.IsReplacing)) return;
+      Changed?.Invoke(this, EventArgs.Empty);
+   }
+
+   private void BindingsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+   {
+      if (e.OldItems is not null) foreach (StationDeviceBindingViewModel row in e.OldItems) row.PropertyChanged -= InputChanged;
+      if (e.NewItems is not null) foreach (StationDeviceBindingViewModel row in e.NewItems) row.PropertyChanged += InputChanged;
+      Changed?.Invoke(this, EventArgs.Empty);
+   }
+
+   /// <summary>读取页面输入，不修改正在编辑的文本，也不关闭编辑器。</summary>
+   internal StationInfoBase ReadDraft() => new()
+   {
+      Description = Result?.Description, Prefix = Result?.Prefix, Index = Result?.Index ?? 0,
+      DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
+         .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList()
+   };
+
+   internal void AcceptChanges(StationInfoBase info)
+   {
+      Result!.Description = info.Description; Result.Prefix = info.Prefix;
+      Result.DeviceBindings = info.DeviceBindings.ToList();
+      foreach (var row in AllBindings)
+      {
+         var binding = info.DeviceBindings.Single(b => b.Id == row.Id);
+         row.Key = binding.Key; row.Alias = binding.Alias; row.OriginalKey = binding.Key;
+      }
    }
 
    /// <summary>
@@ -76,8 +117,8 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    [RelayCommand]
    private void Close()
    {
-      Result = null;
       Dispose();
+      Result = null;
       CloseAction?.Invoke();
    }
 
@@ -87,10 +128,20 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    [RelayCommand]
    private void Sure()
    {
+      if (!TryGetResult(out var info)) return;
+      AcceptChanges(info!);
+      Dispose();
+      CloseAction?.Invoke();
+   }
+
+   /// <summary>页面编辑和原对话框共用同一套工位及设备校验。</summary>
+   internal bool TryGetResult(out StationInfoBase? info)
+   {
+      info = null;
       if (string.IsNullOrWhiteSpace(Result?.Description) || Result.Index < 0)
       {
          ErrorMessage = "请填写工位名称和有效索引。";
-         return;
+         return false;
       }
       try
       {
@@ -105,13 +156,11 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
             if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
                throw new ArgumentException($"Key“{row.OriginalKey}”正被 {string.Join("、", used)} 使用，不能直接改名；请先同步调整调用代码。");
          }
-         Result.DeviceBindings = bindings;
+         info = new() { Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index, DeviceBindings = bindings };
       }
-      catch (ArgumentException ex) { ErrorMessage = ex.Message; return; }
-      Result.Description = Result.Description.Trim();
-      Result.Prefix = Result.Prefix?.Trim() ?? "";
-      Dispose();
-      CloseAction?.Invoke();
+      catch (ArgumentException ex) { ErrorMessage = ex.Message; return false; }
+      ErrorMessage = "";
+      return true;
    }
 
    /// <summary>
@@ -119,7 +168,13 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// </summary>
    public void Dispose()
    {
-      foreach (var group in Groups) group.Dispose();
+      if (Result is not null) Result.PropertyChanged -= InputChanged;
+      foreach (var group in Groups)
+      {
+         group.Bindings.CollectionChanged -= BindingsChanged;
+         foreach (var row in group.Bindings) row.PropertyChanged -= InputChanged;
+         group.Dispose();
+      }
    }
 
 }

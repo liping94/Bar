@@ -42,4 +42,4 @@
 
 主要源码为 `UsersRolesViewModel`、`PermissionSession`、`PermissionGate`、`LiteDbPermissionStore`；应用注册在 `BarChip.App/App.xaml.cs`。目录首次迁移会兼容已有页面授权，新增页签不会因历史精确授权而自动获准。
 
-验证命令：`dotnet run --project BarChip.View.Tests -- --filter TestPermission`。测试使用隔离数据，不修改正式权限库。项目总体机制见 [综合技术说明](../PROJECT_GUIDE.md)。
+权限修改后，使用开发账号检查授权、拒绝、账号切换和页面访问行为。项目总体机制见 [综合技术说明](../PROJECT_GUIDE.md)。

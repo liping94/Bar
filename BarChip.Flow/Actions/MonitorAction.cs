@@ -3,12 +3,12 @@
 namespace BarChip.Flow.Actions;
 
 [FlowAction("builtin.monitor", "运控", Display = "运控", SupportsScript = true, Icon = "Monitor")]
-public class MonitorAction : IFlowAction
+public class MonitorAction : BaseAction
 {
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name => "运控";
+   public override string Name => "运控";
 
    /// <summary>
    /// 指令。
@@ -21,7 +21,7 @@ public class MonitorAction : IFlowAction
    /// <param name="context">执行上下文。</param>
    /// <param name="cancellationToken">用于取消操作的令牌。</param>
    /// <returns>表示异步操作完成的任务。</returns>
-   public Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
+   public override Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
       return Task.CompletedTask;
    }

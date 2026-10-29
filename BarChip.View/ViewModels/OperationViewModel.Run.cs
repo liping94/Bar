@@ -1,5 +1,7 @@
+﻿using BarChip.Common.Models;
 using System.Windows.Threading;
 using BarChip.Flow;
+using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Services;
@@ -264,7 +266,7 @@ public partial class OperationViewModel
                      }
                      job.ActiveBars[station.Id] = bar; NotifyState();
                      var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
-                        OperationExecutionService.SpectralPoints(snapshots[i]));
+                        PointSourceCatalogue.Capture(snapshots[i]));
                      var progress = new Callback<FlowNodeRunProgress>(p => OnUi(() =>
                      {
                         if (p.State == FlowNodeRunState.Running) station.CurrentStep = p.Name;

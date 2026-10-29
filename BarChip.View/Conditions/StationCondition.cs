@@ -1,8 +1,9 @@
+﻿using BarChip.Common.Models;
+using BarChip.View.Models;
 using Newtonsoft.Json;
+using Prism.Mvvm;
 using System.Collections.ObjectModel;
 using System.IO;
-using BarChip.View.Models;
-using Prism.Mvvm;
 
 namespace BarChip.View.Conditions;
 
@@ -59,45 +60,33 @@ public class ProcessCondition
          station.Info ??= new StationInfo { Index = i };
          station.Info.Description ??= $"工位{i + 1}";
          station.Info.Prefix ??= "";
-         station.SpectralCondition?.NormalizePointIds();
+         PointSourceCatalogue.Validate(station);
          (station.Classification ??= new()).Normalize();
          (station.Qualification ??= new()).Normalize();
          station.TemperatureCondition ??= new();
          station.TemperatureCalibration ??= new();
          station.Calibration ??= new();
-         station.Calibration.NormalizeWavelengthOffsets(station.SpectralCondition?.ConditionItems?.ToArray() ?? Array.Empty<BarChip.Common.Models.ConditionBaseItem>());
+         station.Calibration.NormalizeWavelengthOffsets(station.SpectralCondition?.ConditionItems?.ToArray() ?? Array.Empty<ConditionBaseItem>());
       }
    }
 }
 
-public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBindings, BarChip.Common.Models.IResultEvaluationSettings
+public class StationCondition : BindableBase, Hardware.Abstractions.IStationHardwareBindings, IResultEvaluationSettings
 {
    /// <summary>
    /// 工位的稳定标识。
    /// </summary>
-   Guid BarChip.Hardware.Abstractions.IStationHardwareBindings.StationId => Id;
-   /// <summary>
-   /// 源表设备标识。
-   /// </summary>
-   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SourceMeterId => Info?.SourceMeterId;
-   /// <summary>
-   /// 光谱仪设备标识。
-   /// </summary>
-   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.SpectrometerId => Info?.SpectrometerId;
-   /// <summary>
-   /// 运动控制器设备标识。
-   /// </summary>
-   Guid? BarChip.Hardware.Abstractions.IStationHardwareBindings.MotionControllerId => Info?.MotionControllerId;
+   Guid Hardware.Abstractions.IStationHardwareBindings.StationId => Id;
    /// <summary>
    /// 工位中的设备绑定集合。
    /// </summary>
-   IReadOnlyList<BarChip.Hardware.Abstractions.StationDeviceBinding> BarChip.Hardware.Abstractions.IStationHardwareBindings.DeviceBindings
+   IReadOnlyList<Hardware.Abstractions.StationDeviceBinding> Hardware.Abstractions.IStationHardwareBindings.DeviceBindings
       => Info?.DeviceBindings ?? new();
 
    /// <summary>
-   /// 当前工位的流程图；旧参数文件没有此字段时按空流程处理。
+   /// 当前工位的流程图。
    /// </summary>
-   public BarChip.Flow.FlowConfiguration? FlowConfiguration { get; set; }
+   public Flow.FlowConfiguration? FlowConfiguration { get; set; }
 
    /// <summary>
    /// 稳定标识。
@@ -117,13 +106,13 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
    /// 验证当前工位的合格条件并创建独立判定计划。
    /// </summary>
    /// <returns>包含当前启用规则的合格判定计划。</returns>
-   public BarChip.Common.Models.QualificationEvaluationPlan CreateQualificationPlan()
+   public QualificationEvaluationPlan CreateQualificationPlan()
       => Services.QualificationService.CreatePlan(this);
    /// <summary>
    /// 验证当前工位的分档规则并创建独立分档计划。
    /// </summary>
    /// <returns>包含当前启用规则的参数分档计划。</returns>
-   public BarChip.Common.Models.GradeEvaluationPlan CreateGradePlan()
+   public GradeEvaluationPlan CreateGradePlan()
       => Services.ClassificationService.CreatePlan(this);
 
    /// <summary>
@@ -139,7 +128,8 @@ public class StationCondition : BarChip.Hardware.Abstractions.IStationHardwareBi
    /// <summary>
    /// 光谱测试条件
    /// </summary>
-   public SpectralCondition? SpectralCondition { get; set; } = new();
+   [PointSource("osa", nameof(SpectralCondition.ConditionItems))]
+   public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
 
    /// <summary>
    /// Liv测试条件

@@ -25,29 +25,17 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TcpCommunication", "TcpComm
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spectrometer", "Spectrometer\Spectrometer.csproj", "{455647C8-4A72-4D79-AC08-B4D54AAAF279}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowEngine.Tests", "FlowEngine.Tests\FlowEngine.Tests.csproj", "{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Instrument", "Instrument\Instrument.csproj", "{2E50D3F2-425A-40D0-AB93-A41514B39C5D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Instrument.Tests", "Instrument.Tests\Instrument.Tests.csproj", "{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.View.Tests", "BarChip.View.Tests\BarChip.View.Tests.csproj", "{1E1C8477-EE3B-4AA5-83F3-6706B6839528}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow", "BarChip.Flow\BarChip.Flow.csproj", "{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Flow.Tests", "BarChip.Flow.Tests\BarChip.Flow.Tests.csproj", "{9F74892B-136B-4A1E-B13A-F0E977E409C6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware.Abstractions", "BarChip.Hardware.Abstractions\BarChip.Hardware.Abstractions.csproj", "{930DC033-E522-4A04-8D98-3498750C92BB}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware", "BarChip.Hardware\BarChip.Hardware.csproj", "{2788D4CA-9542-46D7-9AE2-B9A3F599B931}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Hardware.Tests", "BarChip.Hardware.Tests\BarChip.Hardware.Tests.csproj", "{B08C589B-A06A-4FCC-81BF-1E6807B28E12}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Data.Abstractions", "BarChip.Data.Abstractions\BarChip.Data.Abstractions.csproj", "{15C349E4-5E0D-433D-AD49-2B0A21F94616}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Data", "BarChip.Data\BarChip.Data.csproj", "{0AD78218-D2BB-44CB-8523-63A62141F13D}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BarChip.Data.Tests", "BarChip.Data.Tests\BarChip.Data.Tests.csproj", "{41C13A41-705C-4F83-96B2-8603255C7AF6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -99,30 +87,14 @@ Global
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{455647C8-4A72-4D79-AC08-B4D54AAAF279}.Release|Any CPU.Build.0 = Release|Any CPU
-		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A2C18873-CA9C-5C32-EDAD-03DBE0EE66D9}.Release|Any CPU.Build.0 = Release|Any CPU
 		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2E50D3F2-425A-40D0-AB93-A41514B39C5D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{18B5D8D5-36B6-4277-A8F6-01B2C77F35A1}.Release|Any CPU.Build.0 = Release|Any CPU
-		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{1E1C8477-EE3B-4AA5-83F3-6706B6839528}.Release|Any CPU.Build.0 = Release|Any CPU
 		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{68362171-DEFF-4B49-99E0-D9C1C8ECFD65}.Release|Any CPU.Build.0 = Release|Any CPU
-		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{9F74892B-136B-4A1E-B13A-F0E977E409C6}.Release|Any CPU.Build.0 = Release|Any CPU
 		{930DC033-E522-4A04-8D98-3498750C92BB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{930DC033-E522-4A04-8D98-3498750C92BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{930DC033-E522-4A04-8D98-3498750C92BB}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -131,10 +103,6 @@ Global
 		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2788D4CA-9542-46D7-9AE2-B9A3F599B931}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B08C589B-A06A-4FCC-81BF-1E6807B28E12}.Release|Any CPU.Build.0 = Release|Any CPU
 		{15C349E4-5E0D-433D-AD49-2B0A21F94616}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{15C349E4-5E0D-433D-AD49-2B0A21F94616}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{15C349E4-5E0D-433D-AD49-2B0A21F94616}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -143,10 +111,6 @@ Global
 		{0AD78218-D2BB-44CB-8523-63A62141F13D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0AD78218-D2BB-44CB-8523-63A62141F13D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0AD78218-D2BB-44CB-8523-63A62141F13D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{41C13A41-705C-4F83-96B2-8603255C7AF6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{41C13A41-705C-4F83-96B2-8603255C7AF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{41C13A41-705C-4F83-96B2-8603255C7AF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{41C13A41-705C-4F83-96B2-8603255C7AF6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

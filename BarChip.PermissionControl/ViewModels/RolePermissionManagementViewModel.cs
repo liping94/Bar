@@ -141,14 +141,16 @@ public partial class RolePermissionManagementViewModel : BindableBase
    /// 删除当前角色；调用前应由界面确认。
    /// </summary>
    [RelayCommand(CanExecute = nameof(CanDeleteSelectedRole))]
-   private void DeleteSelectedRole()
+   private async Task DeleteSelectedRole()
    {
       if (!IsPersistedRole)
          return;
 
-      if (!PermissionConfirmation.Confirm("确定删除当前角色及其全部用户关联和角色权限吗？"))
+      var selected = RoleId;
+      if (!await PermissionConfirmation.ConfirmAsync("确定删除当前角色及其全部用户关联和角色权限吗？"))
          return;
 
+      if (!Equals(selected, RoleId)) return;
       ExecuteDatabaseAction(() =>
       {
          _store.DeleteRole(RoleId);

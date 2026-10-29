@@ -41,23 +41,32 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
       if (configuration.Kind == HardwareKind.MotionController)
          throw new ArgumentException("运动控制须使用运控客户端工厂。");
       var timeout = int.Parse(configuration.Timeout);
-      return configuration.ConnectionMode switch
+      InstrumentOption options = configuration.ConnectionMode switch
       {
-         HardwareConnectionMode.Lan => new Instrument.Implements.TcpCommunication(configuration.Lan.IpAddress.Trim(),
-            int.Parse(configuration.Lan.Port), timeout),
-         HardwareConnectionMode.Serial => new VisaCommunication(
-            $"ASRL{int.Parse(configuration.Serial.PortName[3..])}::INSTR", timeout, new SerialCommunicationOptions
-            {
-               BaudRate = configuration.Serial.BaudRate, DataBits = configuration.Serial.DataBits,
-               Parity = configuration.Serial.Parity, StopBits = configuration.Serial.StopBits,
-               FlowControl = configuration.Serial.FlowControl
-            }),
-         HardwareConnectionMode.Gpib => new VisaCommunication(
-            $"GPIB{int.Parse(configuration.Gpib.Board)}::{int.Parse(configuration.Gpib.Address)}::INSTR", timeout),
-         HardwareConnectionMode.Vxi11 => new VisaCommunication(
-            $"TCPIP0::{configuration.Vxi.IpAddress.Trim()}::{configuration.Vxi.InstrumentName.Trim()}::INSTR", timeout),
+         HardwareConnectionMode.Lan => new LanOption
+         {
+            IpAddress = configuration.Lan.IpAddress.Trim(), Port = int.Parse(configuration.Lan.Port), Timeout = timeout
+         },
+         HardwareConnectionMode.Serial => new SerialOption
+         {
+            PortName = configuration.Serial.PortName.Trim(), Timeout = timeout,
+            BaudRate = configuration.Serial.BaudRate, DataBits = configuration.Serial.DataBits,
+            Parity = configuration.Serial.Parity, StopBits = configuration.Serial.StopBits,
+            Handshake = configuration.Serial.Handshake
+         },
+         HardwareConnectionMode.Gpib => new VisaOption
+         {
+            Timeout = timeout,
+            ResourceName = $"GPIB{int.Parse(configuration.Gpib.Board)}::{int.Parse(configuration.Gpib.Address)}::INSTR"
+         },
+         HardwareConnectionMode.Vxi11 => new VisaOption
+         {
+            Timeout = timeout,
+            ResourceName = $"TCPIP0::{configuration.Vxi.IpAddress.Trim()}::{configuration.Vxi.InstrumentName.Trim()}::INSTR"
+         },
          _ => throw new NotSupportedException("不支持的连接方式。")
       };
+      return CommunicationFactory.Create(options);
    }
 }
 
@@ -175,7 +184,7 @@ public sealed class HardwareService : IDisposable
          HardwareKind.MotionController => StationDeviceKinds.MotionController,
          _ => throw new ArgumentException("未知设备类型。")
       },
-      info.Name, string.IsNullOrWhiteSpace(info.ModelId) ? info.Model : info.ModelId);
+      info.Name, info.Kind == HardwareKind.SourceMeter ? info.ModelId : info.Model);
 
    /// <summary>
    /// 在通信连接变化后更新关联状态。
@@ -255,9 +264,10 @@ public sealed class HardwareService : IDisposable
             throw new InvalidDataException("硬件配置存在空项、空 ID 或重复 ID。");
          if (!Enum.IsDefined(typeof(HardwareKind), info.Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), info.ConnectionMode))
             throw new InvalidDataException("硬件配置包含未知设备类型或连接方式。");
-         info.Lan ??= new(); info.Serial ??= new(); info.Gpib ??= new(); info.Vxi ??= new();
-         if (info.Kind == HardwareKind.SourceMeter && string.IsNullOrWhiteSpace(info.ModelId))
-            info.ModelId = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(info.Model)?.Id ?? "";
+         if (info.Lan is null || info.Serial is null || info.Gpib is null || info.Vxi is null)
+            throw new InvalidDataException("硬件配置缺少连接参数，请重新配置设备。");
+         if (info.Kind == HardwareKind.SourceMeter && Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(info.ModelId) is null)
+            throw new InvalidDataException("源表配置缺少有效的型号 ID，请重新配置设备。");
          if (info.SourceRanges is { } profile)
          {
             var error = profile.Validate();
@@ -291,8 +301,8 @@ public sealed class HardwareService : IDisposable
             throw new InvalidOperationException("请先断开设备，再保存配置。");
          var previous = _devices.SingleOrDefault(d => d.Id == draft.Id);
          var descriptor = draft.Kind == HardwareKind.SourceMeter
-            ? Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(draft.ModelId) ? draft.Model : draft.ModelId) : null;
-         var previousId = previous is null ? null : Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrWhiteSpace(previous.ModelId) ? previous.Model : previous.ModelId)?.Id;
+            ? Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(draft.ModelId) : null;
+         var previousId = previous is null ? null : Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(previous.ModelId)?.Id;
          if (previousId is not null && previousId != descriptor?.Id) throw new InvalidOperationException("已有设备不能更换型号；请新建设备并在工位替换引用。");
          if (previous?.SourceRanges is { } oldProfile && draft.SourceRanges is { } updated)
             foreach (var old in oldProfile.Entries)
@@ -415,7 +425,7 @@ public sealed class HardwareService : IDisposable
             connection.Dispose();
             throw new OperationCanceledException();
          }
-         try { DeviceRuntime.Attach(Describe(configuration), connection); }
+         try { DeviceRuntime.Attach(Describe(configuration), connection, HardwareConnectionRules.ToInstrumentMode(configuration.ConnectionMode)); }
          catch { connection.Dispose(); throw; }
          runtime.Status = HardwareConnectionStatus.Connected;
          runtime.DriverMessage = DeviceRuntime.SupportsDriver(Describe(configuration))

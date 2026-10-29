@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="NationalInstruments.Common">
       <HintPath>Dll\NationalInstruments.Common.dll</HintPath>
     </Reference>

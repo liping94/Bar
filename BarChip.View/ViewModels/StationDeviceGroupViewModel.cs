@@ -55,6 +55,10 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
         Picker.PropertyChanged += PickerChanged;
         RemoveCommand = new RelayCommand(() => group.Remove(this));
         ReplaceCommand = new RelayCommand(() => IsReplacing = !IsReplacing);
+        ReplaceDeviceCommand = new RelayCommand<HardwareReferenceViewModel>(device =>
+        {
+            if (device?.Id is { } id && AvailableDevices.Any(candidate => candidate.Id == id)) Picker.Select(id);
+        });
     }
     /// <summary>
     /// 稳定标识。
@@ -67,7 +71,7 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
     /// <summary>
     /// 编辑前的稳定键。
     /// </summary>
-    public string OriginalKey { get; }
+    public string OriginalKey { get; internal set; }
     /// <summary>
     /// 工位内部访问设备的稳定绑定键。
     /// </summary>
@@ -92,6 +96,13 @@ public sealed class StationDeviceBindingViewModel : BindableBase, IDisposable
     /// 替换当前选择命令。
     /// </summary>
     public IRelayCommand ReplaceCommand { get; }
+    public IRelayCommand<HardwareReferenceViewModel> ReplaceDeviceCommand { get; }
+    public ObservableCollection<HardwareReferenceViewModel> AvailableDevices { get; } = new();
+    internal void RefreshAvailableDevices(IEnumerable<HardwareReferenceViewModel> devices)
+    {
+        AvailableDevices.Clear();
+        foreach (var device in devices) AvailableDevices.Add(device);
+    }
     /// <summary>
     /// 将界面中的设备选择转换为工位绑定配置。
     /// </summary>
@@ -147,6 +158,9 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
     /// 可选项。
     /// </summary>
     public ObservableCollection<StationDeviceChoiceViewModel> Choices { get; } = new();
+    /// <summary>当前工位尚未使用的同类设备，点击即可添加。</summary>
+    public ObservableCollection<HardwareReferenceViewModel> AvailableDevices { get; } = new();
+    public IRelayCommand<HardwareReferenceViewModel> AddDeviceCommand { get; }
     /// <summary>
     /// 绑定集合。
     /// </summary>
@@ -161,6 +175,11 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
     public StationDeviceGroupViewModel(StationInfoViewModel owner, HardwareService hardware, HardwareKind kind, IEnumerable<StationDeviceBinding> bindings)
     {
         Owner = owner; _hardware = hardware; Kind = kind;
+        AddDeviceCommand = new RelayCommand<HardwareReferenceViewModel>(device =>
+        {
+            var choice = Choices.FirstOrDefault(candidate => candidate.Device.Id == device?.Id);
+            if (choice is not null) Toggle(choice, true);
+        });
         DeviceKind = kind switch { HardwareKind.SourceMeter => StationDeviceKinds.SourceMeter, HardwareKind.Spectrometer => StationDeviceKinds.Spectrometer, _ => StationDeviceKinds.MotionController };
         foreach (var binding in bindings.Where(b => b.Kind == DeviceKind)) Bindings.Add(new(this, binding, hardware));
         CollectionChangedEventManager.AddHandler(hardware.Devices, CatalogChanged);
@@ -184,6 +203,15 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
             if (!old.TryGetValue(info.Id, out var choice)) choice = new(this, new(info.Id, Kind));
             choice.Device.Update(info, _hardware.GetRuntime(info.Id)); Choices.Add(choice);
         }
+        RefreshAvailableDevices();
+    }
+
+    private void RefreshAvailableDevices()
+    {
+        var available = Choices.Where(choice => !choice.IsSelected).Select(choice => choice.Device).ToArray();
+        foreach (var device in AvailableDevices.Except(available).ToArray()) AvailableDevices.Remove(device);
+        foreach (var device in available) if (!AvailableDevices.Contains(device)) AvailableDevices.Add(device);
+        foreach (var row in Bindings) row.RefreshAvailableDevices(available);
     }
     /// <summary>
     /// 切换当前选项的状态。
@@ -214,7 +242,12 @@ public sealed class StationDeviceGroupViewModel : BindableBase, IDisposable
     /// <summary>
     /// 刷新选择状态。
     /// </summary>
-    internal void RefreshSelections() { foreach (var choice in Choices) choice.Refresh(); RaisePropertyChanged(nameof(Summary)); }
+    internal void RefreshSelections()
+    {
+        foreach (var choice in Choices) choice.Refresh();
+        RefreshAvailableDevices();
+        RaisePropertyChanged(nameof(Summary));
+    }
     /// <summary>
     /// 释放当前实例使用的资源。
     /// </summary>

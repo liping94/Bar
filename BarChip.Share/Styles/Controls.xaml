@@ -5,6 +5,7 @@
         <ResourceDictionary Source="/BarChip.Share;component/Themes/Dark.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Setting.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Typography.xaml"/>
+        <ResourceDictionary Source="/BarChip.Share;component/Styles/Validation.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Focus.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/ComboBox.xaml"/>
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Button.xaml"/>

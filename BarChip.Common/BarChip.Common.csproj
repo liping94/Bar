@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="../BarChip.Data.Abstractions/BarChip.Data.Abstractions.csproj" />
   </ItemGroup>
 </Project>

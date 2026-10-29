@@ -28,7 +28,8 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// <summary>
    /// 已使用的设备角色。
    /// </summary>
-   protected override IReadOnlyList<SourceRangeRole> UsedRoles => new[] { SourceRangeRole.Current, SourceRangeRole.Power, SourceRangeRole.Backlight };
+   protected override IReadOnlyList<SourceRangeRole> UsedRoles => [SourceRangeRole.Current, SourceRangeRole.Power, SourceRangeRole.Backlight
+   ];
    /// <summary>
    /// 所选源表在工位绑定中的键。
    /// </summary>

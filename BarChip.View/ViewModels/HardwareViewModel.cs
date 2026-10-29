@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO.Ports;
 using BarChip.PermissionControl;
 using BarChip.View.Models;
 using BarChip.View.Services;
@@ -36,27 +37,29 @@ public partial class HardwareViewModel(HardwareService hardware) : BindableBase
    /// <summary>
    /// 串口数据位数。
    /// </summary>
-   public static IReadOnlyList<short> DataBits { get; } = new short[] { 5, 6, 7, 8 };
+   public static IReadOnlyList<int> DataBits { get; } = new[] { 5, 6, 7, 8 };
    /// <summary>
    /// 可选串口校验方式。
    /// </summary>
-   public static IReadOnlyList<HardwareChoice<string>> Parities { get; } = new[]
+   public static IReadOnlyList<HardwareChoice<Parity>> Parities { get; } = new[]
    {
-      new HardwareChoice<string>("None", "无校验"), new("Odd", "奇校验"), new("Even", "偶校验")
+      new HardwareChoice<Parity>(Parity.None, "无校验"), new(Parity.Odd, "奇校验"), new(Parity.Even, "偶校验"),
+      new(Parity.Mark, "标记校验"), new(Parity.Space, "空格校验")
    };
    /// <summary>
    /// 串口停止位。
    /// </summary>
-   public static IReadOnlyList<HardwareChoice<string>> StopBits { get; } = new[]
+   public static IReadOnlyList<HardwareChoice<StopBits>> StopBits { get; } = new[]
    {
-      new HardwareChoice<string>("One", "1"), new("Two", "2")
+      new HardwareChoice<StopBits>(System.IO.Ports.StopBits.One, "1"), new(System.IO.Ports.StopBits.OnePointFive, "1.5"), new(System.IO.Ports.StopBits.Two, "2")
    };
    /// <summary>
    /// 可选流程控制方式。
    /// </summary>
-   public static IReadOnlyList<HardwareChoice<string>> FlowControls { get; } = new[]
+   public static IReadOnlyList<HardwareChoice<Handshake>> Handshakes { get; } = new[]
    {
-      new HardwareChoice<string>("None", "无"), new("RtsCts", "RTS / CTS"), new("XOnXOff", "XON / XOFF")
+      new HardwareChoice<Handshake>(Handshake.None, "无"), new(Handshake.RequestToSend, "RTS / CTS"),
+      new(Handshake.XOnXOff, "XON / XOFF"), new(Handshake.RequestToSendXOnXOff, "RTS / CTS + XON / XOFF")
    };
    /// <summary>
    /// 可选硬件种类。

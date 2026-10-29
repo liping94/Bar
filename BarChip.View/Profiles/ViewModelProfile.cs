@@ -1,4 +1,4 @@
-using BarChip.Flow.Actions;
+﻿using BarChip.Flow.Actions;
 using BarChip.View.Views;
 using Prism.Ioc;
 using Prism.Modularity;
@@ -57,6 +57,9 @@ public class MainNavigationModule : IModule
       containerRegistry.RegisterForNavigation<OperationView>();
       containerRegistry.RegisterSingleton<Services.IOperationExecutionFactory, Services.OperationExecutionFactory>();
       containerRegistry.RegisterForNavigation<TestSettingView>();
+      containerRegistry.RegisterSingleton<ViewModels.TestSettingViewModel>();
+      containerRegistry.RegisterForNavigation<StationConfigurationView>();
+      containerRegistry.RegisterSingleton<Services.StationSelectionStore>();
       containerRegistry.RegisterForNavigation<SystemSettingView>();
       containerRegistry.RegisterSingleton<Services.TemperatureCalibrationService>();
       containerRegistry.Register<ViewModels.CalibrationViewModel>(provider => new ViewModels.CalibrationViewModel(
@@ -86,6 +89,8 @@ public class SystemNavigationModule : IModule
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
       containerRegistry.RegisterForNavigation<DataBaseView>();
+      containerRegistry.RegisterSingleton<BarChip.Data.DatabaseConfigurationFile>(() => new BarChip.Data.DatabaseConfigurationFile());
+      containerRegistry.RegisterSingleton<ViewModels.DataBaseViewModel>();
       containerRegistry.RegisterForNavigation<HardwareView>();
    }
 
@@ -144,7 +149,7 @@ public sealed class FlowRuntimeModule : IModule
    /// <param name="containerRegistry">服务注册容器。</param>
    public void RegisterTypes(IContainerRegistry containerRegistry)
    {
-      Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(FlowRuntimeModule).Assembly);
+      //Services.FlowEditorServices.Register(containerRegistry, typeof(DelayAction).Assembly, typeof(FlowRuntimeModule).Assembly);
       containerRegistry.RegisterSingleton<Services.OperationExecutionService>(provider =>
       {
          Services.OperationStartupMetrics.Mark("execution-created");

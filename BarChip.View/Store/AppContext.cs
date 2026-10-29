@@ -362,6 +362,7 @@ public class AppContext
     public async Task<bool> SaveAsync()
     {
         await InitParam;
+        PrepareConditionDrafts();
         if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         foreach (var station in Condition!.StationConditions)
         {
@@ -381,6 +382,12 @@ public class AppContext
             ? await SaveModelConditionAsync() : await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);
         if (saved) _savedCondition = Fingerprint(Condition);
         return saved;
+    }
+
+    /// <summary>先校验并合入页面草稿，再序列化工位参数，避免保存旧值或无效输入。</summary>
+    internal void PrepareConditionDrafts()
+    {
+        foreach (var draft in LiveDrafts().OfType<IConditionDraft>()) draft.PrepareSave();
     }
 
     /// <summary>
@@ -412,6 +419,11 @@ public class AppContext
     // {
     //     return await LocalStorage.Instance.WriteAsync("Language", Language);
     // }
+}
+
+public interface IConditionDraft : IModelDraft
+{
+    void PrepareSave();
 }
 
 public interface IModelDraft

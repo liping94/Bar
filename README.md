@@ -1,4 +1,4 @@
-# BarChip / PSS BAR
+﻿# BarChip / PSS BAR
 
 面向 Bar 芯片测试的 WPF 工业桌面软件，提供测试型号、工位条件、流程图、硬件配置、曲线、结果展示、CSV 模板、账号权限和主题语言切换。
 
@@ -35,12 +35,6 @@
 | [BarChip.Share](BarChip.Share/README.md) | 共享控件、样式、图标和主题资源 |
 | [BarChip.Language](BarChip.Language/README.md) | 中英文资源与语言切换 |
 | [WinApi](WinApi/README.md) | Windows API 生成配置 |
-| [BarChip.View.Tests](BarChip.View.Tests/README.md) | 业务配置与真实 WPF 界面回归 |
-| [BarChip.Flow.Tests](BarChip.Flow.Tests/README.md) | 动作发现、图验证、脚本和曲线数据验证 |
-| [FlowEngine.Tests](FlowEngine.Tests/README.md) | 执行顺序、暂停取消和并发控制验证 |
-| [BarChip.Hardware.Tests](BarChip.Hardware.Tests/README.md) | 驱动、绑定、占用和设备接入示例验证 |
-| [Instrument.Tests](Instrument.Tests/README.md) | 仪表协议、型号目录、档位与单位验证 |
-| [BarChip.Data.Tests](BarChip.Data.Tests/README.md) | 数据库服务和工厂契约验证 |
 
 当前解决方案没有 `BarChip.Core` 或 `BarChip.File` 项目；相关职责分别由流程/硬件模块和 `FileOperation` 承担。
 
@@ -67,18 +61,9 @@ dotnet build .\BarChip.sln --no-restore
 dotnet build .\BarChip.sln --artifacts-path "$env:TEMP\BarChip-verify"
 ```
 
-各测试项目采用控制台断言，失败返回非零退出码，使用 `dotnet run` 执行：
+解决方案仅保留 17 个应用和业务类库项目。独立自动化测试项目、测试源码、测试专用程序集访问配置及旧验证入口已移除，修改结构体或业务接口时无需同步维护测试工程。
 
-```powershell
-dotnet run --project .\FlowEngine.Tests
-dotnet run --project .\BarChip.Flow.Tests
-dotnet run --project .\BarChip.Hardware.Tests
-dotnet run --project .\Instrument.Tests
-dotnet run --project .\BarChip.Data.Tests
-dotnet run --project .\BarChip.View.Tests
-```
-
-界面专项可以用 `-- --filter Curvilinear`、`-- --filter StationCurve`、`-- --filter Csv` 等过滤。测试用隔离配置、模拟连接和临时文件验证逻辑，不应通过启动正式应用连接现场设备来替代回归。
+日常修改后构建解决方案；涉及界面、配置和导出行为时，按对应模块文档在开发环境中人工检查。业务中的芯片测试、测试型号、流程试运行等功能继续保留。后续如需引入自动化测试，应按实际维护需求单独规划。
 
 如需修改 Monaco 网页资源，在 `BarChip.View/FlowEditorWeb` 执行 `npm ci`、`npm run build`。普通 XAML、C# 和 Markdown 修改不需要重建前端资源。
 
@@ -102,3 +87,5 @@ dotnet run --project .\BarChip.View.Tests
 - [MatrixGrid 控件](BarChip.View/Uc/UcMatrix/MatrixGrid.md)
 
 当前测试算法的完成范围、生产列表导出与模板导出的区别见综合说明，避免将配置能力误认为完整设备采集能力。
+
+- [从零接入测量集合](BarChip.View/分档扩展与集合来源接入说明.md)：用结果与来源特性接入条件编辑、分档、合格判断和 CSV，无需逐项修改公共服务。

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO.Ports;
 using System.Net;
 using System.Net.Sockets;
 using Newtonsoft.Json;
@@ -112,14 +113,12 @@ public class HardwareInfo : HardwareSettings
       var errors = new[] { this[nameof(Name)], this[nameof(Model)], this[nameof(Timeout)] };
       if (!Enum.IsDefined(typeof(HardwareKind), Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), ConnectionMode))
          return "设备类型或连接方式无效。";
-      if (Kind == HardwareKind.SourceMeter && ConnectionMode is not (HardwareConnectionMode.Lan or HardwareConnectionMode.Serial)
-          || Kind == HardwareKind.Spectrometer && ConnectionMode == HardwareConnectionMode.Serial
-          || Kind == HardwareKind.MotionController && ConnectionMode != HardwareConnectionMode.Lan)
-         return "当前设备类型不支持此连接方式。";
+      var connectionError = HardwareConnectionRules.Validate(this);
+      if (connectionError.Length > 0) return connectionError;
       if (Kind == HardwareKind.SourceMeter)
       {
-         var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(string.IsNullOrEmpty(ModelId) ? Model : ModelId);
-         if (!string.IsNullOrEmpty(ModelId) && descriptor is null) return "源表型号目录中不存在此 ModelId。";
+         var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(ModelId);
+         if (descriptor is null) return "请选择有效的源表型号。";
          if (SourceRanges is not null)
          {
             if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return "档位配置与源表型号不一致。";
@@ -140,6 +139,7 @@ public class HardwareInfo : HardwareSettings
       nameof(Name) when string.IsNullOrWhiteSpace(Name) => "请输入设备名称。",
       nameof(Model) when string.IsNullOrWhiteSpace(Model) => "请输入设备型号。",
       nameof(Timeout) when !InRange(Timeout, 1, 600000) => "通信超时须为 1–600000 ms。",
+      nameof(ConnectionMode) => HardwareConnectionRules.Validate(this),
       _ => ""
    };
 }
@@ -226,25 +226,25 @@ public class SerialHardwareSettings : HardwareSettings
    /// <summary>
    /// 串口数据位数。
    /// </summary>
-   public short DataBits { get; set => SetProperty(ref field, value); } = 8;
+   public int DataBits { get; set => SetProperty(ref field, value); } = 8;
    /// <summary>
    /// 串口校验方式。
    /// </summary>
-   public string Parity { get; set => SetProperty(ref field, value); } = "None";
+   public Parity Parity { get; set => SetProperty(ref field, value); } = Parity.None;
    /// <summary>
    /// 串口停止位。
    /// </summary>
-   public string StopBits { get; set => SetProperty(ref field, value); } = "One";
+   public StopBits StopBits { get; set => SetProperty(ref field, value); } = StopBits.One;
    /// <summary>
    /// 流程控制设置。
    /// </summary>
-   public string FlowControl { get; set => SetProperty(ref field, value); } = "None";
+   public Handshake Handshake { get; set => SetProperty(ref field, value); } = Handshake.None;
    /// <summary>
    /// 检查配置的内容和引用是否有效。
    /// </summary>
    /// <returns>首个无效配置的说明；通过验证时为空文本。</returns>
    public override string Validate() => string.Join(Environment.NewLine,
-      new[] { nameof(PortName), nameof(BaudRate), nameof(DataBits), nameof(Parity), nameof(StopBits), nameof(FlowControl) }
+      new[] { nameof(PortName), nameof(BaudRate), nameof(DataBits), nameof(Parity), nameof(StopBits), nameof(Handshake) }
          .Select(GetError).Where(error => error.Length > 0));
    /// <summary>
    /// 获取当前配置的验证错误。
@@ -253,13 +253,13 @@ public class SerialHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(PortName) when !System.Text.RegularExpressions.Regex.IsMatch(PortName ?? "", @"^COM[1-9]\d*$",
+      nameof(PortName) when !System.Text.RegularExpressions.Regex.IsMatch(PortName?.Trim() ?? "", @"\ACOM[1-9][0-9]*\z",
          System.Text.RegularExpressions.RegexOptions.IgnoreCase) => "请输入有效串口，例如 COM3。",
       nameof(BaudRate) when BaudRate <= 0 => "波特率必须大于 0。",
       nameof(DataBits) when DataBits is < 5 or > 8 => "数据位须为 5–8。",
-      nameof(Parity) when Parity is not ("None" or "Odd" or "Even") => "请选择有效的校验位。",
-      nameof(StopBits) when StopBits is not ("One" or "Two") => "请选择有效的停止位。",
-      nameof(FlowControl) when FlowControl is not ("None" or "RtsCts" or "XOnXOff") => "请选择有效的流控方式。",
+      nameof(Parity) when !Enum.IsDefined(typeof(Parity), Parity) => "请选择有效的校验位。",
+      nameof(StopBits) when !Enum.IsDefined(typeof(StopBits), StopBits) || StopBits == StopBits.None => "请选择有效的停止位。",
+      nameof(Handshake) when !Enum.IsDefined(typeof(Handshake), Handshake) => "请选择有效的流控方式。",
       _ => ""
    };
 }
