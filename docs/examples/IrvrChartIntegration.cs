@@ -1,9 +1,9 @@
 // 文档配套参考代码，当前不参与产品编译，也没有注册模拟设备。
 // 采用前先按《曲线图表接入与数据流开发指南》给 OperationRunData 增加 RecordCurves。
-// 随后可将本文件复制到 BarChip.Flow/IrvrChartIntegration.cs。
+// 随后可将本文件复制到 BarChip.Flow/Operation/IrvrChartIntegration.cs。
 using FlowEngine;
 
-namespace BarChip.Flow;
+namespace BarChip.Flow.Operation;
 
 public static class IrvrChartContract
 {

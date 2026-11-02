@@ -87,7 +87,7 @@ public sealed record PlotSeriesDefinition
     /// <summary>
     /// 名称。
     /// </summary>
-    public string Name { get; init; } = BarChip.Language.LangService.Instance.GetValue("UiChart1");
+    public string Name { get; init; } = Language.LangService.Instance.GetValue("UiChart1");
     /// <summary>
     /// 曲线数值通道的数据键，用于匹配 Series 配置。
     /// </summary>
@@ -240,26 +240,26 @@ public static class PlotConfigurationRules
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public static string? Validate(PlotTypeDefinition? type)
     {
-        if (type is null || !ValidId(type.ConfigId)) return BarChip.Language.LangService.Instance.GetValue("UiConfigurationIDsMustStartWithALetterAndContain");
-        if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return BarChip.Language.LangService.Instance.GetValue("UiTypeNameIsRequiredAndCannotExceed60Characters");
-        if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return BarChip.Language.LangService.Instance.GetValue("UiChartTitleOrSubtitleIsTooLong");
-        if (!Enum.IsDefined(type.LegendPosition)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
-        if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return BarChip.Language.LangService.Instance.GetValue("UiEachTypeSupportsUpTo100Axes100Series");
-        if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return BarChip.Language.LangService.Instance.GetValue("UiInvalidOrDuplicateChartKey");
-        if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return BarChip.Language.LangService.Instance.GetValue("UiConfigurationContainsEmptyEntries");
-        if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return BarChip.Language.LangService.Instance.GetValue("UiDuplicateAxisOrSeriesID");
+        if (type is null || !ValidId(type.ConfigId)) return Language.LangService.Instance.GetValue("UiConfigurationIDsMustStartWithALetterAndContain");
+        if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return Language.LangService.Instance.GetValue("UiTypeNameIsRequiredAndCannotExceed60Characters");
+        if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return Language.LangService.Instance.GetValue("UiChartTitleOrSubtitleIsTooLong");
+        if (!Enum.IsDefined(type.LegendPosition)) return Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
+        if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return Language.LangService.Instance.GetValue("UiEachTypeSupportsUpTo100Axes100Series");
+        if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return Language.LangService.Instance.GetValue("UiInvalidOrDuplicateChartKey");
+        if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return Language.LangService.Instance.GetValue("UiConfigurationContainsEmptyEntries");
+        if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return Language.LangService.Instance.GetValue("UiDuplicateAxisOrSeriesID");
         foreach (var a in type.Axes)
         {
-            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return BarChip.Language.LangService.Instance.GetValue("UiAxisPositionTitleDisplayOrDirectionDoesNotMatch");
-            if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidAxisTitleOrColor");
-            if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return BarChip.Language.LangService.Instance.Format("Ui0MinimumMustBeLessThanMaximum", a.Id.ToUpperInvariant());
-            if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidTickSettings");
+            if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return Language.LangService.Instance.GetValue("UiAxisPositionTitleDisplayOrDirectionDoesNotMatch");
+            if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return Language.LangService.Instance.GetValue("UiInvalidAxisTitleOrColor");
+            if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return Language.LangService.Instance.Format("Ui0MinimumMustBeLessThanMaximum", a.Id.ToUpperInvariant());
+            if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return Language.LangService.Instance.GetValue("UiInvalidTickSettings");
         }
         foreach (var s in type.Series)
         {
-            if (!ValidId(s.Id) || !ValidId(s.SourceKey) || string.IsNullOrWhiteSpace(s.Name) || s.Name.Length > 60) return BarChip.Language.LangService.Instance.GetValue("UiInvalidSeriesNameOrDataKey");
-            if (!type.Axes.Any(a => a.Id == s.XAxisId && a.Direction == PlotAxisDirection.X) || !type.Axes.Any(a => a.Id == s.YAxisId && a.Direction == PlotAxisDirection.Y)) return BarChip.Language.LangService.Instance.Format("Ui0MustBindToValidXAndYAxes", s.Name);
-            if (!ValidColor(s.Color) || !double.IsFinite(s.Width) || s.Width is < .5 or > 8 || !double.IsFinite(s.Opacity) || s.Opacity is < .1 or > 1 || !Enum.IsDefined(s.LineStyle) || !Enum.IsDefined(s.Marker)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidSeriesColorOrLineStyle");
+            if (!ValidId(s.Id) || !ValidId(s.SourceKey) || string.IsNullOrWhiteSpace(s.Name) || s.Name.Length > 60) return Language.LangService.Instance.GetValue("UiInvalidSeriesNameOrDataKey");
+            if (!type.Axes.Any(a => a.Id == s.XAxisId && a.Direction == PlotAxisDirection.X) || !type.Axes.Any(a => a.Id == s.YAxisId && a.Direction == PlotAxisDirection.Y)) return Language.LangService.Instance.Format("Ui0MustBindToValidXAndYAxes", s.Name);
+            if (!ValidColor(s.Color) || !double.IsFinite(s.Width) || s.Width is < .5 or > 8 || !double.IsFinite(s.Opacity) || s.Opacity is < .1 or > 1 || !Enum.IsDefined(s.LineStyle) || !Enum.IsDefined(s.Marker)) return Language.LangService.Instance.GetValue("UiInvalidSeriesColorOrLineStyle");
         }
         return null;
     }
@@ -273,6 +273,6 @@ public static class PlotConfigurationRules
         var duplicate = types.SelectMany(type => type.ActionIds.Select(key => (Key: key, Type: type.Name)))
             .GroupBy(item => item.Key, StringComparer.Ordinal)
             .FirstOrDefault(group => group.Count() > 1);
-        return duplicate is null ? null : BarChip.Language.LangService.Instance.Format("UiChartKey0IsLinkedToMultipleChartTypes", duplicate.Key, string.Join("、", duplicate.Select(item => item.Type)));
+        return duplicate is null ? null : Language.LangService.Instance.Format("UiChartKey0IsLinkedToMultipleChartTypes", duplicate.Key, string.Join("、", duplicate.Select(item => item.Type)));
     }
 }

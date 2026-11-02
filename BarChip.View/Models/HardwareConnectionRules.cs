@@ -34,16 +34,16 @@ public static class HardwareConnectionRules
     /// <summary>页面草稿和连接工厂使用同一判断，避免只限制界面。</summary>
     public static string Validate(HardwareInfo info) => GetSupportedModes(info).Contains(info.ConnectionMode)
         ? ""
-        : BarChip.Language.LangService.Instance.Format("UiConnection0IsUnsupportedByThisDeviceModelOr", Title(info.ConnectionMode));
+        : Language.LangService.Instance.Format("UiConnection0IsUnsupportedByThisDeviceModelOr", Title(info.ConnectionMode));
 
     /// <summary>获取连接方式标题。</summary>
     public static string Title(HardwareConnectionMode mode) => mode switch
     {
-        HardwareConnectionMode.Lan => BarChip.Language.LangService.Instance.GetValue("UiLAN"),
-        HardwareConnectionMode.Serial => BarChip.Language.LangService.Instance.GetValue("UiSerialCOM"),
+        HardwareConnectionMode.Lan => Language.LangService.Instance.GetValue("UiLAN"),
+        HardwareConnectionMode.Serial => Language.LangService.Instance.GetValue("UiSerialCOM"),
         HardwareConnectionMode.Gpib => "GPIB",
         HardwareConnectionMode.Vxi11 => "VXI-11",
-        _ => BarChip.Language.LangService.Instance.GetValue("UiUnknownConnection")
+        _ => Language.LangService.Instance.GetValue("UiUnknownConnection")
     };
 
     private static HardwareConnectionMode ToHardwareMode(InstrumentConnectionMode mode) => mode switch

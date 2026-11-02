@@ -1,40 +1,15 @@
-using BarChip.View.Models;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public class HardwareCreationInfo : BindableBase
-{
-   /// <summary>
-   /// 名称。
-   /// </summary>
-   public string Name { get; set => SetProperty(ref field, value); } = "";
-   /// <summary>
-   /// 种类。
-   /// </summary>
-   public HardwareKind Kind { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(IsSourceMeter)); } }
-   /// <summary>
-   /// 是否源表接口。
-   /// </summary>
-   public bool IsSourceMeter => Kind == HardwareKind.SourceMeter;
-   /// <summary>
-   /// 当前选中的型号或编辑模型。
-   /// </summary>
-   public Instrument.Metadata.InstrumentModelDescriptor? SelectedModel { get; set => SetProperty(ref field, value); }
-   /// <summary>
-   /// 可选择的源设备型号。
-   /// </summary>
-   public IReadOnlyList<Instrument.Metadata.InstrumentModelDescriptor> SourceModels => Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Models;
-}
-
-public partial class HardwareInfoViewModel : BindableBase, IDialogResultable<HardwareCreationInfo?>
+public partial class HardwareInfoViewModel : BindableBase, IDialogResultable<HardwareCreationViewModel?>
 {
    /// <summary>
    /// 操作结果。
    /// </summary>
-   public HardwareCreationInfo? Result { get; set => SetProperty(ref field, value); } = new();
+   public HardwareCreationViewModel? Result { get; set => SetProperty(ref field, value); } = new();
    /// <summary>
    /// 错误说明。
    /// </summary>
@@ -54,8 +29,8 @@ public partial class HardwareInfoViewModel : BindableBase, IDialogResultable<Har
    [RelayCommand]
    private void Sure()
    {
-      if (string.IsNullOrWhiteSpace(Result?.Name)) { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceName"); return; }
-      if (Result.IsSourceMeter && Result.SelectedModel is null) { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiSelectASourceMeterModel"); return; }
+      if (string.IsNullOrWhiteSpace(Result?.Name)) { ErrorMessage = Language.LangService.Instance.GetValue("UiEnterADeviceName"); return; }
+      if (Result.IsSourceMeter && Result.SelectedModel is null) { ErrorMessage = Language.LangService.Instance.GetValue("UiSelectASourceMeterModel"); return; }
       Result.Name = Result.Name.Trim();
       CloseAction?.Invoke();
    }

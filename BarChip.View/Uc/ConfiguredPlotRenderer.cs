@@ -1,6 +1,6 @@
+using BarChip.Flow.Operation;
 using System.Globalization;
 using System.IO;
-using BarChip.Flow;
 using BarChip.View.Models;
 using ScottPlot;
 using ScottPlot.AxisPanels;
@@ -111,17 +111,17 @@ internal sealed class ConfiguredPlotRenderer
             .GroupBy(series => series.SourceKey!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var missing = configuration.Series.Where(s => s.Visible && !sources.ContainsKey(s.SourceKey)).Select(s => s.SourceKey).Distinct().ToArray();
         var issues = new List<string>();
-        if (duplicateKeys.Length > 0) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiDuplicateDataKeys") + string.Join("、", duplicateKeys));
-        if (data.Count > keyedData.Length) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiChartDataIsMissingSourceKey"));
+        if (duplicateKeys.Length > 0) issues.Add(Language.LangService.Instance.GetValue("UiDuplicateDataKeys") + string.Join("、", duplicateKeys));
+        if (data.Count > keyedData.Length) issues.Add(Language.LangService.Instance.GetValue("UiChartDataIsMissingSourceKey"));
         foreach (var source in keyedData)
         {
             if (source.X is null || source.Y is null || source.X.Length != source.Y.Length)
-                issues.Add(BarChip.Language.LangService.Instance.Format("UiXYLengthMismatchForDataKey0", source.SourceKey));
-            else if (source.X.Length == 0) issues.Add(BarChip.Language.LangService.Instance.Format("UiDataKey0IsEmpty", source.SourceKey));
+                issues.Add(Language.LangService.Instance.Format("UiXYLengthMismatchForDataKey0", source.SourceKey));
+            else if (source.X.Length == 0) issues.Add(Language.LangService.Instance.Format("UiDataKey0IsEmpty", source.SourceKey));
             else if (!source.X.All(double.IsFinite) || !source.Y.All(double.IsFinite))
-                issues.Add(BarChip.Language.LangService.Instance.Format("UiDataKey0ContainsNonFiniteValues", source.SourceKey));
+                issues.Add(Language.LangService.Instance.Format("UiDataKey0ContainsNonFiniteValues", source.SourceKey));
         }
-        if (missing.Length > 0 && data.Count > 0) issues.Add(BarChip.Language.LangService.Instance.GetValue("UiMissingValidData") + string.Join("、", missing));
+        if (missing.Length > 0 && data.Count > 0) issues.Add(Language.LangService.Instance.GetValue("UiMissingValidData") + string.Join("、", missing));
         MissingSources = string.Join("；", issues);
         foreach (var s in configuration.Series.Where(s => s.Visible))
         {
@@ -157,8 +157,8 @@ internal sealed class ConfiguredPlotRenderer
             var grid = new DefaultGrid(x, y) { MajorLineColor = foreground.WithAlpha(.14), MinorLineColor = foreground.WithAlpha(configuration.ShowMinorGrid ? .06 : 0) };
             grid.XAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.X; grid.YAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.Y; plot.Axes.CustomGrids.Add(grid);
         }
-        plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = ScottPlot.Colors.Transparent;
-        plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
+        plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
+        plot.Legend.ShadowColor = Colors.Transparent;
         if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
     }
     /// <summary>

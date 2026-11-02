@@ -25,7 +25,7 @@
 
 每个工位的 `SpectralCondition.ConditionItems` 配置项对应一张光谱图。运行到 `builtin.osa` 节点时，对当前 Chip 按配置逐点调用；配置点通过集合位置建立独立键，显示名称或 Index 重复不会串图。LIV 节点对应一张双坐标轴曲线图。2–4 个工位可以固定对比，光谱对比保留各工位的所有配置点。
 
-Action / 脚本的数据契约位于 `BarChip.Flow.OperationRunData`：
+Action / 脚本的数据契约位于 `BarChip.Flow.Operation.OperationRunData`：
 
 ```csharp
 var data = context.GetData<OperationRunData>();

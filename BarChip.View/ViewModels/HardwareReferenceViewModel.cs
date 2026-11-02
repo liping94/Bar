@@ -1,7 +1,7 @@
+using BarChip.View.Services.Devices;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
@@ -56,7 +56,7 @@ public sealed class HardwareReferenceViewModel : BarChip.Share.Localization.Loca
    /// <summary>
    /// 名称。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string Name => _configuration?.Name ?? (IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiOriginalDeviceRemoved") : BarChip.Language.LangService.Instance.GetValue("UiNotSelected"));
+   [Language.LocalizedProperty] public string Name => _configuration?.Name ?? (IsMissing ? Language.LangService.Instance.GetValue("UiOriginalDeviceRemoved") : Language.LangService.Instance.GetValue("UiNotSelected"));
    /// <summary>
    /// 型号或编辑模型。
    /// </summary>
@@ -73,20 +73,20 @@ public sealed class HardwareReferenceViewModel : BarChip.Share.Localization.Loca
    /// <summary>
    /// 状态说明文本。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string StatusText => IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiUnavailable") : _runtime?.IsInUse == true ? BarChip.Language.LangService.Instance.GetValue("UiUsedByFlow")
-      : _runtime?.IsCancelling == true ? BarChip.Language.LangService.Instance.GetValue("UiCancelling") : Status switch
+   [Language.LocalizedProperty] public string StatusText => IsMissing ? Language.LangService.Instance.GetValue("UiUnavailable") : _runtime?.IsInUse == true ? Language.LangService.Instance.GetValue("UiUsedByFlow")
+      : _runtime?.IsCancelling == true ? Language.LangService.Instance.GetValue("UiCancelling") : Status switch
    {
-      HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiConnected"),
-      HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiConnecting"),
-      HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiReconnecting"),
-      HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting2"),
-      HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.GetValue("UiConnectionFailed"),
-      _ => BarChip.Language.LangService.Instance.GetValue("UiDisconnected")
+      HardwareConnectionStatus.Connected => Language.LangService.Instance.GetValue("UiConnected"),
+      HardwareConnectionStatus.Connecting => Language.LangService.Instance.GetValue("UiConnecting"),
+      HardwareConnectionStatus.Reconnecting => Language.LangService.Instance.GetValue("UiReconnecting"),
+      HardwareConnectionStatus.Disconnecting => Language.LangService.Instance.GetValue("UiDisconnecting2"),
+      HardwareConnectionStatus.Failed => Language.LangService.Instance.GetValue("UiConnectionFailed"),
+      _ => Language.LangService.Instance.GetValue("UiDisconnected")
    };
    /// <summary>
    /// 详细信息。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string Detail => IsMissing ? BarChip.Language.LangService.Instance.GetValue("UiTheOriginalDeviceWasRemovedFromTheCatalogSelect")
+   [Language.LocalizedProperty] public string Detail => IsMissing ? Language.LangService.Instance.GetValue("UiTheOriginalDeviceWasRemovedFromTheCatalogSelect")
       : string.IsNullOrEmpty(_runtime?.Message) ? Name : _runtime.Message;
 
    /// <summary>

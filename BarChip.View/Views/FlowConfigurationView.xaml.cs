@@ -1,11 +1,12 @@
+using BarChip.Flow.Configuration;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using BarChip.Flow;
 using BarChip.View.ViewModels;
+using BarChip.View.ViewModels.Flow;
 using HandyControl.Tools.Extension;
 using Nodify;
 using Nodify.Events;
@@ -340,7 +341,7 @@ public partial class FlowConfigurationView : UserControl
     /// <returns>当前动作拖动携带的数据；未开始拖动时为 null。</returns>
     internal DataObject? TakeLibraryDrag(FrameworkElement source, Point position)
     {
-        if (Model?.IsPanTool == true || !ReferenceEquals(_dragSource, source) || source.DataContext is not FlowActionLibraryItem action) return null;
+        if (Model?.IsPanTool == true || !ReferenceEquals(_dragSource, source) || source.DataContext is not FlowActionLibraryItemViewModel action) return null;
         var offset = position - _dragStart;
         if (Math.Abs(offset.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return null;
         _dragSource = null;

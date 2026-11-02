@@ -1,8 +1,8 @@
+using BarChip.View.Services.Devices;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;

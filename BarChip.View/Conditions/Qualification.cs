@@ -28,7 +28,7 @@ public sealed class Qualification
     {
         EnabledMetricKeys ??= new(); Rules ??= new();
         if (Rules.Any(r => r is null))
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiPassCriteriaContainEmptyEntries"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiPassCriteriaContainEmptyEntries"));
     }
 }
 

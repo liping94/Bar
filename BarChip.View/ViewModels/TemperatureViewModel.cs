@@ -59,8 +59,8 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 指定日期范围的生产统计。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string RangeSummary => !IsControlled ? BarChip.Language.LangService.Instance.GetValue("UiTemperatureControlIsOffForThisStationEnteredParameters")
-        : HasError ? BarChip.Language.LangService.Instance.GetValue("UiEnterValidParametersToSeeTheAllowedTemperatureRange")
+    [Language.LocalizedProperty] public string RangeSummary => !IsControlled ? Language.LangService.Instance.GetValue("UiTemperatureControlIsOffForThisStationEnteredParameters")
+        : HasError ? Language.LangService.Instance.GetValue("UiEnterValidParametersToSeeTheAllowedTemperatureRange")
         : $"{Parameters!.TargetTemperature + Parameters.LowerTolerance:0.####} ～ {Parameters.TargetTemperature + Parameters.UpperTolerance:0.####} ℃";
     /// <summary>
     /// 十六进制颜色文本。

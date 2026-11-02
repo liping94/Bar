@@ -3,7 +3,7 @@ using FlowEngine;
 
 namespace BarChip.DeviceExamples;
 
-// 这些示例由测试项目编译，不自动加入生产 Action 目录。
+// 这些示例由仓库外临时验证程序编译，不自动加入生产 Action 目录。
 [FlowAction("example.source.identity", "读取源表标识", Display = "读取当前工位源表标识，不设置输出。", SupportsScript = true)]
 public sealed class SourceIdentityAction(IStationHardware hardware) : IFlowAction
 {
@@ -13,7 +13,7 @@ public sealed class SourceIdentityAction(IStationHardware hardware) : IFlowActio
         using var devices = await hardware.AcquireAsync(context,
             new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1") }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        context.Log(devices.GetSourceMeter("smu1").Commands.Query("*IDN?"));
+        context.Log(devices.GetSourceMeter("smu1").Query("*IDN?"));
     }
 }
 
@@ -63,7 +63,7 @@ public sealed class CombinedReadAction(IStationHardware hardware) : IFlowAction
         using var devices = await hardware.AcquireAsync(context,
             new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"),
                 new StationDeviceRequest(StationDeviceKinds.Spectrometer, "osa1") }, cancellationToken);
-        context.Log(devices.GetSourceMeter("smu1").Commands.Query("*IDN?"));
+        context.Log(devices.GetSourceMeter("smu1").Query("*IDN?"));
         await SpectrumReadAction.ReadAsync(devices, context, 4, cancellationToken);
     }
 }

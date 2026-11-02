@@ -6,7 +6,9 @@
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:views="clr-namespace:BarChip.View.Views"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    xmlns:databaseVm="clr-namespace:BarChip.View.ViewModels.Database"
+    xmlns:databaseModels="clr-namespace:BarChip.View.Models.Database">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary
             Source="/BarChip.View;component/Resources/Templates/DeviceVisuals.xaml" />
@@ -93,9 +95,9 @@
     </DataTemplate>
     <DataTemplate
         x:Key="DatabaseParameterField"
-        DataType="{x:Type vm:DatabaseParameterViewModel}">
+        DataType="{x:Type databaseVm:DatabaseParameterViewModel}">
         <StackPanel
-            d:DataContext="{d:DesignInstance Type=vm:DatabaseParameterViewModel,IsDesignTimeCreatable=False}"
+            d:DataContext="{d:DesignInstance Type=databaseVm:DatabaseParameterViewModel,IsDesignTimeCreatable=False}"
             Margin="0,0,18,20">
             <StackPanel
                 Orientation="Horizontal">
@@ -157,7 +159,7 @@
     </DataTemplate>
     <DataTemplate
         x:Key="DatabaseProviderChoice"
-        DataType="{x:Type vm:DatabaseProviderChoice}">
+        DataType="{x:Type databaseModels:DatabaseProviderChoice}">
         <StackPanel
             Orientation="Horizontal">
             <Path

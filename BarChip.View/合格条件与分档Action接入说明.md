@@ -39,7 +39,7 @@ public Task ExecuteAsync(IProcessContext context, CancellationToken cancellation
 
 ```csharp
 using BarChip.Common.Models;
-var data = Context.GetData<BarChip.Flow.OperationRunData>();
+var data = Context.GetData<BarChip.Flow.Operation.OperationRunData>();
 var settings = Context.GetStationSettings<IResultEvaluationSettings>();
 var qualification = data.Result.EvaluateQualification(settings);
 var grades = data.Result.EvaluateGrades(settings);
@@ -103,7 +103,7 @@ var osaItem = osaRule.Evaluate(result);
 - 复制“合格条件”或“属性分档”时自动包含“测量点条件”，扫描全部来源并保留关联。旧规则字段没有转换入口。
 - 本次增加的是运行判定和配置持久化，不会自动把测试结果写入数据库。
 
-相关实现：`BarChip.Common/Models/QualificationEvaluation.cs`、`ResultEvaluationExtensions.cs`、`BarChip.View/Services/QualificationService.cs`、`BarChip.Flow/Actions/GradeChargeAction.cs`。
+相关实现：`BarChip.Common/Models/QualificationEvaluation.cs`、`ResultEvaluationExtensions.cs`、`BarChip.View/Services/Evaluation/QualificationService.cs`、`BarChip.Flow/Actions/GradeChargeAction.cs`。
 
 ## 合格判断列表
 

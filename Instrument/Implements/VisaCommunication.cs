@@ -3,143 +3,60 @@ using NationalInstruments.VisaNS;
 
 namespace Instrument.Implements;
 
-/// <summary>
-/// 基于 VISA 的文本通信实现。
-/// </summary>
-public sealed class VisaCommunication : ICommunication
+/// <summary>VISA 字节传输，保留原生 EOI/EOM。</summary>
+public sealed class VisaCommunication : CommunicationBase
 {
-    private readonly string _resourceName;
-    private readonly int _timeout;
-    private IMessageBasedSession? _session;
-    private const int BufferSize = 1024*1024;
+    private readonly string _resource;
+    private MessageBasedSession? _session;
 
-    /// <summary>
-    /// 创建 VISA 通信对象。
-    /// </summary>
-    /// <param name="option">VISA 资源配置。</param>
-    public VisaCommunication(VisaOption option)
+    public VisaCommunication(VisaOption option) : base(option)
     {
-        ArgumentNullException.ThrowIfNull(option);
-        if (string.IsNullOrWhiteSpace(option.ResourceName))
-            throw new ArgumentException("VISA 资源名称不能为空", nameof(option.ResourceName));
-        if (option.Timeout <= 0)
-            throw new ArgumentOutOfRangeException(nameof(option.Timeout));
+        if (string.IsNullOrWhiteSpace(option.ResourceName)) throw new ArgumentException("VISA 资源名称不能为空。");
         _ = option.ConnectionMode;
-
-        _resourceName = option.ResourceName.Trim();
-        _timeout = option.Timeout;
+        _resource = option.ResourceName.Trim();
     }
 
-    /// <summary>
-    /// 获取 VISA 会话是否已打开。
-    /// </summary>
-    public bool IsConnected => _session is not null;
-
-    /// <summary>
-    /// 打开 VISA 会话。
-    /// </summary>
-    public void Open()
+    protected override void OpenCore()
     {
-        if (IsConnected)
-            return;
+        var session = ResourceManager.GetLocalManager().Open(_resource, AccessModes.NoLock, ConnectTimeout);
+        if (session is not MessageBasedSession messageSession)
+        {
+            session.Dispose();
+            throw new NotSupportedException("VISA 资源不是消息通信会话。");
+        }
+        _session = messageSession;
+        _session.Timeout = DefaultTimeout;
+        _session.SendEndEnabled = true;
+        // 打开连接不自动 Clear；初始化由具体型号决定。
+    }
 
+    protected override void WriteCore(byte[] data, int timeout)
+    {
+        _session!.Timeout = timeout;
+        try { _session.Write(data); }
+        catch (VisaException error) when (error.ErrorCode == VisaStatusCode.ErrorTimeout)
+        { throw new TimeoutException("VISA 写入超时。", error); }
+    }
+
+    protected override CommunicationReadResult ReadCore(byte[] buffer, int offset, int count, int timeout, byte? textTerminator)
+    {
+        _session!.Timeout = timeout;
+        _session.TerminationCharacterEnabled = textTerminator.HasValue;
+        if (textTerminator.HasValue) _session.TerminationCharacter = textTerminator.Value;
         try
         {
-            _session = (IMessageBasedSession)
-                ResourceManager.GetLocalManager().Open(_resourceName, AccessModes.NoLock, _timeout);
-            _session.TerminationCharacter = 10;
-            _session.TerminationCharacterEnabled = true;
-            _session.SendEndEnabled = true;
-            _session.DefaultBufferSize = BufferSize;
-            TrySetTimeout(_session, _timeout);
-            _session.Clear();
+            var bytes = _session.ReadByteArray(count);
+            Array.Copy(bytes, 0, buffer, offset, bytes.Length);
+            return new(bytes.Length, _session.LastStatus != VisaStatusCode.SuccessMaxCountRead);
         }
-        catch (Exception exception)
-        {
-            Close();
-            throw new InvalidOperationException(
-                $"无法打开 VISA 地址[{_resourceName}]: {exception.Message}",
-                exception);
-        }
-    }
-    
-    /// <summary>
-    /// 写入一条命令文本。
-    /// </summary>
-    /// <param name="command">要发送到仪表的完整命令文本。</param>
-    public void Write(string command)
-    {
-        CheckStatus();
-        _session!.Write($"{command}");
+        catch (VisaException error) when (error.ErrorCode == VisaStatusCode.ErrorTimeout)
+        { throw new TimeoutException("VISA 读取超时。", error); }
+        finally { _session.TerminationCharacterEnabled = false; }
     }
 
-    /// <summary>
-    /// 读取一条响应文本。
-    /// </summary>
-    /// <returns>仪表返回的响应文本。</returns>
-    public string Read()
+    protected override void CloseCore()
     {
-        CheckStatus();
-        return _session!.ReadString().Trim();
-    }
-
-    /// <summary>
-    /// 写入一条命令并读取响应。
-    /// </summary>
-    /// <param name="command">要发送到仪表的完整查询命令。</param>
-    /// <returns>仪表返回的响应文本。</returns>
-    public string Query(string command)
-    {
-        CheckStatus();
-        return _session!.Query(command).Trim();
-    }
-
-    /// <summary>
-    /// 关闭 VISA 会话。
-    /// </summary>
-    public void Close()
-    {
-        var session = _session;
-        _session = null;
-
-        if (session is null)
-            return;
-
-        var disposeMethod = session.GetType().GetMethod("Dispose");
-        if (disposeMethod is not null)
-        {
-            disposeMethod.Invoke(session, null);
-            return;
-        }
-
-        var closeMethod = session.GetType().GetMethod("Close");
-        closeMethod?.Invoke(session, null);
-    }
-
-    /// <summary>
-    /// 释放 VISA 通信资源。
-    /// </summary>
-    public void Dispose() => Close();
-
-    /// <summary>
-    /// 尝试设置 VISA 会话的通信超时。
-    /// </summary>
-    /// <param name="session">数据库会话。</param>
-    /// <param name="timeout">超时时间。</param>
-    private static void TrySetTimeout(IMessageBasedSession session, int timeout)
-    {
-        var property = session.GetType().GetProperty("TimeoutMilliseconds")
-            ?? session.GetType().GetProperty("Timeout");
-        if (property is not null && property.CanWrite)
-            property.SetValue(session, timeout);
-    }
-
-    /// <summary>
-    /// 检查通信对象的连接和释放状态。
-    /// </summary>
-    private void CheckStatus()
-    {
-        if (!IsConnected)
-            throw new InvalidOperationException("VISA 通信连接未打开或已中断");
+        var session = _session; _session = null;
+        session?.Dispose();
     }
 }

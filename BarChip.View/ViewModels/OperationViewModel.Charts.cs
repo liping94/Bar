@@ -1,4 +1,4 @@
-using BarChip.View.Models;
+using BarChip.View.ViewModels.Operation;
 using CommunityToolkit.Mvvm.Input;
 
 namespace BarChip.View.ViewModels;
@@ -25,7 +25,7 @@ public partial class OperationViewModel
    /// <summary>
    /// 重新构建图表行集合。
    /// </summary>
-   private void RebuildChartRows() => ChartRows.Replace(Charts.Chunk(ChartColumnCount).Select(charts => new OperationChartRow(charts)));
+   private void RebuildChartRows() => ChartRows.Replace(Charts.Chunk(ChartColumnCount).Select(charts => new OperationChartRowViewModel(charts)));
 
    /// <summary>
    /// 当前放大的图表。

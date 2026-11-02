@@ -23,15 +23,15 @@ public sealed class OperationCondition : BindableBase
    /// <summary>
    /// 产品信息。
    /// </summary>
-   [BarChip.Language.LocalizedDisplayName("UiProduct")] public string Product { get; set => SetProperty(ref field, value); } = "";
+   [Language.LocalizedDisplayName("UiProduct")] public string Product { get; set => SetProperty(ref field, value); } = "";
    /// <summary>
    /// 生产批次。
    /// </summary>
-   [BarChip.Language.LocalizedDisplayName("UiBatch")] public string Batch { get; set => SetProperty(ref field, value); } = "";
+   [Language.LocalizedDisplayName("UiBatch")] public string Batch { get; set => SetProperty(ref field, value); } = "";
    /// <summary>
    /// 晶圆信息。
    /// </summary>
-   [BarChip.Language.LocalizedDisplayName("UiWafer")] public string Wafer { get; set => SetProperty(ref field, value); } = "";
+   [Language.LocalizedDisplayName("UiWafer")] public string Wafer { get; set => SetProperty(ref field, value); } = "";
    /// <summary>
    /// 料盒显示列数。
    /// </summary>
@@ -65,13 +65,13 @@ public sealed class OperationCondition : BindableBase
       var ids = new HashSet<Guid>(); var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
       foreach (var type in MagazineTypes)
       {
-         if (type is null) throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiMagazineTypesContainAnEmptyEntry"));
+         if (type is null) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiMagazineTypesContainAnEmptyEntry"));
          type.Validate();
-         if (!ids.Add(type.Id) || !names.Add(type.Name.Trim())) throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiDuplicateMagazineTypeNameOrID"));
+         if (!ids.Add(type.Id) || !names.Add(type.Name.Trim())) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiDuplicateMagazineTypeNameOrID"));
       }
       if (SelectedMagazineTypeId is null) SelectedMagazineTypeId = MagazineTypes[0].Id;
       var selected = MagazineTypes.SingleOrDefault(t => t.Id == SelectedMagazineTypeId)
-         ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiSelectedMagazineTypeDoesNotExist"));
+         ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiSelectedMagazineTypeDoesNotExist"));
       MagazineColumns = selected.Columns; SlotsPerColumn = selected.Rows;
    }
 

@@ -582,6 +582,7 @@
                     <Button
                         x:Name="StartButton"
                         Content="{DynamicResource UiStart}"
+                        Style="{StaticResource OperationRunButton}"
                         Width="60"
                         Command="{Binding StartCommand}"
                         ToolTip="{Binding StartHint}"
@@ -590,6 +591,7 @@
                     <Button
                         x:Name="RetestButton"
                         Content="{DynamicResource UiRetest}"
+                        Style="{StaticResource OperationRunButton}"
                         Width="60"
                         Command="{Binding RetestCommand}"
                         ToolTip="{DynamicResource UiRetestCompletedInterruptedOrFailedBarsInTheSelected}"
@@ -597,14 +599,17 @@
                     <Button
                         Content="{DynamicResource UiPause}"
                         Width="60"
+                        Style="{StaticResource OperationRunButton}"
                         Command="{Binding PauseCommand}" />
                     <Button
                         Content="{DynamicResource UiResume}"
                         Width="60"
+                        Style="{StaticResource OperationRunButton}"
                         Command="{Binding ResumeCommand}" />
                     <Button
                         Content="{DynamicResource UiStop}"
                         Width="60"
+                        Style="{StaticResource OperationRunButton}"
                         Command="{Binding StopCommand}"
                         Foreground="{DynamicResource DangerBrush}"
                         Margin="0" />
@@ -1142,30 +1147,30 @@
                             <Button
                                 Content="{DynamicResource UiStart}"
                                 Width="52"
-                                Padding="10,5"
+                                Style="{StaticResource OperationRunButton}"
                                 Command="{Binding SelectedStation.StartCommand}" />
                             <Button
                                 x:Name="StationRetestButton"
                                 Content="{DynamicResource UiRetest}"
                                 Width="52"
-                                Padding="10,5"
+                                Style="{StaticResource OperationRunButton}"
                                 Command="{Binding SelectedStation.RetestCommand}"
                                 ToolTip="{DynamicResource UiRetestTheSelectedBarAtThisStationKeepingOther}"
                                 AutomationProperties.Name="{DynamicResource UiRetestSelectedBarHere}" />
                             <Button
                                 Content="{DynamicResource UiPause}"
                                 Width="52"
-                                Padding="10,5"
+                                Style="{StaticResource OperationRunButton}"
                                 Command="{Binding SelectedStation.PauseCommand}" />
                             <Button
                                 Content="{DynamicResource UiResume}"
                                 Width="52"
-                                Padding="10,5"
+                                Style="{StaticResource OperationRunButton}"
                                 Command="{Binding SelectedStation.ResumeCommand}" />
                             <Button
                                 Content="{DynamicResource UiStop}"
                                 Width="52"
-                                Padding="10,5"
+                                Style="{StaticResource OperationRunButton}"
                                 Command="{Binding SelectedStation.StopCommand}" />
                         </StackPanel>
                     </Grid>

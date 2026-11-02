@@ -1,13 +1,14 @@
+using BarChip.Common.Serialization;
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Runtime;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows.Threading;
-using BarChip.Flow;
-using BarChip.View.Services;
+using BarChip.PermissionControl;
+using BarChip.View.ViewModels.Flow;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
-using BarChip.PermissionControl;
-using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
@@ -21,7 +22,7 @@ public sealed partial class FlowConfigurationViewModel
     /// </summary>
     public bool CanLocateRunSteps => _stationEpoch == _runStationEpoch;
     private bool _isRunning, _isStopping, _isRunPanelOpen;
-    private string _runSummary = BarChip.Language.LangService.Instance.GetValue("UiNoTrialRunYet"), _runStationName = "";
+    private string _runSummary = Language.LangService.Instance.GetValue("UiNoTrialRunYet"), _runStationName = "";
     /// <summary>
     /// 流程运行命令。
     /// </summary>
@@ -41,7 +42,7 @@ public sealed partial class FlowConfigurationViewModel
     /// <summary>
     /// 本次执行的日志集合。
     /// </summary>
-    public ObservableCollection<FlowRunLogItem> RunLogs { get; } = new();
+    public ObservableCollection<FlowRunLogItemViewModel> RunLogs { get; } = new();
     /// <summary>
     /// 是否正在运行。
     /// </summary>
@@ -94,9 +95,9 @@ public sealed partial class FlowConfigurationViewModel
     {
         if (_runCancellation is null || IsStopping) return;
         IsStopping = true;
-        RunSummary = BarChip.Language.LangService.Instance.GetValue("UiStoppingWaitingForTheCurrentOperationToCancelAnd");
+        RunSummary = Language.LangService.Instance.GetValue("UiStoppingWaitingForTheCurrentOperationToCancelAnd");
         try { _runCancellation.Cancel(); }
-        catch (AggregateException ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, BarChip.Language.LangService.Instance.GetValue("UiCancellationCallbackError"), ex)); }
+        catch (AggregateException ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, Language.LangService.Instance.GetValue("UiCancellationCallbackError"), ex)); }
     }
 
     /// <summary>
@@ -105,7 +106,7 @@ public sealed partial class FlowConfigurationViewModel
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task RunAsync()
     {
-        if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotRunAFlowTrial"); return; }
+        if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = Language.LangService.Instance.GetValue("UiYourAccountCannotRunAFlowTrial"); return; }
         if (Station is not { } station || IsRunning) return;
         var epoch = _stationEpoch;
         _runStationEpoch = epoch;
@@ -115,8 +116,8 @@ public sealed partial class FlowConfigurationViewModel
         IsStopping = false; IsRunning = true; IsRunPanelOpen = true;
         RunSteps.Clear(); RunLogs.Clear(); Issues.Clear();
         foreach (var node in Nodes) node.RunState = FlowNodeRunState.None;
-        RunStationName = station.Info?.Description is { Length: > 0 } name ? name : BarChip.Language.LangService.Instance.Format("UiStation0", station.Id);
-        RunSummary = BarChip.Language.LangService.Instance.GetValue("UiValidatingFlowAndScripts");
+        RunStationName = station.Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", station.Id);
+        RunSummary = Language.LangService.Instance.GetValue("UiValidatingFlowAndScripts");
         var watch = Stopwatch.StartNew();
         var mailbox = new RunMailbox();
         bool SameStation() => epoch == _stationEpoch && Station?.Id == station.Id;
@@ -138,10 +139,10 @@ public sealed partial class FlowConfigurationViewModel
         try
         {
             // 在 UI 线程捕获未保存配置。整个执行链只持有这份独立快照。
-            var snapshot = FlowEditorServices.CaptureSnapshot(station);
-            var common = _context.Condition is { } condition ? FlowEditorServices.CaptureSnapshot(condition) : null;
+            var snapshot = ConfigurationSnapshot.Capture(station);
+            var common = _context.Condition is { } condition ? ConfigurationSnapshot.Capture(condition) : null;
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
-                BarChip.Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
+                Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
             var definition = await Task.Run(() => Services.Builder.BuildStation(
                 snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(), RunStationName,
                 Services.CreateAction, snapshot, mailbox, cancellation.Token), cancellation.Token);
@@ -161,31 +162,31 @@ public sealed partial class FlowConfigurationViewModel
                 if (!next.TryGetValue(current.Id, out var id)) break;
                 current = map[id];
             }
-            RunSummary = BarChip.Language.LangService.Instance.GetValue("UiTrialRunning");
-            var process = new ProcessDefinition(BarChip.Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
+            RunSummary = Language.LangService.Instance.GetValue("UiTrialRunning");
+            var process = new ProcessDefinition(Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
             if (common is not null) process.WithCommonSettings(common);
             var result = await Task.Run(() => new ProcessRunner<object>(process, mailbox)
                 .RunAsync(Services.CreateRunData(), cancellation.Token), cancellation.Token);
             Drain();
             RunSummary = result.State switch
             {
-                FlowExecutionState.Completed => BarChip.Language.LangService.Instance.Format("UiTrialCompleted0F2S", watch.Elapsed.TotalSeconds),
-                FlowExecutionState.Cancelled => BarChip.Language.LangService.Instance.Format("UiTrialStopped0F2S", watch.Elapsed.TotalSeconds),
-                _ => BarChip.Language.LangService.Instance.Format("UiTrialRunFailed0", result.Error?.GetBaseException().Message)
+                FlowExecutionState.Completed => Language.LangService.Instance.Format("UiTrialCompleted0F2S", watch.Elapsed.TotalSeconds),
+                FlowExecutionState.Cancelled => Language.LangService.Instance.Format("UiTrialStopped0F2S", watch.Elapsed.TotalSeconds),
+                _ => Language.LangService.Instance.Format("UiTrialRunFailed0", result.Error?.GetBaseException().Message)
             };
         }
         catch (FlowConfigurationException ex)
         {
             if (SameStation() && revision == _revision)
                 foreach (var issue in ex.Issues) Issues.Add(issue);
-            RunSummary = BarChip.Language.LangService.Instance.Format("UiCannotRunTrial0ConfigurationIssuesFound", ex.Issues.Count);
+            RunSummary = Language.LangService.Instance.Format("UiCannotRunTrial0ConfigurationIssuesFound", ex.Issues.Count);
             foreach (var issue in ex.Issues) AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, issue.Message));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-        { RunSummary = BarChip.Language.LangService.Instance.GetValue("UiTrialRunStopped"); }
+        { RunSummary = Language.LangService.Instance.GetValue("UiTrialRunStopped"); }
         catch (Exception ex)
         {
-            RunSummary = BarChip.Language.LangService.Instance.Format("UiTrialRunFailed0", ex.GetBaseException().Message);
+            RunSummary = Language.LangService.Instance.Format("UiTrialRunFailed0", ex.GetBaseException().Message);
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, RunSummary, ex));
         }
         finally
@@ -236,77 +237,4 @@ public sealed partial class FlowConfigurationViewModel
             while (Logs.Count > 500) Logs.TryDequeue(out _);
         }
     }
-}
-
-/// <summary>
-/// 流程试运行的日志记录。
-/// </summary>
-/// <param name="Timestamp">事件发生时间。</param>
-/// <param name="Level">日志级别。</param>
-/// <param name="Message">提示或日志消息。</param>
-/// <param name="Detail">详细信息。</param>
-public sealed class FlowRunLogItem(DateTimeOffset timestamp, string level, string message, string? detail) : BarChip.Share.Localization.LocalizedBindableBase
-{
-    public DateTimeOffset Timestamp { get; } = timestamp;
-    public string Level { get; } = level;
-    public string Message { get; } = message;
-    public string? Detail { get; } = detail;
-    /// <summary>
-    /// 文本内容。
-    /// </summary>
-    [BarChip.Language.LocalizedProperty]
-    public string Text => $"{Timestamp:HH:mm:ss.fff} [{Level}] {BarChip.Language.LangService.Instance.TranslateMessage(Message)}"
-        + (Detail is null ? "" : "\n" + BarChip.Language.LangService.Instance.TranslateMessage(Detail));
-}
-
-/// <summary>
-/// 初始化 FlowRunStepViewModel 实例。
-/// </summary>
-/// <param name="nodeId">流程节点标识。</param>
-/// <param name="name">名称。</param>
-public sealed class FlowRunStepViewModel(Guid nodeId, string name) : BarChip.Share.Localization.LocalizedBindableBase
-{
-    private FlowNodeRunState _state = FlowNodeRunState.Pending;
-    private TimeSpan _elapsed;
-    private string? _error;
-    /// <summary>
-    /// 流程节点标识。
-    /// </summary>
-    public Guid NodeId { get; } = nodeId;
-    /// <summary>
-    /// 名称。
-    /// </summary>
-    public string Name { get; } = name;
-    /// <summary>
-    /// 运行状态。
-    /// </summary>
-    public FlowNodeRunState State => _state;
-    /// <summary>
-    /// 错误信息。
-    /// </summary>
-    public string? Error => _error;
-    /// <summary>
-    /// 状态说明文本。
-    /// </summary>
-    [BarChip.Language.LocalizedProperty] public string StatusText => $"{StateText(State)}" + (_elapsed > TimeSpan.Zero ? $" · {_elapsed.TotalSeconds:F2}s" : "");
-    /// <summary>
-    /// 更新当前对象的显示或运行状态。
-    /// </summary>
-    /// <param name="progress">执行进度。</param>
-    internal void Update(FlowNodeRunProgress progress)
-    {
-        _state = progress.State; _elapsed = progress.Elapsed; _error = progress.Error;
-        RaisePropertyChanged(nameof(State)); RaisePropertyChanged(nameof(StatusText)); RaisePropertyChanged(nameof(Error));
-    }
-    /// <summary>
-    /// 将流程状态转换为界面文字。
-    /// </summary>
-    /// <param name="state">运行状态。</param>
-    /// <returns>流程状态对应的显示文字。</returns>
-    public static string StateText(FlowNodeRunState state) => state switch
-    {
-        FlowNodeRunState.Pending => BarChip.Language.LangService.Instance.GetValue("UiWaitingToRun"), FlowNodeRunState.Running => BarChip.Language.LangService.Instance.GetValue("UiRunning"),
-        FlowNodeRunState.Completed => BarChip.Language.LangService.Instance.GetValue("UiCompleted2"), FlowNodeRunState.Failed => BarChip.Language.LangService.Instance.GetValue("UiFailed"),
-        FlowNodeRunState.Cancelled => BarChip.Language.LangService.Instance.GetValue("UiStopped"), FlowNodeRunState.NotExecuted => BarChip.Language.LangService.Instance.GetValue("UiNotRun"), _ => ""
-    };
 }

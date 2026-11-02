@@ -1,3 +1,5 @@
+using BarChip.View.Services.Evaluation;
+using BarChip.View.ViewModels.Evaluation;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -8,8 +10,8 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using BarChip.Common.Models;
-using BarChip.View.Conditions;
-using BarChip.View.Services;
+using Conditions;
+using Services;
 using CommunityToolkit.Mvvm.Input;
 
 public partial class ClassificationViewModel : StationPageViewModel
@@ -20,8 +22,8 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
     public ClassificationViewModel(AppContext context) : base(context) => _context = context;
-    private readonly Dictionary<string, GradeNode> _nodes = new();
-    private readonly List<GradeNode> _roots = new();
+    private readonly Dictionary<string, GradeNodeViewModel> _nodes = new();
+    private readonly List<GradeNodeViewModel> _roots = new();
     private PointSourceObserver? _sourceObserver;
     private bool _refreshing;
     private ClassificationGrade? _colorTarget;
@@ -32,19 +34,19 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 可参与分档的结果属性。
     /// </summary>
-    public ObservableCollection<GradeNode> GradeProperties { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> GradeProperties { get; } = new();
     /// <summary>
     /// 当前可见的档位树节点。
     /// </summary>
-    public ObservableCollection<GradeNode> VisibleGradeNodes { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> VisibleGradeNodes { get; } = new();
     /// <summary>
     /// 当前可用的测试指标。
     /// </summary>
-    public ObservableCollection<GradeNode> AvailableMetrics { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> AvailableMetrics { get; } = new();
     /// <summary>
     /// 配置规则。
     /// </summary>
-    public ObservableCollection<ClassificationRuleEditor> Rules { get; } = new();
+    public ObservableCollection<ClassificationRuleEditorViewModel> Rules { get; } = new();
     /// <summary>
     /// 是否具有工位。
     /// </summary>
@@ -56,7 +58,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 属性配置摘要。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string PropertySummary => BarChip.Language.LangService.Instance.Format("Ui0Properties1Enabled", GradeProperties.Count, AvailableMetrics.Count);
+    [Language.LocalizedProperty] public string PropertySummary => Language.LangService.Instance.Format("Ui0Properties1Enabled", GradeProperties.Count, AvailableMetrics.Count);
     /// <summary>
     /// 错误说明。
     /// </summary>
@@ -99,7 +101,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// </summary>
     /// <param name="model">型号或编辑模型。</param>
     /// <returns>根据当前指标建立的分档规则编辑器。</returns>
-    private ClassificationRuleEditor CreateRule(ClassificationRule model) => new(model, () => AvailableMetrics, Edited);
+    private ClassificationRuleEditorViewModel CreateRule(ClassificationRule model) => new(model, () => AvailableMetrics, Edited);
     /// <summary>
     /// 取消当前配置对象的事件订阅。
     /// </summary>
@@ -151,7 +153,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <param name="title">标题。</param>
     /// <param name="detail">详细信息。</param>
     /// <returns>按结果类型或测量点组织的指标树节点。</returns>
-    private GradeNode Group(string key, int depth, string title, string detail)
+    private GradeNodeViewModel Group(string key, int depth, string title, string detail)
     {
         if (!_nodes.TryGetValue(key, out var node))
             _nodes[key] = node = new(key, depth) { IsExpanded = true };
@@ -186,7 +188,7 @@ public partial class ClassificationViewModel : StationPageViewModel
             }
             if (Station is not null)
                 foreach (var item in StationMeasurementCatalogue.Groups().Where(g => !_roots.Any(n => n.Key == "group:" + g.Id)))
-                    _roots.Add(Group("group:" + item.Id, 0, item.Name, BarChip.Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
+                    _roots.Add(Group("group:" + item.Id, 0, item.Name, Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
             var enabled = GradeProperties.Where(p => p.IsEnabled).ToArray();
             foreach (var stale in AvailableMetrics.Where(p => !enabled.Contains(p)).ToArray()) AvailableMetrics.Remove(stale);
             for (var i = 0; i < enabled.Length; i++)
@@ -211,14 +213,14 @@ public partial class ClassificationViewModel : StationPageViewModel
     private void RefreshTree()
     {
         VisibleGradeNodes.Clear();
-        void Add(GradeNode node) { VisibleGradeNodes.Add(node); if (node.IsExpanded) foreach (var child in node.Children) Add(child); }
+        void Add(GradeNodeViewModel node) { VisibleGradeNodes.Add(node); if (node.IsExpanded) foreach (var child in node.Children) Add(child); }
         foreach (var node in _roots) Add(node);
     }
     /// <summary>
     /// 切换是否启用。
     /// </summary>
     /// <param name="node">流程节点。</param>
-    private void ToggleEnabled(GradeNode node)
+    private void ToggleEnabled(GradeNodeViewModel node)
     {
         if (_refreshing || Settings is null) return;
         if (node.IsEnabled) { if (!Settings.EnabledMetricKeys.Contains(node.Key)) Settings.EnabledMetricKeys.Add(node.Key); }
@@ -262,12 +264,12 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// 移除规则。
     /// </summary>
     /// <param name="rule">规则。</param>
-    [RelayCommand] private void RemoveRule(ClassificationRuleEditor? rule) { if (rule is not null) Settings?.Rules.Remove(rule.Model); }
+    [RelayCommand] private void RemoveRule(ClassificationRuleEditorViewModel? rule) { if (rule is not null) Settings?.Rules.Remove(rule.Model); }
     /// <summary>
     /// 切换流程节点。
     /// </summary>
     /// <param name="node">流程节点。</param>
-    [RelayCommand] private void ToggleNode(GradeNode? node) { if (node?.IsGroup == true) { node.Toggle(); RefreshTree(); } }
+    [RelayCommand] private void ToggleNode(GradeNodeViewModel? node) { if (node?.IsGroup == true) { node.Toggle(); RefreshTree(); } }
     /// <summary>
     /// 启用当前可配置的全部规则。
     /// </summary>

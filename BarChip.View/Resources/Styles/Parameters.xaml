@@ -259,16 +259,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="Border" x:Key="TestSettingStationSummaryBorderStyle">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding IsCommonPage}" Value="True">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding DeviceSummaries.Count}" Value="0">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <!-- Labels and vector icons used inside EA condition frames. -->
     <Style x:Key="EaSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
         <Setter Property="FontSize" Value="14"/>

@@ -1,6 +1,6 @@
+using BarChip.View.Services.Devices;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Models;
-using BarChip.View.Services;
 
 namespace BarChip.View.ViewModels;
 

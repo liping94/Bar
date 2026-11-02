@@ -12,7 +12,7 @@ public class SpectralCondition: ConditionItem
    /// <param name="title">标题。</param>
    public SpectralCondition(string? title = null)
    {
-      Title = title ?? BarChip.Language.LangService.Instance.GetValue("UiSpectrumTest");
+      Title = title ?? Language.LangService.Instance.GetValue("UiSpectrumTest");
       Type = DataType.Osa;
    }
 }

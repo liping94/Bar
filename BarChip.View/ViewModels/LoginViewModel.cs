@@ -90,7 +90,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
         if (!result.IsAuthenticated || result.User is null)
         {
             ErrorMessage = LangService.Instance.GetValue(result.ErrorMessage!);
-            Growl.Warning(new GrowlInfo { Message = ErrorMessage, ShowCloseButton = true, WaitTime = 2, FlowDirection = FlowDirection.RightToLeft, Token = "Login", ShowDateTime = true });
+            Growl.Warning(new GrowlInfo { Message = ErrorMessage, ShowCloseButton = true, WaitTime = 2, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage", ShowDateTime = true });
             return;
         }
 
@@ -98,7 +98,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
       {
          { "User", result.User},
       };
-        _logger.LogInformation(BarChip.Language.LangService.Instance.GetValue("UiUserLoginDialogParameters"), parameters);
+        _logger.LogInformation(LangService.Instance.GetValue("UiUserLoginDialogParameters"), parameters);
         RequestClose?.Invoke(new DialogResult(ButtonResult.OK, parameters));
     }
 

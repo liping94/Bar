@@ -1,3 +1,5 @@
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Stations;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -5,7 +7,6 @@ using BarChip.PermissionControl;
 using BarChip.View.Conditions;
 using BarChip.View.Constant;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.View.Store;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
@@ -44,7 +45,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    public bool HasStation => CurrentStation is not null;
    public bool ShowStationActions => false;
    public bool ShowStationDelete => true;
-   [BarChip.Language.LocalizedProperty] public string StationName => CurrentStation?.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("UiNoStationSelected");
+   [Language.LocalizedProperty] public string StationName => CurrentStation?.Info?.Description ?? Language.LangService.Instance.GetValue("UiNoStationSelected");
    public IAsyncRelayCommand<StationCondition?> ModifyStationCommand => Workspace.ModifyStationCommand;
    public IRelayCommand<StationCondition?> DeleteStationCommand => Workspace.DeleteStationCommand;
    public IRelayCommand SaveDataCommand => Workspace.SaveDataCommand;
@@ -140,7 +141,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
       _flowRegion.RequestNavigate(nameof(FlowConfigurationView), result =>
       {
          if (result.Result == true) return;
-         NavigationError = BarChip.Language.LangService.Instance.Format("UiFailedToLoadFlowConfiguration0", result.Error?.Message);
+         NavigationError = Language.LangService.Instance.Format("UiFailedToLoadFlowConfiguration0", result.Error?.Message);
          DeactivateFlow();
       }, StationNavigation.For(CurrentStation.Id));
    }

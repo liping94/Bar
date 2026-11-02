@@ -6,6 +6,9 @@ public abstract class InstrumentOption
     /// <summary>通信超时，单位 ms。</summary>
     public int Timeout { get; init; } = 3000;
 
+    /// <summary>连接超时，单位 ms；未设置时使用 Timeout。</summary>
+    public int? ConnectTimeout { get; init; }
+
     /// <summary>此配置对应的实际连接接口，用于校验型号能力。</summary>
     public abstract InstrumentConnectionMode ConnectionMode { get; }
 

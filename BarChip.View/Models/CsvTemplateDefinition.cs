@@ -1,8 +1,8 @@
+using BarChip.View.Services.Csv;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using BarChip.Common.Models;
-using BarChip.View.Services;
 using FileOperation.Csv;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace BarChip.View.Models;
 
 /// <summary>
-/// 保存 CSV 模板的共用指标、工位例外、测量点选择和表头覆盖。
+/// 保存 CSV 模板的共用指标、工位快照、拖拽顺序和表头覆盖。
 /// </summary>
 public sealed class CsvTemplateDefinition
 {
@@ -21,11 +21,12 @@ public sealed class CsvTemplateDefinition
     /// <summary>
     /// 分组模板编辑定义的结构版本。
     /// </summary>
-    [JsonProperty("version")] public int Version { get; set; } = 3;
+    public const int CurrentVersion = 5;
+    [JsonProperty("version")] public int Version { get; set; } = CurrentVersion;
     /// <summary>
     /// 名称。
     /// </summary>
-    [JsonProperty("name")] public string Name { get; set; } = BarChip.Language.LangService.Instance.GetValue("UiMultiStationTestReport");
+    [JsonProperty("name")] public string Name { get; set; } = Language.LangService.Instance.GetValue("UiMultiStationTestReport");
     /// <summary>
     /// 可复用的公共字段定义。
     /// </summary>
@@ -50,22 +51,6 @@ public sealed class CsvTemplateDefinition
     /// 模板编制时的工位和测量点快照。
     /// </summary>
     [JsonProperty("stationSnapshots")] public List<CsvStationSnapshot> StationSnapshots { get; set; } = [];
-    /// <summary>
-    /// 各工位对共用指标的增删规则。
-    /// </summary>
-    [JsonProperty("stationRules")] public Dictionary<string, CsvStationRule> StationRules { get; set; } = [];
-    /// <summary>
-    /// 各工位选中的测量点标识。
-    /// </summary>
-    [JsonProperty("pointSelections")] public Dictionary<string, List<string>> PointSelections { get; set; } = [];
-    /// <summary>
-    /// 排除输出的列键集合。
-    /// </summary>
-    [JsonProperty("excludedColumns")] public List<string> ExcludedColumns { get; set; } = [];
-    /// <summary>
-    /// 各工位内部的列顺序。
-    /// </summary>
-    [JsonProperty("orders")] public Dictionary<string, List<string>> Orders { get; set; } = [];
     /// <summary>
     /// 最终输出列的全局顺序。
     /// </summary>
@@ -107,15 +92,17 @@ public sealed class CsvTemplateDefinition
     /// </summary>
     [JsonProperty("notes")] public List<CsvNote> Notes { get; set; } = [];
 
-    // CSV 与分档、合格判断读取同一份指标描述；CLR 路径只在生成输出绑定时使用。
-    public static readonly CsvMetric[] AllMetrics = GradeMetadata.Describe(typeof(ResultItem))
-        .Select(m => new CsvMetric(m.Key, m.DisplayName, m.ExportName ?? m.MetricId, m.Unit,
-            m.MemberPath, m.Collection?.PropertyPath, m.Collection?.SourceId, m.Collection?.DisplayName)).ToArray();
+    // 字段身份、说明、导出名称和单位统一读取 ExportName，集合信息仅用于定位点位结果。
+    public static readonly CsvMetric[] AllMetrics = ResultExportMetadata.Describe(typeof(ResultItem))
+        .Select(m => new CsvMetric(m.Key, m.DisplayName, m.ExportName, m.Unit,
+            m.MemberPath, m.Collection?.PropertyPath, m.Collection?.SourceId)
+        {
+            DefaultFormat = GradeMetadata.IsNumber(m.ValueType) ? null
+                : m.ValueType == typeof(DateTime) || m.ValueType == typeof(DateTimeOffset)
+                    ? "yyyy-MM-dd HH:mm:ss" : "raw"
+        }).ToArray();
 
     public static readonly string[] Formats = ["raw", "0", "1", "2", "3", "4", "5", "6", "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "O"];
-    public static readonly Dictionary<string, string> StandardFields = new()
-    { ["ChipNumber"] = BarChip.Language.LangService.Instance.GetValue("UiChipNumber"), ["SlotNumber"] = BarChip.Language.LangService.Instance.GetValue("UiSlot"), ["BarId"] = BarChip.Language.LangService.Instance.GetValue("UiBarID"), ["Batch"] = BarChip.Language.LangService.Instance.GetValue("UiBatch"),
-        ["Product"] = BarChip.Language.LangService.Instance.GetValue("UiProductModel"), ["Wafer"] = BarChip.Language.LangService.Instance.GetValue("UiWafer"), ["Tester"] = BarChip.Language.LangService.Instance.GetValue("UiTester"), ["TestStartTime"] = BarChip.Language.LangService.Instance.GetValue("UiTestTime") };
 
     /// <summary>
     /// 根据当前工位条件创建初始模板编辑定义。
@@ -149,17 +136,16 @@ public sealed class CsvTemplateDefinition
     {
         // 先检查存储格式，避免把不支持的旧模板误报为模型属性缺失。
         Require(json.Value<string>("kind") == "bar-csv-resultitem-template"
-            && json["version"]?.Type == JTokenType.Integer && json.Value<int>("version") == 3,
-            BarChip.Language.LangService.Instance.GetValue("UiUnsupportedTemplateFormatOnlyVersion3IsSupportedCreate"));
+            && json["version"]?.Type == JTokenType.Integer && json.Value<int>("version") == CurrentVersion,
+            Language.LangService.Instance.GetValue("CsvCurrentTemplateRequired"));
         var value = json.ToObject<CsvTemplateDefinition>(JsonSerializer.Create(new() { TypeNameHandling = TypeNameHandling.None,
-            ObjectCreationHandling = ObjectCreationHandling.Replace, MissingMemberHandling = MissingMemberHandling.Error, MaxDepth = 32 })) ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateIsEmpty"));
+            ObjectCreationHandling = ObjectCreationHandling.Replace, MissingMemberHandling = MissingMemberHandling.Error, MaxDepth = 32 })) ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateIsEmpty"));
         value.Validate(); return value;
     }
     /// <summary>
     /// 枚举模板保存的指标列键，包括暂时取消选择的列设置。
     /// </summary>
-    private IEnumerable<string> ReferencedColumns() => ExcludedColumns.Concat(ColumnOrder)
-        .Concat(Orders.Values.SelectMany(order => order)).Concat(Overrides.Keys)
+    private IEnumerable<string> ReferencedColumns() => ColumnOrder.Concat(Overrides.Keys)
         .Where(key => !key.StartsWith("common|", StringComparison.Ordinal));
     /// <summary>
     /// 按当前导出清单查找不存在或已改变标量/点位来源的指标，不修改模板。
@@ -168,7 +154,7 @@ public sealed class CsvTemplateDefinition
     public IReadOnlyList<string> GetUnavailableMetrics()
     {
         var available = AllMetrics.ToDictionary(metric => metric.Id, StringComparer.Ordinal);
-        return Metrics.Concat(StationRules.Values.SelectMany(rule => rule.Include.Concat(rule.Exclude)))
+        return Metrics
             .Where(id => !available.ContainsKey(id))
             .Concat(ReferencedColumns().Select(key => key.Split('|'))
                 .Where(parts => !available.TryGetValue(parts[2], out var metric) || metric.Point != (parts[1] != "scalar")
@@ -183,10 +169,7 @@ public sealed class CsvTemplateDefinition
         var unavailable = GetUnavailableMetrics().ToHashSet(StringComparer.Ordinal);
         bool RemoveColumn(string key) => !key.StartsWith("common|", StringComparison.Ordinal) && unavailable.Contains(key.Split('|')[2]);
         Metrics.RemoveAll(unavailable.Contains);
-        foreach (var rule in StationRules.Values)
-        { rule.Include.RemoveAll(unavailable.Contains); rule.Exclude.RemoveAll(unavailable.Contains); }
-        ExcludedColumns.RemoveAll(RemoveColumn); ColumnOrder.RemoveAll(RemoveColumn);
-        foreach (var order in Orders.Values) order.RemoveAll(RemoveColumn);
+        ColumnOrder.RemoveAll(RemoveColumn);
         foreach (var key in Overrides.Keys.Where(RemoveColumn).ToArray()) Overrides.Remove(key);
     }
     /// <summary>
@@ -216,7 +199,7 @@ public sealed class CsvTemplateDefinition
     /// <param name="values">值集合。</param>
     /// <param name="allowed">允许使用的键集合。</param>
     private static void Selection(List<string>? values, IEnumerable<string> allowed)
-    { Require(values is not null && values.Distinct().Count() == values.Count && values.All(allowed.Contains), BarChip.Language.LangService.Instance.GetValue("UiTemplateContainsDuplicateOrMissingSelections")); }
+    { Require(values is not null && values.Distinct().Count() == values.Count && values.All(allowed.Contains), Language.LangService.Instance.GetValue("UiTemplateContainsDuplicateOrMissingSelections")); }
     /// <summary>
     /// 指标只保存属性标识；结构校验不依赖当前结果模型是否仍有这个属性。
     /// </summary>
@@ -226,7 +209,7 @@ public sealed class CsvTemplateDefinition
     /// 检查指标名称格式和重复选择，不检查模型成员。
     /// </summary>
     private static void MetricSelection(List<string>? values) => Require(values is not null
-        && values.Distinct().Count() == values.Count && values.All(MetricId), BarChip.Language.LangService.Instance.GetValue("UiInvalidOrDuplicateMetricName"));
+        && values.Distinct().Count() == values.Count && values.All(MetricId), Language.LangService.Instance.GetValue("UiInvalidOrDuplicateMetricName"));
     /// <summary>
     /// 校验列键的格式及模板内部工位/点位引用，不读取结果模型。
     /// </summary>
@@ -235,7 +218,7 @@ public sealed class CsvTemplateDefinition
         if (key is null) return false;
         var parts = key.Split('|');
         if (parts.Length == 2 && parts[0] == "common")
-            return allowCommon && (StandardFields.ContainsKey(parts[1]) || PublicFields.Any(field => field.Id == parts[1]));
+            return allowCommon && (CsvPublicFieldCatalog.Find(parts[1]) is not null || PublicFields.Any(field => field.Id == parts[1]));
         if (parts.Length != 3 || !MetricId(parts[2])) return false;
         var station = StationSnapshots.FirstOrDefault(snapshot => snapshot.StationId == parts[0]);
         return station is not null && (parts[1] == "scalar" || station.Points.Any(point => point.Key == parts[1]));
@@ -245,50 +228,44 @@ public sealed class CsvTemplateDefinition
     /// </summary>
     private void ColumnSelection(List<string>? values, bool allowCommon = true, string? station = null) => Require(values is not null
         && values.Distinct().Count() == values.Count && values.All(key => IsColumnKeyValid(key, allowCommon)
-            && (station is null || key.StartsWith(station + "|", StringComparison.Ordinal))), BarChip.Language.LangService.Instance.GetValue("UiTemplateContainsDuplicateOrInvalidColumnReferences"));
+            && (station is null || key.StartsWith(station + "|", StringComparison.Ordinal))), Language.LangService.Instance.GetValue("UiTemplateContainsDuplicateOrInvalidColumnReferences"));
     /// <summary>
     /// 只检查模板结构及内部引用。属性可用性在预览、保存和导出时单独检查。
     /// </summary>
     public void Validate()
     {
-        Require(Kind == "bar-csv-resultitem-template" && Version == 3, BarChip.Language.LangService.Instance.GetValue("UiSelectAVersion3MeasurementCollectionTemplate"));
-        Require(ArrayStartIndex >= 0, BarChip.Language.LangService.Instance.GetValue("UiArrayStartIndexMustBeANonNegativeInteger"));
+        Require(Kind == "bar-csv-resultitem-template" && Version == CurrentVersion, Language.LangService.Instance.GetValue("CsvCurrentTemplateRequired"));
+        Require(ArrayStartIndex >= 0, Language.LangService.Instance.GetValue("UiArrayStartIndexMustBeANonNegativeInteger"));
         Require(Text(Name, 80, true) && Formats.Take(8).Contains(Decimals) && new[] { "code", "label", "suffix" }.Contains(Naming)
-            && new[] { ",", ";", "\t" }.Contains(Delimiter), BarChip.Language.LangService.Instance.GetValue("UiInvalidTemplateNameOrFileSettings"));
+            && new[] { ",", ";", "\t" }.Contains(Delimiter), Language.LangService.Instance.GetValue("UiInvalidTemplateNameOrFileSettings"));
         Require(PublicFields is { Count: <= 60 } && Notes is { Count: <= 40 } && StationSnapshots is { Count: <= 128 }
-            && StationRules is not null && PointSelections is not null && Orders is not null && Overrides is not null, BarChip.Language.LangService.Instance.GetValue("UiInvalidTemplateStructure"));
+            && Overrides is not null, Language.LangService.Instance.GetValue("UiInvalidTemplateStructure"));
         foreach (var f in PublicFields)
-            Require(f is not null && f.Id.StartsWith("custom-") && Guid.TryParse(f.Id[7..], out _) && Text(f.Label, 80)
-                && (f.IsLiteral ? Text(f.Text, 2000, true) : Path(f.Path) && Path(f.SourceId) && !f.SourceId.Contains('.')), BarChip.Language.LangService.Instance.GetValue("UiInvalidCommonFieldDefinition"));
-        Require(PublicFields.Select(f => f.Id).Distinct().Count() == PublicFields.Count, BarChip.Language.LangService.Instance.GetValue("UiDuplicateCommonFieldID"));
+            Require(f is not null && Text(f.Label, 80)
+                && (f.IsLiteral ? f.Id.StartsWith("custom-") && Guid.TryParse(f.Id[7..], out _) && Text(f.Text, 2000, true)
+                    : CsvPublicFieldCatalog.Find(f.Id) is not null), Language.LangService.Instance.GetValue("UiInvalidCommonFieldDefinition"));
+        Require(PublicFields.Select(f => f.Id).Distinct().Count() == PublicFields.Count, Language.LangService.Instance.GetValue("UiDuplicateCommonFieldID"));
         foreach (var s in StationSnapshots)
         {
             Require(s is not null && Guid.TryParse(s.StationId, out _) && Text(s.Code, 80) && Text(s.Name, 120)
-                && s.Points is { Count: <= 256 }, BarChip.Language.LangService.Instance.GetValue("UiInvalidStationConfiguration"));
-            foreach (var p in s.Points) Require(p is not null && Guid.TryParse(p.PointId, out var pointId) && pointId != Guid.Empty && StableId(p.SourceId) && Text(p.Name, 180, true) && Text(p.ConditionLabel, 2000, true), BarChip.Language.LangService.Instance.GetValue("UiInvalidMeasurementPoint"));
-            Require(s.Points.Select(p => p.Key).Distinct().Count() == s.Points.Count, BarChip.Language.LangService.Instance.GetValue("UiDuplicateMeasurementPointIdentity"));
+                && s.Points is { Count: <= 256 }, Language.LangService.Instance.GetValue("UiInvalidStationConfiguration"));
+            foreach (var p in s.Points) Require(p is not null && Guid.TryParse(p.PointId, out var pointId) && pointId != Guid.Empty && StableId(p.SourceId) && Text(p.Name, 180, true) && Text(p.ConditionLabel, 2000, true), Language.LangService.Instance.GetValue("UiInvalidMeasurementPoint"));
+            Require(s.Points.Select(p => p.Key).Distinct().Count() == s.Points.Count, Language.LangService.Instance.GetValue("UiDuplicateMeasurementPointIdentity"));
         }
         var stationIds = StationSnapshots.Select(s => s.StationId).ToArray();
-        Require(stationIds.Distinct().Count() == stationIds.Length, BarChip.Language.LangService.Instance.GetValue("UiDuplicateStationIdentity"));
-        var fields = StandardFields.Keys.Concat(PublicFields.Select(f => f.Id)).ToArray();
+        Require(stationIds.Distinct().Count() == stationIds.Length, Language.LangService.Instance.GetValue("UiDuplicateStationIdentity"));
+        var fields = CsvPublicFieldCatalog.Fields.Select(field => field.Id).Concat(PublicFields.Select(f => f.Id)).Distinct().ToArray();
         Selection(Stations, stationIds); MetricSelection(Metrics); Selection(Common, fields);
-        Selection(FileFields, fields.Except(new[] { "ChipNumber", "SlotNumber" }));
+        Selection(FileFields, fields.Where(id => CsvPublicFieldCatalog.Find(id)?.PerChip != true));
         foreach (var id in FileFields)
         {
-            var field = PublicFields.FirstOrDefault(f => f.Id == id);
-            Require(field?.PerChip != true && field?.SourceId != "chip", BarChip.Language.LangService.Instance.GetValue("UiChipFieldsCanOnlyAppearInDataRows"));
+            Require(CsvPublicFieldCatalog.Find(id)?.PerChip != true, Language.LangService.Instance.GetValue("UiChipFieldsCanOnlyAppearInDataRows"));
         }
-        foreach (var (id, rule) in StationRules)
-        { Require(stationIds.Contains(id) && rule is not null, BarChip.Language.LangService.Instance.GetValue("UiInvalidStationRules")); MetricSelection(rule.Include); MetricSelection(rule.Exclude); Require(!rule.Include.Intersect(rule.Exclude).Any(), BarChip.Language.LangService.Instance.GetValue("UiConflictingStationMetricRules")); }
-        foreach (var (id, points) in PointSelections)
-        { Require(stationIds.Contains(id), BarChip.Language.LangService.Instance.GetValue("UiMeasurementPointSelectionReferencesAnUnknownStation")); Selection(points, StationSnapshots.Single(s => s.StationId == id).Points.Select(p => p.Key)); }
-        ColumnSelection(ExcludedColumns, allowCommon: false);
         ColumnSelection(ColumnOrder);
-        foreach (var (id, order) in Orders) { Require(stationIds.Contains(id), BarChip.Language.LangService.Instance.GetValue("UiInvalidStationOrder")); ColumnSelection(order, allowCommon: false, station: id); }
         foreach (var (key, item) in Overrides)
             Require(IsColumnKeyValid(key) && item is not null
-                && (item.Header is null || Text(item.Header, 150, true)) && (item.Format is null || Formats.Contains(item.Format)), BarChip.Language.LangService.Instance.GetValue("UiInvalidColumnNameOrFormat"));
-        foreach (var note in Notes) Require(note is not null && Text(note.Label, 200) && Text(note.Value, 500, true), BarChip.Language.LangService.Instance.GetValue("UiInvalidNoteRow"));
+                && (item.Header is null || Text(item.Header, 150, true)) && (item.Format is null || Formats.Contains(item.Format)), Language.LangService.Instance.GetValue("UiInvalidColumnNameOrFormat"));
+        foreach (var note in Notes) Require(note is not null && Text(note.Label, 200) && Text(note.Value, 500, true), Language.LangService.Instance.GetValue("UiInvalidNoteRow"));
     }
     /// <summary>
     /// 根据工位、测量点和指标生成稳定输出列键。
@@ -307,9 +284,8 @@ public sealed class CsvTemplateDefinition
     {
         var custom = PublicFields.FirstOrDefault(f => f.Id == id);
         if (custom?.IsLiteral == true) return (custom.Label, new() { Source = CsvValueSource.Literal, Text = custom.Text });
-        var chip = custom?.PerChip == true || custom?.SourceId == "chip" || custom is null && id is "ChipNumber" or "SlotNumber";
-        var path = custom is null ? id : custom.SourceId is "document" or "chip" ? custom.Path : custom.SourceId + "." + custom.Path;
-        return (custom?.Label ?? StandardFields[id], new() { Source = chip ? CsvValueSource.Common : CsvValueSource.Document, Path = path });
+        var field = CsvPublicFieldCatalog.Find(id) ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidCommonFieldDefinition"));
+        return (custom?.Label ?? field.Label, field.Binding);
     }
     /// <summary>
     /// 将编辑器的格式选项转换为 .NET 数值格式字符串。
@@ -318,12 +294,12 @@ public sealed class CsvTemplateDefinition
     /// <returns>按当前格式生成的显示文本。</returns>
     private static string Format(string? format) => format is null or "raw" ? "" : int.TryParse(format, out _) ? "F" + format : format;
     /// <summary>
-    /// 将公共字段、共用指标及工位例外展开为最终 CSV 输出模板。
+    /// 将公共字段、共用指标及工位顺序展开为最终 CSV 输出模板。
     /// </summary>
     /// <returns>经过验证的完整 CSV 文件模板。</returns>
     public CsvDocumentTemplate Compile() => Compile(out _);
     /// <summary>
-    /// 将公共字段、共用指标及工位例外展开为最终 CSV 输出模板。
+    /// 将公共字段、共用指标及工位顺序展开为最终 CSV 输出模板。
     /// </summary>
     /// <param name="columnKeys">当前列键集合。</param>
     /// <returns>经过验证的完整 CSV 文件模板。</returns>
@@ -331,7 +307,7 @@ public sealed class CsvTemplateDefinition
     {
         Validate();
         var unavailable = GetUnavailableMetrics();
-        Require(unavailable.Count == 0, BarChip.Language.LangService.Instance.GetValue("UiMetricUnavailableSelectAgainOrRemove") + string.Join("、", unavailable));
+        Require(unavailable.Count == 0, Language.LangService.Instance.GetValue("UiMetricUnavailableSelectAgainOrRemove") + string.Join("、", unavailable));
         return CompileEditorLayout(out columnKeys);
     }
     /// <summary>
@@ -349,36 +325,38 @@ public sealed class CsvTemplateDefinition
         if (Blank) template.PreambleRows.Add([]);
         foreach (var id in Common)
         {
-            var field = Public(id); Overrides.TryGetValue("common|" + id, out var edit); field.Binding.Format = Format(edit?.Format);
+            var field = Public(id); Overrides.TryGetValue("common|" + id, out var edit);
+            if (edit?.Format is not null) field.Binding.Format = Format(edit.Format);
             entriesByKey.Add("common|" + id, new() { Header = edit?.Header ?? field.Label, Value = field.Binding });
         }
-        foreach (var id in Stations)
+        // 已排过的工位先沿用列中的身份顺序；未输出过的工位再按选择顺序补充。
+        var stationOrder = ColumnOrder.Where(key => !key.StartsWith("common|", StringComparison.Ordinal))
+            .Select(ColumnGroup).Concat(Stations).Distinct().Where(Stations.Contains);
+        foreach (var id in stationOrder)
         {
-            var station = StationSnapshots.Single(s => s.StationId == id); StationRules.TryGetValue(id, out var rule);
-            var metrics = AllMetrics.Where(m => !unavailable.Contains(m.Id)
-                && (Metrics.Contains(m.Id) || rule?.Include.Contains(m.Id) == true) && rule?.Exclude.Contains(m.Id) != true).ToArray();
-            var points = station.Points.Where(p => !PointSelections.TryGetValue(id, out var selected) || selected.Contains(p.Key));
+            var station = StationSnapshots.Single(s => s.StationId == id);
+            var metrics = AllMetrics.Where(m => !unavailable.Contains(m.Id) && Metrics.Contains(m.Id)).ToArray();
+            var points = station.Points;
             var entries = metrics.Where(m => !m.Point).Select(m => (Metric: m, Point: (CsvPointSnapshot?)null))
                 .Concat(points.SelectMany(p => metrics.Where(m => m.SourceId == p.SourceId).Select(m => (Metric: m, Point: (CsvPointSnapshot?)p)))).ToArray();
             var columns = new Dictionary<string, CsvDocumentColumn>();
             foreach (var (metric, point) in entries)
             {
-                var key = Key(id, point?.Key, metric.Id); if (ExcludedColumns.Contains(key)) continue;
+                var key = Key(id, point?.Key, metric.Id);
                 Overrides.TryGetValue(key, out var edit);
                 var condition = point is null || !ShowCondition ? "" : point.Label();
                 var name = Naming == "label" ? metric.Label : metric.ExportName;
-                // 起始索引只影响表头编号；筛选点位、移动列或结果数组乱序不改变点位编号。
-                // 不同集合可以复用同一种元素或短名称，默认表头也要带上集合身份，避免重名。
-                if (point is not null) name = (Naming == "label" ? metric.CollectionName : metric.Id.Split('/')[0]) + "_" + name;
+                // 起始索引只影响表头编号；切换指标、移动列或结果数组乱序不改变点位编号。
+                // 字段名称由 ExportName 明确声明，不再自动添加集合 Id 或集合标题。
                 if (point is not null) name += ((long)ArrayStartIndex + station.Points.Where(p => p.SourceId == point.SourceId).ToList().IndexOf(point)).ToString(CultureInfo.InvariantCulture);
                 var stationCode = UseStationPrefix ? station.Code : "";
                 var parts = Naming == "suffix" ? new[] { name, condition, stationCode } : new[] { stationCode, name, condition };
                 columns.Add(key, new() { Header = edit?.Header ?? string.Join("_", parts.Where(p => p.Length > 0)), Value = new()
                 { Source = CsvValueSource.Test, TestKey = id, Path = point is null ? "Result." + metric.MemberPath : metric.MemberPath,
-                    CollectionPath = point is null ? "" : "Result." + metric.CollectionPath, ItemKey = point?.PointId ?? "", Format = Format(edit?.Format ?? Decimals) } });
+                    CollectionPath = point is null ? "" : "Result." + metric.CollectionPath, ItemKey = point?.PointId ?? "",
+                    Format = Format(edit?.Format ?? metric.DefaultFormat ?? Decimals) } });
             }
-            var order = Orders.GetValueOrDefault(id) ?? [];
-            foreach (var key in order.Where(columns.ContainsKey).Concat(columns.Keys.Where(k => !order.Contains(k)))) entriesByKey.Add(key, columns[key]);
+            foreach (var (key, column) in columns) entriesByKey.Add(key, column);
         }
         columnKeys = ResolveColumnOrder(entriesByKey.Keys.ToArray());
         template.Columns.AddRange(columnKeys.Select(key => entriesByKey[key]));
@@ -391,16 +369,63 @@ public sealed class CsvTemplateDefinition
     /// <returns>按最终输出顺序排列的稳定列键。</returns>
     private IReadOnlyList<string> ResolveColumnOrder(IReadOnlyList<string> defaults)
     {
-        if (ColumnOrder.Count == 0) return defaults;
-        var order = ColumnOrder.ToList(); var known = order.ToHashSet();
-        // 新勾选的列靠近其默认相邻列；已有列和暂时取消勾选的列保留保存的位置。
-        for (var i = 0; i < defaults.Count; i++)
+        var active = defaults.ToHashSet(StringComparer.Ordinal);
+        return MergeColumnOrder(defaults).Where(active.Contains).ToArray();
+    }
+
+    /// <summary>按稳定工位身份合并新增列，隐藏列保留原位置，不借用显示标题进行排序。</summary>
+    private List<string> MergeColumnOrder(IReadOnlyList<string> defaults)
+    {
+        var order = ColumnOrder.ToList();
+        foreach (var key in defaults)
         {
-            var key = defaults[i]; if (!known.Add(key)) continue;
-            if (i > 0) order.Insert(order.IndexOf(defaults[i - 1]) + 1, key);
-            else { var next = defaults.Skip(1).FirstOrDefault(known.Contains); order.Insert(next is null ? order.Count : order.IndexOf(next), key); }
+            if (order.Contains(key)) continue;
+            var siblings = defaults.Where(item => ColumnGroup(item) == ColumnGroup(key)).ToList();
+            var index = siblings.IndexOf(key);
+            var previous = siblings.Take(index).LastOrDefault(order.Contains);
+            var following = siblings.Skip(index + 1).FirstOrDefault(order.Contains);
+            var related = order.LastOrDefault(item => ColumnGroup(item) == ColumnGroup(key));
+            if (previous is not null) order.Insert(order.IndexOf(previous) + 1, key);
+            else if (following is not null) order.Insert(order.IndexOf(following), key);
+            else if (related is not null) order.Insert(order.IndexOf(related) + 1, key);
+            else
+            {
+                var prior = defaults.TakeWhile(item => item != key).LastOrDefault(order.Contains);
+                var next = defaults.SkipWhile(item => item != key).Skip(1).FirstOrDefault(order.Contains);
+                order.Insert(prior is not null ? order.IndexOf(prior) + 1 : next is not null ? order.IndexOf(next) : order.Count, key);
+            }
         }
-        var active = defaults.ToHashSet(); return order.Where(active.Contains).ToArray();
+        return order;
+    }
+
+    private static string ColumnGroup(string key) => key.Split('|')[0];
+
+    /// <summary>相对另一列插入，使用完整顺序同时保留暂未输出的列。</summary>
+    public void MoveColumnRelative(string key, string targetKey, bool after)
+    {
+        CompileEditorLayout(out var keys);
+        if (key == targetKey || !keys.Contains(key) || !keys.Contains(targetKey)) return;
+        var order = MergeColumnOrder(keys);
+        order.Remove(key);
+        order.Insert(order.IndexOf(targetKey) + (after ? 1 : 0), key);
+        ColumnOrder = order;
+    }
+
+    /// <summary>整组拖拽工位；组内顺序、隐藏列和所有列绑定均保持不变。</summary>
+    public void MoveStationGroup(string sourceId, string targetId, bool after)
+    {
+        if (sourceId == targetId || !Stations.Contains(sourceId) || !Stations.Contains(targetId)) return;
+        CompileEditorLayout(out var keys);
+        if (!keys.Any(key => ColumnGroup(key) == sourceId) || !keys.Any(key => ColumnGroup(key) == targetId)) return;
+        var order = MergeColumnOrder(keys);
+        var moving = order.Where(key => ColumnGroup(key) == sourceId).ToArray();
+        order.RemoveAll(key => ColumnGroup(key) == sourceId);
+        var target = after ? order.FindLastIndex(key => ColumnGroup(key) == targetId) + 1
+            : order.FindIndex(key => ColumnGroup(key) == targetId);
+        order.InsertRange(target, moving);
+        ColumnOrder = order;
+        Stations.Remove(sourceId);
+        Stations.Insert(Stations.IndexOf(targetId) + (after ? 1 : 0), sourceId);
     }
     /// <summary>
     /// 设置最终输出列的全局顺序。
@@ -431,18 +456,18 @@ public sealed class CsvTemplateDefinition
     public string? CheckSources(CsvTemplateCatalog catalog)
     {
         var unavailable = GetUnavailableMetrics();
-        if (unavailable.Count > 0) return BarChip.Language.LangService.Instance.GetValue("UiMetricUnavailable") + string.Join("、", unavailable)
-            + BarChip.Language.LangService.Instance.GetValue("UiTheOriginalConfigurationIsRetainedTheseColumnsAreExcluded");
-        if (string.IsNullOrWhiteSpace(Name)) return BarChip.Language.LangService.Instance.GetValue("UiEnterATemplateName");
+        if (unavailable.Count > 0) return Language.LangService.Instance.GetValue("UiMetricUnavailable") + string.Join("、", unavailable)
+            + Language.LangService.Instance.GetValue("UiTheOriginalConfigurationIsRetainedTheseColumnsAreExcluded");
+        if (string.IsNullOrWhiteSpace(Name)) return Language.LangService.Instance.GetValue("UiEnterATemplateName");
         foreach (var id in Stations)
         {
             var live = Conditions(catalog).FirstOrDefault(s => s.StationId == id); var saved = StationSnapshots.Single(s => s.StationId == id);
-            if (live is null) return saved.Code + BarChip.Language.LangService.Instance.GetValue("UiStationIsUnavailableDeselectItAndSelectAStation");
-            if (live.Signature != saved.Signature) return saved.Code + BarChip.Language.LangService.Instance.GetValue("UiTestConditionsHaveChangedSyncTheTestConditions");
+            if (live is null) return saved.Code + Language.LangService.Instance.GetValue("UiStationIsUnavailableDeselectItAndSelectAStation");
+            if (live.Signature != saved.Signature) return saved.Code + Language.LangService.Instance.GetValue("UiTestConditionsHaveChangedSyncTheTestConditions");
         }
         var template = Compile();
         foreach (var b in template.PreambleRows.SelectMany(r => r).Concat(template.Columns.Select(c => c.Value)).Where(b => b.Source is CsvValueSource.Document or CsvValueSource.Common))
-            if (!catalog.PublicFields.Any(f => f.Source == b.Source && f.Path == b.Path)) return BarChip.Language.LangService.Instance.GetValue("UiCommonSourceNotFoundSelectAgain") + b.Path;
+            if (!catalog.PublicFields.Any(f => f.Source == b.Source && f.Path == b.Path)) return Language.LangService.Instance.GetValue("UiCommonSourceNotFoundSelectAgain") + b.Path;
         return null;
     }
     /// <summary>
@@ -454,10 +479,8 @@ public sealed class CsvTemplateDefinition
         string Id(string id) => ids.TryGetValue(Guid.Parse(id), out var replacement) ? replacement.ToString("D") : id;
         string Column(string key) { var parts = key.Split('|'); if (parts[0] != "common") parts[0] = Id(parts[0]); return string.Join("|", parts); }
         Stations = Stations.Select(Id).ToList(); foreach (var station in StationSnapshots) station.StationId = Id(station.StationId);
-        StationRules = StationRules.ToDictionary(k => Id(k.Key), k => k.Value); PointSelections = PointSelections.ToDictionary(k => Id(k.Key), k => k.Value);
-        Orders = Orders.ToDictionary(k => Id(k.Key), k => k.Value.Select(Column).ToList());
         ColumnOrder = ColumnOrder.Select(Column).ToList();
-        Overrides = Overrides.ToDictionary(k => Column(k.Key), k => k.Value); ExcludedColumns = ExcludedColumns.Select(Column).ToList();
+        Overrides = Overrides.ToDictionary(k => Column(k.Key), k => k.Value);
     }
 }
 /// <summary>
@@ -469,15 +492,18 @@ public sealed class CsvTemplateDefinition
 /// <param name="Unit">数值单位。</param>
 /// <param name="Point">测量点。</param>
 public sealed record CsvMetric(string Id, string Label, string ExportName, string Unit,
-    string MemberPath, string? CollectionPath, string? SourceId, string? CollectionName)
+    string MemberPath, string? CollectionPath, string? SourceId)
 {
+    /// <summary>非数值字段使用自己的默认格式，避免字符串和日期套用全局小数位数。</summary>
+    public string? DefaultFormat { get; init; }
+
     /// <summary>
     /// 当前选择标签。
     /// </summary>
     public bool Point => CollectionPath is not null;
     // 仅选择列表翻译元数据；Label 和 ExportName 仍保留原始导出定义。
-    public string SelectionLabel => (CollectionName is null ? "" : BarChip.Language.LangService.Instance.TranslateDisplay(CollectionName) + " · ")
-        + $"{BarChip.Language.LangService.Instance.TranslateDisplay(Label)} ({ExportName})";
+    public string SelectionLabel => Label == ExportName ? ExportName
+        : $"{Language.LangService.Instance.TranslateDisplay(Label)} ({ExportName})";
 }
 public sealed class CsvStationSnapshot
 {
@@ -524,36 +550,13 @@ public sealed class CsvPublicDefinition
     /// </summary>
     [JsonProperty("label")] public string Label { get; set; } = "";
     /// <summary>
-    /// 公共字段所引用的已登记来源标识。
-    /// </summary>
-    [JsonProperty("sourceId")] public string SourceId { get; set; } = "document";
-    /// <summary>
-    /// 属性访问路径。
-    /// </summary>
-    [JsonProperty("path")] public string Path { get; set; } = "";
-    /// <summary>
     /// 是否使用固定文本。
     /// </summary>
     [JsonProperty("isLiteral")] public bool IsLiteral { get; set; }
     /// <summary>
-    /// 是否从当前芯片行取值。
-    /// </summary>
-    [JsonProperty("perChip")] public bool PerChip { get; set; }
-    /// <summary>
     /// 文本内容。
     /// </summary>
     [JsonProperty("text")] public string Text { get; set; } = "";
-}
-public sealed class CsvStationRule
-{
-    /// <summary>
-    /// 额外包含的指标键。
-    /// </summary>
-    [JsonProperty("include")] public List<string> Include { get; set; } = [];
-    /// <summary>
-    /// 需要排除的指标键。
-    /// </summary>
-    [JsonProperty("exclude")] public List<string> Exclude { get; set; } = [];
 }
 public sealed class CsvColumnOverride
 {

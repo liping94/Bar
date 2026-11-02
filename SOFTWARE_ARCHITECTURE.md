@@ -27,6 +27,8 @@ flowchart TB
 
 图示为主要职责关系，完整编译依赖以各 `.csproj` 的 `ProjectReference` 为准。`WinApi` 保存 Windows API 生成配置。
 
+生产逐颗执行由 `BarChip.Flow.Operation.OperationExecutionService` 承担，通过 `IOperationStationSettings` 消费宿主配置；View 的 `StationCondition` 实现该契约。`FlowRuntimeServices` 位于 Flow 的 `Runtime` 目录，Prism 注册位于 View 的 `Profiles`，WPF 图标位于 View 的 `Services/Flow`。各目录的职责与后续文件放置规则见 [目录职责与依赖约定](FILE_LAYOUT.md)。
+
 ## 一次生产运行的数据流
 
 ```mermaid

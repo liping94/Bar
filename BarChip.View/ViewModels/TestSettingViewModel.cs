@@ -1,3 +1,7 @@
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Scripting;
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Stations;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -8,7 +12,6 @@ using BarChip.View.Conditions;
 using BarChip.View.Constant;
 using BarChip.View.Models;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
@@ -40,10 +43,6 @@ public partial class TestSettingViewModel(
    private long _stationVersion;
 
    /// <summary>
-   /// 设备信息摘要集合。
-   /// </summary>
-   public ObservableCollection<StationDeviceSummaryViewModel> DeviceSummaries { get; } = new();
-   /// <summary>
    /// 工位配置是否存在修改。
    /// </summary>
    public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
@@ -74,7 +73,6 @@ public partial class TestSettingViewModel(
                PropertyChangedEventManager.RemoveHandler(oldInfo, OnStationInfoChanged, "");
             if (value?.Info is { } info)
                PropertyChangedEventManager.AddHandler(info, OnStationInfoChanged, "");
-            RefreshHardware();
             RaisePropertyChanged(nameof(IsCommonPage));
             RaisePropertyChanged(nameof(HasStation));
             if (_initialized && !_changingStations)
@@ -95,24 +93,12 @@ public partial class TestSettingViewModel(
    public bool ShowStationDelete => false;
 
    /// <summary>
-   /// 刷新硬件访问服务。
-   /// </summary>
-   private void RefreshHardware()
-   {
-      foreach (var summary in DeviceSummaries) summary.Dispose();
-      DeviceSummaries.Clear();
-      foreach (var binding in CurrentStation?.Info?.DeviceBindings ?? new()) DeviceSummaries.Add(new(binding, hardware));
-   }
-
-   /// <summary>
-   /// 在工位信息变化后更新关联状态。
+   /// 在工位信息变化后标记未保存修改。
    /// </summary>
    /// <param name="sender">触发事件的对象。</param>
    /// <param name="args">事件参数。</param>
    private void OnStationInfoChanged(object? sender, PropertyChangedEventArgs args)
    {
-      if (args.PropertyName == nameof(StationInfo.DeviceBindings))
-         RefreshHardware();
       MarkStationChanged();
    }
 
@@ -196,7 +182,7 @@ public partial class TestSettingViewModel(
       }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = BarChip.Language.LangService.Instance.Format("UiInitializationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
+         Growl.Error(new GrowlInfo { Message = LangService.Instance.Format("UiInitializationFailed0", LangService.Instance.TranslateMessage(ex.Message)), WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
       }
    }
 
@@ -206,7 +192,7 @@ public partial class TestSettingViewModel(
       try { await hardware.InitializeAsync(); }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = BarChip.Language.LangService.Instance.Format("UiFailedToReadHardwareCatalog0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true });
+         Growl.Error(new GrowlInfo { Message = LangService.Instance.Format("UiFailedToReadHardwareCatalog0", LangService.Instance.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true });
       }
    }
 
@@ -244,7 +230,7 @@ public partial class TestSettingViewModel(
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
          .Initialize<StationInfoViewModel>(vm => vm.Initialize(new StationInfoBase
          {
-            Description = BarChip.Language.LangService.Instance.Format("UiStation02", Stations!.Count + 1),
+            Description = LangService.Instance.Format("UiStation02", Stations!.Count + 1),
             Prefix = "",
             Index = Stations.Select(station => station.Info!.Index).DefaultIfEmpty(-1).Max() + 1
          }, hardware)).GetResultAsync<StationInfoBase?>();
@@ -279,7 +265,7 @@ public partial class TestSettingViewModel(
          return;
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
          .Initialize<StationInfoViewModel>(vm => vm.Initialize(mapper.Map<StationInfoBase>(station.Info), hardware,
-            key => station.FlowConfiguration?.Nodes.Where(n => BarChip.Flow.StationDeviceUsage.Find(n).Any(r => r.Key == key))
+            key => station.FlowConfiguration?.Nodes.Where(n => StationDeviceUsage.Find(n).Any(r => r.Key == key))
                .Select(n => n.Name).Distinct().ToArray() ?? Array.Empty<string>()))
          .GetResultAsync<StationInfoBase?>();
       if (info is not null)
@@ -314,9 +300,9 @@ public partial class TestSettingViewModel(
          return;
       Growl.Ask(new GrowlInfo
       {
-         Message = BarChip.Language.LangService.Instance.Format("UiDelete02", station.Info?.Description),
-         CancelStr = BarChip.Language.LangService.Instance.GetValue("UiNo"),
-         ConfirmStr = BarChip.Language.LangService.Instance.GetValue("UiYes"),
+         Message = LangService.Instance.Format("UiDelete02", station.Info?.Description),
+         CancelStr = LangService.Instance.GetValue("UiNo"),
+         ConfirmStr = LangService.Instance.GetValue("UiYes"),
          Token = "HomePage",
          ActionBeforeClose = confirmed =>
          {
@@ -404,12 +390,12 @@ public partial class TestSettingViewModel(
          var success = await context.SaveAsync();
          if (success) await context.SavePendingModelDraftsAsync();
          if (success && version == _stationVersion) HasStationChanges = false;
-         message = success ? BarChip.Language.LangService.Instance.GetValue("UiSavedSuccessfully") : BarChip.Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn");
+         message = success ? LangService.Instance.GetValue("UiSavedSuccessfully") : LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn");
          Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }
       catch (Exception ex)
       {
-         message = BarChip.Language.LangService.Instance.Format("UiSaveFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message));
+         message = LangService.Instance.Format("UiSaveFailed0", LangService.Instance.TranslateMessage(ex.Message));
          Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }
       finally
@@ -453,7 +439,7 @@ public partial class TestSettingViewModel(
       var parameters = CurrentStation is null ? new NavigationParameters() : StationNavigation.For(CurrentStation.Id);
       manager.RequestNavigate(RegionConstant.TestSettingContentRegion, target, result =>
       {
-         var message = result.Result != true ? BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? BarChip.Language.LangService.Instance.GetValue("UiCannotOpenSettings")) : null;
+         var message = result.Result != true ? LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? LangService.Instance.GetValue("UiCannotOpenSettings")) : null;
          if (result.Result != true)
             Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
       }, parameters);

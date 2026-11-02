@@ -27,11 +27,6 @@ public sealed class InstrumentModelAttribute(string id, string displayName, stri
     /// </summary>
     public string Description { get; } = description;
     /// <summary>
-    /// 型号能力描述类型。
-    /// </summary>
-    public Type? CapabilitiesType { get; set; }
-
-    /// <summary>
     /// 型号支持的连接方式，加入型号目录时必须明确声明。
     /// </summary>
     public InstrumentConnectionMode[] SupportedConnectionModes { get; set; } = Array.Empty<InstrumentConnectionMode>();
@@ -54,9 +49,7 @@ public sealed record InstrumentModelDescriptor(string Id, string DisplayName, st
     /// </summary>
     public IReadOnlyList<InstrumentConnectionMode> SupportedConnectionModes { get; init; } = Array.Empty<InstrumentConnectionMode>();
 
-    /// <summary>
-    /// 是否实现源表能力。
-    /// </summary>
+    /// <summary>是否实现源表接口，供运行时自动注册工厂。</summary>
     public bool ImplementsSourceMeter => typeof(ISourceMeter).IsAssignableFrom(DriverType);
     /// <summary>
     /// 设备驱动的实现状态。
@@ -103,7 +96,7 @@ public sealed class InstrumentModelCatalog
     /// <summary>
     /// 扫描类型元数据并收集可用定义。
     /// </summary>
-    /// <param name="assemblies">用于发现动作的程序集。</param>
+    /// <param name="assemblies">用于发现仪器型号的程序集。</param>
     /// <returns>通过元数据扫描建立的设备型号目录。</returns>
     public static InstrumentModelCatalog Discover(params Assembly[] assemblies)
     {
@@ -126,24 +119,22 @@ public sealed class InstrumentModelCatalog
                 {
                     if (type.IsAbstract || type.ContainsGenericParameters || !typeof(IInstrument).IsAssignableFrom(type))
                         throw new InvalidOperationException("型号特性必须标注在具体仪器类上。");
+                    // 源表工厂按统一配置入口延迟创建驱动；提前诊断构造约定，避免目录可选但运行时无法创建。
+                    if (typeof(ISourceMeter).IsAssignableFrom(type)
+                        && type.GetConstructor(
+                            BindingFlags.Public | BindingFlags.Instance | BindingFlags.ExactBinding,
+                            binder: null, types: new[] { typeof(InstrumentOption) }, modifiers: null) is null)
+                        throw new InvalidOperationException("源表驱动必须提供公共的 InstrumentOption 构造函数。");
                     if (string.IsNullOrWhiteSpace(metadata.Id) || string.IsNullOrWhiteSpace(metadata.DisplayName))
                         throw new InvalidOperationException("型号 ID 和显示名不能为空。");
                     var connectionModes = InstrumentConnectionCapabilities.GetSupportedModes(type);
                     if (connectionModes.Count == 0) throw new InvalidOperationException("型号必须声明支持的连接方式。");
                     if (names.Contains(metadata.Id.Trim())) throw new InvalidOperationException("型号 ID 重复。");
-                    ISourceRangeCapabilities? capabilities = null;
-                    if (metadata.CapabilitiesType is { } provider)
-                    {
-                        if (!typeof(ISourceRangeCapabilities).IsAssignableFrom(provider) || provider.IsAbstract)
-                            throw new InvalidOperationException("能力提供器类型无效。");
-                        capabilities = (ISourceRangeCapabilities)Activator.CreateInstance(provider)!;
-                        if (capabilities.Ranges.Select(r => r.Id).Distinct(StringComparer.Ordinal).Count() != capabilities.Ranges.Count)
-                            throw new InvalidOperationException("型号能力包含重复 RangeId。");
-                        foreach (var range in capabilities.Ranges) { if (range.Value <= 0m) throw new InvalidOperationException("型号量程必须大于 0。"); _ = range.BaseValue; }
-                    }
+                    // 保留硬件页原有的业务候选档位；它们与驱动的通道数量、模式和协议独立。
+                    var hasKeithleyRanges = type == typeof(Keithley2602B);
                     models.Add(new(metadata.Id.Trim(), metadata.DisplayName.Trim(), metadata.Description, type,
-                        capabilities?.Version ?? "pending",
-                        Array.AsReadOnly(capabilities?.Ranges.ToArray() ?? Array.Empty<SourceRangeDefinition>()))
+                        hasKeithleyRanges ? KeithleyCandidateRanges.Version : "pending",
+                        hasKeithleyRanges ? KeithleyCandidateRanges.All : Array.Empty<SourceRangeDefinition>())
                     {
                         SupportedConnectionModes = connectionModes
                     });
@@ -154,4 +145,5 @@ public sealed class InstrumentModelCatalog
         }
         return new(models, diagnostics);
     }
+
 }

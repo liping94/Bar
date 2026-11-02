@@ -1,7 +1,7 @@
+using BarChip.View.Services.Devices;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.View.Conditions;
-using BarChip.View.Services;
 using Instrument.Models;
 using AppContext = BarChip.View.Store.AppContext;
 

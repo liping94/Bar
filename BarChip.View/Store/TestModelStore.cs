@@ -1,9 +1,12 @@
+using BarChip.Common.Serialization;
+using BarChip.Flow.Configuration;
+using BarChip.View.Services.Csv;
+using BarChip.View.Services.Plots;
 using BarChip.Common.Models;
 using System.IO;
 using System.Text;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using Newtonsoft.Json;
 using FileOperation.Csv;
 
@@ -156,7 +159,7 @@ public sealed class TestModelStore
                 if (File.Exists(IndexPath))
                 {
                     _index = JsonConvert.DeserializeObject<TestModelIndex>(await File.ReadAllTextAsync(IndexPath))
-                        ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTestModelIndexIsEmpty"));
+                        ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTestModelIndexIsEmpty"));
                     ValidateIndex(_index);
                 }
                 else await MigrateLegacyAsync();
@@ -205,7 +208,7 @@ public sealed class TestModelStore
             foreach (var model in _index!.Models)
             {
                 var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(model.Id)),JsonSettings)
-                    ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmptyHardware", model.Name));
+                    ?? throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmptyHardware", model.Name));
                 condition.NormalizeStations(); result.Add((model.Name,condition));
             }
             return result;
@@ -254,12 +257,12 @@ public sealed class TestModelStore
         try
         {
             name = name.Trim(); code = code.Trim();
-            if (name.Length is < 1 or > 48) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelNameMustContain148Characters"));
+            if (name.Length is < 1 or > 48) throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelNameMustContain148Characters"));
             if (code.Length is < 1 or > 32 || !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Za-z0-9][A-Za-z0-9_-]*$"))
-                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelCodeMustStartWithALetterOrNumber"));
+                throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelCodeMustStartWithALetterOrNumber"));
             if (_index!.Models.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || m.Code.Equals(code, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiModelNameOrCodeAlreadyExists"));
-            if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiBlankCreationCannotCopyParameters"));
+                throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelNameOrCodeAlreadyExists"));
+            if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException(Language.LangService.Instance.GetValue("UiBlankCreationCannotCopyParameters"));
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
@@ -267,7 +270,7 @@ public sealed class TestModelStore
                 ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
-                throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiCopyScopeIncludesUnsavedModulesInTheSourceModel"));
+                throw new ArgumentException(Language.LangService.Instance.GetValue("UiCopyScopeIncludesUnsavedModulesInTheSourceModel"));
             var stationIds = new Dictionary<Guid, Guid>();
             var condition = CopyCondition(source?.Condition, modules, stationIds);
             condition.NormalizeStations();
@@ -282,11 +285,11 @@ public sealed class TestModelStore
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv))
             {
                 var template = await new CsvTemplateStore(source.CsvTemplatePath).LoadSavedAsync()
-                    ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTheSourceModelHasNoTemplateExportConfiguration"));
+                    ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTheSourceModelHasNoTemplateExportConfiguration"));
                 foreach (var binding in template.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test))
                 {
                     if (!Guid.TryParse(binding.TestKey, out var oldId) || !stationIds.TryGetValue(oldId, out var newId))
-                        throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiAReferencedStationNoLongerExistsRepairTheSource"));
+                        throw new InvalidDataException(Language.LangService.Instance.GetValue("UiAReferencedStationNoLongerExistsRepairTheSource"));
                     // 测量配置随型号复制且保留 PointId；历史绑定留待模板页处理。
                     binding.TestKey = newId.ToString("D");
                 }
@@ -324,9 +327,9 @@ public sealed class TestModelStore
         await _gate.WaitAsync();
         try
         {
-            if (_index!.ActiveId == id) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSwitchToAnotherModelBeforeDeletingTheCurrentOne"));
-            if (_index.Models.Count <= 1) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiKeepAtLeastOneTestModel"));
-            if (_index.Models.All(m => m.Id != id)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
+            if (_index!.ActiveId == id) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSwitchToAnotherModelBeforeDeletingTheCurrentOne"));
+            if (_index.Models.Count <= 1) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiKeepAtLeastOneTestModel"));
+            if (_index.Models.All(m => m.Id != id)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
             var next = CloneIndex(_index);
             next.Models.RemoveAll(m => m.Id == id);
             await WriteJsonAtomicAsync(IndexPath, next);
@@ -349,7 +352,7 @@ public sealed class TestModelStore
         await _gate.WaitAsync();
         try
         {
-            if (_index!.Models.All(m => m.Id != id)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
+            if (_index!.Models.All(m => m.Id != id)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
             await WriteTextAtomicAsync(Param(id), snapshot);
             var next = CloneIndex(_index);
             next.Models.Single(m => m.Id == id).UpdatedAt = DateTimeOffset.UtcNow;
@@ -389,7 +392,7 @@ public sealed class TestModelStore
     /// <returns>表示异步操作完成的任务。</returns>
     private async Task MigrateLegacyAsync()
     {
-        var info = new TestModelInfo { Id = Guid.NewGuid(), Name = BarChip.Language.LangService.Instance.GetValue("UiDefaultModel"), Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
+        var info = new TestModelInfo { Id = Guid.NewGuid(), Name = Language.LangService.Instance.GetValue("UiDefaultModel"), Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
         Directory.CreateDirectory(Folder(info.Id));
         var oldParam = Path.Combine(_legacyRoot, "Param");
         var oldPlots = Path.Combine(_legacyRoot, "PlotTypes");
@@ -410,10 +413,10 @@ public sealed class TestModelStore
     private async Task<TestModelPackage> LoadUnlockedAsync(Guid id)
     {
         var info = _index!.Models.FirstOrDefault(m => m.Id == id)
-            ?? throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
-        if (!File.Exists(Param(id))) throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0DoesNotExist", info.Name));
+            ?? throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
+        if (!File.Exists(Param(id))) throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0DoesNotExist", info.Name));
         var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(id)), JsonSettings)
-            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmpty", info.Name));
+            ?? throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmpty", info.Name));
         var needsStationIds = condition.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
         condition.NormalizeStations();
         if (needsStationIds) await WriteJsonAtomicAsync(Param(id), condition);
@@ -439,7 +442,7 @@ public sealed class TestModelStore
     {
         var target = new ProcessCondition();
         if (source is null) return target;
-        var detached = FlowEditorServices.CaptureSnapshot(source);
+        var detached = ConfigurationSnapshot.Capture(source);
         if (modules.HasFlag(ModelCopyModule.Run))
         {
             var run = detached.OperationCondition;
@@ -487,7 +490,7 @@ public sealed class TestModelStore
             index.Models.Select(m => m.Id).Distinct().Count() != index.Models.Count ||
             index.Models.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count ||
             index.Models.Select(m => m.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count)
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidTestModelIndex"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidTestModelIndex"));
     }
 
     /// <summary>

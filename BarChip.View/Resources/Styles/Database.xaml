@@ -147,17 +147,4 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style
-        x:Key="DatabaseError"
-        TargetType="TextBlock"
-        BasedOn="{StaticResource TextBody}">
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Margin" Value="0,8" />
-        <Style.Triggers>
-            <Trigger Property="Text" Value="">
-                <Setter Property="Visibility" Value="Collapsed" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
 </ResourceDictionary>

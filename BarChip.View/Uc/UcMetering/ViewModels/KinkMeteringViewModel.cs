@@ -14,11 +14,11 @@ public class KinkMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions(
       [
-         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiHigherOrderFit"),FuncMode = FuncMode.MultiOrderDifferential}
+         new FuncItem{Description = Language.LangService.Instance.GetValue("UiHigherOrderFit"),FuncMode = FuncMode.MultiOrderDifferential}
       ],
       [
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
       ]);
    }
 

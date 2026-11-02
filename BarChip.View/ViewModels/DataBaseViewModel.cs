@@ -1,5 +1,3 @@
-using Prism.Mvvm;
-
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -9,12 +7,15 @@ using BarChip.Data;
 using BarChip.Data.Abstractions;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.View.Models.Database;
+using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
+using HandyControl.Data;
 using HandyControl.Tools.Extension;
-using BarChip.View.Views;
 using Microsoft.Win32;
 using Newtonsoft.Json.Linq;
+using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
@@ -27,7 +28,6 @@ public partial class DataBaseViewModel : BindableBase
     private JObject? _document, _savedDocument;
     private string? _owner;
     private bool _listening, _busy, _initialized, _imported;
-    private string _errorMessage = "", _statusKey = "DbLoading";
     private int _sessionVersion;
     private string _search = "";
     private DatabaseConnectionViewModel? _currentConnection;
@@ -66,7 +66,6 @@ public partial class DataBaseViewModel : BindableBase
     public bool IsListEmpty => ConnectionsView.IsEmpty;
     public bool CanAdd => CanEdit && !_adding;
     public bool CanDelete => CanEdit && HasSelection;
-    public string FilePath => _file.FilePath;
     public bool IsBusy { get => _busy; private set { SetProperty(ref _busy, value); NotifyState(); } }
     public bool HasUnsavedChanges => _imported || Connections.Any(c => c.IsDirty) ||
         _document?.GetValue("Database", StringComparison.OrdinalIgnoreCase) is JObject section &&
@@ -76,8 +75,6 @@ public partial class DataBaseViewModel : BindableBase
     public bool CanImport => CanRead && _snapshot is not null;
     public bool CanSave => CanEdit && HasConnections && _snapshot is not null && (HasUnsavedChanges || _snapshot.Version is null);
     public bool CanRevert => CanRead && _savedDocument is not null && HasUnsavedChanges;
-    public string ErrorMessage { get => _errorMessage; private set => SetProperty(ref _errorMessage, value); }
-    public string StatusKey { get => _statusKey; private set => SetProperty(ref _statusKey, value); }
 
     /// <summary>首次进入加载；再次进入保留当前账号的未保存输入。</summary>
     [RelayCommand]
@@ -113,7 +110,7 @@ public partial class DataBaseViewModel : BindableBase
     {
         if (!CanRead) return;
         var session = _sessionVersion;
-        IsBusy = true; ErrorMessage = ""; StatusKey = "DbLoading";
+        IsBusy = true;
         try
         {
             var snapshot = await _file.ReadAsync();
@@ -123,7 +120,6 @@ public partial class DataBaseViewModel : BindableBase
             var document = _file.Parse(snapshot.Text);
             _snapshot = snapshot; _savedDocument = (JObject)document.DeepClone();
             ApplyDocument(document); _imported = false; _initialized = true;
-            StatusKey = snapshot.Version is null ? "DbMissingFile" : "DbUnchanged";
         }
         catch (Exception ex) { if (SessionValid(session)) ShowFailure(ex, "DbReadFailed"); }
         finally { IsBusy = false; }
@@ -142,13 +138,13 @@ public partial class DataBaseViewModel : BindableBase
     internal async Task ImportFileAsync(string path)
     {
         if (!CanImport) return;
-        var session = _sessionVersion; IsBusy = true; ErrorMessage = "";
+        var session = _sessionVersion; IsBusy = true;
         try
         {
             var document = _file.Parse(await File.ReadAllTextAsync(path));
             if (!SessionValid(session)) return;
             ApplyDocument(document); _imported = !JToken.DeepEquals(_savedDocument, document); _initialized = true;
-            StatusKey = "DbImported";
+            Growl.Success(new GrowlInfo { Message = Text("DbImported"), Token = "HomePage", ShowDateTime = false, WaitTime = 3 });
         }
         catch (Exception ex) { if (SessionValid(session)) ShowFailure(ex, "DbReadFailed"); }
         finally { IsBusy = false; }
@@ -159,8 +155,8 @@ public partial class DataBaseViewModel : BindableBase
     private async Task RevertAsync()
     {
         if (!CanRevert || !await ConfirmAsync(Text("DbRevertPrompt"))) return;
-        ApplyDocument((JObject)_savedDocument!.DeepClone()); _imported = false; ErrorMessage = "";
-        StatusKey = "DbUnchanged"; NotifyState();
+        ApplyDocument((JObject)_savedDocument!.DeepClone()); _imported = false;
+        NotifyState();
     }
 
     /// <summary>原子保存并备份，不替换运行中的数据库工厂。</summary>
@@ -173,10 +169,9 @@ public partial class DataBaseViewModel : BindableBase
         if (invalid.Count > 0)
         {
             Search = ""; CurrentConnection = invalid[0];
-            ErrorMessage = Text("DbFixErrors"); StatusKey = "DbFailed";
             return;
         }
-        var session = _sessionVersion; IsBusy = true; ErrorMessage = "";
+        var session = _sessionVersion; IsBusy = true;
         try
         {
             var document = BuildDocument();
@@ -187,7 +182,8 @@ public partial class DataBaseViewModel : BindableBase
             });
             if (!SessionValid(session)) return;
             _snapshot = snapshot; _savedDocument = (JObject)document.DeepClone();
-            ApplyDocument(document); _imported = false; StatusKey = "DbSavedRestart";
+            ApplyDocument(document); _imported = false;
+            Growl.Success(new GrowlInfo { Message = Text("DbSavedRestart"), Token = "HomePage", ShowDateTime = false, WaitTime = 3 });
         }
         catch (Exception ex) { if (SessionValid(session)) ShowFailure(ex, "DbSaveFailed"); }
         finally { IsBusy = false; }
@@ -270,7 +266,7 @@ public partial class DataBaseViewModel : BindableBase
         NotifyState();
     }
 
-    private void EditorChanged(object? sender, EventArgs e) { ErrorMessage = ""; StatusKey = HasUnsavedChanges ? "DbModified" : "DbUnchanged"; NotifyState(); }
+    private void EditorChanged(object? sender, EventArgs e) => NotifyState();
     private static string Text(string key) => LangService.Instance.GetValue(key);
     private CancellationTokenSource? _confirmationCancellation;
     /// <summary>等待确认期间禁止修改草稿；离页或切换账号使旧确认失效。</summary>
@@ -285,8 +281,8 @@ public partial class DataBaseViewModel : BindableBase
         IsBusy = true;
         try
         {
-            return await BarChip.PermissionControl.ViewModels.PermissionConfirmation.ConfirmAsync(
-                message, "DatabaseConfirmation", cancellation.Token)
+            return await PermissionControl.ViewModels.PermissionConfirmation.ConfirmAsync(
+                message, cancellation.Token)
                 && !cancellation.IsCancellationRequested && SessionValid(session);
         }
         finally { _confirmationCancellation = null; IsBusy = false; }
@@ -295,15 +291,14 @@ public partial class DataBaseViewModel : BindableBase
     private void CancelConfirmation()
     {
         _confirmationCancellation?.Cancel();
-        HandyControl.Controls.Growl.Clear("DatabaseConfirmation");
     }
     private bool SessionValid(int version) => version == _sessionVersion && _owner == AccountInfo.Instance.User?.Id && PermissionSession.Current.CanAccess(Permission);
 
     private void ShowFailure(Exception ex, string fallback)
     {
         // 原始 I/O 或驱动异常可能包含连接凭据，只展示安全提示。
-        ErrorMessage = ex is DatabaseConfigurationConflictException ? Text("DbConflict") : ex is DatabaseConfigurationException ? ex.Message : Text(fallback);
-        StatusKey = "DbFailed";
+        var message = ex is DatabaseConfigurationConflictException ? Text("DbConflict") : ex is DatabaseConfigurationException ? ex.Message : Text(fallback);
+        Growl.Error(new GrowlInfo { Message = LangService.Instance.TranslateMessage(message), Token = "HomePage", ShowDateTime = false, ShowCloseButton = true });
     }
 
     private void CheckOwner()
@@ -316,7 +311,7 @@ public partial class DataBaseViewModel : BindableBase
         foreach (var editor in Connections) editor.Changed -= EditorChanged;
         Connections.Clear(); CurrentConnection = null; Search = "";
         _document = _savedDocument = null; _snapshot = null; _initialized = _imported = false;
-        ErrorMessage = ""; StatusKey = "DbLoading"; NotifyState();
+        NotifyState();
     }
 
     private async void AccessChanged(object? sender, EventArgs e)

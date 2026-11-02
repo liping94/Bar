@@ -1,145 +1,19 @@
+using BarChip.View.Services.Devices;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using BarChip.Hardware.Abstractions;
 using BarChip.PermissionControl;
 using BarChip.View.Conditions;
-using BarChip.View.Services;
 using BarChip.View.Store;
+using BarChip.View.ViewModels.Calibration;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
-
-public sealed class TemperatureCalibrationEditor : BindableBase
-{
-    private readonly Action _changed;
-    /// <summary>
-    /// 初始化 TemperatureCalibrationEditor 实例。
-    /// </summary>
-    /// <param name="station">工位。</param>
-    /// <param name="changed">状态变化后的回调。</param>
-    public TemperatureCalibrationEditor(StationCondition station, Action changed)
-    {
-        Station = station; _changed = changed;
-        station.TemperatureCalibration ??= new();
-        Working = new("Working", "TcWorking", "℃", Saved.WorkingTemperature, false, Edited);
-        Offset = new("Offset", "TcOffset", "℃", Saved.Offset, false, Edited);
-    }
-    /// <summary>
-    /// 工位。
-    /// </summary>
-    public StationCondition Station { get; }
-    /// <summary>
-    /// 稳定标识。
-    /// </summary>
-    public Guid Id => Station.Id;
-    /// <summary>
-    /// 名称。
-    /// </summary>
-    public string Name => Station.Info?.Description ?? "";
-    /// <summary>
-    /// 工作状态。
-    /// </summary>
-    public CalibrationNumber Working { get; }
-    /// <summary>
-    /// 跳过的记录数。
-    /// </summary>
-    public CalibrationNumber Offset { get; }
-    /// <summary>
-    /// 已保存的状态。
-    /// </summary>
-    public TemperatureCalibrationCondition Saved => Station.TemperatureCalibration;
-    /// <summary>
-    /// 是否存在未保存的修改。
-    /// </summary>
-    public bool IsDirty => Working.Value != Saved.WorkingTemperature || Offset.Value != Saved.Offset;
-    /// <summary>
-    /// 是否正在执行操作。
-    /// </summary>
-    public bool IsBusy { get; set; }
-    /// <summary>
-    /// 最近一次设备读数。
-    /// </summary>
-    public TemperatureControllerReading? Reading { get; set; }
-    /// <summary>
-    /// 设备读数时间。
-    /// </summary>
-    public DateTimeOffset? ReadAt { get; set; }
-    /// <summary>
-    /// 设备是否已连接。
-    /// </summary>
-    public bool IsConnected { get; set; }
-    /// <summary>
-    /// 状态说明键。
-    /// </summary>
-    public string StatusKey => !IsConnected ? "TcUnavailable" : Reading is null ? "TcUnknown" : Reading.OutputEnabled ? "TcOn" : "TcOff";
-    /// <summary>
-    /// 已保存工作温度的显示文本。
-    /// </summary>
-    public string SavedWorkingText => Format(Saved.WorkingTemperature);
-    /// <summary>
-    /// 已保存温度偏移的显示文本。
-    /// </summary>
-    public string SavedOffsetText => Saved.Offset.ToString("+0.0###;-0.0###;0.0", CultureInfo.CurrentCulture) + " ℃";
-    /// <summary>
-    /// 当前文本内容。
-    /// </summary>
-    public string CurrentText => Reading is null ? "—" : Format(Reading.Temperature, false);
-    /// <summary>
-    /// 设备回读值的显示文本。
-    /// </summary>
-    public string ReadbackText => Reading is null ? "—" : Format(Reading.Setpoint);
-    /// <summary>
-    /// 生效配置的显示文本。
-    /// </summary>
-    public string EffectiveText => Snapshot() is { IsValid: true } value ? Format(value.ControllerSetpoint) : "—";
-    /// <summary>
-    /// 计算公式。
-    /// </summary>
-    public string Formula => Snapshot() is { IsValid: true } value
-        ? $"{Format(value.WorkingTemperature, false)} {(value.Offset < 0 ? "−" : "+")} {Format(Math.Abs(value.Offset), false)}" : "—";
-    /// <summary>
-    /// 读数时间的显示文本。
-    /// </summary>
-    public string ReadTimeText => ReadAt?.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture) ?? "—";
-    /// <summary>
-    /// 创建当前数据的快照。
-    /// </summary>
-    /// <returns>当前对象的副本。</returns>
-    public TemperatureCalibrationCondition? Snapshot() => Working.Value is double working && Offset.Value is double offset
-        ? new() { WorkingTemperature = working, Offset = offset } : null;
-    /// <summary>
-    /// 接受编辑结果并更新保存基线。
-    /// </summary>
-    public void Accept()
-    {
-        Working.Accept(Saved.WorkingTemperature); Offset.Accept(Saved.Offset); Refresh();
-    }
-    /// <summary>
-    /// 标记编辑内容变化并刷新相关状态。
-    /// </summary>
-    private void Edited() { Refresh(); _changed(); }
-    /// <summary>
-    /// 刷新界面或缓存中的当前状态。
-    /// </summary>
-    internal void Refresh()
-    {
-        foreach (var name in new[] { nameof(Name), nameof(IsDirty), nameof(SavedWorkingText), nameof(SavedOffsetText), nameof(EffectiveText),
-            nameof(Formula), nameof(CurrentText), nameof(ReadbackText), nameof(ReadTimeText), nameof(StatusKey) }) RaisePropertyChanged(name);
-    }
-    /// <summary>
-    /// 将数值转换为界面或协议要求的文本。
-    /// </summary>
-    /// <param name="value">待处理的值。</param>
-    /// <param name="unit">数值单位。</param>
-    /// <returns>按当前格式生成的显示文本。</returns>
-    private static string Format(double value, bool unit = true) => value.ToString("0.0###", CultureInfo.CurrentCulture) + (unit ? " ℃" : "");
-}
 
 public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
 {
@@ -148,7 +22,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
     private ObservableCollection<StationCondition>? _source;
-    private TemperatureCalibrationEditor? _selected;
+    private TemperatureCalibrationEditorViewModel? _selected;
     private bool _initialized, _saving;
     /// <summary>
     /// 初始化 TemperatureCalibrationViewModel 实例。
@@ -168,11 +42,11 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// <summary>
     /// 工位集合。
     /// </summary>
-    public ObservableCollection<TemperatureCalibrationEditor> Stations { get; } = new();
+    public ObservableCollection<TemperatureCalibrationEditorViewModel> Stations { get; } = new();
     /// <summary>
     /// 当前选中的工位。
     /// </summary>
-    public TemperatureCalibrationEditor? SelectedStation
+    public TemperatureCalibrationEditorViewModel? SelectedStation
     {
         get => _selected;
         set { if (SetProperty(ref _selected, value)) { MessageKey = ""; Refresh(); } }
@@ -347,24 +221,24 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// <param name="generation">用于识别异步更新是否过期的版本号。</param>
     /// <param name="device">设备配置。</param>
     /// <returns>为当前实例的判断结果。</returns>
-    private bool IsCurrent(TemperatureCalibrationEditor row, long generation, ITemperatureCalibrationController device)
+    private bool IsCurrent(TemperatureCalibrationEditorViewModel row, long generation, ITemperatureCalibrationController device)
         => generation == _context.ModelGeneration && Stations.Contains(row) && ReferenceEquals(_devices.GetController(row.Id), device);
     /// <summary>
     /// 判断当前读数是否对应已保存的温控配置。
     /// </summary>
     /// <param name="row">当前行。</param>
     /// <returns>当前读数是否对应已保存的温控配置。</returns>
-    private bool MatchesSaved(TemperatureCalibrationEditor row) => row.Reading is { } reading && _devices.GetController(row.Id) is { } controller
+    private bool MatchesSaved(TemperatureCalibrationEditorViewModel row) => row.Reading is { } reading && _devices.GetController(row.Id) is { } controller
         && Math.Abs(reading.Setpoint - row.Saved.ControllerSetpoint) <= controller.SetpointResolution / 2 + 1e-9;
     /// <summary>
     /// 接收与当前工位和设备匹配的温度读数。
     /// </summary>
     /// <param name="row">当前行。</param>
     /// <param name="reading">最近一次设备读数。</param>
-    private static void AcceptReading(TemperatureCalibrationEditor row, TemperatureControllerReading reading)
+    private static void AcceptReading(TemperatureCalibrationEditorViewModel row, TemperatureControllerReading reading)
     {
         if (!double.IsFinite(reading.Temperature) || !double.IsFinite(reading.Setpoint) || reading.Temperature < -273.15 || reading.Setpoint < -273.15)
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemperatureDeviceReturnedAnInvalidReading"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemperatureDeviceReturnedAnInvalidReading"));
         row.Reading = reading; row.ReadAt = DateTimeOffset.Now;
     }
     /// <summary>
@@ -376,7 +250,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// <param name="announce">是否向用户显示操作提示。</param>
     /// <param name="expectedOutput">预期的温控输出状态。</param>
     /// <returns>表示异步操作完成的任务。</returns>
-    private async Task DeviceOperationAsync(TemperatureCalibrationEditor row, Func<ITemperatureCalibrationController, CancellationToken, Task> operation,
+    private async Task DeviceOperationAsync(TemperatureCalibrationEditorViewModel row, Func<ITemperatureCalibrationController, CancellationToken, Task> operation,
         string failureKey, bool announce, bool? expectedOutput = null)
     {
         var device = _devices.GetController(row.Id);
@@ -392,7 +266,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
             {
                 AcceptReading(row, reading);
                 if (expectedOutput.HasValue && reading.OutputEnabled != expectedOutput.Value)
-                    throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiDeviceOutputStateDidNotChangeAsInstructed"));
+                    throw new InvalidDataException(Language.LangService.Instance.GetValue("UiDeviceOutputStateDidNotChangeAsInstructed"));
                 if (announce && ReferenceEquals(row, SelectedStation)) { ErrorDetail = ""; MessageKey = MatchesSaved(row) ? "TcReadComplete" : "TcSetpointMismatch"; }
                 else if (ReferenceEquals(row, SelectedStation) && MessageKey == "TcReadFailed") { ErrorDetail = ""; MessageKey = ""; }
             }
@@ -456,7 +330,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
                 var reading = await device.ReadAsync(token);
                 if (!double.IsFinite(reading.Setpoint) || !double.IsFinite(reading.Temperature) || reading.Temperature < -273.15
                     || Math.Abs(reading.Setpoint - row.Saved.ControllerSetpoint) > device.SetpointResolution / 2 + 1e-9)
-                    throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiDeviceSetpointChangedSetTheCalibrationParametersAgain"));
+                    throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiDeviceSetpointChangedSetTheCalibrationParametersAgain"));
             }
             if (!IsCurrent(row, generation, device) || !HasPermission) throw new OperationCanceledException();
             await device.SetOutputAsync(enable, token);
@@ -467,18 +341,18 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="rows">行集合。</param>
     /// <returns>表示异步操作完成的任务。</returns>
-    private async Task SaveRowsAsync(IReadOnlyList<TemperatureCalibrationEditor> rows)
+    private async Task SaveRowsAsync(IReadOnlyList<TemperatureCalibrationEditorViewModel> rows)
     {
         PermissionSession.Current.Demand(ApplicationPermissions.Calibration);
-        if (_saving || rows.Any(row => row.IsBusy)) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTemperatureCalibrationIsInProgress"));
+        if (_saving || rows.Any(row => row.IsBusy)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiTemperatureCalibrationIsInProgress"));
         var values = rows.ToDictionary(row => row, row => row.Snapshot());
-        if (values.Any(pair => pair.Value is not { IsValid: true })) { MessageKey = "TcInvalid"; throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiInvalidTemperatureCalibrationSettings")); }
+        if (values.Any(pair => pair.Value is not { IsValid: true })) { MessageKey = "TcInvalid"; throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiInvalidTemperatureCalibrationSettings")); }
         var originals = rows.ToDictionary(row => row, row => row.Saved);
         _saving = true; Refresh();
         try
         {
             foreach (var pair in values) pair.Key.Station.TemperatureCalibration = pair.Value!;
-            if (!await _context.SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveTemperatureCalibrationSettings"));
+            if (!await _context.SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveTemperatureCalibrationSettings"));
             foreach (var row in rows) { row.Accept(); _context.NotifyStationConfigurationChanged(row.Id); }
             ErrorDetail = "";
         }

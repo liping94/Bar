@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using BarChip.Language;
-using BarChip.View.ViewModels;
+using BarChip.View.ViewModels.Calibration;
 
 namespace BarChip.View.Uc;
 
@@ -14,7 +14,7 @@ public enum CalibrationPlotKind { Timing, Deviation, Wavelength }
 public sealed class CalibrationPlot : FrameworkElement
 {
     private const FrameworkPropertyMetadataOptions Render = FrameworkPropertyMetadataOptions.AffectsRender;
-    public static readonly DependencyProperty StationProperty = DependencyProperty.Register(nameof(Station), typeof(CalibrationStationEditor), typeof(CalibrationPlot), new FrameworkPropertyMetadata(null, Render));
+    public static readonly DependencyProperty StationProperty = DependencyProperty.Register(nameof(Station), typeof(CalibrationStationEditorViewModel), typeof(CalibrationPlot), new FrameworkPropertyMetadata(null, Render));
     public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(nameof(Revision), typeof(int), typeof(CalibrationPlot), new FrameworkPropertyMetadata(0, Render));
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(CalibrationPlotKind), typeof(CalibrationPlot), new FrameworkPropertyMetadata(CalibrationPlotKind.Timing, Render));
     public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(string), typeof(CalibrationPlot), new FrameworkPropertyMetadata("", Render));
@@ -25,7 +25,7 @@ public sealed class CalibrationPlot : FrameworkElement
     /// <summary>
     /// 工位。
     /// </summary>
-    public CalibrationStationEditor? Station { get => (CalibrationStationEditor?)GetValue(StationProperty); set => SetValue(StationProperty, value); }
+    public CalibrationStationEditorViewModel? Station { get => (CalibrationStationEditorViewModel?)GetValue(StationProperty); set => SetValue(StationProperty, value); }
     /// <summary>
     /// 配置修订号。
     /// </summary>
@@ -126,7 +126,7 @@ public sealed class CalibrationPlot : FrameworkElement
     /// </summary>
     /// <param name="dc">绘图上下文。</param>
     /// <param name="station">工位。</param>
-    private void Timing(DrawingContext dc, CalibrationStationEditor station)
+    private void Timing(DrawingContext dc, CalibrationStationEditorViewModel station)
     {
         double Value(string key) => station.Number(key).Value ?? double.NaN;
         var current = Value("Current"); var delay = Value("SamplingDelay"); var integration = Value("IntegrationTime");
@@ -179,7 +179,7 @@ public sealed class CalibrationPlot : FrameworkElement
     /// <param name="station">工位。</param>
     /// <param name="row">当前行。</param>
     /// <returns>校准前后的相对误差；无法计算时为 null。</returns>
-    internal static (double Before, double After)? RelativeError(CalibrationStationEditor station, CalibrationMeasurement row)
+    internal static (double Before, double After)? RelativeError(CalibrationStationEditorViewModel station, CalibrationMeasurementViewModel row)
     {
         if (row.Measured.Value is not > 0 || row.Standard.Value is not > 0 || row.Coefficient.Value is not > 0) return null;
         var saved = row.Coefficient.Key switch { "FrontCoefficient" => station.Saved.FrontCoefficient, "BackCoefficient" => station.Saved.BackCoefficient, _ => station.Saved.VoltageCoefficient };
@@ -192,7 +192,7 @@ public sealed class CalibrationPlot : FrameworkElement
     /// </summary>
     /// <param name="dc">绘图上下文。</param>
     /// <param name="station">工位。</param>
-    private void Deviation(DrawingContext dc, CalibrationStationEditor station)
+    private void Deviation(DrawingContext dc, CalibrationStationEditorViewModel station)
     {
         var values = station.Measurements.Select(row => RelativeError(station, row)).ToArray();
         if (values.All(v => v is null)) { Empty(dc); return; }
@@ -222,7 +222,7 @@ public sealed class CalibrationPlot : FrameworkElement
     /// </summary>
     /// <param name="dc">绘图上下文。</param>
     /// <param name="station">工位。</param>
-    private void Wavelength(DrawingContext dc, CalibrationStationEditor station)
+    private void Wavelength(DrawingContext dc, CalibrationStationEditorViewModel station)
     {
         var points = station.Wavelengths;
         if (points.Count == 0) { Empty(dc); return; }

@@ -12,7 +12,8 @@
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:FlowConfigurationViewModel, IsDesignTimeCreatable=False}"
     security:PermissionGate.Code="Test.Parameters.Flow"
-    PreviewKeyDown="ViewKeyDown">
+    PreviewKeyDown="ViewKeyDown"
+    xmlns:flowVm="clr-namespace:BarChip.View.ViewModels.Flow">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -199,7 +200,7 @@
                     AllowOnlyConnectors="True" />
             </DataTemplate>
             <DataTemplate
-                DataType="{x:Type vm:FlowParameterViewModel}">
+                DataType="{x:Type flowVm:FlowParameterViewModel}">
                 <StackPanel
                     Margin="0,0,0,16">
                     <TextBlock
@@ -742,7 +743,7 @@
                                                         Margin="0,0,0,6"
                                                         Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <ComboBox
-                                                        ItemsSource="{x:Static vm:FlowNodeViewModel.Modes}"
+                                                        ItemsSource="{x:Static flowVm:FlowNodeViewModel.Modes}"
                                                         DisplayMemberPath="Value"
                                                         SelectedValuePath="Key"
                                                         SelectedValue="{Binding Mode}" />

@@ -1,3 +1,6 @@
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Operation;
+using BarChip.View.Services.Evaluation;
 using BarChip.Common.Models;
 using BarChip.View.Models;
 using Newtonsoft.Json;
@@ -46,9 +49,9 @@ public class ProcessCondition
       foreach (var station in StationConditions)
       {
          if (station is null)
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiStationConfigurationContainsEmptyEntries"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationConfigurationContainsEmptyEntries"));
          if (station.Id != Guid.Empty && !ids.Add(station.Id))
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.Format("UiDuplicateStationID0", station.Id));
+            throw new InvalidDataException(Language.LangService.Instance.Format("UiDuplicateStationID0", station.Id));
       }
       for (var i = 0; i < StationConditions.Count; i++)
       {
@@ -58,7 +61,7 @@ public class ProcessCondition
             do { station.Id = Guid.NewGuid(); } while (!ids.Add(station.Id));
          }
          station.Info ??= new StationInfo { Index = i };
-         station.Info.Description ??= BarChip.Language.LangService.Instance.Format("UiStation02", i + 1);
+         station.Info.Description ??= Language.LangService.Instance.Format("UiStation02", i + 1);
          station.Info.Prefix ??= "";
          PointSourceCatalogue.Validate(station);
          (station.Classification ??= new()).Normalize();
@@ -71,8 +74,12 @@ public class ProcessCondition
    }
 }
 
-public class StationCondition : BindableBase, Hardware.Abstractions.IStationHardwareBindings, IResultEvaluationSettings
+public class StationCondition : BindableBase, Hardware.Abstractions.IStationHardwareBindings, IOperationStationSettings
 {
+   /// <summary>只在运行边界提供显示名称，不写入配置文件。</summary>
+   string IOperationStationSettings.StationName
+      => Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", Id);
+
    /// <summary>
    /// 工位的稳定标识。
    /// </summary>
@@ -86,7 +93,7 @@ public class StationCondition : BindableBase, Hardware.Abstractions.IStationHard
    /// <summary>
    /// 当前工位的流程图。
    /// </summary>
-   public Flow.FlowConfiguration? FlowConfiguration { get; set; }
+   public FlowConfiguration? FlowConfiguration { get; set; }
 
    /// <summary>
    /// 稳定标识。
@@ -107,13 +114,13 @@ public class StationCondition : BindableBase, Hardware.Abstractions.IStationHard
    /// </summary>
    /// <returns>包含当前启用规则的合格判定计划。</returns>
    public QualificationEvaluationPlan CreateQualificationPlan()
-      => Services.QualificationService.CreatePlan(this);
+      => QualificationService.CreatePlan(this);
    /// <summary>
    /// 验证当前工位的分档规则并创建独立分档计划。
    /// </summary>
    /// <returns>包含当前启用规则的参数分档计划。</returns>
    public GradeEvaluationPlan CreateGradePlan()
-      => Services.ClassificationService.CreatePlan(this);
+      => ClassificationService.CreatePlan(this);
 
    /// <summary>
    /// 描述信息。
@@ -130,6 +137,16 @@ public class StationCondition : BindableBase, Hardware.Abstractions.IStationHard
    /// </summary>
    [PointSource("osa", nameof(SpectralCondition.ConditionItems))]
    public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
+
+   /// <summary>
+   /// Vf 电压计算条件，同时作为 vf 结果集合的配置点来源。
+   /// </summary>
+   [PointSource("vf", nameof(ConditionItem.ConditionItems))]
+   public VoltageCondition? VoltageCondition
+   {
+      get;
+      set => SetProperty(ref field, value);
+   }
 
    /// <summary>
    /// Liv测试条件

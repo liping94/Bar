@@ -164,9 +164,14 @@
                                         AutomationProperties.Name="{DynamicResource UiDefaultRange}" />
                                     <Button
                                         Grid.Column="4"
-                                        Content="{DynamicResource UiRemove}"
+                                        Content="×"
+                                        Width="30"
+                                        Height="30"
+                                        FontSize="16"
                                         Padding="6"
                                         Style="{StaticResource ButtonSecondary}"
+                                        ToolTip="{DynamicResource UiRemove}"
+                                        AutomationProperties.Name="{DynamicResource UiRemove}"
                                         VerticalAlignment="Center"
                                         Command="{Binding DataContext.RemoveCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}" />

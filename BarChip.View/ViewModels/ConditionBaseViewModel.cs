@@ -118,7 +118,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
          _stationId = null;
          _pendingNavigation = false;
          ClearVisiblePage();
-         NavigationError = BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message));
+         NavigationError = Language.LangService.Instance.Format("UiNavigationFailed0", Language.LangService.Instance.TranslateMessage(ex.Message));
          throw;
       }
    }
@@ -165,12 +165,12 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       _pendingNavigation = false;
       if (!PermissionSession.Current.CanNavigate(CurrentPage.NavigateView))
       {
-         ClearVisiblePage(); NavigationError = BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisTab"); return;
+         ClearVisiblePage(); NavigationError = Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisTab"); return;
       }
       if (CurrentPage.NavigateView == nameof(Views.FlowConfigurationView)) _modules.Load(PrismModuleNames.FlowRuntimeModule);
       _manager.RequestNavigate(RegionConstant.ConditionRegion, CurrentPage.NavigateView, result =>
       {
-         NavigationError = result.Result == true ? null : BarChip.Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? BarChip.Language.LangService.Instance.GetValue("UiCannotOpenTheStationPage"));
+         NavigationError = result.Result == true ? null : Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? Language.LangService.Instance.GetValue("UiCannotOpenTheStationPage"));
          if (result.Result != true)
             ClearVisiblePage();
       }, StationNavigation.For(id));

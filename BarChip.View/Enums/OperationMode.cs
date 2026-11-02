@@ -16,7 +16,7 @@ public static class OperationModes
    /// </summary>
    public static IReadOnlyList<OperationModeItem> All { get; } = new[]
    {
-      new OperationModeItem(OperationMode.Sequential, BarChip.Language.LangService.Instance.GetValue("UiSequentialTesting")),
-      new OperationModeItem(OperationMode.Independent, BarChip.Language.LangService.Instance.GetValue("UiIndependentTesting"))
+      new OperationModeItem(OperationMode.Sequential, Language.LangService.Instance.GetValue("UiSequentialTesting")),
+      new OperationModeItem(OperationMode.Independent, Language.LangService.Instance.GetValue("UiIndependentTesting"))
    };
 }

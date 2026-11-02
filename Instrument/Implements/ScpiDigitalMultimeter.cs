@@ -63,7 +63,7 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
     /// <returns>仪器错误队列中的下一条错误。</returns>
     public InstrumentError GetNextError()
     {
-        var response = Commands.Query("SYST:ERR?");
+        var response = Query("SYST:ERR?");
         var separatorIndex = response.IndexOf(',');
         if (separatorIndex <= 0 ||
             !int.TryParse(response[..separatorIndex].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code))
@@ -95,26 +95,29 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
         ValidatePositiveFinite(range, nameof(range));
         ValidatePositiveFinite(nplc, nameof(nplc));
 
-        Commands.Execute($"SENS:FUNC \"{scpiFunction}\"");
-        if (range is null)
+        return Transaction(() =>
         {
-            Commands.Execute($"SENS:{scpiFunction}:RANG:AUTO ON");
-        }
-        else
-        {
-            Commands.Execute($"SENS:{scpiFunction}:RANG:AUTO OFF");
-            Commands.Execute($"SENS:{scpiFunction}:RANG {FormatNumber(range.Value)}");
-        }
+            Execute($"SENS:FUNC \"{scpiFunction}\"");
+            if (range is null)
+            {
+                Execute($"SENS:{scpiFunction}:RANG:AUTO ON");
+            }
+            else
+            {
+                Execute($"SENS:{scpiFunction}:RANG:AUTO OFF");
+                Execute($"SENS:{scpiFunction}:RANG {FormatNumber(range.Value)}");
+            }
 
-        if (nplc is not null)
-            Commands.Execute($"SENS:{scpiFunction}:NPLC {FormatNumber(nplc.Value)}");
+            if (nplc is not null)
+                Execute($"SENS:{scpiFunction}:NPLC {FormatNumber(nplc.Value)}");
 
-        var response = Commands.Query("READ?");
-        return new Measurement(
-            ParseMeasurement(response),
-            measurementFunction,
-            _measurementSource,
-            response);
+            var response = Query("READ?");
+            return new Measurement(
+                ParseMeasurement(response),
+                measurementFunction,
+                _measurementSource,
+                response);
+        });
     }
 
     /// <summary>

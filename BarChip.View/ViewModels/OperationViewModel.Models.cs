@@ -1,8 +1,8 @@
+using BarChip.View.Services.Operation;
 using System.Windows;
 using System.ComponentModel;
 using System.Collections.Specialized;
 using System.Windows.Threading;
-using BarChip.View.Services;
 using BarChip.View.Store;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
@@ -64,7 +64,14 @@ public partial class OperationViewModel
             .GetResultAsync<bool?>();
         // 对话框返回成功时才提示，取消、重复选择和切换失败都不会显示成功消息。
         if (switched == true && _context.ActiveModel is { } activeModel)
-           Growl.Success(new GrowlInfo{Message = BarChip.Language.LangService.Instance.Format("UiSwitchedTo0", activeModel.Name),WaitTime = 2,ShowCloseButton = false,ShowDateTime = false,FlowDirection = FlowDirection.RightToLeft,Token="Toast"});
+           Growl.Success(new GrowlInfo
+           {
+               Message = Language.LangService.Instance.Format("UiSwitchedTo0", activeModel.Name),
+               WaitTime = 2,
+               ShowCloseButton = false,
+               ShowDateTime = false,
+               Token = "HomePage"
+           });
     }
 
     /// <summary>
@@ -75,7 +82,7 @@ public partial class OperationViewModel
     /// <returns>根据型号对话框结果切换测试型号是否成功。</returns>
     private async Task<bool> SwitchModelFromDialogAsync(Guid id, bool saveChanges)
     {
-        if (!CanOpenModels) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiModelsCannotBeSwitchedDuringTesting"));
+        if (!CanOpenModels) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelsCannotBeSwitchedDuringTesting"));
         if (_context.ActiveModel?.Id == id) return false;
         _switchingModel = true;
         NotifyState();
@@ -142,7 +149,7 @@ public partial class OperationViewModel
                 _todayTimer.Start();
             }
         }
-        catch (Exception ex) { StatisticsError = BarChip.Language.LangService.Instance.GetValue("UiFailedToLoadStatistics") + ex.GetBaseException().Message; }
+        catch (Exception ex) { StatisticsError = Language.LangService.Instance.GetValue("UiFailedToLoadStatistics") + ex.GetBaseException().Message; }
     }
 
     /// <summary>
@@ -152,7 +159,7 @@ public partial class OperationViewModel
     [RelayCommand]
     private async Task QueryRangeSummaryAsync()
     {
-        if (RangeEnd < RangeStart) { StatisticsError = BarChip.Language.LangService.Instance.GetValue("UiEndTimeCannotBeEarlierThanStartTime"); return; }
+        if (RangeEnd < RangeStart) { StatisticsError = Language.LangService.Instance.GetValue("UiEndTimeCannotBeEarlierThanStartTime"); return; }
         StatisticsError = "";
         try
         {
@@ -160,7 +167,7 @@ public partial class OperationViewModel
             var end = new DateTimeOffset(DateTime.SpecifyKind(RangeEnd, DateTimeKind.Local)).AddSeconds(1).ToUniversalTime();
             RangeSummary = await _productionStatistics.QueryAsync(start, end);
         }
-        catch (Exception ex) { StatisticsError = BarChip.Language.LangService.Instance.GetValue("UiStatisticsQueryFailed") + ex.GetBaseException().Message; }
+        catch (Exception ex) { StatisticsError = Language.LangService.Instance.GetValue("UiStatisticsQueryFailed") + ex.GetBaseException().Message; }
     }
 
     /// <summary>

@@ -86,8 +86,8 @@ public partial class TestModelDialogView : UserControl
             Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
             {
                 if (_model?.IsCreating != true || _model.IsConfirmationOpen) return;
-                if (Validation.GetHasError(NewNameInput)) NewNameInput.BringIntoView();
-                else if (Validation.GetHasError(NewCodeInput)) NewCodeInput.BringIntoView();
+                if (System.Windows.Controls.Validation.GetHasError(NewNameInput)) NewNameInput.BringIntoView();
+                else if (System.Windows.Controls.Validation.GetHasError(NewCodeInput)) NewCodeInput.BringIntoView();
             }));
         }
     }

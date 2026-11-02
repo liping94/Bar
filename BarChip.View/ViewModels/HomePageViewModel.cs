@@ -1,3 +1,5 @@
+using BarChip.View.Services.Appearance;
+using BarChip.View.Services.Diagnostics;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using BarChip.Language;
@@ -15,7 +17,6 @@ using BarChip.View.Constant;
 using BarChip.View.Enums;
 using BarChip.View.Models;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.View.Utils;
 using BarChip.View.Views;
 using AppContext = BarChip.View.Store.AppContext;
@@ -167,14 +168,14 @@ public partial class HomePageViewModel(
          if (succeeded && operation == UserOperation.ChangeAccount)
             HandyControl.Controls.Growl.Success(new HandyControl.Data.GrowlInfo
             {
-               Message = BarChip.Language.LangService.Instance.Format("UiUserSwitched0", model.CurrentName), Token = "HomePage",
+               Message = LangService.Instance.Format("UiUserSwitched0", model.CurrentName), Token = "HomePage",
                ShowDateTime = false, WaitTime = 2
             });
       }
       catch
       {
          HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
-         { Message = BarChip.Language.LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"), Token = "HomePage" });
+         { Message = LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"), Token = "HomePage" });
       }
       finally { model?.ClearSensitiveData(); }
    }
@@ -243,7 +244,7 @@ public partial class HomePageViewModel(
    {
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnAccessChanged);
       WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.ParametersInitialized), OnParametersInitialized);
-      WeakEventManager<AppContext, BarChip.View.Store.ActiveModelChangedEventArgs>.AddHandler(context,
+      WeakEventManager<AppContext, Store.ActiveModelChangedEventArgs>.AddHandler(context,
          nameof(context.ActiveModelChanged), (_, _) => Application.Current.Dispatcher.BeginInvoke(
             new Action(() => RaisePropertyChanged(nameof(Operation)))));
       // 菜单不依赖生产配置；先导航首页，让骨架有机会绘制。

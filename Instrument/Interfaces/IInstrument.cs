@@ -10,10 +10,12 @@ public interface IInstrument : IDisposable
     /// </summary>
     bool IsConnected { get; }
 
-    /// <summary>
-    /// 获取原始仪表命令执行入口。
-    /// </summary>
-    ICommandExecutor Commands { get; }
+    /// <summary>发送命令，不等待响应。</summary>
+    void Execute(string command, CommandOptions? options = null);
+    /// <summary>原子发送查询并读取一条响应。</summary>
+    string Query(string command, CommandOptions? options = null);
+    /// <summary>读取响应，不发送命令。</summary>
+    string Read(CommandOptions? options = null);
 
     /// <summary>
     /// 打开仪表通信连接。

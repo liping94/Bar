@@ -1,7 +1,7 @@
 namespace BarChip.Common.Models;
 
 /// <summary>
-/// 指定测试结果属性在导出表头中使用的名称。只影响表头，不改变取值路径或持久化属性名。 未标注此特性的结果属性不会作为模板的可选输出指标。
+/// 声明可导出字段的名称、说明、单位及稳定身份；这些信息独立于 Grade。
 /// </summary>
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
 public sealed class ExportNameAttribute : Attribute
@@ -20,4 +20,13 @@ public sealed class ExportNameAttribute : Attribute
     /// 名称。
     /// </summary>
     public string Name { get; }
+
+    /// <summary>模板中保存的稳定标识；未填写时使用当前结果对象内的属性路径。</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>导出选项的显示说明；未填写时直接显示 Name。</summary>
+    public string DisplayName { get; set; } = "";
+
+    /// <summary>导出选项中显示的单位。</summary>
+    public string Unit { get; set; } = "";
 }

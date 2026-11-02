@@ -80,10 +80,5 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <hc:SimpleStackPanel
-            Orientation="Vertical"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center"
-            hc:Growl.Token="Metering" />
     </Grid>
 </UserControl>

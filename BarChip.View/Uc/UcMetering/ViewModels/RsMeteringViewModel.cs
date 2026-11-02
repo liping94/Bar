@@ -14,12 +14,12 @@ public class RsMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions(
       [
-         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiTwoPointFit"),FuncMode = FuncMode.SecondOrderDifferential},
-         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiLinearFit"),FuncMode = FuncMode.LinearFit}
+         new FuncItem{Description = Language.LangService.Instance.GetValue("UiTwoPointFit"),FuncMode = FuncMode.SecondOrderDifferential},
+         new FuncItem{Description = Language.LangService.Instance.GetValue("UiLinearFit"),FuncMode = FuncMode.LinearFit}
       ],
       [
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
       ]);
    }
 

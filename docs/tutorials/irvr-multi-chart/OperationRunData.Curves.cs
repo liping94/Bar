@@ -1,6 +1,7 @@
-namespace BarChip.Flow;
+using BarChip.Flow.Configuration;
+namespace BarChip.Flow.Operation;
 
-// 复制到 BarChip.Flow/OperationRunData.Curves.cs。
+// 复制到 BarChip.Flow/Operation/OperationRunData.Curves.cs。
 // 原 OperationRunData 声明需要加 partial，并按教程调整 BeginChip 和三参数 RecordLiv。
 public sealed partial class OperationRunData
 {

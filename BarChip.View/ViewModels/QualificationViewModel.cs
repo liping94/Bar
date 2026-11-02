@@ -1,8 +1,8 @@
+using BarChip.View.Services.Evaluation;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using BarChip.Common.Models;
 using BarChip.View.Conditions;
-using BarChip.View.Services;
+using BarChip.View.ViewModels.Evaluation;
 using CommunityToolkit.Mvvm.Input;
 using AppContext = BarChip.View.Store.AppContext;
 
@@ -12,21 +12,21 @@ namespace BarChip.View.ViewModels;
 public partial class QualificationViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
-    private readonly Dictionary<string, GradeNode> _nodes = new();
-    private readonly List<GradeNode> _roots = new();
+    private readonly Dictionary<string, GradeNodeViewModel> _nodes = new();
+    private readonly List<GradeNodeViewModel> _roots = new();
     private PointSourceObserver? _observer;
     private bool _refreshing;
 
     public QualificationViewModel(AppContext context) : base(context) => _context = context;
     public Qualification? Settings { get; private set => SetProperty(ref field, value); }
-    public ObservableCollection<GradeNode> Properties { get; } = new();
-    public ObservableCollection<GradeNode> VisibleNodes { get; } = new();
-    public ObservableCollection<QualificationRuleEditor> Rules { get; } = new();
-    public ObservableCollection<GradeNode> AvailableMetrics { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> Properties { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> VisibleNodes { get; } = new();
+    public ObservableCollection<QualificationRuleEditorViewModel> Rules { get; } = new();
+    public ObservableCollection<GradeNodeViewModel> AvailableMetrics { get; } = new();
     public bool IsEmpty => Rules.Count == 0;
-    [BarChip.Language.LocalizedProperty] public string Summary => BarChip.Language.LangService.Instance.Format("UiEvaluationEnabled01Rows", Rules.Count(r => r.IsEnabled), Rules.Count);
+    [Language.LocalizedProperty] public string Summary => Language.LangService.Instance.Format("UiEvaluationEnabled01Rows", Rules.Count(r => r.IsEnabled), Rules.Count);
     public bool HasStation => Station is not null;
-    [BarChip.Language.LocalizedProperty] public string PropertySummary => BarChip.Language.LangService.Instance.Format("Ui0Properties1Enabled", Properties.Count, Properties.Count(p => p.IsEnabled));
+    [Language.LocalizedProperty] public string PropertySummary => Language.LangService.Instance.Format("Ui0Properties1Enabled", Properties.Count, Properties.Count(p => p.IsEnabled));
     public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
     public bool HasError => ErrorMessage.Length > 0;
 
@@ -86,7 +86,7 @@ public partial class QualificationViewModel : StationPageViewModel
         }
     }
 
-    private GradeNode Group(string key, int depth, string title, string detail)
+    private GradeNodeViewModel Group(string key, int depth, string title, string detail)
     {
         if (!_nodes.TryGetValue(key, out var node)) _nodes[key] = node = new(key, depth);
         node.SetGroup(title, detail); return node;
@@ -118,7 +118,7 @@ public partial class QualificationViewModel : StationPageViewModel
             }
             if (HasStation)
                 foreach (var group in StationMeasurementCatalogue.Groups().Where(g => !_roots.Any(n => n.Key == "group:" + g.Id)))
-                    _roots.Add(Group("group:" + group.Id, 0, group.Name, BarChip.Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
+                    _roots.Add(Group("group:" + group.Id, 0, group.Name, Language.LangService.Instance.GetValue("UiNoMeasurementPointsConfigured")));
             Sync(AvailableMetrics, Properties.Where(p => p.IsEnabled).ToArray());
             foreach (var rule in Rules) rule.Refresh();
             RefreshTree(); Validate();
@@ -136,10 +136,10 @@ public partial class QualificationViewModel : StationPageViewModel
     private void RefreshTree()
     {
         VisibleNodes.Clear();
-        void Add(GradeNode node) { VisibleNodes.Add(node); if (node.IsExpanded) foreach (var child in node.Children) Add(child); }
+        void Add(GradeNodeViewModel node) { VisibleNodes.Add(node); if (node.IsExpanded) foreach (var child in node.Children) Add(child); }
         foreach (var root in _roots) Add(root);
     }
-    private void ToggleEnabled(GradeNode node)
+    private void ToggleEnabled(GradeNodeViewModel node)
     {
         if (_refreshing || Settings is null) return;
         if (node.IsEnabled) { if (!Settings.EnabledMetricKeys.Contains(node.Key)) Settings.EnabledMetricKeys.Add(node.Key); }
@@ -168,7 +168,7 @@ public partial class QualificationViewModel : StationPageViewModel
         EnableAllCommand.NotifyCanExecuteChanged(); DisableAllCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand] private void ToggleNode(GradeNode? node)
+    [RelayCommand] private void ToggleNode(GradeNodeViewModel? node)
     {
         if (node?.IsGroup != true) return;
         node.Toggle(); RefreshTree();

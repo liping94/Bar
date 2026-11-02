@@ -1,4 +1,8 @@
-﻿using System.IO;
+﻿using BarChip.View.Services.Appearance;
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Diagnostics;
+using BarChip.View.Services.Navigation;
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Interop;
@@ -19,7 +23,6 @@ using Prism.Services.Dialogs;
 using Prism.DryIoc;
 using Serilog;
 using BarChip.View.Profiles;
-using BarChip.View.Services;
 using BarChip.Data;
 using BarChip.Data.Abstractions;
 using BarChip.Hardware;
@@ -89,6 +92,10 @@ namespace BarChip.App
             containerRegistry.RegisterInstance<IHardwareDriverFactory>(_hardwareDrivers);
             containerRegistry.RegisterInstance(_hardwareService.DeviceRuntime);
             containerRegistry.RegisterSingleton<IStationHardware, StationHardwareService>();
+            // 模板页和生产流程共用当前型号的存储实例；导出服务单例只保存服务依赖。
+            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
+            containerRegistry.RegisterSingleton<FileOperation.Csv.ICsvDocumentExport, FileOperation.Csv.CsvExport>();
+            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvReportExporter, BarChip.Flow.Export.CsvReportExporter>();
             containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();

@@ -5,6 +5,8 @@ namespace Instrument.Interfaces;
 /// </summary>
 public interface ISourceMeter : IInstrument
 {
+    /// <summary>驱动实际创建的通道数量。</summary>
+    int ChannelCount { get; }
     /// <summary>
     /// 获取仪表型号定义的全部通道。
     /// </summary>

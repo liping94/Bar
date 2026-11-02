@@ -1,12 +1,12 @@
 using BarChip.View.Conditions;
+using BarChip.View.Models.Operation;
 using BarChip.View.Uc.UcMatrix;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
-using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public partial class OperationSettingsViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
+public partial class OperationSettingsViewModel : Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
    private readonly Func<OperationSettingsViewModel, Task> _save;
    private int _lastCapacity = 34;
@@ -37,7 +37,7 @@ public partial class OperationSettingsViewModel : BarChip.Share.Localization.Loc
    /// <summary>
    /// 标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string Title => IsNew ? BarChip.Language.LangService.Instance.GetValue("UiAddMagazineType") : BarChip.Language.LangService.Instance.GetValue("UiMagazineSettings");
+   [Language.LocalizedProperty] public string Title => IsNew ? Language.LangService.Instance.GetValue("UiAddMagazineType") : Language.LangService.Instance.GetValue("UiMagazineSettings");
    /// <summary>
    /// 名称。
    /// </summary>
@@ -70,13 +70,13 @@ public partial class OperationSettingsViewModel : BarChip.Share.Localization.Loc
    /// 可选排列方向。
    /// </summary>
    public IReadOnlyList<MagazineDirectionItem> Directions { get; } = new[]
-   { new MagazineDirectionItem(MatrixArrangeDirection.RowFirst, BarChip.Language.LangService.Instance.GetValue("UiHorizontal")), new MagazineDirectionItem(MatrixArrangeDirection.ColumnFirst, BarChip.Language.LangService.Instance.GetValue("UiVertical")) };
+   { new MagazineDirectionItem(MatrixArrangeDirection.RowFirst, Language.LangService.Instance.GetValue("UiHorizontal")), new MagazineDirectionItem(MatrixArrangeDirection.ColumnFirst, Language.LangService.Instance.GetValue("UiVertical")) };
    /// <summary>
    /// 可选择的起始角。
    /// </summary>
    public IReadOnlyList<MagazineCornerItem> Corners { get; } = new[]
-   { new MagazineCornerItem(MatrixStartCorner.TopLeft, BarChip.Language.LangService.Instance.GetValue("UiTopLeft2")), new MagazineCornerItem(MatrixStartCorner.TopRight, BarChip.Language.LangService.Instance.GetValue("UiTopRight2")),
-     new MagazineCornerItem(MatrixStartCorner.BottomLeft, BarChip.Language.LangService.Instance.GetValue("UiBottomLeft2")), new MagazineCornerItem(MatrixStartCorner.BottomRight, BarChip.Language.LangService.Instance.GetValue("UiBottomRight2")) };
+   { new MagazineCornerItem(MatrixStartCorner.TopLeft, Language.LangService.Instance.GetValue("UiTopLeft2")), new MagazineCornerItem(MatrixStartCorner.TopRight, Language.LangService.Instance.GetValue("UiTopRight2")),
+     new MagazineCornerItem(MatrixStartCorner.BottomLeft, Language.LangService.Instance.GetValue("UiBottomLeft2")), new MagazineCornerItem(MatrixStartCorner.BottomRight, Language.LangService.Instance.GetValue("UiBottomRight2")) };
    /// <summary>
    /// 容量。
    /// </summary>
@@ -159,9 +159,9 @@ public partial class OperationSettingsViewModel : BarChip.Share.Localization.Loc
    {
       if (!CanEdit) return;
       if (!int.TryParse(Columns, out _) || !int.TryParse(Rows, out _) || !int.TryParse(Total, out _))
-      { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiRowsColumnsAndTotalSlotsMustBeIntegers"); return; }
+      { ErrorMessage = Language.LangService.Instance.GetValue("UiRowsColumnsAndTotalSlotsMustBeIntegers"); return; }
       if (!int.TryParse(Chips, out var chips) || chips is < 1 or > 1000)
-      { ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"); return; }
+      { ErrorMessage = Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"); return; }
       try { CreateType().Validate(); }
       catch (Exception ex) { ErrorMessage = ex.Message; return; }
       IsSaving = true; Result = false; ErrorMessage = ""; RefreshCommands();
@@ -178,16 +178,3 @@ public partial class OperationSettingsViewModel : BarChip.Share.Localization.Loc
       RaisePropertyChanged(nameof(CanEdit)); SaveCommand.NotifyCanExecuteChanged(); CloseCommand.NotifyCanExecuteChanged();
    }
 }
-
-/// <summary>
-/// 料盒排列方向的选项。
-/// </summary>
-/// <param name="Value">当前值。</param>
-/// <param name="Name">名称。</param>
-public sealed record MagazineDirectionItem(MatrixArrangeDirection Value, string Name);
-/// <summary>
-/// 料盒编号起始角的选项。
-/// </summary>
-/// <param name="Value">当前值。</param>
-/// <param name="Name">名称。</param>
-public sealed record MagazineCornerItem(MatrixStartCorner Value, string Name);

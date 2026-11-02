@@ -1,5 +1,5 @@
+using BarChip.View.Services.Devices;
 using BarChip.Hardware.Abstractions;
-using BarChip.View.Services;
 
 namespace BarChip.View.ViewModels;
 
@@ -33,8 +33,8 @@ public sealed class FlowDeviceUseViewModel : IDisposable
         var matches = bindings.Where(b => b.Key.Trim() == request.Key).ToArray();
         var binding = matches.FirstOrDefault();
         Alias = binding?.Alias ?? "";
-        Error = matches.Length == 0 ? BarChip.Language.LangService.Instance.GetValue("UiThisKeyIsNotConfiguredForTheStation") : matches.Length > 1 ? BarChip.Language.LangService.Instance.GetValue("UiDuplicateKeysInThisStation")
-            : binding!.Kind != request.Kind ? BarChip.Language.LangService.Instance.Format("UiThisKeyIsNot0", request.Kind) : "";
+        Error = matches.Length == 0 ? Language.LangService.Instance.GetValue("UiThisKeyIsNotConfiguredForTheStation") : matches.Length > 1 ? Language.LangService.Instance.GetValue("UiDuplicateKeysInThisStation")
+            : binding!.Kind != request.Kind ? Language.LangService.Instance.Format("UiThisKeyIsNot0", request.Kind) : "";
         if (binding is not null && hardware is not null) Summary = new(binding, hardware);
     }
     /// <summary>

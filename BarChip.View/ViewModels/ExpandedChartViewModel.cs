@@ -1,5 +1,6 @@
+using BarChip.View.Services.Plots;
 using BarChip.View.Models;
-using BarChip.View.Services;
+using BarChip.View.ViewModels.Operation;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 

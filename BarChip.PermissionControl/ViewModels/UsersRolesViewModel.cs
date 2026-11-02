@@ -123,7 +123,6 @@ public partial class UsersRolesViewModel : BarChip.Share.Localization.LocalizedB
    {
       _confirmationVersion++;
       _confirmationCancellation?.Cancel();
-      HandyControl.Controls.Growl.Clear("PermissionManagement");
    }
 
    private async Task<bool> AskAsync(string message)
@@ -135,7 +134,7 @@ public partial class UsersRolesViewModel : BarChip.Share.Localization.LocalizedB
       _confirmationCancellation = cancellation;
       try
       {
-         var result = await (Confirm?.Invoke(message) ?? PermissionConfirmation.ConfirmAsync(message, "PermissionManagement", cancellation.Token));
+         var result = await (Confirm?.Invoke(message) ?? PermissionConfirmation.ConfirmAsync(message, cancellation.Token));
          return result && version == _confirmationVersion;
       }
       finally

@@ -112,16 +112,16 @@ public class HardwareInfo : HardwareSettings
    {
       var errors = new[] { this[nameof(Name)], this[nameof(Model)], this[nameof(Timeout)] };
       if (!Enum.IsDefined(typeof(HardwareKind), Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), ConnectionMode))
-         return BarChip.Language.LangService.Instance.GetValue("UiInvalidDeviceOrConnectionType");
+         return Language.LangService.Instance.GetValue("UiInvalidDeviceOrConnectionType");
       var connectionError = HardwareConnectionRules.Validate(this);
       if (connectionError.Length > 0) return connectionError;
       if (Kind == HardwareKind.SourceMeter)
       {
          var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(ModelId);
-         if (descriptor is null) return BarChip.Language.LangService.Instance.GetValue("UiSelectAValidSourceMeterModel");
+         if (descriptor is null) return Language.LangService.Instance.GetValue("UiSelectAValidSourceMeterModel");
          if (SourceRanges is not null)
          {
-            if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return BarChip.Language.LangService.Instance.GetValue("UiRangeSettingsDoNotMatchTheSourceMeterModel");
+            if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return Language.LangService.Instance.GetValue("UiRangeSettingsDoNotMatchTheSourceMeterModel");
             var rangeError = SourceRanges.Validate();
             if (rangeError.Length > 0) return rangeError;
          }
@@ -136,9 +136,9 @@ public class HardwareInfo : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(Name) when string.IsNullOrWhiteSpace(Name) => BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceName"),
-      nameof(Model) when string.IsNullOrWhiteSpace(Model) => BarChip.Language.LangService.Instance.GetValue("UiEnterADeviceModel"),
-      nameof(Timeout) when !InRange(Timeout, 1, 600000) => BarChip.Language.LangService.Instance.GetValue("UiCommunicationTimeoutMustBe1600000Ms"),
+      nameof(Name) when string.IsNullOrWhiteSpace(Name) => Language.LangService.Instance.GetValue("UiEnterADeviceName"),
+      nameof(Model) when string.IsNullOrWhiteSpace(Model) => Language.LangService.Instance.GetValue("UiEnterADeviceModel"),
+      nameof(Timeout) when !InRange(Timeout, 1, 600000) => Language.LangService.Instance.GetValue("UiCommunicationTimeoutMustBe1600000Ms"),
       nameof(ConnectionMode) => HardwareConnectionRules.Validate(this),
       _ => ""
    };
@@ -207,8 +207,8 @@ public class LanHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(IpAddress) when !IsIp(IpAddress) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
-      nameof(Port) when !InRange(Port, 1, 65535) => BarChip.Language.LangService.Instance.GetValue("UiPortMustBeBetween1And65535"),
+      nameof(IpAddress) when !IsIp(IpAddress) => Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
+      nameof(Port) when !InRange(Port, 1, 65535) => Language.LangService.Instance.GetValue("UiPortMustBeBetween1And65535"),
       _ => ""
    };
 }
@@ -254,12 +254,12 @@ public class SerialHardwareSettings : HardwareSettings
    protected override string GetError(string property) => property switch
    {
       nameof(PortName) when !System.Text.RegularExpressions.Regex.IsMatch(PortName?.Trim() ?? "", @"\ACOM[1-9][0-9]*\z",
-         System.Text.RegularExpressions.RegexOptions.IgnoreCase) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidSerialPortEGCOM3"),
-      nameof(BaudRate) when BaudRate <= 0 => BarChip.Language.LangService.Instance.GetValue("UiBaudRateMustBeGreaterThan0"),
-      nameof(DataBits) when DataBits is < 5 or > 8 => BarChip.Language.LangService.Instance.GetValue("UiDataBitsMustBeBetween5And8"),
-      nameof(Parity) when !Enum.IsDefined(typeof(Parity), Parity) => BarChip.Language.LangService.Instance.GetValue("UiSelectValidParity"),
-      nameof(StopBits) when !Enum.IsDefined(typeof(StopBits), StopBits) || StopBits == StopBits.None => BarChip.Language.LangService.Instance.GetValue("UiSelectValidStopBits"),
-      nameof(Handshake) when !Enum.IsDefined(typeof(Handshake), Handshake) => BarChip.Language.LangService.Instance.GetValue("UiSelectValidFlowControl"),
+         System.Text.RegularExpressions.RegexOptions.IgnoreCase) => Language.LangService.Instance.GetValue("UiEnterAValidSerialPortEGCOM3"),
+      nameof(BaudRate) when BaudRate <= 0 => Language.LangService.Instance.GetValue("UiBaudRateMustBeGreaterThan0"),
+      nameof(DataBits) when DataBits is < 5 or > 8 => Language.LangService.Instance.GetValue("UiDataBitsMustBeBetween5And8"),
+      nameof(Parity) when !Enum.IsDefined(typeof(Parity), Parity) => Language.LangService.Instance.GetValue("UiSelectValidParity"),
+      nameof(StopBits) when !Enum.IsDefined(typeof(StopBits), StopBits) || StopBits == StopBits.None => Language.LangService.Instance.GetValue("UiSelectValidStopBits"),
+      nameof(Handshake) when !Enum.IsDefined(typeof(Handshake), Handshake) => Language.LangService.Instance.GetValue("UiSelectValidFlowControl"),
       _ => ""
    };
 }
@@ -287,8 +287,8 @@ public class GpibHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(Board) when !InRange(Board, 0, 255) => BarChip.Language.LangService.Instance.GetValue("UiGPIBControllerMustBeBetween0And255"),
-      nameof(Address) when !InRange(Address, 0, 30) => BarChip.Language.LangService.Instance.GetValue("UiGPIBDeviceAddressMustBeBetween0And30"),
+      nameof(Board) when !InRange(Board, 0, 255) => Language.LangService.Instance.GetValue("UiGPIBControllerMustBeBetween0And255"),
+      nameof(Address) when !InRange(Address, 0, 30) => Language.LangService.Instance.GetValue("UiGPIBDeviceAddressMustBeBetween0And30"),
       _ => ""
    };
 }
@@ -316,9 +316,9 @@ public class VxiHardwareSettings : HardwareSettings
    /// <returns>当前配置的验证错误。</returns>
    protected override string GetError(string property) => property switch
    {
-      nameof(IpAddress) when !IsIp(IpAddress) => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
+      nameof(IpAddress) when !IsIp(IpAddress) => Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
       nameof(InstrumentName) when string.IsNullOrWhiteSpace(InstrumentName) || InstrumentName.Contains("::")
-         => BarChip.Language.LangService.Instance.GetValue("UiEnterAValidInstrumentNameEGInst0"),
+         => Language.LangService.Instance.GetValue("UiEnterAValidInstrumentNameEGInst0"),
       _ => ""
    };
 }
@@ -339,9 +339,9 @@ public static class HardwareLabels
    /// <returns>硬件类型的显示名称。</returns>
    public static string Title(this HardwareKind kind) => kind switch
    {
-      HardwareKind.SourceMeter => BarChip.Language.LangService.Instance.GetValue("UiSourceMeter"),
-      HardwareKind.Spectrometer => BarChip.Language.LangService.Instance.GetValue("UiSpectrometer"),
-      HardwareKind.MotionController => BarChip.Language.LangService.Instance.GetValue("UiMotionControl"),
-      _ => BarChip.Language.LangService.Instance.GetValue("UiUnknownDevice")
+      HardwareKind.SourceMeter => Language.LangService.Instance.GetValue("UiSourceMeter"),
+      HardwareKind.Spectrometer => Language.LangService.Instance.GetValue("UiSpectrometer"),
+      HardwareKind.MotionController => Language.LangService.Instance.GetValue("UiMotionControl"),
+      _ => Language.LangService.Instance.GetValue("UiUnknownDevice")
    };
 }

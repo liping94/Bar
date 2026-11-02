@@ -1,9 +1,9 @@
+using BarChip.View.Services.Devices;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using BarChip.PermissionControl;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
@@ -14,46 +14,6 @@ using Instrument.Units;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
-
-public sealed class SourceRangeRowViewModel : BindableBase
-{
-    private readonly SourceMeterRangesViewModel _owner;
-    /// <summary>
-    /// 当前条目。
-    /// </summary>
-    internal ConfiguredSourceRange Entry { get; private set; }
-    /// <summary>
-    /// 初始化 SourceRangeRowViewModel 实例。
-    /// </summary>
-    /// <param name="entry">当前条目。</param>
-    /// <param name="owner">所属对象。</param>
-    public SourceRangeRowViewModel(ConfiguredSourceRange entry, SourceMeterRangesViewModel owner) => (Entry, _owner) = (entry, owner);
-    /// <summary>
-    /// 稳定标识。
-    /// </summary>
-    public string Id => Entry.Id;
-    /// <summary>
-    /// 档位或数值范围文本。
-    /// </summary>
-    public string RangeText => UnitCatalog.Format(Entry.Value, Entry.UnitCode);
-    /// <summary>
-    /// 是否启用。
-    /// </summary>
-    public bool Enabled { get => Entry.Enabled; set { if (value != Enabled) Update(Entry with { Enabled = value, IsDefault = value && Entry.IsDefault }); } }
-    /// <summary>
-    /// 是否为默认项。
-    /// </summary>
-    public bool IsDefault { get => Entry.IsDefault; set { if (value && Enabled && !IsDefault) _owner.MakeDefault(this); } }
-    /// <summary>
-    /// 用户自定义别名。
-    /// </summary>
-    public string Alias { get => Entry.Alias; set { if (value != Alias) Update(Entry with { Alias = value }); } }
-    /// <summary>
-    /// 更新当前对象的显示或运行状态。
-    /// </summary>
-    /// <param name="entry">当前条目。</param>
-    internal void Update(ConfiguredSourceRange entry) { if (!_owner.CanEdit) return; Entry = entry; _owner.Commit(); RaisePropertyChanged(""); }
-}
 
 public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposable
 {
@@ -232,13 +192,13 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// <param name="entry">当前条目。</param>
     private void Add(ConfiguredSourceRange entry)
     {
-        if (!CanEdit || Model is null) { Message = BarChip.Language.LangService.Instance.GetValue("UiDeviceCannotBeEditedOrNoModelIsSelected"); return; }
+        if (!CanEdit || Model is null) { Message = Language.LangService.Instance.GetValue("UiDeviceCannotBeEditedOrNoModelIsSelected"); return; }
         var role = SelectedRole;
         var value = UnitCatalog.ParseValue(entry.Value, entry.UnitCode, role.Quantity).BaseValue;
-        if (entry.Value <= 0m) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiRangeMaximumMustBeGreaterThan0"));
-        if (Rows.Any(r => UnitCatalog.ParseValue(r.Entry.Value, r.Entry.UnitCode, role.Quantity).BaseValue == value)) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiThisRangeAlreadyExists"));
-        if (!string.IsNullOrEmpty(entry.ProtocolKey) && !System.Text.RegularExpressions.Regex.IsMatch(entry.ProtocolKey, @"^[A-Za-z0-9_.:\-]{1,64}$")) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiProtocolRangeKeysMustContain164LettersNumbers"));
-        if (!string.IsNullOrEmpty(entry.ProtocolKey) && Rows.Any(r => r.Entry.ProtocolKey == entry.ProtocolKey)) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiDuplicateProtocolRangeKey"));
+        if (entry.Value <= 0m) throw new ArgumentException(Language.LangService.Instance.GetValue("UiRangeMaximumMustBeGreaterThan0"));
+        if (Rows.Any(r => UnitCatalog.ParseValue(r.Entry.Value, r.Entry.UnitCode, role.Quantity).BaseValue == value)) throw new ArgumentException(Language.LangService.Instance.GetValue("UiThisRangeAlreadyExists"));
+        if (!string.IsNullOrEmpty(entry.ProtocolKey) && !System.Text.RegularExpressions.Regex.IsMatch(entry.ProtocolKey, @"^[A-Za-z0-9_.:\-]{1,64}$")) throw new ArgumentException(Language.LangService.Instance.GetValue("UiProtocolRangeKeysMustContain164LettersNumbers"));
+        if (!string.IsNullOrEmpty(entry.ProtocolKey) && Rows.Any(r => r.Entry.ProtocolKey == entry.ProtocolKey)) throw new ArgumentException(Language.LangService.Instance.GetValue("UiDuplicateProtocolRangeKey"));
         Rows.Add(new(entry, this)); Commit(); Message = "";
     }
     /// <summary>
@@ -254,7 +214,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// </summary>
     [RelayCommand] private void AddDefinition()
     {
-        if (SelectedDefinition is null) { Message = BarChip.Language.LangService.Instance.GetValue("UiSelectAnAvailableModelRange"); return; }
+        if (SelectedDefinition is null) { Message = Language.LangService.Instance.GetValue("UiSelectAnAvailableModelRange"); return; }
         try { Add(ConfiguredSourceRange.From(SelectedDefinition) with { Alias = InputAlias.Trim() }); }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException) { Message = e.Message; }
     }
@@ -272,7 +232,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// </summary>
     [RelayCommand] private void Copy()
     {
-        if (!CanEdit || CopySource?.SourceRanges is not { } source || Resolve(CopySource)?.Id != Model?.Id) { Message = BarChip.Language.LangService.Instance.GetValue("UiSelectASavedDeviceOfTheSameModel"); return; }
+        if (!CanEdit || CopySource?.SourceRanges is not { } source || Resolve(CopySource)?.Id != Model?.Id) { Message = Language.LangService.Instance.GetValue("UiSelectASavedDeviceOfTheSameModel"); return; }
         var count = 0;
         foreach (var entry in source.Entries.Where(e => e.Role == SelectedRole.Role))
         {
@@ -280,7 +240,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
             if (Rows.Any(r => r.Id == entry.Id || !string.IsNullOrEmpty(entry.ProtocolKey) && r.Entry.ProtocolKey == entry.ProtocolKey || UnitCatalog.ParseValue(r.Entry.Value,r.Entry.UnitCode,SelectedRole.Quantity).BaseValue == baseValue)) continue;
             Rows.Add(new(entry with { IsDefault = false }, this)); count++;
         }
-        Commit(); Message = count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiNoRangesAvailableToAdd") : "";
+        Commit(); Message = count == 0 ? Language.LangService.Instance.GetValue("UiNoRangesAvailableToAdd") : "";
     }
     /// <summary>
     /// 清空档位编辑输入并恢复缺省值。

@@ -4,13 +4,15 @@ using System.Data.Common;
 using System.Globalization;
 using BarChip.Data.Abstractions;
 using BarChip.Language;
+using BarChip.View.Models.Database;
+using BarChip.View.Validation;
+using BarChip.View.ViewModels.Database;
 using Newtonsoft.Json.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BarChip.View.ViewModels;
 
 /// <summary>一个固定名称、固定类型的数据库配置编辑组。</summary>
-public sealed class DatabaseConnectionViewModel : BarChip.Share.Localization.LocalizedObservableValidator
+public sealed class DatabaseConnectionViewModel : Share.Localization.LocalizedObservableValidator
 {
     private readonly JObject _source;
     private readonly string _originalString;
@@ -181,7 +183,7 @@ public sealed class DatabaseConnectionViewModel : BarChip.Share.Localization.Loc
             var windows = new[] { "true", "yes", "sspi" }.Contains(auth, StringComparer.OrdinalIgnoreCase);
             var known = windows || string.IsNullOrEmpty(auth) || new[] { "false", "no" }.Contains(auth, StringComparer.OrdinalIgnoreCase);
             Add("Auth", "DbAuthentication", options: new[] { new DatabaseParameterOption("Windows", "DbWindowsAuth"), new("Password", "DbPasswordAuth"), new("Custom", "DbCustom") }, value: known ? windows ? "Windows" : "Password" : "Custom");
-            Add("Encrypt", "DbEncryption", options: new[] { new DatabaseParameterOption("", "DbDriverDefault"), new("True", "DbEnabled"), new("False", "DbDisabled"), new(BarChip.Language.LangService.Instance.GetValue("DbStrict"), "DbStrict") });
+            Add("Encrypt", "DbEncryption", options: new[] { new DatabaseParameterOption("", "DbDriverDefault"), new("True", "DbEnabled"), new("False", "DbDisabled"), new(LangService.Instance.GetValue("DbStrict"), "DbStrict") });
             if (windows) return;
         }
         else Add("Source", "DbSource", true, required: true);
@@ -211,38 +213,3 @@ public sealed class DatabaseConnectionViewModel : BarChip.Share.Localization.Loc
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
-
-/// <summary>数据库表单字段；使用资源键支持页面实时切换语言。</summary>
-public class DatabaseParameterViewModel : BarChip.Share.Localization.LocalizedObservableValidator
-{
-    private readonly Action<DatabaseParameterViewModel> _changed;
-    private string _value;
-    /// <summary>建立可绑定的文本、密码或选项字段。</summary>
-    public DatabaseParameterViewModel(string key, string labelKey, string value, bool wide, bool secret,
-        IReadOnlyList<DatabaseParameterOption>? options, Action<DatabaseParameterViewModel> changed)
-    { Key = key; LabelKey = labelKey; _value = value; IsWide = wide; IsSecret = secret; Options = options; _changed = changed; }
-    public string Key { get; }
-    public string LabelKey { get; }
-    public bool IsWide { get; }
-    public bool IsSecret { get; }
-    public virtual bool IsRequired => false;
-    public bool IsChoice => Options is not null;
-    public IReadOnlyList<DatabaseParameterOption>? Options { get; }
-    public virtual string Value { get => _value; set { if (SetProperty(ref _value, value ?? "", true)) _changed(this); } }
-    public void Validate() => ValidateAllProperties();
-}
-
-/// <summary>必填字段把 Required 直接声明在绑定属性上，星号与验证来自同一个字段类型。</summary>
-public sealed class RequiredDatabaseParameterViewModel : DatabaseParameterViewModel
-{
-    public RequiredDatabaseParameterViewModel(string key, string labelKey, string value, bool wide, bool secret,
-        IReadOnlyList<DatabaseParameterOption>? options, Action<DatabaseParameterViewModel> changed)
-        : base(key, labelKey, value, wide, secret, options, changed) { }
-
-    public override bool IsRequired => true;
-    [Required(ErrorMessageResourceType = typeof(DatabaseValidationMessages), ErrorMessageResourceName = nameof(DatabaseValidationMessages.Required))]
-    public override string Value { get => base.Value; set => base.Value = value; }
-}
-
-/// <summary>下拉项的持久化值与显示资源。</summary>
-public sealed record DatabaseParameterOption(string Value, string LabelKey, string Detail = "");

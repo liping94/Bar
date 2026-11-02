@@ -203,12 +203,6 @@
                     </DockPanel>
                 </Border>
             </Grid>
-            <StackPanel
-                hc:Growl.Token="PermissionManagement"
-                VerticalAlignment="Top"
-                HorizontalAlignment="Right"
-                Width="420"
-                Margin="16" />
         </Grid>
     </hc:DialogContainer>
 </UserControl>

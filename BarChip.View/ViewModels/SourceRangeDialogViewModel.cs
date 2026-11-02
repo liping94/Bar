@@ -5,7 +5,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public sealed partial class SourceRangeDialogViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
+public sealed partial class SourceRangeDialogViewModel : Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
     private SourceRangeRole _role;
     private string? _modelId;
@@ -46,11 +46,11 @@ public sealed partial class SourceRangeDialogViewModel : BarChip.Share.Localizat
     /// <summary>
     /// 标题。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string Title => IsCopy ? BarChip.Language.LangService.Instance.GetValue("UiCopyRanges") : BarChip.Language.LangService.Instance.Format("UiAdd0", SourceRangeRoles.Get(_role).Title);
+    [Language.LocalizedProperty] public string Title => IsCopy ? Language.LangService.Instance.GetValue("UiCopyRanges") : Language.LangService.Instance.Format("UiAdd0", SourceRangeRoles.Get(_role).Title);
     /// <summary>
     /// 确认操作的回调文本。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string ConfirmText => IsCopy ? BarChip.Language.LangService.Instance.GetValue("CsvTemplateDuplicate") : BarChip.Language.LangService.Instance.GetValue("UiAdd");
+    [Language.LocalizedProperty] public string ConfirmText => IsCopy ? Language.LangService.Instance.GetValue("CsvTemplateDuplicate") : Language.LangService.Instance.GetValue("UiAdd");
     /// <summary>
     /// 错误信息。
     /// </summary>
@@ -74,9 +74,9 @@ public sealed partial class SourceRangeDialogViewModel : BarChip.Share.Localizat
     [RelayCommand]
     private void Confirm()
     {
-        if (Editor is null || !Editor.CanEdit) { Error = BarChip.Language.LangService.Instance.GetValue("UiDeviceCannotBeEditedNow"); return; }
+        if (Editor is null || !Editor.CanEdit) { Error = Language.LangService.Instance.GetValue("UiDeviceCannotBeEditedNow"); return; }
         if (Editor.SelectedRole.Role != _role || Editor.ModelId != _modelId)
-        { Error = BarChip.Language.LangService.Instance.GetValue("UiConfigurationChangedReopenToContinue"); return; }
+        { Error = Language.LangService.Instance.GetValue("UiConfigurationChangedReopenToContinue"); return; }
         var count = Editor.Rows.Count;
         if (IsCopy) Editor.CopyCommand.Execute(null);
         else if (UseDefinition) Editor.AddDefinitionCommand.Execute(null);

@@ -1,8 +1,11 @@
+using BarChip.View.Services.Csv;
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Evaluation;
+using BarChip.View.Services.Plots;
 using FileOperation;
 using BarChip.Language.Models;
 using BarChip.View.Conditions;
 using System.IO;
-using BarChip.View.Services;
 using Newtonsoft.Json;
 
 namespace BarChip.View.Store;
@@ -75,11 +78,7 @@ public class AppContext
         _parameterLoader = parameterLoader;
         Models = modelStore ?? (enableModels ? new TestModelStore() : null);
         _legacyPlotKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
-        CsvTemplates = new Services.CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
-        CsvSources.Register("CurrentHome", BarChip.Language.LangService.Instance.GetValue("UiHomeInputsCurrent"), () => Condition?.OperationCondition);
-        CsvSources.Register("System", BarChip.Language.LangService.Instance.GetValue("UiSystemInformationCurrent"), () => new CsvSystemInfo(ActiveModel?.Name, ActiveModel?.Code,
-            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString()));
-        CsvSources.RegisterRow("ChipSummary", BarChip.Language.LangService.Instance.GetValue("UiChipTestSummary"), row => new CsvChipResultSummary(row.TestResults.Count(result => result is not null)));
+        CsvTemplates = new CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
     }
 
     public event EventHandler<StationConfigurationChangedEventArgs>? StationPlotsChanged;
@@ -109,13 +108,9 @@ public class AppContext
         }
     }
     /// <summary>
-    /// CSV 公共数据来源目录。
-    /// </summary>
-    public CsvPublicSources CsvSources { get; } = new();
-    /// <summary>
     /// CSV 模板存储服务。
     /// </summary>
-    public Services.CsvTemplateStore CsvTemplates { get; }
+    public CsvTemplateStore CsvTemplates { get; }
     /// <summary>
     /// 读取已保存的硬件条件配置。
     /// </summary>
@@ -371,10 +366,10 @@ public class AppContext
             var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError();
             if (temperatureError is not null)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
-            var errors = Services.ClassificationService.Validate(station);
+            var errors = ClassificationService.Validate(station);
             if (errors.Count > 0)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0BinningConfigurationIsIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), errors[0]));
-            var qualificationErrors = Services.QualificationService.Validate(station);
+            var qualificationErrors = QualificationService.Validate(station);
             if (qualificationErrors.Count > 0)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
         }

@@ -1,6 +1,8 @@
-using BarChip.View.Conditions;
-using BarChip.View.Services;
+using BarChip.Flow.Metadata;
+using BarChip.View.Services.Plots;
 using BarChip.PermissionControl;
+using BarChip.View.Conditions;
+using BarChip.View.ViewModels.Plots;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -19,8 +21,8 @@ public partial class CurvilinearViewModel
     /// <param name="Series">曲线系列配置集合。</param>
     /// <param name="Search">搜索文本。</param>
     /// <param name="OnlyDirty">是否仅显示有修改的条目。</param>
-    private sealed record StationDraft(PlotTypeEditor[] Types, PlotTypeEditor? Selected,
-        PlotAxisEditor? Axis, PlotSeriesEditor? Series, string Search, bool OnlyDirty);
+    private sealed record StationDraft(PlotTypeEditorViewModel[] Types, PlotTypeEditorViewModel? Selected,
+        PlotAxisEditorViewModel? Axis, PlotSeriesEditorViewModel? Series, string Search, bool OnlyDirty);
     /// <summary>
     /// 切换型号前缓存的工位曲线草稿集合。
     /// </summary>
@@ -68,7 +70,7 @@ public partial class CurvilinearViewModel
         {
             Store.ActionCatalog = _actionCatalog;
             _stationDrafts.TryGetValue(station.Id, out var draft);
-            foreach (var type in draft?.Types ?? Store.GetAll().Select(t => new PlotTypeEditor(t)).ToArray()) AddEditor(type);
+            foreach (var type in draft?.Types ?? Store.GetAll().Select(t => new PlotTypeEditorViewModel(t)).ToArray()) AddEditor(type);
             Search = draft?.Search ?? ""; OnlyDirty = draft?.OnlyDirty ?? false;
             SelectedType = draft?.Selected ?? Types.FirstOrDefault();
             SelectedAxis = draft?.Axis ?? SelectedType?.Axes.FirstOrDefault();
@@ -76,7 +78,7 @@ public partial class CurvilinearViewModel
         }
         else { SelectedType = null; Search = ""; OnlyDirty = false; }
         UpdatePreview();
-        if (station is null) Message = BarChip.Language.LangService.Instance.GetValue("UiSelectAStationToConfigureChartAxes");
+        if (station is null) Message = Language.LangService.Instance.GetValue("UiSelectAStationToConfigureChartAxes");
         TypeView.Refresh(); RaisePropertyChanged(nameof(CanEdit)); RefreshCommands();
     }
 
@@ -91,7 +93,7 @@ public partial class CurvilinearViewModel
         var pending = _stationDrafts.SelectMany(pair => pair.Value.Types.Where(t => t.IsDirty)
             .Select(type => (Store: _context.GetPlotTypes(pair.Key), Type: type))).ToArray();
         foreach (var item in pending)
-            if (item.Type.Error.Length > 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidConfigurationForChartType01", item.Type.Name, item.Type.Error));
+            if (item.Type.Error.Length > 0) throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidConfigurationForChartType01", item.Type.Name, item.Type.Error));
         foreach (var item in pending) item.Type.AcceptSaved(await item.Store.SaveAsync(item.Type.Snapshot()));
         TypeView.Refresh(); RefreshCommands();
     }

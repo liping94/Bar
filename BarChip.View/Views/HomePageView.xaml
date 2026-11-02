@@ -11,7 +11,7 @@
     xmlns:constant="clr-namespace:BarChip.View.Constant"
     xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     xmlns:enums="clr-namespace:BarChip.View.Enums"
-    xmlns:services="clr-namespace:BarChip.View.Services"
+    xmlns:services="clr-namespace:BarChip.View.Services.Appearance"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.HomePageView"
@@ -43,517 +43,516 @@
         <ResourceDictionary
             Source="/BarChip.View;component/Resources/Scopes/HomePage.xaml" />
     </Window.Resources>
-    <hc:DialogContainer>
-        <Grid
-            Background="{DynamicResource AppBackgroundBrush}">
-            <Grid.RowDefinitions>
-                <RowDefinition
-                    Height="40" />
-                <RowDefinition
-                    Height="*" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition
-                    Width="Auto" />
-                <ColumnDefinition
-                    Width="*" />
-            </Grid.ColumnDefinitions>
+    <Grid>
+        <hc:DialogContainer>
             <Grid
-                x:Name="HeaderBar"
-                Margin="0"
-                Grid.Row="0"
-                Grid.ColumnSpan="2"
-                Background="{DynamicResource HeaderBrush}">
+                Background="{DynamicResource AppBackgroundBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="40" />
+                    <RowDefinition
+                        Height="*" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
                         Width="Auto" />
                     <ColumnDefinition
                         Width="*" />
-                    <ColumnDefinition
-                        Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Left"
-                    Margin="10,0,0,0">
-                    <Image
-                        Source="/BarChip.Share;component/Icons/Icon.ico"
-                        Height="25"
-                        Width="25" />
-                    <TextBlock
-                        Margin="10 0 0 0"
-                        Foreground="{DynamicResource HeaderTextBrush}"
-                        Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
-                        FontSize="15"
+                <Grid
+                    x:Name="HeaderBar"
+                    Margin="0"
+                    Grid.Row="0"
+                    Grid.ColumnSpan="2"
+                    Background="{DynamicResource HeaderBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="Auto" />
+                        <ColumnDefinition
+                            Width="*" />
+                        <ColumnDefinition
+                            Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel
                         VerticalAlignment="Center"
-                        FontWeight="Bold"
-                        MaxWidth="240" />
-                    <ToggleButton
-                        x:Name="SidebarToggle"
-                        Style="{StaticResource HeaderSidebarToggleStyle}"
-                        MaxWidth="180" >
-                        <Grid
-                            Width="18"
-                            Height="18">
-                            <Path
-                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                                StrokeThickness="1.5"
-                                StrokeStartLineCap="Round"
-                                StrokeEndLineCap="Round"
-                                StrokeLineJoin="Round"
-                                Data="M 4.5 3.5 H 13.5 C 14.6 3.5 15.5 4.4 15.5 5.5 V 12.5 C 15.5 13.6 14.6 14.5 13.5 14.5 H 4.5 C 3.4 14.5 2.5 13.6 2.5 12.5 V 5.5 C 2.5 4.4 3.4 3.5 4.5 3.5 Z" />
-                            <Path
-                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                                StrokeThickness="1.5"
-                                StrokeStartLineCap="Round"
-                                StrokeEndLineCap="Round"
-                                Data="M 7.5 4 V 14" />
-                            <Path
-                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                                StrokeThickness="1.5"
-                                StrokeStartLineCap="Round"
-                                StrokeEndLineCap="Round"
-                                StrokeLineJoin="Round">
-                                <Path.Style>
-                                    <StaticResource
-                                        ResourceKey="HomePageIsCheckedPathStyle" />
-                                </Path.Style>
-                            </Path>
-                        </Grid>
-                    </ToggleButton>
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="2"
-                    Margin="0 0 5 0"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center">
-                    <StackPanel.Resources>
-                        <ResourceDictionary
-                            Source="/BarChip.View;component/Resources/Scopes/HomePage2.xaml" />
-                    </StackPanel.Resources>
-                    <ToggleButton
-                        x:Name="ThemeToggle"
-                        IsChecked="{Binding ThemeOpen,Mode=TwoWay}"
-                        Padding="10,2"
-                        Width="Auto"
-                        Style="{StaticResource ToggleDefault}"
-                        ToolTip="{DynamicResource ThemeSwitch}"
-                        AutomationProperties.Name="{DynamicResource ThemeSwitch}">
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Left"
+                        Margin="10,0,0,0">
                         <Image
+                            Source="/BarChip.Share;component/Icons/Icon.ico"
                             Height="25"
-                            Width="25">
-                            <Image.Style>
-                                <StaticResource
-                                    ResourceKey="HomePageThemeCurrentThemeImageStyle" />
-                            </Image.Style>
-                        </Image>
-                    </ToggleButton>
-                    <Popup
-                        x:Name="ThemePopup"
-                        StaysOpen="False"
-                        HorizontalOffset="40"
-                        IsOpen="{Binding ElementName=ThemeToggle,Path=IsChecked,Mode=TwoWay}"
-                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
-                        AllowsTransparency="True"
-                        PlacementTarget="{Binding ElementName=ThemeToggle}"
-                        Placement="Bottom"
-                        VerticalOffset="10">
-                        <Grid
-                            KeyboardNavigation.TabNavigation="Cycle">
-                            <Grid.InputBindings>
-                                <KeyBinding
-                                    Key="Escape"
-                                    Command="{Binding CloseHeaderMenusCommand}" />
-                            </Grid.InputBindings>
-                            <Border
-                                Background="{DynamicResource PopupBrush}"
-                                Margin="5"
-                                CornerRadius="8">
-                                <Border.Effect>
-                                    <DropShadowEffect
-                                        Color="{DynamicResource ThemeShadowColor}"
-                                        Opacity="0.6"
-                                        ShadowDepth="0"
-                                        BlurRadius="5" />
-                                </Border.Effect>
-                            </Border>
-                            <StackPanel
-                                Margin="10"
-                                MinWidth="100"
-                                MinHeight="40">
-                                <Button
-                                    x:Name="ThemeDarkItem"
-                                    Content="{DynamicResource ThemeDark}"
-                                    Command="{Binding ThemeSwitchCommand}"
-                                    CommandParameter="{x:Static services:ThemeMode.Dark}">
-                                    <Button.Style>
+                            Width="25" />
+                        <TextBlock
+                            Margin="10 0 0 0"
+                            Foreground="{DynamicResource HeaderTextBrush}"
+                            Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
+                            FontSize="15"
+                            VerticalAlignment="Center"
+                            FontWeight="Bold"
+                            MaxWidth="240" />
+                        <ToggleButton
+                            x:Name="SidebarToggle"
+                            Style="{StaticResource HeaderSidebarToggleStyle}"
+                            MaxWidth="180" >
+                            <Grid
+                                Width="18"
+                                Height="18">
+                                <Path
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                    StrokeThickness="1.5"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round"
+                                    Data="M 4.5 3.5 H 13.5 C 14.6 3.5 15.5 4.4 15.5 5.5 V 12.5 C 15.5 13.6 14.6 14.5 13.5 14.5 H 4.5 C 3.4 14.5 2.5 13.6 2.5 12.5 V 5.5 C 2.5 4.4 3.4 3.5 4.5 3.5 Z" />
+                                <Path
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                    StrokeThickness="1.5"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    Data="M 7.5 4 V 14" />
+                                <Path
+                                    Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                    StrokeThickness="1.5"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round">
+                                    <Path.Style>
                                         <StaticResource
-                                            ResourceKey="HomePageThemeDarkItemButtonStyle" />
-                                    </Button.Style>
+                                            ResourceKey="HomePageIsCheckedPathStyle" />
+                                    </Path.Style>
+                                </Path>
+                            </Grid>
+                        </ToggleButton>
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="2"
+                        Margin="0 0 5 0"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                        <StackPanel.Resources>
+                            <ResourceDictionary
+                                Source="/BarChip.View;component/Resources/Scopes/HomePage2.xaml" />
+                        </StackPanel.Resources>
+                        <ToggleButton
+                            x:Name="ThemeToggle"
+                            IsChecked="{Binding ThemeOpen,Mode=TwoWay}"
+                            Padding="10,2"
+                            Width="Auto"
+                            Style="{StaticResource ToggleDefault}"
+                            ToolTip="{DynamicResource ThemeSwitch}"
+                            AutomationProperties.Name="{DynamicResource ThemeSwitch}">
+                            <Image
+                                Height="25"
+                                Width="25">
+                                <Image.Style>
+                                    <StaticResource
+                                        ResourceKey="HomePageThemeCurrentThemeImageStyle" />
+                                </Image.Style>
+                            </Image>
+                        </ToggleButton>
+                        <Popup
+                            x:Name="ThemePopup"
+                            StaysOpen="False"
+                            HorizontalOffset="40"
+                            IsOpen="{Binding ElementName=ThemeToggle,Path=IsChecked,Mode=TwoWay}"
+                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
+                            AllowsTransparency="True"
+                            PlacementTarget="{Binding ElementName=ThemeToggle}"
+                            Placement="Bottom"
+                            VerticalOffset="10">
+                            <Grid
+                                KeyboardNavigation.TabNavigation="Cycle">
+                                <Grid.InputBindings>
+                                    <KeyBinding
+                                        Key="Escape"
+                                        Command="{Binding CloseHeaderMenusCommand}" />
+                                </Grid.InputBindings>
+                                <Border
+                                    Background="{DynamicResource PopupBrush}"
+                                    Margin="5"
+                                    CornerRadius="8">
+                                    <Border.Effect>
+                                        <DropShadowEffect
+                                            Color="{DynamicResource ThemeShadowColor}"
+                                            Opacity="0.6"
+                                            ShadowDepth="0"
+                                            BlurRadius="5" />
+                                    </Border.Effect>
+                                </Border>
+                                <StackPanel
+                                    Margin="10"
+                                    MinWidth="100"
+                                    MinHeight="40">
+                                    <Button
+                                        x:Name="ThemeDarkItem"
+                                        Content="{DynamicResource ThemeDark}"
+                                        Command="{Binding ThemeSwitchCommand}"
+                                        CommandParameter="{x:Static services:ThemeMode.Dark}">
+                                        <Button.Style>
+                                            <StaticResource
+                                                ResourceKey="HomePageThemeDarkItemButtonStyle" />
+                                        </Button.Style>
+                                    </Button>
+                                    <Button
+                                        x:Name="ThemeLightItem"
+                                        Content="{DynamicResource ThemeLight}"
+                                        Command="{Binding ThemeSwitchCommand}"
+                                        CommandParameter="{x:Static services:ThemeMode.Light}">
+                                        <Button.Style>
+                                            <StaticResource
+                                                ResourceKey="HomePageThemeLightItemButtonStyle" />
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Popup>
+                        <ToggleButton
+                            IsChecked="{Binding LanguageOpen,Mode=TwoWay}"
+                            x:Name="LanguageToggle"
+                            Padding="10,2"
+                            Width="Auto"
+                            Style="{StaticResource ToggleDefault}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="Auto" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Image
+                                    Source="{DynamicResource LanguageSwitch}"
+                                    Height="25"
+                                    Width="25" />
+                            </Grid>
+                        </ToggleButton>
+                        <Popup
+                            x:Name="LanguagePopup"
+                            StaysOpen="False"
+                            HorizontalOffset="40"
+                            IsOpen="{Binding ElementName=LanguageToggle,Path=IsChecked,Mode=TwoWay}"
+                            AllowsTransparency="True"
+                            PlacementTarget="{Binding ElementName=LanguageToggle}"
+                            Placement="Bottom"
+                            VerticalOffset="10"
+                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
+                            <Grid
+                                KeyboardNavigation.TabNavigation="Cycle">
+                                <Grid.InputBindings>
+                                    <KeyBinding
+                                        Key="Escape"
+                                        Command="{Binding CloseHeaderMenusCommand}" />
+                                </Grid.InputBindings>
+                                <Border
+                                    Background="{DynamicResource PopupBrush}"
+                                    Margin="5"
+                                    CornerRadius="8">
+                                    <Border.Effect>
+                                        <DropShadowEffect
+                                            Color="{DynamicResource ThemeShadowColor}"
+                                            Opacity="0.6"
+                                            ShadowDepth="0"
+                                            BlurRadius="5" />
+                                    </Border.Effect>
+                                </Border>
+                                <Grid
+                                    Margin="10"
+                                    MinWidth="100"
+                                    MinHeight="40">
+                                    <ItemsControl
+                                        ItemsSource="{Binding Source={x:Static language:LanguageConst.Instance},Path=LanguageInfos}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel
+                                                    Orientation="Vertical"
+                                                    HorizontalAlignment="Stretch"
+                                                    VerticalAlignment="Stretch"
+                                                    CanHorizontallyScroll="False"
+                                                    IsItemsHost="True" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate
+                                                DataType="{x:Type models:LanguageInfo}">
+                                                <Button
+                                                    Width="100"
+                                                    Style="{StaticResource ButtonDefault}"
+                                                    Content="{Binding DisplayName}"
+                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.LanguageSwitchCommand}"
+                                                    CommandParameter="{Binding .}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </Grid>
+                        </Popup>
+                        <ToggleButton
+                            IsChecked="{Binding PopupOpen,Mode=TwoWay}"
+                            x:Name="UserToggle"
+                            Padding="10,2"
+                            Width="Auto"
+                            Style="{StaticResource ToggleDefault}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="Auto" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Image
+                                    Source="{DynamicResource User}"
+                                    Height="18"
+                                    Width="18" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Left"
+                                    Margin="8,0,0,0"
+                                    Foreground="{DynamicResource HeaderTextBrush}"
+                                    FontSize="14"
+                                    d:Text="123"
+                                    MaxWidth="120"
+                                    TextTrimming="CharacterEllipsis"
+                                    Text="{Binding Source={x:Static permissionControl:AccountInfo.Instance},Path=User.EffectiveDisplayName}" />
+                            </Grid>
+                        </ToggleButton>
+                        <Popup
+                            x:Name="UserPopup"
+                            StaysOpen="False"
+                            HorizontalOffset="25"
+                            IsOpen="{Binding ElementName=UserToggle,Path=IsChecked,Mode=TwoWay}"
+                            AllowsTransparency="True"
+                            PlacementTarget="{Binding ElementName=UserToggle}"
+                            Placement="Bottom"
+                            VerticalOffset="10"
+                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
+                            <Grid
+                                KeyboardNavigation.TabNavigation="Cycle">
+                                <Grid.InputBindings>
+                                    <KeyBinding
+                                        Key="Escape"
+                                        Command="{Binding CloseHeaderMenusCommand}" />
+                                </Grid.InputBindings>
+                                <Border
+                                    Background="{DynamicResource PopupBrush}"
+                                    Margin="5"
+                                    CornerRadius="8">
+                                    <Border.Effect>
+                                        <DropShadowEffect
+                                            Color="{DynamicResource ThemeShadowColor}"
+                                            Opacity="0.6"
+                                            ShadowDepth="0"
+                                            BlurRadius="5" />
+                                    </Border.Effect>
+                                </Border>
+                                <Grid
+                                    Margin="10"
+                                    MinWidth="100"
+                                    MinHeight="40">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition
+                                                Height="Auto" />
+                                            <RowDefinition
+                                                Height="Auto" />
+                                            <RowDefinition
+                                                Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Button
+                                            Width="100"
+                                            Style="{StaticResource ButtonDefault}"
+                                            Content="{DynamicResource UiSwitchUser}"
+                                            Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
+                                            CommandParameter="{x:Static enums:UserOperation.ChangeAccount}" />
+                                        <Button
+                                            Grid.Row="1"
+                                            Width="100"
+                                            Style="{StaticResource ButtonDefault}"
+                                            Content="{DynamicResource UiChangePassword}"
+                                            Margin="0,10"
+                                            Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
+                                            CommandParameter="{x:Static enums:UserOperation.ModifyPassword}" />
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Popup>
+                        <Button
+                            Command="{Binding MinimizeCommand}"
+                            MaxWidth="180" >
+                            <Image
+                                Source="{DynamicResource WindowMinimize}" />
+                        </Button>
+                        <Button
+                            Command="{Binding StateChangedCommand}"
+                            MaxWidth="180" >
+                            <Image>
+                                <Image.Resources>
+                                    <ResourceDictionary
+                                        Source="/BarChip.View;component/Resources/Scopes/FlowScriptEditor2.xaml" />
+                                </Image.Resources>
+                            </Image>
+                        </Button>
+                        <Button
+                            Command="{Binding CloseCommand}"
+                            MaxWidth="180" >
+                            <Image
+                                Source="{DynamicResource WindowClose}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <Border
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Background="{DynamicResource SidebarBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}">
+                    <Border.Style>
+                        <StaticResource
+                            ResourceKey="HomePageIsCheckedBorderStyle" />
+                    </Border.Style>
+                    <Grid
+                        x:Name="SidebarRoot"
+                        Tag="{Binding IsChecked, ElementName=SidebarToggle}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="*" />
+                            <RowDefinition
+                                Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ListBox
+                            x:Name="MainMenuList"
+                            SelectedItem="{Binding CurrentMenu,Mode=TwoWay}"
+                            BorderThickness="0"
+                            Background="{DynamicResource TransparentBrush}"
+                            Grid.Row="0"
+                            SelectionMode="Single"
+                            ItemsSource="{Binding MenuInfos}"
+                            Tag="{Binding IsChecked, ElementName=SidebarToggle}"
+                            ItemContainerStyle="{StaticResource SidebarMenuItemStyle}"
+                            HorizontalContentAlignment="Stretch"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                            Margin="0,12,0,0">
+                            <hc:Interaction.Triggers>
+                                <hc:EventTrigger
+                                    EventName="SelectionChanged">
+                                    <hc:EventToCommand
+                                        Command="{Binding MenuChangedCommand}"
+                                        PassEventArgsToCommand="True" />
+                                </hc:EventTrigger>
+                            </hc:Interaction.Triggers>
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <hc:SimpleStackPanel
+                                        IsItemsHost="True" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                        <Border
+                            Grid.Row="1"
+                            Margin="12,8,12,14"
+                            Padding="0,10,0,0"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,1,0,0">
+                            <StackPanel>
+                                <Button
+                                    permissionControl:PermissionGate.Code="Security.Permissions"
+                                    Command="{Binding ShowPolicyCommand}"
+                                    Style="{StaticResource SidebarActionButtonStyle}"
+                                    ToolTip="{DynamicResource HpMenuPolicy}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="Auto" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Image
+                                            Source="{DynamicResource Policy}"
+                                            VerticalAlignment="Center">
+                                            <Image.Style>
+                                                <StaticResource
+                                                    ResourceKey="HomePageIsCheckedImageStyle" />
+                                            </Image.Style>
+                                        </Image>
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="10,0,0,0"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button},Path=Foreground}"
+                                            Text="{DynamicResource HpMenuPolicy}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <StaticResource
+                                                    ResourceKey="HomePageIsCheckedTextBlockStyle" />
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
                                 </Button>
                                 <Button
-                                    x:Name="ThemeLightItem"
-                                    Content="{DynamicResource ThemeLight}"
-                                    Command="{Binding ThemeSwitchCommand}"
-                                    CommandParameter="{x:Static services:ThemeMode.Light}">
-                                    <Button.Style>
-                                        <StaticResource
-                                            ResourceKey="HomePageThemeLightItemButtonStyle" />
-                                    </Button.Style>
+                                    Command="{Binding ShowAboutUsCommand}"
+                                    Style="{StaticResource SidebarActionButtonStyle}"
+                                    ToolTip="{DynamicResource HpAboutUs}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="Auto" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Image
+                                            Source="{DynamicResource AboutUs}"
+                                            VerticalAlignment="Center">
+                                            <Image.Style>
+                                                <StaticResource
+                                                    ResourceKey="HomePageIsCheckedImageStyle" />
+                                            </Image.Style>
+                                        </Image>
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="10,0,0,0"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button},Path=Foreground}"
+                                            Text="{DynamicResource HpAboutUs}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <StaticResource
+                                                    ResourceKey="HomePageIsCheckedTextBlockStyle" />
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
                                 </Button>
                             </StackPanel>
-                        </Grid>
-                    </Popup>
-                    <ToggleButton
-                        IsChecked="{Binding LanguageOpen,Mode=TwoWay}"
-                        x:Name="LanguageToggle"
-                        Padding="10,2"
-                        Width="Auto"
-                        Style="{StaticResource ToggleDefault}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="Auto" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Image
-                                Source="{DynamicResource LanguageSwitch}"
-                                Height="25"
-                                Width="25" />
-                        </Grid>
-                    </ToggleButton>
-                    <Popup
-                        x:Name="LanguagePopup"
-                        StaysOpen="False"
-                        HorizontalOffset="40"
-                        IsOpen="{Binding ElementName=LanguageToggle,Path=IsChecked,Mode=TwoWay}"
-                        AllowsTransparency="True"
-                        PlacementTarget="{Binding ElementName=LanguageToggle}"
-                        Placement="Bottom"
-                        VerticalOffset="10"
-                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
-                        <Grid
-                            KeyboardNavigation.TabNavigation="Cycle">
-                            <Grid.InputBindings>
-                                <KeyBinding
-                                    Key="Escape"
-                                    Command="{Binding CloseHeaderMenusCommand}" />
-                            </Grid.InputBindings>
-                            <Border
-                                Background="{DynamicResource PopupBrush}"
-                                Margin="5"
-                                CornerRadius="8">
-                                <Border.Effect>
-                                    <DropShadowEffect
-                                        Color="{DynamicResource ThemeShadowColor}"
-                                        Opacity="0.6"
-                                        ShadowDepth="0"
-                                        BlurRadius="5" />
-                                </Border.Effect>
-                            </Border>
-                            <Grid
-                                Margin="10"
-                                MinWidth="100"
-                                MinHeight="40">
-                                <ItemsControl
-                                    ItemsSource="{Binding Source={x:Static language:LanguageConst.Instance},Path=LanguageInfos}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel
-                                                Orientation="Vertical"
-                                                HorizontalAlignment="Stretch"
-                                                VerticalAlignment="Stretch"
-                                                CanHorizontallyScroll="False"
-                                                IsItemsHost="True" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate
-                                            DataType="{x:Type models:LanguageInfo}">
-                                            <Button
-                                                Width="100"
-                                                Style="{StaticResource ButtonDefault}"
-                                                Content="{Binding DisplayName}"
-                                                Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.LanguageSwitchCommand}"
-                                                CommandParameter="{Binding .}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Grid>
-                        </Grid>
-                    </Popup>
-                    <ToggleButton
-                        IsChecked="{Binding PopupOpen,Mode=TwoWay}"
-                        x:Name="UserToggle"
-                        Padding="10,2"
-                        Width="Auto"
-                        Style="{StaticResource ToggleDefault}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="Auto" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Image
-                                Source="{DynamicResource User}"
-                                Height="18"
-                                Width="18" />
-                            <TextBlock
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                HorizontalAlignment="Left"
-                                Margin="8,0,0,0"
-                                Foreground="{DynamicResource HeaderTextBrush}"
-                                FontSize="14"
-                                d:Text="123"
-                                MaxWidth="120"
-                                TextTrimming="CharacterEllipsis"
-                                Text="{Binding Source={x:Static permissionControl:AccountInfo.Instance},Path=User.EffectiveDisplayName}" />
-                        </Grid>
-                    </ToggleButton>
-                    <Popup
-                        x:Name="UserPopup"
-                        StaysOpen="False"
-                        HorizontalOffset="25"
-                        IsOpen="{Binding ElementName=UserToggle,Path=IsChecked,Mode=TwoWay}"
-                        AllowsTransparency="True"
-                        PlacementTarget="{Binding ElementName=UserToggle}"
-                        Placement="Bottom"
-                        VerticalOffset="10"
-                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
-                        <Grid
-                            KeyboardNavigation.TabNavigation="Cycle">
-                            <Grid.InputBindings>
-                                <KeyBinding
-                                    Key="Escape"
-                                    Command="{Binding CloseHeaderMenusCommand}" />
-                            </Grid.InputBindings>
-                            <Border
-                                Background="{DynamicResource PopupBrush}"
-                                Margin="5"
-                                CornerRadius="8">
-                                <Border.Effect>
-                                    <DropShadowEffect
-                                        Color="{DynamicResource ThemeShadowColor}"
-                                        Opacity="0.6"
-                                        ShadowDepth="0"
-                                        BlurRadius="5" />
-                                </Border.Effect>
-                            </Border>
-                            <Grid
-                                Margin="10"
-                                MinWidth="100"
-                                MinHeight="40">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition
-                                            Height="Auto" />
-                                        <RowDefinition
-                                            Height="Auto" />
-                                        <RowDefinition
-                                            Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Button
-                                        Width="100"
-                                        Style="{StaticResource ButtonDefault}"
-                                        Content="{DynamicResource UiSwitchUser}"
-                                        Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
-                                        CommandParameter="{x:Static enums:UserOperation.ChangeAccount}" />
-                                    <Button
-                                        Grid.Row="1"
-                                        Width="100"
-                                        Style="{StaticResource ButtonDefault}"
-                                        Content="{DynamicResource UiChangePassword}"
-                                        Margin="0,10"
-                                        Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.PopupItemClickCommand}"
-                                        CommandParameter="{x:Static enums:UserOperation.ModifyPassword}" />
-                                </Grid>
-                            </Grid>
-                        </Grid>
-                    </Popup>
-                    <Button
-                        Command="{Binding MinimizeCommand}"
-                        MaxWidth="180" >
-                        <Image
-                            Source="{DynamicResource WindowMinimize}" />
-                    </Button>
-                    <Button
-                        Command="{Binding StateChangedCommand}"
-                        MaxWidth="180" >
-                        <Image>
-                            <Image.Resources>
-                                <ResourceDictionary
-                                    Source="/BarChip.View;component/Resources/Scopes/FlowScriptEditor2.xaml" />
-                            </Image.Resources>
-                        </Image>
-                    </Button>
-                    <Button
-                        Command="{Binding CloseCommand}"
-                        MaxWidth="180" >
-                        <Image
-                            Source="{DynamicResource WindowClose}" />
-                    </Button>
-                </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+                <ContentControl
+                    x:Name="MainWorkspace"
+                    Grid.Column="1"
+                    Grid.Row="1"
+                    prism:RegionManager.RegionName="{x:Static constant:RegionConstant.MainRegion}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Grid.Row="1"
+                    Text="{DynamicResource UiNoFeaturesAreAvailableForThisAccountContactAn}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextSecondaryBrush}">
+                    <TextBlock.Style>
+                        <StaticResource
+                            ResourceKey="HomePageNoAuthorizedMenusTextStyle" />
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
-            <Border
-                Grid.Row="1"
-                Grid.Column="0"
-                Background="{DynamicResource SidebarBrush}"
-                BorderBrush="{DynamicResource BorderBrush}">
-                <Border.Style>
-                    <StaticResource
-                        ResourceKey="HomePageIsCheckedBorderStyle" />
-                </Border.Style>
-                <Grid
-                    x:Name="SidebarRoot"
-                    Tag="{Binding IsChecked, ElementName=SidebarToggle}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition
-                            Height="*" />
-                        <RowDefinition
-                            Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <ListBox
-                        x:Name="MainMenuList"
-                        SelectedItem="{Binding CurrentMenu,Mode=TwoWay}"
-                        BorderThickness="0"
-                        Background="{DynamicResource TransparentBrush}"
-                        Grid.Row="0"
-                        SelectionMode="Single"
-                        ItemsSource="{Binding MenuInfos}"
-                        Tag="{Binding IsChecked, ElementName=SidebarToggle}"
-                        ItemContainerStyle="{StaticResource SidebarMenuItemStyle}"
-                        HorizontalContentAlignment="Stretch"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                        Margin="0,12,0,0">
-                        <hc:Interaction.Triggers>
-                            <hc:EventTrigger
-                                EventName="SelectionChanged">
-                                <hc:EventToCommand
-                                    Command="{Binding MenuChangedCommand}"
-                                    PassEventArgsToCommand="True" />
-                            </hc:EventTrigger>
-                        </hc:Interaction.Triggers>
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <hc:SimpleStackPanel
-                                    IsItemsHost="True" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
-                    <Border
-                        Grid.Row="1"
-                        Margin="12,8,12,14"
-                        Padding="0,10,0,0"
-                        BorderBrush="{DynamicResource DividerBrush}"
-                        BorderThickness="0,1,0,0">
-                        <StackPanel>
-                            <Button
-                                permissionControl:PermissionGate.Code="Security.Permissions"
-                                Command="{Binding ShowPolicyCommand}"
-                                Style="{StaticResource SidebarActionButtonStyle}"
-                                ToolTip="{DynamicResource HpMenuPolicy}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition
-                                            Width="Auto" />
-                                        <ColumnDefinition
-                                            Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Image
-                                        Source="{DynamicResource Policy}"
-                                        VerticalAlignment="Center">
-                                        <Image.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageIsCheckedImageStyle" />
-                                        </Image.Style>
-                                    </Image>
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        Margin="10,0,0,0"
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button},Path=Foreground}"
-                                        Text="{DynamicResource HpMenuPolicy}"
-                                        TextTrimming="CharacterEllipsis"
-                                        VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageIsCheckedTextBlockStyle" />
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Grid>
-                            </Button>
-                            <Button
-                                Command="{Binding ShowAboutUsCommand}"
-                                Style="{StaticResource SidebarActionButtonStyle}"
-                                ToolTip="{DynamicResource HpAboutUs}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition
-                                            Width="Auto" />
-                                        <ColumnDefinition
-                                            Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Image
-                                        Source="{DynamicResource AboutUs}"
-                                        VerticalAlignment="Center">
-                                        <Image.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageIsCheckedImageStyle" />
-                                        </Image.Style>
-                                    </Image>
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        Margin="10,0,0,0"
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button},Path=Foreground}"
-                                        Text="{DynamicResource HpAboutUs}"
-                                        TextTrimming="CharacterEllipsis"
-                                        VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageIsCheckedTextBlockStyle" />
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Grid>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-            <ContentControl
-                x:Name="MainWorkspace"
-                Grid.Column="1"
-                Grid.Row="1"
-                prism:RegionManager.RegionName="{x:Static constant:RegionConstant.MainRegion}" />
-            <TextBlock
-                Grid.Column="1"
-                Grid.Row="1"
-                Text="{DynamicResource UiNoFeaturesAreAvailableForThisAccountContactAn}"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource TextSecondaryBrush}">
-                <TextBlock.Style>
-                    <StaticResource
-                        ResourceKey="HomePageNoAuthorizedMenusTextStyle" />
-                </TextBlock.Style>
-            </TextBlock>
-            <StackPanel
-                Grid.Row="0"
-                Grid.Column="0"
-                Grid.RowSpan="2"
-                Grid.ColumnSpan="2"
-                VerticalAlignment="Center"
-                HorizontalAlignment="Center"
-                hc:Growl.Token="HomePage" />
-            <StackPanel Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Grid.ColumnSpan="2" hc:Growl.Token="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 20"/>
-        </Grid>
-    </hc:DialogContainer>
+        </hc:DialogContainer>
+        <!-- 提示宿主放在对话框装饰层之外，弹窗打开后仍可显示和操作确认提示。 -->
+        <StackPanel
+            Panel.ZIndex="100"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Center"
+            shared:GrowlHost.IsEnabled="True" />
+    </Grid>
 </Window>

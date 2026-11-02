@@ -1,18 +1,15 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Windows;
 using System.Windows.Threading;
 using BarChip.View.Conditions;
-using Prism.Mvvm;
+using BarChip.View.Enums;
 
 namespace BarChip.View.ViewModels;
-
-public enum StationTemperatureState { NoReading, InRange, BelowRange, AboveRange, Uncontrolled, InvalidConfiguration }
 
 /// <summary>
 /// 工位卡片的实测温度。参数仅用于显示目标与判断范围，不作为设备读数。
 /// </summary>
-public sealed class StationTemperatureViewModel : BarChip.Share.Localization.LocalizedBindableBase, IDisposable
+public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBindableBase, IDisposable
 {
     private readonly Dispatcher _dispatcher;
     private TemperatureCondition? _parameters;
@@ -45,8 +42,8 @@ public sealed class StationTemperatureViewModel : BarChip.Share.Localization.Loc
     /// <summary>
     /// 引用信息的显示文本。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string ReferenceText => _parameters?.Mode == TemperatureControlMode.Uncontrolled ? BarChip.Language.LangService.Instance.GetValue("UiLiveMonitoring")
-        : TemperatureCondition.IsFinite(_parameters?.TargetTemperature) ? BarChip.Language.LangService.Instance.Format("UiTarget00C", _parameters!.TargetTemperature) : BarChip.Language.LangService.Instance.GetValue("UiTargetC");
+    [Language.LocalizedProperty] public string ReferenceText => _parameters?.Mode == TemperatureControlMode.Uncontrolled ? Language.LangService.Instance.GetValue("UiLiveMonitoring")
+        : TemperatureCondition.IsFinite(_parameters?.TargetTemperature) ? Language.LangService.Instance.Format("UiTarget00C", _parameters!.TargetTemperature) : Language.LangService.Instance.GetValue("UiTargetC");
     /// <summary>
     /// 运行状态。
     /// </summary>
@@ -59,23 +56,23 @@ public sealed class StationTemperatureViewModel : BarChip.Share.Localization.Loc
     /// <summary>
     /// 运行状态文本。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string StateText => State switch
+    [Language.LocalizedProperty] public string StateText => State switch
     {
-        StationTemperatureState.InRange => BarChip.Language.LangService.Instance.GetValue("UiInRange"),
-        StationTemperatureState.BelowRange => BarChip.Language.LangService.Instance.GetValue("UiTemperatureNotReached"),
-        StationTemperatureState.AboveRange => BarChip.Language.LangService.Instance.GetValue("UiAboveLimit"),
-        StationTemperatureState.Uncontrolled => BarChip.Language.LangService.Instance.GetValue("UiNoTemperatureControl"),
-        StationTemperatureState.InvalidConfiguration => BarChip.Language.LangService.Instance.GetValue("UiInvalidParameters"),
+        StationTemperatureState.InRange => Language.LangService.Instance.GetValue("UiInRange"),
+        StationTemperatureState.BelowRange => Language.LangService.Instance.GetValue("UiTemperatureNotReached"),
+        StationTemperatureState.AboveRange => Language.LangService.Instance.GetValue("UiAboveLimit"),
+        StationTemperatureState.Uncontrolled => Language.LangService.Instance.GetValue("UiNoTemperatureControl"),
+        StationTemperatureState.InvalidConfiguration => Language.LangService.Instance.GetValue("UiInvalidParameters"),
         _ => ""
     };
     /// <summary>
     /// 控件提示文字。
     /// </summary>
-    [BarChip.Language.LocalizedProperty] public string ToolTip => BarChip.Language.LangService.Instance.Format("UiActualTemperature0C1", DisplayValue, ReferenceText)
+    [Language.LocalizedProperty] public string ToolTip => Language.LangService.Instance.Format("UiActualTemperature0C1", DisplayValue, ReferenceText)
         + (_parameters?.GetValidationError() is { } error ? error
-            : _parameters?.IsControlled == true ? BarChip.Language.LangService.Instance.Format("UiAllowedRange00To10C", _parameters.TargetTemperature + _parameters.LowerTolerance, _parameters.TargetTemperature + _parameters.UpperTolerance)
-            : BarChip.Language.LangService.Instance.GetValue("UiDisplayMeasuredTemperatureOnly"))
-        + (HasReading ? BarChip.Language.LangService.Instance.Format("UiTemperatureStatus0", StateText) : "");
+            : _parameters?.IsControlled == true ? Language.LangService.Instance.Format("UiAllowedRange00To10C", _parameters.TargetTemperature + _parameters.LowerTolerance, _parameters.TargetTemperature + _parameters.UpperTolerance)
+            : Language.LangService.Instance.GetValue("UiDisplayMeasuredTemperatureOnly"))
+        + (HasReading ? Language.LangService.Instance.Format("UiTemperatureStatus0", StateText) : "");
 
     /// <summary>
     /// 同步配置与当前来源的有效状态。

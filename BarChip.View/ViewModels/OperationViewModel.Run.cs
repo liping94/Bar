@@ -1,13 +1,14 @@
-using BarChip.Common.Models;
+using BarChip.Common.Serialization;
+using BarChip.Flow.Operation;
+using BarChip.Flow.Runtime;
 using System.Windows.Threading;
-using BarChip.Flow;
 using BarChip.Common.Models;
+using BarChip.PermissionControl;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
-using BarChip.View.Services;
+using BarChip.View.ViewModels.Operation;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
-using BarChip.PermissionControl;
 
 namespace BarChip.View.ViewModels;
 
@@ -207,15 +208,17 @@ public partial class OperationViewModel
    {
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
       ProcessCondition common;
-      try { common = FlowEditorServices.CaptureSnapshot(_context.Condition!); }
+      try { common = ConfigurationSnapshot.Capture(_context.Condition!); }
       catch (Exception ex) { Message = ex.GetBaseException().Message; return; }
       var snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
+      var csv = FindCsvExport(snapshots);
+      var csvFileInfo = CaptureCsvFileInfo(common);
       var job = new RunJob(key, stations);
       var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       job.Completion = completion.Task;
       // 范围全工位共用，只预占本任务的工位阶段；其它独立工位仍可执行同一批孔位。
       _jobs.Add(key, job);
-      var queuedStates = new Dictionary<OperationBarStage, OperationState>();
+      var queuedStates = new Dictionary<OperationBarStageViewModel, OperationState>();
       foreach (var bar in bars)
       {
          if (bar.Stages.Count == 0)
@@ -227,12 +230,13 @@ public partial class OperationViewModel
          }
          bar.RefreshTotals();
       }
-      foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = BarChip.Language.LangService.Instance.GetValue("UiPreparingFlow"); }
+      foreach (var station in stations) { station.State = OperationState.Queued; station.CurrentStep = Language.LangService.Instance.GetValue("UiPreparingFlow"); }
       NotifyState(); Message = "";
       try
       {
          var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
          await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token); });
+         var csvTemplate = csv.HasValue ? await LoadCsvTemplateAsync(common, job.Cancellation.Token) : null;
          job.Cancellation.Token.ThrowIfCancellationRequested();
          // 模式控制整根 Bar 的工位流程。依次模式整根走完所有工位后才领取下一根；
          // 独立模式每个 job 只有一个工位，使用同一份孔位范围，各自保存阶段和测量记录。
@@ -240,6 +244,8 @@ public partial class OperationViewModel
 
          async Task RunBarAsync(OperationBarViewModel bar)
          {
+            DateTimeOffset? testStarted = null;
+            OperationRunData? csvData = null;
             try
             {
                for (var i = 0; i < stations.Length; i++)
@@ -251,12 +257,13 @@ public partial class OperationViewModel
                   {
                      if (job.Paused && job.ResumeSignal is { } signal) await signal.Task.WaitAsync(job.Cancellation.Token);
                      job.Cancellation.Token.ThrowIfCancellationRequested();
+                     testStarted ??= DateTimeOffset.Now;
                      // 仅在该阶段真正开始时重置最新结果；历史记录与其它独立工位保持原样。
                      stage.CompletedChips = 0; stage.EndCompleted = false;
                      foreach (var chip in bar.Chips) chip.Records.Remove(station.Id);
                      started = true; stage.State = station.State = OperationState.Running;
                      bar.RefreshTotals();
-                     station.BarText = BarChip.Language.LangService.Instance.Format("UiSlot01", bar.SlotLabel, bar.Name);
+                     station.BarText = Language.LangService.Instance.Format("UiSlot01", bar.SlotLabel, bar.Name);
                      station.ChipCount = bar.ChipCount; station.ChipNumber = 0;
                      foreach (var chart in station.Charts)
                      {
@@ -267,6 +274,7 @@ public partial class OperationViewModel
                      job.ActiveBars[station.Id] = bar; NotifyState();
                      var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
                         PointSourceCatalogue.Capture(snapshots[i]));
+                     if (csv?.Station.Id == station.Id) csvData = data;
                      var progress = new Callback<FlowNodeRunProgress>(p => OnUi(() =>
                      {
                         if (p.State == FlowNodeRunState.Running) station.CurrentStep = p.Name;
@@ -302,16 +310,37 @@ public partial class OperationViewModel
                      };
                      var result = await Task.Run(() => runner.RunAsync(data, job.Cancellation.Token));
                      if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
-                     if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
+                     if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
+                     if (i == stations.Length - 1 && csv is { } output && csvData is not null)
+                     {
+                        // 所需结果已经由 RecordMeasurement 写入现有记录；在最后一个工位结束后组装一次。
+                        var file = csvFileInfo with
+                        {
+                           BarId = csvData.BarName, BarName = csvData.BarName,
+                           TestStartTime = testStarted, TestEndTime = DateTimeOffset.Now, ExportTime = DateTimeOffset.Now
+                        };
+                        csvData.CsvTemplate = csvTemplate;
+                        csvData.CsvReport = CreateCsvReport(bar, snapshots.Select(s => s.Id), file);
+                        var exportRunner = await Task.Run(() => execution.CreateCsvRunner(output.Station, output.Node, common,
+                           progress, logger, job.Cancellation.Token));
+                        job.Runners[station.Id] = exportRunner;
+                        exportRunner.Control.StateChanged += (_, state) =>
+                        {
+                           if (state == FlowExecutionState.Running && job.Paused) TryControl(exportRunner.Control, true);
+                        };
+                        result = await Task.Run(() => exportRunner.RunAsync(csvData, job.Cancellation.Token));
+                        if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
+                        if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
+                     }
                      stage.State = station.State = OperationState.Completed; stage.EndCompleted = true;
-                     station.CurrentStep = BarChip.Language.LangService.Instance.GetValue("UiEndHandlerCompleted");
+                     station.CurrentStep = Language.LangService.Instance.GetValue("UiEndHandlerCompleted");
                   }
                   catch
                   {
                      if (started || key == Guid.Empty && bar.Stages.Any(s => s.State == OperationState.Completed))
                      {
                         stage.State = station.State = job.Cancellation.IsCancellationRequested ? OperationState.Interrupted : OperationState.Failed;
-                        station.CurrentStep = job.Cancellation.IsCancellationRequested ? BarChip.Language.LangService.Instance.GetValue("UiStopped") : BarChip.Language.LangService.Instance.GetValue("UiExecutionFailed");
+                        station.CurrentStep = job.Cancellation.IsCancellationRequested ? Language.LangService.Instance.GetValue("UiStopped") : Language.LangService.Instance.GetValue("UiExecutionFailed");
                      }
                      throw;
                   }
@@ -337,7 +366,7 @@ public partial class OperationViewModel
       catch (Exception ex)
       {
          Message = ex.GetBaseException().Message;
-         AddLog(BarChip.Language.LangService.Instance.GetValue("UiRun"), Message);
+         AddLog(Language.LangService.Instance.GetValue("UiRun"), Message);
       }
       finally
       {
@@ -366,11 +395,11 @@ public partial class OperationViewModel
    /// <param name="stage">当前工位阶段。</param>
    /// <param name="common">每行输出的公共字段键。</param>
    /// <param name="measurement">测量结果。</param>
-   private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStage stage,
+   private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStageViewModel stage,
       ProcessCondition common, OperationChipMeasurement measurement)
    {
       foreach (var chart in station.Charts) chart.IsMeasurementComplete = true;
-      var row = new OperationResultRow(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
+      var row = new OperationResultRowViewModel(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
          measurement, station.Charts.Select(c => c.Copy()).ToArray());
       _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;

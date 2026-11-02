@@ -29,7 +29,7 @@
 | `PermissionSession.cs` | 当前账号权限快照，监听登录账号和仓储变化 |
 | `PermissionGate.cs` | WPF 附加属性，控制可见性、禁用状态及页签回退 |
 | `ViewModels/UsersRolesViewModel.cs` | 用户、角色编辑，事务保存及实际权限预览 |
-| `../BarChip.View/Services/PermissionNavigationLoader.cs` | Prism 导航拦截 |
+| `../BarChip.View/Services/Navigation/PermissionNavigationLoader.cs` | Prism 导航拦截 |
 | `../BarChip.App/App.xaml.cs` | 启动时注册目录、仓储、会话和导航拦截器 |
 
 新增功能时，同时加入目录、导航注册、界面门控以及执行入口的权限检查：

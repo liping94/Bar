@@ -1,19 +1,27 @@
+using BarChip.Common.Serialization;
+using BarChip.Flow.Operation;
+using BarChip.View.Services.Csv;
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Diagnostics;
+using BarChip.View.Services.Operation;
+using BarChip.View.Services.Plots;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using BarChip.PermissionControl;
-using BarChip.Flow;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
-using BarChip.View.Services;
+using BarChip.View.Models.Operation;
+using BarChip.View.Models.Plots;
 using BarChip.View.Store;
+using BarChip.View.Uc;
+using BarChip.View.Utils;
+using BarChip.View.ViewModels.Operation;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Regions;
-using Prism.Mvvm;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -33,8 +41,9 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
+   private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
    private readonly SessionProductionStatistics _productionStatistics = new();
-   private readonly List<OperationResultRow> _records = new();
+   private readonly List<OperationResultRowViewModel> _records = new();
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
    private bool _initialized;
@@ -57,9 +66,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="context">应用型号与测试参数上下文。</param>
    /// <param name="execution">生产流程执行器工厂。</param>
    /// <param name="hardware">硬件访问服务。</param>
-   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware)
+   /// <param name="csvExporter">CSV 报告服务。</param>
+   public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
+      BarChip.Flow.Export.ICsvReportExporter csvExporter)
    {
-      _context = context; _execution = execution; _hardware = hardware;
+      _context = context; _execution = execution; _hardware = hardware; _csvExporter = csvExporter;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -100,7 +111,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 测试结果集合。
    /// </summary>
-   public ObservableCollection<OperationResultRow> Results { get; } = new();
+   public ObservableCollection<OperationResultRowViewModel> Results { get; } = new();
    /// <summary>
    /// 运行日志集合。
    /// </summary>
@@ -112,7 +123,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 图表行集合。
    /// </summary>
-   public OperationCollection<OperationChartRow> ChartRows { get; } = new();
+   public OperationCollection<OperationChartRowViewModel> ChartRows { get; } = new();
    /// <summary>
    /// 可选择的结果工位。
    /// </summary>
@@ -317,7 +328,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 详情标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? BarChip.Language.LangService.Instance.GetValue("UiChartComparison") : SelectedStation?.Name ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation");
+   [Language.LocalizedProperty] public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? Language.LangService.Instance.GetValue("UiChartComparison") : SelectedStation?.Name ?? Language.LangService.Instance.GetValue("CsvTemplateStation");
    /// <summary>
    /// 当前对比类别。
    /// </summary>
@@ -325,7 +336,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 当前选中的操作结果。
    /// </summary>
-   public OperationResultRow? SelectedResult
+   public OperationResultRowViewModel? SelectedResult
    {
       get;
       set
@@ -355,7 +366,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 当前选择的摘要。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string SelectionSummary => BarChip.Language.LangService.Instance.Format("Ui0BarsSelected1Chips", Bars.Count(b => b.IsSelected), Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount));
+   [Language.LocalizedProperty] public string SelectionSummary => Language.LangService.Instance.Format("Ui0BarsSelected1Chips", Bars.Count(b => b.IsSelected), Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount));
    /// <summary>
    /// 已完成测试的 Bar 数量。
    /// </summary>
@@ -375,23 +386,23 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// Bar 统计指标标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string BarMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiBarsCompletedToday");
+   [Language.LocalizedProperty] public string BarMetricTitle => Language.LangService.Instance.GetValue("UiBarsCompletedToday");
    /// <summary>
    /// 芯片统计指标标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string ChipMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiChipsCompletedToday");
+   [Language.LocalizedProperty] public string ChipMetricTitle => Language.LangService.Instance.GetValue("UiChipsCompletedToday");
    /// <summary>
    /// 良率指标标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string YieldMetricTitle => BarChip.Language.LangService.Instance.GetValue("UiTodaySYield");
+   [Language.LocalizedProperty] public string YieldMetricTitle => Language.LangService.Instance.GetValue("UiTodaySYield");
    /// <summary>
    /// 良率面板标题。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string YieldTitle => BarChip.Language.LangService.Instance.GetValue("UiDeviceProductionYield");
+   [Language.LocalizedProperty] public string YieldTitle => Language.LangService.Instance.GetValue("UiDeviceProductionYield");
    /// <summary>
    /// 料盒状态显示范围。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string MagazineStatusScope => IsIndependent ? BarChip.Language.LangService.Instance.Format("UiStatus0", SelectedStation?.Name ?? "—") : "";
+   [Language.LocalizedProperty] public string MagazineStatusScope => IsIndependent ? Language.LangService.Instance.Format("UiStatus0", SelectedStation?.Name ?? "—") : "";
    /// <summary>
    /// 是否已有可计算良率的结果。
    /// </summary>
@@ -419,17 +430,17 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 运行控制范围。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string ControlScope => IsIndependent ? BarChip.Language.LangService.Instance.GetValue("UiAllStations") : BarChip.Language.LangService.Instance.GetValue("UiFullLineFlow");
+   [Language.LocalizedProperty] public string ControlScope => IsIndependent ? Language.LangService.Instance.GetValue("UiAllStations") : Language.LangService.Instance.GetValue("UiFullLineFlow");
    /// <summary>
    /// 流程配置摘要。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string FlowSummary => IsIndependent
-      ? BarChip.Language.LangService.Instance.Format("UiSharedRange0BarsPendingHere1", Bars.Count(b => b.IsSelected), SelectedStation?.PendingCount ?? 0)
-      : BarChip.Language.LangService.Instance.Format("UiStationOrder0", string.Join(" → ", Stations.Select(s => s.Name)));
+   [Language.LocalizedProperty] public string FlowSummary => IsIndependent
+      ? Language.LangService.Instance.Format("UiSharedRange0BarsPendingHere1", Bars.Count(b => b.IsSelected), SelectedStation?.PendingCount ?? 0)
+      : Language.LangService.Instance.Format("UiStationOrder0", string.Join(" → ", Stations.Select(s => s.Name)));
    /// <summary>
    /// 启动条件提示。
    /// </summary>
-   [BarChip.Language.LocalizedProperty] public string StartHint => IsIndependent ? BarChip.Language.LangService.Instance.GetValue("UiEachStationRunsItsFlowIndependentlyWithinTheShared") : BarChip.Language.LangService.Instance.GetValue("UiEachSelectedBarCompletesAllStationsInOrder");
+   [Language.LocalizedProperty] public string StartHint => IsIndependent ? Language.LangService.Instance.GetValue("UiEachStationRunsItsFlowIndependentlyWithinTheShared") : Language.LangService.Instance.GetValue("UiEachSelectedBarCompletesAllStationsInOrder");
 
    /// <summary>
    /// 根据当前选择和运行状态刷新 Bar 显示。
@@ -509,7 +520,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       catch (Exception ex)
       {
          if (!_active || version != _loadVersion) return;
-         IsLoading = false; LoadError = BarChip.Language.LangService.Instance.Format("UiLoadFailed0", ex.GetBaseException().Message);
+         IsLoading = false; LoadError = Language.LangService.Instance.Format("UiLoadFailed0", ex.GetBaseException().Message);
          RaisePropertyChanged(nameof(IsReady)); NotifyState();
       }
    }
@@ -522,7 +533,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private async Task LoadDevicesAsync(int version)
    {
       try { await _hardware.InitializeAsync(); if (_active && version == _loadVersion) UpdateDevices(); }
-      catch (Exception ex) { if (_active && version == _loadVersion) Message = BarChip.Language.LangService.Instance.Format("UiDeviceCatalog0", ex.GetBaseException().Message); }
+      catch (Exception ex) { if (_active && version == _loadVersion) Message = Language.LangService.Instance.Format("UiDeviceCatalog0", ex.GetBaseException().Message); }
    }
 
    /// <summary>
@@ -594,7 +605,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       }
       if (SelectedStation is null || !Stations.Contains(SelectedStation)) SelectedStation = Stations.FirstOrDefault();
       var filter = ResultStationKey;
-      ResultStations.Replace(new[] { new OperationFilter("", BarChip.Language.LangService.Instance.GetValue("UiAllStations")) }
+      ResultStations.Replace(new[] { new OperationFilter("", Language.LangService.Instance.GetValue("UiAllStations")) }
          .Concat(Stations.Select(s => new OperationFilter(s.Id.ToString(), s.Name)))
          .Concat(_records.DistinctBy(r => r.StationId).Where(r => Stations.All(s => s.Id != r.StationId))
             .Select(r => new OperationFilter(r.StationId.ToString(), r.StationName))));
@@ -646,18 +657,18 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (_deviceStates.Add(state)) PropertyChangedEventManager.AddHandler(state, HardwareChanged, "");
          var status = state.Status switch
          {
-            Models.HardwareConnectionStatus.Connected => BarChip.Language.LangService.Instance.GetValue("UiConnected"),
-            Models.HardwareConnectionStatus.Connecting => BarChip.Language.LangService.Instance.GetValue("UiConnecting"),
-            Models.HardwareConnectionStatus.Reconnecting => BarChip.Language.LangService.Instance.GetValue("UiReconnecting"),
-            Models.HardwareConnectionStatus.Disconnecting => BarChip.Language.LangService.Instance.GetValue("UiDisconnecting"),
-            Models.HardwareConnectionStatus.Failed => BarChip.Language.LangService.Instance.Format("UiConnectionFailed0", state.Message),
-            _ => BarChip.Language.LangService.Instance.GetValue("UiDisconnected")
+            Models.HardwareConnectionStatus.Connected => Language.LangService.Instance.GetValue("UiConnected"),
+            Models.HardwareConnectionStatus.Connecting => Language.LangService.Instance.GetValue("UiConnecting"),
+            Models.HardwareConnectionStatus.Reconnecting => Language.LangService.Instance.GetValue("UiReconnecting"),
+            Models.HardwareConnectionStatus.Disconnecting => Language.LangService.Instance.GetValue("UiDisconnecting"),
+            Models.HardwareConnectionStatus.Failed => Language.LangService.Instance.Format("UiConnectionFailed0", state.Message),
+            _ => Language.LangService.Instance.GetValue("UiDisconnected")
          };
          return $"{device.Name} · {status}";
       }
       foreach (var s in Stations)
          s.Devices = s.Model.Info?.DeviceBindings is { Count: > 0 } bindings
-            ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : BarChip.Language.LangService.Instance.GetValue("UiNoDevicesConfigured");
+            ? string.Join(" · ", bindings.Select(b => $"{b.Key}：{Name(b.DeviceId)}")) : Language.LangService.Instance.GetValue("UiNoDevicesConfigured");
    }
    /// <summary>
    /// 在硬件访问服务变化后更新关联状态。
@@ -693,16 +704,16 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          var selected = new HashSet<int>();
          var tokens = SlotInput.Replace('，', ',').Replace('、', ',').Split(new[] { ',', ' ', ';', '；' }, StringSplitOptions.RemoveEmptyEntries);
-         if (tokens.Length == 0) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiEnterSlotNumbersEG13812"));
+         if (tokens.Length == 0) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiEnterSlotNumbersEG13812"));
          foreach (var token in tokens)
          {
             var range = token.Split('-');
             if (range.Length is < 1 or > 2 || !int.TryParse(range[0], out var start)
                 || !int.TryParse(range[^1], out var end) || start < 1 || end < start || end > Bars.Count)
-               throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("UiInvalidSlotNumber0", token));
+               throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidSlotNumber0", token));
             for (var i = start; i <= end; i++) selected.Add(i);
          }
-         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlotsOrBarsThatCannot"));
+         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlotsOrBarsThatCannot"));
          foreach (var b in Bars) b.IsSelected = selected.Contains(b.SlotNumber);
          Message = ""; NotifyState();
       }
@@ -751,7 +762,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 显示指定工位阶段的测试结果。
    /// </summary>
    /// <param name="stage">当前工位阶段。</param>
-   [RelayCommand] private void InspectStage(OperationBarStage? stage) { SelectedResult = null; SelectedStation = Stations.FirstOrDefault(s => s.Id == stage?.StationId); RefreshCharts(); }
+   [RelayCommand] private void InspectStage(OperationBarStageViewModel? stage) { SelectedResult = null; SelectedStation = Stations.FirstOrDefault(s => s.Id == stage?.StationId); RefreshCharts(); }
    /// <summary>
    /// 固定或取消固定当前工位的显示。
    /// </summary>
@@ -760,7 +771,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private void PinStation(OperationStationViewModel? station)
    {
       if (station is null) return;
-      if (!station.IsPinned && Stations.Count(s => s.IsPinned) >= 4) { Message = BarChip.Language.LangService.Instance.GetValue("UiCompareUpTo4Stations"); return; }
+      if (!station.IsPinned && Stations.Count(s => s.IsPinned) >= 4) { Message = Language.LangService.Instance.GetValue("UiCompareUpTo4Stations"); return; }
       station.IsPinned = !station.IsPinned;
       if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 2;
       RefreshCharts();
@@ -825,7 +836,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          UpdateCharts(next);
          return;
       }
-      OperationResultRow? record = DetailTab == 1 ? SelectedResult : null;
+      OperationResultRowViewModel? record = DetailTab == 1 ? SelectedResult : null;
       if (record is null && DetailTab == 1 && SelectedChip is { } chip && SelectedStation is { } station) chip.Records.TryGetValue(station.Id, out record);
       var charts = record?.Charts ?? SelectedStation?.Charts.ToArray() ?? Array.Empty<OperationChartViewModel>();
       foreach (var chart in charts)
@@ -860,7 +871,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 取得符合当前 Bar、工位和判定筛选的记录。
    /// </summary>
    /// <returns>符合当前筛选条件的测试记录集合。</returns>
-   private IEnumerable<OperationResultRow> FilteredRecords() => _records.Where(r =>
+   private IEnumerable<OperationResultRowViewModel> FilteredRecords() => _records.Where(r =>
       (string.IsNullOrEmpty(ResultStationKey) || r.StationId.ToString() == ResultStationKey)
       && (string.IsNullOrEmpty(ResultBarKey) || r.Bar.Id.ToString() == ResultBarKey)
       && (string.IsNullOrWhiteSpace(ResultChip) || r.ChipNumber.ToString() == ResultChip.Trim())
@@ -891,10 +902,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
          return '"' + text.Replace("\"", "\"\"") + '"';
       }
-      var lines = new List<string> { BarChip.Language.LangService.Instance.GetValue("UiTimeMagazineSlotBarBarIDChipStationStation") };
+      var lines = new List<string> { Language.LangService.Instance.GetValue("UiTimeMagazineSlotBarBarIDChipStationStation") };
       lines.AddRange(FilteredRecords().Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Bar.Box,
          r.Bar.SlotNumber, r.BarName, r.Bar.Id, r.ChipNumber, r.StationName, r.StationId,
-         r.Mode == OperationMode.Sequential ? BarChip.Language.LangService.Instance.GetValue("UiSequentialTesting") : BarChip.Language.LangService.Instance.GetValue("UiIndependentTesting"), r.Verdict, r.Measurement.Power,
+         r.Mode == OperationMode.Sequential ? Language.LangService.Instance.GetValue("UiSequentialTesting") : Language.LangService.Instance.GetValue("UiIndependentTesting"), r.Verdict, r.Measurement.Power,
          r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer,
          Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()),
          Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
@@ -907,7 +918,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private void Export()
    {
       try { OperationExportService.Save(CreateCsv()); }
-      catch (Exception ex) { Message = BarChip.Language.LangService.Instance.Format("UiExportFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
+      catch (Exception ex) { Message = Language.LangService.Instance.Format("UiExportFailed0", Language.LangService.Instance.TranslateMessage(ex.Message)); }
    }
    /// <summary>
    /// 通知更新运行状态。
@@ -925,7 +936,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          var pending = IsIndependent ? PendingBars(s, true).ToArray() : Array.Empty<OperationBarViewModel>();
          s.PendingCount = pending.Length;
-         s.PendingBars = string.Join(Environment.NewLine, pending.Select(b => BarChip.Language.LangService.Instance.Format("UiSlot01", b.SlotLabel, b.Name)));
+         s.PendingBars = string.Join(Environment.NewLine, pending.Select(b => Language.LangService.Instance.Format("UiSlot01", b.SlotLabel, b.Name)));
          s.RefreshCommands();
       }
       RaisePropertyChanged(nameof(FlowSummary));

@@ -1,8 +1,9 @@
+using BarChip.Flow.Configuration;
 using System.Globalization;
 
-namespace BarChip.Flow;
+namespace BarChip.Flow.Operation;
 
-// 复制到 BarChip.Flow/CurveTestPlan.cs。首页与执行器共用同一套图表键规则。
+// 复制到 BarChip.Flow/Operation/CurveTestPlan.cs。首页与执行器共用同一套图表键规则。
 public sealed record CurveTestPlan(Guid NodeId, string UsageKey, string Name, int Count)
 {
     public const string IrvrActionId = "builtin.irvr";

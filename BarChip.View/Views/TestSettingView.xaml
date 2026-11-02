@@ -194,85 +194,10 @@
                 </ListBox>
             </Grid>
         </Border>
-        <Grid
+        <ContentControl
             x:Name="ParameterContent"
             Grid.Row="1"
-            Grid.Column="2">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
-                        Height="*" />
-                </Grid.RowDefinitions>
-                <Border
-                    x:Name="StationSummary"
-                    Padding="0,0,0,8">
-                    <Border.Style>
-                        <StaticResource
-                            ResourceKey="TestSettingStationSummaryBorderStyle" />
-                    </Border.Style>
-                    <ScrollViewer
-                        x:Name="StationHardwareGroup"
-                        MaxHeight="64"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Center">
-                        <ItemsControl
-                            ItemsSource="{Binding DeviceSummaries}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border
-                                        Background="{DynamicResource SurfaceAltBrush}"
-                                        CornerRadius="4"
-                                        Padding="6,3"
-                                        Margin="0,2,6,2"
-                                        MaxWidth="240">
-                                        <Border.ToolTip>
-                                            <StackPanel>
-                                                <TextBlock
-                                                    Text="{Binding Label}" />
-                                                <TextBlock
-                                                    Text="{Binding Picker.Selected.Name}" />
-                                                <TextBlock
-                                                    Text="{Binding Picker.Selected.Endpoint}" />
-                                            </StackPanel>
-                                        </Border.ToolTip>
-                                        <StackPanel
-                                            Orientation="Horizontal">
-                                            <TextBlock
-                                                Text="{Binding Label}"
-                                                FontSize="11"
-                                                MaxWidth="148"
-                                                TextTrimming="CharacterEllipsis"
-                                                VerticalAlignment="Center" />
-                                            <ContentControl
-                                                DataContext="{Binding Picker.Selected}"
-                                                Style="{StaticResource StationHardwareStatus}"
-                                                Margin="5,0,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
-                <ContentControl
-                    Grid.Row="1"
-                    prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}" />
-            </Grid>
-        </Grid>
-        <StackPanel
-            Grid.RowSpan="2"
-            Grid.ColumnSpan="3"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center"
-            hc:Growl.Token="TestSetting" />
+            Grid.Column="2"
+            prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}" />
     </Grid>
 </UserControl>

@@ -1,10 +1,11 @@
+using BarChip.Flow.Operation;
+using BarChip.View.Services.Diagnostics;
+using BarChip.View.Services.Plots;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Threading;
-using BarChip.Flow;
-using BarChip.View.Services;
 using ScottPlot.WPF;
 using BarChip.View.Models;
 

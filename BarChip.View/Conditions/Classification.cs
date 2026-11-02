@@ -38,12 +38,12 @@ public sealed class Classification
     {
         EnabledMetricKeys ??= new(); Grades ??= new(); Rules ??= new();
         if (Grades.Count > GradeCount || Grades.Any(g => g is null) || Rules.Any(r => r is null))
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiBinningConfigurationHasEmptyEntriesOrMoreThanTen"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiBinningConfigurationHasEmptyEntriesOrMoreThanTen"));
         string[] colors = ["#8B93DC", "#7485CA", "#7698BB", "#69A4AC", "#72AD94", "#96AF80", "#B4AE78", "#C6A074", "#BF8C86", "#A18DAE"];
         while (Grades.Count < GradeCount)
         {
             var index = Grades.Count;
-            Grades.Add(new() { Number = index + 1, Name = BarChip.Language.LangService.Instance.Format("UiBin0", index + 1), Color = colors[index] });
+            Grades.Add(new() { Number = index + 1, Name = Language.LangService.Instance.Format("UiBin0", index + 1), Color = colors[index] });
         }
         for (var i = 0; i < GradeCount; i++) Grades[i].Number = i + 1;
         foreach (var rule in Rules) rule.Normalize();
@@ -92,7 +92,7 @@ public sealed class ClassificationRule : BindableBase
     {
         Ranges ??= new();
         if (Ranges.Count > Classification.GradeCount || Ranges.Any(r => r is null))
-            throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCriteriaContainEmptyRangesOrMoreThanTenBins"));
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiCriteriaContainEmptyRangesOrMoreThanTenBins"));
         while (Ranges.Count < Classification.GradeCount) Ranges.Add(new());
     }
 }

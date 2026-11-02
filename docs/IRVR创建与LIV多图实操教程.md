@@ -93,8 +93,8 @@ liv:节点C:2     → C 节点第 2 次 LIV
 
 | 配套源码 | 复制到仓库中的位置 | 作用 |
 | --- | --- | --- |
-| [CurveTestPlan.cs](tutorials/irvr-multi-chart/CurveTestPlan.cs) | `BarChip.Flow/CurveTestPlan.cs` | 首页和执行器共用图表键、扫描次数规则 |
-| [OperationRunData.Curves.cs](tutorials/irvr-multi-chart/OperationRunData.Curves.cs) | `BarChip.Flow/OperationRunData.Curves.cs` | 按节点和扫描次数保存数据，检查缺失输出 |
+| [CurveTestPlan.cs](tutorials/irvr-multi-chart/CurveTestPlan.cs) | `BarChip.Flow/Operation/CurveTestPlan.cs` | 首页和执行器共用图表键、扫描次数规则 |
+| [OperationRunData.Curves.cs](tutorials/irvr-multi-chart/OperationRunData.Curves.cs) | `BarChip.Flow/Operation/OperationRunData.Curves.cs` | 按节点和扫描次数保存数据，检查缺失输出 |
 | [TutorialScanActions.cs](tutorials/irvr-multi-chart/TutorialScanActions.cs) | `BarChip.Flow/Actions/TutorialScanActions.cs` | 可运行的 IRVR 模拟动作和 LIV 模拟动作 |
 
 第三个文件包含：
@@ -104,13 +104,13 @@ liv:节点C:2     → C 节点第 2 次 LIV
 | `IRVR（教程模拟）` | `builtin.irvr` | 这次新增的 IRVR，后面将采集部分换成真实实现 |
 | `LIV（教程模拟）` | `tutorial.liv` | 专门验证多次 LIV；不替换原来的真实设备 LIV 动作 |
 
-这些 Action 没有构造函数依赖，不需要额外注册采集服务。当前 `ActionCatalog` 已扫描 `BarChip.Flow`，`FlowEditorServices.Register` 会自动注册发现的 Action。重新编译、启动程序后，流程动作列表应能找到它们。
+这些 Action 没有构造函数依赖，不需要额外注册采集服务。当前 `ActionCatalog` 已扫描 `BarChip.Flow`，`FlowServiceRegistration.Register` 会自动注册发现的 Action。重新编译、启动程序后，流程动作列表应能找到它们。
 
 原来的 `builtin.liv` 也会被这套多图规则识别，但当前 `LivScanAction` 尚未实现真实扫描回填。**首次实操请选择 `LIV（教程模拟）`。**
 
 ## 第 3 步：让运行数据支持多个图
 
-打开 `BarChip.Flow/OperationRunData.cs`，做三处改动。
+打开 `BarChip.Flow/Operation/OperationRunData.cs`，做三处改动。
 
 ### 3.1 给类声明增加 partial
 
@@ -155,7 +155,7 @@ public void RecordLiv(double[] current, double[] power, double[] voltage)
 
 ## 第 4 步：把当前节点身份传给运行数据
 
-打开 `BarChip.View/Services/OperationExecutionService.cs`。现有执行器只保留 Action ID，多次同类测试无法区分；这里改成保留完整的节点快照。
+打开 `BarChip.Flow/Operation/OperationExecutionService.cs`。现有执行器只保留 Action ID，多次同类测试无法区分；这里改成保留完整的节点快照。
 
 ### 4.1 修改创建 ChipLoopAction 的参数
 
@@ -276,7 +276,7 @@ public static IReadOnlyList<OperationChartViewModel> FromConfiguration(StationCo
 }
 ```
 
-该文件已有 `using BarChip.Flow;`。不要保留原先只添加一个固定 `"liv"` 图的 `if`，否则会多出一张没有对应数据的旧卡片。
+该文件已有 `using BarChip.Flow.Operation;`。不要保留原先只添加一个固定 `"liv"` 图的 `if`，否则会多出一张没有对应数据的旧卡片。
 
 `PlotConfigId` 留空，才能让每张图都跟随公共“图表应用”选择。**不要把图表的唯一 Key 当成 ConfigId。**
 

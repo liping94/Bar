@@ -13,7 +13,7 @@ public class BackPowerViewModel : CalcBaseViewModel
          [
          ],
          [
-            new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
+            new AddFunItem{Description = Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
          ]);
    }
 

@@ -61,36 +61,22 @@ public class ResultItem
    /// 阈值电流 / mA。
    /// </summary>
    [Grade("阈值电流", Id = "ith", Unit = "mA")]
-   [ExportName("Ith")]
+   [ExportName("Ith", Id = "ith", DisplayName = "阈值电流", Unit = "mA")]
    public double? Ith { get; set; }
 
    /// <summary>本次测量的分档结果。</summary>
+   [ExportName("Rank", DisplayName = "分档结果")]
    public string? Rank { get; set; }
 
    /// <summary>本次测量的不合格代码。</summary>
+   [ExportName("NgCode", DisplayName = "不合格代码")]
    public string? NgCode { get; set; }
 
    /// <summary>关联文件的时间，保留现有字段；实际测量时间使用 TestTime。</summary>
+   [ExportName("FileTime", DisplayName = "文件时间")]
    public DateTime? FileTime { get; set; }
 
-   /// <summary>
-   /// 电压
-   /// </summary>
-   [JsonColumn]
-   public List<double> Vfs { get; set; } = [];
 
-   /// <summary>
-   /// 前光功率
-   /// </summary>
-   [JsonColumn]
-   public List<double> Pos { get; set; } = [];
-
-
-   /// <summary>
-   /// 背光功率
-   /// </summary>
-   [JsonColumn]
-   public List<double> Bpos { get; set; } = [];
 
    /// <summary>
    /// 光谱点。
@@ -98,6 +84,13 @@ public class ResultItem
    [Grade("光谱点", Id = "osa")]
    [NotMapped, JsonIgnore]
    public List<OsaPoint> OsaPoints { get; set; } = [];
+
+   /// <summary>
+   /// 当前芯片在各个 Vf 配置点上的电压结果。
+   /// </summary>
+   [Grade("Vf电压", Id = "vf")]
+   [NotMapped, JsonIgnore]
+   public List<VfPoint> VfPoints { get; set; } = [];
 
    /// <summary>所有带 Grade 的结果集合按稳定 ID 存入同一列，新增集合无需新增数据库列。</summary>
    [JsonColumn, SnapshotIgnore]
@@ -121,19 +114,18 @@ public sealed class OsaPoint : ResultPointBase
    /// 中心波长 / nm。
    /// </summary>
    [Grade("中心波长", Id = "wavelength", Unit = "nm")]
-   [ExportName("WL")]
+   [ExportName("WL", Id = "wavelength", DisplayName = "中心波长", Unit = "nm")]
    public double? CenterWavelength { get; set; }
    /// <summary>
    /// 峰值功率 / dBm。
    /// </summary>
    [Grade("峰值功率", Id = "peak-power", Unit = "dBm")]
-   [ExportName("PeakPower")]
+   [ExportName("PeakPower", Id = "peak-power", DisplayName = "峰值功率", Unit = "dBm")]
    public double? PeakPower { get; set; }
    /// <summary>
    /// 边模抑制比。
    /// </summary>
    [Grade("边模抑制比", Id = "smsr", Unit = "dB")]
-   [ExportName("SmSr")]
+   [ExportName("SmSr", Id = "smsr", DisplayName = "边模抑制比")]
    public double? SmSr { get; set; }
 }
-

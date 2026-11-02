@@ -1,3 +1,5 @@
+using BarChip.Flow.Scripting;
+using BarChip.View.Services.Appearance;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
@@ -5,9 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
-using BarChip.Flow;
 using BarChip.Language;
-using BarChip.View.Services;
 using BarChip.View.ViewModels;
 using Microsoft.Web.WebView2.Core;
 
@@ -80,8 +80,8 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         }
         try
         {
-            var folder = Path.Combine(System.AppContext.BaseDirectory, "FlowEditorWeb", "dist");
-            if (!File.Exists(Path.Combine(folder, "index.html"))) throw new FileNotFoundException(BarChip.Language.LangService.Instance.GetValue("UiLocalMonacoAssetsAreMissingPublishTheCompleteApplication"));
+            var folder = Path.Combine(AppContext.BaseDirectory, "FlowEditorWeb", "dist");
+            if (!File.Exists(Path.Combine(folder, "index.html"))) throw new FileNotFoundException(LangService.Instance.GetValue("UiLocalMonacoAssetsAreMissingPublishTheCompleteApplication"));
             var profile = _userDataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "FlowEditorWebView");
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             if (_closed) return;
@@ -95,11 +95,11 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             { if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) || uri.Host != EditorHost) args.Cancel = true; };
             Browser.CoreWebView2.NewWindowRequested += (_, args) => args.Handled = true;
             Browser.CoreWebView2.NavigationCompleted += (_, args) =>
-            { if (!args.IsSuccess) ShowUnavailable(BarChip.Language.LangService.Instance.Format("UiEditorLoadFailed0", args.WebErrorStatus)); };
+            { if (!args.IsSuccess) ShowUnavailable(LangService.Instance.Format("UiEditorLoadFailed0", args.WebErrorStatus)); };
             Browser.Source = new Uri($"https://{EditorHost}/index.html");
         }
-        catch (WebView2RuntimeNotFoundException) { ShowUnavailable(BarChip.Language.LangService.Instance.GetValue("UiMicrosoftEdgeWebView2RuntimeIsNotInstalledInstallIt")); }
-        catch (Exception ex) { if (!_closed) ShowUnavailable(BarChip.Language.LangService.Instance.Format("UiCannotOpenScriptEditor0TheOriginalScriptIs", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message))); }
+        catch (WebView2RuntimeNotFoundException) { ShowUnavailable(LangService.Instance.GetValue("UiMicrosoftEdgeWebView2RuntimeIsNotInstalledInstallIt")); }
+        catch (Exception ex) { if (!_closed) ShowUnavailable(LangService.Instance.Format("UiCannotOpenScriptEditor0TheOriginalScriptIs", LangService.Instance.TranslateMessage(ex.Message))); }
     }
     /// <summary>
     /// 显示脚本编辑器初始化失败的原因。
@@ -138,7 +138,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
                     Post(new { type = "initialize", text = SourceText, dark = _theme.CurrentTheme == ThemeMode.Dark,
                         language = LangService.Instance.CurrentLanguage, strings = EditorStrings() });
                     CheckButton.IsEnabled = ApplyButton.IsEnabled = true;
-                    Diagnostics.Text = BarChip.Language.LangService.Instance.GetValue("UiEditorReadyCtrlFToFindCtrlHTo");
+                    Diagnostics.Text = LangService.Instance.GetValue("UiEditorReadyCtrlFToFindCtrlHTo");
                     _ready.TrySetResult(true);
                     break;
                 case "text":
@@ -148,7 +148,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
-        { Diagnostics.Text = BarChip.Language.LangService.Instance.GetValue("UiInvalidEditorMessageCloseAndTryAgain"); }
+        { Diagnostics.Text = LangService.Instance.GetValue("UiInvalidEditorMessageCloseAndTryAgain"); }
     }
     /// <summary>
     /// 读取文本内容。
@@ -187,8 +187,8 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             message = LangService.Instance.TranslateMessage(item.Message), isError = item.IsError, startLine = item.StartLine,
             startColumn = item.StartColumn, endLine = item.EndLine, endColumn = item.EndColumn
         }) });
-        Diagnostics.Text = diagnostics.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiCompilationPassedScriptWasNotExecuted")
-            : string.Join(Environment.NewLine, diagnostics.Select(d => $"{(d.IsError ? BarChip.Language.LangService.Instance.GetValue("UiError") : BarChip.Language.LangService.Instance.GetValue("UiWarning"))} {d.StartLine}:{d.StartColumn}  {LangService.Instance.TranslateMessage(d.Message)}"));
+        Diagnostics.Text = diagnostics.Count == 0 ? LangService.Instance.GetValue("UiCompilationPassedScriptWasNotExecuted")
+            : string.Join(Environment.NewLine, diagnostics.Select(d => $"{(d.IsError ? LangService.Instance.GetValue("UiError") : LangService.Instance.GetValue("UiWarning"))} {d.StartLine}:{d.StartColumn}  {LangService.Instance.TranslateMessage(d.Message)}"));
     }
     /// <summary>
     /// 读取脚本文本并执行编译校验。
@@ -200,7 +200,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         CheckButton.IsEnabled = false;
         try { await CheckAsync(); }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!_closed) Diagnostics.Text = BarChip.Language.LangService.Instance.Format("UiCheckFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
+        catch (Exception ex) { if (!_closed) Diagnostics.Text = LangService.Instance.Format("UiCheckFailed0", LangService.Instance.TranslateMessage(ex.Message)); }
         finally { if (!_closed) CheckButton.IsEnabled = true; }
     }
     /// <summary>
@@ -218,7 +218,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         ApplyButton.IsEnabled = false;
         try { await CaptureAsync(); if (!_closed) { DialogModel.Result = SourceText; DialogModel.CloseAction?.Invoke(); } }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!_closed) { Diagnostics.Text = BarChip.Language.LangService.Instance.Format("UiCannotReadEditorContents0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); ApplyButton.IsEnabled = true; } }
+        catch (Exception ex) { if (!_closed) { Diagnostics.Text = LangService.Instance.Format("UiCannotReadEditorContents0", LangService.Instance.TranslateMessage(ex.Message)); ApplyButton.IsEnabled = true; } }
     }
     /// <summary>
     /// 在宿主尺寸变化后调整脚本编辑器。

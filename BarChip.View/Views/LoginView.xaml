@@ -5,6 +5,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:commonModule="clr-namespace:BarChip.Common;assembly=BarChip.Common"
     x:Class="BarChip.View.Views.LoginView"
@@ -155,9 +156,10 @@
                 </StackPanel>
             </Grid>
             <StackPanel
-                VerticalAlignment="Top"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
                 Margin="16,12"
-                hc:Growl.Token="Login" />
+                shared:GrowlHost.IsEnabled="True" />
         </Grid>
     </Grid>
 </UserControl>

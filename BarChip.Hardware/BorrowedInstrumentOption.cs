@@ -14,6 +14,7 @@ internal sealed class BorrowedInstrumentOption : InstrumentOption
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         ConnectionMode = mode;
+        Timeout = connection.DefaultTimeout;
     }
 
     public override InstrumentConnectionMode ConnectionMode { get; }

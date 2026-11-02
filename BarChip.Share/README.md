@@ -12,6 +12,8 @@
 
 `Localization` 提供语言切换时只刷新标记属性的基类，具体接入和资源维护见 [国际化说明](../BarChip.Language/README.md)。
 
+`Uc/GrowlHost.cs` 集中定义 `HomePage` Token。主窗口和登录窗口的提示面板使用 `GrowlHost.IsEnabled=True`，随 Loaded / Unloaded 注册和注销，避免隐藏窗口或旧窗口抢占消息。业务页不再注册其它 Growl Token；异步确认通过当前宿主识别新增实例，离页取消只清理该提示。主窗口宿主放在 `DialogContainer` 外层，保持弹窗期间的显示与交互。
+
 `Styles/Validation.xaml` 提供共享必填标记 `RequiredFieldMark` 和控件下方的 `InlineValidationErrorTemplate`。绑定使用 `ObservableValidator`、`[Required]` / `[CustomValidation]` 和 `ValidatesOnNotifyDataErrors=True`。输入控件放在 `AdornerDecorator` 中，随后放置 `DataContext` 指向该控件的 `InlineValidationSpacer` 文本块；占位文本不可见，但会为错误换行预留真实高度。承载整个字段对象的 Content 绑定应关闭验证，避免默认红框重复显示。完整使用示例见 [数据库配置说明](../BarChip.View/数据库配置说明.md)。
 
 详见 [主题颜色说明](../主题颜色使用说明.md)、[资源组织](../BarChip.View/Resources/README.md) 和 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build BarChip.Share/BarChip.Share.csproj`；控件修改后在开发环境中检查深浅主题与交互状态。

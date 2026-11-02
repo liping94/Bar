@@ -16,8 +16,8 @@ public class SpectralMeteringViewModel : CalcBaseViewModel
       // 旧配置按数字保存类型，枚举顺序变化可能将光谱读成 Vf；新增点位以光谱卡片类型为准。
       Condition.Type = DataType.Osa;
       InitializeOptions([], [
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiAtPowerMW"),AddMode = FuncAddMode.SpecifiedPower}
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiAtPowerMW"),AddMode = FuncAddMode.SpecifiedPower}
          ]);
    }
    /// <summary>

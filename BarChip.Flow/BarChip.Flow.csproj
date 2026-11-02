@@ -9,10 +9,8 @@
     <Compile Remove="Examples\**\*.cs" />
     <ProjectReference Include="..\FlowEngine\FlowEngine.csproj" />
     <ProjectReference Include="..\BarChip.Common\BarChip.Common.csproj" />
+    <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\BarChip.Hardware.Abstractions\BarChip.Hardware.Abstractions.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.11.0" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Icons\" />
   </ItemGroup>
 </Project>

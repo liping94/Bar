@@ -14,12 +14,12 @@ public partial class IthMeteringViewModel : CalcBaseViewModel
    {
       InitializeOptions(
       [
-         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiLinearFit"),FuncMode = FuncMode.LinearFit},
-         new FuncItem{Description = BarChip.Language.LangService.Instance.GetValue("UiHigherOrderDifferentiation"),FuncMode = FuncMode.SecondOrderDifferential}
+         new FuncItem{Description = Language.LangService.Instance.GetValue("UiLinearFit"),FuncMode = FuncMode.LinearFit},
+         new FuncItem{Description = Language.LangService.Instance.GetValue("UiHigherOrderDifferentiation"),FuncMode = FuncMode.SecondOrderDifferential}
       ],
       [
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
-         new AddFunItem{Description = BarChip.Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiCurrentRangeMA"),AddMode = FuncAddMode.SpecifiedCurRange},
+         new AddFunItem{Description = Language.LangService.Instance.GetValue("UiPowerRangeMW"),AddMode = FuncAddMode.SpecifiedPowerRange}
       ]);
    }
 

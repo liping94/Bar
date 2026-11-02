@@ -34,7 +34,7 @@ public sealed class LivParameterPreview : FrameworkElement
    {
       SetResourceReference(LineBrushProperty, "AccentTextBrush");
       SetResourceReference(TextBrushProperty, "TextSecondaryBrush");
-      WeakEventManager<BarChip.Language.LangService, EventArgs>.AddHandler(
+      WeakEventManager<Language.LangService, EventArgs>.AddHandler(
          BarChip.Language.LangService.Instance, nameof(BarChip.Language.LangService.LanguageChanged), LanguageChanged);
    }
 

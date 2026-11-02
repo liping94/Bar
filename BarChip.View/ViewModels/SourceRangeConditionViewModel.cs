@@ -1,6 +1,6 @@
+using BarChip.View.Services.Devices;
 using System.Windows;
 using BarChip.View.Conditions;
-using BarChip.View.Services;
 using HandyControl.Controls;
 using HandyControl.Data;
 using Instrument.Models;
@@ -126,7 +126,7 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
             foreach(var property in new[]{nameof(CurrentRanges),nameof(VoltageRanges),nameof(PowerRanges),nameof(BacklightRanges),nameof(SelectedCurrentRange),nameof(SelectedVoltageRange),nameof(SelectedPowerRange),nameof(SelectedBacklightRange)}) RaisePropertyChanged(property);
         }
         catch(Exception e) when(e is ArgumentException or InvalidOperationException or OverflowException)
-        { Growl.Error(new GrowlInfo { Message=BarChip.Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message),Token="HomePage",WaitTime=5 }); }
+        { Growl.Error(new GrowlInfo { Message=Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message),Token="HomePage",WaitTime=5 }); }
         finally { RefreshingRanges=false; }
     }
 }

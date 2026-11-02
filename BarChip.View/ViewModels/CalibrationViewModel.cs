@@ -1,3 +1,4 @@
+using BarChip.View.Services.Devices;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -5,23 +6,23 @@ using System.IO;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
-using BarChip.View.Conditions;
-using BarChip.View.Store;
 using BarChip.PermissionControl;
+using BarChip.View.Conditions;
+using BarChip.View.Enums;
+using BarChip.View.Store;
+using BarChip.View.ViewModels.Calibration;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public enum CalibrationRange { Key, Compensation, All }
-
 public partial class CalibrationViewModel : BindableBase, IModelDraft
 {
     private readonly AppContext _context;
     private readonly Dispatcher _dispatcher;
     private ObservableCollection<StationCondition>? _source;
-    private CalibrationStationEditor? _selected;
+    private CalibrationStationEditorViewModel? _selected;
     private string _search = "", _messageKey = "";
     private bool _busy, _deviationFirst, _benchOpen = true, _synchronizing, _initialized;
     private CalibrationRange _range;
@@ -30,13 +31,13 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// 初始化 CalibrationViewModel 实例。
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
-    public CalibrationViewModel(AppContext context) : this(context, new Services.TemperatureCalibrationService()) { }
+    public CalibrationViewModel(AppContext context) : this(context, new TemperatureCalibrationService()) { }
     /// <summary>
     /// 初始化 CalibrationViewModel 实例。
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
     /// <param name="temperatureDevices">温度校准设备服务。</param>
-    public CalibrationViewModel(AppContext context, Services.TemperatureCalibrationService temperatureDevices)
+    public CalibrationViewModel(AppContext context, TemperatureCalibrationService temperatureDevices)
     {
         TemperatureCalibration = new(context, temperatureDevices);
         _context = context; _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
@@ -75,7 +76,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// <summary>
     /// 工位集合。
     /// </summary>
-    public ObservableCollection<CalibrationStationEditor> Stations { get; } = new();
+    public ObservableCollection<CalibrationStationEditorViewModel> Stations { get; } = new();
     /// <summary>
     /// 筛选排序后的工位视图。
     /// </summary>
@@ -83,7 +84,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// <summary>
     /// 当前选中的工位。
     /// </summary>
-    public CalibrationStationEditor? SelectedStation
+    public CalibrationStationEditorViewModel? SelectedStation
     {
         get => _selected;
         set { if (SetProperty(ref _selected, value)) { MessageKey = ""; NotifyState(); } }
@@ -270,7 +271,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="item">当前条目。</param>
     /// <returns>条目是否符合当前搜索和筛选条件。</returns>
-    private bool Match(object item) => item is CalibrationStationEditor row && (string.IsNullOrWhiteSpace(Search) ||
+    private bool Match(object item) => item is CalibrationStationEditorViewModel row && (string.IsNullOrWhiteSpace(Search) ||
         row.Name.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase) || row.Prefix.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase));
     /// <summary>
     /// 刷新筛选条件。
@@ -294,7 +295,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         /// <returns>小于零、等于零或大于零，分别表示排在前面、相同或后面。</returns>
         public int Compare(object? x, object? y)
         {
-            var a = (CalibrationStationEditor)x!; var b = (CalibrationStationEditor)y!;
+            var a = (CalibrationStationEditorViewModel)x!; var b = (CalibrationStationEditorViewModel)y!;
             var comparison = (b.MaximumDeviation is { } bv ? Math.Abs(bv) : -1).CompareTo(a.MaximumDeviation is { } av ? Math.Abs(av) : -1);
             return comparison != 0 ? comparison : (a.Station.Info?.Index ?? 0).CompareTo(b.Station.Info?.Index ?? 0);
         }
@@ -388,7 +389,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="editors">编辑器集合。</param>
     /// <returns>表示异步操作完成的任务。</returns>
-    private async Task SaveEditorsAsync(IReadOnlyList<CalibrationStationEditor> editors)
+    private async Task SaveEditorsAsync(IReadOnlyList<CalibrationStationEditorViewModel> editors)
     {
         if (editors.Count == 0) return;
         PermissionSession.Current.Demand(ApplicationPermissions.Calibration);

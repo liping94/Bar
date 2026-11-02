@@ -32,6 +32,12 @@ xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
 
 新增文案必须同时更新两套字典，保证键及格式占位符一致。优先复用已有键，新增键使用能表达业务用途的名称。不要翻译内部枚举、筛选标识、设备命令、文件扩展名或导出路径。
 
+CSV 模板使用 `CsvUnifiedOutputMetrics`、`CsvExpandMetrics` / `CsvCollapseMetrics`、`CsvDragStation`、`CsvDragReportHint`、`CsvRenameHeader` 等资源描述统一指标、整组拖拽和表头改名；用户输入的公共名称和表头仍按原文保存。旧格式提示使用“当前版本”，不在资源中硬编码编辑定义版本号。
+
 长文本规则由 Share 的 `TextLayout` 统一提供。文字必须处于有限宽度的 Grid 列或控件中，才能出现省略号；不要用横向 StackPanel 让整行按文本无限增长。完整内容通过 ToolTip 查看，必要的多行错误说明可以明确设置 `TextWrapping=Wrap`。
+
+英文界面使用简短文案：按钮优先 1–2 个词，菜单、表头和字段省略所在页面已明确的对象，例如温度页使用 `Target temp.`，数据库页使用 `File path`，CSV 操作使用 `Refresh`、`Reset name/format`。优先使用完整短词；必要时统一采用 `Temp.`（温度）、`Cont.`（连续）、`Meas.`（测量）、`Min` / `Max`、`incl.`（含边界）、`rev.`（反向）、`opt.`（可选），源表脚本片段可使用通用术语 `SMU`。保留单位、有效范围、快捷键、格式占位符，以及确认和错误提示中的操作后果，不为缩短文字修改资源键、业务 ID 或用户内容。
+
+文案长度应按实际字体和控件可用宽度复核，不能仅按字符数判断。重点检查测试条件的 88 像素标签列、温度页的 94 像素标签列、CSV 工具栏和权限设置。短操作仍放不下时，复用全局样式调整控件：测试操作统一使用 `OperationRunButton` 容纳完整的 `Resume` 等名称；源表档位行的移除使用“×”，保留本地化 ToolTip 和无障碍名称。修改资源后检查两套字典的键、格式占位符、单位和 `xml:space` 空白保持一致，再构建应用。
 
 构建：`dotnet build BarChip.Language/BarChip.Language.csproj`。修改资源后，在开发环境中切换语言和主题，检查页面文案及配色。页面组织和资源加载见 [综合说明](../PROJECT_GUIDE.md)。

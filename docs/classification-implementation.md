@@ -114,7 +114,7 @@ var onePropertyResult = plan.Rules[0].Evaluate(resultItem);
 
 ```csharp
 // Action 或脚本中；变量 measured... 来自实际测量及现有计算逻辑。
-var run = Context.GetData<BarChip.Flow.OperationRunData>();
+var run = Context.GetData<BarChip.Flow.Operation.OperationRunData>();
 run.Result.Ith = measuredIth;
 run.Result.Iop = measuredIop;
 

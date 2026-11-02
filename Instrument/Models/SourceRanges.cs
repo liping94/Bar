@@ -174,35 +174,11 @@ public sealed class SourceRangeProfile
     }
 }
 
-public interface ISourceRangeCapabilities
+/// <summary>尚未经过实机映射确认的业务候选量程，不能据此直接输出。</summary>
+internal static class KeithleyCandidateRanges
 {
-    /// <summary>
-    /// 数据或组件版本。
-    /// </summary>
-    string Version { get; }
-    /// <summary>
-    /// 范围集合。
-    /// </summary>
-    IReadOnlyList<SourceRangeDefinition> Ranges { get; }
-}
-
-/// <summary>
-/// 保留项目已有业务候选用于旧配置匹配；尚未核实通道/协议映射，不能据此发送输出命令。
-/// </summary>
-public sealed class KeithleyBusinessRanges : ISourceRangeCapabilities
-{
-    /// <summary>
-    /// 数据或组件版本。
-    /// </summary>
-    public string Version => "legacy-business-v1";
-    /// <summary>
-    /// 范围集合。
-    /// </summary>
-    public IReadOnlyList<SourceRangeDefinition> Ranges { get; } = Build();
-    /// <summary>
-    /// 根据输入配置构建结果。
-    /// </summary>
-    /// <returns>设备型号声明的档位能力集合。</returns>
+    public const string Version = "keithley-2602b-v1";
+    public static IReadOnlyList<SourceRangeDefinition> All { get; } = Build();
     private static IReadOnlyList<SourceRangeDefinition> Build()
     {
         var current = new (decimal Value, string Unit)[] { (.1m,"uA"),(1m,"uA"),(10m,"uA"),(100m,"uA"),(1m,"mA"),(10m,"mA"),(100m,"mA"),(1m,"A"),(3m,"A") };

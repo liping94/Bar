@@ -77,7 +77,7 @@
 | 各工位独立流程 | `StationCondition.FlowConfiguration` 为每个工位保存自己的流程图；“依次 / 独立”决定 Bar 的测试路径，不改变工位拥有独立流程这一点 |
 | 测试操作页面 | `BarChip.View/Views/OperationView.xaml`、`OperationViewModel.cs` 目前为空，HTML 用于确定页面布局与业务交互 |
 | 工位流程执行 | `FlowEngine/ProcessRunner.cs` 单实例顺序执行；生产宿主需为工位创建独立运行器、业务上下文及 `ProcessExecutionControl` |
-| 节点进度与边界 Action | `BarChip.Flow/FlowRunProgress.cs` 和现有开始、结束 Action；正常到达结束才执行结束处理 |
+| 节点进度与边界 Action | `BarChip.Flow/Runtime/FlowRunProgress.cs` 和现有开始、结束 Action；正常到达结束才执行结束处理 |
 | 真实共享设备 | `StationHardwareService` 与 `HardwareRuntimeService` 的租用、等待及取消释放机制；后续设备接入继续使用，原型不定义其调度规则 |
 | 视觉风格 | `BarChip.Share/Themes/Dark.xaml` 的背景、面板、蓝紫强调色与状态色 |
 

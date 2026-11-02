@@ -1,7 +1,9 @@
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Scripting;
+using BarChip.View.Services.Devices;
 using System.IO;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json;
@@ -33,8 +35,8 @@ public partial class StationConfigurationViewModel
    {
       if (!CanEdit || Stations is null) return;
       var number = Stations.Count + 1;
-      while (Stations.Any(s => s.Info?.Description == BarChip.Language.LangService.Instance.Format("UiStation02", number))) number++;
-      Workspace.AddStation(new() { Description = BarChip.Language.LangService.Instance.Format("UiStation02", number), Prefix = "",
+      while (Stations.Any(s => s.Info?.Description == Language.LangService.Instance.Format("UiStation02", number))) number++;
+      Workspace.AddStation(new() { Description = Language.LangService.Instance.Format("UiStation02", number), Prefix = "",
          Index = Stations.Select(s => s.Info?.Index ?? -1).DefaultIfEmpty(-1).Max() + 1 });
       CurrentTab = "Basic";
    }
@@ -49,7 +51,7 @@ public partial class StationConfigurationViewModel
    {
       var editor = new StationInfoViewModel();
       editor.Initialize(input, _hardware, key => station.FlowConfiguration?.Nodes
-         .Where(n => BarChip.Flow.StationDeviceUsage.Find(n).Any(r => r.Key == key))
+         .Where(n => StationDeviceUsage.Find(n).Any(r => r.Key == key))
          .Select(n => n.Name).Distinct().ToArray() ?? Array.Empty<string>());
       editor.Changed += EditorChanged;
       return new(station, editor);
@@ -108,7 +110,7 @@ public partial class StationConfigurationViewModel
    {
       var pending = _edits.Values.Where(edit => IsCurrentModel(edit) && edit.IsDirty).ToArray();
       if (pending.Length == 0) return;
-      if (!CanEdit) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotSaveStationChanges"));
+      if (!CanEdit) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiYourAccountCannotSaveStationChanges"));
       // 全部工位先校验，再提交；错误留在对应工位的页面中。
       var validated = new List<(StationEdit Edit, StationInfoBase Input)>();
       foreach (var edit in pending)
@@ -126,7 +128,7 @@ public partial class StationConfigurationViewModel
    public async Task SavePendingAsync()
    {
       PrepareSave();
-      if (_context.HasUnsavedCondition && !await _context.SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveStationConfigurationChangesAreRetained"));
+      if (_context.HasUnsavedCondition && !await _context.SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveStationConfigurationChangesAreRetained"));
    }
 
    public Task ReloadForModelAsync()

@@ -1,6 +1,6 @@
+using BarChip.View.Services.Devices;
 
 using BarChip.View.Models;
-using BarChip.View.Services;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
@@ -140,21 +140,21 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       info = null;
       if (string.IsNullOrWhiteSpace(Result?.Description) || Result.Index < 0)
       {
-         ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiEnterAStationNameAndValidIndex");
+         ErrorMessage = Language.LangService.Instance.GetValue("UiEnterAStationNameAndValidIndex");
          return false;
       }
       try
       {
          var bindings = AllBindings.Select(b => b.ToBinding()).ToList();
          StationDeviceKeys.Validate(bindings);
-         if (Result.DeviceBindings.Any(b => !StationDeviceKeys.IsDeviceKind(b.Kind))) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiConfigurationContainsAnUnknownDeviceTypeRepairItBefore"));
+         if (Result.DeviceBindings.Any(b => !StationDeviceKeys.IsDeviceKind(b.Kind))) throw new ArgumentException(Language.LangService.Instance.GetValue("UiConfigurationContainsAnUnknownDeviceTypeRepairItBefore"));
          var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
          foreach (var row in AllBindings)
          {
-            if (string.IsNullOrWhiteSpace(row.Alias) || !aliases.Add(row.Alias.Trim())) throw new ArgumentException(BarChip.Language.LangService.Instance.GetValue("UiDisplayAliasIsRequiredAndMustBeUniqueWithin"));
-            if (row.Picker.Selected.IsMissing) throw new ArgumentException(BarChip.Language.LangService.Instance.Format("UiTheOriginalDeviceForKey0HasBeenRemoved", row.Key));
+            if (string.IsNullOrWhiteSpace(row.Alias) || !aliases.Add(row.Alias.Trim())) throw new ArgumentException(Language.LangService.Instance.GetValue("UiDisplayAliasIsRequiredAndMustBeUniqueWithin"));
+            if (row.Picker.Selected.IsMissing) throw new ArgumentException(Language.LangService.Instance.Format("UiTheOriginalDeviceForKey0HasBeenRemoved", row.Key));
             if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
-               throw new ArgumentException(BarChip.Language.LangService.Instance.Format("UiKey0IsUsedBy1UpdateTheCalling", row.OriginalKey, string.Join("、", used)));
+               throw new ArgumentException(Language.LangService.Instance.Format("UiKey0IsUsedBy1UpdateTheCalling", row.OriginalKey, string.Join("、", used)));
          }
          info = new() { Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index, DeviceBindings = bindings };
       }

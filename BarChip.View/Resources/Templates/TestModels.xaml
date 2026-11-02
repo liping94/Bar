@@ -6,7 +6,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    xmlns:testModelVm="clr-namespace:BarChip.View.ViewModels.TestModels"
+    xmlns:testModelModels="clr-namespace:BarChip.View.Models.TestModels">
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary
             Source="/BarChip.View;component/Resources/Styles/TestModels.xaml" />
@@ -18,9 +20,9 @@
     </ItemsPanelTemplate>
     <DataTemplate
         x:Key="TestModelListTemplate"
-        DataType="{x:Type vm:TestModelListItem}">
+        DataType="{x:Type testModelVm:TestModelListItemViewModel}">
         <DockPanel
-            d:DataContext="{d:DesignInstance Type=vm:TestModelListItem,IsDesignTimeCreatable=False}">
+            d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}">
             <Path
                 DockPanel.Dock="Left"
                 Data="{StaticResource TestModelBoxIcon}"
@@ -57,7 +59,7 @@
     </DataTemplate>
     <DataTemplate
         x:Key="TestModelSavedModule"
-        DataType="{x:Type vm:SavedModelModule}">
+        DataType="{x:Type testModelModels:SavedModelModule}">
         <Border
             x:Name="Surface"
             CornerRadius="5"
@@ -93,9 +95,9 @@
     </DataTemplate>
     <DataTemplate
         x:Key="TestModelDetailGroup"
-        DataType="{x:Type vm:ModelDetailGroup}">
+        DataType="{x:Type testModelModels:ModelDetailGroup}">
         <Expander
-            d:DataContext="{d:DesignInstance Type=vm:ModelDetailGroup,IsDesignTimeCreatable=False}"
+            d:DataContext="{d:DesignInstance Type=testModelModels:ModelDetailGroup,IsDesignTimeCreatable=False}"
             Style="{StaticResource TestModelGroup}"
             IsExpanded="{Binding IsInitiallyExpanded,Mode=OneTime}">
             <Expander.Header>
@@ -124,9 +126,9 @@
     </DataTemplate>
     <DataTemplate
         x:Key="TestModelModuleEditor"
-        DataType="{x:Type vm:ModelModuleItem}">
+        DataType="{x:Type testModelVm:ModelModuleItemViewModel}">
         <CheckBox
-            d:DataContext="{d:DesignInstance Type=vm:ModelModuleItem,IsDesignTimeCreatable=False}"
+            d:DataContext="{d:DesignInstance Type=testModelVm:ModelModuleItemViewModel,IsDesignTimeCreatable=False}"
             Style="{StaticResource CheckBoxDefault}"
             IsChecked="{Binding IsSelected,Mode=TwoWay}"
             IsEnabled="{Binding CanSelect}"

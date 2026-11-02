@@ -2,7 +2,8 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using BarChip.View.ViewModels;
+using BarChip.View.Enums;
+using BarChip.View.ViewModels.Operation;
 
 namespace BarChip.View.Uc;
 

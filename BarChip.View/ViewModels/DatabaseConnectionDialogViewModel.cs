@@ -1,20 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using BarChip.Data.Abstractions;
-using CommunityToolkit.Mvvm.ComponentModel;
+using BarChip.View.Models.Database;
+using BarChip.View.Validation;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 
 namespace BarChip.View.ViewModels;
 
-public sealed record DatabaseProviderChoice(DatabaseProvider Provider, string Name, string DescriptionKey, string SuggestedName)
-{
-    public bool IsLocal => Provider is DatabaseProvider.SQLite or DatabaseProvider.LiteDB;
-}
-
-public sealed record DatabaseCreationInfo(DatabaseProvider Provider, string Name);
-
 /// <summary>类型只在新建时选择；连接名称的必填和重名提示由 WPF 验证绑定显示。</summary>
-public sealed partial class DatabaseConnectionDialogViewModel : BarChip.Share.Localization.LocalizedObservableValidator, IDialogResultable<DatabaseCreationInfo?>
+public sealed partial class DatabaseConnectionDialogViewModel : Share.Localization.LocalizedObservableValidator, IDialogResultable<DatabaseCreationInfo?>
 {
     private HashSet<string> _existingNames = new(StringComparer.OrdinalIgnoreCase);
     private string _connectionName = "";
@@ -42,7 +36,7 @@ public sealed partial class DatabaseConnectionDialogViewModel : BarChip.Share.Lo
 
     [Required(ErrorMessageResourceType = typeof(DatabaseValidationMessages), ErrorMessageResourceName = nameof(DatabaseValidationMessages.Required))]
     [StringLength(80, ErrorMessageResourceType = typeof(DatabaseValidationMessages), ErrorMessageResourceName = nameof(DatabaseValidationMessages.NameLength))]
-    [CustomValidation(typeof(DatabaseValidationRules), nameof(DatabaseValidationRules.UniqueName))]
+    [CustomValidation(typeof(DatabaseConnectionDialogViewModel), nameof(UniqueName))]
     public string ConnectionName
     {
         get => _connectionName;
@@ -60,6 +54,11 @@ public sealed partial class DatabaseConnectionDialogViewModel : BarChip.Share.Lo
     }
 
     public bool NameExists(string name) => _existingNames.Contains(name);
+
+    /// <summary>名称唯一性依赖当前表单的已有名称集合，不放入通用字段校验规则。</summary>
+    public static ValidationResult? UniqueName(string? value, ValidationContext context) =>
+        string.IsNullOrWhiteSpace(value) || context.ObjectInstance is not DatabaseConnectionDialogViewModel editor || !editor.NameExists(value.Trim())
+            ? ValidationResult.Success : new(DatabaseValidationMessages.DuplicateName);
 
     private string SuggestName(DatabaseProviderChoice provider)
     {

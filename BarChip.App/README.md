@@ -6,6 +6,8 @@ PSS BAR 的 WPF 启动项目，目标为 `net6.0-windows`，平台为 `AnyCPU`�
 
 数据库注册的是 `IDatabaseServiceFactory`，具体连接由业务选择。硬件配置与启动连接由 `HardwareService` 初始化，页面不应自行创建第二套运行时。权限模块目录由 `ApplicationPermissions` 登记，初始管理员密码优先读取 `PSS_BAR_ADMIN_PASSWORD`。
 
+CSV 在 `RegisterTypes` 注册三个单例：`ICsvTemplateProvider` 使用当前 `AppContext.CsvTemplates`，`ICsvDocumentExport` 使用通用 `CsvExport`，`ICsvReportExporter` 使用 Flow 的 `CsvReportExporter`。动作通过构造函数注入服务；任务自己持有参数和结果，完成时传给无状态导出服务，不将任务数据注册为单例。使用方式及维护入口见 [模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
+
 在解决方案根目录执行 `dotnet build BarChip.App/BarChip.App.csproj`。运行需要 Windows Desktop Runtime；脚本窗口还使用 WebView2 Runtime，真实仪器需要对应驱动。
 
 完整启动及配置说明见 [项目首页](../README.md)，业务实现机制见 [综合技术说明](../PROJECT_GUIDE.md)。

@@ -36,7 +36,7 @@ CSV 写入由 `FileOperation.Csv` 自行实现转义、格式化和文件写入�
 
 硬件分为三层：`BarChip.Hardware.Abstractions` 声明设备绑定和租约；`BarChip.Hardware` 管理连接、驱动和占用；`Instrument`、`Spectrometer`、`TcpCommunication` 实现不同设备能力。配置通过 `FileOperation` 保存，数据库操作通过 `BarChip.Data.Abstractions` / `BarChip.Data` 提供。
 
-主导航和工位条件导航在 `BarChip.View/Profiles/ViewModelProfile.cs` 注册为按需模块。菜单配置位于 `BarChip.View/Settings/menus.json`；`code` 是权限编码，`viewName` 是 Prism 导航名，两者分别用于授权和路由。登录成功后显示首页，重型参数和设备加载由相应服务初始化。
+主导航和工位条件导航在 `BarChip.View/Profiles/NavigationModules.cs` 注册为按需模块。菜单配置位于 `BarChip.View/Settings/menus.json`；`code` 是权限编码，`viewName` 是 Prism 导航名，两者分别用于授权和路由。登录成功后显示首页，重型参数和设备加载由相应服务初始化。
 
 ## 4. 型号、工位与草稿为什么能够隔离
 
@@ -104,6 +104,10 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 源表配置的“来源”与曲线数据来源属于不同机制。`Instrument/Metadata/InstrumentModelCatalog.cs` 通过型号元数据发现驱动；`Instrument/Models/SourceRanges.cs` 定义电流、电压、光功率、背光等角色的能力档位和用户配置。
 
+具体源表在构造函数中直接创建通道，通道保存名称和协议地址，`ChannelCount` 就是实际通道数量；支持模式和参数限制由具体通道在配置时直接校验。PSS 尚未接入通道，返回的 0 只表示驱动实现数量。源表原始命令直接使用 `Execute / Query / Read`，通道通过 `SmuConfiguration` 选择直流/脉冲和固定/扫描，再执行 `Configure / Start / ReadResult / Stop`。字节传输留在 `ICommunication`，完整响应和超时归 `InstrumentBase`；故障会话必须新建，不能继续收取迟到响应。实现和扩展方法见 [Instrument](Instrument/README.md)。
+
+目录只读取型号特性并校验构造入口以自动注册，不创建仪器，也不需要静态规格对象。硬件页的档位候选、版本和校验独立保留。通道状态及共享资源由 `SourceMeter` 管理，多个固定直流通道可并存，脉冲或扫描独占整机。Keithley 的脚本格式集中在通道内，不再增加仪器继承层。
+
 `UnitCatalog` 集中定义物理量、单位代码、显示符号及十进制换算系数。`InstrumentRange` 保存设备绑定键、型号、档位 ID、能力版本及精确值。相同物理量下不同单位表达的等值档位可以匹配，跨物理量换算会被拒绝。
 
 设备修改通过 `SourceRangeReferenceService` 检查已保存型号中的引用。`SourceRangeSynchronizationService` 使用已经发布的硬件配置同步当前型号所有工位，不依赖用户是否打开条件页面。替换源表时按有效身份、等值档位和默认档等规则协调引用；不能把一个失效引用静默当作有效测量档位。运行前还会验证能力状态，待验证档位可以用于配置，但不能直接视为已具备真实执行能力。
@@ -138,9 +142,11 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 ### 8.1 编辑规则与输出模板分离
 
-`CsvTemplateDefinition` 保存操作员理解的分组规则：公共字段、共用指标、选中工位、工位例外、光谱点选择、排除列、顺序、表头覆盖和格式。`Compile` 将这些规则展开为 `FileOperation.Csv.CsvDocumentTemplate`：文件说明行 `PreambleRows` 加最终数据列 `Columns`。
+`CsvTemplateDefinition` 保存操作员理解的分组规则：公共字段、共用指标、选中工位和配置点快照、顺序、表头覆盖和格式。`Compile` 将这些规则展开为 `FileOperation.Csv.CsvDocumentTemplate`：文件说明行 `PreambleRows` 加最终数据列 `Columns`。一份指标用于所有选中工位，点位结果按各工位对应来源的全部配置点展开，不保留逐工位例外或排除列规则。
 
 持久化文件的 `Designer` 保留分组编辑状态，`Columns` 保存最终可执行列。导入时从编辑定义重新生成输出列，避免界面规则与导出列不一致。列键由工位 ID、点位 ID 和指标属性名组成；公共列使用自己的稳定键。工位或测量点改名、排序不会使列关联漂移。
+
+左侧两个页签分别选择公共字段与工位/指标，右侧预览中行尾直接编辑或移除。行和列使用抓手拖拽，工位标题支持整组拖拽，插入线指示前后位置；`ColumnOrder` 保留组内排列和隐藏列，新指标优先插入所属工位。表头点击后在窗口草稿中改名，应用才改变模板。统一格式由预览右上角图标展开，界面搜索和展开状态不写入模板。
 
 ### 8.2 字段如何取值
 
@@ -151,15 +157,17 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 | `Common` | 当前 Chip 数据行 | 芯片号、槽位号、逐行计算字段 |
 | `Test` | 当前行中匹配工位键的结果对象 | `Result.Ith`、光谱点指标 |
 
-测试指标通过 `ResultItem` / `OsaPoint` 的 `[ExportName]` 发现，`[Grade]` 提供显示说明和单位。公共对象通过 `CsvPublicSources.Register` 显式登记，通过 `RegisterRow` 登记按 Chip 计算的对象。反射发现可读公开属性、嵌套值和格式，不把所有静态对象或容器服务自动暴露为来源。
+测试导出字段通过 `ResultItem` / `OsaPoint` 的 `[ExportName]` 发现，导出名称、显示说明、单位和字段身份分别由该特性的 `Name`、`DisplayName`、`Unit`、`Id` 提供；不读取 `[Grade]` 的指标展示信息。集合身份只用于定位测量点结果，不自动加入表头或选项说明。公共字段数据契约位于 `BarChip.Common/Models/Csv/`，由 `CsvFileInfo` / `CsvChipInfo` 的 `CsvField` 标注定义，`CsvFieldMetadata` 统一发现结构，View 的 `CsvPublicFieldCatalog` 补充标题和绑定。页面直接设置每个字段的输出位置，不再登记全局对象、逐行回调或维护重复的 `StandardFields`。
 
-当前登记了 `CurrentHome`、`System` 和逐行 `ChipSummary`。`CaptureDocument`、`CaptureRows` 在导出时固定本次使用的值；模板只保存关联，不保存对象的实时值或任意判断代码。历史人员和时间应由实际测试记录提供。
+`CsvFileInfo` 的值由业务创建对象时明确填写，系统信息也作为属性提供；`CsvChipRecord` 每条代表一颗 Chip，包含 `CsvChipInfo` 和若干 `CsvStationResult(StationId, ResultItem)`。`BarChip.Flow.Export.CsvReportData` 统一复制公共属性及结果快照，转换成 FileOperation 的导出输入。依赖方向是 `View → Flow → Common` 和 `View / Flow → FileOperation`；Common 不引用导出实现和界面，Flow 不引用 View。Action 使用当前任务传入的模板与报告数据，不读取 View 的 `AppContext`；本次报告数据每次创建，不注册为单例。模板只保存字段身份、名称、位置和格式，历史人员、批次和测试时间由实际记录提供。详细来源及赋值示例见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。分层不改变字段身份，编辑定义仍为版本 5，已保存模板无需重建。
 
 ### 8.3 预览、导出和当前接入范围
 
 `PreviewDocument` 与 `ExportDocumentAsync` 经过同一解析逻辑，统一处理空值、数字/日期格式、CSV 引号和换行转义。导出先写临时文件，再替换目标文件。每次文档导出生成完整文件；旧 `ICsvExport` 的追加模式是另一套接口。
 
-模板页的三颗 Chip 预览是明确构造的示例数据，适合验证布局和格式。当前生产页 `OperationViewModel.Export` 仍调用 `CreateCsv` / `OperationExportService.Save` 输出结果列表；它并未自动改为套用型号模板。业务接入模板导出时，应按真实 Bar 组织公共信息、Chip 行和工位结果，再调用 `ICsvDocumentExport`。完整接口示例见 [CSV 文件模板](FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
+模板页的三颗 Chip 预览是明确构造的示例数据。生产报告通过 `CsvExportAction(ICsvReportExporter)` 启用，单例导出服务只保存依赖，不保存任务状态。任务启动时读取模板并捕获公共参数；当前 Bar 的测试和结束处理成功后，`OperationViewModel.Csv.cs` 从原有 `bar.Chips.Records` 组装 `CsvReportData`，再由现有流程执行器运行 CSV 收尾节点一次。依次模式导出任务内的工位，独立模式只导出自己的工位结果，不等待其他任务或借用旧数据。普通 Chip 循环跳过 CSV；停止和失败时不执行收尾导出。输出使用“文档\PSS BAR\Reports”，不同轮次使用独立文件名。
+
+生产页手动 `OperationViewModel.Export` 仍调用 `CreateCsv` / `OperationExportService.Save` 输出固定结果列表。正式报告的数据生命周期、构造函数注入与字段赋值见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)，通用接口见 [CSV 文件模板](FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 
 ## 9. 合格判定、分档与结果保存
 
@@ -185,7 +193,7 @@ d:DataContext="{d:DesignInstance Type=vm:CurvilinearViewModel, IsDesignTimeCreat
 
 ## 11. 阅读和维护建议
 
-先读 `App.xaml.cs` 的组合注册，再沿 `AppContext → StationCondition → FlowConfiguration → FlowDefinitionBuilder → OperationRunData` 阅读运行链路。查看图表时沿 `PlotTypeDefinition → OperationChartInstances → OperationPlot → ConfiguredPlotRenderer`；查看模板时沿 `CsvTemplateDefinition.Compile → CsvPublicSources → CsvExport.Document`。
+先读 `App.xaml.cs` 的组合注册，再沿 `AppContext → StationCondition → FlowConfiguration → FlowDefinitionBuilder → OperationRunData` 阅读运行链路。查看图表时沿 `PlotTypeDefinition → OperationChartInstances → OperationPlot → ConfiguredPlotRenderer`；查看模板时沿 `CsvFileInfo / CsvChipInfo → CsvPublicFieldCatalog → CsvReportData → CsvTemplateDefinition.Compile → CsvExport.Document`。
 
 XAML 使用四空格缩进，元素和属性分行。方法注释采用简短 `summary`，参数、返回值说明各自用途；模型属性说明业务含义、单位或标识用途。长篇架构解释集中写在文档，避免为每个方法重复堆砌 `remarks` 和 `exception`。修改后执行解决方案构建，涉及 XAML 时在开发环境中人工检查相关页面的绑定、交互和主题。独立自动化测试项目已移除。
 

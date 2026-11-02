@@ -1,8 +1,8 @@
+using BarChip.View.Services.Csv;
 using System.IO;
 using System.Windows;
 using BarChip.PermissionControl;
 using BarChip.View.Models;
-using BarChip.View.Services;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using FileOperation.Csv;
@@ -33,9 +33,8 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
         WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
         WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context, nameof(context.StationConfigurationChanged), ConfigurationChanged);
         WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(context, nameof(context.StationRemoved), StationRemoved);
-        WeakEventManager<CsvPublicSources, EventArgs>.AddHandler(context.CsvSources, nameof(CsvPublicSources.Changed), SourcesChanged);
-        WeakEventManager<BarChip.Language.LangService, EventArgs>.AddHandler(BarChip.Language.LangService.Instance,
-            nameof(BarChip.Language.LangService.LanguageChanged), LanguageChanged);
+        WeakEventManager<Language.LangService, EventArgs>.AddHandler(Language.LangService.Instance,
+            nameof(Language.LangService.LanguageChanged), LanguageChanged);
     }
 
     // 只重算展示集合，不调用 Change，不改模板定义、用户表头和撤销记录。
@@ -71,7 +70,15 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     /// <summary>
     /// 提示或日志消息。
     /// </summary>
-    public string Message { get; private set => SetProperty(ref field, value); } = "";
+    public string Message
+    {
+        get; private set
+        {
+            if (SetProperty(ref field, value) && !string.IsNullOrWhiteSpace(value))
+                HandyControl.Controls.Growl.Info(new HandyControl.Data.GrowlInfo
+                { Message = Language.LangService.Instance.TranslateMessage(value), Token = "HomePage" });
+        }
+    } = "";
     /// <summary>
     /// 预览数据。
     /// </summary>
@@ -139,7 +146,7 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
         if (_initialized || IsBusy) return;
         IsBusy = true;
         try { await _context.InitParam; await LoadModelAsync(); }
-        catch (Exception ex) { Error = BarChip.Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + BarChip.Language.LangService.Instance.TranslateMessage(ex.Message); }
+        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); }
         finally { IsBusy = false; Notify(); }
     }
     /// <summary>
@@ -148,12 +155,12 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     /// <returns>表示异步操作完成的任务。</returns>
     private async Task LoadModelAsync()
     {
-        var catalog = new CsvTemplateCatalog(_context.Condition, _context.CsvSources);
+        var catalog = new CsvTemplateCatalog(_context.Condition);
         var loaded = await _context.CsvTemplates.LoadForEditingAsync(catalog);
         _catalog = catalog; _definition = loaded.Definition;
         _persisted = loaded.IsSaved;
         _saved = loaded.IsSaved ? CurrentJson : ""; _initialized = true;
-        _undo.Clear(); _redo.Clear(); EndEdit(); CloseOverlay();
+        _undo.Clear(); _redo.Clear(); EndEdit(); CloseOverlay(); CloseColumnEditor(); SelectedInfoRow = null;
         Message = "";
         RefreshPreview();
     }
@@ -165,7 +172,7 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     internal void UpdateDefinition(JObject state, string? editKey = null)
     {
         PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        if (!_initialized || IsBusy) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTemplatePageIsNotReady"));
+        if (!_initialized || IsBusy) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiTemplatePageIsNotReady"));
         var definition = CsvTemplateDefinition.Parse(state); var previous = CurrentJson;
         if (definition.Json().ToString(Formatting.None) == previous) return;
         if (editKey is null || editKey != _editKey) _undo.Push(previous);
@@ -199,8 +206,8 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     [RelayCommand] internal void RefreshSources()
     {
         if (!_initialized) return;
-        try { _catalog = new(_context.Condition, _context.CsvSources); RefreshPreview(); }
-        catch (Exception ex) { Error = BarChip.Language.LangService.Instance.GetValue("UiFailedToReadCommonSources") + BarChip.Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
+        try { _catalog = new(_context.Condition); RefreshPreview(); }
+        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiFailedToReadCommonSources") + Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
         Notify();
     }
     /// <summary>
@@ -233,7 +240,7 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
         var template = Snapshot(); var json = CurrentJson; IsBusy = true;
         try
         {
-            await _context.CsvTemplates.SaveAsync(template); _saved = json; _persisted = true; Message = BarChip.Language.LangService.Instance.GetValue("UiTemplateSavedToTheCurrentModel");
+            await _context.CsvTemplates.SaveAsync(template); _saved = json; _persisted = true; Message = Language.LangService.Instance.GetValue("UiTemplateSavedToTheCurrentModel");
         }
         finally { IsBusy = false; Notify(); }
     }
@@ -242,7 +249,7 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
     [RelayCommand(CanExecute = nameof(CanOutput))] private async Task SaveAsync()
-    { try { await SavePendingAsync(); } catch (Exception ex) { Message = BarChip.Language.LangService.Instance.GetValue("UiSaveFailed") + BarChip.Language.LangService.Instance.TranslateMessage(ex.Message); Notify(); } }
+    { try { await SavePendingAsync(); } catch (Exception ex) { Message = Language.LangService.Instance.GetValue("UiSaveFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); Notify(); } }
     /// <summary>
     /// 解析导入的模板定义并重建输出列。
     /// </summary>
@@ -250,11 +257,11 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     internal void ImportJson(string json)
     {
         PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        if (json.Length > 1024 * 1024) throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
+        if (json.Length > 1024 * 1024) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
         var root = JObject.Parse(json.TrimStart('\ufeff'));
         var state = root["kind"] is not null ? root : CsvDocumentJson.Deserialize(json).Designer
-            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiThisTemplateLacksTheRequiredGroupingDefinitionsConfigureA"));
-        UpdateDefinition(state); Message = BarChip.Language.LangService.Instance.GetValue("UiTemplateImportedStationsAndPointsAreMatchedByID");
+            ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiThisTemplateLacksTheRequiredGroupingDefinitionsConfigureA"));
+        UpdateDefinition(state); Message = Language.LangService.Instance.GetValue("UiTemplateImportedStationsAndPointsAreMatchedByID");
         Notify();
     }
     /// <summary>
@@ -264,8 +271,8 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     internal async Task ImportAsync()
     {
         if (!CanEdit) return;
-        var dialog = new OpenFileDialog { Filter = BarChip.Language.LangService.Instance.GetValue("UiTemplatesJsonJson") }; if (dialog.ShowDialog() != true) return;
-        if (new FileInfo(dialog.FileName).Length > 1024 * 1024) throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
+        var dialog = new OpenFileDialog { Filter = Language.LangService.Instance.GetValue("UiTemplatesJsonJson") }; if (dialog.ShowDialog() != true) return;
+        if (new FileInfo(dialog.FileName).Length > 1024 * 1024) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
         ImportJson(await File.ReadAllTextAsync(dialog.FileName));
     }
     /// <summary>
@@ -276,8 +283,8 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     {
         PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
         if (!CanOutput()) throw new InvalidOperationException(Error);
-        var dialog = new SaveFileDialog { Filter = BarChip.Language.LangService.Instance.GetValue("UiTemplatesJsonJson"), FileName = "CsvDocumentTemplate.json" };
-        if (dialog.ShowDialog() == true) { await new CsvTemplateStore(dialog.FileName).SaveAsync(Snapshot()); Message = BarChip.Language.LangService.Instance.GetValue("UiTemplateExported"); }
+        var dialog = new SaveFileDialog { Filter = Language.LangService.Instance.GetValue("UiTemplatesJsonJson"), FileName = "CsvDocumentTemplate.json" };
+        if (dialog.ShowDialog() == true) { await new CsvTemplateStore(dialog.FileName).SaveAsync(Snapshot()); Message = Language.LangService.Instance.GetValue("UiTemplateExported"); }
     }
     /// <summary>
     /// 将当前模板的示例 CSV 写入指定路径。
@@ -297,8 +304,8 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     internal async Task ExportSampleAsync()
     {
         if (!CanOutput()) throw new InvalidOperationException(Error);
-        var dialog = new SaveFileDialog { Filter = BarChip.Language.LangService.Instance.GetValue("UiCSVFilesCsvCsv"), FileName = BarChip.Language.LangService.Instance.GetValue("UiBAR001SampleCsv") };
-        if (dialog.ShowDialog() == true) { await ExportSampleToAsync(dialog.FileName); Message = BarChip.Language.LangService.Instance.GetValue("UiSampleCSVExported"); }
+        var dialog = new SaveFileDialog { Filter = Language.LangService.Instance.GetValue("UiCSVFilesCsvCsv"), FileName = Language.LangService.Instance.GetValue("UiBAR001SampleCsv") };
+        if (dialog.ShowDialog() == true) { await ExportSampleToAsync(dialog.FileName); Message = Language.LangService.Instance.GetValue("UiSampleCSVExported"); }
     }
     /// <summary>
     /// 在型号切换后重新加载该型号的配置。
@@ -308,7 +315,7 @@ public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.L
     {
         _initialized = false; IsBusy = true; Message = "";
         try { await LoadModelAsync(); }
-        catch (Exception ex) { Error = BarChip.Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + BarChip.Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
+        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
         finally { IsBusy = false; Notify(); }
     }
     /// <summary>

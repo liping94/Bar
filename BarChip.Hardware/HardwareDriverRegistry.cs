@@ -1,12 +1,14 @@
+using System.Linq.Expressions;
+using System.Reflection;
 using BarChip.Hardware.Abstractions;
-using Instrument.Implements;
 using Instrument.Interfaces;
+using Instrument.Metadata;
 using Spectrometer.Interfaces;
 
 namespace BarChip.Hardware;
 
 /// <summary>
-/// 按类型和型号显式注册，不通过试发命令猜测型号。
+/// 从型号目录自动注册源表工厂；其它设备可显式注册，不通过试发命令猜测型号。
 /// </summary>
 public sealed class HardwareDriverRegistry : IHardwareDriverFactory
 {
@@ -14,17 +16,40 @@ public sealed class HardwareDriverRegistry : IHardwareDriverFactory
     private readonly Dictionary<(StationDeviceKinds, string), Func<HardwareDriverContext, CancellationToken, ValueTask<object>>> _factories = new();
 
     /// <summary>
-    /// 创建包含内置驱动工厂的注册表。
+    /// 扫描内置型号目录，创建包含全部源表工厂的注册表；此时不会创建驱动或打开连接。
     /// </summary>
     /// <returns>包含内置驱动工厂的注册表。</returns>
     public static HardwareDriverRegistry CreateBuiltIn()
     {
         var registry = new HardwareDriverRegistry();
-        var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find("keithley.2602b")
-            ?? throw new InvalidOperationException("内置源表型号目录缺少 Keithley 2602B。");
-        registry.RegisterSourceMeter(descriptor.Id, (context, _) =>
-            new ValueTask<ISourceMeter>(new Keithley2602B(new BorrowedInstrumentOption(context.Connection, context.ConnectionMode))));
+        registry.RegisterSourceMeters(InstrumentModelCatalog.BuiltIn);
         return registry;
+    }
+
+    /// <summary>
+    /// 按特性扫描结果注册源表工厂。扩展程序集可先通过 InstrumentModelCatalog.Discover 建立目录。
+    /// </summary>
+    /// <param name="catalog">已扫描并校验的仪器型号目录。</param>
+    public void RegisterSourceMeters(InstrumentModelCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        foreach (var model in catalog.Models.Where(model => model.ImplementsSourceMeter))
+        {
+            var constructor = model.DriverType.GetConstructor(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.ExactBinding,
+                binder: null, types: new[] { typeof(InstrumentOption) }, modifiers: null)
+                ?? throw new InvalidOperationException(
+                    $"源表型号“{model.Id}”的驱动 {model.DriverType.FullName} 必须提供公共的 InstrumentOption 构造函数。");
+
+            // 只编译构造委托，不在扫描/注册时实例化。直接调用委托也能保留构造函数的原始异常。
+            var option = Expression.Parameter(typeof(InstrumentOption), "option");
+            var create = Expression.Lambda<Func<InstrumentOption, ISourceMeter>>(
+                Expression.New(constructor, option), option).Compile();
+
+            // 运行时首次申请设备时才创建驱动，并复用该设备已经打开的借用连接。
+            RegisterSourceMeter(model.Id, (context, _) => new ValueTask<ISourceMeter>(
+                create(new BorrowedInstrumentOption(context.Connection, context.ConnectionMode))));
+        }
     }
 
     /// <summary>

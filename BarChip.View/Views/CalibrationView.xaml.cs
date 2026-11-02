@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using BarChip.View.Enums;
 using BarChip.View.ViewModels;
 
 namespace BarChip.View.Views;

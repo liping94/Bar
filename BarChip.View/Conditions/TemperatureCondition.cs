@@ -58,15 +58,15 @@ public sealed class TemperatureCondition : BindableBase
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public string? GetValidationError()
     {
-        if (!Enum.IsDefined(typeof(TemperatureControlMode), Mode)) return BarChip.Language.LangService.Instance.GetValue("UiSelectATemperatureControlMode");
-        if (!IsValidColor(DisplayColor)) return BarChip.Language.LangService.Instance.GetValue("UiInvalidTemperatureColorSelectAnotherColor");
+        if (!Enum.IsDefined(typeof(TemperatureControlMode), Mode)) return Language.LangService.Instance.GetValue("UiSelectATemperatureControlMode");
+        if (!IsValidColor(DisplayColor)) return Language.LangService.Instance.GetValue("UiInvalidTemperatureColorSelectAnotherColor");
         if (!IsControlled) return null;
-        if (!IsFinite(TargetTemperature)) return BarChip.Language.LangService.Instance.GetValue("UiTargetTemperatureMustBeAValidNumber");
-        if (!IsFinite(LowerTolerance)) return BarChip.Language.LangService.Instance.GetValue("UiLowerTemperatureToleranceMustBeAValidNumber");
-        if (!IsFinite(UpperTolerance)) return BarChip.Language.LangService.Instance.GetValue("UiUpperTemperatureToleranceMustBeAValidNumber");
-        if (LowerTolerance > UpperTolerance) return BarChip.Language.LangService.Instance.GetValue("UiUpperToleranceCannotBeLessThanLowerTolerance");
+        if (!IsFinite(TargetTemperature)) return Language.LangService.Instance.GetValue("UiTargetTemperatureMustBeAValidNumber");
+        if (!IsFinite(LowerTolerance)) return Language.LangService.Instance.GetValue("UiLowerTemperatureToleranceMustBeAValidNumber");
+        if (!IsFinite(UpperTolerance)) return Language.LangService.Instance.GetValue("UiUpperTemperatureToleranceMustBeAValidNumber");
+        if (LowerTolerance > UpperTolerance) return Language.LangService.Instance.GetValue("UiUpperToleranceCannotBeLessThanLowerTolerance");
         if (!IsFinite(TargetTemperature + LowerTolerance) || !IsFinite(TargetTemperature + UpperTolerance))
-            return BarChip.Language.LangService.Instance.GetValue("UiAllowedTemperatureExceedsTheNumericRange");
+            return Language.LangService.Instance.GetValue("UiAllowedTemperatureExceedsTheNumericRange");
         return null;
     }
 }

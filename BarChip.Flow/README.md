@@ -1,4 +1,12 @@
-﻿# 工位流程配置
+# 工位流程配置
+
+## 类库目录与宿主边界
+
+流程配置位于 `Configuration`，动作目录位于 `Metadata`，脚本位于 `Scripting`，构建与共享运行服务位于 `Runtime`，生产执行及运行数据位于 `Operation`；命名空间与目录一致。`Actions`、`Measurements`、`Export` 分别承载业务动作、仪器测量组合和报告导出。
+
+`Runtime/FlowRuntimeServices` 由生产和试运行共用，不依赖 WPF 或 Prism。`Operation/OperationExecutionService` 通过 `IOperationStationSettings` 读取工位流程与判定计划，不引用 View 的 `StationCondition`。WPF 图标留在 `BarChip.View/Services/Flow`，Prism 组合入口位于 `BarChip.View/Profiles/FlowServiceRegistration.cs`。完整放置依据见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
+
+## 编辑入口
 
 入口：**参数设置 → 选中工位 → 流程配置**。先从左侧拖入 Action，再把开始节点右侧端口连接到 Action 左侧端口，依次连接到结束节点。连线决定执行顺序，与坐标、保存文件中的数组顺序无关。
 
@@ -38,30 +46,58 @@
 `Context.GetStationSettings<StationCondition>()` 取得独立工位快照，`Context.GetCommonSettings<ProcessCondition>()` 取得启动时全部工位配置的独立副本。默认业务数据是每次创建的 `FlowDebugData`（字典）：
 
 ```csharp
-Context.GetData<BarChip.Flow.FlowDebugData>()["Result"] = 123;
+Context.GetData<BarChip.Flow.Runtime.FlowDebugData>()["Result"] = 123;
 ```
 
 如果 Action 继承 `FlowAction<YourData>` 或调用 `GetData<YourData>()`，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据，并填入必要的物料信息。界面服务不会推断业务数据或替你生成真实物料：
 
 ```csharp
 public sealed class YourData { public string SampleId { get; set; } = ""; }
-public sealed class TrialDataFactory : BarChip.Flow.IFlowRunDataFactory
+public sealed class TrialDataFactory : BarChip.Flow.Runtime.IFlowRunDataFactory
 {
     public object CreateData() => new YourData { SampleId = "manual-trial" };
 }
 // 在 App.RegisterTypes 中注册；CreateData 在运行工作线程调用。
-containerRegistry.RegisterSingleton<BarChip.Flow.IFlowRunDataFactory, TrialDataFactory>();
+containerRegistry.RegisterSingleton<BarChip.Flow.Runtime.IFlowRunDataFactory, TrialDataFactory>();
 ```
 
 Action 工厂、业务数据工厂及脚本都不应直接操作 WPF 控件；需要 UI 时由服务显式调度。试运行只运行选中的一个工位，不启动整条生产流程。
 
+## 源表测量组合
+
+`Measurements/SourceMeterMeasurements.cs` 提供 `Measure(channel, configuration, cancellationToken)`，统一组合通道的 `Configure → Start → ReadResult → Stop`。固定输出持续到停止，有限扫描读取完整结果后关闭输出；结果使用 A / V 并保留符号和原始响应。方法返回时 `OutputOffConfirmed` 反映实际停止确认，不能因连接关闭就标记安全停止。
+
+测量失败时保留原异常，停止失败附在 `Exception.Data["OutputShutdownError"]` 中。`MeasureDarkCurrent` 将电压偏置和电流测量组合在流程层，返回有符号的 A。LIV、发散角等组合继续放在流程层，现有生产 Action 本轮未接入完整实测算法。
+
+调用前先取得整机租约，在归还租约前完成读取及停止；不要在通道运行期间插入裸查询。PSS 只提供原始命令，不能调用尚未确认的通道能力。参数及 Action 示例见 [设备开发指南](../docs/工位设备与流程开发指南.md)。
+
 ## 新增 Action
+
+### CSV 报告数据
+
+CSV 使用任务已有的参数和完成记录。公共数据契约位于 Common，`CsvReportData` 在导出前把文件公共信息和每颗 Chip 的工位结果转换为通用 CSV 输入。Flow 引用 Common 与 FileOperation，不引用 View。
+
+`CsvExportAction` 通过构造函数注入 `ICsvReportExporter`，执行时直接调用导出服务：
+
+```csharp
+var data = context.GetData<OperationRunData>();
+await exporter.ExportAsync(data.CsvTemplate!, data.CsvReport!, cancellationToken);
+```
+
+App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocumentExport → CsvExport`、`ICsvReportExporter → CsvReportExporter` 注册为单例。服务只保存服务依赖；模板和报告数据由当前任务传入。Action 按节点独立创建。
+
+生产入口启动时读取本任务使用的已保存模板，并捕获人员、产品、批次、晶圆及型号信息。测试仍把结果写入原有 `bar.Chips.Records`。当前 Bar 在本任务中的测试和结束动作都成功后，直接从这些记录组装一次 `CsvReportData`，放入本任务的 `OperationRunData.CsvReport`，再通过现有流程执行器运行 CSV 收尾节点。`OperationRunData.CsvTemplate` 保存本任务模板。普通 Chip 循环会跳过 CSV 节点，避免每颗 Chip 输出一遍整份报告。
+
+依次模式包含本任务的各工位结果；独立模式只导出当前任务的工位结果，不等待其他任务，也不借用其他工位留下的旧记录。模板中未参与本任务的工位列留空。若任务配置了多个启用的 CSV 节点，每根 Bar 选择第一个执行一次；停止、测试失败或结束动作失败时不执行 CSV 收尾。
+
+动作库显示名为“CSV 数据导出”，Id 为 `builtin.csv-export`，类名为 `CsvExportAction`。输出使用“文档\PSS BAR\Reports”，文件名带独立标识，复测不会覆盖旧报告。导出失败交给现有任务错误处理；默认编辑器试运行没有完整报告数据，会提示从生产页面启动。详见 [模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
+### 注册与编写
 
 需要访问工位选择的源表或光谱仪时，参阅 [工位设备与流程开发指南](../docs/工位设备与流程开发指南.md)。其中包含公共接口、项目依赖、Prism 注入、工位快照、双设备独占申请、脚本用法和可编译示例。
 
 1. 在业务类库添加具体类，实现 `IFlowAction` 或继承 `FlowAction<TData>`，引用 `FlowEngine`。
 2. 在类上标记 `[FlowAction]`，在需要编辑的公开属性上标记 `[FlowParameter]`。
-3. 在 `FlowRuntimeModule.RegisterTypes` 中已有的 `FlowEditorServices.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
+3. 在 `FlowRuntimeModule.RegisterTypes` 中已有的 `FlowServiceRegistration.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
 4. 重新编译启动，在 Action 库搜索、拖入、连线并校验，最后点击原有“保存”按钮。
 
 下面是可以直接复制的完整例子，源文件为 [RepeatLogAction.cs](Examples/RepeatLogAction.cs)。该源文件由自动化测试直接编译并执行，文档目录不自动注册成生产内置 Action。
@@ -216,16 +252,23 @@ Monaco 提供 C# 高亮、折叠、查找替换、上下文提示及 Roslyn 错�
 
 ## 转换为现有引擎流程
 
-`BarChip.Flow` 不依赖 WPF 或 Prism，`FlowDefinitionBuilder.BuildStation` 接收图配置和 Action 工厂，输出原有 `StationDefinition`。WPF 提供的 `FlowEditorServices.BuildStation` 还会复制整份工位参数（包括派生计量参数），避免运行中的工位设置与编辑器共用实例。
+`BarChip.Flow` 不依赖 WPF 或 Prism，`FlowDefinitionBuilder.BuildStation` 接收图配置和 Action 工厂，输出原有 `StationDefinition`。宿主在 UI 线程通过 Common 的 `ConfigurationSnapshot.Capture` 复制整份工位参数（包括派生计量参数），再将快照交给构建器。生产入口的 `OperationExecutionService.CreateRunner` 也会捕获自己的工位副本。
 
 ```csharp
+using BarChip.Common.Serialization;
+using BarChip.Flow.Operation;
+using BarChip.Flow.Runtime;
+using FlowEngine;
+
 // 在 UI 线程上捕获配置。每次物料执行重新构建，工厂使用瞬态 Action 注册。
-var services = container.Resolve<FlowEditorServices>();
+var services = container.Resolve<FlowRuntimeServices>();
 var definition = new ProcessDefinition("产品流程");
 foreach (var station in appContext.Condition!.StationConditions)
 {
-    definition.Add(services.BuildStation(station,
-        type => (IFlowAction)container.Resolve(type)));
+    var snapshot = ConfigurationSnapshot.Capture(station);
+    definition.Add(services.Builder.BuildStation(snapshot.FlowConfiguration!,
+        ((IOperationStationSettings)snapshot).StationName,
+        services.CreateAction, snapshot));
 }
 
 // 公共配置和 MyData 也应由调用方按本次运行创建/快照。

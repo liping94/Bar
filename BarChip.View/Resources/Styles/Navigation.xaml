@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" xmlns:sharedControls="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share" xmlns:services="clr-namespace:BarChip.View.Services">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" xmlns:sharedControls="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share" xmlns:services="clr-namespace:BarChip.View.Services.Appearance">
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary Source="/BarChip.Share;component/Resources.xaml"/>
     </ResourceDictionary.MergedDictionaries>

@@ -4,6 +4,8 @@
 
 首次了解项目请阅读 [综合技术说明](PROJECT_GUIDE.md)，其中说明技术框架、曲线与来源的配置关系、流程图执行原理、模板编译和数据绑定。模块依赖图见 [软件结构图](SOFTWARE_ARCHITECTURE.md)。
 
+新增或移动文件时参照 [目录职责与依赖约定](FILE_LAYOUT.md)：Flow 承担流程与生产执行，View 承担 WPF 展示与宿主适配，文件目录与命名空间保持一致。
+
 ## 技术与开发环境
 
 - 应用及 UI：`net6.0-windows`，WPF、Prism/DryIoc 8.1.97、HandyControl 3.5.1、CommunityToolkit.Mvvm 8.4.2。
@@ -40,7 +42,7 @@
 
 ## 启动与配置
 
-入口是 `BarChip.App/App.xaml.cs`。应用初始化主题及语言，注册日志、数据库工厂、硬件、权限和按需导航模块，完成登录后显示首页。导航注册在 `BarChip.View/Profiles/ViewModelProfile.cs`，主菜单在 `BarChip.View/Settings/menus.json`。
+入口是 `BarChip.App/App.xaml.cs`。应用初始化主题及语言，注册日志、数据库工厂、硬件、权限和按需导航模块，完成登录后显示首页。导航注册在 `BarChip.View/Profiles/NavigationModules.cs`，主菜单在 `BarChip.View/Settings/menus.json`。
 
 权限库使用 LiteDB；空库的管理员账号为 `admin`，初始密码读取 `PSS_BAR_ADMIN_PASSWORD`，未设置时使用当前代码的默认值 `123456`。部署时应提供实际初始密码。`ApplicationPermissions` 注册业务权限目录，`PermissionSession` 为菜单、导航及命令提供统一鉴权。
 

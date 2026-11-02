@@ -7,7 +7,7 @@ using System.IO;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
-public abstract partial class CalcBaseViewModel : BarChip.Share.Localization.LocalizedBindableBase
+public abstract partial class CalcBaseViewModel : Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 弹出菜单是否展开。
@@ -80,7 +80,7 @@ public abstract partial class CalcBaseViewModel : BarChip.Share.Localization.Loc
          Condition.Func = FuncItems.FirstOrDefault(
                              item => item.FuncMode == savedMode.Value)
                           ?? throw new InvalidDataException(
-                             BarChip.Language.LangService.Instance.Format("UiAlgorithm1InCard0IsNotAvailable", Condition.Title, savedMode));
+                             Language.LangService.Instance.Format("UiAlgorithm1InCard0IsNotAvailable", Condition.Title, savedMode));
       }
 
       RaisePropertyChanged(nameof(HasFunction));

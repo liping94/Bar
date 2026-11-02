@@ -12,12 +12,15 @@ namespace BarChip.Hardware;
 /// <param name="DeviceId">设备配置标识。</param>
 public sealed record HardwareUsageChanged(Guid DeviceId);
 /// <summary>
-/// 设备通信状态变更通知。
+/// 统一仪器和运动控制器对宿主公开的连接状态。
 /// </summary>
+public enum HardwareConnectionState { Disconnected, Connecting, Connected, Reconnecting, Failed, Disposed }
+/// <summary>设备通信状态变更通知，连接代次用于过滤旧会话的迟到回调。</summary>
 /// <param name="DeviceId">设备配置标识。</param>
 /// <param name="State">运行状态。</param>
 /// <param name="Error">错误信息。</param>
-public sealed record HardwareConnectionChanged(Guid DeviceId, TcpConnectionState State, Exception? Error);
+/// <param name="SessionId">本次连接的唯一标识。</param>
+public sealed record HardwareConnectionChanged(Guid DeviceId, HardwareConnectionState State, Exception? Error, Guid SessionId);
 
 /// <summary>
 /// 每条连接只有一个所有者；每个 Action 在整个操作期间独占其申请的设备。
@@ -39,12 +42,46 @@ public sealed class HardwareRuntimeService : IDisposable
     public event EventHandler<HardwareUsageChanged>? UsageChanged;
     public event EventHandler<HardwareConnectionChanged>? ConnectionChanged;
     /// <summary>
-    /// 获取运动控制器连接状态。
+    /// 获取设备的实际连接状态。
     /// </summary>
     /// <param name="id">稳定标识。</param>
-    /// <returns>运动控制连接状态；设备不存在时为 null。</returns>
-    public TcpConnectionState? GetMotionState(Guid id)
-    { lock (_sync) return _connections.TryGetValue(id, out var entry) ? entry.Motion?.State : null; }
+    /// <returns>设备连接状态；设备不存在时为 null。</returns>
+    public HardwareConnectionState? GetConnectionState(Guid id)
+    {
+        lock (_sync) return _connections.TryGetValue(id, out var entry)
+            ? entry.Motion is { } motion ? MapMotionState(motion.State) : entry.Connection?.State switch
+            {
+                CommunicationState.Open => HardwareConnectionState.Connected,
+                CommunicationState.Faulted => HardwareConnectionState.Failed,
+                CommunicationState.Disposed => HardwareConnectionState.Disposed,
+                _ => HardwareConnectionState.Disconnected
+            } : null;
+    }
+
+    public bool IsCurrentConnection(Guid id, Guid sessionId)
+    { lock (_sync) return _connections.TryGetValue(id, out var entry) && !entry.Retired && entry.SessionId == sessionId; }
+
+    private static HardwareConnectionState MapMotionState(TcpConnectionState state) => state switch
+    {
+        TcpConnectionState.Connected => HardwareConnectionState.Connected,
+        TcpConnectionState.Connecting => HardwareConnectionState.Connecting,
+        TcpConnectionState.Reconnecting => HardwareConnectionState.Reconnecting,
+        TcpConnectionState.Failed => HardwareConnectionState.Failed,
+        TcpConnectionState.Disposed => HardwareConnectionState.Disposed,
+        _ => HardwareConnectionState.Disconnected
+    };
+
+    private void NotifyConnection(Entry entry, HardwareConnectionState state, Exception? error)
+    {
+        lock (_sync)
+            if (entry.Retired || !_connections.TryGetValue(entry.Device.Id, out var current) || !ReferenceEquals(current, entry)) return;
+        if (ConnectionChanged is not { } handlers) return;
+        foreach (EventHandler<HardwareConnectionChanged> handler in handlers.GetInvocationList())
+        {
+            try { handler(this, new(entry.Device.Id, state, error, entry.SessionId)); }
+            catch (Exception failure) { Trace.TraceError($"通知设备连接状态失败：{failure}"); }
+        }
+    }
     /// <summary>
     /// 判断指定设备是否已被流程占用。
     /// </summary>
@@ -75,17 +112,7 @@ public sealed class HardwareRuntimeService : IDisposable
             if (_connections.ContainsKey(device.Id)) throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
             var entry = new Entry(device, client);
             _connections.Add(device.Id, entry);
-            entry.StateHandler = (_, args) =>
-            {
-                lock (_sync)
-                    if (entry.Retired || !_connections.TryGetValue(device.Id, out var current) || !ReferenceEquals(current, entry)) return;
-                if (ConnectionChanged is not { } handlers) return;
-                foreach (EventHandler<HardwareConnectionChanged> handler in handlers.GetInvocationList())
-                {
-                    try { handler(this, new(device.Id, args.State, args.Error)); }
-                    catch (Exception ex) { Trace.TraceError($"通知运控连接状态失败：{ex}"); }
-                }
-            };
+            entry.StateHandler = (_, args) => NotifyConnection(entry, MapMotionState(args.State), args.Error);
             client.ConnectionStateChanged += entry.StateHandler;
         }
     }
@@ -107,8 +134,17 @@ public sealed class HardwareRuntimeService : IDisposable
         {
             ThrowIfDisposed();
             if (!connection.IsConnected) throw new InvalidOperationException("不能注册尚未连接的通信会话。");
-            if (!_connections.TryAdd(device.Id, new Entry(device, connection, connectionMode)))
+            var entry = new Entry(device, connection, connectionMode);
+            if (!_connections.TryAdd(device.Id, entry))
                 throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
+            entry.CommunicationHandler = (_, args) => NotifyConnection(entry, args.State switch
+            {
+                CommunicationState.Open => HardwareConnectionState.Connected,
+                CommunicationState.Faulted => HardwareConnectionState.Failed,
+                CommunicationState.Disposed => HardwareConnectionState.Disposed,
+                _ => HardwareConnectionState.Disconnected
+            }, args.Error);
+            connection.StateChanged += entry.CommunicationHandler;
         }
     }
 
@@ -328,6 +364,8 @@ public sealed class HardwareRuntimeService : IDisposable
 
     private sealed class Entry
     {
+        public Guid SessionId { get; } = Guid.NewGuid();
+        public EventHandler<CommunicationStateChanged>? CommunicationHandler { get; set; }
         /// <summary>
         /// 初始化 Entry 实例。
         /// </summary>
@@ -403,7 +441,11 @@ public sealed class HardwareRuntimeService : IDisposable
                     Motion.ConnectionStateChanged -= StateHandler;
                     Motion.Dispose();
                 }
-                Connection?.Dispose();
+                if (Connection is not null)
+                {
+                    Connection.StateChanged -= CommunicationHandler;
+                    Connection.Dispose();
+                }
             }
         }
     }

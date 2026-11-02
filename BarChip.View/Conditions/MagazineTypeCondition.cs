@@ -16,7 +16,7 @@ public sealed class MagazineTypeCondition : BindableBase
    /// <summary>
    /// 名称。
    /// </summary>
-   public string Name { get; set => SetProperty(ref field, value); } = BarChip.Language.LangService.Instance.GetValue("UiDefaultMagazine");
+   public string Name { get; set => SetProperty(ref field, value); } = Language.LangService.Instance.GetValue("UiDefaultMagazine");
    /// <summary>
    /// 行集合。
    /// </summary>
@@ -44,13 +44,13 @@ public sealed class MagazineTypeCondition : BindableBase
    public void Validate()
    {
       if (Id == Guid.Empty || string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 40)
-         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiMagazineNameIsRequiredAndCannotExceed40Characters"));
+         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiMagazineNameIsRequiredAndCannotExceed40Characters"));
       if (Rows is < 1 or > 100 || Columns is < 1 or > 100)
-         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiRowsAndColumnsMustBeBetween1And100"));
+         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiRowsAndColumnsMustBeBetween1And100"));
       if (SlotCount < 1 || SlotCount > Math.Min(1000, Rows * Columns))
-         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiTotalSlotsMustBe11000AndNoMore"));
+         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTotalSlotsMustBe11000AndNoMore"));
       if (!Enum.IsDefined(typeof(MatrixArrangeDirection), Direction) || !Enum.IsDefined(typeof(MatrixStartCorner), StartCorner))
-         throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiInvalidMagazineArrangementOrOrigin"));
+         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidMagazineArrangementOrOrigin"));
    }
 
    /// <summary>

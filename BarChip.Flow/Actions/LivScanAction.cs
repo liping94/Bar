@@ -1,4 +1,5 @@
-﻿using FlowEngine;
+﻿using BarChip.Flow.Operation;
+using FlowEngine;
 
 using BarChip.Hardware.Abstractions;
 
@@ -8,7 +9,7 @@ namespace BarChip.Flow.Actions;
 /// 初始化 LivScanAction 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-[FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true,Icon = "Liv", RequiresCurve = true)]
+[FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true)]
 public class LivScanAction(IStationHardware hardware) : BaseAction
 {
    /// <summary>
@@ -56,6 +57,6 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
          power[i] = Math.Max(0, current[i] - 20) * .55;
          voltage[i] = .8 + current[i] * .012;
       }
-      data.RecordCurrentCurves(current, [new OperationCurveChannel("voltage",voltage),new OperationCurveChannel("po",power)]);
+      data.RecordCurrentCurves(current, [new OperationCurveChannel("voltage", voltage), new OperationCurveChannel("po", power)]);
    }
 }

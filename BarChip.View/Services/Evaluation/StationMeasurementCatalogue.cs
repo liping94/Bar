@@ -1,0 +1,42 @@
+using BarChip.Common.Models;
+using BarChip.View.Conditions;
+
+namespace BarChip.View.Services.Evaluation;
+
+public sealed record MeasurementGroup(string Id, string Name);
+
+/// <summary>分档、合格条件和导出共用的工位指标目录。</summary>
+public static class StationMeasurementCatalogue
+{
+    public static IReadOnlyList<MeasurementGroup> Groups() =>
+        new[] { new MeasurementGroup("scalar", Language.LangService.Instance.GetValue("UiScalarProperties")) }
+            .Concat(GradeMetadata.Collections(typeof(ResultItem)).Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
+
+    public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
+    {
+        var sources = PointSourceCatalogue.Describe(station.GetType()).ToDictionary(s => s.Id,
+            s => PointSourceCatalogue.Points(station, s));
+        var result = new List<GradeMetricDefinition>();
+        foreach (var member in GradeMetadata.Describe(typeof(ResultItem)))
+        {
+            if (member.Collection is not { } collection)
+            {
+                result.Add(new(new(member.MetricId), member.MemberPath, member.Label, member.Label,
+                    member.MemberPath, "scalar", Language.LangService.Instance.GetValue("UiScalarProperties"), null, null));
+                continue;
+            }
+            var points = sources[collection.SourceId];
+            for (var i = 0; i < points.Count; i++)
+            {
+                var point = points[i];
+                var name = string.IsNullOrWhiteSpace(point.Name) ? $"{collection.DisplayName} {i + 1}" : point.Name;
+                var condition = point.Describe();
+                if (!string.IsNullOrWhiteSpace(condition) && condition != name) name += " · " + condition;
+                result.Add(new(new(member.MetricId, collection.Id, point.PointId), member.MemberPath, member.Label,
+                    $"{name} · {member.Label}", $"{collection.PropertyPath}[{i}].{member.MemberPath}",
+                    collection.Id, collection.DisplayName, $"{collection.Id}/{point.PointId:D}", name));
+            }
+        }
+        return result;
+    }
+}

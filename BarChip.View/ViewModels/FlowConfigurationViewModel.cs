@@ -1,16 +1,20 @@
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Metadata;
+using BarChip.Flow.Runtime;
+using BarChip.Flow.Scripting;
+using BarChip.View.Services.Appearance;
+using BarChip.View.Services.Devices;
 using System.Collections.ObjectModel;
-using System.Windows;
-using BarChip.Flow;
-using BarChip.View.Conditions;
-using BarChip.View.Services;
-using CommunityToolkit.Mvvm.Input;
 using System.ComponentModel;
+using System.Windows;
+using BarChip.View.Conditions;
+using BarChip.View.Enums;
 using BarChip.View.Models;
+using BarChip.View.ViewModels.Flow;
+using CommunityToolkit.Mvvm.Input;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
-
-public enum FlowEditorTool { Select, Pan }
 
 public sealed partial class FlowConfigurationViewModel : StationPageViewModel
 {
@@ -28,19 +32,19 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     private FlowConfiguration? _configuration;
     private FlowNodeViewModel? _selectedNode;
     private FlowConnectionViewModel? _selectedConnection;
-    private FlowActionLibraryItem? _selectedAction;
+    private FlowActionLibraryItemViewModel? _selectedAction;
     private bool _isPropertiesOpen;
     private bool _isLibraryOpen = true;
     private FlowEditorTool _tool;
     private string _search = "";
-    private string _status = BarChip.Language.LangService.Instance.GetValue("UiDragAnActionOntoTheCanvasConnectANode");
+    private string _status = Language.LangService.Instance.GetValue("UiDragAnActionOntoTheCanvasConnectANode");
     private long _revision;
     private bool _validating;
     private CancellationTokenSource? _validation;
     /// <summary>
     /// 业务服务集合。
     /// </summary>
-    public FlowEditorServices Services { get; }
+    public FlowRuntimeServices Services { get; }
     /// <summary>
     /// 主题。
     /// </summary>
@@ -56,7 +60,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <summary>
     /// 可用动作集合。
     /// </summary>
-    public ObservableCollection<FlowActionLibraryItem> Actions { get; } = new();
+    public ObservableCollection<FlowActionLibraryItemViewModel> Actions { get; } = new();
     /// <summary>
     /// 校验问题集合。
     /// </summary>
@@ -104,7 +108,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <summary>
     /// 选择流程动作命令。
     /// </summary>
-    public IRelayCommand<FlowActionLibraryItem> SelectActionCommand { get; }
+    public IRelayCommand<FlowActionLibraryItemViewModel> SelectActionCommand { get; }
     /// <summary>
     /// 执行配置校验命令。
     /// </summary>
@@ -116,7 +120,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <param name="services">业务服务集合。</param>
     /// <param name="theme">主题。</param>
     /// <param name="hardware">硬件访问服务。</param>
-    public FlowConfigurationViewModel(AppContext context, FlowEditorServices services, ThemeService? theme = null, HardwareService? hardware = null) : base(context)
+    public FlowConfigurationViewModel(AppContext context, FlowRuntimeServices services, ThemeService? theme = null, HardwareService? hardware = null) : base(context)
     {
         _context = context; Services = services; Theme = theme ?? new ThemeService(); _hardware = hardware;
         ConnectCommand = new RelayCommand<object?>(pair =>
@@ -137,7 +141,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         CloseLibraryCommand = new RelayCommand(() => IsLibraryOpen = false);
         SelectToolCommand = new RelayCommand(() => { Tool = FlowEditorTool.Select; RaisePropertyChanged(nameof(IsSelectTool)); });
         TogglePanCommand = new RelayCommand(() => Tool = IsPanTool ? FlowEditorTool.Select : FlowEditorTool.Pan);
-        SelectActionCommand = new RelayCommand<FlowActionLibraryItem>(item => SelectedAction = item);
+        SelectActionCommand = new RelayCommand<FlowActionLibraryItemViewModel>(item => SelectedAction = item);
         ValidateCommand = new AsyncRelayCommand(ValidateAsync);
         InitializeRunCommands();
         RefreshActions();
@@ -209,7 +213,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <summary>
     /// 当前选中的流程动作。
     /// </summary>
-    public FlowActionLibraryItem? SelectedAction { get => _selectedAction; set => SetProperty(ref _selectedAction, value); }
+    public FlowActionLibraryItemViewModel? SelectedAction { get => _selectedAction; set => SetProperty(ref _selectedAction, value); }
     /// <summary>
     /// 搜索文本。
     /// </summary>
@@ -256,9 +260,16 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// </summary>
     private void RefreshActions()
     {
+        var search = Search.Trim();
         Actions.Clear();
-        foreach (var descriptor in Services.Catalog.Actions.Where(a => !a.IsBoundary && (string.IsNullOrWhiteSpace(Search)
-                     || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Display.Contains(Search, StringComparison.OrdinalIgnoreCase))))
+        // 名称来自特性，与 C# 类名不同；同时匹配稳定 Id、类名及界面当前语言的文案。
+        foreach (var descriptor in Services.Catalog.Actions.Where(a => !a.IsBoundary && (search.Length == 0
+                     || a.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                     || a.Display.Contains(search, StringComparison.OrdinalIgnoreCase)
+                     || a.Id.Contains(search, StringComparison.OrdinalIgnoreCase)
+                     || a.ActionType.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                     || Language.LangService.Instance.TranslateDisplay(a.Name).Contains(search, StringComparison.OrdinalIgnoreCase)
+                     || Language.LangService.Instance.TranslateDisplay(a.Display).Contains(search, StringComparison.OrdinalIgnoreCase))))
             Actions.Add(new(descriptor));
     }
     /// <summary>
@@ -294,7 +305,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
         RunCommand.NotifyCanExecuteChanged();
-        Status = station is null ? BarChip.Language.LangService.Instance.GetValue("UiSelectAStation") : "";
+        Status = station is null ? Language.LangService.Instance.GetValue("UiSelectAStation") : "";
         RefreshDeviceUses();
     }
     /// <summary>
@@ -351,7 +362,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     public bool Connect(FlowPortViewModel first, FlowPortViewModel second)
     {
         if (_configuration is null || IsPanTool) return false;
-        if (first.IsInput == second.IsInput) { Status = BarChip.Language.LangService.Instance.GetValue("UiConnectAnOutputPortToAnInputPort"); return false; }
+        if (first.IsInput == second.IsInput) { Status = Language.LangService.Instance.GetValue("UiConnectAnOutputPortToAnInputPort"); return false; }
         var source = first.IsInput ? second : first;
         var target = first.IsInput ? first : second;
         var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id);
@@ -369,12 +380,12 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     public bool Reconnect(FlowConnectionViewModel connection, bool sourceEnd, FlowPortViewModel? port)
     {
         if (_configuration is null || IsPanTool || !Connections.Contains(connection)) return false;
-        if (port is null || !Nodes.Contains(port.Node)) { Status = BarChip.Language.LangService.Instance.GetValue("UiNoNewNodeSelectedOriginalConnectionRetained"); return false; }
-        if (port.IsInput == sourceEnd) { Status = BarChip.Language.LangService.Instance.GetValue("UiStartRequiresAnOutputPortAndEndRequiresAn"); return false; }
+        if (port is null || !Nodes.Contains(port.Node)) { Status = Language.LangService.Instance.GetValue("UiNoNewNodeSelectedOriginalConnectionRetained"); return false; }
+        if (port.IsInput == sourceEnd) { Status = Language.LangService.Instance.GetValue("UiStartRequiresAnOutputPortAndEndRequiresAn"); return false; }
         var source = sourceEnd ? port : connection.Source;
         var target = sourceEnd ? connection.Target : port;
         var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id, connection.Model);
-        if (error is not null) { Status = BarChip.Language.LangService.Instance.Format("Ui0OriginalConnectionRetained", error); return false; }
+        if (error is not null) { Status = Language.LangService.Instance.Format("Ui0OriginalConnectionRetained", error); return false; }
         if (source == connection.Source && target == connection.Target) return true;
         // 校验成功后一次性替换，拖动预览及取消不会修改保存模型。
         connection.Model.SourceId = source.Node.Model.Id; connection.Model.TargetId = target.Node.Model.Id;
@@ -445,10 +456,10 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             var issues = await Task.Run(() => Services.Validator.Validate(snapshot, true, cancellation.Token), cancellation.Token);
             if (_revision != revision) return;
             Issues.Clear(); foreach (var issue in issues) Issues.Add(issue);
-            Status = issues.Count == 0 ? BarChip.Language.LangService.Instance.GetValue("UiValidationPassedTheFlowIsReadyToRun") : BarChip.Language.LangService.Instance.Format("Ui0IssuesFoundClickAnIssueToLocateIts", issues.Count);
+            Status = issues.Count == 0 ? Language.LangService.Instance.GetValue("UiValidationPassedTheFlowIsReadyToRun") : Language.LangService.Instance.Format("Ui0IssuesFoundClickAnIssueToLocateIts", issues.Count);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (_revision == revision) Status = BarChip.Language.LangService.Instance.Format("UiValidationFailed0", BarChip.Language.LangService.Instance.TranslateMessage(ex.Message)); }
+        catch (Exception ex) { if (_revision == revision) Status = Language.LangService.Instance.Format("UiValidationFailed0", Language.LangService.Instance.TranslateMessage(ex.Message)); }
         finally { IsValidating = false; if (_validation == cancellation) _validation = null; }
     }
 }

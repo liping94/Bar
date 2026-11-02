@@ -14,10 +14,10 @@ public static class InstrumentConnectionCapabilities
     {
         ArgumentNullException.ThrowIfNull(driverType);
         var modes = driverType.GetCustomAttribute<InstrumentModelAttribute>(false)?.SupportedConnectionModes
-            ?? Array.Empty<InstrumentConnectionMode>();
+            ?? [];
         if (modes.Any(mode => !Enum.IsDefined(typeof(InstrumentConnectionMode), mode)))
             throw new InvalidOperationException($"型号 {driverType.Name} 声明了无效的连接方式。");
-        return Array.AsReadOnly(modes.Distinct().ToArray());
+        return Array.AsReadOnly([.. modes.Distinct()]);
     }
 
     /// <summary>根据配置类型所代表的连接接口校验型号能力。</summary>

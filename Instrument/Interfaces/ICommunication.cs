@@ -1,42 +1,24 @@
 namespace Instrument.Interfaces;
 
-/// <summary>
-/// 仪表通信接口，只负责字符串的发送和接收。
-/// </summary>
+/// <summary>Faulted 会话的响应边界已不可信，必须由所有者创建新会话。</summary>
+public enum CommunicationState { Closed, Open, Faulted, Disposed }
+public sealed record CommunicationStateChanged(CommunicationState State, Exception? Error);
+/// <summary>保留 VISA 的原生消息结束信号。</summary>
+public readonly record struct CommunicationReadResult(int Count, bool EndOfMessage = false);
+
+/// <summary>物理字节传输。文本编码、结束符和完整交换由仪器层管理。</summary>
 public interface ICommunication : IDisposable
 {
-    /// <summary>
-    /// 获取当前通信连接是否已打开。
-    /// </summary>
+    CommunicationState State { get; }
     bool IsConnected { get; }
-
-    /// <summary>
-    /// 打开通信连接。
-    /// </summary>
+    int DefaultTimeout { get; }
+    /// <summary>借用适配器必须转发同一个会话锁。</summary>
+    object SyncRoot { get; }
+    event EventHandler<CommunicationStateChanged>? StateChanged;
     void Open();
-
-    /// <summary>
-    /// 关闭通信连接。
-    /// </summary>
     void Close();
-
-    /// <summary>
-    /// 写入一条命令文本。
-    /// </summary>
-    /// <param name="command">要发送到仪表的完整命令文本。</param>
-    void Write(string command);
-
-    /// <summary>
-    /// 读取一条响应文本。
-    /// </summary>
-    /// <returns>仪表返回的响应文本。</returns>
-    string Read();
-
-    /// <summary>
-    /// 写入一条命令并读取响应。
-    /// </summary>
-    /// <param name="command">要发送到仪表的完整查询命令。</param>
-    /// <returns>仪表返回的响应文本。</returns>
-    string Query(string command);
-    
+    void Write(byte[] data, int timeoutMilliseconds);
+    CommunicationReadResult Read(byte[] buffer, int offset, int count,
+        int timeoutMilliseconds, byte? textTerminator = null);
+    void Fault(Exception error);
 }
