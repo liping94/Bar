@@ -43,7 +43,11 @@ monaco.languages.registerCompletionItemProvider('csharp', {
     const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
     const entries = before.endsWith('Context.')
       ? [['Log', `Log(${JSON.stringify(strings.message)});`], ['GetData<T>()', 'GetData<object>()'],
-         ['GetStationSettings<T>()', 'GetStationSettings<object>()'], ['WaitIfPausedAsync', 'WaitIfPausedAsync(CancellationToken)']]
+         ['GetStationSettings<T>()', 'GetStationSettings<object>()'], ['WaitIfPausedAsync', 'WaitIfPausedAsync(CancellationToken)'],
+         ['EndFlow', `EndFlow(${JSON.stringify(strings.message)});\nreturn;`], ['IsEndRequested', 'IsEndRequested'],
+         ['SelectOutput', 'SelectOutput(FlowOutput.Success);'], ['LastError', 'LastError']]
+      : before.endsWith('FlowOutput.')
+        ? [['Success', 'Success'], ['ConditionNotMet', 'ConditionNotMet']]
       : before.endsWith('Hardware.')
         ? [['AcquireAsync', 'AcquireAsync(Context, new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1") }, CancellationToken)']]
         : before.endsWith('devices.')

@@ -1,4 +1,5 @@
 using BarChip.Flow.Configuration;
+using BarChip.Flow.Actions;
 using BarChip.Flow.Metadata;
 using BarChip.Flow.Runtime;
 using BarChip.Flow.Scripting;
@@ -160,6 +161,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             IsPropertiesOpen = value is not null;
             DeleteCommand.NotifyCanExecuteChanged(); TogglePropertiesCommand.NotifyCanExecuteChanged(); RaisePropertyChanged(nameof(CanShowProperties));
             RefreshDeviceUses();
+            RefreshSignalChoices();
         }
     }
     /// <summary>
@@ -298,9 +300,10 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             {
                 var source = Nodes.FirstOrDefault(n => n.Model.Id == edge.SourceId);
                 var target = Nodes.FirstOrDefault(n => n.Model.Id == edge.TargetId);
-                if (source is not null && target is not null) Connections.Add(new(edge, source.Output, target.Input));
+                if (source is not null && target is not null) Connections.Add(new(edge, source.OutputFor(edge.SourceOutput), target.Input));
             }
             RefreshPorts();
+            RefreshSignalChoices();
             foreach (var issue in Services.Catalog.Diagnostics) Issues.Add(new(issue));
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
@@ -334,6 +337,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     private void Changed()
     {
         RefreshDeviceUses();
+        RefreshSignalChoices();
         _revision++;
         if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
         Issues.Clear();
@@ -365,9 +369,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         if (first.IsInput == second.IsInput) { Status = Language.LangService.Instance.GetValue("UiConnectAnOutputPortToAnInputPort"); return false; }
         var source = first.IsInput ? second : first;
         var target = first.IsInput ? first : second;
-        var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id);
+        var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id, output: source.Output);
         if (error is not null) { Status = error; return false; }
-        var model = new FlowConnection { SourceId = source.Node.Model.Id, TargetId = target.Node.Model.Id };
+        var model = new FlowConnection { SourceId = source.Node.Model.Id, SourceOutput = source.Output, TargetId = target.Node.Model.Id };
         _configuration.Connections.Add(model); Connections.Add(new(model, source, target)); RefreshPorts(); Changed(); return true;
     }
     /// <summary>
@@ -384,11 +388,12 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         if (port.IsInput == sourceEnd) { Status = Language.LangService.Instance.GetValue("UiStartRequiresAnOutputPortAndEndRequiresAn"); return false; }
         var source = sourceEnd ? port : connection.Source;
         var target = sourceEnd ? connection.Target : port;
-        var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id, connection.Model);
+        var error = FlowValidator.ConnectionError(_configuration, source.Node.Model.Id, target.Node.Model.Id, connection.Model, source.Output);
         if (error is not null) { Status = Language.LangService.Instance.Format("Ui0OriginalConnectionRetained", error); return false; }
         if (source == connection.Source && target == connection.Target) return true;
         // 校验成功后一次性替换，拖动预览及取消不会修改保存模型。
         connection.Model.SourceId = source.Node.Model.Id; connection.Model.TargetId = target.Node.Model.Id;
+        connection.Model.SourceOutput = source.Output;
         connection.SetEndpoints(source, target); RefreshPorts(); Changed();
         SelectedConnection = connection;
         return true;
@@ -401,8 +406,31 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         foreach (var node in Nodes)
         {
             node.Input.IsConnected = Connections.Any(e => ReferenceEquals(e.Target, node.Input));
-            node.Output.IsConnected = Connections.Any(e => ReferenceEquals(e.Source, node.Output));
+            foreach (var output in node.Outputs) output.IsConnected = Connections.Any(e => ReferenceEquals(e.Source, output));
         }
+    }
+
+    private void RefreshSignalChoices()
+    {
+        foreach (var parameter in Nodes.SelectMany(n => n.Parameters).Where(p => p.Descriptor.Metadata.OptionsSource == "flow.signals"))
+        {
+            parameter.ChoiceProvider = BuildSignalChoices;
+            parameter.RefreshChoices();
+        }
+    }
+
+    private IReadOnlyList<KeyValuePair<string, string>> BuildSignalChoices()
+    {
+        var result = new List<KeyValuePair<string, string>>();
+        foreach (var station in _context.Condition?.StationConditions ?? new())
+        foreach (var node in station.FlowConfiguration?.Nodes ?? new())
+        {
+            if (node.GetActionId() != WaitSignalAction.Id) continue;
+            var name = node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.SignalName))?.Trim();
+            if (string.IsNullOrEmpty(name)) continue;
+            result.Add(new(new FlowSignalAddress(station.Id, name).ToString(), $"{station.Info?.Description ?? station.Id.ToString()} / {name}"));
+        }
+        return result.DistinctBy(p => p.Key).ToArray();
     }
     /// <summary>
     /// 移除通信连接。

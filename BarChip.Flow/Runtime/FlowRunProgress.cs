@@ -3,7 +3,7 @@ namespace BarChip.Flow.Runtime;
 /// <summary>
 /// 节点试运行状态，不写入流程配置。
 /// </summary>
-public enum FlowNodeRunState { None, Pending, Running, Completed, Failed, Cancelled, NotExecuted }
+public enum FlowNodeRunState { None, Pending, Running, Completed, Failed, Cancelled, NotExecuted, Waiting }
 
 /// <summary>
 /// 单个流程节点的运行状态通知。

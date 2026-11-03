@@ -15,6 +15,15 @@ namespace BarChip.View.ViewModels;
 public sealed partial class FlowConfigurationViewModel
 {
     private CancellationTokenSource? _runCancellation;
+    private FlowSignalSession? _trialSession;
+    private string? _selectedTestSignal;
+    public ObservableCollection<KeyValuePair<string, string>> TestSignals { get; } = new();
+    public string? SelectedTestSignal
+    {
+        get => _selectedTestSignal;
+        set { SetProperty(ref _selectedTestSignal, value); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
+    }
+    public IRelayCommand PublishTestSignalCommand { get; private set; } = null!;
     private long _stationEpoch;
     private long _runStationEpoch;
     /// <summary>
@@ -49,7 +58,7 @@ public sealed partial class FlowConfigurationViewModel
     public bool IsRunning
     {
         get => _isRunning;
-        private set { SetProperty(ref _isRunning, value); RunCommand.NotifyCanExecuteChanged(); StopRunCommand.NotifyCanExecuteChanged(); }
+        private set { SetProperty(ref _isRunning, value); RunCommand.NotifyCanExecuteChanged(); StopRunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
     }
     /// <summary>
     /// 是否正在等待运行停止。
@@ -57,7 +66,7 @@ public sealed partial class FlowConfigurationViewModel
     public bool IsStopping
     {
         get => _isStopping;
-        private set { SetProperty(ref _isStopping, value); StopRunCommand.NotifyCanExecuteChanged(); }
+        private set { SetProperty(ref _isStopping, value); StopRunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
     }
     /// <summary>
     /// 运行面板是否打开。
@@ -79,6 +88,9 @@ public sealed partial class FlowConfigurationViewModel
         RunCommand = new AsyncRelayCommand(RunAsync, () => HasStation && !IsRunning && PermissionSession.Current.CanAccess("Test.Parameters.Flow"));
         StopRunCommand = new RelayCommand(StopRun, () => IsRunning && !IsStopping);
         CloseRunPanelCommand = new RelayCommand(() => IsRunPanelOpen = false);
+        PublishTestSignalCommand = new RelayCommand(PublishTestSignal, () => _trialSession is not null
+            && IsRunning && !IsStopping && SelectedTestSignal is not null
+            && PermissionSession.Current.CanAccess("Test.Parameters.Flow"));
         System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), RunAccessChanged);
     }
     /// <summary>
@@ -86,7 +98,21 @@ public sealed partial class FlowConfigurationViewModel
     /// </summary>
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
-    private void RunAccessChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
+    private void RunAccessChanged(object? sender, EventArgs e)
+    { RunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
+
+    /// <summary>只操作本次试运行的隔离会话，不会给生产工位添加许可。</summary>
+    private void PublishTestSignal()
+    {
+        if (_trialSession is not { } session || SelectedTestSignal is not { } value) return;
+        try
+        {
+            var address = FlowSignalAddress.Parse(value);
+            session.Publish(session.CreateScope(address.StationId), address);
+            AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information, $"手动发送试运行信号：{session.DisplayName(address)}"));
+        }
+        catch (Exception ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, ex.GetBaseException().Message, ex)); }
+    }
 
     /// <summary>
     /// 只请求协作取消；实际执行退出之前不释放令牌或允许再次运行。
@@ -141,17 +167,24 @@ public sealed partial class FlowConfigurationViewModel
             // 在 UI 线程捕获未保存配置。整个执行链只持有这份独立快照。
             var snapshot = ConfigurationSnapshot.Capture(station);
             var common = _context.Condition is { } condition ? ConfigurationSnapshot.Capture(condition) : null;
+            var trialStations = common?.StationConditions.AsEnumerable() ?? new[] { snapshot };
+            _trialSession = new FlowSignalSession(trialStations.Select(s => new FlowStationConfiguration(s.Id,
+                s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? FlowConfiguration.CreateEmpty())));
+            TestSignals.Clear();
+            foreach (var signal in _trialSession.Signals)
+                TestSignals.Add(new(signal.Address.ToString(), _trialSession.DisplayName(signal.Address)));
+            SelectedTestSignal = TestSignals.FirstOrDefault().Key;
+            PublishTestSignalCommand.NotifyCanExecuteChanged();
+            var scope = _trialSession.CreateScope(station.Id);
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
                 Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
             var definition = await Task.Run(() => Services.Builder.BuildStation(
                 snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(), RunStationName,
-                Services.CreateAction, snapshot, mailbox, cancellation.Token), cancellation.Token);
+                Services.CreateAction, snapshot, mailbox, cancellation.Token, scope), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             var graph = snapshot.FlowConfiguration!;
-            var map = graph.Nodes.ToDictionary(n => n.Id);
-            var next = graph.Connections.ToDictionary(e => e.SourceId, e => e.TargetId);
-            var current = graph.Nodes.Single(n => n.Kind == FlowNodeKind.Start);
-            while (true)
+            // 分支未选中的节点也列出，并在结束后标记未执行，不能再按单链预先推测路线。
+            foreach (var current in RunStepOrder(graph))
             {
                 if (current.HasExecution())
                 {
@@ -159,8 +192,6 @@ public sealed partial class FlowConfigurationViewModel
                     if (SameStation() && Nodes.FirstOrDefault(n => n.Model.Id == current.Id) is { } node)
                         node.RunState = FlowNodeRunState.Pending;
                 }
-                if (!next.TryGetValue(current.Id, out var id)) break;
-                current = map[id];
             }
             RunSummary = Language.LangService.Instance.GetValue("UiTrialRunning");
             var process = new ProcessDefinition(Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
@@ -171,6 +202,7 @@ public sealed partial class FlowConfigurationViewModel
             RunSummary = result.State switch
             {
                 FlowExecutionState.Completed => Language.LangService.Instance.Format("UiTrialCompleted0F2S", watch.Elapsed.TotalSeconds),
+                FlowExecutionState.EndedEarly => $"试运行提前结束：{result.EndReason}",
                 FlowExecutionState.Cancelled => Language.LangService.Instance.Format("UiTrialStopped0F2S", watch.Elapsed.TotalSeconds),
                 _ => Language.LangService.Instance.Format("UiTrialRunFailed0", result.Error?.GetBaseException().Message)
             };
@@ -199,6 +231,7 @@ public sealed partial class FlowConfigurationViewModel
                     node.RunState = FlowNodeRunState.NotExecuted;
             }
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information, RunSummary));
+            _trialSession?.Dispose(); _trialSession = null;
             _runCancellation = null; IsRunning = false; IsStopping = false;
         }
     }
@@ -211,6 +244,21 @@ public sealed partial class FlowConfigurationViewModel
         while (RunLogs.Count >= 500) RunLogs.RemoveAt(0);
         RunLogs.Add(new(entry.Timestamp, entry.Level.ToString(), entry.Message,
             entry.Exception?.ToString()));
+    }
+
+    /// <summary>以拓扑顺序展示全部分支；同级节点保留配置顺序，结束节点自然排在最后。</summary>
+    private static IEnumerable<FlowNode> RunStepOrder(FlowConfiguration graph)
+    {
+        var indegree = graph.Nodes.ToDictionary(n => n.Id, n => graph.Connections.Count(e => e.TargetId == n.Id));
+        var indexed = graph.Nodes.Select((node, index) => (node, index)).ToDictionary(p => p.node.Id);
+        var pending = new PriorityQueue<FlowNode, int>();
+        foreach (var (node, index) in indexed.Values.Where(p => indegree[p.node.Id] == 0)) pending.Enqueue(node, index);
+        while (pending.TryDequeue(out var node, out _))
+        {
+            yield return node;
+            foreach (var edge in graph.Connections.Where(e => e.SourceId == node.Id))
+                if (--indegree[edge.TargetId] == 0) pending.Enqueue(indexed[edge.TargetId].node, indexed[edge.TargetId].index);
+        }
     }
     private sealed class RunMailbox : IFlowLogger, IProgress<FlowNodeRunProgress>
     {

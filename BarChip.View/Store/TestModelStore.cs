@@ -476,6 +476,18 @@ public sealed class TestModelStore
             target.StationConditions.Add(station);
             stationIds.Add(old.Id, station.Id);
         }
+        // 工位 ID 全部生成后再映射发送目标，复制出来的型号只引用自己的工位。
+        if (modules.HasFlag(ModelCopyModule.Flow))
+            foreach (var station in target.StationConditions)
+            foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<BarChip.Flow.Configuration.FlowNode>())
+            {
+                if (node.GetActionId() != BarChip.Flow.Actions.PublishSignalAction.Id
+                    || !node.Parameters.TryGetValue(nameof(BarChip.Flow.Actions.PublishSignalAction.Target), out var value)
+                    || string.IsNullOrWhiteSpace(value)) continue;
+                var address = BarChip.Flow.Runtime.FlowSignalAddress.Parse(value);
+                if (stationIds.TryGetValue(address.StationId, out var newId))
+                    node.Parameters[nameof(BarChip.Flow.Actions.PublishSignalAction.Target)] = (address with { StationId = newId }).ToString();
+            }
         return target;
     }
 

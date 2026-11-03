@@ -97,6 +97,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
             job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
             foreach (var runner in job.Runners.Values) runner.Control.Stop();
          }
+         DisposeSignalSession();
       };
    }
 
@@ -946,6 +947,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       RaisePropertyChanged(nameof(CanChooseMagazine));
       if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;
       StartCommand.NotifyCanExecuteChanged(); RetestCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
+      ResetCoordinationCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
    /// 判断当前页面实例能否复用于本次导航。

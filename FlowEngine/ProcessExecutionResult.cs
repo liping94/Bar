@@ -48,4 +48,7 @@ public sealed record ProcessExecutionResult<TData>(
     /// 流程失败时的异常。
     /// </summary>
     public Exception? Error { get; } = Error;
+
+    /// <summary>正常提前结束的原因；完整完成、取消及失败时为 null。</summary>
+    public string? EndReason { get; init; }
 }

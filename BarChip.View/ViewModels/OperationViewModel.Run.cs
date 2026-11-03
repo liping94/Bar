@@ -109,7 +109,7 @@ public partial class OperationViewModel
    private IEnumerable<OperationBarViewModel> RetestBars(OperationStationViewModel? station = null) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && bar.Stages.Any(stage =>
          (station is null || stage.StationId == station.Id)
-         && stage.State is OperationState.Completed or OperationState.Interrupted or OperationState.Failed));
+         && stage.State is OperationState.Completed or OperationState.EndedEarly or OperationState.Interrupted or OperationState.Failed));
    /// <summary>
    /// 判断当前选择是否允许整线复测。
    /// </summary>
@@ -208,10 +208,15 @@ public partial class OperationViewModel
    {
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
       ProcessCondition common;
-      try { common = ConfigurationSnapshot.Capture(_context.Condition!); }
+      FlowSignalSession session;
+      try
+      {
+         common = ConfigurationSnapshot.Capture(_context.Condition!);
+         session = EnsureSignalSession(common);
+         foreach (var station in stations) session.CreateScope(station.Id);
+      }
       catch (Exception ex) { Message = ex.GetBaseException().Message; return; }
       var snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
-      var csv = FindCsvExport(snapshots);
       var csvFileInfo = CaptureCsvFileInfo(common);
       var job = new RunJob(key, stations);
       var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -236,7 +241,7 @@ public partial class OperationViewModel
       {
          var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
          await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token); });
-         var csvTemplate = csv.HasValue ? await LoadCsvTemplateAsync(common, job.Cancellation.Token) : null;
+         if (!IsIndependent) session.ValidateSequential(stations.Select(s => s.Id).ToArray());
          job.Cancellation.Token.ThrowIfCancellationRequested();
          // 模式控制整根 Bar 的工位流程。依次模式整根走完所有工位后才领取下一根；
          // 独立模式每个 job 只有一个工位，使用同一份孔位范围，各自保存阶段和测量记录。
@@ -246,6 +251,8 @@ public partial class OperationViewModel
          {
             DateTimeOffset? testStarted = null;
             OperationRunData? csvData = null;
+            (StationCondition Station, BarChip.Flow.Configuration.FlowNode Node)? csv = null;
+            var endedEarly = false;
             try
             {
                for (var i = 0; i < stations.Length; i++)
@@ -274,10 +281,9 @@ public partial class OperationViewModel
                      job.ActiveBars[station.Id] = bar; NotifyState();
                      var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
                         PointSourceCatalogue.Capture(snapshots[i]));
-                     if (csv?.Station.Id == station.Id) csvData = data;
                      var progress = new Callback<FlowNodeRunProgress>(p => OnUi(() =>
                      {
-                        if (p.State == FlowNodeRunState.Running) station.CurrentStep = p.Name;
+                        if (p.State is FlowNodeRunState.Running or FlowNodeRunState.Waiting) station.CurrentStep = p.Name;
                      }));
                      var logger = new RunLogger(entry => OnUi(() => AddLog(station.Name, entry.Message)));
                      var records = new Callback<OperationChipMeasurement>(m =>
@@ -286,7 +292,8 @@ public partial class OperationViewModel
                         // ResultItem persistence is now explicitly controlled by the caller; this path is session-only.
                         OnUi(() => RecordMeasurement(station, bar, stage, common, m));
                      });
-                     var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records, job.Cancellation.Token));
+                     var scope = session.CreateScope(station.Id);
+                     var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records, job.Cancellation.Token, scope));
                      job.Runners[station.Id] = runner;
                      // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
                      // 定时器与本次工位/Bar 运行同生共灭，没有跨 Chip、跨任务滞留的预览回调。
@@ -310,8 +317,21 @@ public partial class OperationViewModel
                      };
                      var result = await Task.Run(() => runner.RunAsync(data, job.Cancellation.Token));
                      if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
+                     if (result.State == FlowExecutionState.EndedEarly)
+                     {
+                        endedEarly = true;
+                        stage.State = station.State = OperationState.EndedEarly; stage.EndCompleted = true;
+                        station.CurrentStep = result.EndReason ?? "提前结束";
+                        AddLog(station.Name, $"本根 Bar 提前结束：{station.CurrentStep}");
+                        continue;
+                     }
                      if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
-                     if (i == stations.Length - 1 && csv is { } output && csvData is not null)
+                     if (csv is null && data.DeferredCsvNodeId is { } exportId)
+                     {
+                        csv = (snapshots[i], snapshots[i].FlowConfiguration!.Nodes.Single(n => n.Id == exportId));
+                        csvData = data;
+                     }
+                     if (!endedEarly && i == stations.Length - 1 && csv is { } output && csvData is not null)
                      {
                         // 所需结果已经由 RecordMeasurement 写入现有记录；在最后一个工位结束后组装一次。
                         var file = csvFileInfo with
@@ -319,7 +339,7 @@ public partial class OperationViewModel
                            BarId = csvData.BarName, BarName = csvData.BarName,
                            TestStartTime = testStarted, TestEndTime = DateTimeOffset.Now, ExportTime = DateTimeOffset.Now
                         };
-                        csvData.CsvTemplate = csvTemplate;
+                        csvData.CsvTemplate = await LoadCsvTemplateAsync(common, job.Cancellation.Token);
                         csvData.CsvReport = CreateCsvReport(bar, snapshots.Select(s => s.Id), file);
                         var exportRunner = await Task.Run(() => execution.CreateCsvRunner(output.Station, output.Node, common,
                            progress, logger, job.Cancellation.Token));
@@ -335,13 +355,15 @@ public partial class OperationViewModel
                      stage.State = station.State = OperationState.Completed; stage.EndCompleted = true;
                      station.CurrentStep = Language.LangService.Instance.GetValue("UiEndHandlerCompleted");
                   }
-                  catch
+                  catch (Exception ex)
                   {
                      if (started || key == Guid.Empty && bar.Stages.Any(s => s.State == OperationState.Completed))
                      {
                         stage.State = station.State = job.Cancellation.IsCancellationRequested ? OperationState.Interrupted : OperationState.Failed;
                         station.CurrentStep = job.Cancellation.IsCancellationRequested ? Language.LangService.Instance.GetValue("UiStopped") : Language.LangService.Instance.GetValue("UiExecutionFailed");
                      }
+                     if (started && !job.Cancellation.IsCancellationRequested)
+                        session.Invalidate(station.Id, ex.GetBaseException().Message);
                      throw;
                   }
                   finally
@@ -442,7 +464,7 @@ public partial class OperationViewModel
          if (pause && control.State == FlowExecutionState.Running) control.Pause();
          else if (!pause && control.State == FlowExecutionState.Paused) control.Resume();
       }
-      catch (InvalidOperationException) when (control.State is FlowExecutionState.Completed or FlowExecutionState.Cancelled or FlowExecutionState.Failed) { }
+      catch (InvalidOperationException) when (control.State is FlowExecutionState.Completed or FlowExecutionState.EndedEarly or FlowExecutionState.Cancelled or FlowExecutionState.Failed) { }
    }
    /// <summary>
    /// 更新任务的暂停状态。
@@ -472,16 +494,22 @@ public partial class OperationViewModel
    /// 取消当前操作。
    /// </summary>
    /// <param name="job">生产任务。</param>
-   private void Cancel(RunJob job)
+   private void Cancel(RunJob job, bool invalidate = true)
    {
+      if (job.Cancellation.IsCancellationRequested) return;
       job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
       foreach (var pair in job.Runners) pair.Value.Control.Stop();
       foreach (var station in job.Stations.Where(s => s.IsBusy)) station.State = OperationState.Stopping;
       foreach (var pair in job.ActiveBars)
       {
-         pair.Value.Stages.Single(s => s.StationId == pair.Key).State = OperationState.Stopping;
+         var stage = pair.Value.Stages.Single(s => s.StationId == pair.Key);
+         // 协作故障会同时取消源任务；已记录的失败状态不能被“停止中”覆盖。
+         if (stage.State is OperationState.Running or OperationState.Paused or OperationState.Queued)
+            stage.State = OperationState.Stopping;
          pair.Value.RefreshTotals();
       }
+      if (invalidate && _signalSession is { } session)
+         foreach (var station in job.Stations) session.Invalidate(station.Id, $"{station.Name} 已停止。");
       NotifyState();
    }
    /// <summary>

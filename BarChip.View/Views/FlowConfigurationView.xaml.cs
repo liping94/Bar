@@ -280,11 +280,10 @@ public partial class FlowConfigurationView : UserControl
         for (var hit = Editor.InputHitTest(position) as DependencyObject; hit is not null && hit != Editor; hit = VisualTreeHelper.GetParent(hit))
         {
             if (hit is Connector { DataContext: FlowPortViewModel port }) return port;
-            if (hit is ItemContainer { DataContext: FlowNodeViewModel node }) return sourceEnd ? node.Output : node.Input;
         }
         var world = new Point(Editor.ViewportLocation.X + position.X / Editor.ViewportZoom,
             Editor.ViewportLocation.Y + position.Y / Editor.ViewportZoom);
-        return model.Nodes.Select(node => sourceEnd ? node.Output : node.Input)
+        return model.Nodes.SelectMany(node => sourceEnd ? node.Outputs : new[] { node.Input })
             .Where(port => sourceEnd ? port.Node.HasOutput : port.Node.HasInput)
             .OrderBy(port => (port.Anchor - world).LengthSquared)
             .FirstOrDefault(port => (port.Anchor - world).Length <= 16 / Editor.ViewportZoom);

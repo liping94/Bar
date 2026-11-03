@@ -92,6 +92,9 @@ public sealed class FlowActionIcon
          return metadata.Icon switch
          {
             "Clock" => new(Parse("M9,1 A8,8 0 1 1 8.99,1 Z M9,4 V9 H13")),
+            "Wait" => new(Parse("M9,1 A8,8 0 1 1 8.99,1 Z M6,5 V13 M12,5 V13")),
+            "Publish" => new(Parse("M2,8 H16 M10,2 L16,8 L10,14 M2,3 V13")),
+            "Condition" => new(Parse("M9,1 L17,9 L9,17 L1,9 Z M7,6 Q7,3 10,5 Q12,7 9,9 V11 M9,13 V14")),
             "Log" => new(Parse("M3,1 H12 L16,5 V17 H3 Z M12,1 V5 H16 M6,8 H13 M6,11 H13 M6,14 H11")),
             "Liv" => new(Parse("M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M3 12h18")),
             "Osa" => new FlowActionIcon(Parse("M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M3 12h1.5l1-4 1.5 8 1.5-6 1.5 3 1.5-2 1.5 4 1.5-5 1.5 6 1.5-4 1.5 2 1.5-1H21")),

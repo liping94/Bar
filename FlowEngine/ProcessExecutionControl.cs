@@ -9,6 +9,29 @@ public sealed class ProcessExecutionControl
     private readonly CancellationTokenSource _stopSource = new();
     private TaskCompletionSource<bool> _resumeSignal = CreateCompletedSignal();
     private FlowExecutionState _state = FlowExecutionState.Created;
+    private string? _endReason;
+
+    /// <summary>结束请求属于当前 Runner，不随每个节点上下文的创建而重置。</summary>
+    public bool IsEndRequested { get { lock (_syncRoot) return _endReason is not null; } }
+
+    /// <summary>第一次主动结束请求的原因。</summary>
+    public string? EndReason { get { lock (_syncRoot) return _endReason; } }
+
+    internal void RequestEnd(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("请填写提前结束原因。", nameof(reason));
+        lock (_syncRoot)
+        {
+            EnsureNotTerminal();
+            // 第一次请求决定本轮结束原因；保留停止令牌，让取消和故障仍有正常的优先级。
+            _endReason ??= reason.Trim();
+        }
+    }
+
+    internal void MarkEndedEarly()
+    {
+        lock (_syncRoot) SetStateLocked(FlowExecutionState.EndedEarly);
+    }
 
     /// <summary>
     /// 获取当前执行状态。
@@ -93,6 +116,7 @@ public sealed class ProcessExecutionControl
         lock (_syncRoot)
         {
             if (_state is FlowExecutionState.Completed
+                or FlowExecutionState.EndedEarly
                 or FlowExecutionState.Cancelled
                 or FlowExecutionState.Failed)
             {
@@ -187,6 +211,7 @@ public sealed class ProcessExecutionControl
     private void EnsureNotTerminal()
     {
         if (_state is FlowExecutionState.Completed
+            or FlowExecutionState.EndedEarly
             or FlowExecutionState.Cancelled
             or FlowExecutionState.Failed)
         {

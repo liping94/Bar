@@ -230,4 +230,14 @@ dotnet build FlowEngine/FlowEngine.csproj
 
 ## 在 BarChip 中的位置
 
-引擎保持与 WPF、仪器协议无关。流程图的 Action 发现、单链校验和脚本转换由 [BarChip.Flow](../BarChip.Flow/README.md) 完成，再交给本项目顺序执行。每次运行使用独立数据和配置快照；暂停与停止需要动作协作响应。完整链路见 [综合技术说明](../PROJECT_GUIDE.md)。
+引擎保持与 WPF、仪器协议无关。流程图的动作发现、分支校验、按出口选边和脚本转换由 [BarChip.Flow](../BarChip.Flow/README.md) 完成，以图动作交给本项目执行。每次运行使用独立数据和配置快照；暂停与停止需要动作协作响应。完整链路见 [综合技术说明](../PROJECT_GUIDE.md)。
+
+## 正常提前结束和独立收尾
+
+动作调用 `context.EndFlow("原因");` 后应立即返回。请求保存在当前 Runner 的控制器中；后续普通动作和后续工位不再运行。自定义内层循环可检查 `context.IsEndRequested`。第一次请求保留原因，不取消令牌；取消和真实异常仍优先返回 Cancelled / Failed。
+
+通过 `station.WithCompletion(action)` 注册独立结束处理：正常完成或主动提前结束执行一次，失败、停止不执行。结束处理自身失败时返回 Failed。资源释放仍放在动作的 `using` / `finally` 中。
+
+提前结束结果为 `FlowExecutionState.EndedEarly`，`ProcessExecutionResult.EndReason` 保存原因。宿主应单独显示和处理它，不能当作完整测试成功。工位信号会话与 Bar/Chip 调度由业务层负责，引擎不包含这些概念。
+
+`IProcessContext` 的 `SelectOutput`、`SelectedOutput`、`LastError` 为图执行适配器提供统一契约；普通 `.Add(action)` 顺序执行不自行解释出口。分支、异常恢复及逐颗调度见 [工位协作与分支流程](../BarChip.Flow/工位协作与分支流程.md)。

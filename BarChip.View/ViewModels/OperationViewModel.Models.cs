@@ -102,6 +102,7 @@ public partial class OperationViewModel
     /// <param name="args">事件参数。</param>
     private void OnActiveModelChanged(ActiveModelChangedEventArgs args)
     {
+        DisposeSignalSession();
         RaisePropertyChanged(nameof(ActiveModelName));
         if (!_initialized) return;
         if (Settings is not null) PropertyChangedEventManager.RemoveHandler(Settings, OnSettingsChanged, "");

@@ -75,6 +75,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// </summary>
    [Language.LocalizedProperty] public string StatusText => State switch
    {
+      OperationState.EndedEarly => "提前结束",
       OperationState.Running => Language.LangService.Instance.GetValue("UiTesting"), OperationState.Paused => Language.LangService.Instance.GetValue("UiPaused"), OperationState.Stopping => Language.LangService.Instance.GetValue("UiStopping"),
       OperationState.Completed => Language.LangService.Instance.GetValue("UiCompleted2"), OperationState.Interrupted => Language.LangService.Instance.GetValue("UiInterrupted"), OperationState.Failed => Language.LangService.Instance.GetValue("UiFault"),
       OperationState.Queued => Language.LangService.Instance.GetValue("UiWaiting"), _ => Language.LangService.Instance.GetValue("UiIdle")

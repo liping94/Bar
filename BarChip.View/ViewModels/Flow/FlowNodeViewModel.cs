@@ -4,6 +4,7 @@ using BarChip.Flow.Runtime;
 using BarChip.View.Services.Flow;
 using System.Windows;
 using BarChip.Flow.Actions;
+using FlowEngine;
 
 namespace BarChip.View.ViewModels.Flow;
 
@@ -40,6 +41,18 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
     /// 输出值。
     /// </summary>
     public FlowPortViewModel Output { get; }
+
+    public FlowPortViewModel NegativeOutput { get; }
+    public FlowPortViewModel ErrorOutput { get; }
+    public IReadOnlyList<FlowPortViewModel> Outputs => !HasOutput ? Array.Empty<FlowPortViewModel>()
+        : IsBoundary || Model.GetActionId() == CsvExportAction.Id ? new[] { Output }
+        : Descriptor?.Metadata.IsCondition == true ? new[] { Output, NegativeOutput, ErrorOutput } : new[] { Output, ErrorOutput };
+    public FlowPortViewModel OutputFor(FlowOutput output) => output switch
+    {
+        FlowOutput.ConditionNotMet => NegativeOutput, FlowOutput.Error => ErrorOutput, _ => Output
+    };
+
+    public bool IsCondition => IsAction && Descriptor?.Metadata.IsCondition == true;
     /// <summary>
     /// 配置参数。
     /// </summary>
@@ -120,11 +133,14 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
         Model = model; Descriptor = descriptor; _changed = changed; _catalog = catalog;
         Model.Parameters ??= new();
         Input = new(this, true); Output = new(this, false);
+        NegativeOutput = new(this, false, FlowOutput.ConditionNotMet);
+        ErrorOutput = new(this, false, FlowOutput.Error);
         Parameters = descriptor?.Parameters.Select(p => new FlowParameterViewModel(model, p, changed)).ToArray()
             ?? Array.Empty<FlowParameterViewModel>();
         var options = new List<KeyValuePair<string, string>>();
         var defaultId = model.Kind == FlowNodeKind.Start ? StartAction.Id : EndAction.Id;
-        if (catalog is not null) options.AddRange(catalog.Actions.Where(a => !a.IsBoundary || a.Id == defaultId)
+        if (catalog is not null) options.AddRange(catalog.Actions.Where(a => (!a.IsBoundary || a.Id == defaultId)
+                && !a.Metadata.IsCondition && a.ActionType != typeof(WaitSignalAction) && a.ActionType != typeof(PublishSignalAction))
             .Select(a => new KeyValuePair<string, string>(a.Id, a.Name)));
         if (IsBoundary && options.All(o => o.Key != model.GetActionId()))
             options.Add(new(model.GetActionId(), descriptor?.Name ?? Language.LangService.Instance.Format("UiNotFound0", model.GetActionId())));

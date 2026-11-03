@@ -36,6 +36,16 @@ public sealed class StationDefinition
     /// </summary>
     public IReadOnlyList<IFlowAction> Actions => _actions;
 
+    /// <summary>正常完成或主动提前结束时执行一次；取消和失败时不执行。</summary>
+    public IFlowAction? CompletionAction { get; private set; }
+
+    /// <summary>单独登记结束处理，避免提前退出普通步骤时把收尾一起跳过。</summary>
+    public StationDefinition WithCompletion(IFlowAction action)
+    {
+        CompletionAction = action ?? throw new ArgumentNullException(nameof(action));
+        return this;
+    }
+
     /// <summary>
     /// 设置当前工位专用的配置，并返回当前工位对象以支持链式定义。
     /// </summary>

@@ -1,8 +1,6 @@
-using BarChip.Flow.Configuration;
 using BarChip.View.Services.Csv;
 using BarChip.Common;
 using BarChip.Common.Models.Csv;
-using BarChip.Flow.Actions;
 using BarChip.Flow.Export;
 using BarChip.PermissionControl;
 using BarChip.View.Conditions;
@@ -14,19 +12,6 @@ namespace BarChip.View.ViewModels;
 
 public partial class OperationViewModel
 {
-    /// <summary>一份任务报告只执行一次导出，使用任务中第一个启用的 CSV 节点。</summary>
-    private static (StationCondition Station, FlowNode Node)? FindCsvExport(IEnumerable<StationCondition> stations)
-    {
-        foreach (var station in stations)
-            foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<FlowNode>())
-                if (node.Kind == FlowNodeKind.Action && node.GetActionId() == CsvExportAction.Id
-                    && node.Mode == FlowExecutionMode.BuiltIn
-                    && (!node.Parameters.TryGetValue(nameof(BaseAction.Enable), out var enabled)
-                        || !string.Equals(enabled, "false", StringComparison.OrdinalIgnoreCase)))
-                    return (station, node);
-        return null;
-    }
-
     /// <summary>任务启动时捕获公共参数。后续每根 Bar 只补充自己的编号和测试时间。</summary>
     private CsvFileInfo CaptureCsvFileInfo(ProcessCondition common) => new()
     {

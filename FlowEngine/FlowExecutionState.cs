@@ -38,5 +38,8 @@ public enum FlowExecutionState
     /// <summary>
     /// 某个 Action 失败，流程带错误停止。
     /// </summary>
-    Failed
+    Failed,
+
+    /// <summary>节点主动结束流程；结束处理已执行，剩余步骤没有执行。</summary>
+    EndedEarly
 }

@@ -40,6 +40,9 @@ public sealed class FlowActionAttribute(string id, string name) : Attribute
     public string? PointSource { get; set; }
     /// <summary>动作结束时是否必须已上报当前图表的曲线。</summary>
     public bool RequiresCurve { get; set; }
+
+    /// <summary>条件节点额外提供“不满足”出口。</summary>
+    public bool IsCondition { get; set; }
 }
 
 /// <summary>
@@ -57,6 +60,9 @@ public sealed class FlowParameterAttribute(string title) : Attribute
     /// 描述信息。
     /// </summary>
     public string Description { get; set; } = "";
+
+    /// <summary>由宿主提供的动态选项来源；值仍按声明的参数类型保存。</summary>
+    public string? OptionsSource { get; set; }
     /// <summary>
     /// 排列顺序。
     /// </summary>

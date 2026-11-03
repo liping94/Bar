@@ -613,6 +613,12 @@
                         Command="{Binding StopCommand}"
                         Foreground="{DynamicResource DangerBrush}"
                         Margin="0" />
+                    <Button
+                        Content="重置协作"
+                        Width="80"
+                        Style="{StaticResource OperationRunButton}"
+                        Command="{Binding ResetCoordinationCommand}"
+                        ToolTip="相关工位停止后清除失效许可，重新使用配置的初始许可" />
                 </StackPanel>
             </Grid>
         </Border>

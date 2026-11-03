@@ -82,6 +82,20 @@ public sealed class ProcessRunner<TData>
 
                 foreach (var action in station.Actions)
                 {
+                    if (Control.IsEndRequested) break;
+                    await ExecuteActionAsync(action).ConfigureAwait(false);
+                }
+
+                // 正常收尾独立于普通步骤；异常和取消会直接退出，不进入此处。
+                if (station.CompletionAction is { } completion)
+                    await ExecuteActionAsync(completion).ConfigureAwait(false);
+
+                if (Control.IsEndRequested) break;
+
+                Log(FlowLogLevel.Information, $"工位“{station.Name}”执行完成。");
+
+                async Task ExecuteActionAsync(IFlowAction action)
+                {
                     await Control.WaitIfPausedAsync(executionToken)
                         .ConfigureAwait(false);
                     executionToken.ThrowIfCancellationRequested();
@@ -104,6 +118,7 @@ public sealed class ProcessRunner<TData>
                     {
                         await action.ExecuteAsync(context, executionToken)
                             .ConfigureAwait(false);
+                        executionToken.ThrowIfCancellationRequested();
                     }
                     catch (OperationCanceledException) when (
                         executionToken.IsCancellationRequested)
@@ -124,9 +139,14 @@ public sealed class ProcessRunner<TData>
                         $"Action“{action.Name}”执行完成。");
                 }
 
-                Log(
-                    FlowLogLevel.Information,
-                    $"工位“{station.Name}”执行完成。");
+            }
+
+            executionToken.ThrowIfCancellationRequested();
+            if (Control.IsEndRequested)
+            {
+                Control.MarkEndedEarly();
+                Log(FlowLogLevel.Information, $"流程“{_definition.Name}”提前结束：{Control.EndReason}");
+                return CreateResult(startedAt, FlowExecutionState.EndedEarly, data);
             }
 
             Control.MarkCompleted();
@@ -183,7 +203,7 @@ public sealed class ProcessRunner<TData>
             startedAt,
             DateTimeOffset.Now,
             data,
-            error);
+            error) { EndReason = state == FlowExecutionState.EndedEarly ? Control.EndReason : null };
     }
 
     /// <summary>
@@ -215,7 +235,7 @@ public sealed class ProcessRunner<TData>
 
         foreach (var station in definition.Stations)
         {
-            if (station.Actions.Count == 0)
+            if (station.Actions.Count == 0 && station.CompletionAction is null)
             {
                 throw new ArgumentException(
                     $"工位“{station.Name}”至少需要一个 Action。",

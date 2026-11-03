@@ -1,4 +1,5 @@
 using BarChip.Flow.Actions;
+using FlowEngine;
 
 namespace BarChip.Flow.Configuration;
 
@@ -46,6 +47,7 @@ public sealed class FlowNode
     /// 节点执行原生 Action 或 C# 脚本的方式。
     /// </summary>
     public FlowExecutionMode Mode { get; set; }
+
     /// <summary>
     /// 节点使用的 C# 脚本文本。
     /// </summary>
@@ -62,9 +64,9 @@ public sealed class FlowNode
     /// <returns>节点是否配置了可执行内容的判断结果。</returns>
     public bool HasExecution() => Kind is FlowNodeKind.Start or FlowNodeKind.Action or FlowNodeKind.End;
 
-    // 旧配置没有绑定边界 Action 时也使用默认类，不覆盖已有的自定义绑定或脚本。
+    // 未指定边界处理动作时使用默认开始、结束动作。
     /// <summary>
-    /// 获取节点实际使用的动作标识，兼容开始和结束节点。
+    /// 获取节点实际使用的动作标识。
     /// </summary>
     /// <returns>节点实际使用的动作标识。</returns>
     public string GetActionId() => !string.IsNullOrWhiteSpace(ActionId) ? ActionId : Kind switch
@@ -92,6 +94,9 @@ public sealed class FlowConnection
     /// 流程连线起点的节点标识。
     /// </summary>
     public Guid SourceId { get; set; }
+
+    /// <summary>同一个节点的不同出口可以连接到不同的后续节点。</summary>
+    public FlowOutput SourceOutput { get; set; }
     /// <summary>
     /// 流程连线终点的节点标识。
     /// </summary>
@@ -142,7 +147,7 @@ public sealed class FlowConfiguration
     {
         Nodes = (Nodes ?? new()).Select(node => node?.Clone()!).ToList(),
         Connections = (Connections ?? new()).Select(edge => edge is null ? null! : new FlowConnection
-            { SourceId = edge.SourceId, TargetId = edge.TargetId }).ToList(),
+            { SourceId = edge.SourceId, SourceOutput = edge.SourceOutput, TargetId = edge.TargetId }).ToList(),
         ViewportX = ViewportX, ViewportY = ViewportY, Zoom = Zoom
     };
 }

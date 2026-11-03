@@ -120,7 +120,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
       else
       {
          State = new[] { OperationState.Stopping, OperationState.Running, OperationState.Paused, OperationState.Queued,
-            OperationState.Failed, OperationState.Interrupted }.FirstOrDefault(state => Stages.Any(s => s.State == state));
+            OperationState.Failed, OperationState.Interrupted, OperationState.EndedEarly }.FirstOrDefault(state => Stages.Any(s => s.State == state));
          if (State == OperationState.Idle && Stages.Count > 0 && Stages.All(s => s.State == OperationState.Completed)) State = OperationState.Completed;
          var active = Stages.FirstOrDefault(s => s.State == State);
          StatusText = State == OperationState.Completed ? Language.LangService.Instance.GetValue("UiAllStationsCompleted") : active is null ? Language.LangService.Instance.GetValue("UiPending")

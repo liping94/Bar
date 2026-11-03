@@ -118,13 +118,13 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 `FlowConfigurationView.xaml` 使用 Nodify，`FlowNodeViewModel`、端口和连接视图模型维护位置与交互。持久化对象为 `FlowConfiguration`、`FlowNode`、`FlowConnection`，保存节点 GUID、Action 键、参数文本、执行方式、脚本、连线和视口。
 
-连接决定执行顺序，节点的左右位置不决定顺序。当前校验器要求一个开始节点、一个结束节点，中间节点恰好一个输入和一个输出，不允许分支、循环、自连或孤立节点。因此当前编辑器表达的是单条有向执行链，并非任意分支工作流。
+连线和节点结果决定执行路线，节点坐标不影响顺序。图保留一个开始、一个结束；普通节点以右侧蓝色出口继续、底部红色 ! 出口处理故障，条件节点用绿色 ✓ 和橙色 ✕ 选路，配合不同线型及悬停说明，每个出口最多一条线，输入允许汇合。执行时只选择一条路线，不并行分叉；禁止循环、自连和孤立节点。
 
 ### 7.2 元数据让动作可以扩展
 
 `[FlowAction]` 声明动作键、显示名、说明、图标和脚本能力；`[FlowParameter]` 声明可编辑属性、默认值、顺序和范围。`ActionCatalog` 扫描已登记程序集，构造动作目录与参数描述。发现阶段不执行动作业务构造逻辑，重复目录键会产生诊断。
 
-`FlowValidator` 检查图结构、Action 是否可解析、参数转换及脚本编译。`FlowDefinitionBuilder` 从开始节点沿连线生成 `StationDefinition`，通过容器为节点创建独立动作，并应用参数。`FlowEngine.ProcessRunner` 按工位顺序、动作顺序异步执行。
+`FlowValidator` 检查图结构、出口、Action、参数和脚本。`FlowDefinitionBuilder` 创建节点动作与 `FlowExecutionPlan`，运行时根据 `FlowOutput` 选边，异常路线保留原始错误供 `Context.LastError` 读取。生产执行器先运行开始处理一次，再让每颗 Chip 沿图选路，最后执行结束处理一次。等待、发送与条件节点同样按每颗 Chip 执行，没有阶段配置。`FlowEngine.ProcessRunner` 执行图动作及独立结束处理，保持业务无关。
 
 ### 7.3 脚本、暂停和设备释放
 
@@ -132,7 +132,9 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 试运行先捕获工位和公共配置快照，之后的编辑不会改变正在运行的配置。暂停和停止采用协作方式：动作循环检查取消令牌，并在合适位置调用 `WaitIfPausedAsync`。同步设备 I/O 或忽略令牌的脚本不会被强行终止。
 
-`IStationHardware.AcquireAsync` 按稳定绑定键申请所需设备，返回 `IStationDevicesLease`。同一设备的占用受到运行时锁保护；多设备通过一次租约共同申请，并在 `using` / `finally` 中释放。结束节点只在正常走到终点时执行，因此资源清理不能依赖结束节点。
+`IStationHardware.AcquireAsync` 按稳定绑定键申请设备，返回 `IStationDevicesLease`。同一设备的占用受到运行时锁保护；多设备通过一次租约共同申请，并在 `using` / `finally` 中释放。正常完成和 `Context.EndFlow(reason)` 提前结束会执行结束处理一次；失败、停止不执行，资源清理不能依赖结束节点。
+
+工位协作通过等待/发送信号节点配置，地址为目标工位 ID 和信号名称。一次发送提供一次许可，先发后等有效，同名信号不跨工位广播。同一型号、料盒共享会话，故障和停止使相关组失效，工位停止后“重置协作”；试运行有独立会话及手动发信号入口。提前结束返回 `EndedEarly`，不补记未完成 Chip。配置示例及运行边界见 [工位协作与分支流程](BarChip.Flow/工位协作与分支流程.md)。
 
 新增动作和实际硬件接入见 [业务流程说明](BarChip.Flow/README.md)、[硬件层说明](BarChip.Hardware/README.md)。
 
@@ -165,7 +167,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 `PreviewDocument` 与 `ExportDocumentAsync` 经过同一解析逻辑，统一处理空值、数字/日期格式、CSV 引号和换行转义。导出先写临时文件，再替换目标文件。每次文档导出生成完整文件；旧 `ICsvExport` 的追加模式是另一套接口。
 
-模板页的三颗 Chip 预览是明确构造的示例数据。生产报告通过 `CsvExportAction(ICsvReportExporter)` 启用，单例导出服务只保存依赖，不保存任务状态。任务启动时读取模板并捕获公共参数；当前 Bar 的测试和结束处理成功后，`OperationViewModel.Csv.cs` 从原有 `bar.Chips.Records` 组装 `CsvReportData`，再由现有流程执行器运行 CSV 收尾节点一次。依次模式导出任务内的工位，独立模式只导出自己的工位结果，不等待其他任务或借用旧数据。普通 Chip 循环跳过 CSV；停止和失败时不执行收尾导出。输出使用“文档\PSS BAR\Reports”，不同轮次使用独立文件名。
+模板页的三颗 Chip 预览是构造的示例数据。生产报告通过实际路线经过的 `CsvExportAction(ICsvReportExporter)` 节点启用，遍历时记录延迟请求。Bar 测试和结束处理完整成功后，读取模板并由 `OperationViewModel.Csv.cs` 从 `bar.Chips.Records` 组装报告，再执行一次收尾导出。依次模式使用本任务工位结果，独立模式只使用自己的结果；未经过的节点、提前结束、停止和失败不导出。输出使用“文档\PSS BAR\Reports”，不同轮次使用独立文件名。
 
 生产页手动 `OperationViewModel.Export` 仍调用 `CreateCsv` / `OperationExportService.Save` 输出固定结果列表。正式报告的数据生命周期、构造函数注入与字段赋值见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)，通用接口见 [CSV 文件模板](FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 

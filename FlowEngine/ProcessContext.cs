@@ -20,6 +20,21 @@ public interface IProcessContext
     /// </summary>
     IFlowAction Action { get; }
 
+    /// <summary>当前流程是否已请求正常提前结束。动作中的内层循环也应检查此状态。</summary>
+    bool IsEndRequested { get; }
+
+    /// <summary>请求结束当前流程。调用后应返回，执行器会跳过余下步骤并执行结束处理。</summary>
+    void EndFlow(string reason);
+
+    /// <summary>当前节点选择的出口，默认正常出口。</summary>
+    FlowOutput SelectedOutput { get; }
+
+    /// <summary>为当前节点选择正常或条件不满足出口。</summary>
+    void SelectOutput(FlowOutput output);
+
+    /// <summary>进入异常恢复路线时保留的原始异常。</summary>
+    Exception? LastError { get; }
+
     /// <summary>
     /// 按类型获取当前流程实例的业务数据。
     /// </summary>
@@ -117,6 +132,21 @@ public sealed class ProcessContext<TData> : IProcessContext
     /// 获取当前执行的 Action。
     /// </summary>
     public IFlowAction Action { get; }
+
+    public bool IsEndRequested => _control.IsEndRequested;
+
+    public void EndFlow(string reason) => _control.RequestEnd(reason);
+
+    public FlowOutput SelectedOutput { get; private set; }
+
+    public Exception? LastError => null;
+
+    public void SelectOutput(FlowOutput output)
+    {
+        if (output != FlowOutput.Success && output != FlowOutput.ConditionNotMet)
+            throw new ArgumentOutOfRangeException(nameof(output), "异常出口由执行器处理。");
+        SelectedOutput = output;
+    }
 
     /// <summary>
     /// 获取当前流程实例的强类型业务数据。 所有 Action 在同一个流程实例内共享此对象。

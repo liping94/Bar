@@ -104,6 +104,9 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>由本次任务已完成的 Chip 记录组装的完整报告，只供收尾动作使用。</summary>
    public Export.CsvReportData? CsvReport { get; set; }
 
+   /// <summary>当前实际路线到达的首个 CSV 节点；只有完整成功的 Bar 才执行延迟导出。</summary>
+   public Guid? DeferredCsvNodeId { get; set; }
+
    private const string IrvrCurrentName = "反向电流 (μA)";
    private readonly object _curveSync = new();
    private readonly Dictionary<string, List<CurveBuffer>> _curves = new();

@@ -76,7 +76,7 @@
                     MouseLeftButtonDown="NodeMouseDown">
                     <Border
                         x:Name="FlowNodeSurface"
-                        Margin="6,0"
+                        Margin="9"
                         Padding="12"
                         CornerRadius="8">
                         <Border.Style>
@@ -119,7 +119,7 @@
                     </Border>
                     <Border
                         x:Name="FlowNodeSelectionMark"
-                        Margin="6,10,0,10"
+                        Margin="9,18,0,18"
                         Width="3"
                         HorizontalAlignment="Left"
                         CornerRadius="1.5"
@@ -138,14 +138,34 @@
                         IsConnected="{Binding IsConnected}"
                         Visibility="{Binding Node.HasInput,Converter={StaticResource FlowVisible}}"
                         ToolTip="{DynamicResource UiInputConnectPreviousStep}" />
-                    <n:Connector
-                        DataContext="{Binding Output}"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Anchor="{Binding Anchor,Mode=OneWayToSource}"
-                        IsConnected="{Binding IsConnected}"
-                        Visibility="{Binding Node.HasOutput,Converter={StaticResource FlowVisible}}"
-                        ToolTip="{DynamicResource UiOutputConnectNextStep}" />
+                    <ItemsControl
+                        ItemsSource="{Binding Outputs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                </Grid>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <StaticResource
+                                ResourceKey="FlowPortContainerStyle" />
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <n:Connector
+                                    Anchor="{Binding Anchor,Mode=OneWayToSource}"
+                                    IsConnected="{Binding IsConnected}"
+                                    ToolTip="{Binding ToolTip}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Thumb
                         Style="{StaticResource FlowResizeHandle}"
                         Tag="NW"
@@ -181,6 +201,9 @@
                 <n:Connection
                     Source="{Binding SourceAnchor}"
                     Target="{Binding TargetAnchor}"
+                    SourceOrientation="{Binding Source.Orientation}"
+                    TargetOrientation="{Binding Target.Orientation}"
+                    ToolTip="{Binding Source.ToolTip}"
                     n:BaseConnection.IsSelectable="True"
                     Cursor="Hand"
                     OutlineBrush="Transparent"
@@ -195,7 +218,7 @@
             <DataTemplate
                 x:Key="FlowPendingTemplate">
                 <n:PendingConnection
-                    Stroke="{DynamicResource AccentBrush}"
+                    Style="{StaticResource FlowPendingConnectionStyle}"
                     StrokeThickness="2"
                     AllowOnlyConnectors="True" />
             </DataTemplate>
@@ -799,6 +822,25 @@
                             Content="{StaticResource ToolClose}"
                             ToolTip="{DynamicResource UiCollapseRunPanelKeepRunning}"
                             Command="{Binding CloseRunPanelCommand}" />
+                        <StackPanel
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            Margin="8,0">
+                            <ComboBox
+                                Width="210"
+                                ItemsSource="{Binding TestSignals}"
+                                DisplayMemberPath="Value"
+                                SelectedValuePath="Key"
+                                SelectedValue="{Binding SelectedTestSignal}"
+                                ToolTip="试运行目标信号"
+                                IsEnabled="{Binding IsRunning}" />
+                            <Button
+                                Margin="6,0,0,0"
+                                Padding="8,2"
+                                Content="发送测试信号"
+                                Command="{Binding PublishTestSignalCommand}"
+                                Style="{StaticResource ButtonDefault}" />
+                        </StackPanel>
                         <TextBlock
                             Text="{loc:Format Key=UiTrialRun0, Value={Binding RunStationName}}"
                             FontWeight="SemiBold"
