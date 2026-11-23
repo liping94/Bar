@@ -8,6 +8,8 @@
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class FlowActionAttribute(string id, string name) : Attribute
 {
+    /// <summary>动作接入状态，生产运行只接受 Production。</summary>
+    public FlowActionAvailability Availability { get; set; } = FlowActionAvailability.Production;
     /// <summary>
     /// 稳定标识。
     /// </summary>
@@ -84,3 +86,6 @@ public sealed class FlowParameterAttribute(string title) : Attribute
     /// </summary>
     public double Maximum { get; set; } = double.PositiveInfinity;
 }
+
+/// <summary>动作的生产可用状态。</summary>
+public enum FlowActionAvailability { Production, Demonstration, Unimplemented }

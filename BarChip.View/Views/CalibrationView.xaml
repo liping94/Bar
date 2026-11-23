@@ -702,7 +702,7 @@
                                         </DockPanel>
                                         <uc:CalibrationPlot
                                             x:Name="DeviationChart"
-                                            Height="116"
+                                            MinHeight="116"
                                             Kind="Deviation"
                                             Station="{Binding SelectedStation}"
                                             Revision="{Binding SelectedStation.ChartRevision}"
@@ -725,78 +725,6 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <DockPanel
-                                    Margin="0,10,0,8">
-                                    <TextBlock
-                                        DockPanel.Dock="Right"
-                                        Text="nm"
-                                        Style="{StaticResource CalMuted}" />
-                                    <TextBlock
-                                        Text="{DynamicResource CalWavelengthOffsets}"
-                                        FontWeight="Medium" />
-                                </DockPanel>
-                                <Border
-                                    Background="{DynamicResource SurfaceAltBrush}"
-                                    CornerRadius="5"
-                                    Padding="10,4"
-                                    Margin="0,0,0,10"
-                                    Visibility="{Binding SelectedStation.HasWavelengths,Converter={StaticResource CalVisible}}">
-                                    <uc:CalibrationPlot
-                                        x:Name="WavelengthChart"
-                                        Height="108"
-                                        Kind="Wavelength"
-                                        Station="{Binding SelectedStation}"
-                                        Revision="{Binding SelectedStation.ChartRevision}"
-                                        Label="{DynamicResource CalWavelengthOffsets}"
-                                        EmptyText="{DynamicResource CalNoSpectralPoints}"
-                                        AutomationProperties.Name="{DynamicResource CalWavelengthOffsets}" />
-                                </Border>
-                                <ItemsControl
-                                    x:Name="WavelengthRows"
-                                    ItemsSource="{Binding SelectedStation.Wavelengths}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid
-                                                Margin="0,0,0,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition
-                                                        Width="28" />
-                                                    <ColumnDefinition
-                                                        Width="*" />
-                                                    <ColumnDefinition
-                                                        Width="104" />
-                                                    <ColumnDefinition
-                                                        Width="86" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock
-                                                    Text="{Binding Ordinal,StringFormat=D2}"
-                                                    Style="{StaticResource CalMuted}"
-                                                    FontFamily="Consolas" />
-                                                <TextBlock
-                                                    VerticalAlignment="Center"
-                                                    x:Name="PointName"
-                                                    Grid.Column="1"
-                                                    Text="{Binding Name}"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    ToolTip="{Binding Name}"
-                                                    Margin="0,0,8,0" />
-                                                <TextBox
-                                                    Grid.Column="3"
-                                                    DataContext="{Binding Offset}"
-                                                    Style="{StaticResource CalNumber}"
-                                                    AutomationProperties.LabeledBy="{Binding ElementName=PointName}" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock
-                                    Text="{DynamicResource CalNoSpectralPoints}"
-                                    Margin="0,4,0,8">
-                                    <TextBlock.Style>
-                                        <StaticResource
-                                            ResourceKey="CalibrationSelectedStationHasWavelengthsTextBlockStyle" />
-                                    </TextBlock.Style>
-                                </TextBlock>
                             </StackPanel>
                         </ScrollViewer>
                         <Button

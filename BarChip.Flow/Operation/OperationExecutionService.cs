@@ -9,16 +9,22 @@ namespace BarChip.Flow.Operation;
 /// <summary>开始处理后，每颗 Chip 按出口遍历流程；结束处理由引擎单独执行。</summary>
 public sealed class OperationExecutionService(FlowRuntimeServices services)
 {
-    public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default)
-        where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken);
+    public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default, bool simulation = false)
+        where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken, simulation);
 
     private (GradeEvaluationPlan Grading, QualificationEvaluationPlan Qualification) ValidateStation<TStation>(
-        TStation station, CancellationToken cancellationToken) where TStation : class, IOperationStationSettings
+        TStation station, CancellationToken cancellationToken, bool simulation = false) where TStation : class, IOperationStationSettings
     {
         ArgumentNullException.ThrowIfNull(station);
         if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.StationName} 未配置流程。");
         var issues = services.Validator.Validate(station.FlowConfiguration, true, cancellationToken);
         if (issues.Count != 0) throw new FlowConfigurationException(issues);
+        foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.IsEnabled()))
+        {
+            var capability = services.Catalog.Find(node.GetActionId())!.Metadata.Availability;
+            if (capability == FlowActionAvailability.Unimplemented || !simulation && capability == FlowActionAvailability.Demonstration)
+                throw new InvalidOperationException($"节点“{node.Name}”为{(capability == FlowActionAvailability.Demonstration ? "演示" : "未实现")}动作，不能用于本次生产运行。请在 Action 接入完成后声明 Production。");
+        }
         PointSourceCatalogue.Validate(station);
         foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
             if (services.Catalog.Find(node.GetActionId())?.Metadata.PointSource is { } sourceId
@@ -35,14 +41,15 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
 
     public ProcessRunner<OperationRunData> CreateRunner<TStation>(TStation snapshot, object common,
         IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null)
+        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null, bool simulation = false,
+        Func<OperationChipMeasurement, Task>? commit = null)
         where TStation : class, IOperationStationSettings
     {
         snapshot = ConfigurationSnapshot.Capture(snapshot);
-        var (grading, qualification) = ValidateStation(snapshot, cancellationToken);
+        var (grading, qualification) = ValidateStation(snapshot, cancellationToken, simulation);
         var plan = services.Builder.BuildPlan(snapshot.FlowConfiguration!, services.CreateAction, progress, cancellationToken, scope);
         var station = new StationDefinition(snapshot.StationName).WithSettings(snapshot)
-            .Add(new ProductionGraphAction(plan, measurements, grading, qualification))
+            .Add(new ProductionGraphAction(plan, measurements, grading, qualification, commit))
             .WithCompletion(plan.CreateCompletionAction());
         return new(new ProcessDefinition(station.Name).WithCommonSettings(common).Add(station), logger);
     }
@@ -63,7 +70,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
     }
 
     private sealed class ProductionGraphAction(FlowExecutionPlan plan, IProgress<OperationChipMeasurement> measurements,
-        GradeEvaluationPlan grading, QualificationEvaluationPlan qualification) : IFlowAction
+        GradeEvaluationPlan grading, QualificationEvaluationPlan qualification, Func<OperationChipMeasurement, Task>? commit) : IFlowAction
     {
         public string Name => "Bar 流程";
         public async Task ExecuteAsync(IProcessContext context, CancellationToken token)
@@ -99,7 +106,10 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                 }
                 token.ThrowIfCancellationRequested();
                 data.RecordEvaluation(data.Result.EvaluateQualification(qualification), data.Result.EvaluateGrades(grading));
-                measurements.Report(data.Capture());
+                var measurement = data.Capture();
+                // 必须等待提交，保证结束处理及导出读取到完整结果，也限制待提交数据数量。
+                if (commit is not null) await commit(measurement).ConfigureAwait(false);
+                measurements.Report(measurement);
             }
 
             bool IsDeferredCsv(Guid nodeId) => plan.Nodes[nodeId].GetActionId() == Actions.CsvExportAction.Id

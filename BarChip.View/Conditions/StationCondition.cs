@@ -36,7 +36,7 @@ public class ProcessCondition
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public ObservableCollection<StationCondition> StationConditions { get; set; } = new();
 
-   // 在读取文件之后迁移，避免验证异常被文件读取器当作反序列化失败而吞掉。
+   // 在读取文件后验证配置，保留具体错误，避免回退为空参数。
    /// <summary>
    /// 规范化工位集合。
    /// </summary>
@@ -50,16 +50,13 @@ public class ProcessCondition
       {
          if (station is null)
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationConfigurationContainsEmptyEntries"));
-         if (station.Id != Guid.Empty && !ids.Add(station.Id))
+         if (station.Id == Guid.Empty) throw new InvalidDataException("工位 ID 不能为空，请使用新的配置结构。");
+         if (!ids.Add(station.Id))
             throw new InvalidDataException(Language.LangService.Instance.Format("UiDuplicateStationID0", station.Id));
       }
       for (var i = 0; i < StationConditions.Count; i++)
       {
          var station = StationConditions[i];
-         if (station.Id == Guid.Empty)
-         {
-            do { station.Id = Guid.NewGuid(); } while (!ids.Add(station.Id));
-         }
          station.Info ??= new StationInfo { Index = i };
          station.Info.Description ??= Language.LangService.Instance.Format("UiStation02", i + 1);
          station.Info.Prefix ??= "";
@@ -69,7 +66,6 @@ public class ProcessCondition
          station.TemperatureCondition ??= new();
          station.TemperatureCalibration ??= new();
          station.Calibration ??= new();
-         station.Calibration.NormalizeWavelengthOffsets(station.SpectralCondition?.ConditionItems?.ToArray() ?? Array.Empty<ConditionBaseItem>());
       }
    }
 }
@@ -98,7 +94,7 @@ public class StationCondition : BindableBase, Hardware.Abstractions.IStationHard
    /// <summary>
    /// 稳定标识。
    /// </summary>
-   public Guid Id { get; set; }
+   public Guid Id { get; set; } = Guid.NewGuid();
 
    /// <summary>
    /// 当前工位的属性启用状态及十档范围，由测试参数统一保存。

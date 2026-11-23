@@ -10,6 +10,8 @@
 
 合格条件的属性表头和判断项表头与参数分档规格统一，背景复用 `SurfaceAltBrush`，文字复用 `TextPrimaryBrush`，随主题切换。后续调整表头颜色时继续使用公共主题资源，强调色用于添加等操作按钮。
 
+参数分档规格页不显示底部错误摘要，`ClassificationViewModel` 不再在编辑时汇总整页校验消息。判断项旁的选择提示继续保留，保存和运行创建分档计划时仍由 `ClassificationService.Validate` 校验配置；后续扩展校验规则时集中维护该服务。属性目录加载异常使用 `HomePage` Token 的 Growl 通知。
+
 ## 在 Action 中调用扩展方法
 
 扩展方法位于 `BarChip.Common.Models.ResultEvaluationExtensions`，判定只读取传入的 `ResultItem`，不访问硬件或数据库。`BarChip.Flow` 无需引用 WPF 或 `BarChip.View`。
@@ -101,7 +103,7 @@ var osaItem = osaRule.Evaluate(result);
 - `RecordEvaluation` 保留已有 NG：之前调用 `SetVerdict(false)` 后，后续合格判断不会把它覆盖为 OK。未配置合格条件时保留原结论。
 - 测试记录 CSV 包含 `合格条件结果(JSON)` 和 `分档结果(JSON)`，可追溯每项失败原因及范围。
 - 复制“合格条件”或“属性分档”时自动包含“测量点条件”，扫描全部来源并保留关联。旧规则字段没有转换入口。
-- 本次增加的是运行判定和配置持久化，不会自动把测试结果写入数据库。
+- 生产执行器完成判定后等待 `ProductionResultStore` 逐颗提交，保存结果、判定明细和原始曲线。Action 不直接操作数据库；试运行仍使用调试数据。
 
 相关实现：`BarChip.Common/Models/QualificationEvaluation.cs`、`ResultEvaluationExtensions.cs`、`BarChip.View/Services/Evaluation/QualificationService.cs`、`BarChip.Flow/Actions/GradeChargeAction.cs`。
 

@@ -1,8 +1,8 @@
-﻿using FlowEngine;
+using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction("builtin.monitor", "运控", Display = "运控", SupportsScript = true, Icon = "Monitor")]
+[FlowAction("builtin.monitor", "运控", Display = "运控", SupportsScript = true, Icon = "Monitor", Availability = FlowActionAvailability.Unimplemented)]
 public class MonitorAction : BaseAction
 {
    /// <summary>

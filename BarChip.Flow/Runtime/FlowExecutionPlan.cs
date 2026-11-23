@@ -12,8 +12,9 @@ public sealed class FlowGraphState
 
 /// <summary>每个节点独立的出口选择和调用身份，流程控制仍委托给同一 Runner。</summary>
 public sealed class FlowNodeExecutionContext(IProcessContext source, IFlowAction action,
-    FlowRunScope? scope, FlowGraphState state, Action<string>? waiting = null) : IProcessContext
+    FlowRunScope? scope, FlowGraphState state, Action<string>? waiting = null, Guid nodeId = default) : IProcessContext
 {
+    public Guid NodeId { get; } = nodeId;
     public FlowRunScope? Scope { get; } = scope;
     public ProcessDefinition Process => source.Process;
     public StationDefinition Station => source.Station;
@@ -71,9 +72,15 @@ public sealed class FlowExecutionPlan
     {
         await source.WaitIfPausedAsync(token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
+        // 在逐点回调之前跳过，避免申请设备、登记导出或校验曲线。
+        if (!Nodes[id].IsEnabled())
+        {
+            _progress?.Report(new(id, Nodes[id].Name, FlowNodeRunState.Skipped, TimeSpan.Zero));
+            return _next[(id, FlowOutput.Success)];
+        }
         var action = Actions[id];
         var context = new FlowNodeExecutionContext(source, action, _scope?.ForNode(), state,
-            signal => _progress?.Report(new(id, $"等待：{signal}", FlowNodeRunState.Waiting, TimeSpan.Zero)));
+            signal => _progress?.Report(new(id, $"等待：{signal}", FlowNodeRunState.Waiting, TimeSpan.Zero)), id);
         FlowOutput output;
         try
         {
@@ -128,7 +135,7 @@ public sealed class FlowExecutionPlan
         public Task ExecuteAsync(IProcessContext source, CancellationToken token)
         {
             var action = plan.Actions[plan.EndId];
-            return action.ExecuteAsync(new FlowNodeExecutionContext(source, action, plan._scope?.ForNode(), plan._completionState), token);
+            return action.ExecuteAsync(new FlowNodeExecutionContext(source, action, plan._scope?.ForNode(), plan._completionState, nodeId: plan.EndId), token);
         }
     }
 }

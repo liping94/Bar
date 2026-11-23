@@ -41,6 +41,7 @@ namespace BarChip.App
         private IPermissionService? _permissionService;
         private IPermissionStore? _permissionStore;
         private DatabaseServiceFactory? _databaseFactory;
+        private bool _bootstrapCancelled;
         private readonly ThemeService _themeService = new();
         private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
         private readonly HardwareService _hardwareService;
@@ -62,8 +63,9 @@ namespace BarChip.App
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
             //创建logger
-            var configuration = new ConfigurationBuilder().SetBasePath(Directory.GetCurrentDirectory())
+            var configuration = new ConfigurationBuilder().SetBasePath(System.AppContext.BaseDirectory)
                 .AddJsonFile("log.json", false, true).Build();
+            configuration["Serilog:WriteTo:1:Args:path"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Logs", "AppLog-.log");
             Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(configuration).CreateLogger();
             //创建ILoggerFactory 并接入Serilog
             var loggerFactory = new LoggerFactory().AddSerilog();
@@ -96,6 +98,7 @@ namespace BarChip.App
             containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
             containerRegistry.RegisterSingleton<FileOperation.Csv.ICsvDocumentExport, FileOperation.Csv.CsvExport>();
             containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvReportExporter, BarChip.Flow.Export.CsvReportExporter>();
+            containerRegistry.RegisterSingleton<BarChip.Flow.Operation.ProductionResultStore>();
             containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();
@@ -181,8 +184,16 @@ namespace BarChip.App
            //RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             LangService.Instance.AutoSetLanguage();
             // 在 Prism 创建主窗口和登录弹窗之前恢复外观，避免先显示默认主题。
-            await _themeService.InitializeAsync();
-            base.OnStartup(e);
+            try
+            {
+                await _themeService.InitializeAsync();
+                base.OnStartup(e);
+            }
+            catch (Exception ex) when (_bootstrapCancelled && ex.GetBaseException() is OperationCanceledException)
+            {
+                // 首次设置被用户关闭时正常退出，不把取消操作报告为启动故障。
+                Shutdown();
+            }
         }
 
         /// <summary>
@@ -191,14 +202,18 @@ namespace BarChip.App
         /// <param name="e">事件参数。</param>
         protected override void OnExit(ExitEventArgs e)
         {
+            void Release(Action action)
+            {
+                try { action(); } catch (Exception ex) { Log.Error(ex, "退出时释放服务失败"); }
+            }
             try
             {
-                _hardwareService.Dispose();
-                PermissionSession.Current.Clear();
-                PermissionControlRuntime.ClearConfiguredStore();
-                _databaseFactory?.Dispose();
-                _permissionService?.Dispose();
-                _permissionStore?.Dispose();
+                Release(_hardwareService.Dispose);
+                Release(PermissionSession.Current.Clear);
+                Release(PermissionControlRuntime.ClearConfiguredStore);
+                Release(() => _databaseFactory?.Dispose());
+                Release(() => _permissionService?.Dispose());
+                Release(() => _permissionStore?.Dispose());
                 Log.CloseAndFlush();
             }
             finally
@@ -216,7 +231,11 @@ namespace BarChip.App
         /// <returns>表示异步操作完成的任务。</returns>
         private async Task InitializeHardwareAsync()
         {
-            try { await _hardwareService.ConnectOnStartupAsync(); }
+            if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+            using var cancellation = new CancellationTokenSource();
+            using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
+            try { await _hardwareService.ConnectOnStartupAsync(cancellation.Token); }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             catch (Exception ex)
             {
                 Log.Error(ex, "初始化硬件配置失败");
@@ -234,11 +253,30 @@ namespace BarChip.App
         private void EnsureBootstrapAdministrator(IPermissionStore store)
         {
             var users = store.GetUsers();
+            if (users.Count != 0) return;
             var adminPassword = Environment.GetEnvironmentVariable("PSS_BAR_ADMIN_PASSWORD");
-            if (string.IsNullOrWhiteSpace(adminPassword))
-                adminPassword = "123456";
-
-            var adminCredential = PasswordCredential.Create(adminPassword);
+            PasswordCredential adminCredential;
+            if (!string.IsNullOrWhiteSpace(adminPassword))
+            {
+                if (adminPassword.Length < 8) throw new InvalidOperationException("PSS_BAR_ADMIN_PASSWORD 至少需要 8 个字符。");
+                adminCredential = PasswordCredential.Create(adminPassword);
+            }
+            else
+            {
+                var setup = new BootstrapPasswordWindow();
+                var previousMode = ShutdownMode;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                try
+                {
+                    if (setup.ShowDialog() != true)
+                    {
+                        _bootstrapCancelled = true;
+                        throw new OperationCanceledException("已取消首次管理员设置。");
+                    }
+                    adminCredential = setup.Credential!;
+                }
+                finally { ShutdownMode = previousMode; }
+            }
             if (users.Count == 0)
             {
                 store.UpsertUser(new UserAccount
@@ -253,13 +291,6 @@ namespace BarChip.App
                 return;
             }
 
-            var admin = users.FirstOrDefault(user =>
-                string.Equals(user.UserName, "Admin", StringComparison.OrdinalIgnoreCase));
-            if (admin is not null && admin.Credential is null)
-            {
-                admin.Credential = adminCredential;
-                store.UpsertUser(admin);
-            }
         }
     }
 }

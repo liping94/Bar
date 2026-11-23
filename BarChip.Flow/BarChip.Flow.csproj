@@ -3,7 +3,6 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>preview</LangVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Examples\**\*.cs" />
@@ -11,6 +10,6 @@
     <ProjectReference Include="..\BarChip.Common\BarChip.Common.csproj" />
     <ProjectReference Include="..\FileOperation\FileOperation.csproj" />
     <ProjectReference Include="..\BarChip.Hardware.Abstractions\BarChip.Hardware.Abstractions.csproj" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.11.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
   </ItemGroup>
 </Project>

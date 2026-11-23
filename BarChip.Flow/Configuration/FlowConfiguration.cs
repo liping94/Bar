@@ -11,6 +11,8 @@ public enum FlowExecutionMode { BuiltIn, Script }
 /// </summary>
 public sealed class FlowNode
 {
+    /// <summary>统一禁用语义，未配置时沿用启用默认值。</summary>
+    public bool IsEnabled() => !bool.TryParse(Parameters?.GetValueOrDefault(nameof(BaseAction.Enable)), out var enabled) || enabled;
     /// <summary>
     /// 稳定标识。
     /// </summary>

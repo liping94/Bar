@@ -131,18 +131,6 @@ public static class SourceRangeSelections
         return "";
     }
     /// <summary>
-    /// 将旧版量程文本转换为档位引用。
-    /// </summary>
-    /// <param name="text">文本内容。</param>
-    /// <returns>匹配的档位引用；没有可用档位时为 null。</returns>
-    public static InstrumentRange? ParseLegacy(string? text)
-    {
-        var match = System.Text.RegularExpressions.Regex.Match(text ?? "", @"^\s*(?<value>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(?<unit>\S+)\s*$");
-        if (!match.Success) return null;
-        try { var value = UnitCatalog.ParseNumber(match.Groups["value"].Value,CultureInfo.InvariantCulture); var unit = UnitCatalog.Parse(match.Groups["unit"].Value); return new((double)value,unit.Symbol) { ExactValue=value }; }
-        catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return null; }
-    }
-    /// <summary>
     /// 枚举当前配置中的档位引用。
     /// </summary>
     /// <param name="station">工位。</param>
@@ -158,9 +146,9 @@ public static class SourceRangeSelections
         }
         if (station.EaCondition is { } ea)
         {
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection??ParseLegacy(ea.FrontPowerRange),Language.LangService.Instance.GetValue("UiEAFrontPower"));
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection??ParseLegacy(ea.BackPowerRange),Language.LangService.Instance.GetValue("UiEABackPower"));
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection??ParseLegacy(ea.EaCurrentRange),Language.LangService.Instance.GetValue("UiEACurrent"));
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection,Language.LangService.Instance.GetValue("UiEAFrontPower"));
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection,Language.LangService.Instance.GetValue("UiEABackPower"));
+            yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection,Language.LangService.Instance.GetValue("UiEACurrent"));
         }
     }
 }

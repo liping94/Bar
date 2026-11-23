@@ -50,6 +50,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// 名称。
    /// </summary>
    [Language.LocalizedProperty] public string Name => string.IsNullOrWhiteSpace(Model.Info?.Description) ? Language.LangService.Instance.Format("UiStation0", Model.Info?.Index + 1) : Model.Info.Description;
+   /// <summary>工位卡片和所属图表共用的名称标签颜色。</summary>
+   public string LabelColor => Model.Info?.LabelColor ?? Models.StationLabelColors.ForIndex(0);
    /// <summary>
    /// 数值或序号。
    /// </summary>
@@ -163,6 +165,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    {
       Temperature.Synchronize(Model.TemperatureCondition ??= new());
       RaisePropertyChanged(nameof(Name)); RaisePropertyChanged(nameof(Number));
+      RaisePropertyChanged(nameof(LabelColor));
       var definitions = OperationChartInstances.Create(Model, PlotTypes.GetAll(), PlotTypes.ActionCatalog, PlotTypes);
       var previous = Charts.ToDictionary(c => c.Key);
       Charts.Clear();
@@ -170,13 +173,14 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       {
          if (previous.TryGetValue(chart.Key, out var existing))
          {
-            if (existing.Title == chart.Title && existing.Subtitle == chart.Subtitle
+            if (existing.Title == chart.Title && existing.StationName == chart.StationName && existing.Subtitle == chart.Subtitle
                 && existing.XLabel == chart.XLabel && existing.YLabel == chart.YLabel)
             {
                existing.PlotConfigId = chart.PlotConfigId;
                existing.ConfigurationSnapshot = chart.ConfigurationSnapshot;
                existing.ComparisonEnabled = chart.ComparisonEnabled;
                existing.ComparisonName = chart.ComparisonName;
+               existing.StationLabelColor = chart.StationLabelColor;
                Charts.Add(existing);
                continue;
             }

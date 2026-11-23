@@ -1,0 +1,216 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="clr-namespace:BarChip.View.Models"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
+    mc:Ignorable="d">
+    <ResourceDictionary.MergedDictionaries>
+        <shared:SharedResourceDictionary
+            Source="/BarChip.Share;component/Resources.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Style
+        x:Key="StationLabelColorItem"
+        TargetType="ListBoxItem">
+        <Setter
+            Property="Margin"
+            Value="0,0,4,0" />
+        <Setter
+            Property="Cursor"
+            Value="Hand" />
+        <Setter
+            Property="AutomationProperties.Name"
+            Value="{Binding}" />
+        <Setter
+            Property="Template">
+            <Setter.Value>
+                <ControlTemplate
+                    TargetType="ListBoxItem">
+                    <Border
+                        x:Name="Surface"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        CornerRadius="5"
+                        Padding="5">
+                        <Grid>
+                            <Ellipse
+                                Width="20"
+                                Height="20"
+                                Fill="{Binding}" />
+                            <Path
+                                x:Name="SelectedMark"
+                                Visibility="Collapsed"
+                                Data="M 0,4 L 3,7 L 9,0"
+                                Stroke="#202020"
+                                StrokeThickness="2"
+                                Width="10"
+                                Height="8"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger
+                            Property="IsMouseOver"
+                            Value="True">
+                            <Setter
+                                TargetName="Surface"
+                                Property="Background"
+                                Value="{DynamicResource SelectionBrush}" />
+                        </Trigger>
+                        <Trigger
+                            Property="IsKeyboardFocusWithin"
+                            Value="True">
+                            <Setter
+                                TargetName="Surface"
+                                Property="Background"
+                                Value="{DynamicResource SelectionBrush}" />
+                        </Trigger>
+                        <Trigger
+                            Property="IsSelected"
+                            Value="True">
+                            <Setter
+                                TargetName="SelectedMark"
+                                Property="Visibility"
+                                Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <DataTemplate
+        x:Key="StationLabelColorEditor">
+        <StackPanel
+            d:DataContext="{d:DesignInstance Type=vm:StationInfoViewModel, IsDesignTimeCreatable=False}">
+            <StackPanel.InputBindings>
+                <KeyBinding
+                    Key="Escape"
+                    Command="{Binding CancelColorCommand}" />
+            </StackPanel.InputBindings>
+            <hc:Interaction.Triggers>
+                <hc:EventTrigger
+                    EventName="Unloaded">
+                    <hc:InvokeCommandAction
+                        Command="{Binding CancelColorCommand}" />
+                </hc:EventTrigger>
+            </hc:Interaction.Triggers>
+            <WrapPanel>
+                <ListBox
+                    ItemsSource="{x:Static models:StationLabelColors.Palette}"
+                    SelectedItem="{Binding SelectedPresetColor,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    SelectionMode="Single"
+                    ItemContainerStyle="{StaticResource StationLabelColorItem}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="0"
+                    HorizontalAlignment="Left"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    AutomationProperties.Name="{DynamicResource UiStationLabelColor}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+                <Button
+                    x:Name="CustomColorButton"
+                    Style="{StaticResource ButtonSecondary}"
+                    Command="{Binding OpenColorPickerCommand}"
+                    Height="30"
+                    Padding="8,4"
+                    ToolTip="{DynamicResource UiStationCustomColor}"
+                    AutomationProperties.Name="{DynamicResource UiStationCustomColor}">
+                    <StackPanel
+                        Orientation="Horizontal">
+                        <Ellipse
+                            Fill="{Binding LabelColorPreviewBrush}"
+                            Width="16"
+                            Height="16"
+                            Margin="0,0,6,0" />
+                        <TextBlock
+                            Text="{DynamicResource UiStationCustomColor}" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <TextBlock
+                Text="{Binding Result.Description}"
+                Foreground="{Binding LabelColorPreviewBrush}"
+                FontWeight="SemiBold"
+                Margin="0,8,0,0"
+                TextTrimming="CharacterEllipsis" />
+            <Popup
+                x:Name="StationColorPopup"
+                IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"
+                Placement="Bottom"
+                PlacementTarget="{Binding ElementName=CustomColorButton}"
+                StaysOpen="False"
+                AllowsTransparency="True">
+                <hc:Interaction.Triggers>
+                    <hc:EventTrigger
+                        EventName="Closed">
+                        <hc:InvokeCommandAction
+                            Command="{Binding CancelColorCommand}" />
+                    </hc:EventTrigger>
+                </hc:Interaction.Triggers>
+                <Border
+                    Background="{DynamicResource PopupBrush}"
+                    CornerRadius="8"
+                    Padding="12">
+                    <Border.InputBindings>
+                        <KeyBinding
+                            Key="Escape"
+                            Command="{Binding CancelColorCommand}" />
+                    </Border.InputBindings>
+                    <hc:ColorPicker
+                        SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
+                        <hc:Interaction.Triggers>
+                            <hc:EventTrigger
+                                EventName="Confirmed">
+                                <hc:InvokeCommandAction
+                                    Command="{Binding ConfirmColorCommand}" />
+                            </hc:EventTrigger>
+                            <hc:EventTrigger
+                                EventName="Canceled">
+                                <hc:InvokeCommandAction
+                                    Command="{Binding CancelColorCommand}" />
+                            </hc:EventTrigger>
+                        </hc:Interaction.Triggers>
+                    </hc:ColorPicker>
+                </Border>
+            </Popup>
+        </StackPanel>
+    </DataTemplate>
+    <!-- 卡片与放大图共用标题，只有工位名称使用标识色。 -->
+    <DataTemplate
+        x:Key="StationChartTitle">
+        <TextBlock
+            Foreground="{DynamicResource TextPrimaryBrush}"
+            FontSize="{Binding FontSize,RelativeSource={RelativeSource AncestorType=ContentControl}}"
+            FontWeight="SemiBold"
+            TextTrimming="CharacterEllipsis">
+            <Run
+                Text="{Binding StationName,Mode=OneWay}"
+                Foreground="{Binding StationLabelColor}" />
+            <Run
+                x:Name="Separator"
+                Text=" · " />
+            <Run
+                Text="{Binding Title,Mode=OneWay}" />
+        </TextBlock>
+        <DataTemplate.Triggers>
+            <DataTrigger
+                Binding="{Binding StationName}"
+                Value="">
+                <Setter
+                    TargetName="Separator"
+                    Property="Text"
+                    Value="" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

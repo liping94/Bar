@@ -206,19 +206,29 @@ public partial class OperationViewModel
    /// <returns>表示异步操作完成的任务。</returns>
    private async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars)
    {
+      if (RunCoordinator.Shared.IsStopping) return;
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
       ProcessCondition common;
       FlowSignalSession session;
+      StationCondition[] snapshots;
+      BarChip.Common.Models.Csv.CsvFileInfo csvFileInfo;
+      string configurationJson;
       try
       {
          common = ConfigurationSnapshot.Capture(_context.Condition!);
          session = EnsureSignalSession(common);
          foreach (var station in stations) session.CreateScope(station.Id);
+         snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
+         csvFileInfo = CaptureCsvFileInfo(common);
+         configurationJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+         {
+            Conditions = common,
+            Plots = stations.ToDictionary(s => s.Id, s => _context.GetPlotTypes(s.Id).Snapshot())
+         }, ConfigurationJson.CreateSettings());
       }
       catch (Exception ex) { Message = ex.GetBaseException().Message; return; }
-      var snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
-      var csvFileInfo = CaptureCsvFileInfo(common);
       var job = new RunJob(key, stations);
+      using var registration = RunCoordinator.Shared.Register(() => Cancel(job));
       var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
       job.Completion = completion.Task;
       // 范围全工位共用，只预占本任务的工位阶段；其它独立工位仍可执行同一批孔位。
@@ -239,8 +249,11 @@ public partial class OperationViewModel
       NotifyState(); Message = "";
       try
       {
+         var usesCsv = snapshots.Any(s => s.FlowConfiguration!.Nodes.Any(n => n.IsEnabled()
+            && n.GetActionId() == BarChip.Flow.Actions.CsvExportAction.Id && n.Mode == BarChip.Flow.Configuration.FlowExecutionMode.BuiltIn));
+         var csvTemplate = usesCsv ? await LoadCsvTemplateAsync(common, job.Cancellation.Token) : null;
          var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
-         await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token); });
+         await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token, common.OperationCondition.Simulation); });
          if (!IsIndependent) session.ValidateSequential(stations.Select(s => s.Id).ToArray());
          job.Cancellation.Token.ThrowIfCancellationRequested();
          // 模式控制整根 Bar 的工位流程。依次模式整根走完所有工位后才领取下一根；
@@ -249,24 +262,46 @@ public partial class OperationViewModel
 
          async Task RunBarAsync(OperationBarViewModel bar)
          {
-            DateTimeOffset? testStarted = null;
-            OperationRunData? csvData = null;
-            (StationCondition Station, BarChip.Flow.Configuration.FlowNode Node)? csv = null;
+            var run = ProductionRun.Create(bar.Id, bar.Name, bar.ChipCount, stations.Select(s => new TestRunStation { StationId = s.Id, StationName = s.Name }),
+               configurationJson, csvFileInfo.Tester, common.OperationCondition.Simulation, bar.LatestRunIds.GetValueOrDefault(key));
+            using var roundLog = Serilog.Context.LogContext.PushProperty("TestRunId", run.Id);
+            run.SlotNumber = bar.SlotNumber;
+            run.CsvTemplateJson = csvTemplate is null ? null : FileOperation.Csv.CsvDocumentJson.Serialize(csvTemplate);
+            run.CsvFileJson = Newtonsoft.Json.JsonConvert.SerializeObject(csvFileInfo with { BarId = bar.Name, BarName = bar.Name });
+            await _resultStore.BeginAsync(run);
+            bar.LatestRunIds[key] = run.Id;
+            // 一次整线复测先清空全部参与工位的显示记录，不能借用上一轮结果。
+            foreach (var chip in bar.Chips)
+               foreach (var station in stations) chip.Records.Remove(station.Id);
+            if (!IsIndependent) bar.CurrentRunId = run.Id;
+            var exportRequested = false;
             var endedEarly = false;
             try
             {
                for (var i = 0; i < stations.Length; i++)
                {
                   var station = stations[i]; var stage = bar.Stages.Single(s => s.StationId == station.Id);
+                  using var stationLog = Serilog.Context.LogContext.PushProperty("StationId", station.Id);
                   var started = false;
                   DispatcherTimer? curveTimer = null;
+                  var pendingMeasurements = System.Threading.Channels.Channel.CreateBounded<OperationChipMeasurement>(32);
+                  void DrainMeasurements()
+                  {
+                     var changed = false;
+                     while (pendingMeasurements.Reader.TryRead(out var measurement))
+                     { RecordMeasurement(station, bar, stage, common, measurement, false); changed = true; }
+                     if (!changed) return;
+                     bar.RefreshTotals(); RefreshResults();
+                     if (DetailTab != 0) RefreshCharts();
+                     NotifyState();
+                  }
                   try
                   {
                      if (job.Paused && job.ResumeSignal is { } signal) await signal.Task.WaitAsync(job.Cancellation.Token);
                      job.Cancellation.Token.ThrowIfCancellationRequested();
-                     testStarted ??= DateTimeOffset.Now;
                      // 仅在该阶段真正开始时重置最新结果；历史记录与其它独立工位保持原样。
                      stage.CompletedChips = 0; stage.EndCompleted = false;
+                     _stationYield[station.Id] = (0, 0);
                      foreach (var chip in bar.Chips) chip.Records.Remove(station.Id);
                      started = true; stage.State = station.State = OperationState.Running;
                      bar.RefreshTotals();
@@ -280,20 +315,44 @@ public partial class OperationViewModel
                      }
                      job.ActiveBars[station.Id] = bar; NotifyState();
                      var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
-                        PointSourceCatalogue.Capture(snapshots[i]));
-                     var progress = new Callback<FlowNodeRunProgress>(p => OnUi(() =>
+                        PointSourceCatalogue.Capture(snapshots[i]))
                      {
-                        if (p.State is FlowNodeRunState.Running or FlowNodeRunState.Waiting) station.CurrentStep = p.Name;
-                     }));
-                     var logger = new RunLogger(entry => OnUi(() => AddLog(station.Name, entry.Message)));
-                     var records = new Callback<OperationChipMeasurement>(m =>
+                        TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
+                        Product = common.OperationCondition.Product, Batch = common.OperationCondition.Batch, Wafer = common.OperationCondition.Wafer
+                     };
+                     var latestStep = "";
+                     var stepQueued = 0;
+                     var progress = new Callback<FlowNodeRunProgress>(p =>
                      {
-                        // This callback used to write SQLite before updating the UI.
-                        // ResultItem persistence is now explicitly controlled by the caller; this path is session-only.
-                        OnUi(() => RecordMeasurement(station, bar, stage, common, m));
+                        if (p.State is FlowNodeRunState.Completed or FlowNodeRunState.Failed or FlowNodeRunState.Cancelled or FlowNodeRunState.Skipped)
+                           Serilog.Log.Information("轮次 {TestRunId} 工位 {StationId} 节点 {NodeId} 状态 {State} 耗时 {ElapsedMs} 错误 {Error}",
+                              run.Id, station.Id, p.NodeId, p.State, p.Elapsed.TotalMilliseconds, p.Error);
+                        if (p.State is not (FlowNodeRunState.Running or FlowNodeRunState.Waiting)) return;
+                        Volatile.Write(ref latestStep, p.Name);
+                        if (Interlocked.Exchange(ref stepQueued, 1) != 0) return;
+                        _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                        {
+                           Interlocked.Exchange(ref stepQueued, 0);
+                           if (job.ActiveBars.GetValueOrDefault(station.Id) == bar && station.State is OperationState.Running or OperationState.Paused)
+                              station.CurrentStep = Volatile.Read(ref latestStep);
+                        }));
                      });
+                     var logger = new RunLogger(entry =>
+                     {
+                        Serilog.Log.Write(entry.Level == FlowLogLevel.Error ? Serilog.Events.LogEventLevel.Error :
+                           entry.Level == FlowLogLevel.Warning ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Information,
+                           entry.Exception, "轮次 {TestRunId} 工位 {StationId}: {Message}", run.Id, station.Id, entry.Message);
+                        QueueLog(station.Name, entry.Message);
+                     });
+                     var records = new Callback<OperationChipMeasurement>(_ => { });
+                     async Task Commit(OperationChipMeasurement m)
+                     {
+                        await _resultStore.CommitAsync(m).ConfigureAwait(false);
+                        await pendingMeasurements.Writer.WriteAsync(m).ConfigureAwait(false);
+                     }
                      var scope = session.CreateScope(station.Id);
-                     var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records, job.Cancellation.Token, scope));
+                     var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records,
+                        job.Cancellation.Token, scope, common.OperationCondition.Simulation, Commit));
                      job.Runners[station.Id] = runner;
                      // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
                      // 定时器与本次工位/Bar 运行同生共灭，没有跨 Chip、跨任务滞留的预览回调。
@@ -301,6 +360,7 @@ public partial class OperationViewModel
                      curveTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
                      curveTimer.Tick += (_, _) =>
                      {
+                        DrainMeasurements();
                         if (job.Cancellation.IsCancellationRequested || data.CaptureCurveUpdate(ref curveVersion) is not { } update) return;
                         foreach (var chart in station.Charts)
                         {
@@ -316,6 +376,7 @@ public partial class OperationViewModel
                         if (state == FlowExecutionState.Running && job.Paused) TryControl(runner.Control, true);
                      };
                      var result = await Task.Run(() => runner.RunAsync(data, job.Cancellation.Token));
+                     DrainMeasurements();
                      if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
                      if (result.State == FlowExecutionState.EndedEarly)
                      {
@@ -326,32 +387,7 @@ public partial class OperationViewModel
                         continue;
                      }
                      if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
-                     if (csv is null && data.DeferredCsvNodeId is { } exportId)
-                     {
-                        csv = (snapshots[i], snapshots[i].FlowConfiguration!.Nodes.Single(n => n.Id == exportId));
-                        csvData = data;
-                     }
-                     if (!endedEarly && i == stations.Length - 1 && csv is { } output && csvData is not null)
-                     {
-                        // 所需结果已经由 RecordMeasurement 写入现有记录；在最后一个工位结束后组装一次。
-                        var file = csvFileInfo with
-                        {
-                           BarId = csvData.BarName, BarName = csvData.BarName,
-                           TestStartTime = testStarted, TestEndTime = DateTimeOffset.Now, ExportTime = DateTimeOffset.Now
-                        };
-                        csvData.CsvTemplate = await LoadCsvTemplateAsync(common, job.Cancellation.Token);
-                        csvData.CsvReport = CreateCsvReport(bar, snapshots.Select(s => s.Id), file);
-                        var exportRunner = await Task.Run(() => execution.CreateCsvRunner(output.Station, output.Node, common,
-                           progress, logger, job.Cancellation.Token));
-                        job.Runners[station.Id] = exportRunner;
-                        exportRunner.Control.StateChanged += (_, state) =>
-                        {
-                           if (state == FlowExecutionState.Running && job.Paused) TryControl(exportRunner.Control, true);
-                        };
-                        result = await Task.Run(() => exportRunner.RunAsync(csvData, job.Cancellation.Token));
-                        if (result.State == FlowExecutionState.Cancelled) throw new OperationCanceledException(job.Cancellation.Token);
-                        if (result.State != FlowExecutionState.Completed) throw result.Error ?? new InvalidOperationException(Language.LangService.Instance.GetValue("UiFlowExecutionFailed"));
-                     }
+                     exportRequested |= data.DeferredCsvNodeId.HasValue;
                      stage.State = station.State = OperationState.Completed; stage.EndCompleted = true;
                      station.CurrentStep = Language.LangService.Instance.GetValue("UiEndHandlerCompleted");
                   }
@@ -368,19 +404,33 @@ public partial class OperationViewModel
                   }
                   finally
                   {
+                     DrainMeasurements();
                      curveTimer?.Stop();
                      job.Runners.Remove(station.Id); job.ActiveBars.Remove(station.Id);
                   }
                }
+               run.ExportRequested = exportRequested;
+               await _resultStore.FinishAsync(run, endedEarly ? "Interrupted" : "Completed");
+               if (!endedEarly && exportRequested && csvTemplate is not null)
+               {
+                  try { AddLog("CSV", await _resultStore.RetryExportAsync(run.Id, job.Cancellation.Token)); }
+                  catch (Exception ex)
+                  {
+                     Message = $"测量已完成，CSV 导出失败，可从历史记录重试：{ex.GetBaseException().Message}";
+                     Serilog.Log.Error(ex, "轮次 {TestRunId} 导出失败", run.Id);
+                     AddLog("CSV", Message);
+                  }
+               }
+            }
+            catch
+            {
+               if (run.State == "Running") await _resultStore.FinishAsync(run, job.Cancellation.IsCancellationRequested ? "Interrupted" : "Failed");
+               throw;
             }
             finally
             {
                bar.RefreshTotals(); NotifyState();
-               if (bar.Stages.Count > 0 && bar.Stages.All(s => s.State == OperationState.Completed))
-               {
-                  _productionStatistics.MarkBarCompleted(bar.Id, DateTimeOffset.UtcNow);
-                  OnSessionResultsChanged();
-               }
+               OnSessionResultsChanged();
             }
          }
       }
@@ -418,24 +468,31 @@ public partial class OperationViewModel
    /// <param name="common">每行输出的公共字段键。</param>
    /// <param name="measurement">测量结果。</param>
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStageViewModel stage,
-      ProcessCondition common, OperationChipMeasurement measurement)
+      ProcessCondition common, OperationChipMeasurement measurement, bool refresh = true)
    {
       foreach (var chart in station.Charts) chart.IsMeasurementComplete = true;
       var row = new OperationResultRowViewModel(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
          measurement, station.Charts.Select(c => c.Copy()).ToArray());
-      _records.Add(row); bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
-      _productionStatistics.Append(row, bar.Mode == OperationMode.Independent
-         ? new[] { station.Id } : common.StationConditions.Select(s => s.Id));
+      // 曲线已经持久化，记录列表只保留元数据，查看时读取一颗的原始曲线。
+      row = row with { Measurement = measurement with { Curves = new Dictionary<string, IReadOnlyList<OperationCurveSeries>>() },
+         Charts = row.Charts.Select(c => { c.Series = Array.Empty<OperationCurveSeries>(); return c; }).ToArray() };
+      _records.Add(row);
+      if (_records.Count > 200) _records.RemoveRange(0, _records.Count - 200);
+      bar.Chips[measurement.ChipNumber - 1].Records[station.Id] = row;
       stage.CompletedChips++; station.ChipNumber = measurement.ChipNumber; station.RecordCount++;
-      var judged = _records.Where(r => r.StationId == station.Id)
-         .GroupBy(r => (r.Bar.Id, r.ChipNumber)).Select(g => g.Last()).Where(r => r.Measurement.Passed.HasValue).ToArray();
-      station.Yield = judged.Length == 0 ? "—" : $"{100d * judged.Count(r => r.Measurement.Passed == true) / judged.Length:F1}%";
+      var counts = _stationYield.GetValueOrDefault(station.Id);
+      if (measurement.Passed.HasValue) counts.Judged++;
+      if (measurement.Passed == true) counts.Ok++;
+      _stationYield[station.Id] = counts;
+      station.Yield = counts.Judged == 0 ? "—" : $"{100d * counts.Ok / counts.Judged:F1}%";
       foreach (var chart in station.Charts) chart.Series = measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
-      bar.RefreshTotals(); RefreshResults();
-      if (DetailTab != 0) RefreshCharts();
-      NotifyState();
-      OnSessionResultsChanged();
+      if (refresh)
+      {
+         bar.RefreshTotals(); RefreshResults();
+         if (DetailTab != 0) RefreshCharts();
+         NotifyState();
+      }
    }
    /// <summary>
    /// 添加运行日志。
@@ -447,11 +504,20 @@ public partial class OperationViewModel
       Logs.Insert(0, new(DateTimeOffset.Now, station, message));
       while (Logs.Count > 500) Logs.RemoveAt(Logs.Count - 1);
    }
-   /// <summary>
-   /// 在界面线程执行状态更新。
-   /// </summary>
-   /// <param name="action">流程动作。</param>
-   private void OnUi(Action action) => _dispatcher.Invoke(action);
+   private readonly Dictionary<Guid, (int Judged, int Ok)> _stationYield = new();
+   private readonly System.Collections.Concurrent.ConcurrentQueue<(string Station, string Message)> _pendingLogs = new();
+   private int _logFlushQueued;
+   private void QueueLog(string station, string message)
+   {
+      _pendingLogs.Enqueue((station, message));
+      while (_pendingLogs.Count > 500) _pendingLogs.TryDequeue(out _);
+      if (Interlocked.Exchange(ref _logFlushQueued, 1) != 0) return;
+      _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+      {
+         Interlocked.Exchange(ref _logFlushQueued, 0);
+         while (_pendingLogs.TryDequeue(out var item)) AddLog(item.Station, item.Message);
+      }));
+   }
    /// <summary>
    /// 尝试取得当前运行任务的控制器。
    /// </summary>

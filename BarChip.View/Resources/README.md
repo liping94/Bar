@@ -2,6 +2,8 @@
 
 应用和设计器统一引用 `BarChip.View/Resources/Resources.xaml`。样式在应用级加载；页面使用 `StaticResource` 引用，主题颜色继续使用 `DynamicResource`。
 
+历史时间显示复用该入口登记的 `LocalTimeConverter`：存储采用 UTC，界面转换为本地时间，不改写持久化值。
+
 | 位置 | 职责 |
 | --- | --- |
 | `BarChip.Share/Styles` | 公共控件模板、输入控件、按钮、复选框、文字角色及默认样式 |

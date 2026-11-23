@@ -13,6 +13,8 @@ using BarChip.Common.Models;
 using Conditions;
 using Services;
 using CommunityToolkit.Mvvm.Input;
+using HandyControl.Controls;
+using HandyControl.Data;
 
 public partial class ClassificationViewModel : StationPageViewModel
 {
@@ -59,14 +61,6 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// 属性配置摘要。
     /// </summary>
     [Language.LocalizedProperty] public string PropertySummary => Language.LangService.Instance.Format("Ui0Properties1Enabled", GradeProperties.Count, AvailableMetrics.Count);
-    /// <summary>
-    /// 错误说明。
-    /// </summary>
-    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
-    /// <summary>
-    /// 是否具有错误信息。
-    /// </summary>
-    public bool HasError => ErrorMessage.Length > 0;
     /// <summary>
     /// 是否打开颜色选择器。
     /// </summary>
@@ -116,7 +110,7 @@ public partial class ClassificationViewModel : StationPageViewModel
         _sourceObserver?.Dispose(); _sourceObserver = null;
     }
     /// <summary>
-    /// 档位名称或颜色变化后重新校验并发布配置变更；测量点来源监听不包含档位信息。
+    /// 档位名称或颜色变化后发布配置变更；测量点来源监听不包含档位信息。
     /// </summary>
     /// <param name="sender">发生变化的档位。</param>
     /// <param name="e">属性变更信息。</param>
@@ -197,13 +191,14 @@ public partial class ClassificationViewModel : StationPageViewModel
                 if (index < 0) AvailableMetrics.Insert(i, enabled[i]); else if (index != i) AvailableMetrics.Move(index, i);
             }
             foreach (var rule in Rules) rule.Refresh();
-            RefreshTree(); Validate();
+            RefreshTree();
         }
         catch (Exception ex)
         {
             AvailableMetrics.Clear(); GradeProperties.Clear(); VisibleGradeNodes.Clear();
             foreach (var rule in Rules) rule.Refresh();
-            ErrorMessage = ex.Message;
+            // 目录加载异常使用共享通知，页面不保留底部错误摘要。
+            Growl.Error(new GrowlInfo { Message = ex.Message, Token = "HomePage" });
         }
         finally { _refreshing = false; RefreshState(); }
     }
@@ -227,20 +222,12 @@ public partial class ClassificationViewModel : StationPageViewModel
         else while (Settings.EnabledMetricKeys.Remove(node.Key)) { }
     }
     /// <summary>
-    /// 检查配置的内容和引用是否有效。
-    /// </summary>
-    private void Validate()
-    {
-        try { ErrorMessage = Station is null ? "" : ClassificationService.Validate(Station).FirstOrDefault() ?? ""; }
-        catch (Exception ex) { ErrorMessage = ex.Message; }
-    }
-    /// <summary>
     /// 标记编辑内容变化并刷新相关状态。
     /// </summary>
     private void Edited()
     {
         if (_refreshing) return;
-        Validate(); RefreshState();
+        RefreshState();
         if (Station is not null) _context.NotifyStationConfigurationChanged(Station.Id);
     }
     /// <summary>
@@ -248,7 +235,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// </summary>
     private void RefreshState()
     {
-        foreach (var name in new[] { nameof(HasStation), nameof(HasRules), nameof(PropertySummary), nameof(HasError) }) RaisePropertyChanged(name);
+        foreach (var name in new[] { nameof(HasStation), nameof(HasRules), nameof(PropertySummary) }) RaisePropertyChanged(name);
         AddRuleCommand.NotifyCanExecuteChanged(); EnableAllCommand.NotifyCanExecuteChanged(); DisableAllCommand.NotifyCanExecuteChanged();
     }
     /// <summary>

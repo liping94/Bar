@@ -211,7 +211,15 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" x:Name="Title" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info.Description}" VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="{TemplateBinding Foreground}" Text="{Binding Info.Description}"/>
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                x:Name="Title"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTip="{Binding Info.Description}"
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Left"
+                                                Foreground="{Binding Info.LabelColor}"
+                                                Text="{Binding Info.Description}" />
                                             <Button Style="{StaticResource StationListEditAction}" ToolTip="{DynamicResource UiEdit2}" ToolTipService.InitialShowDelay="0" Grid.Column="1" Height="20" Width="20" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.ModifyStationCommand}" CommandParameter="{Binding .}">
                                                 <Image>
                                                     <Image.Style>

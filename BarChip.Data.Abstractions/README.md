@@ -1,8 +1,8 @@
-﻿# BarChip.Data.Abstractions
+# BarChip.Data.Abstractions
 
 面向 `net6.0` 的数据库契约。`IDatabaseServiceFactory` 按 `DatabaseProvider` 和连接名称创建固定连接的 `IDataService`；业务用泛型方法操作实体。
 
-`Storage.cs` 定义仓储、会话、查询、分页、索引和 JSON 列等接口及特性。会话回调将一组操作绑定到同一受控会话；调用方不应在回调内重新进入外层服务。实体主键、字段和查询表达式受实现层的校验约束。
+`Storage.cs` 定义仓储、会话、查询、分页、索引、JSON 列和长文本列等接口及特性。`JsonColumn` 序列化复杂对象，`TextColumn` 原样保存长字符串。会话回调将一组操作绑定到同一受控会话；调用方不应在回调内重新进入外层服务。实体主键、字段和查询表达式受实现层的校验约束。
 
 应用注册工厂，具体业务决定连接选择和写入时机。该契约不包含“测试完成后自动保存”的约定。
 

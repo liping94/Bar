@@ -87,16 +87,7 @@
     </UserControl.Resources>
     <Grid
         x:Name="Root">
-        <Grid.RowDefinitions>
-            <RowDefinition
-                Height="Auto" />
-            <RowDefinition
-                Height="*" />
-            <RowDefinition
-                Height="Auto" />
-        </Grid.RowDefinitions>
         <Grid
-            Grid.Row="1"
             IsEnabled="{Binding HasStation}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition
@@ -668,18 +659,6 @@
                 </Grid>
             </Border>
         </Grid>
-        <Border
-            Grid.Row="2"
-            Visibility="{Binding HasError,Converter={StaticResource GradeVisible}}"
-            Background="{DynamicResource SurfaceAltBrush}"
-            CornerRadius="5"
-            Padding="12,9"
-            Margin="0,10,0,0">
-            <TextBlock
-                Text="{loc:Display Messages=True, Value={Binding ErrorMessage}}"
-                Foreground="{DynamicResource WarningBrush}"
-                TextWrapping="Wrap" />
-        </Border>
         <Popup
             x:Name="GradeColorPopup"
             IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"

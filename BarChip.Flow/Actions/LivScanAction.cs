@@ -1,4 +1,4 @@
-﻿using BarChip.Flow.Operation;
+using BarChip.Flow.Operation;
 using FlowEngine;
 
 using BarChip.Hardware.Abstractions;
@@ -9,7 +9,7 @@ namespace BarChip.Flow.Actions;
 /// 初始化 LivScanAction 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-[FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true)]
+[FlowAction("builtin.liv", "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
 public class LivScanAction(IStationHardware hardware) : BaseAction
 {
    /// <summary>

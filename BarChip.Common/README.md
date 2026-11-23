@@ -1,4 +1,4 @@
-﻿# BarChip.Common
+# BarChip.Common
 
 面向 `net6.0` 的公共模型和业务规则，不依赖 WPF。包含应用信息、计量条件基础类型、属性映射工具和测试结果模型。
 
@@ -12,7 +12,7 @@ Common 不引用 View、Flow、FileOperation 或语言类库。`CsvFieldAttribut
 
 ## 测试结果与判定
 
-`BarInfo`、`ChipInfo` 组织实物身份和运行数据。`ResultItem` 是一颗 Chip 在一个工位的一次完整测试记录，直接映射 `TestResult`；`BarTestRun` 固定本轮计划，`ChipTestSummary` 保存全工位结论及所采用的结果 ID。详细字段职责、重测规则和接入示例见 [测试数据模型说明](测试数据模型说明.md)。这些模型不自动接入插入流程。
+`BarInfo`、`ChipInfo` 组织实物身份和运行数据。`ResultItem` 是一颗 Chip 在一个工位的一次完整测试记录，直接映射 `TestResult`；`BarTestRun` 固定本轮计划，`ChipTestSummary` 保存全工位结论及所采用的结果 ID。详细字段职责、重测规则和接入示例见 [测试数据模型说明](测试数据模型说明.md)。生产入口通过 Flow 的 ProductionResultStore 保存轮次与逐颗结果；模型本身保持不依赖存储实现。
 
 `OsaPoint` 是带稳定 `PointId` 的光谱结果。`Snapshot` 保留当前记录身份并深拷贝测量集合，避免后续测试修改历史记录。`GradeAttribute` 声明可判定的数值指标及显示说明；`ExportNameAttribute` 独立声明可导出属性，字符串、日期等字段无需添加 `Grade`。`ResultExportMetadata` 发现 `ResultItem` 及已声明点集合中的导出字段；仅有 `Grade` 而没有 `ExportName` 的字段不出现在导出列表中。
 

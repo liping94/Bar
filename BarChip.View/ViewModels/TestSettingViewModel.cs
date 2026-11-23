@@ -232,6 +232,7 @@ public partial class TestSettingViewModel(
          {
             Description = LangService.Instance.Format("UiStation02", Stations!.Count + 1),
             Prefix = "",
+            LabelColor = StationLabelColors.Next(Stations.Select(station => station.Info!.LabelColor)),
             Index = Stations.Select(station => station.Info!.Index).DefaultIfEmpty(-1).Max() + 1
          }, hardware)).GetResultAsync<StationInfoBase?>();
       if (info is not null)
@@ -281,7 +282,7 @@ public partial class TestSettingViewModel(
    {
       if (Stations?.Contains(station) != true || station.Info is not { } saved)
          return;
-      if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index
+      if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index && saved.LabelColor == info.LabelColor
           && saved.DeviceBindings.SequenceEqual(info.DeviceBindings))
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。

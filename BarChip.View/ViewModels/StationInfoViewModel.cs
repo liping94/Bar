@@ -7,6 +7,7 @@ using Prism.Mvvm;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Windows.Media;
 using BarChip.Hardware.Abstractions;
 
 namespace BarChip.View.ViewModels;
@@ -20,7 +21,13 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public StationInfoBase? Result
    {
       get;
-      set => SetProperty(ref field, value);
+      set
+      {
+         if (ReferenceEquals(field, value)) return;
+         CancelColor();
+         SetProperty(ref field, value);
+         RefreshLabelColor();
+      }
    } = new();
 
    /// <summary>
@@ -43,6 +50,72 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public string ErrorMessage { get; private set => SetProperty(ref field, value); } = "";
    public event EventHandler? Changed;
 
+   private StationInfoBase? _colorTarget;
+   /// <summary>预设色选中项；自定义色不属于调色板时，不让列表的空选择覆盖配置。</summary>
+   public string? SelectedPresetColor
+   {
+      get => StationLabelColors.Palette.FirstOrDefault(color => string.Equals(color, Result?.LabelColor, StringComparison.OrdinalIgnoreCase));
+      set
+      {
+         if (Result is null || value is null || !StationLabelColors.Palette.Contains(value)) return;
+         CancelColor();
+         Result.LabelColor = value;
+      }
+   }
+
+   /// <summary>颜色弹窗只编辑草稿，确认前不修改工位配置。</summary>
+   public Brush ColorDraft
+   {
+      get;
+      set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(LabelColorPreviewBrush)); }
+   } = Brushes.Transparent;
+
+   public bool IsColorPickerOpen
+   {
+      get;
+      set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(LabelColorPreviewBrush)); }
+   }
+
+   /// <summary>工位名称和自定义按钮共用当前颜色预览。</summary>
+   public Brush LabelColorPreviewBrush => IsColorPickerOpen && ColorDraft is SolidColorBrush draft
+      ? new SolidColorBrush(Color.FromRgb(draft.Color.R, draft.Color.G, draft.Color.B))
+      : new SolidColorBrush((Color)ColorConverter.ConvertFromString(
+         PlotConfigurationRules.ValidColor(Result?.LabelColor) ? Result!.LabelColor : StationLabelColors.ForIndex(0)));
+
+   private void RefreshLabelColor()
+   {
+      RaisePropertyChanged(nameof(SelectedPresetColor));
+      RaisePropertyChanged(nameof(LabelColorPreviewBrush));
+   }
+
+   /// <summary>从当前工位颜色打开项目共用的颜色选择器。</summary>
+   [RelayCommand]
+   private void OpenColorPicker()
+   {
+      if (Result is null) return;
+      CancelColor();
+      _colorTarget = Result;
+      ColorDraft = LabelColorPreviewBrush;
+      IsColorPickerOpen = true;
+   }
+
+   /// <summary>确认时保存不透明 RGB，避免标签因透明度而变得不可见。</summary>
+   [RelayCommand]
+   private void ConfirmColor()
+   {
+      if (IsColorPickerOpen && _colorTarget is not null && ReferenceEquals(_colorTarget, Result) && ColorDraft is SolidColorBrush brush)
+         _colorTarget.LabelColor = $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}";
+      CancelColor();
+   }
+
+   /// <summary>取消或关闭浮层时丢弃临时颜色。</summary>
+   [RelayCommand]
+   private void CancelColor()
+   {
+      IsColorPickerOpen = false;
+      _colorTarget = null;
+   }
+
    /// <summary>
    /// 初始化当前对象的编辑或运行状态。
    /// </summary>
@@ -52,7 +125,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public void Initialize(StationInfoBase draft, HardwareService hardware, Func<string, IReadOnlyList<string>>? references = null)
    {
       Dispose();
-      Result = new StationInfoBase { Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index, DeviceBindings = draft.DeviceBindings.ToList() };
+      Result = new StationInfoBase { Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index, LabelColor = draft.LabelColor, DeviceBindings = draft.DeviceBindings.ToList() };
       _references = references ?? (_ => Array.Empty<string>());
       Groups.Clear();
       foreach (var kind in new[] { HardwareKind.SourceMeter, HardwareKind.Spectrometer, HardwareKind.MotionController })
@@ -69,6 +142,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    private void InputChanged(object? sender, PropertyChangedEventArgs e)
    {
       if (e.PropertyName is nameof(StationDeviceBindingViewModel.IsReplacing)) return;
+      if (ReferenceEquals(sender, Result) && e.PropertyName == nameof(StationInfoBase.LabelColor)) RefreshLabelColor();
       Changed?.Invoke(this, EventArgs.Empty);
    }
 
@@ -83,6 +157,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    internal StationInfoBase ReadDraft() => new()
    {
       Description = Result?.Description, Prefix = Result?.Prefix, Index = Result?.Index ?? 0,
+      LabelColor = Result?.LabelColor ?? StationLabelColors.ForIndex(0),
       DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
          .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList()
    };
@@ -90,6 +165,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    internal void AcceptChanges(StationInfoBase info)
    {
       Result!.Description = info.Description; Result.Prefix = info.Prefix;
+      Result.LabelColor = info.LabelColor;
       Result.DeviceBindings = info.DeviceBindings.ToList();
       foreach (var row in AllBindings)
       {
@@ -156,7 +232,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
             if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
                throw new ArgumentException(Language.LangService.Instance.Format("UiKey0IsUsedBy1UpdateTheCalling", row.OriginalKey, string.Join("、", used)));
          }
-         info = new() { Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index, DeviceBindings = bindings };
+         info = new() { Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index, LabelColor = Result.LabelColor, DeviceBindings = bindings };
       }
       catch (ArgumentException ex) { ErrorMessage = ex.Message; return false; }
       ErrorMessage = "";
@@ -168,6 +244,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// </summary>
    public void Dispose()
    {
+      CancelColor();
       if (Result is not null) Result.PropertyChanged -= InputChanged;
       foreach (var group in Groups)
       {

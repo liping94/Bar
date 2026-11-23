@@ -37,6 +37,7 @@ public partial class StationConfigurationViewModel
       var number = Stations.Count + 1;
       while (Stations.Any(s => s.Info?.Description == Language.LangService.Instance.Format("UiStation02", number))) number++;
       Workspace.AddStation(new() { Description = Language.LangService.Instance.Format("UiStation02", number), Prefix = "",
+         LabelColor = StationLabelColors.Next(Stations.Select(s => s.Info?.LabelColor ?? StationLabelColors.ForIndex(0))),
          Index = Stations.Select(s => s.Info?.Index ?? -1).DefaultIfEmpty(-1).Max() + 1 });
       CurrentTab = "Basic";
    }
@@ -44,7 +45,7 @@ public partial class StationConfigurationViewModel
    private bool IsCurrentModel(StationEdit edit) => _context.Condition?.StationConditions.Contains(edit.Station) == true;
    private static string Fingerprint(StationInfoBase input) => JsonConvert.SerializeObject(new
    {
-      input.Description, input.Prefix, input.Index, Bindings = input.DeviceBindings.OrderBy(b => b.Id)
+      input.Description, input.Prefix, input.Index, input.LabelColor, Bindings = input.DeviceBindings.OrderBy(b => b.Id)
    });
 
    private StationEdit CreateEdit(StationCondition station, StationInfoBase input)
@@ -59,6 +60,7 @@ public partial class StationConfigurationViewModel
 
    private void SelectEditor()
    {
+      Editor?.CancelColorCommand.Execute(null);
       foreach (var pair in _edits.Where(p => !IsCurrentModel(p.Value)).ToArray()) RemoveEdit(pair.Key);
       if (CurrentStation is not { Info: { } info } station) { Editor = null; NotifyDraftState(); return; }
       if (!_edits.TryGetValue(station.Id, out var edit)) _edits.Add(station.Id, edit = CreateEdit(station, info));

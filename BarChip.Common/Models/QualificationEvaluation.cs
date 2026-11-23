@@ -1,5 +1,7 @@
 ﻿namespace BarChip.Common.Models;
 
+using Newtonsoft.Json;
+
 /// <summary>
 /// 表示单条合格规则或合格性汇总结果的状态。
 /// </summary>
@@ -45,8 +47,11 @@ public sealed class QualificationEvaluationResult
     /// 复制逐条判定明细并计算总体状态。
     /// </summary>
     /// <param name="items">由规则判定生成的非空引用明细序列；允许为空序列。</param>
+    [JsonConstructor]
     internal QualificationEvaluationResult(IEnumerable<QualificationMatchResult> items)
     {
+        // 历史恢复同样从逐条明细计算总体状态，避免持久化的两个结论不一致。
+        ArgumentNullException.ThrowIfNull(items);
         Items = Array.AsReadOnly(items.ToArray());
         Status = Items.Count == 0 ? QualificationStatus.NotConfigured
             : Items.Any(i => i.Status == QualificationStatus.InvalidResult) ? QualificationStatus.InvalidResult

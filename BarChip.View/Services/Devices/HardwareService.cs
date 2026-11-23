@@ -233,7 +233,16 @@ public sealed class HardwareService : IDisposable
    /// 异步加载配置并初始化当前对象。
    /// </summary>
    /// <returns>表示异步操作完成的任务。</returns>
-   public Task InitializeAsync() => _initialization ??= LoadAsync();
+   public Task InitializeAsync()
+   {
+      lock (_initializationSync)
+      {
+         // 失败后下一次加载可重试，正在执行的初始化仍由调用方共享。
+         if (_initialization is null || _initialization.IsFaulted || _initialization.IsCanceled) _initialization = LoadAsync();
+         return _initialization;
+      }
+   }
+   private readonly object _initializationSync = new();
    /// <summary>
    /// 获取设备运行状态。
    /// </summary>
@@ -371,14 +380,18 @@ public sealed class HardwareService : IDisposable
    /// </summary>
    /// <param name="id">稳定标识。</param>
    /// <returns>表示异步操作完成的任务。</returns>
-   public async Task ConnectAsync(Guid id)
+   public async Task ConnectAsync(Guid id, CancellationToken cancellationToken = default)
    {
+      if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+      using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      // 手动连接与启动连接都必须等待驱动释放，不能在窗口关闭后留下迟到的连接。
+      using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
       await InitializeAsync();
+      if (cancellation.IsCancellationRequested) return;
       if (_disposed) throw new ObjectDisposedException(nameof(HardwareService));
       var runtime = GetRuntime(id);
       if (runtime.IsLocked) return;
       var configuration = _devices.Single(info => info.Id == id).Copy();
-      using var cancellation = new CancellationTokenSource();
       runtime.Cancellation = cancellation;
       runtime.IsCancelling = false;
       runtime.Message = "";
@@ -468,6 +481,8 @@ public sealed class HardwareService : IDisposable
    /// <returns>表示异步操作完成的任务。</returns>
    public async Task DisconnectAsync(Guid id)
    {
+      if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+      using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(() => { });
       var runtime = GetRuntime(id);
       if (runtime.Status is not (HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting or HardwareConnectionStatus.Failed)) return;
       // 在更改界面状态前原子地拒绝占用；设备服务负责连接的唯一释放。
@@ -491,10 +506,11 @@ public sealed class HardwareService : IDisposable
    /// 连接已配置为启动时自动连接的设备。
    /// </summary>
    /// <returns>表示异步操作完成的任务。</returns>
-   public async Task ConnectOnStartupAsync()
+   public async Task ConnectOnStartupAsync(CancellationToken cancellationToken = default)
    {
       await InitializeAsync();
-      await Task.WhenAll(_devices.Where(info => info.AutoConnect).Select(info => ConnectAsync(info.Id)));
+      cancellationToken.ThrowIfCancellationRequested();
+      await Task.WhenAll(_devices.Where(info => info.AutoConnect).Select(info => ConnectAsync(info.Id, cancellationToken)));
    }
 
    /// <summary>

@@ -63,7 +63,7 @@ internal sealed class SourceRangeSynchronizationService
     /// 协调工位条件与当前设备档位，返回是否发生引用变化。
     /// </summary>
     /// <param name="station">工位。</param>
-    /// <returns>引用或兼容量程文本发生变化时为 true，否则为 false。</returns>
+    /// <returns>档位引用或显示文本发生变化时为 true，否则为 false。</returns>
     internal bool Synchronize(StationCondition station)
     {
         if (IsSynchronizing || !Hardware.IsCatalogLoaded || !_context.ParametersLoaded) return false;
@@ -96,18 +96,9 @@ internal sealed class SourceRangeSynchronizationService
                 var key = Key(ea.SourceDeviceKey);
                 var device = SourceRangeSelections.Device(Hardware, station, key);
                 if (ea.SourceDeviceKey != key) { ea.SourceDeviceKey = key; changed = true; }
-                void ApplyEa(SourceRangeRole role, InstrumentRange? selection, string text, Action<string> setText, Action<InstrumentRange?> setSelection)
-                {
-                    var next = SourceRangeSelections.Reconcile(device,key,role,selection ?? SourceRangeSelections.ParseLegacy(text));
-                    var nextText = next?.DisplayText ?? "";
-                    if (selection == next && text == nextText) return;
-                    setText(nextText);
-                    setSelection(next); // 兼容字符串的 setter 会清空稳定引用，必须最后写回。
-                    changed = true;
-                }
-                ApplyEa(SourceRangeRole.Current, ea.CurrentRangeSelection, ea.EaCurrentRange, text => ea.EaCurrentRange = text, r => ea.CurrentRangeSelection = r);
-                ApplyEa(SourceRangeRole.Power, ea.FrontRangeSelection, ea.FrontPowerRange, text => ea.FrontPowerRange = text, r => ea.FrontRangeSelection = r);
-                ApplyEa(SourceRangeRole.Backlight, ea.BackRangeSelection, ea.BackPowerRange, text => ea.BackPowerRange = text, r => ea.BackRangeSelection = r);
+                Apply(ea.CurrentRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Current,ea.CurrentRangeSelection), r => ea.CurrentRangeSelection = r);
+                Apply(ea.FrontRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Power,ea.FrontRangeSelection), r => ea.FrontRangeSelection = r);
+                Apply(ea.BackRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Backlight,ea.BackRangeSelection), r => ea.BackRangeSelection = r);
             }
             return changed;
         }

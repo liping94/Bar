@@ -6,10 +6,10 @@ using Newtonsoft.Json;
 namespace BarChip.View.Services.Plots;
 
 /// <summary>
-/// 按工位独立保存曲线库，并兼容旧公共曲线文件的首次迁移。
+/// 按工位独立保存曲线库，只读取当前结构。
 /// </summary>
-/// <param name="legacyKey">旧版配置的存储键。</param>
-public sealed class StationPlotConfigurationStore(string legacyKey)
+/// <param name="storageKey">曲线配置的存储键。</param>
+public sealed class StationPlotConfigurationStore(string storageKey)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Dictionary<Guid, PlotTypeLibrary> _libraries = new();
@@ -17,9 +17,9 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
     /// <summary>
     /// 生成工位曲线配置文件使用的存储键。
     /// </summary>
-    /// <param name="legacyKey">旧版配置的存储键。</param>
+    /// <param name="storageKey">曲线配置的存储键。</param>
     /// <returns>工位曲线配置文件使用的存储键。</returns>
-    public static string StorageKey(string legacyKey) => legacyKey + "-stations.json";
+    public static string StorageKey(string storageKey) => storageKey + "-stations.json";
     /// <summary>
     /// 解析配置文件的完整路径。
     /// </summary>
@@ -29,7 +29,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", key);
 
     /// <summary>
-    /// 加载工位独立曲线库，必要时将旧公共库迁移到现有工位。
+    /// 加载工位独立曲线库，各工位只使用独立的新结构。
     /// </summary>
     /// <param name="stationIds">工位标识集合。</param>
     /// <returns>表示异步操作完成的任务。</returns>
@@ -39,7 +39,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
         try
         {
             if (_loaded) return;
-            var path = FullPath(StorageKey(legacyKey));
+            var path = FullPath(StorageKey(storageKey));
             if (File.Exists(path))
             {
                 var document = JsonConvert.DeserializeObject<Document>(await File.ReadAllTextAsync(path))
@@ -50,15 +50,6 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
                     if (entry.Key == Guid.Empty || entry.Value is null || PlotTypeConfigurationService.ValidateLibrary(entry.Value, true) is not null)
                         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfiguration"));
                 _libraries = document.Stations;
-            }
-            else if (File.Exists(FullPath(legacyKey)))
-            {
-                var legacy = new PlotTypeConfigurationService(legacyKey);
-                await legacy.InitializeAsync();
-                var migrated = stationIds.Distinct().ToDictionary(id => id, _ => legacy.Snapshot());
-                // Commit once, including an empty map. Future stations must start empty.
-                await WriteAsync(migrated);
-                _libraries = migrated;
             }
             _loaded = true;
         }
@@ -110,7 +101,7 @@ public sealed class StationPlotConfigurationStore(string legacyKey)
     /// <returns>表示异步操作完成的任务。</returns>
     private async Task WriteAsync(Dictionary<Guid, PlotTypeLibrary> libraries)
     {
-        if (!await LocalStorage.Instance.WriteAsync(StorageKey(legacyKey), new Document { Stations = libraries }))
+        if (!await LocalStorage.Instance.WriteAsync(StorageKey(storageKey), new Document { Stations = libraries }))
             throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveStationChartSettingsTheOriginalConfiguration"));
     }
 

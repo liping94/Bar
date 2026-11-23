@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
@@ -32,16 +32,7 @@ public class LocalStorage
     /// <summary>
     /// Newtonsoft.Json 序列化配置
     /// </summary>
-    private readonly JsonSerializerSettings _jsonSettings = new()
-    {
-        Formatting =Formatting.Indented, // 格式化输出
-
-        // 【优势1】：Newtonsoft.Json 默认就不会将中文转义为 \uXXXX，天然支持中文，无需额外配置 Encoder。
-        // 【注意】：Newtonsoft.Json 默认是【区分大小写】的。如果你的 JSON 数据属性名大小写不一致，
-        // 需要额外配置 ContractResolver。通常自己序列化的数据保持一致即可。
-        //这一行必须加上，解决列表中基类和派生类序列化与反序列化的问题，比如我的List<基类> =[派生类1，派生类2]，如果不加则全部会序列化成基类，丢失派生类数据
-        TypeNameHandling = TypeNameHandling.Auto
-    };
+    private readonly JsonSerializerSettings _jsonSettings = BarChip.Common.Serialization.ConfigurationJson.CreateSettings();
 
     /// <summary>
     /// 获取文件读写锁。
@@ -75,23 +66,20 @@ public class LocalStorage
     {
         var path = GetFullPath(key,relativePath);
         var token = cts ?? CancellationToken.None;
+        // 在等待文件锁前固定内容，避免排队期间继续修改传入对象。
+        var json = JsonConvert.SerializeObject(data, _jsonSettings);
         var slim = GetLock(path);
         await slim.WaitAsync(token);
         var tempPath = $"{path}.tmp";
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             {
                 // 开启 useAsync: true，即使上层调用同步方法，底层缓冲和磁盘写入依然是异步友好的
                 using var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None,
                     4096, useAsync: true);
                 using var writer = new StreamWriter(stream);
-                using var jsonWriter = new JsonTextWriter(writer);
-
-                var serializer = JsonSerializer.Create(_jsonSettings);
-
-                // 【修正】：使用同步的 Serialize 方法。
-                // 优势：Newtonsoft 会自动探测 data 及其内部 List<基类> 的真实运行时类型，完美保留派生类属性。
-                serializer.Serialize(jsonWriter, data);
+                await writer.WriteAsync(json.AsMemory(), token);
 
                 // 【关键】：异步将缓冲区内容真正刷入磁盘
                 await writer.FlushAsync();
@@ -105,12 +93,8 @@ public class LocalStorage
             if (File.Exists(tempPath))
                 File.Delete(tempPath);
 
-            if (e is OperationCanceledException)
-            {
-                // 取消操作
-            }
-
-            return false;
+            if (e is OperationCanceledException) throw;
+            throw new IOException($"写入配置失败：{path}。原文件已保留。", e);
         }
         finally
         {
@@ -152,17 +136,19 @@ public class LocalStorage
 
                         // 反序列化
                         result = serializer.Deserialize<T>(jsonReader);
+                        if (result is null) throw new JsonSerializationException("配置根对象不能为空。");
                         isLoaded = true;
                     }
-                    catch (JsonException)
+                    catch (JsonException ex)
                     {
-                        isLoaded = false;
+                        throw new InvalidDataException($"配置格式无效：{path}。原文件已保留。", ex);
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
-                        isLoaded = false;
+                        throw new IOException($"读取配置失败：{path}", ex);
                     }
                 }
+                else throw new InvalidDataException($"配置文件为空：{path}。原文件已保留。");
             }
         }
         finally

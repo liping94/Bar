@@ -44,7 +44,6 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         StationsView = new ListCollectionView(Stations) { Filter = Match };
         context.RegisterModelDraft(this);
         WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context, nameof(context.ActiveModelChanged), ModelChanged);
-        WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context, nameof(context.StationConfigurationChanged), StationConfigurationChanged);
         WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
     }
     /// <summary>
@@ -109,10 +108,6 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// 是否具有工位集合。
     /// </summary>
     public bool HasStations => Stations.Count > 0;
-    /// <summary>
-    /// 波长校准表格的列数。
-    /// </summary>
-    public int WavelengthColumnCount => Stations.Select(s => s.Wavelengths.Count).DefaultIfEmpty(0).Max();
     /// <summary>
     /// 是否存在符合筛选条件的工位。
     /// </summary>
@@ -246,7 +241,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
             {
                 var item = Stations.FirstOrDefault(row => ReferenceEquals(row.Station, desired[i]));
                 if (item is null) Stations.Insert(i, new(desired[i], EditorChanged));
-                else { if (Stations.IndexOf(item) != i) Stations.Move(Stations.IndexOf(item), i); item.RefreshSpectralPoints(); }
+                else if (Stations.IndexOf(item) != i) Stations.Move(Stations.IndexOf(item), i);
             }
             SelectedStation = Stations.FirstOrDefault(s => s.Id == selectedId) ?? Stations.FirstOrDefault();
         }
@@ -259,13 +254,6 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
     private void ModelChanged(object? sender, ActiveModelChangedEventArgs e) => AttachSource();
-    /// <summary>
-    /// 在工位配置变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void StationConfigurationChanged(object? sender, StationConfigurationChangedEventArgs e)
-        => Stations.FirstOrDefault(s => s.Id == e.StationId)?.RefreshSpectralPoints();
     /// <summary>
     /// 判断条目是否符合当前搜索和筛选条件。
     /// </summary>
@@ -313,7 +301,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     private void NotifyState()
     {
-        foreach (var name in new[] { nameof(CanEdit), nameof(HasSelection), nameof(HasStations), nameof(ShowWorkbench), nameof(HasUnsavedChanges), nameof(WavelengthColumnCount) }) RaisePropertyChanged(name);
+        foreach (var name in new[] { nameof(CanEdit), nameof(HasSelection), nameof(HasStations), nameof(ShowWorkbench), nameof(HasUnsavedChanges) }) RaisePropertyChanged(name);
         SaveCommand.NotifyCanExecuteChanged(); GenerateCommand.NotifyCanExecuteChanged();
     }
     /// <summary>

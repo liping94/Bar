@@ -6,6 +6,7 @@
 **/*.pptx
 **/*_render*
 *.ps*
+!build.ps1
 **/ratio*/
 **/docs/
 **/.codex*/

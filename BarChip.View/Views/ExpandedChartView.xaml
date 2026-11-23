@@ -53,10 +53,11 @@
                     DockPanel.Dock="Right"
                     Content="{DynamicResource UiResetView}"
                     Command="{Binding ResetViewCommand}" />
-                <TextBlock
-                    Text="{Binding Chart.Title}"
+                <ContentControl
+                    Content="{Binding Chart}"
+                    ContentTemplate="{StaticResource StationChartTitle}"
                     FontSize="18"
-                    FontWeight="SemiBold" />
+                    Focusable="False" />
             </DockPanel>
             <Grid
                 Grid.Row="1"

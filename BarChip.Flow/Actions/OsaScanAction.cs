@@ -1,4 +1,4 @@
-﻿using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Abstractions;
 using FlowEngine;
 
 namespace BarChip.Flow.Actions;
@@ -7,7 +7,7 @@ namespace BarChip.Flow.Actions;
 /// 初始化 OsaScanAction 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-[FlowAction("builtin.osa","光谱测试",Display = "光谱测试",SupportsScript = true,Icon = "Osa", PointSource = "osa", RequiresCurve = true)]
+[FlowAction("builtin.osa","光谱测试",Display = "光谱测试",SupportsScript = true,Icon = "Osa", PointSource = "osa", RequiresCurve = true, Availability = FlowActionAvailability.Unimplemented)]
 public class OsaScanAction(IStationHardware hardware) : BaseAction
 {
    /// <summary>

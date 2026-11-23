@@ -384,7 +384,7 @@ dotnet build .\BarChip.PermissionControl\BarChip.PermissionControl.csproj --conf
 - 用户拥有哪些角色、角色拥有哪些模块权限确实存入数据库；
 - WPF 配置控件在 STA 线程中加载并读取数据库。
 
-项目目标框架跟随现有解决方案使用 `.NET 6`。当前 SDK 会提示 `.NET 6` 已结束官方支持；升级目标框架应由整个解决方案统一规划，不能只单独升级此类库。
+项目跟随解决方案使用 `.NET 6`，SDK 与语言版本固定，包版本统一在根目录集中管理。
 
 ## 10. 主要文件
 

@@ -28,7 +28,7 @@ BarChip（界面名称 PSS BAR）是面向 Bar 芯片测试的 Windows 桌面软
 | System.Threading.Channels | 8.0.0 | TCP 请求队列和顺序消费 |
 | NI VISA / CsWin32 | 仓库引用的 NI 程序集 / 0.3.321 | 仪器访问和 Windows API 声明生成 |
 
-CSV 写入由 `FileOperation.Csv` 自行实现转义、格式化和文件写入，当前项目没有 CsvHelper 包引用。主程序当前为 `AnyCPU`；实际仪器部署还需满足所用 NI 驱动的安装和位数要求。部分项目使用 C# 12 和预览语法，构建应使用支持这些语法的 SDK，不能仅凭目标框架安装 .NET 6 SDK。
+CSV 写入由 `FileOperation.Csv` 自行实现转义、格式化和文件写入，当前项目没有 CsvHelper 包引用。主程序为 Windows x64；NI 驱动需匹配位数。使用与 VS 2022 共用的 SDK 9.0.317 及现有预览语法，包版本集中管理。
 
 ## 3. 模块分层与启动
 
@@ -51,7 +51,7 @@ TestModels/
     CsvDocumentTemplate.json         当前型号的 CSV 文件模板
 ```
 
-`PlotTypes.json` 是旧公共曲线库的兼容迁移来源。工位曲线存储实际由 `StationPlotConfigurationStore.StorageKey` 生成：在原键后追加 `-stations.json`。迁移只在新文件不存在时执行，之后新增工位从空库开始。
+工位曲线存储由 `StationPlotConfigurationStore.StorageKey` 生成：在配置键后追加 `-stations.json`。新型号和新增工位从空库开始，不读取旧公共曲线文件。
 
 编辑器维护草稿和保存基线。`IModelDraft` 参与统一保存、型号切换；`IModelDraftCheckpoint` 允许在切换失败时恢复草稿。工位曲线页额外按工位缓存编辑器状态，因此切换工位不必先把未完成配置写入磁盘。
 
@@ -173,11 +173,11 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 ## 9. 合格判定、分档与结果保存
 
-`BarInfo`、`ChipInfo` 组织实物身份；`ResultItem` 保存单颗芯片、单个工位的一次完整测试记录及产品信息快照，`BarTestRun` 保存本轮计划，`ChipTestSummary` 保存最终结论与来源结果 ID。详细约束见 [测试数据模型说明](BarChip.Common/测试数据模型说明.md)。这些模型不自动接入数据库插入流程。`OsaPoint.PointId` 将光谱结果与配置点关联。`IResultEvaluationSettings` 从工位配置生成规则计划，业务通过 `EvaluateQualification` / `EvaluateGrades` 使用。
+`BarInfo`、`ChipInfo` 组织实物身份；`ResultItem` 保存单颗芯片、单个工位的一次完整测试记录及产品信息快照，`BarTestRun` 保存本轮计划，`ChipTestSummary` 保存最终结论与来源结果 ID。详细约束见 [测试数据模型说明](BarChip.Common/测试数据模型说明.md)。生产入口通过 `ProductionResultStore` 自动保存轮次和逐颗结果。`OsaPoint.PointId` 将光谱结果与配置点关联。`IResultEvaluationSettings` 从工位配置生成规则计划，业务通过 `EvaluateQualification` / `EvaluateGrades` 使用。
 
 合格范围为闭区间 `[Min, Max]`，分档区间为左闭右开 `[Min, Max)`。缺失点、重复点、空值或非有限数值不能当作零；空合格计划不产生“自动合格”结论。分档匹配、未匹配、冲突与无效结果分别保留状态，分档本身不替业务决定整颗 Chip 的最终结论。批量数据需要同一规则时，先创建计划，再复用接收计划的重载。
 
-`Snapshot` 用于保留历史结果，避免下一次测试修改同一个对象。生产统计使用 `SessionProductionStatistics`，范围为当前会话；当前没有默认自动入库。业务需要持久化时，注入 `IDatabaseServiceFactory`，选择连接，再通过 `IDataService` 操作实体，见 [数据库使用说明](BarChip.Data/README.md)。
+`Snapshot` 用于保留历史结果，避免下一次测试修改同一个对象。生产统计读取 SQLite 的 `ProductionRoundSummary`，默认采用最新完整轮次，部分复测不拼接旧结果。生产保存与导出由 Flow 的 `ProductionResultStore` 管理；具体约束见 [生产运行与追溯](BarChip.Flow/生产运行与追溯.md)。
 
 ## 10. 权限、主题与设计器
 

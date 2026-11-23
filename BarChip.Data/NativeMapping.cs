@@ -54,9 +54,9 @@ internal static class NativeMapping
                 && (!property.PropertyType.IsValueType || Nullable.GetUnderlyingType(property.PropertyType) is not null);
             column.Length = property.GetCustomAttribute<MaxLengthAttribute>()?.Length
                 ?? (property.PropertyType == typeof(string) ? (column.IsPrimarykey ? 128 : 2000) : 0);
-            if (EntityMetadata.IsJson(property))
+            if (EntityMetadata.IsJson(property) || EntityMetadata.IsText(property))
             {
-                column.IsJson = true;
+                column.IsJson = EntityMetadata.IsJson(property);
                 column.DataType = provider switch { DatabaseProvider.Oracle => "NCLOB", DatabaseProvider.SqlServer => "nvarchar(max)", _ => "TEXT" };
                 column.Length = 0;
             }

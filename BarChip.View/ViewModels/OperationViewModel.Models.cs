@@ -138,8 +138,8 @@ public partial class OperationViewModel
         {
             var start = new DateTimeOffset(day).ToUniversalTime();
             var end = new DateTimeOffset(day.AddDays(1)).ToUniversalTime();
-            var summary = await _productionStatistics.QueryAsync(start, end);
-            TodaySummary = summary;
+            var summary = await _resultStore.QueryStatisticsAsync(start, end);
+            TodaySummary = new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips);
             _todayDate = day;
             foreach (var name in new[] { nameof(CompletedBars), nameof(CompletedChips), nameof(OkChips), nameof(NgChips),
                 nameof(Yield), nameof(HasYieldData) }) RaisePropertyChanged(name);
@@ -166,7 +166,8 @@ public partial class OperationViewModel
         {
             var start = new DateTimeOffset(DateTime.SpecifyKind(RangeStart, DateTimeKind.Local)).ToUniversalTime();
             var end = new DateTimeOffset(DateTime.SpecifyKind(RangeEnd, DateTimeKind.Local)).AddSeconds(1).ToUniversalTime();
-            RangeSummary = await _productionStatistics.QueryAsync(start, end);
+            var summary = await _resultStore.QueryStatisticsAsync(start, end);
+            RangeSummary = new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips);
         }
         catch (Exception ex) { StatisticsError = Language.LangService.Instance.GetValue("UiStatisticsQueryFailed") + ex.GetBaseException().Message; }
     }

@@ -42,7 +42,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
    private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
-   private readonly SessionProductionStatistics _productionStatistics = new();
+   private readonly ProductionResultStore _resultStore;
    private readonly List<OperationResultRowViewModel> _records = new();
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
@@ -68,9 +68,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="hardware">硬件访问服务。</param>
    /// <param name="csvExporter">CSV 报告服务。</param>
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
-      BarChip.Flow.Export.ICsvReportExporter csvExporter)
+      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore)
    {
       _context = context; _execution = execution; _hardware = hardware; _csvExporter = csvExporter;
+      _resultStore = resultStore;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -833,7 +834,13 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
             foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
-               next.Add(new($"{s.Id}:{c.Key}", $"{s.Name} · {c.Title}", c.Subtitle, c.XLabel, c.YLabel) { Series = c.Series,PlotConfigId=c.PlotConfigId, PlotTypes=c.PlotTypes, ActionId=c.ActionId, NodeId=c.NodeId, ScanNumber=c.ScanNumber, IsMeasurementComplete = c.IsMeasurementComplete, ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration });
+               next.Add(new($"{s.Id}:{c.Key}", c.Title, c.Subtitle, c.XLabel, c.YLabel)
+               {
+                  StationName = s.Name, StationLabelColor = s.LabelColor,
+                  Series = c.Series, PlotConfigId = c.PlotConfigId, PlotTypes = c.PlotTypes, ActionId = c.ActionId,
+                  NodeId = c.NodeId, ScanNumber = c.ScanNumber, IsMeasurementComplete = c.IsMeasurementComplete,
+                  ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration
+               });
          UpdateCharts(next);
          return;
       }
@@ -844,7 +851,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          if (DetailTab == 0) next.Add(chart);
          else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
-            { Series = record?.Measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId, PlotTypes=chart.PlotTypes, ActionId=chart.ActionId, NodeId=chart.NodeId, ScanNumber=chart.ScanNumber,
+            { StationName = chart.StationName, StationLabelColor = chart.StationLabelColor,
+              Series = record is null ? Array.Empty<OperationCurveSeries>() : HistoricalCurves(record).GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId, PlotTypes=chart.PlotTypes, ActionId=chart.ActionId, NodeId=chart.NodeId, ScanNumber=chart.ScanNumber,
               IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot?.Snapshot() });
       }
       UpdateCharts(next);
@@ -857,11 +865,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    {
       if (DetailTab == 0 && Charts.SequenceEqual(next)) return;
       if (DetailTab != 0 && Charts.Count == next.Count && Charts.Zip(next).All(p =>
-         p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.Subtitle == p.Second.Subtitle
+         p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.StationName == p.Second.StationName && p.First.Subtitle == p.Second.Subtitle
          && ReferenceEquals(p.First.PlotTypes, p.Second.PlotTypes))
          && !Charts.Any(c => Stations.Any(s => s.Charts.Contains(c))))
       {
-         for (var i = 0; i < next.Count; i++) { Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; }
+         for (var i = 0; i < next.Count; i++) { Charts[i].StationLabelColor = next[i].StationLabelColor; Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; }
          return;
       }
       Charts.Replace(next);

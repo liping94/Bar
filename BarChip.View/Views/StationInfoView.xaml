@@ -99,6 +99,10 @@
                                 Height="14" />
                             <RowDefinition
                                 Height="36" />
+                            <RowDefinition
+                                Height="14" />
+                            <RowDefinition
+                                Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -137,6 +141,19 @@
                             DecimalPlaces="0"
                             Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                             Style="{StaticResource StationNumberInput}" />
+                        <TextBlock
+                            Grid.Row="6"
+                            Text="{DynamicResource UiStationLabelColor}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            VerticalAlignment="Top"
+                            Margin="0,6,0,0" />
+                        <ContentControl
+                            Grid.Row="6"
+                            Grid.Column="1"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource StationLabelColorEditor}"
+                            HorizontalContentAlignment="Stretch"
+                            Focusable="False" />
                     </Grid>
                 </Border>
                 <Border

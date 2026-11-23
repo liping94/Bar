@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -6,10 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <PlatformTarget>AnyCPU</PlatformTarget>
+
     <ApplicationIcon>Icons\Icon.ico</ApplicationIcon>
     <RootNamespace>BarChip.App</RootNamespace>
-    <LangVersion>latest</LangVersion>
     <!--只输出中文语言文件夹-->
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
     <!-- 只选择 Windows x64 的运行时依赖 -->
@@ -29,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Prism.DryIoc" Version="8.1.97" />
+    <PackageReference Include="Prism.DryIoc" />
     <ProjectReference Include="..\BarChip.View\BarChip.View.csproj" />
   </ItemGroup>
 

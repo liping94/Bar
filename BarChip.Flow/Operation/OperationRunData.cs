@@ -99,6 +99,12 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
 public sealed class OperationRunData(Guid stationId, Guid barId, string barName, int slotNumber,
    int chipCount, PointPlan pointPlan)
 {
+   public Guid TestRunId { get; init; } = Guid.NewGuid();
+   public string StationName { get; init; } = "";
+   public string? Operator { get; init; }
+   public string? Product { get; init; }
+   public string? Batch { get; init; }
+   public string? Wafer { get; init; }
    /// <summary>本次任务读取的模板，在 CSV 收尾动作执行前传入。</summary>
    public FileOperation.Csv.CsvDocumentTemplate? CsvTemplate { get; set; }
    /// <summary>由本次任务已完成的 Chip 记录组装的完整报告，只供收尾动作使用。</summary>
@@ -293,7 +299,13 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          CurrentPoint = null;
          Passed = null;
          Power = Voltage = Wavelength = null;
-         Result = new();
+         Result = new()
+         {
+            TestRunId = TestRunId, StationId = StationId, StationName = StationName,
+            BarId = BarId, BarNo = BarName, ChipNumber = chipNumber, ChipId = $"{BarId:N}/{chipNumber}",
+            Operator = Operator, ProductNo = Product, LotNo = Batch, WaferNo = Wafer,
+            TestTime = DateTimeOffset.Now
+         };
          Qualification = null;
          Grades = Array.Empty<GradeMatchResult>();
          _curves.Clear();
@@ -637,6 +649,10 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public OperationChipMeasurement Capture()
    {
       lock (_curveSync)
+      {
+         Result.TestTime = DateTimeOffset.Now;
+         Result.Passed = Passed;
          return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength) { Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification };
+      }
    }
 }

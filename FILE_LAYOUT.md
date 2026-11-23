@@ -31,7 +31,7 @@
 | `Metadata` | `ActionCatalog`、动作与参数描述 |
 | `Runtime` | `FlowRuntimeServices`、`FlowDefinitionBuilder`、运行进度和试运行数据契约 |
 | `Scripting` | Roslyn 编译执行与脚本设备引用分析 |
-| `Operation` | `OperationExecutionService`、`IOperationStationSettings`、运行数据及曲线身份 |
+| `Operation` | `OperationExecutionService`、轮次计划、ProductionResultStore、持久化汇总与曲线身份 |
 | `Measurements` | 通道配置、启动、读取和停止的业务组合 |
 | `Export` | 报告输入、模板提供契约及报告导出服务 |
 | `Examples` | 不参与项目编译的独立示例 |
@@ -50,7 +50,7 @@
 | `Services/Csv` | 模板字段展示、工位目录与当前型号模板存储 |
 | `Services/Devices` | 设备目录、工位设备适配、源表档位同步与温控适配 |
 | `Services/Evaluation` | 工位指标目录、分档和合格配置转换、测量点通知订阅 |
-| `Services/Operation` | 延迟创建执行服务、生产图表实例、会话统计与文件选择器导出 |
+| `Services/Operation` | 延迟创建执行服务、生产图表实例、统计展示模型与文件选择器导出 |
 | `Services/Plots` | 曲线配置服务、工位曲线存储及导入导出对话框 |
 | `Services/Stations` | 跨页面工位选择状态 |
 | `Services/Appearance` | 主题与主题偏好 |

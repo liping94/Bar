@@ -11,6 +11,8 @@ namespace BarChip.View.Conditions;
 /// </summary>
 public sealed class OperationCondition : BindableBase
 {
+   /// <summary>明确选择演示采集；未实现动作始终不能进入生产任务。</summary>
+   public bool Simulation { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 生产任务的运行模式。
    /// </summary>
@@ -55,7 +57,7 @@ public sealed class OperationCondition : BindableBase
    public Guid? SelectedMagazineTypeId { get; set; }
 
    /// <summary>
-   /// 迁移并规范化料盒配置。
+   /// 验证料盒配置；新型号使用默认料盒。
    /// </summary>
    public void NormalizeMagazines()
    {

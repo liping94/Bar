@@ -98,7 +98,6 @@
     <sys:String x:Key="CalIntegrationTime">Integration</sys:String>
     <sys:String x:Key="CalThresholdOffset">Threshold offset</sys:String>
     <sys:String x:Key="CalResistanceOffset">Resistance offset</sys:String>
-    <sys:String x:Key="CalWavelengthOffsets">Wavelength offsets</sys:String>
     <sys:String x:Key="CalGenerate">Generate</sys:String>
     <sys:String x:Key="CalSave">Save</sys:String>
     <sys:String x:Key="CalRetry">Retry</sys:String>
@@ -117,7 +116,6 @@
     <sys:String x:Key="CalSavedSeries">Saved</sys:String>
     <sys:String x:Key="CalDraftSeries">Current</sys:String>
     <sys:String x:Key="CalNoReadings">No readings</sys:String>
-    <sys:String x:Key="CalNoSpectralPoints">No spectral points</sys:String>
     <sys:String x:Key="CsvTemplateTitle">CSV template</sys:String>
     <sys:String x:Key="CsvTemplateSave">Save</sys:String>
     <sys:String x:Key="CsvTemplateImport">Import</sys:String>
@@ -293,7 +291,7 @@
     <sys:String x:Key="UiSerialPort">Serial port</sys:String>
     <sys:String x:Key="UiMajorTickInterval">Major step</sys:String>
     <sys:String x:Key="UiProduct">Product</sys:String>
-    <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">Results from this run only; cleared on restart</sys:String>
+    <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">Latest complete round within the selected range</sys:String>
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">Retest the selected Bar at this station, keeping other station results and history</sys:String>
     <sys:String x:Key="UiUnsavedOnly">Unsaved only</sys:String>
     <sys:String x:Key="UiSelectFromModelBins">Model ranges</sys:String>
@@ -601,7 +599,17 @@
     <sys:String x:Key="UiUnauthorizedEntriesAreHiddenExplicitDenialsOverridePermissionsFrom">Unauthorized items are hidden. Explicit denials override other roles.</sys:String>
     <sys:String x:Key="UiNotSet">Not set</sys:String>
     <sys:String x:Key="UiStationMeasurementPoints">Station points</sys:String>
-    <sys:String x:Key="UiCurrentRunStatistics">Run stats</sys:String>
+    <sys:String x:Key="UiCurrentRunStatistics">Production stats</sys:String>
+    <sys:String x:Key="UiProductionHistory">History</sys:String>
+    <sys:String x:Key="UiRetryProductionCsv">Retry CSV</sys:String>
+    <sys:String x:Key="UiSimulationAcquisition">Simulation</sys:String>
+    <sys:String x:Key="UiPreviousHistoryPage">Previous</sys:String>
+    <sys:String x:Key="UiNextHistoryPage">Next</sys:String>
+    <sys:String x:Key="UiRefreshHistory">Refresh</sys:String>
+    <sys:String x:Key="UiRetryHardwareInitialization">Retry loading</sys:String>
+    <sys:String x:Key="UiTestRunIdentity">Test run</sys:String>
+    <sys:String x:Key="UiTestRunStarted">Started</sys:String>
+    <sys:String x:Key="UiTestRunState">State</sys:String>
     <sys:String x:Key="UiThisStation">This station</sys:String>
     <sys:String x:Key="UiRetestSelectedBarHere">Retest Bar here</sys:String>
     <sys:String x:Key="UiSource">Source</sys:String>
@@ -1844,4 +1852,6 @@ New Actions declare their identity through attributes and submit data through th
   <sys:String x:Key="CsvRenameHeader">Rename header</sys:String>
   <sys:String x:Key="CsvPointIndex">First point index</sys:String>
   <sys:String x:Key="CsvBlankBeforeHeader">Blank line before headers</sys:String>
+    <sys:String x:Key="UiStationLabelColor">Label color</sys:String>
+    <sys:String x:Key="UiStationCustomColor">Custom color</sys:String>
 </ResourceDictionary>

@@ -64,12 +64,7 @@ public sealed record PasswordCredential(string Hash, string Salt)
    /// <returns>使用给定随机盐计算的密码哈希字节。</returns>
    private static byte[] HashPassword(string password, byte[] salt)
    {
-      using var pbkdf2 = new Rfc2898DeriveBytes(
-         password,
-         salt,
-         Iterations,
-         HashAlgorithmName.SHA256);
-      return pbkdf2.GetBytes(KeySize);
+      return Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
    }
 
    /// <summary>

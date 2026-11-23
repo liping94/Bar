@@ -15,7 +15,7 @@ public static class ConfigurationSnapshot
     public static T Capture<T>(T source) where T : class
     {
         ArgumentNullException.ThrowIfNull(source);
-        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto };
+        var settings = ConfigurationJson.CreateSettings();
         // 工位可能通过接口或基类传入；根对象也按实际类型还原，不能只保留泛型声明类型。
         return (T)(JsonConvert.DeserializeObject(JsonConvert.SerializeObject(source, settings), source.GetType(), settings)
             ?? throw new InvalidOperationException("配置快照不能为空。"));

@@ -134,10 +134,12 @@ public sealed partial class FlowConfigurationViewModel
     {
         if (!PermissionSession.Current.CanAccess("Test.Parameters.Flow")) { Status = Language.LangService.Instance.GetValue("UiYourAccountCannotRunAFlowTrial"); return; }
         if (Station is not { } station || IsRunning) return;
+        if (RunCoordinator.Shared.IsStopping) return;
         var epoch = _stationEpoch;
         _runStationEpoch = epoch;
         var revision = _revision;
         using var cancellation = new CancellationTokenSource();
+        using var registration = RunCoordinator.Shared.Register(cancellation.Cancel);
         _runCancellation = cancellation;
         IsStopping = false; IsRunning = true; IsRunPanelOpen = true;
         RunSteps.Clear(); RunLogs.Clear(); Issues.Clear();
@@ -145,7 +147,10 @@ public sealed partial class FlowConfigurationViewModel
         RunStationName = station.Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", station.Id);
         RunSummary = Language.LangService.Instance.GetValue("UiValidatingFlowAndScripts");
         var watch = Stopwatch.StartNew();
-        var mailbox = new RunMailbox();
+        var trialId = Guid.NewGuid();
+        using var trialLog = Serilog.Context.LogContext.PushProperty("TrialRunId", trialId);
+        using var stationLog = Serilog.Context.LogContext.PushProperty("StationId", station.Id);
+        var mailbox = new RunMailbox(station.Id, trialId);
         bool SameStation() => epoch == _stationEpoch && Station?.Id == station.Id;
         void Drain()
         {
@@ -260,7 +265,7 @@ public sealed partial class FlowConfigurationViewModel
                 if (--indegree[edge.TargetId] == 0) pending.Enqueue(indexed[edge.TargetId].node, indexed[edge.TargetId].index);
         }
     }
-    private sealed class RunMailbox : IFlowLogger, IProgress<FlowNodeRunProgress>
+    private sealed class RunMailbox(Guid stationId, Guid trialId) : IFlowLogger, IProgress<FlowNodeRunProgress>
     {
         /// <summary>
         /// 运行日志集合。
@@ -281,6 +286,9 @@ public sealed partial class FlowConfigurationViewModel
         /// <param name="entry">当前条目。</param>
         public void Log(FlowLogEntry entry)
         {
+            Serilog.Log.Write(entry.Level == FlowLogLevel.Error ? Serilog.Events.LogEventLevel.Error :
+                entry.Level == FlowLogLevel.Warning ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Information,
+                entry.Exception, "试运行 {TrialId} 工位 {StationId}: {Message}", trialId, stationId, entry.Message);
             Logs.Enqueue(entry);
             while (Logs.Count > 500) Logs.TryDequeue(out _);
         }

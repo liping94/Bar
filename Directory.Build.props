@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- 现有 field 属性使用 SDK 9 的预览语法；目标运行时仍为 .NET 6。 -->
+    <LangVersion>preview</LangVersion>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

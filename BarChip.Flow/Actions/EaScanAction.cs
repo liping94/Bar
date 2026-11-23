@@ -1,8 +1,8 @@
-﻿using FlowEngine;
+using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction("builtin.ea", "Ea测试", Display = "EA芯片加电测试", SupportsScript = true, Icon = "Ea")]
+[FlowAction("builtin.ea", "Ea测试", Display = "EA芯片加电测试", SupportsScript = true, Icon = "Ea", Availability = FlowActionAvailability.Unimplemented)]
 
 public class EaScanAction : BaseAction
 {

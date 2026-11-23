@@ -1,4 +1,5 @@
 using BarChip.View.Services.Appearance;
+using ThemeMode = BarChip.View.Services.Appearance.ThemeMode;
 using BarChip.View.Services.Diagnostics;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
@@ -225,7 +226,7 @@ public partial class HomePageViewModel(
    [RelayCommand]
    private void Close()
    {
-      Application.Current.Shutdown();
+         Application.Current.MainWindow.Close();
    }
 
 

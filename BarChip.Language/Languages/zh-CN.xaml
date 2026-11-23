@@ -98,7 +98,6 @@
     <sys:String x:Key="CalIntegrationTime">积分时间</sys:String>
     <sys:String x:Key="CalThresholdOffset">阈值补偿</sys:String>
     <sys:String x:Key="CalResistanceOffset">电阻补偿</sys:String>
-    <sys:String x:Key="CalWavelengthOffsets">波长补偿</sys:String>
     <sys:String x:Key="CalGenerate">生成系数</sys:String>
     <sys:String x:Key="CalSave">保存</sys:String>
     <sys:String x:Key="CalRetry">重试</sys:String>
@@ -117,7 +116,6 @@
     <sys:String x:Key="CalSavedSeries">已保存</sys:String>
     <sys:String x:Key="CalDraftSeries">当前</sys:String>
     <sys:String x:Key="CalNoReadings">暂无测量数据</sys:String>
-    <sys:String x:Key="CalNoSpectralPoints">未配置光谱点</sys:String>
     <sys:String x:Key="CsvTemplateTitle">模板配置</sys:String>
     <sys:String x:Key="CsvTemplateSave">保存模板</sys:String>
     <sys:String x:Key="CsvTemplateImport">导入模板</sys:String>
@@ -293,7 +291,7 @@
     <sys:String x:Key="UiSerialPort">串口</sys:String>
     <sys:String x:Key="UiMajorTickInterval">主刻度间隔</sys:String>
     <sys:String x:Key="UiProduct">产品</sys:String>
-    <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">仅包含本次运行结果，重新启动后清空</sys:String>
+    <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">采用所选范围内的最新完整轮次</sys:String>
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">仅复测本站所选 Bar，保留其它工位结果和历史记录</sys:String>
     <sys:String x:Key="UiUnsavedOnly">仅未保存</sys:String>
     <sys:String x:Key="UiSelectFromModelBins">从型号档位选择</sys:String>
@@ -601,7 +599,17 @@
     <sys:String x:Key="UiUnauthorizedEntriesAreHiddenExplicitDenialsOverridePermissionsFrom">未授权的入口隐藏。已有明确拒绝规则优先于其他角色的允许。</sys:String>
     <sys:String x:Key="UiNotSet">未设置</sys:String>
     <sys:String x:Key="UiStationMeasurementPoints">本工位的测量点</sys:String>
-    <sys:String x:Key="UiCurrentRunStatistics">本次运行统计</sys:String>
+    <sys:String x:Key="UiCurrentRunStatistics">生产统计</sys:String>
+    <sys:String x:Key="UiProductionHistory">历史记录</sys:String>
+    <sys:String x:Key="UiRetryProductionCsv">重试 CSV</sys:String>
+    <sys:String x:Key="UiSimulationAcquisition">演示采集</sys:String>
+    <sys:String x:Key="UiPreviousHistoryPage">上一页</sys:String>
+    <sys:String x:Key="UiNextHistoryPage">下一页</sys:String>
+    <sys:String x:Key="UiRefreshHistory">刷新</sys:String>
+    <sys:String x:Key="UiRetryHardwareInitialization">重试加载</sys:String>
+    <sys:String x:Key="UiTestRunIdentity">轮次</sys:String>
+    <sys:String x:Key="UiTestRunStarted">开始时间</sys:String>
+    <sys:String x:Key="UiTestRunState">状态</sys:String>
     <sys:String x:Key="UiThisStation">本站</sys:String>
     <sys:String x:Key="UiRetestSelectedBarHere">本站复测所选 Bar</sys:String>
     <sys:String x:Key="UiSource">来源</sys:String>
@@ -1844,4 +1852,6 @@
   <sys:String x:Key="CsvRenameHeader">修改表头</sys:String>
   <sys:String x:Key="CsvPointIndex">测量点起始索引</sys:String>
   <sys:String x:Key="CsvBlankBeforeHeader">表头前留空行</sys:String>
+    <sys:String x:Key="UiStationLabelColor">标签颜色</sys:String>
+    <sys:String x:Key="UiStationCustomColor">自定义颜色</sys:String>
 </ResourceDictionary>

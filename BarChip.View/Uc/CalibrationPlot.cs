@@ -6,7 +6,7 @@ using BarChip.View.ViewModels.Calibration;
 
 namespace BarChip.View.Uc;
 
-public enum CalibrationPlotKind { Timing, Deviation, Wavelength }
+public enum CalibrationPlotKind { Timing, Deviation }
 
 /// <summary>
 /// 绘制当前参数及校准数据预览，不读取设备或生成模拟测量值。
@@ -14,9 +14,10 @@ public enum CalibrationPlotKind { Timing, Deviation, Wavelength }
 public sealed class CalibrationPlot : FrameworkElement
 {
     private const FrameworkPropertyMetadataOptions Render = FrameworkPropertyMetadataOptions.AffectsRender;
-    public static readonly DependencyProperty StationProperty = DependencyProperty.Register(nameof(Station), typeof(CalibrationStationEditorViewModel), typeof(CalibrationPlot), new FrameworkPropertyMetadata(null, Render));
-    public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(nameof(Revision), typeof(int), typeof(CalibrationPlot), new FrameworkPropertyMetadata(0, Render));
-    public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(CalibrationPlotKind), typeof(CalibrationPlot), new FrameworkPropertyMetadata(CalibrationPlotKind.Timing, Render));
+    private const FrameworkPropertyMetadataOptions Layout = Render | FrameworkPropertyMetadataOptions.AffectsMeasure;
+    public static readonly DependencyProperty StationProperty = DependencyProperty.Register(nameof(Station), typeof(CalibrationStationEditorViewModel), typeof(CalibrationPlot), new FrameworkPropertyMetadata(null, Layout));
+    public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(nameof(Revision), typeof(int), typeof(CalibrationPlot), new FrameworkPropertyMetadata(0, Layout));
+    public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(CalibrationPlotKind), typeof(CalibrationPlot), new FrameworkPropertyMetadata(CalibrationPlotKind.Timing, Layout));
     public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(string), typeof(CalibrationPlot), new FrameworkPropertyMetadata("", Render));
     public static readonly DependencyProperty EmptyTextProperty = DependencyProperty.Register(nameof(EmptyText), typeof(string), typeof(CalibrationPlot), new FrameworkPropertyMetadata("", Render));
     public static readonly DependencyProperty AccentBrushProperty = DependencyProperty.Register(nameof(AccentBrush), typeof(Brush), typeof(CalibrationPlot), new FrameworkPropertyMetadata(Brushes.Transparent, Render));
@@ -109,6 +110,11 @@ public sealed class CalibrationPlot : FrameworkElement
     /// <returns>用于图表标签的数值文本。</returns>
     private static string Number(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
     /// <summary>
+    /// 每个校准项预留一行，新增参数时图表随集合增高。
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize) => new(0,
+        Kind == CalibrationPlotKind.Deviation ? Math.Max(1, Station?.Measurements.Count ?? 0) * 30 + 26 : 0);
+    /// <summary>
     /// 绘制当前控件内容。
     /// </summary>
     /// <param name="dc">绘图上下文。</param>
@@ -118,7 +124,6 @@ public sealed class CalibrationPlot : FrameworkElement
         if (Station is null || ActualWidth < 120 || ActualHeight < 50) return;
         if (Kind == CalibrationPlotKind.Timing) Timing(dc, Station);
         else if (Kind == CalibrationPlotKind.Deviation) Deviation(dc, Station);
-        else Wavelength(dc, Station);
     }
 
     /// <summary>
@@ -174,15 +179,16 @@ public sealed class CalibrationPlot : FrameworkElement
     }
 
     /// <summary>
-    /// 计算指定校准项在校准前后的相对误差。
+    /// 用当前测量值和标准值，分别比较已保存系数与当前系数的相对误差。
     /// </summary>
     /// <param name="station">工位。</param>
     /// <param name="row">当前行。</param>
-    /// <returns>校准前后的相对误差；无法计算时为 null。</returns>
+    /// <returns>已保存系数和当前系数对应的相对误差；无法计算时为 null。</returns>
     internal static (double Before, double After)? RelativeError(CalibrationStationEditorViewModel station, CalibrationMeasurementViewModel row)
     {
         if (row.Measured.Value is not > 0 || row.Standard.Value is not > 0 || row.Coefficient.Value is not > 0) return null;
-        var saved = row.Coefficient.Key switch { "FrontCoefficient" => station.Saved.FrontCoefficient, "BackCoefficient" => station.Saved.BackCoefficient, _ => station.Saved.VoltageCoefficient };
+        // 与保存草稿使用同一属性键，避免新增参数落入其他参数的系数分支。
+        if (station.SavedNumber(row.Coefficient.Key) is not { } saved || saved <= 0) return null;
         var before = row.Measured.Value.Value * saved / row.Standard.Value.Value - 1;
         var after = row.Measured.Value.Value * row.Coefficient.Value.Value / row.Standard.Value.Value - 1;
         return double.IsFinite(before) && double.IsFinite(after) ? (before, after) : null;
@@ -200,11 +206,11 @@ public sealed class CalibrationPlot : FrameworkElement
         var scale = Math.Max(.02, maximum) * 1.12;
         if (!double.IsFinite(scale)) { Empty(dc); return; }
         var left = Math.Min(90, ActualWidth * .25); var right = ActualWidth - 20;
-        var step = (ActualHeight - 27) / 3; var center = (left + right) / 2;
+        var step = (ActualHeight - 27) / values.Length; var center = (left + right) / 2;
         double X(double value) => center + value / scale * (right - left) / 2;
         var guide = new Pen(Fade(TextBrush, .25), 1) { DashStyle = DashStyles.Dash };
         dc.DrawLine(guide, new(center, 3), new(center, ActualHeight - 23));
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < values.Length; i++)
         {
             var y = (i + .5) * step;
             Text(dc, LangService.Instance.GetValue(station.Measurements[i].LabelKey), 0, y - 7, left - 8);
@@ -216,35 +222,5 @@ public sealed class CalibrationPlot : FrameworkElement
         Text(dc, (-scale).ToString("0.#%", CultureInfo.CurrentCulture), left, ActualHeight - 17, 70);
         Text(dc, "0", center - 10, ActualHeight - 17, 20, TextAlignment.Center);
         Text(dc, scale.ToString("+0.#%", CultureInfo.CurrentCulture), right - 70, ActualHeight - 17, 70, TextAlignment.Right);
-    }
-    /// <summary>
-    /// 绘制波长校准数据。
-    /// </summary>
-    /// <param name="dc">绘图上下文。</param>
-    /// <param name="station">工位。</param>
-    private void Wavelength(DrawingContext dc, CalibrationStationEditorViewModel station)
-    {
-        var points = station.Wavelengths;
-        if (points.Count == 0) { Empty(dc); return; }
-        var max = points.Where(p => p.Offset.Value.HasValue).Select(p => Math.Abs(p.Offset.Value!.Value)).DefaultIfEmpty(0).Max();
-        var scale = Math.Max(.1, max) * 1.25;
-        if (!double.IsFinite(scale)) { Empty(dc); return; }
-        var left = 46d; var right = ActualWidth - 18; var top = 14d; var bottom = ActualHeight - 25;
-        var center = (top + bottom) / 2;
-        dc.DrawLine(new Pen(Fade(TextBrush, .3), 1), new(left, center), new(right, center));
-        Text(dc, "nm", 0, 0, 40);
-        Text(dc, Number(scale), 0, top - 5, 42); Text(dc, "0", 0, center - 7, 42); Text(dc, Number(-scale), 0, bottom - 9, 42);
-        var stride = Math.Max(1, (int)Math.Ceiling(points.Count / 7d));
-        for (var i = 0; i < points.Count; i++)
-        {
-            var x = points.Count == 1 ? (left + right) / 2 : left + (right - left) * i / (points.Count - 1);
-            if (points[i].Offset.Value is { } value)
-            {
-                var y = center - value / scale * (bottom - top) / 2;
-                dc.DrawLine(new Pen(Fade(AccentBrush, .55), 2), new(x, center), new(x, y));
-                dc.DrawEllipse(AccentBrush, null, new(x, y), 3, 3); RenderedPointCount++;
-            }
-            if (i % stride == 0 || i == points.Count - 1) Text(dc, (i + 1).ToString("00"), x - 14, bottom + 7, 28, TextAlignment.Center);
-        }
     }
 }

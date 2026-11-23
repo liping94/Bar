@@ -54,6 +54,7 @@ public static class OperationChartInstances
                 {
                     PlotTypes = plotTypes, PlotConfigId = type.ConfigId, ActionId = actionId, NodeId = node.Id, ScanNumber = scan,
                     ComparisonEnabled = type.ComparisonEnabled, ComparisonName = type.Name,
+                    StationName = station.Info?.Description ?? "", StationLabelColor = station.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
                     ConfigurationSnapshot = type.Snapshot()
                 });
             }

@@ -81,13 +81,6 @@ public sealed class PlotTypeConfigurationService(string storageKey)
             {
                 _types = [];
             }
-            else if (version is 1 or 2)
-            {
-                var empty = new PlotTypeLibrary { Version = CurrentVersion, Types = [] };
-                if (!await LocalStorage.Instance.WriteAsync(_storageKey, empty))
-                    throw new IOException(Language.LangService.Instance.GetValue("UiCannotInitializeAnEmptyChartLibraryCheckWhetherThe"));
-                _types = [];
-            }
             else
             {
                 if (version != CurrentVersion)

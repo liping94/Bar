@@ -9,7 +9,22 @@ public class StationInfoBase : BindableBase
 {
    public string? Description { get; set => SetProperty(ref field, value); }
    public string? Prefix { get; set => SetProperty(ref field, value); }
-   public int Index { get; set => SetProperty(ref field, value); }
+   public int Index
+   {
+      get;
+      set
+      {
+         if (SetProperty(ref field, value) && _labelColor is null) RaisePropertyChanged(nameof(LabelColor));
+      }
+   }
+
+   private string? _labelColor;
+   /// <summary>工位名称标签的颜色，以十六进制字符串随工位保存。</summary>
+   public string LabelColor
+   {
+      get => _labelColor ?? StationLabelColors.ForIndex(Index);
+      set => SetProperty(ref _labelColor, value);
+   }
 
    /// <summary>工位设备的唯一配置来源；每台设备通过稳定的记录 ID 和 Key 标识。</summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]

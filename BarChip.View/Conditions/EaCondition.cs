@@ -17,15 +17,15 @@ public class EaCondition : BindableBase
    /// <summary>
    /// 前光功率档位引用。
    /// </summary>
-   [JsonProperty(Order = 20)] public InstrumentRange? FrontRangeSelection { get; set => SetProperty(ref field, value); }
+   public InstrumentRange? FrontRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(FrontPowerRange)); } }
    /// <summary>
    /// 背光功率档位引用。
    /// </summary>
-   [JsonProperty(Order = 20)] public InstrumentRange? BackRangeSelection { get; set => SetProperty(ref field, value); }
+   public InstrumentRange? BackRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(BackPowerRange)); } }
    /// <summary>
    /// 电流档位引用。
    /// </summary>
-   [JsonProperty(Order = 20)] public InstrumentRange? CurrentRangeSelection { get; set => SetProperty(ref field, value); }
+   public InstrumentRange? CurrentRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(EaCurrentRange)); } }
    /// <summary>
    /// 扫描起始电压。
    /// </summary>
@@ -65,15 +65,15 @@ public class EaCondition : BindableBase
    /// <summary>
    /// 前光功率量程。
    /// </summary>
-   public string FrontPowerRange { get; set { if (SetProperty(ref field, value)) FrontRangeSelection = null; } } = "10 μA";
+   [JsonIgnore] public string FrontPowerRange => FrontRangeSelection?.DisplayText ?? "";
    /// <summary>
    /// 背光功率量程。
    /// </summary>
-   public string BackPowerRange { get; set { if (SetProperty(ref field, value)) BackRangeSelection = null; } } = "100 μA";
+   [JsonIgnore] public string BackPowerRange => BackRangeSelection?.DisplayText ?? "";
    /// <summary>
    /// EA 电流量程。
    /// </summary>
-   public string EaCurrentRange { get; set { if (SetProperty(ref field, value)) CurrentRangeSelection = null; } } = "100 mA";
+   [JsonIgnore] public string EaCurrentRange => CurrentRangeSelection?.DisplayText ?? "";
    
 
    /// <summary>

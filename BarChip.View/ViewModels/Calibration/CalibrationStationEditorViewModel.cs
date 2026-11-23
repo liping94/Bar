@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
-using BarChip.Common.Models;
 using BarChip.View.Conditions;
 using Prism.Mvvm;
 
@@ -19,9 +17,6 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     private bool _loading;
     private CalibrationMode _mode;
     private CalibrationCoupling _coupling;
-    private ObservableCollection<ConditionBaseItem>? _spectralPoints;
-    private readonly List<ConditionBaseItem> _observedPoints = new();
-    private bool _syncingPoints;
     private int _chartRevision;
 
     /// <summary>
@@ -48,7 +43,8 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
             ("IntegrationTime", "CalIntegrationTime", "μs")
         }) Conditions.Add(Add(key, label, unit, false));
         UpdateModeFields();
-        RefreshSpectralPoints();
+        // 新增或移除校准项时，图表按同一集合重新布局。
+        Measurements.CollectionChanged += (_, _) => Changed();
         if (Station.Info is not null) PropertyChangedEventManager.AddHandler(Station.Info, InfoChanged, "");
     }
 
@@ -81,10 +77,6 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// </summary>
     public ObservableCollection<CalibrationNumberViewModel> Offsets { get; } = new();
     /// <summary>
-    /// 波长校准项集合。
-    /// </summary>
-    public ObservableCollection<CalibrationWavelengthEditorViewModel> Wavelengths { get; } = new();
-    /// <summary>
     /// 测试条件集合。
     /// </summary>
     public ObservableCollection<CalibrationNumberViewModel> Conditions { get; } = new();
@@ -93,15 +85,9 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// </summary>
     public ObservableCollection<CalibrationNumberViewModel> ActiveConditions { get; } = new();
     /// <summary>
-    /// 是否存在波长校准项。
-    /// </summary>
-    public bool HasWavelengths => Wavelengths.Count > 0;
-    /// <summary>
     /// 图表数据的修订号。
     /// </summary>
     public int ChartRevision => _chartRevision;
-    public string this[int index] => index >= 0 && index < Wavelengths.Count
-        ? _saved.WavelengthOffsets.GetValueOrDefault(Wavelengths[index].PointId).ToString("F2", CultureInfo.CurrentCulture) : "—";
     /// <summary>
     /// 校准输出电流的编辑值。
     /// </summary>
@@ -143,7 +129,7 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// <summary>
     /// 是否存在未保存的修改。
     /// </summary>
-    public bool IsDirty => _mode != _saved.Mode || _coupling != _saved.Coupling || _numbers.Values.Any(n => n.IsDirty) || Wavelengths.Any(w => w.Offset.IsDirty);
+    public bool IsDirty => _mode != _saved.Mode || _coupling != _saved.Coupling || _numbers.Values.Any(n => n.IsDirty);
     /// <summary>
     /// 状态说明键。
     /// </summary>
@@ -155,9 +141,8 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     {
         get
         {
-            var values = new[] { Deviation(_saved.FrontMeasured, _saved.FrontStandard, _saved.FrontCoefficient),
-                Deviation(_saved.BackMeasured, _saved.BackStandard, _saved.BackCoefficient),
-                Deviation(_saved.VoltageMeasured, _saved.VoltageStandard, _saved.VoltageCoefficient) }
+            var values = Measurements.Select(row => Deviation(SavedNumber(row.Measured.Key),
+                    SavedNumber(row.Standard.Key), SavedNumber(row.Coefficient.Key)))
                 .Where(n => n.HasValue).Select(n => n!.Value).ToArray();
             return values.Length == 0 ? null : values.OrderByDescending(Math.Abs).First();
         }
@@ -173,12 +158,17 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// <param name="standard">标准值。</param>
     /// <param name="coefficient">校准系数。</param>
     /// <returns>实测值相对标准值的偏差；输入缺失时为 null。</returns>
-    private static double? Deviation(double? measured, double? standard, double coefficient)
+    private static double? Deviation(double? measured, double? standard, double? coefficient)
     {
-        if (measured is not > 0 || standard is not > 0) return null;
-        var value = measured.Value * coefficient / standard.Value - 1;
+        if (measured is not > 0 || standard is not > 0 || coefficient is not > 0) return null;
+        var value = measured.Value * coefficient.Value / standard.Value - 1;
         return double.IsFinite(value) ? value : null;
     }
+    /// <summary>
+    /// 按输入项的属性键读取已保存值，让新增测量项复用偏差计算。
+    /// </summary>
+    /// <param name="key">CalibrationCondition 中的数值属性名。</param>
+    public double? SavedNumber(string key) => (double?)typeof(CalibrationCondition).GetProperty(key)!.GetValue(_saved);
     /// <summary>
     /// 添加一个配置条目。
     /// </summary>
@@ -189,7 +179,7 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// <returns>支持编辑和验证的校准数值。</returns>
     private CalibrationNumberViewModel Add(string key, string label, string unit, bool optional)
     {
-        var number = new CalibrationNumberViewModel(key, label, unit, (double?)typeof(CalibrationCondition).GetProperty(key)!.GetValue(_saved), optional, () => NumberChanged(key));
+        var number = new CalibrationNumberViewModel(key, label, unit, SavedNumber(key), optional, () => NumberChanged(key));
         _numbers.Add(key, number); return number;
     }
     /// <summary>
@@ -247,7 +237,7 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     /// <returns>验证失败的原因；验证通过时为 null。</returns>
     public string? Validate(bool requireMeasurements = false)
     {
-        if (_numbers.Values.Any(n => n.IsEnabled && n.IsInvalid) || Wavelengths.Any(w => w.Offset.IsInvalid)) return "CalInvalidNumber";
+        if (_numbers.Values.Any(n => n.IsEnabled && n.IsInvalid)) return "CalInvalidNumber";
         if (!Enum.IsDefined(typeof(CalibrationMode), Mode) || !Enum.IsDefined(typeof(CalibrationCoupling), Coupling)) return "CalInvalidNumber";
         foreach (var item in Measurements)
         {
@@ -281,7 +271,6 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
         var copy = _saved.Clone();
         foreach (var pair in _numbers.Where(p => p.Value.IsEnabled))
             typeof(CalibrationCondition).GetProperty(pair.Key)!.SetValue(copy, pair.Value.Value);
-        copy.WavelengthOffsets = Wavelengths.ToDictionary(w => w.PointId, w => w.Offset.Value!.Value);
         copy.Mode = Mode; copy.Coupling = Coupling; return copy;
     }
     /// <summary>
@@ -296,10 +285,9 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
             _saved = value.Clone(); _mode = value.Mode; _coupling = value.Coupling;
             UpdateModeFields();
             foreach (var pair in _numbers) pair.Value.Accept((double?)typeof(CalibrationCondition).GetProperty(pair.Key)!.GetValue(value));
-            foreach (var point in Wavelengths) point.Offset.Accept(value.WavelengthOffsets.GetValueOrDefault(point.PointId));
         }
         finally { _loading = false; }
-        foreach (var property in new[] { nameof(Saved), nameof(Mode), nameof(Coupling), nameof(IsContinuous), nameof(IsPulse), nameof(MaximumDeviation), nameof(DeviationText), "Item[]" }) RaisePropertyChanged(property);
+        foreach (var property in new[] { nameof(Saved), nameof(Mode), nameof(Coupling), nameof(IsContinuous), nameof(IsPulse), nameof(MaximumDeviation), nameof(DeviationText) }) RaisePropertyChanged(property);
         Changed();
     }
     /// <summary>
@@ -308,60 +296,10 @@ public sealed class CalibrationStationEditorViewModel : BindableBase, IDisposabl
     public void Revert() => Accept(_saved);
 
     /// <summary>
-    /// 刷新光谱测量点集合。
-    /// </summary>
-    public void RefreshSpectralPoints()
-    {
-        if (_syncingPoints) return;
-        _syncingPoints = true;
-        try
-        {
-            PointSourceCatalogue.Validate(Station);
-            var source = Station.SpectralCondition?.ConditionItems;
-            if (!ReferenceEquals(_spectralPoints, source))
-            {
-                if (_spectralPoints is not null) CollectionChangedEventManager.RemoveHandler(_spectralPoints, SpectralPointsChanged);
-                _spectralPoints = source;
-                if (_spectralPoints is not null) CollectionChangedEventManager.AddHandler(_spectralPoints, SpectralPointsChanged);
-            }
-            foreach (var point in _observedPoints) PropertyChangedEventManager.RemoveHandler(point, SpectralPointChanged, "");
-            _observedPoints.Clear();
-            var points = _spectralPoints?.ToArray() ?? Array.Empty<ConditionBaseItem>();
-            _saved.NormalizeWavelengthOffsets(points); Station.Calibration.NormalizeWavelengthOffsets(points);
-            foreach (var removed in Wavelengths.Where(w => !points.Any(p => p.PointId == w.PointId)).ToArray()) Wavelengths.Remove(removed);
-            for (var i = 0; i < points.Length; i++)
-            {
-                var point = points[i];
-                var item = Wavelengths.FirstOrDefault(w => w.PointId == point.PointId);
-                if (item is null) Wavelengths.Insert(i, item = new(point, i + 1, _saved.WavelengthOffsets.GetValueOrDefault(point.PointId), Changed));
-                else if (Wavelengths.IndexOf(item) != i) Wavelengths.Move(Wavelengths.IndexOf(item), i);
-                item.Refresh(point, i + 1);
-                _observedPoints.Add(point); PropertyChangedEventManager.AddHandler(point, SpectralPointChanged, "");
-            }
-            RaisePropertyChanged(nameof(HasWavelengths)); RaisePropertyChanged("Item[]");
-        }
-        finally { _syncingPoints = false; }
-        Changed();
-    }
-    /// <summary>
-    /// 在光谱测量点集合变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void SpectralPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RefreshSpectralPoints();
-    /// <summary>
-    /// 在当前光谱测量点变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void SpectralPointChanged(object? sender, PropertyChangedEventArgs e) => RefreshSpectralPoints();
-    /// <summary>
     /// 释放当前实例使用的资源。
     /// </summary>
     public void Dispose()
     {
         if (Station.Info is not null) PropertyChangedEventManager.RemoveHandler(Station.Info, InfoChanged, "");
-        if (_spectralPoints is not null) CollectionChangedEventManager.RemoveHandler(_spectralPoints, SpectralPointsChanged);
-        foreach (var point in _observedPoints) PropertyChangedEventManager.RemoveHandler(point, SpectralPointChanged, "");
     }
 }

@@ -50,7 +50,41 @@ public sealed class CSharpScriptService
 {
     private readonly ScriptOptions _options;
     private readonly IStationHardware _hardware;
-    private readonly ConcurrentDictionary<string, ScriptRunner<object>> _compiled = new(StringComparer.Ordinal);
+    private sealed record Compilation(Script<object> Script, IReadOnlyList<FlowScriptDiagnostic> Diagnostics)
+    {
+        public Lazy<ScriptRunner<object>> Runner { get; } = new(() => Script.CreateDelegate(), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+    private readonly ConcurrentDictionary<string, Lazy<Compilation>> _compiled = new(StringComparer.Ordinal);
+    private readonly object _cacheLock = new();
+    private readonly Queue<string> _cacheOrder = new();
+
+    private Compilation GetCompilation(string source, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        Lazy<Compilation> entry;
+        lock (_cacheLock)
+        {
+            if (!_compiled.TryGetValue(source, out entry!))
+            {
+                while (_cacheOrder.Count >= 64) _compiled.TryRemove(_cacheOrder.Dequeue(), out _);
+                entry = new(() =>
+                {
+                    var script = Create(source);
+                    var diagnostics = script.Compile(token).Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning).Select(d =>
+                    {
+                        var span = d.Location.GetLineSpan();
+                        return new FlowScriptDiagnostic(d.GetMessage(), d.Severity == DiagnosticSeverity.Error,
+                            span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1,
+                            span.EndLinePosition.Line + 1, span.EndLinePosition.Character + 1);
+                    }).ToArray();
+                    return new Compilation(script, diagnostics);
+                }, LazyThreadSafetyMode.ExecutionAndPublication);
+                _compiled[source] = entry; _cacheOrder.Enqueue(source);
+            }
+        }
+        try { var result = entry.Value; token.ThrowIfCancellationRequested(); return result; }
+        catch { _compiled.TryRemove(new KeyValuePair<string, Lazy<Compilation>>(source, entry)); throw; }
+    }
 
     /// <summary>
     /// 初始化 CSharpScriptService 实例。
@@ -92,18 +126,7 @@ public sealed class CSharpScriptService
     {
         if (string.IsNullOrWhiteSpace(source))
             return [new FlowScriptDiagnostic("脚本不能为空。", true, 1, 1, 1, 1)];
-        return
-        [
-           .. Create(source).Compile(cancellationToken)
-              .Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
-              .Select(d =>
-              {
-                 var span = d.Location.GetLineSpan();
-                 return new FlowScriptDiagnostic(d.GetMessage(), d.Severity == DiagnosticSeverity.Error,
-                    span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1,
-                    span.EndLinePosition.Line + 1, span.EndLinePosition.Character + 1);
-              })
-        ];
+        return GetCompilation(source, cancellationToken).Diagnostics;
     }
 
     /// <summary>
@@ -118,12 +141,7 @@ public sealed class CSharpScriptService
         IReadOnlyDictionary<string, object?> parameters, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_compiled.TryGetValue(source, out var runner))
-        {
-            runner = Create(source).CreateDelegate(cancellationToken);
-            if (_compiled.Count >= 64) _compiled.Clear();
-            _compiled.TryAdd(source, runner);
-        }
+        var runner = GetCompilation(source, cancellationToken).Runner.Value;
         await runner(new FlowScriptGlobals
         {
             Context = context, Parameters = parameters, CancellationToken = cancellationToken, Hardware = _hardware

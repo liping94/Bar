@@ -103,6 +103,7 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
    /// 是否具有当前选择。
    /// </summary>
    public bool HasSelection => CurrentDevice is not null;
+   public bool InitializationFailed { get; private set => SetProperty(ref field, value); }
    /// <summary>
    /// 设备信息摘要。
    /// </summary>
@@ -137,11 +138,14 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
    [RelayCommand]
    private async Task LoadedAsync()
    {
+      if (IsBusy) return;
       if (!_permissionSubscribed)
       {
          System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
          _permissionSubscribed = true;
       }
+      IsBusy = true;
+      InitializationFailed = false;
       try
       {
          await hardware.InitializeAsync();
@@ -154,7 +158,12 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
          }
          NotifyCommands();
       }
-      catch (Exception ex) { ShowMessage(Language.LangService.Instance.Format("UiFailedToLoadHardwareSettings0", Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
+      catch (Exception ex)
+      {
+         InitializationFailed = true;
+         ShowMessage(Language.LangService.Instance.Format("UiFailedToLoadHardwareSettings0", Language.LangService.Instance.TranslateMessage(ex.Message)), true);
+      }
+      finally { IsBusy = false; }
    }
 
    /// <summary>

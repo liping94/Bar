@@ -36,7 +36,7 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                 parameters.Add(parameter.Key, value);
             }
             IFlowAction? inner = null;
-            if (node.Mode == FlowExecutionMode.BuiltIn)
+            if (node.IsEnabled() && node.Mode == FlowExecutionMode.BuiltIn)
             {
                 try
                 {
@@ -70,6 +70,12 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
         public string Name => node.Name;
         public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!node.IsEnabled())
+            {
+                progress?.Report(new(node.Id, node.Name, FlowNodeRunState.Skipped, TimeSpan.Zero));
+                return;
+            }
             var watch = Stopwatch.StartNew();
             void Report(FlowNodeRunState state, string? error = null)
                 => progress?.Report(new(node.Id, node.Name, state, watch.Elapsed, error));

@@ -22,6 +22,11 @@ public class ResultItem
    [DatabaseIndex]
    public Guid TestRunId { get; set; }
 
+   [DatabaseIndex]
+   public Guid StationId { get; set; }
+   public string StationName { get; set; } = "";
+   public bool? Passed { get; set; }
+
    /// <summary>实物 Bar 的稳定身份。</summary>
    [DatabaseIndex]
    public Guid BarId { get; set; }

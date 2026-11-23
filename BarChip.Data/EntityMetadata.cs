@@ -68,6 +68,8 @@ internal sealed class EntityMetadata
                 throw new DatabaseConfigurationException($"{type.Name}.{p.Name} 是复杂类型，必须标记 [JsonColumn]。");
             if (IsJson(p) && (p == Key || p.GetCustomAttribute<DatabaseIndexAttribute>() is not null))
                 throw new DatabaseConfigurationException("JSON 属性不能作为主键或通用索引。");
+            if (IsText(p) && (p.PropertyType != typeof(string) || IsJson(p) || p == Key || p.GetCustomAttribute<DatabaseIndexAttribute>() is not null))
+                throw new DatabaseConfigurationException("长文本必须为字符串，不能同时声明 JSON、主键或索引。");
             if (p.GetCustomAttribute<MaxLengthAttribute>() is { Length: <= 0 })
                 throw new DatabaseConfigurationException("MaxLength 必须为正数。");
         }
@@ -87,6 +89,7 @@ internal sealed class EntityMetadata
     /// <param name="p">待映射的属性元数据。</param>
     /// <returns>属性是否使用 JSON 列存储的判断结果。</returns>
     public static bool IsJson(PropertyInfo p) => p.GetCustomAttribute<JsonColumnAttribute>() is not null;
+    public static bool IsText(PropertyInfo p) => p.GetCustomAttribute<TextColumnAttribute>() is not null;
     /// <summary>
     /// 判断类型是否可直接作为数据库标量保存。
     /// </summary>
@@ -135,7 +138,7 @@ internal sealed class EntityMetadata
     /// <param name="value">待处理的值。</param>
     internal void ValidateValue(PropertyInfo p, object? value)
     {
-        if (value is string text && !IsJson(p) && text.Length > (p.GetCustomAttribute<MaxLengthAttribute>()?.Length ?? (p == Key ? 128 : 2000)))
+        if (value is string text && !IsJson(p) && !IsText(p) && text.Length > (p.GetCustomAttribute<MaxLengthAttribute>()?.Length ?? (p == Key ? 128 : 2000)))
             throw new ValidationException($"{p.Name} 超出字段长度，请显式声明合适的 MaxLength。");
         if (value is double d && !double.IsFinite(d) || value is float f && !float.IsFinite(f))
             throw new ValidationException($"{p.Name} 必须为有限数值，缺测请使用 null。");

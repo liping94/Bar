@@ -8,6 +8,10 @@ namespace BarChip.Data.Abstractions;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class JsonColumnAttribute : Attribute { }
 
+/// <summary>原样保存长文本，不再次进行 JSON 编码，不适用于主键和索引。</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class TextColumnAttribute : Attribute { }
+
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class DatabaseIndexAttribute : Attribute
 {

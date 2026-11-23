@@ -156,11 +156,10 @@
                                 CornerRadius="4"
                                 Padding="8,5"
                                 IsHitTestVisible="False">
-                                <TextBlock
-                                    Text="{Binding Title}"
-                                    Foreground="{DynamicResource TextPrimaryBrush}"
-                                    FontWeight="SemiBold"
-                                    TextTrimming="CharacterEllipsis" />
+                                <ContentControl
+                                    Content="{Binding}"
+                                    ContentTemplate="{StaticResource StationChartTitle}"
+                                    Focusable="False" />
                             </Border>
                             <Button
                                 x:Name="ExpandChartButton"
@@ -642,6 +641,12 @@
                     Text="{DynamicResource UiSharedBatch}"
                     Foreground="{DynamicResource AccentTextBrush}"
                     Margin="0,0,18,0" />
+                <CheckBox
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    Content="{DynamicResource UiSimulationAcquisition}"
+                    IsChecked="{Binding Settings.Simulation}"
+                    IsEnabled="{Binding CanEdit}" />
                 <Grid
                     Grid.Column="1"
                     Margin="0,0,12,0">
@@ -842,7 +847,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             Text="{Binding Name}"
-                                            Foreground="{DynamicResource TextPrimaryBrush}"
+                                            Foreground="{Binding LabelColor}"
                                             FontWeight="SemiBold"
                                             FontSize="12"
                                             TextTrimming="CharacterEllipsis"
@@ -1093,7 +1098,7 @@
                                     Margin="0,4,0,0">
                                     <TextBlock
                                         Text="{Binding SelectedStation.Name}"
-                                        Foreground="{DynamicResource AccentTextBrush}"
+                                        Foreground="{Binding SelectedStation.LabelColor}"
                                         Margin="0,0,12,0"
                                         MaxWidth="240" />
                                     <TextBlock
@@ -1276,6 +1281,12 @@
                                         Content="{DynamicResource UiExportCSV}"
                                         Command="{Binding ExportCommand}"
                                         Margin="0"
+                                        Padding="10,5" />
+                                    <Button
+                                        DockPanel.Dock="Right"
+                                        Content="{DynamicResource UiProductionHistory}"
+                                        Command="{Binding OpenHistoryCommand}"
+                                        Margin="0,0,8,0"
                                         Padding="10,5" />
                                     <WrapPanel>
                                         <ComboBox

@@ -49,6 +49,8 @@
                     Width="*" />
                 <ColumnDefinition
                     Width="Auto" />
+                <ColumnDefinition
+                    Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock
                 Text="{DynamicResource UiHardwareSettings}"
@@ -57,6 +59,15 @@
                 VerticalAlignment="Center" />
             <Button
                 Grid.Column="1"
+                Style="{StaticResource ButtonSecondary}"
+                Content="{DynamicResource UiRetryHardwareInitialization}"
+                Visibility="{Binding InitializationFailed,Converter={StaticResource HardwareVisibility}}"
+                Command="{Binding LoadedCommand}"
+                IsEnabled="{Binding CanEditPage}"
+                Height="34"
+                Margin="12,0,0,0" />
+            <Button
+                Grid.Column="2"
                 Style="{StaticResource ButtonAccent}"
                 Height="34"
                 VerticalAlignment="Center"

@@ -1,4 +1,4 @@
-﻿# BarChip / PSS BAR
+# BarChip / PSS BAR
 
 面向 Bar 芯片测试的 WPF 工业桌面软件，提供测试型号、工位条件、流程图、硬件配置、曲线、结果展示、CSV 模板、账号权限和主题语言切换。
 
@@ -11,10 +11,10 @@
 - 应用及 UI：`net6.0-windows`，WPF、Prism/DryIoc 8.1.97、HandyControl 3.5.1、CommunityToolkit.Mvvm 8.4.2。
 - 曲线：ScottPlot.WPF 5.0.55。流程画布：Nodify 7.3.0。脚本编辑：WebView2 + Monaco，执行：Roslyn Scripting。
 - 文件与数据：Newtonsoft.Json、项目自身的 CSV 实现、SqlSugar、LiteDB。日志使用 Serilog。
-- `FlowEngine`、`TcpCommunication` 面向 `netstandard2.0`，其余基础类库主要为 `net6.0`。主程序当前为 `AnyCPU`。
-- 在 Windows 上使用支持仓库 C# 12 / 预览语法的 .NET SDK；当前可使用 .NET 9 SDK 构建。运行 WPF 程序需要 .NET 6 Windows Desktop Runtime。真实仪器另需匹配的 NI VISA 等驱动；脚本编辑窗口需要 WebView2 Runtime。
+- `FlowEngine`、`TcpCommunication` 面向 `netstandard2.0`，其余基础类库主要为 `net6.0`。主程序为 Windows x64。
+- 仓库使用 .NET SDK 9.0.317（兼容 VS 2022）及现有预览语法；使用 `./build.ps1` 构建。运行需要 .NET 6 Windows Desktop Runtime（x64）。真实仪器另需匹配的 NI VISA 等驱动；脚本编辑窗口需要 WebView2 Runtime。
 
-.NET 6 已结束官方支持，SDK 可能产生 `NETSDK1138`。框架升级应作为独立工作统一处理。
+SDK 与语言版本分别固定在 `global.json`、`Directory.Build.props`，包版本集中在 `Directory.Packages.props`。SDK 9 只提供编译工具，不会把项目目标改成 .NET 9；目标框架保持原来的 .NET 6 与 `netstandard2.0`，可使用 VS 2022 17.14 构建。切换框架后，应在已打开的 VS 中重新加载解决方案。
 
 ## 项目与文档索引
 
@@ -44,11 +44,11 @@
 
 入口是 `BarChip.App/App.xaml.cs`。应用初始化主题及语言，注册日志、数据库工厂、硬件、权限和按需导航模块，完成登录后显示首页。导航注册在 `BarChip.View/Profiles/NavigationModules.cs`，主菜单在 `BarChip.View/Settings/menus.json`。
 
-权限库使用 LiteDB；空库的管理员账号为 `admin`，初始密码读取 `PSS_BAR_ADMIN_PASSWORD`，未设置时使用当前代码的默认值 `123456`。部署时应提供实际初始密码。`ApplicationPermissions` 注册业务权限目录，`PermissionSession` 为菜单、导航及命令提供统一鉴权。
+权限库使用 LiteDB；空库的管理员账号为 `admin`，首次启动设置管理员密码，或读取 `PSS_BAR_ADMIN_PASSWORD`（至少 8 字符），无固定默认密码。`ApplicationPermissions` 注册业务权限目录，`PermissionSession` 为菜单、导航及命令提供统一鉴权。
 
-本地参数默认保存到 `%LOCALAPPDATA%/Pss/Storage`。型号索引与各型号的参数、工位曲线、CSV 模板位于 `TestModels` 下；`Theme` 独立保存界面偏好。准确文件结构及旧配置迁移见 [综合说明](PROJECT_GUIDE.md#4-型号工位与草稿为什么能够隔离)。
+本地参数默认保存到 `%LOCALAPPDATA%/Pss/Storage`。型号索引与各型号的参数、工位曲线、CSV 模板位于 `TestModels` 下；`Theme` 独立保存界面偏好。准确文件结构见 [综合说明](PROJECT_GUIDE.md#4-型号工位与草稿为什么能够隔离)。
 
-生产页统计本次运行结果。数据库写入时机由业务自行决定：注入 `IDatabaseServiceFactory`，选择 `DatabaseProvider`，再使用固定连接的 `IDataService`。当前没有默认自动入库。
+生产结果逐颗自动提交到 SQLite，原始曲线单独保存。历史页按轮次查询与重试 CSV，良率采用最新完整轮次。执行和维护约定见 [生产运行与追溯](BarChip.Flow/生产运行与追溯.md)。
 
 ## 构建与验证
 
@@ -65,7 +65,7 @@ dotnet build .\BarChip.sln --artifacts-path "$env:TEMP\BarChip-verify"
 
 解决方案仅保留 17 个应用和业务类库项目。独立自动化测试项目、测试源码、测试专用程序集访问配置及旧验证入口已移除，修改结构体或业务接口时无需同步维护测试工程。
 
-日常修改后构建解决方案；涉及界面、配置和导出行为时，按对应模块文档在开发环境中人工检查。业务中的芯片测试、测试型号、流程试运行等功能继续保留。后续如需引入自动化测试，应按实际维护需求单独规划。
+日常修改后构建解决方案；涉及界面、配置和导出行为时，按对应模块文档在开发环境中检查。回归使用仓库外临时验证程序，完成后清理，不新增测试项目。业务中的芯片测试、测试型号、流程试运行等功能继续保留。
 
 如需修改 Monaco 网页资源，在 `BarChip.View/FlowEditorWeb` 执行 `npm ci`、`npm run build`。普通 XAML、C# 和 Markdown 修改不需要重建前端资源。
 

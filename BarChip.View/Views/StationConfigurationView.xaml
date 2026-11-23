@@ -3,6 +3,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:prism="http://prismlibrary.com/"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:models="clr-namespace:BarChip.View.Models"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:StationConfigurationViewModel, IsDesignTimeCreatable=False}"
              xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
              xmlns:constant="clr-namespace:BarChip.View.Constant" x:Class="BarChip.View.Views.StationConfigurationView"
              security:PermissionGate.Code="Test.StationConfiguration" Background="{DynamicResource AppBackgroundBrush}"
@@ -91,6 +96,15 @@
                                             <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiPrefixID}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiPrefixID}" /></StackPanel>
                                             <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource UiStationIndex}" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" AutomationProperties.Name="{DynamicResource UiStationIndex}" /></StackPanel>
                                         </Grid>
+                                        <TextBlock
+                                            Text="{DynamicResource UiStationLabelColor}"
+                                            Style="{StaticResource StationFieldLabel}"
+                                            Margin="0,20,0,8" />
+                                        <ContentControl
+                                            Content="{Binding Editor}"
+                                            ContentTemplate="{StaticResource StationLabelColorEditor}"
+                                            HorizontalContentAlignment="Stretch"
+                                            Focusable="False" />
                                     </StackPanel>
                                 </Border>
                                 <StackPanel x:Name="DeviceSectionHeading" Margin="0,24,0,16">

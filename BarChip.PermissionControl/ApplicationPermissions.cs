@@ -79,7 +79,7 @@ public static class ApplicationPermissions
    /// <returns>权限目录中的页面定义集合。</returns>
    public static IEnumerable<Page> Leaves(string code) => code switch
    {
-      // Navigation moved; existing station and flow grants retain their meaning.
+      // 工位结构页沿用当前工位参数的叶子权限目录。
       StationConfiguration => Leaves(StationParameters),
       StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != Parameters + ".TemplateCsv"), CommonParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code == Parameters + ".TemplateCsv"),
       _ => Groups.FirstOrDefault(g => g.Code == code)?.Pages ?? Pages.Where(p => p.Code == code)
@@ -92,10 +92,6 @@ public static class ApplicationPermissions
    public static void Register(IPermissionStore store)
    {
       var existing = store.GetModules().ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
-      // 已删除的内置页面同时退出权限目录，避免角色编辑中留下无效入口。
-      foreach (var suffix in new[] { ".Csv", ".Measurements" })
-         if (existing.TryGetValue(Parameters + suffix, out var retired) && retired.Id == "builtin:" + Parameters + suffix)
-         { store.DeleteModule(retired.Id); existing.Remove(retired.Code); }
       foreach (var group in Groups)
       {
          if (!existing.TryGetValue(group.Code, out var parent))
@@ -103,7 +99,6 @@ public static class ApplicationPermissions
             parent = new ModuleDefinition("builtin:" + group.Code, group.Code, group.Name, ModuleType.Page, NavigationTarget: group.View);
             store.UpsertModule(parent); existing.Add(parent.Code, parent);
          }
-         var firstRegistration = group.Pages.Any(p => p.Code != group.Code) && !group.Pages.Any(p => p.Code != group.Code && existing.ContainsKey(p.Code));
          foreach (var page in group.Pages.Where(p => p.Code != group.Code))
          {
             if (existing.TryGetValue(page.Code, out var current))
@@ -116,18 +111,6 @@ public static class ApplicationPermissions
                parent.Id, page.View, SortOrder: Array.IndexOf(group.Pages.ToArray(), page), IsEnabled: page.Available);
             store.UpsertModule(module); existing.Add(module.Code, module);
          }
-         // An old, exact page grant represented access to the entire old screen. Expand it once,
-         // without making future pages inherit a newly introduced wildcard grant.
-         if (firstRegistration)
-            foreach (var role in store.GetRoles())
-            {
-               var rules = store.GetPermissionRules(PermissionSubjectType.Role, role.Id).ToList();
-               var old = rules.FirstOrDefault(r => r.ModuleId == parent.Id && !r.AppliesToDescendants);
-               if (old is null) continue;
-               foreach (var page in group.Pages.Where(p => p.Available && p.Code != group.Code))
-                  rules.Add(old with { ModuleId = existing[page.Code].Id });
-               store.ReplaceRolePermissions(role.Id, rules);
-            }
       }
    }
 }

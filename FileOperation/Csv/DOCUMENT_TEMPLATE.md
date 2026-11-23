@@ -209,6 +209,6 @@ public DateTime? FileTime { get; set; }
 
 分组编辑定义在 BarChip.View/Models/CsvTemplateDefinition.cs，Compile 展开最终列，CsvTemplateStore 按型号保存。公共字段数据契约及 CsvFieldMetadata 位于 BarChip.Common/Models/Csv；BarChip.Flow/Export/CsvReportData 在统一入口捕获公共属性及各工位结果快照；CsvExport 仍在 FileOperation。View 和 Flow 复用相同契约，Flow 无需引用 View。
 
-模板页预览和导出示例使用统一文档解析器。生产页当前的结果列表导出仍调用 OperationViewModel.CreateCsv，不会自动套用当前型号模板；正式业务需按 Bar 提供真实历史元数据与 Chip 行后调用 ExportDocumentAsync。原理及稳定身份设计见 [综合技术说明](../../PROJECT_GUIDE.md)。
+模板页预览和导出示例使用统一文档解析器。生产页结果列表导出保留 OperationViewModel.CreateCsv；流程 CSV 节点已接入型号模板。任务启动时冻结模板，完整 Bar 结束后从本轮数据库结果组装报告，历史页可独立重试。原理及稳定身份设计见 [综合技术说明](../../PROJECT_GUIDE.md)。
 
 测量点列名直接使用 ExportName.Name（中文命名模式使用 ExportName.DisplayName），再按模板配置组合工位、点序号和条件，不添加集合 Id 或集合标题，例如 `N_WL0_100mW`、`N_Vf0_10mA`。编号在各配置来源内部计算，取值仍按 PointId。不同集合需要区分表头时，在 ExportName 中声明各自的名称或手工覆盖表头。

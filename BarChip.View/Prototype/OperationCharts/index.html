@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>多工位实时监控 · PSS BAR</title>
+    <style>
+        /* 语义色集中维护。区域通过底色与间距分层，后续可映射到 WPF 共享资源。 */
+        :root {
+            color-scheme: dark;
+            --canvas: #17191c; --rail: #111315; --surface: #202327; --raised: #292e34;
+            --plot: #1c1f23; --hover: #333b45; --field: #2a2e33;
+            --text: #e8ecf2; --muted: #a1abb9; --quiet: #7f8a99;
+            --blue: #7cb4ff; --blue-fill: #326fc5; --blue-hover: #3d80dd; --blue-soft: #24364d;
+            --green: #79d6b1; --orange: #edb36f; --red: #f4949f; --grid: #ffffff0b;
+            font: 13px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+            background: var(--canvas); color: var(--text);
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-width: 320px; }
+        button, input, select { font: inherit; color: inherit; }
+        button { border: 0; border-radius: 5px; background: var(--raised); padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+        button:hover:not(:disabled) { background: var(--hover); }
+        button:disabled { opacity: .4; cursor: default; }
+        button:focus-visible, input:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+        button.primary { background: var(--blue-fill); color: #fff; }
+        button.primary:hover:not(:disabled) { background: var(--blue-hover); }
+        button.soft { background: var(--blue-soft); color: var(--blue); }
+        button.quiet { background: transparent; color: var(--muted); }
+        button.icon { width: 29px; height: 29px; padding: 0; font: 19px/1 "Segoe UI Symbol", sans-serif; }
+        input, select { min-width: 0; border: 0; border-radius: 5px; background: var(--field); padding: 7px 9px; }
+        input[type="checkbox"] { accent-color: var(--blue-fill); width: 14px; height: 14px; margin: 0; cursor: pointer; flex: none; }
+        input[type="checkbox"]:disabled { cursor: default; opacity: .35; }
+        [hidden] { display: none !important; }
+        .muted { color: var(--muted); }
+        .number { font-variant-numeric: tabular-nums; }
+        .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); padding: 3px 7px; border-radius: 4px; background: var(--raised); white-space: nowrap; }
+        .tag.blue { color: var(--blue); background: var(--blue-soft); }
+        .tag.green { color: var(--green); background: #20372f; }
+        .tag.red { color: var(--red); background: #422a30; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; flex: none; }
+        .app { height: 100vh; min-height: 740px; display: grid; grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: 42px minmax(0, 1fr); }
+        .titlebar { grid-column: 1 / -1; background: var(--rail); display: flex; align-items: center; gap: 11px; padding: 0 17px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+        .brand-mark { width: 24px; height: 25px; background: linear-gradient(156deg, #10c8f6 35%, #fff 36%, #fff 45%, #1095e9 46%, #1095e9 68%, #fff 69%, #fff 76%, #3068c8 77%); border-radius: 5px; }
+        .titlebar .preview { color: var(--quiet); margin-left: 15px; font-size: 11px; }
+        .titlebar .account { margin-left: auto; display: flex; gap: 15px; color: var(--muted); font-size: 12px; }
+        .navigation { background: var(--rail); padding: 18px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+        .nav-item { display: flex; align-items: center; gap: 14px; color: var(--muted); padding: 13px 12px; border-radius: 7px; }
+        .nav-item.active { color: #b8d5fc; background: #24364d; position: relative; }
+        .nav-item.active::before { content: ""; position: absolute; left: 0; height: 21px; width: 3px; border-radius: 2px; background: var(--blue); }
+        .nav-symbol { width: 22px; height: 22px; font: 21px/22px "Segoe UI Symbol", sans-serif; text-align: center; }
+        .nav-bottom { margin-top: auto; }
+        .content { min-width: 0; min-height: 0; display: grid; grid-template-rows: 58px 40px minmax(0, 1fr) 40px; gap: 10px; padding: 8px 16px 12px; }
+        .commandbar { display: flex; align-items: center; gap: 18px; }
+        .metrics { display: flex; align-items: center; gap: 22px; }
+        .metric { display: grid; gap: 1px; }
+        .metric span { font-size: 11px; color: var(--muted); }
+        .metric strong { font-size: 23px; line-height: 1.1; font-weight: 500; }
+        .model { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--muted); font-size: 12px; }
+        .model-value { min-width: 110px; background: var(--field); color: var(--text); padding: 6px 13px; border-radius: 5px; }
+        .top-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+        .top-controls button { min-width: 52px; }
+        .top-controls button[data-action="stop"] { color: var(--red); }
+        .batchbar { display: flex; align-items: center; gap: 18px; background: var(--surface); border-radius: 6px; padding: 0 13px; font-size: 12px; }
+        .batchbar .batch-label { color: var(--blue); }
+        .batchbar .batch-field { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+        .batchbar b { color: var(--text); font-weight: 400; }
+        .batchbar .demo { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .progress-track { background: #ffffff0b; height: 3px; border-radius: 2px; overflow: hidden; }
+        .progress-track span { display: block; height: 100%; background: var(--blue); width: 30%; }
+        .station-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; min-width: 0; min-height: 0; }
+        .chart-region { display: grid; grid-template-rows: 43px minmax(0, 1fr); min-width: 0; min-height: 0; container: charts / inline-size; }
+        .workspace-toolbar { display: flex; align-items: center; gap: 7px; padding: 0 0 10px; }
+        .tabs { display: flex; gap: 18px; align-items: center; height: 32px; }
+        .tabs button, .tabs span { padding: 6px 0; background: transparent; color: var(--muted); border-radius: 0; font-size: 12px; }
+        .tabs .active { color: var(--blue); box-shadow: inset 0 -2px var(--blue); }
+        .toolbar-spacer { flex: 1; }
+        #follow-button { display: inline-flex; align-items: center; gap: 7px; }
+        #directory-trigger { display: none; }
+        .workbench { display: grid; grid-template-columns: 218px minmax(0, 1fr); gap: 12px; min-height: 0; }
+        .directory-slot { min-width: 0; min-height: 0; }
+        .directory { background: var(--surface); border-radius: 7px; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+        .directory-heading { display: flex; gap: 8px; align-items: center; padding: 13px 12px 7px; }
+        .directory-heading strong { font-weight: 500; }
+        .directory-heading .total { color: var(--quiet); font-size: 11px; }
+        .directory-heading button { margin-left: auto; }
+        #directory-close { display: none; }
+        .search-wrap { margin: 3px 10px 9px; display: flex; align-items: center; background: var(--field); border-radius: 5px; padding-left: 9px; color: var(--muted); }
+        .search-wrap input { width: 100%; background: transparent; font-size: 12px; padding-left: 6px; }
+        .directory-tree { overflow: auto; flex: 1; min-height: 0; padding: 0 7px 8px; scrollbar-width: thin; scrollbar-color: #46505d transparent; }
+        details summary { list-style: none; cursor: pointer; user-select: none; }
+        details summary::-webkit-details-marker { display: none; }
+        details > summary::before { content: "›"; display: inline-block; width: 15px; color: var(--quiet); transform-origin: 4px center; }
+        details[open] > summary::before { transform: rotate(90deg); }
+        .chart-group > summary { padding: 9px 5px; font-weight: 500; color: #c7d0dc; position: sticky; top: 0; z-index: 2; background: var(--surface); }
+        .group-count { float: right; color: var(--quiet); font-weight: 400; font-size: 11px; padding: 2px 4px; }
+        .node-group > summary { padding: 7px 5px 7px 13px; color: var(--muted); font-size: 12px; position: sticky; top: 38px; z-index: 1; background: var(--surface); }
+        .chart-row { display: flex; align-items: center; gap: 6px; padding: 2px 5px 2px 8px; margin: 2px 0; border-radius: 5px; min-height: 35px; }
+        .chart-row:hover { background: #ffffff05; }
+        .chart-row.selected { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }
+        .item-open { min-width: 0; padding: 4px 0; background: transparent; flex: 1; text-align: left; display: grid; gap: 0; }
+        .item-open:hover:not(:disabled) { background: transparent; }
+        .item-label { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+        .item-status { font-size: 11px; color: var(--quiet); display: flex; gap: 5px; align-items: center; }
+        .chart-row[data-status="complete"] .item-status { color: var(--muted); }
+        .chart-row[data-status="acquiring"] .item-status { color: var(--blue); }
+        .chart-row[data-status="error"] .item-status { color: var(--red); }
+        .chart-row[data-status="empty"] .item-status { color: var(--orange); }
+        .row-pin { padding: 3px 5px; font-size: 11px; background: transparent; color: var(--quiet); opacity: 0; }
+        .chart-row:hover .row-pin, .chart-row:focus-within .row-pin, .row-pin.pinned { opacity: 1; }
+        .row-pin.pinned { color: var(--blue); }
+        .directory-footer { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 10px; background: #ffffff03; }
+        .directory-footer span { color: var(--quiet); font-size: 11px; }
+        .directory-footer button { font-size: 12px; padding: 5px 9px; }
+        #search-empty { padding: 25px 5px; text-align: center; color: var(--muted); font-size: 12px; }
+        .plots { display: grid; grid-template-columns: minmax(0, 1fr) clamp(235px, 28%, 310px); gap: 12px; min-width: 0; min-height: 0; }
+        .pins { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; min-height: 0; }
+        .plot-card { background: var(--plot); border-radius: 7px; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+        .plot-heading { padding: 14px 16px 8px; display: flex; gap: 8px; align-items: flex-start; }
+        .plot-title-group { flex: 1; min-width: 0; }
+        .plot-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; flex-wrap: wrap; }
+        .plot-subtitle { color: var(--muted); font-size: 12px; margin-top: 4px; }
+        .plot-actions { display: flex; gap: 5px; align-items: center; }
+        .plot-actions button { font-size: 11px; padding: 5px 7px; }
+        .plot-actions button.icon { font-size: 19px; }
+        .pin-card .plot-heading { padding: 12px 12px 3px; }
+        .pin-card .plot-title { font-size: 12px; }
+        .pin-card .plot-subtitle { font-size: 11px; margin-top: 2px; }
+        .pin-card .plot-actions { gap: 2px; }
+        .pin-card .plot-host { min-height: 80px; }
+        .plot-host { min-height: 140px; min-width: 0; flex: 1; position: relative; margin: 0 5px; touch-action: pan-y; }
+        .plot-svg { width: 100%; height: 100%; display: block; user-select: none; }
+        .plot-svg text { fill: var(--muted); font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; font-size: 11px; }
+        .plot-svg .axis-name { fill: #c4cdd9; font-size: 12px; }
+        .plot-svg .crosshair { pointer-events: none; }
+        .plot-empty { position: absolute; inset: 20% 15%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 7px; pointer-events: none; color: var(--muted); }
+        .plot-empty.error { color: var(--red); }
+        .plot-empty small { font-size: 11px; color: var(--muted); }
+        .plot-tooltip { position: absolute; pointer-events: none; background: #303640; color: var(--text); border-radius: 6px; padding: 9px 11px; box-shadow: 0 6px 25px #0006; z-index: 3; font-size: 12px; max-width: calc(100% - 12px); }
+        .plot-tooltip .tooltip-line { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 7px; align-items: center; white-space: nowrap; font-size: 11px; margin-top: 4px; }
+        .plot-tooltip .tooltip-line span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+        .plot-footer { padding: 6px 16px 12px; display: flex; align-items: center; gap: 12px; min-height: 36px; flex-wrap: wrap; }
+        .legend { display: flex; gap: 7px 14px; flex-wrap: wrap; min-width: 0; }
+        .legend button { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--muted); font-size: 11px; padding: 2px 0; }
+        .legend button.off { opacity: .4; text-decoration: line-through; }
+        .swatch { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--series-color); flex: none; }
+        .plot-footer > .view-reset { margin-left: auto; color: var(--quiet); background: transparent; padding: 2px 0; font-size: 11px; }
+        .pin-card .plot-footer { padding: 4px 12px 9px; gap: 4px; min-height: 29px; }
+        .pin-empty { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 180px; background: #1c1f23; border-radius: 7px; color: var(--quiet); font-size: 12px; }
+        .magazine { background: var(--surface); border-radius: 7px; min-width: 0; min-height: 0; padding: 13px 12px 10px; display: flex; flex-direction: column; }
+        .magazine-header { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+        .magazine-header strong { font-size: 14px; font-weight: 500; }
+        .magazine-header small { color: var(--muted); font-size: 11px; }
+        .magazine-picker { margin: 12px 0 5px; background: var(--field); padding: 9px; border-radius: 5px; display: flex; justify-content: space-between; }
+        .magazine-meta { color: var(--quiet); font-size: 11px; margin-bottom: 10px; }
+        .magazine-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 5px 0 10px; font-size: 11px; color: var(--muted); }
+        .magazine-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; overflow: auto; min-height: 0; scrollbar-width: thin; }
+        .bar-slot { background: #ffffff03; padding: 7px 7px; border-radius: 5px; font-size: 12px; display: flex; gap: 9px; min-width: 0; }
+        .bar-slot.current { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }
+        .bar-slot .slot-number { color: var(--quiet); font-size: 10px; }
+        .bar-slot small { color: var(--quiet); display: block; font-size: 10px; }
+        .bar-slot.current small { color: var(--blue); }
+        .dock { display: flex; align-items: center; gap: 22px; background: var(--surface); padding: 0 13px; border-radius: 5px; font-size: 12px; color: var(--muted); }
+        .dock .active { color: var(--blue); }
+        .dock .dock-record { margin-left: auto; font-size: 11px; color: var(--quiet); }
+        dialog { color: var(--text); background: var(--surface); border: 0; border-radius: 9px; padding: 0; box-shadow: 0 25px 100px #0009; }
+        dialog::backdrop { background: #06090db8; }
+        #expanded-dialog { width: min(1320px, calc(100vw - 50px)); height: min(840px, calc(100vh - 70px)); max-width: none; max-height: none; }
+        .expanded-shell { display: flex; flex-direction: column; height: 100%; }
+        .expanded-toolbar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+        .expanded-toolbar strong { font-weight: 500; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+        .expanded-toolbar .muted { font-size: 12px; }
+        .expanded-toolbar button:first-of-type { margin-left: auto; }
+        #expanded-plot { margin: 0 12px; }
+        #expanded-legend { padding: 7px 22px 17px; }
+        #directory-dialog { width: min(330px, calc(100vw - 26px)); height: min(740px, calc(100dvh - 36px)); max-height: none; }
+        #directory-dialog .directory { border-radius: 0; }
+        #directory-dialog #directory-close { display: block; margin-left: 0; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        @container charts (max-width: 940px) {
+            .plots { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) 225px; }
+            .pins { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+        }
+        @container charts (max-width: 760px) {
+            .directory-slot { display: none; }
+            .workbench { grid-template-columns: minmax(0, 1fr); }
+            #directory-trigger { display: inline-flex; }
+            .tabs { gap: 12px; }
+            .tabs .context-tab { display: none; }
+        }
+        @container charts (max-width: 440px) {
+            .plots { grid-template-rows: 380px auto; }
+            .pins { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, 245px); }
+            .plot-heading { padding: 12px 10px 6px; }
+            .plot-title { font-size: 13px; }
+            .workspace-toolbar { flex-wrap: wrap; }
+            .workspace-toolbar .tabs { display: none; }
+            .chart-region { grid-template-rows: 43px minmax(0, 1fr); }
+        }
+
+        .station-workspace { grid-template-columns: minmax(0, 1fr) 260px; }
+        .chart-region { display: block; container: none; }
+        .overview-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; }
+        .overview-toolbar { display: flex; align-items: center; gap: 10px; min-height: 43px; padding-bottom: 9px; flex-wrap: wrap; }
+        .overview-toolbar strong { font-size: 13px; font-weight: 500; }
+        .overview-toolbar .summary { font-size: 11px; color: var(--muted); }
+        .overview-options { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+        .overview-toolbar select { font-size: 12px; padding: 5px 7px; }
+        .overview-scroll { flex: 1; min-height: 0; overflow: auto; padding: 2px 3px 5px 1px; scrollbar-width: thin; scrollbar-color: #46505d transparent; }
+        .station-grid { display: grid; gap: 12px; min-height: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start; }
+        .monitor-station { min-width: 0; background: var(--surface); border-radius: 7px; display: flex; flex-direction: column; padding: 11px; }
+        .monitor-station .station-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 1px 10px; }
+        .monitor-station .station-identity { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; min-width: 0; }
+        .station-index { color: var(--station-color); font-size: 13px; font-variant-numeric: tabular-nums; }
+        .monitor-station .temperature { font-size: 11px; color: var(--muted); font-weight: 400; }
+        .station-tools { display: flex; align-items: center; gap: 5px; margin-left: auto; flex-wrap: wrap; }
+        .station-tools button { font-size: 11px; padding: 4px 7px; }
+        .monitor-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 9px; flex: 1; min-width: 0; }
+        .monitor-panel { min-height: 260px; }
+        .monitor-heading { padding: 8px 10px 3px; min-width: 0; }
+        .monitor-heading-row { display: flex; align-items: center; gap: 7px; min-height: 24px; }
+        .monitor-source { color: var(--muted); font-size: 11px; }
+        .monitor-heading .tag { padding: 2px 5px; }
+        .monitor-actions { display: flex; gap: 3px; align-items: center; margin-left: auto; }
+        .monitor-actions button { font-size: 11px; padding: 3px 6px; }
+        .monitor-actions button.icon { font-size: 17px; width: 25px; height: 25px; padding: 0; }
+        .monitor-chart-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 12px; padding: 5px 0; }
+        .monitor-chart-select { width: 100%; padding: 4px 6px; margin: 2px 0 1px; font-size: 12px; }
+        .monitor-panel .plot-host { min-height: 153px; }
+        .monitor-panel .plot-footer { padding: 3px 10px 7px; min-height: 30px; gap: 6px; flex-wrap: wrap; }
+        .monitor-panel .legend { gap: 8px; }
+        .monitor-paging { display: flex; gap: 3px; margin-left: auto; }
+        .monitor-paging button { padding: 2px 6px; font-size: 12px; }
+        .live-controls { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+        .live-controls button { font-size: 11px; padding: 3px 8px; }
+        .live-controls .live-stop { padding: 3px 5px; color: var(--muted); }
+        .monitor-station > .progress-track { height: 2px; flex: none; margin-top: 9px; }
+        .monitor-station > .progress-track span { background: var(--station-color); }
+        #overview-run { display: none; }
+        #overview-dialog #overview-run { display: inline-block; }
+        .scope { color: var(--muted); font-size: 11px; white-space: nowrap; }
+        #overview-dialog { width: calc(100vw - 28px); height: calc(100dvh - 28px); max-width: none; max-height: none; background: var(--canvas); padding: 14px; }
+        #station-dialog { width: min(1540px,calc(100vw - 38px)); height: min(900px,calc(100dvh - 38px)); max-width: none; max-height: none; background: var(--canvas); }
+        .station-detail-shell { height: 100%; display: flex; flex-direction: column; padding: 14px; container: charts / inline-size; }
+        .detail-header { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; min-height: 38px; }
+        .detail-header strong { font-size: 15px; font-weight: 500; }
+        .detail-header .muted { font-size: 12px; }
+        .detail-header button { margin-left: auto; }
+        .detail-workspace { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-rows: 43px minmax(0,1fr); }
+        .station-detail-shell .workbench { min-height: 0; }
+        .station-detail-shell .directory { min-height: 300px; }
+        .station-detail-shell .main-card { min-height: 300px; }
+        .station-detail-shell .plots { min-height: 0; }
+        @media (max-width: 1550px) {
+            .station-workspace { grid-template-columns: minmax(0, 1fr) 220px; }
+            .metrics { gap: 16px; } .model { gap: 7px; } .commandbar { gap: 12px; }
+            .model-value { min-width: 85px; }
+        }
+        @media (max-width: 1440px) {
+            .app { grid-template-columns: 64px minmax(0, 1fr); }
+            .navigation { padding: 17px 7px; } .nav-item { justify-content: center; padding: 13px 5px; }
+            .nav-item .nav-label { display: none; }
+            .content { padding-right: 12px; padding-left: 12px; }
+            .model .mode-label, .model .mode-value { display: none; }
+            .bar-slot { gap: 5px; padding-left: 5px; padding-right: 5px; }
+        }
+        @media (max-width: 1100px) {
+            .station-workspace { grid-template-columns: minmax(0,1fr); } .magazine { display: none; }
+            .metrics .metric:last-child { display: none; } .batchbar { gap: 12px; }
+        }
+        @media (max-width: 800px) {
+            .app { height: auto; min-height: 100dvh; grid-template-columns: 54px minmax(0,1fr); }
+            .content { grid-template-rows: auto auto minmax(590px,calc(100dvh - 240px)) 40px; }
+            .commandbar { flex-wrap: wrap; gap: 8px; padding: 5px 0; }
+            .model { margin-left: auto; } .top-controls { width: 100%; justify-content: flex-end; margin-top: 3px; }
+            .metrics .metric strong { font-size: 20px; }
+            .batchbar { min-height: 40px; flex-wrap: wrap; padding: 8px 10px; gap: 5px 13px; }
+            .batchbar .secondary-field { display: none; } .dock .dock-record { display: none; }
+            .overview-options { gap: 4px; } .overview-toolbar .summary { display: none; }
+            .station-detail-shell { padding: 10px; }
+            #station-dialog { width: calc(100vw - 16px); height: calc(100dvh - 20px); }
+            .detail-header .muted { display: none; }
+        }
+        @media (max-width: 520px) {
+            .app { grid-template-columns: minmax(0,1fr); } .navigation { display: none; } .titlebar { padding: 0 12px; }
+            .titlebar .account { display: none; } .titlebar .preview { margin-left: auto; }
+            .content { padding: 8px; gap: 9px; }
+            .model { font-size: 11px; } .model-value { min-width: 0; padding: 5px 8px; }
+            .top-controls { gap: 5px; justify-content: space-between; }
+            .top-controls button { min-width: 0; flex: 1; padding: 7px 4px; font-size: 12px; }
+            .top-controls .scope { display: none; }
+            .metrics { gap: 16px; } .metric span { font-size: 10px; } .batchbar .demo { display: none; }
+            .overview-toolbar { gap: 6px; min-height: 42px; } .overview-toolbar strong { font-size: 12px; }
+            .overview-options { margin-left: auto; }
+            .overview-toolbar select { font-size: 11px; max-width: 94px; }
+            #maximize-overview { padding: 4px; font-size: 12px; }
+            #overview-dialog { width: calc(100vw - 10px); height: calc(100dvh - 10px); padding: 8px; }
+            #expanded-dialog { width: calc(100vw - 14px); height: calc(100dvh - 24px); }
+            .expanded-toolbar { flex-wrap: wrap; gap: 8px; padding: 12px; }
+            .expanded-toolbar .muted { display: none; } .expanded-toolbar strong { font-size: 13px; }
+            .workspace-toolbar { gap: 5px; } #locate-toolbar { font-size: 11px; padding: 5px; }
+            #follow-button { font-size: 11px; padding: 5px 6px; } .plot-actions button { padding: 5px; }
+        }
+        @media (pointer: coarse) {
+            button { min-height: 38px; } button.icon { min-width: 38px; min-height: 38px; }
+            .chart-row { min-height: 46px; } .row-pin { opacity: 1; } input[type="search"] { font-size: 16px; }
+        }
+
+        /* 监控区同时容纳实时图和保留图，全部图表仅作为补充检索入口。 */
+        .view-switch { display: flex; gap: 15px; align-items: center; min-height: 32px; }
+        .view-switch button { background: transparent; color: var(--muted); border-radius: 0; padding: 5px 0; font-size: 13px; }
+        .view-switch button.active { color: var(--blue); box-shadow: inset 0 -2px var(--blue); }
+        .view-switch .number { font-size: 10px; color: var(--quiet); margin-left: 4px; }
+        .overview-shell[data-mode="results"] #overview-summary { display: none; }
+        .results-workspace { display: grid; grid-template-columns: 148px minmax(0,1fr); flex: 1; min-height: 0; gap: 12px; }
+        .results-stations { background: var(--surface); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; padding: 8px; overflow: auto; min-height: 0; scrollbar-width: thin; }
+        .results-stations button { display: flex; align-items: center; gap: 9px; padding: 10px 8px; text-align: left; background: transparent; color: var(--muted); font-size: 12px; }
+        .results-stations button.active { background: var(--blue-soft); color: var(--blue); }
+        .results-stations .station-total { margin-left: auto; color: var(--quiet); font-size: 11px; }
+        .results-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .results-toolbar { display: flex; align-items: center; gap: 7px; padding: 0 0 8px; }
+        .result-kinds { display: flex; align-items: center; gap: 4px; }
+        .result-kinds button { padding: 5px 10px; font-size: 12px; }
+        .result-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+        .results-filters { display: flex; gap: 7px; align-items: center; padding: 0 0 8px; }
+        .results-filters input { width: 100px; flex: 1; font-size: 12px; }
+        .results-filters select { max-width: 155px; font-size: 12px; }
+        .results-scroll { min-height: 0; flex: 1; overflow: auto; padding: 0 4px 6px 0; scrollbar-width: thin; scrollbar-color: #46505d transparent; }
+        .result-station { padding-bottom: 14px; }
+        .result-station-heading { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--canvas); z-index: 2; min-height: 38px; padding: 4px 0 7px; }
+        .result-station-heading strong { color: var(--station-color); font-weight: 500; font-size: 13px; }
+        .result-station-heading .muted { font-size: 11px; }
+        .result-station-heading button { margin-left: auto; font-size: 11px; padding: 4px 8px; }
+        .result-group-heading { color: var(--muted); font-size: 12px; font-weight: 400; padding: 4px 0 8px; margin: 0; }
+        .result-group-heading span { margin-left: 7px; color: var(--quiet); font-size: 10px; }
+        .result-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 10px; padding-bottom: 10px; }
+        .gallery-card { height: 238px; cursor: pointer; }
+        .gallery-card:hover { background: #232830; }
+        .gallery-card.selected { box-shadow: inset 0 2px var(--blue); }
+        .gallery-card .plot-heading { padding: 9px 12px 3px; align-items: center; }
+        .gallery-card .result-open { text-align: left; font-size: 12px; padding: 3px 0; color: var(--text); white-space: normal; flex: 1; min-width: 0; }
+        .gallery-card .result-open:hover { background: transparent; color: var(--blue); }
+        .gallery-card .plot-host { min-height: 130px; pointer-events: none; }
+        .gallery-card .plot-footer { padding: 2px 12px 9px; min-height: 27px; }
+        .gallery-card .plot-empty { inset: 16% 8%; font-size: 12px; }
+        #results-empty { color: var(--muted); padding: 65px 15px; text-align: center; }
+        .result-navigation { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px 10px; }
+        .result-navigation button { font-size: 12px; }
+        #result-jump { width: 350px; min-width: 0; max-width: 48%; font-size: 12px; }
+        #result-position { font-size: 12px; color: var(--muted); white-space: nowrap; }
+        @media (max-width: 1200px) {
+            .results-workspace { grid-template-columns: 124px minmax(0,1fr); gap: 9px; }
+            .results-stations { padding: 6px; } .results-stations button { gap: 5px; padding: 9px 6px; }
+        }
+        @media (max-width: 800px) {
+            .results-workspace { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 9px; }
+            .results-stations { flex-direction: row; min-height: 43px; padding: 4px; overflow-x: auto; }
+            .results-stations button { flex: none; padding: 5px 8px; }
+            .results-stations .station-total { margin-left: 3px; }
+            .view-switch { gap: 12px; }
+        }
+        @media (max-width: 520px) {
+            .overview-toolbar .overview-options { width: 100%; justify-content: flex-end; margin-top: 2px; }
+            .results-filters { flex-wrap: wrap; }
+            .results-filters input { flex-basis: 100%; }
+            .results-filters select { max-width: none; flex: 1; }
+            .result-kinds button { padding: 5px 8px; font-size: 11px; }
+            .results-toolbar { gap: 4px; }
+            .result-station-heading { gap: 8px; }
+            .result-station-heading .muted { font-size: 10px; }
+            .result-navigation { gap: 6px; padding: 0 10px 10px; flex-wrap: wrap; }
+            #result-jump { order: -1; width: 100%; max-width: none; }
+            .result-navigation button { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="app" id="app">
+    <header class="titlebar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span>PSS BAR</div><span class="preview">多工位监控 · 交互预览</span>
+        <div class="account"><span>◐</span><span>♙ 管理员</span><span>−　□　×</span></div>
+    </header>
+    <nav class="navigation" aria-label="应用导航">
+        <div class="nav-item active" aria-current="page"><span class="nav-symbol" aria-hidden="true">▣</span><span class="nav-label">测试操作</span></div>
+        <div class="nav-item"><span class="nav-symbol" aria-hidden="true">☷</span><span class="nav-label">测试参数</span></div>
+        <div class="nav-item"><span class="nav-symbol" aria-hidden="true">▤</span><span class="nav-label">工位配置</span></div>
+        <div class="nav-item"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="nav-label">系统配置</span></div>
+        <div class="nav-item"><span class="nav-symbol" aria-hidden="true">⌁</span><span class="nav-label">系统校准</span></div>
+        <div class="nav-bottom"><div class="nav-item"><span class="nav-symbol" aria-hidden="true">♙</span><span class="nav-label">用户与角色</span></div><div class="nav-item"><span class="nav-symbol" aria-hidden="true">ⓘ</span><span class="nav-label">关于我们</span></div></div>
+    </nav>
+    <main class="content">
+        <section class="commandbar" aria-label="测试控制">
+            <div class="metrics"><div class="metric"><span>今日完成 Bar</span><strong class="number">12</strong></div><div class="metric"><span>今日完成 Chip</span><strong class="number">720</strong></div><div class="metric"><span>今日良率</span><strong class="number" style="color:var(--green)">98.6<span style="font-size:12px"> %</span></strong></div></div>
+            <div class="model"><span>测试型号</span><span class="model-value">默认型号</span><span class="mode-label">测试模式</span><span class="model-value mode-value">独立测试</span></div>
+            <div class="top-controls"><span class="scope">全部工位</span><button class="primary" data-action="start">▶ 开始</button><button data-action="pause">暂停</button><button data-action="resume">继续</button><button data-action="stop">停止</button><button class="quiet" data-action="reset" title="恢复当前工位数量和场景的初始演示数据">重置</button></div>
+        </section>
+        <section class="batchbar" aria-label="公共批次">
+            <span class="batch-label">公共批次</span><span class="batch-field">产品 <b>VCSEL-850</b></span><span class="batch-field">批次 <b>LOT-20261123</b></span><span class="batch-field secondary-field">晶圆 <b>522652</b></span><span class="batch-field secondary-field">操作员 <b>管理员</b></span><span class="demo"><span class="dot" style="color:var(--blue)"></span>演示采集</span>
+        </section>
+        <section class="station-workspace" aria-label="工位总览与上料盒">
+            <div class="chart-region" id="overview-slot">
+                <section class="overview-shell" id="overview" aria-label="多工位实时图表">
+                    <div class="overview-toolbar"><div class="view-switch" role="tablist" aria-label="图表查看方式"><button id="live-mode" class="active" role="tab" aria-selected="true" aria-controls="overview-scroll">图表监控</button><button id="results-mode" role="tab" aria-selected="false" aria-controls="results-workspace">全部图表 <span id="results-total" class="number"></span></button></div><span class="summary number" id="overview-summary"></span><div class="overview-options"><select id="station-count" aria-label="演示工位数量"><option value="2">2 个工位</option><option value="4" selected>4 个工位</option><option value="6">6 个工位</option><option value="8">8 个工位</option><option value="12">12 个工位</option></select><select id="demo-scenario" aria-label="演示采集阶段"><option value="liv">并行 LIV</option><option value="spectrum" selected>并行光谱</option><option value="mixed">不同阶段</option><option value="finished">已完成示例</option></select><button id="overview-run" class="soft">全部开始</button><button id="maximize-overview" title="最大化工位总览，Esc 恢复" aria-pressed="false">⤢ 最大化</button></div></div>
+                    <div class="overview-scroll" id="overview-scroll" role="tabpanel" aria-labelledby="live-mode"><div class="station-grid" id="station-grid"></div></div>
+                    <section class="results-workspace" id="results-workspace" role="tabpanel" aria-labelledby="results-mode" hidden>
+                        <nav class="results-stations" id="results-stations" aria-label="按工位查看图表"></nav>
+                        <div class="results-panel">
+                            <div class="results-toolbar">
+                                <div class="result-kinds" aria-label="图表类型"><button class="soft" data-result-kind="all" aria-pressed="true">全部</button><button class="quiet" data-result-kind="liv" aria-pressed="false">LIV</button><button class="quiet" data-result-kind="irvr" aria-pressed="false">IRVR</button><button class="quiet" data-result-kind="spectrum" aria-pressed="false">光谱</button></div>
+                                <span class="toolbar-spacer"></span><span class="result-count number" id="result-count"></span>
+                            </div>
+                            <div class="results-filters"><input id="result-search" type="search" placeholder="搜索节点、测量点、电流" aria-label="搜索结果图表" autocomplete="off"><select id="result-node" aria-label="流程节点"><option value="all">全部节点</option></select><select id="result-status" aria-label="图表状态"><option value="all">全部状态</option><option value="data">有曲线</option><option value="pending">待采集</option><option value="empty">无数据</option><option value="error">采集失败</option></select></div>
+                            <div class="results-scroll" id="results-scroll"><div id="results-groups"></div><div id="results-empty" role="status" hidden>没有匹配的图表</div></div>
+                        </div>
+                    </section>
+                </section>
+            </div>
+            <aside class="magazine" aria-label="上料盒">
+                <div class="magazine-header"><strong>上料盒</strong><small>公共料盒</small><span class="tag blue">已选择</span></div>
+                <div class="magazine-picker"><span>默认料盒</span><span class="muted">⌄</span></div><div class="magazine-meta">20 行 × 3 列 · 60 Chip / Bar</div>
+                <div class="magazine-toolbar"><span>已分配 <b id="allocated-bars">4</b> 根 Bar</span><span>独立测试</span></div><div class="magazine-grid" id="magazine-grid"></div>
+            </aside>
+        </section>
+        <footer class="dock"><span class="active">测试记录</span><span>日志</span><span class="dock-record">LOT-20261123</span><span aria-hidden="true">⌃</span></footer>
+    </main>
+</div>
+<dialog id="overview-dialog" aria-label="工位总览"></dialog>
+<dialog id="station-dialog" aria-labelledby="detail-title">
+    <div class="station-detail-shell">
+        <header class="detail-header"><strong id="detail-title"></strong><span class="muted" id="detail-context"></span><button id="detail-close">返回 <span class="muted">Esc</span></button></header>
+        <div class="detail-workspace">
+            <div class="workspace-toolbar">
+                <button id="directory-trigger" aria-haspopup="dialog" aria-controls="directory-dialog">☷ 图表 <span class="number">60</span></button>
+                <div class="tabs" aria-label="图表查看"><span class="active">图表</span><button id="comparison-tab" title="对比所选光谱；未选择时使用三个有效光谱">曲线对比</button></div>
+                <span class="toolbar-spacer"></span>
+                <button class="soft" id="follow-button" aria-pressed="true"><span class="dot"></span><span>跟随采集</span></button>
+                <button class="quiet" id="locate-toolbar" title="定位到正在采集的测量点">定位当前</button>
+            </div>
+            <div class="workbench">
+                <div class="directory-slot" id="directory-slot">
+                    <aside class="directory" id="directory" aria-label="图表目录">
+                        <div class="directory-heading"><strong>图表</strong><span class="total number">60</span><button class="icon quiet" id="locate-button" title="定位当前采集" aria-label="定位当前采集">⌖</button><button class="icon quiet" id="directory-close" aria-label="关闭图表目录">×</button></div>
+                        <label class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="chart-search" placeholder="搜索图表或测量点" aria-label="搜索图表或测量点" autocomplete="off"></label>
+                        <div class="directory-tree" id="directory-tree"><div id="directory-groups"></div><div id="search-empty" hidden>没有匹配的图表</div></div>
+                        <div class="directory-footer"><span id="selection-count">已选 0 / 4</span><button id="compare-button" disabled>叠加对比</button></div>
+                    </aside>
+                </div>
+                <div class="plots">
+                    <article class="plot-card main-card" id="main-card" aria-label="当前图表">
+                        <div class="plot-heading"><div class="plot-title-group"><div class="plot-title"><span id="main-title"></span><span class="tag blue" id="main-status"></span></div><div class="plot-subtitle" id="main-subtitle"></div></div><div class="plot-actions"><button class="quiet" id="exit-comparison" hidden>退出对比</button><button id="main-pin">固定</button><button class="icon quiet" id="main-expand" title="放大图表" aria-label="放大当前图表">⤢</button></div></div>
+                        <div class="plot-host" id="main-plot" title="Ctrl + 滚轮缩放，拖动平移"></div>
+                        <div class="plot-footer"><div class="legend" id="main-legend" aria-label="曲线图例"></div><button class="view-reset" id="main-reset" title="恢复完整坐标范围">重置视图</button></div>
+                    </article>
+                    <aside class="pins" id="pins" aria-label="固定图表"></aside>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
+<dialog id="expanded-dialog" aria-labelledby="expanded-title"><div class="expanded-shell"><div class="expanded-toolbar"><strong id="expanded-title"></strong><span class="muted">滚轮缩放 · 拖动平移</span><button id="expanded-reset">重置视图</button><button id="expanded-close">关闭 <span class="muted">Esc</span></button></div><div class="result-navigation" id="result-navigation" hidden><button id="result-prev">← 上一张</button><select id="result-jump" aria-label="跳转到图表"></select><span class="number" id="result-position" aria-live="polite"></span><button id="result-next">下一张 →</button></div><div class="plot-host" id="expanded-plot"></div><div class="legend" id="expanded-legend"></div></div></dialog>
+<dialog id="directory-dialog" aria-label="图表目录"></dialog>
+<div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
+<script>
+(() => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const colors = ["#7cb4ff", "#79d6b1", "#edb36f", "#c3a1f4"];
+    const statusNames = { pending: "待采集", acquiring: "采集中", complete: "已完成", empty: "无数据", error: "采集失败", stopped: "已停止" };
+    const terminal = chart => ["complete", "empty", "error"].includes(chart.status);
+
+    /* 每个图表都由节点、扫描与测量点区分，显示名不参与寻址。曲线只生成一次。 */
+    function createCharts(stationId, stationIndex) {
+        const result = [];
+        function add(kind, nodeId, nodeName, point, scan = 1) {
+            const key = `${stationId}:${kind}:${nodeId}:${scan}${point === null ? "" : `:point-${point}`}`;
+            const chart = { key, stationId, stationName: `工位 ${String(stationIndex + 1).padStart(2, "0")}`, kind, nodeId, nodeName, pointId: point === null ? null : `point-${point}`, point, scan,
+                label: point === null ? `${nodeName}${kind === "liv" ? ` · 第 ${scan} 次` : ""}` : `P${String(point + 1).padStart(2, "0")} · ${30 + point * 10} mA`,
+                status: "pending", progress: 0, outcome: "complete", series: [],
+                axes: kind === "spectrum" ? { x: [842,858], y: [-80,0], xName: "波长", xUnit: "nm", yName: "光功率", yUnit: "dBm" }
+                    : kind === "liv" ? { x: [0,500], y: [0,25], right: [0,2.5], xName: "电流", xUnit: "mA", yName: "光功率", yUnit: "mW", rightName: "电压", rightUnit: "V" }
+                    : { x: [-5,0], y: [0,1.2], xName: "反向电压", xUnit: "V", yName: "反向电流", yUnit: "μA" } };
+            const points = kind === "spectrum" ? 241 : 121;
+            function channel(id, label, unit, color, getY, right = false) {
+                return { id, label, unit, color, right, data: Array.from({ length: points }, (_, index) => {
+                    const x = chart.axes.x[0] + (chart.axes.x[1] - chart.axes.x[0]) * index / (points - 1);
+                    return { x, y: getY(x, index) };
+                }) };
+            }
+            if (kind === "liv") {
+                chart.series = [channel("power", "光功率", "mW", colors[0], x => Math.max(0, (x - 52 - scan * 3 - stationIndex * 1.2) * .052 * (1 - x * .00011))),
+                    channel("voltage", "电压", "V", colors[2], x => 1.15 * (1 - Math.exp(-x / 24)) + x * .00145 + scan * .012 + stationIndex * .009, true)];
+            } else if (kind === "irvr") {
+                chart.series = [channel("current", "反向电流", "μA", colors[0], x => .025 + .039 * x * x + .012 * Math.sin(x * 4))];
+            } else {
+                const center = 849.1 + stationIndex * .045 + point * .042 + (nodeId === "osa-2" ? .19 : 0);
+                chart.series = [channel("intensity", "光谱", "dBm", colors[0], (x, index) => {
+                    const noise = .55 * Math.sin(index * 1.71 + point) + .25 * Math.cos(index * .7);
+                    return -67 + noise + 56 * Math.exp(-(((x-center)/.45)**2)) + 10 * Math.exp(-(((x-center+.82)/.23)**2)) + 6 * Math.exp(-(((x-center-.92)/.32)**2));
+                })];
+            }
+            result.push(chart);
+        }
+        add("liv", "liv-1", "LIV 测试", null, 1); add("liv", "liv-1", "LIV 测试", null, 2);
+        add("irvr", "irvr-1", "反向电流", null); add("irvr", "irvr-2", "漏电流复测", null);
+        for (let node = 1; node <= 2; node++) for (let point = 0; point < 28; point++) add("spectrum", `osa-${node}`, node === 1 ? "光谱测试" : "光谱复测", point);
+        result[10].outcome = "empty";
+        result[14].outcome = "error"; result[14].error = "光谱仪响应超时";
+        return result;
+    }
+    /* 采集与浏览状态归属于工位，详情的选择不会抢占任何工位的实时绘图区。 */
+    let stations = [], lookup = new Map(), charts = [], state = null, detailStation = null;
+    let timer = null, mainPlot = null, expandedPlot = null, expandedSource = null, modalOpener = null, detailOpener = null;
+    let comparisonReturn = null;
+    const pinPlots = new Map(), pinCards = new Map(), livePlots = new Map(), liveCards = new Map(), monitorPanels = new Map();
+    const expandedViews = new Map(), hiddenSeries = new Map(), detailViews = new Map(), pinViews = new Map(), liveViews = new Map();
+    let viewMode = "live", resultItems = [], resultNeedsBuild = true;
+    const resultState = {station:"all",kind:"all",node:"all",status:"all",search:"",selected:null,scroll:0,liveScroll:0};
+    const resultPlots = new Map(), resultCards = new Map(), resultViews = new Map();
+    const chartOf = key => lookup.get(key);
+    const runNames = {ready:"待开始", running:"采集中", paused:"已暂停", stopped:"已停止", finished:"已完成"};
+    const stationCurrent = station => station.charts[station.state.active];
+    function createStation(index, scenario) {
+        const id = `station-${index + 1}`, items = createCharts(id, index);
+        const finished = scenario === "finished";
+        const active = finished ? 59 : scenario === "spectrum" ? 18 + index % 5 : scenario === "mixed" ? [0,18,2,33][index % 4] : 0;
+        items.forEach((chart, i) => { if (finished || i < active) { chart.progress = 1; chart.status = chart.outcome; } });
+        if(!finished) {items[active].progress = .16 + (index % 5) * .085; items[active].status = "acquiring";}
+        return {id, index, name: `工位 ${String(index + 1).padStart(2,"0")}`, color:colors[index % colors.length],
+            temperature: index % 2 ? 85 : 25, charts:items, rate:.019 + (index % 7)*.0027,
+            state:{selected:items[active].key,active,following:true,pinned:[items[0].key,items[1].key],compare:[],comparing:false,run:finished?"finished":"ready"},
+            comparisonReturn:null, search:"", nextWatch:2, watch:active>0?[{slot:"watch-1",key:items[0].key}]:[]};
+    }
+    const hasData = chart => chart && !["pending", "empty", "error"].includes(chart.status) && chart.progress > 0;
+    const current = () => charts[state.active];
+    function announce(message) { $("announcer").textContent = message; }
+    function seriesData(chart, series) { return hasData(chart) ? series.data.slice(0, Math.max(1, Math.round(series.data.length * chart.progress))) : []; }
+    function chartModel(chart) {
+        return { key: chart.key, title: chart.point===null?`${chart.nodeName} · 第 ${chart.scan} 次`:`${chart.nodeName} · ${chart.label}`, axes: chart.axes, status: chart.status, error: chart.error,
+            series: chart.series.map(series => ({ ...series, data: seriesData(chart, series) })) };
+    }
+    function comparisonModel(keys = state.compare) {
+        const selected = keys.map(chartOf).filter(Boolean);
+        return { key: `compare:${keys.join("|")}`, title: "光谱叠加对比", axes: selected[0]?.axes || charts[4].axes,
+            status: "complete", series: selected.flatMap((chart, index) => chart.series.map(series => ({ ...series, id: chart.key,
+                label: `${chart.nodeName} · ${chart.label}`, color: colors[index], dash: ["", "6 3", "2 3", "8 3 2 3"][index], data: seriesData(chart, series) }))) };
+    }
+    const mainModel = () => state.comparing ? comparisonModel() : chartModel(chartOf(state.selected));
+
+    let plotSerial = 0;
+    class PlotView {
+        constructor(host, modelProvider, directWheel = false) {
+            this.host = host; this.modelProvider = modelProvider; this.directWheel = directWheel;
+            this.id = `plot-${++plotSerial}`; this.views = new Map(); this.drag = null;
+            host.innerHTML = '<svg class="plot-svg" role="img"></svg><div class="plot-empty" hidden></div><div class="plot-tooltip" hidden></div>';
+            this.svg = host.querySelector("svg"); this.empty = host.querySelector(".plot-empty"); this.tooltip = host.querySelector(".plot-tooltip");
+            this.observer = new ResizeObserver(() => this.draw()); this.observer.observe(host);
+            this.onWheel = event => {
+                if (!this.directWheel && !event.ctrlKey) return;
+                const rect = this.svg.getBoundingClientRect(), g = this.geometry;
+                if (!g || !this.inPlot(event.clientX-rect.left, event.clientY-rect.top)) return;
+                event.preventDefault();
+                const ratioX = (event.clientX-rect.left-g.left)/g.width, ratioY = 1-(event.clientY-rect.top-g.top)/g.height;
+                const view = this.view(), scale = Math.exp(Math.max(-2, Math.min(2, event.deltaY * .002)));
+                const x = view.x0 + ratioX*(view.x1-view.x0), y = view.y0+ratioY*(view.y1-view.y0);
+                this.setView({x0:x+(view.x0-x)*scale, x1:x+(view.x1-x)*scale, y0:y+(view.y0-y)*scale, y1:y+(view.y1-y)*scale});
+            };
+            this.svg.addEventListener("wheel", this.onWheel, {passive:false});
+            this.svg.addEventListener("pointerdown", event => {
+                const r = this.svg.getBoundingClientRect();
+                if (event.button !== 0 || !this.inPlot(event.clientX-r.left, event.clientY-r.top)) return;
+                this.drag = {x:event.clientX,y:event.clientY,view:{...this.view()}}; this.svg.setPointerCapture(event.pointerId); this.tooltip.hidden = true;
+            });
+            this.svg.addEventListener("pointermove", event => {
+                if (this.drag) {
+                    const g=this.geometry, v=this.drag.view, dx=(event.clientX-this.drag.x)/g.width*(v.x1-v.x0), dy=(event.clientY-this.drag.y)/g.height*(v.y1-v.y0);
+                    this.setView({x0:v.x0-dx,x1:v.x1-dx,y0:v.y0+dy,y1:v.y1+dy}); return;
+                }
+                this.hover(event);
+            });
+            const endDrag = () => { this.drag = null; };
+            this.svg.addEventListener("pointerup", endDrag); this.svg.addEventListener("pointercancel", endDrag); this.svg.addEventListener("lostpointercapture", endDrag);
+            this.svg.addEventListener("pointerleave", () => { this.tooltip.hidden = true; const line=this.svg.querySelector(".crosshair"); if(line) line.style.display="none"; });
+        }
+        model() { return this.modelProvider(); }
+        view() { const m=this.model(); return this.views.get(m.key) || {x0:m.axes.x[0],x1:m.axes.x[1],y0:m.axes.y[0],y1:m.axes.y[1]}; }
+        setView(view) {
+            const axes=this.model().axes;
+            /* 缩放和平移只改变视口；新数据到达时不会覆盖用户的位置。 */
+            for (const [lo,hi,bounds] of [["x0","x1",axes.x],["y0","y1",axes.y]]) {
+                const span=Math.max((bounds[1]-bounds[0])*.01,Math.min(bounds[1]-bounds[0],view[hi]-view[lo]));
+                view[lo]=Math.max(bounds[0],Math.min(bounds[1]-span,view[lo])); view[hi]=view[lo]+span;
+            }
+            this.views.set(this.model().key,view); this.draw();
+        }
+        reset() { this.views.delete(this.model().key); this.draw(); }
+        inPlot(x,y) { const g=this.geometry; return g && x>=g.left && x<=g.left+g.width && y>=g.top && y<=g.top+g.height; }
+        draw() {
+            const model=this.model(); if (!model) return;
+            const width=this.host.clientWidth, height=this.host.clientHeight;
+            if (width<20 || height<20) return;
+            const axes=model.axes, view=this.view();
+            const compact=!!this.host.closest(".pin-card, .monitor-panel, .gallery-card");
+            const left=width<300?43:53, right=axes.right?35:20, top=compact?26:33, bottom=compact?37:44;
+            const g=this.geometry={left,top,width:Math.max(30,width-left-right),height:Math.max(30,height-top-bottom)};
+            const mapX=x=>left+(x-view.x0)/(view.x1-view.x0)*g.width;
+            const mapY=y=>top+(view.y1-y)/(view.y1-view.y0)*g.height;
+            const tickCount=width<400?3:width<650?4:6, yTicks=axes.yUnit==="dBm"?4:height<180?2:5;
+            const fmt=(value,span)=>Math.abs(value)<1e-9?"0":Math.abs(span)<2?value.toFixed(2):Math.abs(span)<20?value.toFixed(1):Math.round(value).toString();
+            let body=`<title>${escapeHtml(model.title)}</title><desc>${escapeHtml(`${axes.xName} (${axes.xUnit})，${axes.yName} (${axes.yUnit})；${statusNames[model.status] || "曲线对比"}`)}</desc><defs><clipPath id="${this.id}-clip"><rect x="${left}" y="${top}" width="${g.width}" height="${g.height}"/></clipPath></defs>`;
+            body+=`<text class="axis-name" x="${left}" y="17">${escapeHtml(axes.yName)} (${escapeHtml(axes.yUnit)})</text>`;
+            if(axes.right) body+=`<text class="axis-name" x="${width-right}" y="17" text-anchor="end">${escapeHtml(axes.rightName)} (${escapeHtml(axes.rightUnit)})</text>`;
+            for(let i=0;i<=yTicks;i++) {
+                const y=top+g.height*i/yTicks, value=view.y1-(view.y1-view.y0)*i/yTicks;
+                body+=`<line x1="${left}" x2="${width-right}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${left-9}" y="${y+4}" text-anchor="end">${fmt(value,view.y1-view.y0)}</text>`;
+                if(axes.right) { const y2=axes.right[0]+(value-axes.y[0])/(axes.y[1]-axes.y[0])*(axes.right[1]-axes.right[0]); body+=`<text x="${width-right+8}" y="${y+4}">${y2.toFixed(1)}</text>`; }
+            }
+            for(let i=0;i<=tickCount;i++) {
+                const x=left+g.width*i/tickCount, value=view.x0+(view.x1-view.x0)*i/tickCount;
+                body+=`<line x1="${x}" x2="${x}" y1="${top}" y2="${top+g.height}" stroke="var(--grid)"/><text x="${x}" y="${top+g.height+19}" text-anchor="middle">${fmt(value,view.x1-view.x0)}</text>`;
+            }
+            body+=`<text class="axis-name" x="${left+g.width/2}" y="${height-5}" text-anchor="middle">${escapeHtml(axes.xName)} (${escapeHtml(axes.xUnit)})</text>`;
+            const hidden=hiddenSeries.get(model.key)||new Set();
+            for(const series of model.series) {
+                if(hidden.has(series.id)) continue;
+                const path=series.data.map((p,i)=>{
+                    const y=series.right?axes.y[0]+(p.y-axes.right[0])/(axes.right[1]-axes.right[0])*(axes.y[1]-axes.y[0]):p.y;
+                    return `${i?"L":"M"}${mapX(p.x).toFixed(2)},${mapY(y).toFixed(2)}`;
+                }).join(" ");
+                body+=`<path data-series="${escapeHtml(series.id)}" d="${path}" fill="none" stroke="${series.color}" stroke-width="${this.directWheel?2:1.8}" stroke-linejoin="round" stroke-linecap="round" ${series.dash?`stroke-dasharray="${series.dash}"`:""} clip-path="url(#${this.id}-clip)"/>`;
+            }
+            body+=`<line class="crosshair" x1="0" x2="0" y1="${top}" y2="${top+g.height}" stroke="#bac7d077" stroke-dasharray="3 4" style="display:none"/>`;
+            this.svg.setAttribute("width",width); this.svg.setAttribute("height",height); this.svg.setAttribute("aria-label",model.title); this.svg.innerHTML=body;
+            const isEmpty=!model.series.some(series=>series.data.length);
+            this.empty.hidden=!isEmpty;
+            this.empty.classList.toggle("error",model.status==="error");
+            this.empty.setAttribute("role",model.status==="error"?"alert":"status");
+            if(isEmpty) this.empty.innerHTML=model.status==="error"?`<span>采集失败</span><small>${escapeHtml(model.error||"仪器未返回有效数据")}</small>`:model.status==="empty"?"<span>本次采集未返回曲线</span>":"<span>等待采集数据</span>";
+            this.tooltip.hidden=true;
+        }
+        hover(event) {
+            const rect=this.svg.getBoundingClientRect(), px=event.clientX-rect.left, py=event.clientY-rect.top, g=this.geometry;
+            const model=this.model(), hidden=hiddenSeries.get(model.key)||new Set();
+            if(!this.inPlot(px,py)) { this.tooltip.hidden=true; return; }
+            const view=this.view(), x=view.x0+(px-g.left)/g.width*(view.x1-view.x0);
+            const values=model.series.filter(series=>!hidden.has(series.id)&&series.data.length&&x<=series.data.at(-1).x+.00001).map(series=>{
+                // 数据点可能只采集了一部分，二分查找实际数组，避免把部分曲线拉伸到整条 X 轴。
+                let low=0,high=series.data.length-1;
+                while(low<high) { const mid=(low+high)>>1; if(series.data[mid].x<x) low=mid+1; else high=mid; }
+                const nearest=low>0&&Math.abs(series.data[low-1].x-x)<Math.abs(series.data[low].x-x)?low-1:low;
+                return {series,point:series.data[nearest]};
+            });
+            if(!values.length) { this.tooltip.hidden=true; return; }
+            const line=this.svg.querySelector(".crosshair"); line.setAttribute("x1",px); line.setAttribute("x2",px); line.style.display="";
+            this.tooltip.innerHTML=`<span class="number">${x.toFixed(2)} ${escapeHtml(model.axes.xUnit)}</span>`+values.map(({series,point})=>`<div class="tooltip-line"><span class="swatch" style="--series-color:${series.color}"></span><span>${escapeHtml(series.label)}</span><span class="number">${point.y.toFixed(2)} ${escapeHtml(series.unit)}</span></div>`).join("");
+            this.tooltip.hidden=false;
+            this.tooltip.style.left=`${Math.max(6,Math.min(this.host.clientWidth-this.tooltip.offsetWidth-6,px+15))}px`;
+            this.tooltip.style.top=`${Math.max(6,Math.min(this.host.clientHeight-this.tooltip.offsetHeight-6,py-15))}px`;
+        }
+        destroy() { this.observer.disconnect(); this.svg.removeEventListener("wheel",this.onWheel); this.host.replaceChildren(); }
+    }
+
+    function buildDirectory() {
+        function rows(items) { return items.map(chart=>`<div class="chart-row" data-key="${chart.key}" data-status="${chart.status}">${chart.kind==="spectrum"?`<input type="checkbox" class="compare-check" aria-label="对比 ${escapeHtml(chart.nodeName)} ${escapeHtml(chart.label)}">`:""}<button class="item-open" title="${escapeHtml(`${chart.nodeName} · ${chart.label}`)}"><span class="item-label">${escapeHtml(chart.label)}</span><span class="item-status"></span></button><button class="row-pin" aria-label="固定 ${escapeHtml(chart.label)}">固定</button></div>`).join(""); }
+        $("directory-groups").innerHTML=[{kind:"liv",name:"LIV",open:true},{kind:"irvr",name:"IRVR",open:false},{kind:"spectrum",name:"光谱",open:true}].map(group=>{
+            const items=charts.filter(chart=>chart.kind===group.kind);
+            const content=group.kind==="spectrum"?["osa-1","osa-2"].map(node=>`<details class="node-group" data-node="${node}" ${node==="osa-1"?"open":""}><summary>${node==="osa-1"?"光谱测试":"光谱复测"}<span class="group-count" data-node-count="${node}"></span></summary>${rows(items.filter(chart=>chart.nodeId===node))}</details>`).join(""):rows(items);
+            return `<details class="chart-group" data-kind="${group.kind}" ${group.open?"open":""}><summary>${group.name}<span class="group-count" data-kind-count="${group.kind}"></span></summary>${content}</details>`;
+        }).join("");
+        updateDirectory();
+    }
+    function updateDirectory() {
+        for(const row of document.querySelectorAll(".chart-row")) {
+            const chart=chartOf(row.dataset.key), pinned=state.pinned.includes(chart.key), check=row.querySelector("input"), pin=row.querySelector(".row-pin");
+            row.dataset.status=chart.status; row.classList.toggle("selected",!state.comparing&&chart.key===state.selected);
+            row.querySelector(".item-open").setAttribute("aria-current",!state.comparing&&chart.key===state.selected?"true":"false");
+            row.querySelector(".item-status").textContent=`${chart.status==="complete"?"✓":chart.status==="error"?"!":chart.status==="empty"?"∅":chart.status==="acquiring"?"●":"·"} ${statusNames[chart.status]}`;
+            pin.classList.toggle("pinned",pinned); pin.textContent=pinned?"已固定":"固定"; pin.disabled=!pinned&&state.pinned.length>=2;
+            pin.title=pinned?"取消固定":pin.disabled?"最多固定两张，请先取消一张":"固定到右侧";
+            if(check) { check.checked=state.compare.includes(chart.key); check.disabled=!check.checked&&(!hasData(chart)||state.compare.length>=4); check.title=!hasData(chart)?"采集到有效曲线后可对比":check.disabled?"最多选择四条光谱":"加入叠加对比"; }
+        }
+        for(const el of document.querySelectorAll("[data-kind-count], [data-node-count]")) {
+            const items=charts.filter(chart=>el.dataset.kindCount?chart.kind===el.dataset.kindCount:chart.nodeId===el.dataset.nodeCount);
+            el.textContent=`${items.filter(terminal).length} / ${items.length}`;
+        }
+        $("selection-count").textContent=`已选 ${state.compare.length} / 4`;
+        $("compare-button").disabled=state.compare.length<2;
+        $("compare-button").textContent=state.comparing?"更新对比":"叠加对比";
+    }
+    function filterDirectory() {
+        const query=$("chart-search").value.trim().toLowerCase(); let visible=0;
+        for(const row of document.querySelectorAll(".chart-row")) {
+            const c=chartOf(row.dataset.key); row.hidden=!!query&&!`${c.nodeName} ${c.label} ${c.kind} ${statusNames[c.status]}`.toLowerCase().includes(query);
+            if(!row.hidden) visible++;
+        }
+        for(const details of [...document.querySelectorAll(".node-group, .chart-group")]) {
+            details.hidden=![...details.querySelectorAll(".chart-row")].some(row=>!row.hidden);
+            if(query&&!details.hidden) details.open=true;
+        }
+        $("search-empty").hidden=visible>0;
+    }
+    function drawLegend(container,model) {
+        const hidden=hiddenSeries.get(model.key)||new Set();
+        const signature = model.key + "|" + model.series.map(s=>s.id+":"+s.label+":"+hidden.has(s.id)).join("|");
+        if(container.dataset.signature===signature) return; container.dataset.signature=signature;
+        container.innerHTML=model.series.map(series=>`<button class="${hidden.has(series.id)?"off":""}" data-series="${escapeHtml(series.id)}" aria-pressed="${!hidden.has(series.id)}" title="显示或隐藏此曲线"><span class="swatch" style="--series-color:${series.color};${series.dash?"border-top-style:dashed":""}"></span>${escapeHtml(series.label)}</button>`).join("");
+    }
+    function refreshMain() {
+        const chart=chartOf(state.selected), model=mainModel();
+        $("main-card").dataset.key=model.key;
+        $("main-title").textContent=state.comparing?"光谱叠加对比":chart.nodeName;
+        $("main-subtitle").textContent=state.comparing?`${state.compare.length} 个测量点 · 波长 (nm) / 光功率 (dBm)`:`${chart.point===null?"":chart.label+" · "}第 ${chart.scan} 次`;
+        $("main-status").textContent=state.comparing?`${state.compare.length} 条曲线`:statusNames[chart.status];
+        $("main-status").className=`tag ${state.comparing||chart.status==="acquiring"?"blue":chart.status==="error"?"red":chart.status==="complete"?"green":""}`;
+        $("main-pin").hidden=state.comparing; $("exit-comparison").hidden=!state.comparing;
+        $("comparison-tab").classList.toggle("active",state.comparing);
+        const pinned=state.pinned.includes(state.selected); $("main-pin").textContent=pinned?"取消固定":"固定";
+        $("main-pin").disabled=!pinned&&state.pinned.length>=2;
+        $("main-pin").title=!pinned&&state.pinned.length>=2?"最多固定两张，请先取消右侧一张":"固定当前图表";
+        drawLegend($("main-legend"),model); mainPlot?.draw();
+    }
+    function refreshPins() {
+        for(const [key,plot] of pinPlots) if(!state.pinned.includes(key)) { if(plot.views.has(key)) pinViews.set(key,{...plot.view()}); plot.destroy(); pinPlots.delete(key); pinCards.get(key).remove(); pinCards.delete(key); }
+        $("pins").querySelectorAll(".pin-empty").forEach(el=>el.remove());
+        for(const key of state.pinned) {
+            const chart=chartOf(key);
+            if(!pinPlots.has(key)) {
+                const card=document.createElement("article"); card.className="plot-card pin-card"; card.dataset.key=key;
+                card.innerHTML=`<div class="plot-heading"><div class="plot-title-group"><div class="plot-title">${escapeHtml(chart.nodeName)}</div><div class="plot-subtitle">${escapeHtml(chart.point===null?`第 ${chart.scan} 次`:chart.label)}</div></div><div class="plot-actions"><button class="icon quiet" data-pin-action="expand" aria-label="放大 ${escapeHtml(chart.label)}" title="放大图表">⤢</button><button class="icon quiet" data-pin-action="remove" aria-label="取消固定 ${escapeHtml(chart.label)}" title="取消固定">×</button></div></div><div class="plot-host" title="Ctrl + 滚轮缩放，拖动平移"></div><div class="plot-footer"><div class="legend"></div><button class="view-reset" data-pin-action="reset">重置视图</button></div>`;
+                $("pins").append(card); pinCards.set(key,card);
+                const plot = new PlotView(card.querySelector(".plot-host"),()=>chartModel(chartOf(key))); if(pinViews.has(key)) plot.views.set(key,{...pinViews.get(key)}); pinPlots.set(key,plot);
+            }
+            drawLegend(pinCards.get(key).querySelector(".legend"),chartModel(chart)); pinPlots.get(key).draw();
+        }
+        for(let i=state.pinned.length;i<2;i++) {
+            const empty=document.createElement("div"); empty.className="pin-empty"; empty.textContent="从目录固定图表"; $("pins").append(empty);
+        }
+    }
+
+    function updateControls() {
+        const modes=stations.map(s=>s.state.run);
+        document.querySelector('[data-action="start"]').disabled=!modes.some(v=>v==="ready"||v==="stopped");
+        document.querySelector('[data-action="pause"]').disabled=!modes.includes("running");
+        document.querySelector('[data-action="resume"]').disabled=!modes.includes("paused");
+        document.querySelector('[data-action="stop"]').disabled=!modes.some(v=>v==="running"||v==="paused");
+        $("overview-summary").textContent=modes.every(v=>v==="finished")?`${stations.length} / ${stations.length} 已完成`:`${modes.filter(v=>v==="running").length} / ${stations.length} 采集中`;
+        $("overview-run").textContent=modes.includes("running")?"全部暂停":modes.includes("paused")?"全部继续":"全部开始";
+        $("overview-run").disabled=modes.every(v=>v==="finished");
+        if(!detailStation) return;
+        $("follow-button").setAttribute("aria-pressed",String(state.following&&!state.comparing));
+        $("follow-button").classList.toggle("soft",state.following&&!state.comparing);
+        $("follow-button").querySelector("span:last-child").textContent=state.following&&!state.comparing?"跟随采集":"恢复跟随";
+    }
+    function refresh() {
+        if(detailStation) { updateDirectory(); filterDirectory(); refreshMain(); refreshPins(); }
+        updateControls(); refreshExpanded(); refreshResults();
+    }
+    function togglePin(key) {
+        const index=state.pinned.indexOf(key);
+        if(index>=0) state.pinned.splice(index,1); else if(state.pinned.length<2) state.pinned.push(key); else return;
+        refresh(); announce(index>=0?"已取消固定":"已固定图表");
+    }
+    function inspect(key) {
+        if(state.comparing) exitComparison(false);
+        state.selected=key; state.following=false; refresh();
+        if($("directory-dialog").open) $("directory-dialog").close();
+        announce(`查看 ${chartOf(key).label}，已暂停自动跟随`);
+    }
+    function locateActive() {
+        if(!detailStation) return;
+        $("chart-search").value=""; filterDirectory();
+        const row=[...document.querySelectorAll(".chart-row")].find(row=>row.dataset.key===current().key);
+        if(!row) return;
+        for(let parent=row.parentElement;parent&&parent!==$("directory");parent=parent.parentElement) if(parent.tagName==="DETAILS") parent.open=true;
+        // 只滚动目录，避免 scrollIntoView 顺带把整个工作台推离视口。
+        const tree=$("directory-tree"); tree.scrollTop+=row.getBoundingClientRect().top-tree.getBoundingClientRect().top-tree.clientHeight*.4;
+    }
+    function enterComparison(autoSelect=false) {
+        if(autoSelect&&state.compare.length<2) state.compare=charts.filter(chart=>chart.kind==="spectrum"&&hasData(chart)).slice(-3).map(chart=>chart.key);
+        if(state.compare.length<2) return;
+        if(!state.comparing) comparisonReturn={selected:state.selected,following:state.following};
+        state.comparing=true; state.following=false; refresh(); announce(`正在对比 ${state.compare.length} 个光谱测量点`);
+    }
+    function exitComparison(render=true) {
+        state.comparing=false;
+        if(comparisonReturn) { state.following=comparisonReturn.following; state.selected=state.following?current().key:comparisonReturn.selected; }
+        comparisonReturn=null; if(render) refresh();
+    }
+    function follow() {
+        if(state.comparing) exitComparison(false);
+        state.following=true; state.selected=current().key; refresh(); locateActive(); announce("已恢复跟随当前采集");
+    }
+
+
+
+    /* 总览始终读取所属工位的采集位置，详情选择不会改变总览。 */
+    function buildOverview() {
+        for(const plot of livePlots.values()) plot.destroy(); livePlots.clear(); liveCards.clear();
+        $("station-grid").replaceChildren();
+        for(const station of stations) {
+            const card=document.createElement("article"); card.className="plot-card live-card"; card.dataset.station=station.id;
+            card.style.setProperty("--station-color",station.color); card.setAttribute("aria-label",station.name+" 实时图表");
+            card.innerHTML=`<div class="plot-heading"><div class="plot-title-group"><div class="station-identity"><span class="station-index">${station.name}</span><span class="live-status tag"></span><span class="temperature number">${(station.temperature+.1).toFixed(1)} °C</span></div></div><div class="plot-actions"><button class="quiet" data-station-action="detail" title="打开本工位的全部 60 张图表">详情</button><button class="icon quiet" data-station-action="expand" title="放大本工位实时图表" aria-label="放大 ${station.name} 实时图表">⤢</button></div></div><div class="plot-subtitle"><span class="live-chart-title"></span><span class="live-chip number">B${String(station.index+1).padStart(3,"0")} · Chip ${23+station.index}</span></div><div class="plot-host" title="Ctrl + 滚轮缩放，拖动平移"></div><div class="plot-footer"><div class="legend"></div><div class="live-controls"><button class="soft" data-station-action="toggle"></button><button class="quiet live-stop" data-station-action="stop" title="停止本工位" aria-label="停止 ${station.name}">■</button></div></div><div class="progress-track" role="progressbar" aria-label="${station.name} 图表采集进度" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><span></span></div>`;
+            $("station-grid").append(card); liveCards.set(station.id,card);
+            renderStation(station, false);
+        }
+        layoutOverview();
+    }
+    function renderStation(station, draw=true) {
+        const card=liveCards.get(station.id), chart=stationCurrent(station), mode=station.state.run;
+        card.dataset.key=chart.key; card.dataset.run=mode; card.dataset.active=station.state.active; card.dataset.progress=chart.progress.toFixed(4);
+        card.querySelector(".live-chart-title").textContent=`${chart.nodeName} · ${chart.point===null?`第 ${chart.scan} 次`:chart.label}`;
+        const tag=card.querySelector(".live-status"); tag.textContent=runNames[mode];
+        tag.className=`live-status tag ${mode==="running"?"blue":mode==="finished"?"green":""}`;
+        const toggle=card.querySelector('[data-station-action="toggle"]');
+        toggle.textContent=mode==="running"?"暂停":mode==="paused"?"继续":mode==="finished"?"已完成":"开始"; toggle.disabled=mode==="finished";
+        card.querySelector('[data-station-action="stop"]').disabled=!["running","paused"].includes(mode);
+        const progress=station.charts.filter(terminal).length;
+        card.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",progress);
+        card.querySelector(".progress-track span").style.width=`${(station.state.active+chart.progress)/60*100}%`;
+        drawLegend(card.querySelector(".legend"),chartModel(chart));
+        if(draw) {
+            const rect=card.getBoundingClientRect(), scroll=$("overview-scroll").getBoundingClientRect();
+            const visible=scroll.height>0&&rect.bottom>scroll.top&&rect.top<scroll.bottom;
+            let plot=livePlots.get(station.id);
+            if(visible) {
+                if(!plot) {
+                    plot=new PlotView(card.querySelector(".plot-host"),()=>chartModel(stationCurrent(station)));
+                    if(liveViews.has(station.id)) plot.views=liveViews.get(station.id);
+                    livePlots.set(station.id,plot);
+                }
+                plot.draw();
+            } else if(plot) {
+                liveViews.set(station.id,plot.views); plot.destroy(); livePlots.delete(station.id);
+            }
+        }
+    }
+    function layoutOverview() {
+        const width=$("overview-scroll").clientWidth-4;
+        const preferred=stations.length<=4?2:stations.length<=6?3:4;
+        const columns=Math.max(1,Math.min(preferred,Math.floor((width+10)/320)));
+        $("station-grid").style.gridTemplateColumns=`repeat(${columns}, minmax(0, 1fr))`;
+        $("station-grid").style.gridTemplateRows=`repeat(${Math.ceil(stations.length/columns)}, minmax(238px, 1fr))`;
+        $("station-grid").dataset.columns=columns;
+        for(const station of stations) renderStation(station);
+    }
+    function openDetail(station, opener) {
+        if($("station-dialog").open) return;
+        detailStation=station; charts=station.charts; state=station.state; comparisonReturn=station.comparisonReturn; detailOpener=opener;
+        $("detail-title").textContent=station.name;
+        $("detail-context").textContent=`B${String(station.index+1).padStart(3,"0")} · Chip ${23+station.index} · 60 张图表`;
+        $("chart-search").value=station.search;
+        $("station-dialog").showModal();
+        mainPlot=new PlotView($("main-plot"),mainModel); mainPlot.views=detailViews;
+        buildDirectory(); refresh(); requestAnimationFrame(()=>{if(detailStation===station&&!station.search) locateActive();});
+    }
+    function releaseDetail() {
+        if(!detailStation) return;
+        detailStation.search=$("chart-search").value; detailStation.comparisonReturn=comparisonReturn;
+        mainPlot?.destroy(); mainPlot=null;
+        for(const [key,plot] of pinPlots) {if(plot.views.has(key)) pinViews.set(key,{...plot.view()}); plot.destroy();}
+        pinPlots.clear(); pinCards.clear(); $("pins").replaceChildren(); $("directory-groups").replaceChildren();
+        detailStation=null; charts=[]; state=null; comparisonReturn=null;
+        if(detailOpener?.getClientRects().length) detailOpener.focus({preventScroll:true});
+        else $(viewMode==="results"?"results-mode":"live-mode").focus();
+        detailOpener=null;
+    }
+    function closeDetail() {if($("station-dialog").open) $("station-dialog").close();}
+    function toggleOverview() {
+        if($("overview-dialog").open) $("overview-dialog").close();
+        else { $("overview-dialog").append($("overview")); $("overview-dialog").showModal(); $("maximize-overview").textContent="⤡ 还原"; $("maximize-overview").setAttribute("aria-pressed","true"); layoutOverview(); }
+    }
+    /* 共享采样时钟，各工位具有独立的采集游标、速度和暂停状态。 */
+    function stationAction(station, action) {
+        const s=station.state, chart=stationCurrent(station);
+        if(action==="start"&&["ready","stopped"].includes(s.run)) {
+            if(s.run==="stopped") chart.progress=0;
+            chart.status="acquiring"; s.run="running";
+        } else if(action==="pause"&&s.run==="running") s.run="paused";
+        else if(action==="resume"&&s.run==="paused") s.run="running";
+        else if(action==="stop"&&["running","paused"].includes(s.run)) {s.run="stopped"; chart.status="stopped";}
+        renderStation(station); syncTimer(); refresh(); refreshResults(true);
+    }
+    function syncTimer() {
+        if(stations.some(s=>s.state.run==="running")) {if(timer===null) timer=setInterval(tick,180);}
+        else stopTimer();
+    }
+    function stopTimer() {if(timer!==null) clearInterval(timer); timer=null;}
+    function tick() {
+        let detailChanged=false, anyChanged=false;
+        for(const station of stations) {
+            const s=station.state; if(s.run!=="running") continue;
+            const chart=stationCurrent(station); chart.progress=Math.min(1,chart.progress+station.rate);
+            if(chart.progress>=1) {
+                anyChanged=true; chart.status=chart.outcome;
+                if(s.active===station.charts.length-1) s.run="finished";
+                else {s.active++; const next=stationCurrent(station); next.status="acquiring"; next.progress=.015; if(s.following&&!s.comparing) s.selected=next.key;}
+                if(station===detailStation) detailChanged=true;
+            }
+            renderStation(station);
+        }
+        if(detailChanged) {refresh(); if(state.following&&!state.comparing) locateActive();}
+        else {mainPlot?.draw(); for(const plot of pinPlots.values()) plot.draw(); if(anyChanged) refreshExpanded(); else expandedPlot?.draw(); updateControls();}
+        syncTimer(); refreshResults(anyChanged);
+        if(anyChanged&&viewMode==="live"&&stations.every(station=>station.state.run==="finished")) {
+            setViewMode("results"); announce("全部工位采集结束，可逐张查看全部图表");
+        }
+    }
+    function resetAll() {
+        stopTimer();
+        // 同步释放弹窗，再替换数据，避免异步 close 事件使用已经移除的图表身份。
+        if($("expanded-dialog").open) {$("expanded-dialog").close(); releaseExpanded();}
+        if($("directory-dialog").open) {$("directory-dialog").close(); $("directory-slot").append($("directory"));}
+        if($("station-dialog").open) {$("station-dialog").close(); releaseDetail();}
+        clearResultCards(); resultViews.clear(); resultItems=[]; resultNeedsBuild=true;
+        Object.assign(resultState,{station:"all",kind:"all",node:"all",status:"all",search:"",selected:null,scroll:0,liveScroll:0});
+        $("result-search").value=""; $("result-status").value="all";
+        hiddenSeries.clear(); expandedViews.clear(); detailViews.clear(); pinViews.clear(); liveViews.clear();
+        const count=Number($("station-count").value), scenario=$("demo-scenario").value;
+        stations=Array.from({length:count},(_,index)=>createStation(index,scenario));
+        lookup=new Map(stations.flatMap(station=>station.charts.map(chart=>[chart.key,chart])));
+        $("overview-scroll").scrollTop=0; renderMagazine(); buildOverview(); renderResultStations(); renderResultNodes(); setViewMode(scenario==="finished"?"results":viewMode); updateControls(); announce(`已加载 ${count} 个工位`);
+    }
+    function showExpanded(source,opener) {
+        if($("expanded-dialog").open) return;
+        modalOpener=opener; expandedSource=source;
+        const provider=()=>source.station?chartModel(stationCurrent(source.station)):source.compare?comparisonModel(source.compare):chartModel(chartOf(source.key));
+        $("expanded-dialog").showModal(); expandedPlot=new PlotView($("expanded-plot"),provider,true);
+        // 总览放大持续跟随本工位，详情放大保持所选图，视口缓存与卡片独立。
+        expandedPlot.views=new Map([...expandedViews].map(([key,value])=>[key,{...value}])); initResultNavigation(); refreshExpanded();
+    }
+    function refreshExpanded() {
+        if(!expandedPlot) return;
+        const model=expandedPlot.model(), chart=expandedSource.station?stationCurrent(expandedSource.station):chartOf(expandedSource.key);
+        $("expanded-title").textContent=`${chart?chart.stationName+" · ":detailStation?detailStation.name+" · ":""}${model.title}`;
+        drawLegend($("expanded-legend"),model); expandedPlot.draw(); refreshResultNavigation();
+    }
+    function releaseExpanded() {
+        if(expandedPlot) {for(const [key,view] of expandedPlot.views) expandedViews.set(key,{...view}); expandedPlot.destroy();}
+        const resultKey=expandedSource?.browse?expandedSource.key:null, opener=modalOpener;
+        expandedPlot=null; expandedSource=null; modalOpener=null;
+        if(resultKey&&viewMode==="results") {
+            resultState.selected=resultKey; markSelectedResult();
+            requestAnimationFrame(()=>{if(resultState.selected===resultKey) revealResult(resultKey);});
+        } else if(opener?.getClientRects().length) opener.focus();
+        else $(viewMode==="results"?"results-mode":"live-mode").focus();
+    }
+    function closeExpanded() {if($("expanded-dialog").open) $("expanded-dialog").close();}
+    $("expanded-dialog").addEventListener("close",releaseExpanded);
+    $("station-dialog").addEventListener("close",releaseDetail);
+    $("expanded-close").addEventListener("click",closeExpanded);
+    $("detail-close").addEventListener("click",closeDetail);
+    $("expanded-reset").addEventListener("click",()=>{if(expandedPlot) {expandedViews.delete(expandedPlot.model().key); expandedPlot.reset();}});
+    $("overview-run").addEventListener("click",()=>{
+        const pause=stations.some(s=>s.state.run==="running");
+        for(const station of stations) stationAction(station,pause?"pause":station.state.run==="paused"?"resume":"start");
+    });
+    $("maximize-overview").addEventListener("click",toggleOverview);
+    $("overview-dialog").addEventListener("close",()=>{
+        $("overview-slot").append($("overview")); $("maximize-overview").textContent="⤢ 最大化"; $("maximize-overview").setAttribute("aria-pressed","false"); layoutOverview(); $("maximize-overview").focus();
+    });
+    $("station-count").addEventListener("change",resetAll);
+    $("demo-scenario").addEventListener("change",resetAll);
+    new ResizeObserver(layoutOverview).observe($("overview-scroll"));
+    $("overview-scroll").addEventListener("scroll",()=>{for(const station of stations) renderStation(station);},{passive:true});
+    $("station-grid").addEventListener("click",event=>{
+        const button=event.target.closest('[data-station-action]'), card=event.target.closest(".live-card"); if(!button||!card) return;
+        const station=stations.find(s=>s.id===card.dataset.station), action=button.dataset.stationAction;
+        if(action==="detail") openDetail(station,button);
+        else if(action==="expand") showExpanded({station},button);
+        else if(action==="toggle") stationAction(station,station.state.run==="running"?"pause":station.state.run==="paused"?"resume":"start");
+        else stationAction(station,action);
+    });
+    $("directory-trigger").addEventListener("click",()=>{$("directory-dialog").append($("directory")); $("directory-dialog").showModal(); $("chart-search").focus();});
+    $("directory-close").addEventListener("click",()=>$("directory-dialog").close());
+    $("directory-dialog").addEventListener("close",()=>{$("directory-slot").append($("directory")); if(detailStation) $("directory-trigger").focus();});
+    // 捕获阶段只关闭最上层弹窗，搜索框内按 Esc 也能正确返回。
+    document.addEventListener("keydown",event=>{
+        if(event.key!=="Escape") return;
+        const top=["expanded-dialog","directory-dialog","station-dialog","overview-dialog"].find(id=>$(id).open);
+        if(top) {event.preventDefault(); event.stopPropagation(); $(top).close();}
+    },true);
+    window.addEventListener("resize",()=>{if($("directory-dialog").open&&getComputedStyle($("directory-trigger")).display==="none") $("directory-dialog").close();});
+    $("directory-groups").addEventListener("click",event=>{
+        const row=event.target.closest(".chart-row"); if(!row) return;
+        if(event.target.closest(".item-open")) inspect(row.dataset.key);
+        else if(event.target.closest(".row-pin")) togglePin(row.dataset.key);
+    });
+    $("directory-groups").addEventListener("change",event=>{
+        if(!event.target.matches(".compare-check")) return;
+        const key=event.target.closest(".chart-row").dataset.key;
+        if(event.target.checked) {
+            const candidate=chartOf(key), baseline=chartOf(state.compare[0]);
+            if(state.compare.length>=4||!hasData(candidate)||(baseline&&JSON.stringify(baseline.axes)!==JSON.stringify(candidate.axes))) {event.target.checked=false; return;}
+            state.compare.push(key);
+        } else state.compare=state.compare.filter(value=>value!==key);
+        if(state.comparing&&state.compare.length<2) exitComparison(false); refresh();
+    });
+    $("chart-search").addEventListener("input",filterDirectory);
+    $("locate-button").addEventListener("click",locateActive);
+    $("locate-toolbar").addEventListener("click",()=>{if(getComputedStyle($("directory-trigger")).display!=="none"&&!$("directory-dialog").open) $("directory-trigger").click(); requestAnimationFrame(locateActive);});
+    $("compare-button").addEventListener("click",()=>{enterComparison(); if($("directory-dialog").open) $("directory-dialog").close();});
+    $("comparison-tab").addEventListener("click",()=>state.comparing?exitComparison():enterComparison(true));
+    $("exit-comparison").addEventListener("click",()=>exitComparison());
+    $("follow-button").addEventListener("click",()=>{
+        if(state.following&&!state.comparing) {state.following=false; updateControls(); announce("已暂停详情跟随，总览继续实时更新");}
+        else follow();
+    });
+    $("main-pin").addEventListener("click",()=>togglePin(state.selected));
+    $("main-reset").addEventListener("click",()=>mainPlot?.reset());
+    $("main-expand").addEventListener("click",event=>showExpanded(state.comparing?{compare:[...state.compare]}:{key:state.selected},event.currentTarget));
+    $("pins").addEventListener("click",event=>{
+        const button=event.target.closest("[data-pin-action]"), card=event.target.closest(".pin-card"); if(!button||!card) return;
+        const key=card.dataset.key;
+        if(button.dataset.pinAction==="remove") togglePin(key);
+        else if(button.dataset.pinAction==="expand") showExpanded({key},button);
+        else {pinViews.delete(key); pinPlots.get(key)?.reset();}
+    });
+    document.addEventListener("click",event=>{
+        const legend=event.target.closest(".legend"), button=event.target.closest("button[data-series]"); if(!legend||!button) return;
+        const live=legend.closest(".live-card"), pin=legend.closest(".pin-card"), result=legend.closest(".gallery-card");
+        const model=result?chartModel(chartOf(result.dataset.resultKey)):live?chartModel(stationCurrent(stations.find(s=>s.id===live.dataset.station))):pin?chartModel(chartOf(pin.dataset.key)):legend.id==="main-legend"?mainModel():expandedPlot?.model();
+        if(!model) return;
+        const hidden=hiddenSeries.get(model.key)||new Set(); if(hidden.has(button.dataset.series)) hidden.delete(button.dataset.series); else hidden.add(button.dataset.series);
+        hiddenSeries.set(model.key,hidden); for(const station of stations) renderStation(station); refresh();
+    });
+    document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>{
+        const action=button.dataset.action;
+        if(action==="reset") resetAll();
+        else {for(const station of stations) stationAction(station,action); announce(`已对全部工位执行${button.textContent.trim()}`);}
+    }));
+    window.addEventListener("pagehide",()=>{clearResultCards(); resultObserver.disconnect(); stopTimer(); for(const plot of livePlots.values()) plot.destroy(); mainPlot?.destroy(); for(const plot of pinPlots.values()) plot.destroy(); expandedPlot?.destroy();});
+    function renderMagazine() {
+        $("allocated-bars").textContent=stations.length;
+        $("magazine-grid").innerHTML=Array.from({length:60},(_,i)=>{
+            const number=(i%3)*20+Math.floor(i/3)+1, assigned=number<=stations.length;
+            return `<div class="bar-slot ${assigned?"current":""}"><span class="slot-number number">${String(number).padStart(2,"0")}</span><span>B${String(number).padStart(3,"0")}<small>${assigned?"已分配":"待测"}</small></span></div>`;
+        }).join("");
+    }
+
+    function setViewMode(mode) {
+        if(viewMode==="live") resultState.liveScroll=$("overview-scroll").scrollTop;
+        else resultState.scroll=$("results-scroll").scrollTop;
+        viewMode=mode; $("overview").dataset.mode=mode;
+        $("overview-scroll").hidden=mode!=="live"; $("results-workspace").hidden=mode!=="results";
+        for(const name of ["live","results"]) {
+            $(name+"-mode").classList.toggle("active",name===mode);
+            $(name+"-mode").setAttribute("aria-selected",String(name===mode));
+        }
+        if(mode==="results") {
+            for(const station of stations) renderStation(station);
+            if(resultNeedsBuild) buildResults(); else refreshResults(true);
+            $("results-scroll").scrollTop=resultState.scroll;
+        } else {
+            discardResultPlots(); layoutOverview(); $("overview-scroll").scrollTop=resultState.liveScroll;
+        }
+    }
+    function renderResultStations() {
+        const total=stations.reduce((n,station)=>n+station.charts.length,0);
+        $("results-total").textContent=total;
+        $("results-stations").innerHTML=`<button data-result-station="all"><span>全部工位</span><span class="station-total number">${total}</span></button>`+stations.map(station=>`<button data-result-station="${station.id}"><span class="dot" style="color:${station.color}"></span><span>${station.name}</span><span class="station-total number">${station.charts.length}</span></button>`).join("");
+        updateResultControls();
+    }
+    function updateResultControls() {
+        for(const button of $("results-stations").querySelectorAll("button")) {
+            const active=button.dataset.resultStation===resultState.station;
+            button.classList.toggle("active",active); button.setAttribute("aria-pressed",String(active));
+        }
+        for(const button of document.querySelectorAll("[data-result-kind]")) {
+            const active=button.dataset.resultKind===resultState.kind;
+            button.className=active?"soft":"quiet"; button.setAttribute("aria-pressed",String(active));
+        }
+    }
+    function renderResultNodes() {
+        const nodes=new Map();
+        for(const station of stations) for(const chart of station.charts) {
+            if((resultState.station==="all"||station.id===resultState.station)&&(resultState.kind==="all"||chart.kind===resultState.kind)) nodes.set(chart.nodeId,chart.nodeName);
+        }
+        if(!nodes.has(resultState.node)) resultState.node="all";
+        $("result-node").innerHTML='<option value="all">全部节点</option>'+[...nodes].map(([id,name])=>`<option value="${id}">${escapeHtml(name)}</option>`).join("");
+        $("result-node").value=resultState.node;
+    }
+    function filteredResultCharts() {
+        const query=resultState.search.trim().toLowerCase();
+        return stations.filter(station=>resultState.station==="all"||station.id===resultState.station).flatMap(station=>station.charts).filter(chart=>{
+            if(resultState.kind!=="all"&&chart.kind!==resultState.kind) return false;
+            if(resultState.node!=="all"&&chart.nodeId!==resultState.node) return false;
+            if(resultState.status==="data"?!hasData(chart):resultState.status!=="all"&&chart.status!==resultState.status) return false;
+            return !query||`${chart.stationName} ${chart.nodeName} ${chart.label} ${chart.kind} 第 ${chart.scan} 次 ${statusNames[chart.status]}`.toLowerCase().includes(query);
+        });
+    }
+    function discardResultPlots() {
+        for(const [key,plot] of resultPlots) {resultViews.set(key,plot.views); plot.destroy();}
+        resultPlots.clear();
+    }
+    function clearResultCards() {
+        resultObserver.disconnect(); discardResultPlots(); resultCards.clear(); $("results-groups").replaceChildren();
+    }
+    function resultCardMetadata(chart,card) {
+        card.dataset.status=chart.status;
+        const tag=card.querySelector(".result-status"); tag.textContent=statusNames[chart.status];
+        tag.className=`result-status tag ${chart.status==="error"?"red":chart.status==="complete"?"green":chart.status==="acquiring"?"blue":""}`;
+        drawLegend(card.querySelector(".legend"),chartModel(chart));
+    }
+    function mountResultPlot(key) {
+        if(viewMode!=="results") return;
+        const chart=chartOf(key), card=resultCards.get(key); if(!chart||!card) return;
+        resultCardMetadata(chart,card);
+        let plot=resultPlots.get(key);
+        if(!plot) {
+            plot=new PlotView(card.querySelector(".plot-host"),()=>chartModel(chartOf(key)));
+            if(resultViews.has(key)) plot.views=resultViews.get(key);
+            resultPlots.set(key,plot);
+        }
+        plot.draw();
+    }
+    function buildResults(preserveScroll=false) {
+        const previousScroll=preserveScroll?$("results-scroll").scrollTop:0;
+        clearResultCards(); resultItems=filteredResultCharts(); resultNeedsBuild=false;
+        const total=stations.reduce((n,station)=>n+station.charts.length,0);
+        $("result-count").textContent=`${resultItems.length} / ${total} 张`;
+        $("results-empty").hidden=resultItems.length>0;
+        updateResultControls();
+        const groups=document.createDocumentFragment();
+        for(const station of stations) {
+            const items=resultItems.filter(chart=>chart.stationId===station.id); if(!items.length) continue;
+            const section=document.createElement("section"); section.className="result-station"; section.style.setProperty("--station-color",station.color);
+            section.innerHTML=`<header class="result-station-heading"><strong>${station.name}</strong><span class="muted number">B${String(station.index+1).padStart(3,"0")} · Chip ${23+station.index}</span><button class="quiet" data-result-detail="${station.id}">目录 / 对比</button></header>`;
+            const groupDefinitions=[{kind:"liv",name:"LIV"},{kind:"irvr",name:"IRVR"},{kind:"spectrum",node:"osa-1",name:"光谱测试"},{kind:"spectrum",node:"osa-2",name:"光谱复测"}];
+            for(const group of groupDefinitions) {
+                const groupItems=items.filter(chart=>chart.kind===group.kind&&(!group.node||chart.nodeId===group.node)); if(!groupItems.length) continue;
+                const heading=document.createElement("h3"); heading.className="result-group-heading";
+                heading.innerHTML=`${group.name}<span class="number">${groupItems.length}</span>`; section.append(heading);
+                const grid=document.createElement("div"); grid.className="result-grid";
+                for(const chart of groupItems) {
+                    const card=document.createElement("article"); card.className="plot-card gallery-card"; card.dataset.resultKey=chart.key;
+                    const title=chart.point===null?chart.label:`${chart.label} · 第 ${chart.scan} 次`;
+                    card.innerHTML=`<div class="plot-heading"><button class="quiet result-open" aria-label="查看 ${escapeHtml(station.name+" "+chart.nodeName+" "+chart.label)}">${escapeHtml(title)}</button><span class="result-status tag"></span></div><div class="plot-host" aria-hidden="true"></div><div class="plot-footer"><div class="legend"></div></div>`;
+                    resultCardMetadata(chart,card); grid.append(card); resultCards.set(chart.key,card);
+                }
+                section.append(grid);
+            }
+            groups.append(section);
+        }
+        $("results-groups").append(groups); markSelectedResult();
+        for(const card of resultCards.values()) resultObserver.observe(card);
+        $("results-scroll").scrollTop=previousScroll; resultState.scroll=previousScroll;
+    }
+    function refreshResults(checkMembership=false) {
+        if(viewMode!=="results"||resultNeedsBuild) return;
+        if(checkMembership) {
+            const next=filteredResultCharts();
+            if(next.length!==resultItems.length||next.some((chart,index)=>chart.key!==resultItems[index].key)) {buildResults(true); return;}
+        }
+        for(const [key,plot] of resultPlots) {resultCardMetadata(chartOf(key),resultCards.get(key)); plot.draw();}
+    }
+    function markSelectedResult() {
+        for(const [key,card] of resultCards) {
+            const selected=key===resultState.selected; card.classList.toggle("selected",selected);
+            card.querySelector(".result-open").setAttribute("aria-current",String(selected));
+        }
+    }
+    function revealResult(key) {
+        const card=resultCards.get(key); if(!card||viewMode!=="results") return;
+        const root=$("results-scroll"), rect=card.getBoundingClientRect(), parent=root.getBoundingClientRect();
+        if(rect.top<parent.top+40) root.scrollTop+=rect.top-parent.top-42;
+        else if(rect.bottom>parent.bottom) root.scrollTop+=rect.bottom-parent.bottom+6;
+        resultState.scroll=root.scrollTop; card.querySelector(".result-open").focus({preventScroll:true});
+    }
+    function openResult(key,opener) {
+        resultState.selected=key; markSelectedResult();
+        showExpanded({key,browse:resultItems.map(chart=>chart.key)},opener);
+    }
+    function initResultNavigation() {
+        const keys=expandedSource?.browse; $("result-navigation").hidden=!keys;
+        if(!keys) {$("result-jump").replaceChildren(); return;}
+        $("result-jump").innerHTML=keys.map(key=>{const chart=chartOf(key);return `<option value="${key}">${escapeHtml(chart.stationName+" · "+chartModel(chart).title)}</option>`;}).join("");
+    }
+    function refreshResultNavigation() {
+        const keys=expandedSource?.browse; if(!keys) return;
+        const index=keys.indexOf(expandedSource.key);
+        $("result-position").textContent=`${index+1} / ${keys.length}`;
+        $("result-jump").value=expandedSource.key;
+        $("result-prev").disabled=index<=0; $("result-next").disabled=index>=keys.length-1;
+    }
+    function navigateResult(step,absolute=false) {
+        const keys=expandedSource?.browse; if(!keys) return;
+        const index=Math.max(0,Math.min(keys.length-1,absolute?step:keys.indexOf(expandedSource.key)+step));
+        expandedSource.key=keys[index]; resultState.selected=keys[index]; refreshExpanded();
+    }
+    const resultObserver=new IntersectionObserver(entries=>{
+        for(const entry of entries) {
+            const key=entry.target.dataset.resultKey;
+            if(resultCards.get(key)!==entry.target) continue;
+            if(entry.isIntersecting&&viewMode==="results") mountResultPlot(key);
+            else if(resultPlots.has(key)) {const plot=resultPlots.get(key); resultViews.set(key,plot.views); plot.destroy(); resultPlots.delete(key);}
+        }
+    },{root:$("results-scroll"),threshold:0});
+    $("live-mode").addEventListener("click",()=>setViewMode("live"));
+    $("results-mode").addEventListener("click",()=>setViewMode("results"));
+    document.querySelector(".view-switch").addEventListener("keydown",event=>{
+        if(!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+        event.preventDefault(); const mode=viewMode==="live"?"results":"live"; setViewMode(mode); $(mode+"-mode").focus();
+    });
+    $("results-stations").addEventListener("click",event=>{
+        const button=event.target.closest("[data-result-station]"); if(!button) return;
+        resultState.station=button.dataset.resultStation; renderResultNodes(); buildResults();
+    });
+    for(const button of document.querySelectorAll("[data-result-kind]")) button.addEventListener("click",()=>{
+        resultState.kind=button.dataset.resultKind; renderResultNodes(); buildResults();
+    });
+    $("result-node").addEventListener("change",()=>{resultState.node=$("result-node").value;buildResults();});
+    $("result-status").addEventListener("change",()=>{resultState.status=$("result-status").value;buildResults();});
+    $("result-search").addEventListener("input",()=>{resultState.search=$("result-search").value;buildResults();});
+    $("results-groups").addEventListener("click",event=>{
+        const detail=event.target.closest("[data-result-detail]");
+        if(detail) {
+            const station=stations.find(s=>s.id===detail.dataset.resultDetail); openDetail(station,detail);
+            const chart=resultItems.find(c=>c.key===resultState.selected&&c.stationId===station.id)||resultItems.find(c=>c.stationId===station.id);
+            if(chart) inspect(chart.key); return;
+        }
+        const card=event.target.closest(".gallery-card"); if(card&&!event.target.closest(".legend")) openResult(card.dataset.resultKey,card.querySelector(".result-open"));
+    });
+    $("result-prev").addEventListener("click",()=>navigateResult(-1));
+    $("result-next").addEventListener("click",()=>navigateResult(1));
+    $("result-jump").addEventListener("change",()=>{if(expandedSource?.browse){expandedSource.key=$("result-jump").value; resultState.selected=expandedSource.key; refreshExpanded();}});
+    document.addEventListener("keydown",event=>{
+        if(!$("expanded-dialog").open||!expandedSource?.browse||event.altKey||event.ctrlKey||event.metaKey||event.target.closest("input,select,textarea")) return;
+        if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+        event.preventDefault();
+        if(event.key==="Home") navigateResult(0,true);
+        else if(event.key==="End") navigateResult(expandedSource.browse.length-1,true);
+        else navigateResult(event.key==="ArrowLeft"?-1:1);
+    });
+
+    resetAll();
+
+})();
+</script>
+</body>
+</html>

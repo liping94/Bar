@@ -660,7 +660,7 @@ var snapshot = data.Result.Snapshot();
 
 之后需要在模板页面选择相应指标和点位并保存模板。指标自动进入目录，不代表已保存模板会自动增加输出列。
 
-生产导出是否套用型号模板，仍取决于现有业务导出入口。新增 Grade 集合不会自动替换生产页的导出调用；接入前应核对 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md) 中的生产接入边界。
+生产流程 CSV 节点已套用启动时冻结的型号模板。新增 Grade 集合不会自动添加 ExportName，也不改变结果列表固定格式的导出；接入前应核对 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md) 中的生产接入边界。
 
 ## 十四、步骤 8：按顺序验证
 

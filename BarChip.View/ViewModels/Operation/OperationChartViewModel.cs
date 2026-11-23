@@ -23,6 +23,10 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// 标题。
    /// </summary>
    public string Title { get; } = title;
+   /// <summary>图表所属工位的名称，与图表标题分开显示。</summary>
+   public string StationName { get; init; } = "";
+   /// <summary>工位名称标签的颜色，复制图表时一同保留。</summary>
+   public string StationLabelColor { get; set => SetProperty(ref field, value); } = StationLabelColors.ForIndex(0);
    /// <summary>
    /// 副标题。
    /// </summary>
@@ -93,6 +97,7 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <returns>当前对象的副本。</returns>
    public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
    { Series = Series, PlotTypes = PlotTypes, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
+     StationName = StationName, StationLabelColor = StationLabelColor,
      ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };
 
 }

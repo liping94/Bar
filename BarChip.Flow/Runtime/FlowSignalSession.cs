@@ -39,6 +39,8 @@ public sealed class FlowRunScope(IFlowSignalSession session, Guid stationId, Gui
     public Guid StationId { get; } = stationId;
     public Guid Epoch { get; } = epoch;
     public Guid InvocationId { get; } = Guid.NewGuid();
+    // 去重数据跟随单次节点调用释放，不随生产会话持续累积。
+    internal HashSet<FlowSignalAddress> Publications { get; } = new();
     internal FlowRunScope ForNode() => new(Session, StationId, Epoch);
 
     public static FlowRunScope From(IProcessContext context) => context is FlowNodeExecutionContext { Scope: { } scope }
@@ -67,7 +69,6 @@ public sealed class FlowSignalSession : IFlowSignalSession
         public Group Group { get; } = group;
         public bool Permit = declaration.InitialPermit;
         public LinkedList<Waiter> Waiters { get; } = new();
-        public HashSet<Guid> Publications { get; } = new();
     }
 
     private readonly object _sync = new();
@@ -88,7 +89,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
         var links = definitions.ToDictionary(s => s.Id, _ => new HashSet<Guid>());
         var declarations = new Dictionary<FlowSignalAddress, FlowSignalDeclaration>();
         foreach (var station in definitions)
-        foreach (var node in station.Configuration.Nodes.Where(n => n.GetActionId() == WaitSignalAction.Id))
+        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == WaitSignalAction.Id))
         {
             var name = node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.SignalName))?.Trim();
             if (string.IsNullOrEmpty(name)) throw new InvalidOperationException($"{station.Name} 的等待节点缺少信号名称。");
@@ -99,7 +100,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
         }
 
         foreach (var station in definitions)
-        foreach (var node in station.Configuration.Nodes.Where(n => n.GetActionId() == PublishSignalAction.Id))
+        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == PublishSignalAction.Id))
         {
             var target = FlowSignalAddress.Parse(node.Parameters.GetValueOrDefault(nameof(PublishSignalAction.Target)) ?? "");
             if (!declarations.ContainsKey(target))
@@ -167,7 +168,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
                     if (node.Mode == FlowExecutionMode.Script || edges.Length != 1 || edges[0].SourceOutput != FlowOutput.Success) break;
                     id = edges[0].TargetId;
                 }
-                foreach (var publisher in graph.Nodes.Where(n => n.GetActionId() == PublishSignalAction.Id))
+                foreach (var publisher in graph.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == PublishSignalAction.Id))
                     possible.Add(FlowSignalAddress.Parse(publisher.Parameters[nameof(PublishSignalAction.Target)]!));
             }
         }
@@ -207,9 +208,9 @@ public sealed class FlowSignalSession : IFlowSignalSession
         lock (_sync)
         {
             var channel = GetChannel(scope, address);
-            if (channel.Publications.Contains(scope.InvocationId)) return;
+            if (scope.Publications.Contains(address)) return;
             if (channel.Permit) throw new InvalidOperationException($"信号“{DisplayName(address)}”已有未领取许可，不能重复累积。");
-            channel.Publications.Add(scope.InvocationId);
+            scope.Publications.Add(address);
             if (channel.Waiters.First is { } first)
             {
                 channel.Waiters.Remove(first);
@@ -252,7 +253,6 @@ public sealed class FlowSignalSession : IFlowSignalSession
             foreach (var channel in channels)
             {
                 channel.Permit = channel.Declaration.InitialPermit;
-                channel.Publications.Clear();
             }
         }
     }

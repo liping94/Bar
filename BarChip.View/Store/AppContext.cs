@@ -26,7 +26,7 @@ public class AppContext
     private string _savedCondition = "";
     private StationPlotConfigurationStore? _stationPlots;
     private Dictionary<Guid, PlotTypeConfigurationService> _plotServices = new();
-    private readonly string _legacyPlotKey;
+    private readonly string _plotStorageKey;
     private SourceRangeSynchronizationService? _sourceRanges;
     /// <summary>
     /// 参数是否已加载。
@@ -77,7 +77,7 @@ public class AppContext
         _parameterPath = parameterPath;
         _parameterLoader = parameterLoader;
         Models = modelStore ?? (enableModels ? new TestModelStore() : null);
-        _legacyPlotKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
+        _plotStorageKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
         CsvTemplates = new CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
     }
 
@@ -120,7 +120,7 @@ public class AppContext
         if (Models is not null) return await Models.ReadHardwareConditionsAsync();
         var path = Path.IsPathRooted(_parameterPath) ? _parameterPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pss","Storage",_parameterPath);
         if (!File.Exists(path)) return Array.Empty<(string,ProcessCondition)>();
-        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),new JsonSerializerSettings { TypeNameHandling=TypeNameHandling.Auto })
+        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),BarChip.Common.Serialization.ConfigurationJson.CreateSettings())
             ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCannotReadParameterFileToCheckHardwareReferences"));
         condition.NormalizeStations(); return new[] { (BarChip.Language.LangService.Instance.GetValue("UiSavedParameters"),condition) };
     }
@@ -179,7 +179,6 @@ public class AppContext
     private async Task LoadParametersAsync()
     {
         // Tests that supply a private parameter key keep the existing single-file behavior.
-        var loadedFromFile = Models is null && Condition is null && _parameterLoader is null;
         ProcessCondition? condition;
         if (Models is not null)
         {
@@ -191,14 +190,11 @@ public class AppContext
         }
         else condition = Condition ?? (_parameterLoader is not null ? await _parameterLoader() :
             await LocalStorage.Instance.GetAsync(_parameterPath, () => new ProcessCondition()));
-        var needsStationIds = condition!.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
-        condition.NormalizeStations();
-        if (needsStationIds && loadedFromFile && !await LocalStorage.Instance.WriteAsync(_parameterPath, condition))
-            throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveStationIdentitiesChartSettingsCouldNot"));
+        condition!.NormalizeStations();
         Condition = condition;
         if (_stationPlots is null)
         {
-            var plots = new StationPlotConfigurationStore(_legacyPlotKey);
+            var plots = new StationPlotConfigurationStore(_plotStorageKey);
             await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
             _stationPlots = plots;
         }
@@ -319,7 +315,7 @@ public class AppContext
     /// <param name="condition">测试条件。</param>
     /// <returns>用于比较配置内容是否相同的指纹文本。</returns>
     private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(condition,
-        new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
+        BarChip.Common.Serialization.ConfigurationJson.CreateSettings());
 
     /// <summary>
     /// 通知更新工位配置变更。
@@ -373,9 +369,13 @@ public class AppContext
             if (qualificationErrors.Count > 0)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
         }
-        var saved = Models is not null && ActiveModel is not null
-            ? await SaveModelConditionAsync() : await LocalStorage.Instance.WriteAsync(_parameterPath, Condition);
-        if (saved) _savedCondition = Fingerprint(Condition);
+        // 指纹必须对应实际写入的快照，等待磁盘期间的新编辑仍保持未保存。
+        var snapshot = BarChip.Common.Serialization.ConfigurationSnapshot.Capture(Condition!);
+        var fingerprint = Fingerprint(snapshot);
+        var modelId = ActiveModel?.Id;
+        var saved = Models is not null && modelId is not null
+            ? await SaveModelConditionAsync(modelId.Value, snapshot) : await LocalStorage.Instance.WriteAsync(_parameterPath, snapshot);
+        if (saved && ActiveModel?.Id == modelId) _savedCondition = fingerprint;
         return saved;
     }
 
@@ -389,9 +389,9 @@ public class AppContext
     /// 保存型号条件配置。
     /// </summary>
     /// <returns>保存型号条件配置是否成功。</returns>
-    private async Task<bool> SaveModelConditionAsync()
+    private async Task<bool> SaveModelConditionAsync(Guid modelId, ProcessCondition snapshot)
     {
-        try { await Models!.SaveConditionAsync(ActiveModel!.Id, Condition!); return true; }
+        try { await Models!.SaveConditionAsync(modelId, snapshot); return true; }
         catch (IOException) { return false; }
     }
 

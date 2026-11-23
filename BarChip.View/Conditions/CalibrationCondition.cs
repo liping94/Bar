@@ -1,6 +1,3 @@
-using BarChip.Common.Models;
-using Newtonsoft.Json;
-
 namespace BarChip.View.Conditions;
 
 public enum CalibrationMode { Continuous, Pulse }
@@ -31,44 +28,6 @@ public sealed class CalibrationCondition
     /// 电阻偏移量。
     /// </summary>
     public double ResistanceOffset { get; set; }
-    /// <summary>
-    /// 按光谱点标识保存的波长偏移量。
-    /// </summary>
-    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public Dictionary<Guid, double> WavelengthOffsets { get; set; } = new();
-
-    // Read the previous fixed slots once; all new values use stable spectral point IDs.
-    /// <summary>
-    /// 旧版按位置保存的波长偏移量。
-    /// </summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-    public Dictionary<int, double>? LegacyWavelengthOffsets { get; set; }
-    /// <summary>
-    /// 旧版第一个波长偏移量。
-    /// </summary>
-    [JsonProperty("Wavelength1")] private double Legacy1 { set => Legacy(0, value); }
-    /// <summary>
-    /// 旧版第二个波长偏移量。
-    /// </summary>
-    [JsonProperty("Wavelength2")] private double Legacy2 { set => Legacy(1, value); }
-    /// <summary>
-    /// 旧版第三个波长偏移量。
-    /// </summary>
-    [JsonProperty("Wavelength3")] private double Legacy3 { set => Legacy(2, value); }
-    /// <summary>
-    /// 旧版第四个波长偏移量。
-    /// </summary>
-    [JsonProperty("Wavelength4")] private double Legacy4 { set => Legacy(3, value); }
-    /// <summary>
-    /// 旧版第五个波长偏移量。
-    /// </summary>
-    [JsonProperty("Wavelength5")] private double Legacy5 { set => Legacy(4, value); }
-    /// <summary>
-    /// 读取旧版波长槽位的校准值。
-    /// </summary>
-    /// <param name="index">从零开始的索引。</param>
-    /// <param name="value">待处理的值。</param>
-    private void Legacy(int index, double value) => (LegacyWavelengthOffsets ??= new())[index] = value;
     /// <summary>
     /// 校准使用的采样时序模式。
     /// </summary>
@@ -134,27 +93,8 @@ public sealed class CalibrationCondition
     /// </summary>
     public DateTimeOffset? SavedAt { get; set; }
     /// <summary>
-    /// 规范化按光谱点标识保存的波长偏移量。
-    /// </summary>
-    /// <param name="points">测量点集合。</param>
-    public void NormalizeWavelengthOffsets(IReadOnlyList<ConditionBaseItem> points)
-    {
-        WavelengthOffsets ??= new();
-        var ids = points.Select(p => p.PointId).ToHashSet();
-        foreach (var stale in WavelengthOffsets.Keys.Where(id => !ids.Contains(id)).ToArray()) WavelengthOffsets.Remove(stale);
-        for (var i = 0; i < points.Count; i++)
-            WavelengthOffsets.TryAdd(points[i].PointId, LegacyWavelengthOffsets?.GetValueOrDefault(i) ?? 0);
-        if (points.Count > 0) LegacyWavelengthOffsets = null;
-    }
-    /// <summary>
     /// 复制当前对象及其配置。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public CalibrationCondition Clone()
-    {
-        var clone = (CalibrationCondition)MemberwiseClone();
-        clone.WavelengthOffsets = new(WavelengthOffsets ?? new());
-        clone.LegacyWavelengthOffsets = LegacyWavelengthOffsets is null ? null : new(LegacyWavelengthOffsets);
-        return clone;
-    }
+    public CalibrationCondition Clone() => (CalibrationCondition)MemberwiseClone();
 }

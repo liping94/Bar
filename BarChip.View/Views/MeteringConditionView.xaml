@@ -57,7 +57,8 @@
                 ItemsSource="{Binding Cards}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel />
+                        <!--<WrapPanel />-->
+                        <hc:WaterfallPanel  DesiredLength="370" AutoGroup="True" hc:PanelElement.FluidMoveBehavior="{StaticResource BehaviorXY200}"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -67,7 +68,6 @@
                             <uc:ContainerFrame
                                 Title="{Binding Condition.Title}"
                                 Height="Auto"
-                                MinWidth="300"
                                 Padding="8"
                                 >
                                 <ContentControl

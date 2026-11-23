@@ -140,7 +140,12 @@ public sealed class FlowActionDescriptor
     /// <summary>
     /// 界面说明文字。
     /// </summary>
-    public string Display => Metadata.Display;
+    public string Display => Metadata.Display + (Metadata.Availability switch
+    {
+        FlowActionAvailability.Demonstration => "（演示采集）",
+        FlowActionAvailability.Unimplemented => "（尚未实现）",
+        _ => ""
+    });
     /// <summary>
     /// 是否支持脚本执行。
     /// </summary>

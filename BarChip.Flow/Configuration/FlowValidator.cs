@@ -87,6 +87,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
                 if (node.GetActionId() == Actions.CsvExportAction.Id && outgoing.Any(e => e.SourceOutput != FlowOutput.Success))
                     issues.Add(new("CSV 在完整 Bar 结束后统一导出，只提供右侧出口；导出异常按任务失败处理。", node.Id));
             }
+            if (!node.IsEnabled()) continue;
             foreach (var parameter in descriptor.Parameters)
             {
                 var value = node.Parameters?.TryGetValue(parameter.Key, out var saved) == true ? saved : parameter.DefaultText;

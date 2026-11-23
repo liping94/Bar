@@ -45,9 +45,9 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// <returns>匹配的档位引用；没有可用档位时为 null。</returns>
    protected override InstrumentRange? GetRange(SourceRangeRole role) => Parameters is not { } p ? null : role switch
    {
-      SourceRangeRole.Current => p.CurrentRangeSelection ?? SourceRangeSelections.ParseLegacy(p.EaCurrentRange),
-      SourceRangeRole.Power => p.FrontRangeSelection ?? SourceRangeSelections.ParseLegacy(p.FrontPowerRange),
-      SourceRangeRole.Backlight => p.BackRangeSelection ?? SourceRangeSelections.ParseLegacy(p.BackPowerRange), _ => null
+      SourceRangeRole.Current => p.CurrentRangeSelection,
+      SourceRangeRole.Power => p.FrontRangeSelection,
+      SourceRangeRole.Backlight => p.BackRangeSelection, _ => null
    };
    /// <summary>
    /// 更新当前选择的档位或显示范围。
@@ -59,9 +59,9 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
       if (Parameters is not { } p) return;
       switch (role)
       {
-         case SourceRangeRole.Current: p.EaCurrentRange = range.DisplayText; p.CurrentRangeSelection = range; break;
-         case SourceRangeRole.Power: p.FrontPowerRange = range.DisplayText; p.FrontRangeSelection = range; break;
-         case SourceRangeRole.Backlight: p.BackPowerRange = range.DisplayText; p.BackRangeSelection = range; break;
+         case SourceRangeRole.Current: p.CurrentRangeSelection = range; break;
+         case SourceRangeRole.Power: p.FrontRangeSelection = range; break;
+         case SourceRangeRole.Backlight: p.BackRangeSelection = range; break;
       }
    }
 

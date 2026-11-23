@@ -4,7 +4,7 @@
 
 ## 初次使用
 
-打开 `BarChip.sln`，将 `BarChip.App` 设为启动项目。空权限库由应用创建初始管理员 `admin`，密码优先取环境变量 `PSS_BAR_ADMIN_PASSWORD`，未配置时使用当前代码默认值 `123456`。登录后通过首页账号入口修改密码或切换账号。
+打开 `BarChip.sln`，将 `BarChip.App` 设为启动项目。空权限库由应用创建初始管理员 `admin`，密码优先取环境变量 `PSS_BAR_ADMIN_PASSWORD`（至少 8 字符），未配置时在首次启动窗口设置。登录后通过首页账号入口修改密码或切换账号。
 
 拥有管理权限的用户可打开“用户与角色”。管理员用于维护系统恢复入口，界面禁止删除、停用或降级超级管理员。
 
@@ -40,6 +40,6 @@
 | 新页面无法进入 | `ApplicationPermissions`、`menus.json`、Prism 注册是否一致 |
 | 保存时提示无权限 | 当前账号是否在编辑期间被撤权或切换 |
 
-主要源码为 `UsersRolesViewModel`、`PermissionSession`、`PermissionGate`、`LiteDbPermissionStore`；应用注册在 `BarChip.App/App.xaml.cs`。目录首次迁移会兼容已有页面授权，新增页签不会因历史精确授权而自动获准。
+主要源码为 `UsersRolesViewModel`、`PermissionSession`、`PermissionGate`、`LiteDbPermissionStore`；应用注册在 `BarChip.App/App.xaml.cs`。权限直接采用当前叶子目录，不展开旧页面授权；新页签由管理员明确授权。
 
 权限修改后，使用开发账号检查授权、拒绝、账号切换和页面访问行为。项目总体机制见 [综合技术说明](../PROJECT_GUIDE.md)。

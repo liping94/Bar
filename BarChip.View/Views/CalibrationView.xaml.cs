@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using BarChip.View.Enums;
@@ -11,7 +10,6 @@ namespace BarChip.View.Views;
 
 public partial class CalibrationView : UserControl
 {
-    private readonly List<DataGridTextColumn> _wavelengthColumns = new();
     /// <summary>
     /// 初始化 CalibrationView 实例。
     /// </summary>
@@ -45,7 +43,7 @@ public partial class CalibrationView : UserControl
     /// <param name="e">事件参数。</param>
     private void ModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(CalibrationViewModel.Range) or nameof(CalibrationViewModel.ShowWorkbench) or nameof(CalibrationViewModel.WavelengthColumnCount))
+        if (e.PropertyName is nameof(CalibrationViewModel.Range) or nameof(CalibrationViewModel.ShowWorkbench))
             UpdateLayoutMode();
     }
     /// <summary>
@@ -61,26 +59,10 @@ public partial class CalibrationView : UserControl
     private void UpdateLayoutMode()
     {
         if (Workspace is null || DataContext is not CalibrationViewModel model) return;
-        if (_wavelengthColumns.Count != model.WavelengthColumnCount)
-        {
-            foreach (var column in _wavelengthColumns) StationGrid.Columns.Remove(column);
-            _wavelengthColumns.Clear();
-            for (var i = 0; i < model.WavelengthColumnCount; i++)
-            {
-                var header = new TextBlock { Text = $"λ{i + 1}\nnm", TextAlignment = TextAlignment.Right, FontSize = 11 };
-                header.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                var column = new DataGridTextColumn
-                {
-                    Header = header, Binding = new Binding($"[{i}]"), MinWidth = 74,
-                    Width = new DataGridLength(1, DataGridLengthUnitType.Star), ElementStyle = (Style)FindResource("CalCellText")
-                };
-                _wavelengthColumns.Add(column); StationGrid.Columns.Insert(6 + i, column);
-            }
-        }
         var keyVisibility = model.Range == CalibrationRange.Compensation ? Visibility.Collapsed : Visibility.Visible;
         var offsetVisibility = model.Range == CalibrationRange.Key ? Visibility.Collapsed : Visibility.Visible;
         foreach (var column in new[] { FrontColumn, BackColumn, VoltageColumn }) column.Visibility = keyVisibility;
-        foreach (var column in new[] { ThresholdColumn, ResistanceColumn }.Concat(_wavelengthColumns))
+        foreach (var column in new[] { ThresholdColumn, ResistanceColumn })
             column.Visibility = offsetVisibility;
         var stacked = model.ShowWorkbench && ActualWidth < 1080;
         WorkbenchColumn.Width = new GridLength(model.ShowWorkbench && !stacked ? Math.Clamp(ActualWidth * .34, 430, 560) : 0);

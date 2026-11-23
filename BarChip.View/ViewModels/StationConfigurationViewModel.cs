@@ -59,7 +59,11 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
          if (value is not ("Basic" or "Flow")) return;
          if (value == "Flow" && (!PermissionSession.Current.CanNavigate(nameof(FlowConfigurationView)) || !ApplyCurrentDraft()))
          { RaisePropertyChanged(nameof(CurrentTab)); return; }
-         if (SetProperty(ref _tab, value)) NavigateTab();
+         if (SetProperty(ref _tab, value))
+         {
+            Editor?.CancelColorCommand.Execute(null);
+            NavigateTab();
+         }
       }
    }
 
@@ -78,7 +82,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    }
 
    [RelayCommand]
-   private void Unloaded() { _active = false; DeactivateFlow(); }
+   private void Unloaded() { Editor?.CancelColorCommand.Execute(null); _active = false; DeactivateFlow(); }
 
    [RelayCommand]
    private void SelectTab(string? tab)
@@ -159,6 +163,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    private void ClearHistory() => _flowRegion?.NavigationService.Journal.Clear();
    private void AccessChanged(object? sender, EventArgs args)
    {
+      Editor?.CancelColorCommand.Execute(null);
       AddStationCommand.NotifyCanExecuteChanged();
       RaisePropertyChanged(nameof(CanEdit));
       if (CurrentTab == "Flow" && !PermissionSession.Current.CanNavigate(nameof(FlowConfigurationView))) CurrentTab = "Basic";

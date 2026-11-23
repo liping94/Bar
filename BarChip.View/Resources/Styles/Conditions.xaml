@@ -153,14 +153,6 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="TextBlock" BasedOn="{StaticResource CalMuted}" x:Key="CalibrationSelectedStationHasWavelengthsTextBlockStyle">
-        <Setter Property="Visibility" Value="Collapsed"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding SelectedStation.HasWavelengths}" Value="False">
-                <Setter Property="Visibility" Value="Visible"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <Style TargetType="Button" BasedOn="{StaticResource ButtonSecondary}" x:Key="CalibrationMessageKeyButtonStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>

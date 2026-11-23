@@ -1,5 +1,6 @@
 using BarChip.Flow.Scripting;
 using BarChip.View.Services.Appearance;
+using ThemeMode = BarChip.View.Services.Appearance.ThemeMode;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;

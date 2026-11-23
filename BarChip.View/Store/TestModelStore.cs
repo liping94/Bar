@@ -90,30 +90,23 @@ internal sealed class TestModelIndex
 }
 
 /// <summary>
-/// 管理测试型号的文件配置、复制、迁移和激活状态。
+/// 管理测试型号的文件配置、复制和激活状态。
 /// </summary>
 public sealed class TestModelStore
 {
-    private static readonly JsonSerializerSettings JsonSettings = new()
-    {
-        Formatting = Formatting.Indented,
-        TypeNameHandling = TypeNameHandling.Auto
-    };
+    private static readonly JsonSerializerSettings JsonSettings = BarChip.Common.Serialization.ConfigurationJson.CreateSettings();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly string _root;
-    private readonly string _legacyRoot;
     private TestModelIndex? _index;
 
     /// <summary>
     /// 初始化 TestModelStore 实例。
     /// </summary>
     /// <param name="root">遍历或存储使用的根对象。</param>
-    /// <param name="legacyRoot">旧版配置目录。</param>
-    public TestModelStore(string? root = null, string? legacyRoot = null)
+    public TestModelStore(string? root = null)
     {
         var storage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage");
         _root = root ?? Path.Combine(storage, "TestModels");
-        _legacyRoot = legacyRoot ?? storage;
     }
 
     /// <summary>
@@ -162,7 +155,7 @@ public sealed class TestModelStore
                         ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTestModelIndexIsEmpty"));
                     ValidateIndex(_index);
                 }
-                else await MigrateLegacyAsync();
+                else await CreateInitialAsync();
             }
             return await LoadUnlockedAsync(_index!.ActiveId);
         }
@@ -387,18 +380,14 @@ public sealed class TestModelStore
     }
 
     /// <summary>
-    /// 将旧版公共配置迁移为首个测试型号。
+    /// 使用全新结构创建首个测试型号。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
-    private async Task MigrateLegacyAsync()
+    private async Task CreateInitialAsync()
     {
         var info = new TestModelInfo { Id = Guid.NewGuid(), Name = Language.LangService.Instance.GetValue("UiDefaultModel"), Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
         Directory.CreateDirectory(Folder(info.Id));
-        var oldParam = Path.Combine(_legacyRoot, "Param");
-        var oldPlots = Path.Combine(_legacyRoot, "PlotTypes");
-        if (File.Exists(oldParam)) File.Copy(oldParam, Param(info.Id), true);
-        else await WriteJsonAtomicAsync(Param(info.Id), new ProcessCondition());
-        if (File.Exists(oldPlots)) File.Copy(oldPlots, Plots(info.Id), true);
+        await WriteJsonAtomicAsync(Param(info.Id), new ProcessCondition());
         var candidate = new TestModelIndex { ActiveId = info.Id, Models = new() { info } };
         _index = candidate;
         try { await LoadUnlockedAsync(info.Id); await WriteJsonAtomicAsync(IndexPath, candidate); }
@@ -417,9 +406,7 @@ public sealed class TestModelStore
         if (!File.Exists(Param(id))) throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0DoesNotExist", info.Name));
         var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(id)), JsonSettings)
             ?? throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmpty", info.Name));
-        var needsStationIds = condition.StationConditions?.Any(s => s.Id == Guid.Empty) == true;
         condition.NormalizeStations();
-        if (needsStationIds) await WriteJsonAtomicAsync(Param(id), condition);
         var plots = new StationPlotConfigurationStore(Plots(id));
         await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
         var template = await new CsvTemplateStore(CsvTemplate(id)).LoadSavedAsync();
@@ -460,6 +447,7 @@ public sealed class TestModelStore
             {
                 Id = Guid.NewGuid(),
                 Info = new StationInfo { Description = old.Info?.Description, Prefix = old.Info?.Prefix, Index = old.Info?.Index ?? 0,
+                    LabelColor = old.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
                     DeviceBindings = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.DeviceBindings.ToList() ?? new() : new() }
             };
             if (modules.HasFlag(ModelCopyModule.Liv)) station.LivCondition = old.LivCondition;
