@@ -26,7 +26,8 @@ public static class OperationChartIdentity
     /// <returns>节点需要执行的扫描次数，至少为 1。</returns>
     public static int ScanCount(FlowNode node)
     {
-        if (node.GetActionId() != "builtin.liv") return 1;
+        // 统一使用节点的 ActionTimes 约定，光谱和自定义采集与 LIV 共用扫描身份。
+        // 未声明/未配置次数的节点仍只执行一次，显示组不判断业务 Action 名称。
         var text = node.Parameters?.GetValueOrDefault("ActionTimes");
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 5)

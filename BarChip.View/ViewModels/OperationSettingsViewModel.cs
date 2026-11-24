@@ -23,7 +23,7 @@ public partial class OperationSettingsViewModel : Share.Localization.LocalizedBi
          ?? new() { Rows = source.SlotsPerColumn, Columns = source.MagazineColumns, SlotCount = source.SlotsPerColumn * source.MagazineColumns };
       Id = isNew ? Guid.NewGuid() : type.Id; IsNew = isNew;
       Name = type.Name; Columns = type.Columns.ToString(); Rows = type.Rows.ToString(); Total = type.SlotCount.ToString();
-      Direction = type.Direction; StartCorner = type.StartCorner; Chips = source.ChipsPerBar.ToString();
+      Direction = type.Direction; StartCorner = type.StartCorner; Chips = type.ChipsPerBar.ToString();
       IsReadOnly = readOnly; _save = save;
    }
    /// <summary>
@@ -115,7 +115,7 @@ public partial class OperationSettingsViewModel : Share.Localization.LocalizedBi
    /// </summary>
    /// <returns>根据当前输入创建的料盒类型配置。</returns>
    public MagazineTypeCondition CreateType() => new() { Id = Id, Name = Name.Trim(), Rows = RowsValue, Columns = ColumnsValue,
-      SlotCount = TotalValue, Direction = Direction, StartCorner = StartCorner };
+      SlotCount = TotalValue, ChipsPerBar = ChipsValue, Direction = Direction, StartCorner = StartCorner };
    /// <summary>
    /// 是否只读。
    /// </summary>

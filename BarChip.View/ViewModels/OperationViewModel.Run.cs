@@ -80,20 +80,22 @@ public partial class OperationViewModel
    /// <returns>表示异步操作完成的任务。</returns>
    internal Task WhenIdleAsync() => Task.WhenAll(_jobs.Values.Select(j => j.Completion));
    /// <summary>
-   /// 获取本次任务中尚待执行的 Bar。
+   /// 获取选中、可启动的 Bar；已结束的阶段再次开始时创建新轮次。
    /// </summary>
    /// <param name="station">工位。</param>
    /// <param name="includeQueued">是否包含尚未执行的请求。</param>
    /// <returns>符合本次执行条件的 Bar集合。</returns>
    private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
       bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
-         stage.StationId == station.Id && (stage.State == OperationState.Idle || includeQueued && stage.State == OperationState.Queued))));
+         stage.StationId == station.Id && (IsStartable(stage.State) || includeQueued && stage.State == OperationState.Queued))));
+   private static bool IsStartable(OperationState state) => state is OperationState.Idle or OperationState.Completed
+      or OperationState.EndedEarly or OperationState.Interrupted or OperationState.Failed;
    /// <summary>
    /// 判断当前选择和设备状态是否允许开始测试。
    /// </summary>
    /// <returns>当前选择和设备状态是否允许开始测试的判断结果。</returns>
    private bool CanStart() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && Stations.Count > 0 && (IsIndependent
-      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle));
+      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => b.IsSelected && CanSelectBar(b) && IsStartable(b.State)));
    /// <summary>
    /// 判断指定工位是否允许开始测试。
    /// </summary>
@@ -101,27 +103,6 @@ public partial class OperationViewModel
    /// <returns>指定工位是否允许开始测试的判断结果。</returns>
    internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
-   /// <summary>
-   /// 获取当前选择中可参与复测的 Bar。
-   /// </summary>
-   /// <param name="station">工位。</param>
-   /// <returns>符合本次执行条件的 Bar集合。</returns>
-   private IEnumerable<OperationBarViewModel> RetestBars(OperationStationViewModel? station = null) => Bars.Where(bar =>
-      bar.IsSelected && bar.IsLoaded && bar.Mode == Settings?.Mode && bar.Stages.Any(stage =>
-         (station is null || stage.StationId == station.Id)
-         && stage.State is OperationState.Completed or OperationState.EndedEarly or OperationState.Interrupted or OperationState.Failed));
-   /// <summary>
-   /// 判断当前选择是否允许整线复测。
-   /// </summary>
-   /// <returns>当前选择是否允许整线复测的判断结果。</returns>
-   private bool CanRetest() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && !IsBusy && Stations.Count > 0 && RetestBars().Any();
-   /// <summary>
-   /// 判断指定工位是否允许复测。
-   /// </summary>
-   /// <param name="station">工位。</param>
-   /// <returns>指定工位是否允许复测的判断结果。</returns>
-   internal bool CanRetestStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && !_savingSettings && !_switchingModel && IsIndependent
-      && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && RetestBars(station).Any();
    /// <summary>
    /// 判断指定工位任务是否允许暂停。
    /// </summary>
@@ -167,27 +148,8 @@ public partial class OperationViewModel
    private async Task StartAsync()
    {
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanStartStation).ToArray().Select(StartStationAsync));
-      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b) && b.State == OperationState.Idle).ToArray());
+      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => b.IsSelected && CanSelectBar(b) && IsStartable(b.State)).ToArray());
    }
-   /// <summary>
-   /// 启动当前选择的整线复测。
-   /// </summary>
-   /// <returns>表示异步操作完成的任务。</returns>
-   [RelayCommand(CanExecute = nameof(CanRetest))]
-   private async Task RetestAsync()
-   {
-      if (!CanRetest()) return;
-      if (IsIndependent) await Task.WhenAll(Stations.Where(CanRetestStation).ToArray().Select(RetestStationAsync));
-      else await StartJobAsync(Guid.Empty, Stations.ToArray(), RetestBars().ToArray());
-   }
-   /// <summary>
-   /// 启动指定工位的复测。
-   /// </summary>
-   /// <param name="station">工位。</param>
-   /// <returns>表示异步操作完成的任务。</returns>
-   internal Task RetestStationAsync(OperationStationViewModel station) => CanRetestStation(station)
-      ? StartJobAsync(station.Id, new[] { station }, RetestBars(station).ToArray())
-      : Task.CompletedTask;
    /// <summary>
    /// 启动指定工位的测试。
    /// </summary>
@@ -216,7 +178,7 @@ public partial class OperationViewModel
       try
       {
          common = ConfigurationSnapshot.Capture(_context.Condition!);
-         session = EnsureSignalSession(common);
+         session = EnsureSignalSession(common, stations.Select(s => s.Id).ToArray());
          foreach (var station in stations) session.CreateScope(station.Id);
          snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
          csvFileInfo = CaptureCsvFileInfo(common);
@@ -253,7 +215,9 @@ public partial class OperationViewModel
             && n.GetActionId() == BarChip.Flow.Actions.CsvExportAction.Id && n.Mode == BarChip.Flow.Configuration.FlowExecutionMode.BuiltIn));
          var csvTemplate = usesCsv ? await LoadCsvTemplateAsync(common, job.Cancellation.Token) : null;
          var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
-         await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token, common.OperationCondition.Simulation); });
+         await Task.Run(() => { foreach (var snapshot in snapshots) execution.Validate(snapshot, job.Cancellation.Token); });
+         // 模拟标识取决于动作实现，不能由界面开关把模拟结果标成真实生产。
+         var simulation = snapshots.Any(s => execution.UsesDemonstration(s));
          if (!IsIndependent) session.ValidateSequential(stations.Select(s => s.Id).ToArray());
          job.Cancellation.Token.ThrowIfCancellationRequested();
          // 模式控制整根 Bar 的工位流程。依次模式整根走完所有工位后才领取下一根；
@@ -263,7 +227,7 @@ public partial class OperationViewModel
          async Task RunBarAsync(OperationBarViewModel bar)
          {
             var run = ProductionRun.Create(bar.Id, bar.Name, bar.ChipCount, stations.Select(s => new TestRunStation { StationId = s.Id, StationName = s.Name }),
-               configurationJson, csvFileInfo.Tester, common.OperationCondition.Simulation, bar.LatestRunIds.GetValueOrDefault(key));
+               configurationJson, csvFileInfo.Tester, simulation, bar.LatestRunIds.GetValueOrDefault(key));
             using var roundLog = Serilog.Context.LogContext.PushProperty("TestRunId", run.Id);
             run.SlotNumber = bar.SlotNumber;
             run.CsvTemplateJson = csvTemplate is null ? null : FileOperation.Csv.CsvDocumentJson.Serialize(csvTemplate);
@@ -284,6 +248,14 @@ public partial class OperationViewModel
                   using var stationLog = Serilog.Context.LogContext.PushProperty("StationId", station.Id);
                   var started = false;
                   DispatcherTimer? curveTimer = null;
+                  OperationRunData? previewData = null;
+                  long curveVersion = -1;
+                  void RefreshPreview()
+                  {
+                     if (previewData?.CaptureCurveUpdate(ref curveVersion) is not { } update) return;
+                     station.ApplyChartPreview(update, update.ChipNumber <= station.ChipNumber);
+                     if (DetailTab == 2) RefreshCharts();
+                  }
                   var pendingMeasurements = System.Threading.Channels.Channel.CreateBounded<OperationChipMeasurement>(32);
                   void DrainMeasurements()
                   {
@@ -307,10 +279,9 @@ public partial class OperationViewModel
                      bar.RefreshTotals();
                      station.BarText = Language.LangService.Instance.Format("UiSlot01", bar.SlotLabel, bar.Name);
                      station.ChipCount = bar.ChipCount; station.ChipNumber = 0;
+                     station.ResetChartPreview();
                      foreach (var chart in station.Charts)
                      {
-                        chart.Series = Array.Empty<OperationCurveSeries>();
-                        chart.IsMeasurementComplete = false;
                         chart.HistoricalConfiguration = chart.ConfigurationSnapshot?.Snapshot();
                      }
                      job.ActiveBars[station.Id] = bar; NotifyState();
@@ -320,6 +291,7 @@ public partial class OperationViewModel
                         TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
                         Product = common.OperationCondition.Product, Batch = common.OperationCondition.Batch, Wafer = common.OperationCondition.Wafer
                      };
+                     previewData = data;
                      var latestStep = "";
                      var stepQueued = 0;
                      var progress = new Callback<FlowNodeRunProgress>(p =>
@@ -352,23 +324,16 @@ public partial class OperationViewModel
                      }
                      var scope = session.CreateScope(station.Id);
                      var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records,
-                        job.Cancellation.Token, scope, common.OperationCondition.Simulation, Commit));
+                        job.Cancellation.Token, scope, Commit));
                      job.Runners[station.Id] = runner;
                      // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
                      // 定时器与本次工位/Bar 运行同生共灭，没有跨 Chip、跨任务滞留的预览回调。
-                     long curveVersion = -1;
                      curveTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
                      curveTimer.Tick += (_, _) =>
                      {
                         DrainMeasurements();
-                        if (job.Cancellation.IsCancellationRequested || data.CaptureCurveUpdate(ref curveVersion) is not { } update) return;
-                        foreach (var chart in station.Charts)
-                        {
-                           chart.Series = update.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
-                           chart.IsMeasurementComplete = update.ChipNumber <= station.ChipNumber;
-                        }
                         // 历史页继续显示选中的完成记录，预览不新增记录，也不影响良率。
-                        if (DetailTab == 2) RefreshCharts();
+                        RefreshPreview();
                      };
                      curveTimer.Start();
                      runner.Control.StateChanged += (_, state) =>
@@ -406,6 +371,8 @@ public partial class OperationViewModel
                   {
                      DrainMeasurements();
                      curveTimer?.Stop();
+                     // 动作可能在两个 Tick 之间结束或失败，最后一帧也必须反映对应图表的状态。
+                     RefreshPreview();
                      job.Runners.Remove(station.Id); job.ActiveBars.Remove(station.Id);
                   }
                }
@@ -470,10 +437,21 @@ public partial class OperationViewModel
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStageViewModel stage,
       ProcessCondition common, OperationChipMeasurement measurement, bool refresh = true)
    {
-      foreach (var chart in station.Charts) chart.IsMeasurementComplete = true;
+      station.CompleteChartPreview(measurement);
+      var completedCharts = station.Charts.Select(c =>
+      {
+         var copy = c.Copy();
+         copy.Series = measurement.Curves.GetValueOrDefault(copy.Key) ?? Array.Empty<OperationCurveSeries>();
+         var progress = measurement.ChartProgress.GetValueOrDefault(copy.Key);
+         copy.AcquisitionState = progress?.State ?? (copy.HasData ? OperationChartState.Completed : OperationChartState.Skipped);
+         copy.AcquisitionOrder = progress?.Order ?? 0;
+         copy.AcquisitionError = progress?.Error ?? "";
+         copy.IsMeasurementComplete = true;
+         return copy;
+      }).ToArray();
       var row = new OperationResultRowViewModel(DateTimeOffset.Now, station.Id, station.Name, bar, measurement.ChipNumber,
          bar.Mode, common.OperationCondition.Product, common.OperationCondition.Batch, common.OperationCondition.Wafer,
-         measurement, station.Charts.Select(c => c.Copy()).ToArray());
+         measurement, completedCharts);
       // 曲线已经持久化，记录列表只保留元数据，查看时读取一颗的原始曲线。
       row = row with { Measurement = measurement with { Curves = new Dictionary<string, IReadOnlyList<OperationCurveSeries>>() },
          Charts = row.Charts.Select(c => { c.Series = Array.Empty<OperationCurveSeries>(); return c; }).ToArray() };
@@ -486,7 +464,6 @@ public partial class OperationViewModel
       if (measurement.Passed == true) counts.Ok++;
       _stationYield[station.Id] = counts;
       station.Yield = counts.Judged == 0 ? "—" : $"{100d * counts.Ok / counts.Judged:F1}%";
-      foreach (var chart in station.Charts) chart.Series = measurement.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
       if (refresh)
       {
          bar.RefreshTotals(); RefreshResults();

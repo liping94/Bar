@@ -295,8 +295,8 @@
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">仅复测本站所选 Bar，保留其它工位结果和历史记录</sys:String>
     <sys:String x:Key="UiUnsavedOnly">仅未保存</sys:String>
     <sys:String x:Key="UiSelectFromModelBins">从型号档位选择</sys:String>
-    <sys:String x:Key="UiSelectAModelToViewItsConfiguration">从左侧选择型号查看配置</sys:String>
-    <sys:String x:Key="UiCopyAnExistingModel">从已有型号复制</sys:String>
+    <sys:String x:Key="UiSelectAModelToViewItsConfiguration">从左侧选择计划查看配置</sys:String>
+    <sys:String x:Key="UiCopyAnExistingModel">从已有计划复制</sys:String>
     <sys:String x:Key="UiRemoveUnavailableMetricsAndColumnsFromTheDraftUndo">从草稿中移除失效指标及其列设置，可撤销；保存前备份原模板</sys:String>
     <sys:String x:Key="UiCopyFromDevice">从设备复制</sys:String>
     <sys:String x:Key="UiStartWithDefaultRunSettings">从默认运行配置开始</sys:String>
@@ -306,12 +306,12 @@
     <sys:String x:Key="UiUseStationPrefix">使用工位前缀</sys:String>
     <sys:String x:Key="UiHardwareUsage">使用硬件</sys:String>
     <sys:String x:Key="UiInstructions">使用说明</sys:String>
-    <sys:String x:Key="UiDependenciesAreSelectedAutomaticallyBatchAndOperatorAreNot">依赖项自动勾选；生产批次与操作员不随型号复制。</sys:String>
+    <sys:String x:Key="UiDependenciesAreSelectedAutomaticallyBatchAndOperatorAreNot">依赖项自动勾选；生产批次与操作员不随计划复制。</sys:String>
     <sys:String x:Key="UiSaveAll">保存全部</sys:String>
-    <sys:String x:Key="UiSaveToCurrentModelCtrlS">保存到当前型号（Ctrl+S）</sys:String>
+    <sys:String x:Key="UiSaveToCurrentModelCtrlS">保存到当前计划（Ctrl+S）</sys:String>
     <sys:String x:Key="UiSaveAndSwitch">保存并切换</sys:String>
     <sys:String x:Key="UiSaveAndApply">保存并应用</sys:String>
-    <sys:String x:Key="UiSaveStationsFlowsAndTestParametersForTheCurrent">保存当前型号的工位、流程和测试参数（Ctrl+S）</sys:String>
+    <sys:String x:Key="UiSaveStationsFlowsAndTestParametersForTheCurrent">保存当前计划的工位、流程和测试参数（Ctrl+S）</sys:String>
     <sys:String x:Key="UiSaveThisType">保存当前类型</sys:String>
     <sys:String x:Key="UiSaveAllTestParametersAndStationSettings">保存所有测试参数和工位配置</sys:String>
     <sys:String x:Key="UiSaveChanges">保存更改</sys:String>
@@ -340,7 +340,7 @@
     <sys:String x:Key="UiLinkActionKey">关联 Action Key</sys:String>
     <sys:String x:Key="UiCloseEsc">关闭 (Esc)</sys:String>
     <sys:String x:Key="UiTurnOffToInspectABarBySlot">关闭后点击孔位查看 Bar</sys:String>
-    <sys:String x:Key="UiCloseModelManager">关闭型号管理</sys:String>
+    <sys:String x:Key="UiCloseModelManager">关闭计划管理</sys:String>
     <sys:String x:Key="UiCloseDialog">关闭弹窗</sys:String>
     <sys:String x:Key="UiCloseSourcePicker">关闭来源选择</sys:String>
     <sys:String x:Key="UiCloseUsersAndRoles">关闭用户与角色</sys:String>
@@ -355,14 +355,14 @@
     <sys:String x:Key="UiColumnPosition">列位置</sys:String>
     <sys:String x:Key="UiColumns">列数</sys:String>
     <sys:String x:Key="UiConfigureCommunicationAndTheFourRangeTypesAfterCreation">创建后配置通信参数和四类档位。待接入型号仅用于准备配置。</sys:String>
-    <sys:String x:Key="UiCreateModel">创建型号</sys:String>
+    <sys:String x:Key="UiCreateModel">创建计划</sys:String>
     <sys:String x:Key="UiCreateDevice">创建设备</sys:String>
     <sys:String x:Key="UiInitialOrResetPassword">初始密码或重置密码</sys:String>
     <sys:String x:Key="UiInitialConfiguration">初始配置</sys:String>
     <sys:String x:Key="UiDeleteCriterionRow">删除判断行</sys:String>
     <sys:String x:Key="UiDeleteCriterion">删除判断项</sys:String>
     <sys:String x:Key="UiDeleteAxisAndMoveBindings">删除坐标轴并迁移绑定</sys:String>
-    <sys:String x:Key="UiDeleteModel">删除型号</sys:String>
+    <sys:String x:Key="UiDeleteModel">删除计划</sys:String>
     <sys:String x:Key="UiDeleteStation">删除工位</sys:String>
     <sys:String x:Key="UiDeleteThisSeries">删除此 Series</sys:String>
     <sys:String x:Key="UiDeleteThisAxisMoveBoundSeriesFirst">删除此坐标轴；有绑定时先迁移 Series</sys:String>
@@ -370,7 +370,7 @@
     <sys:String x:Key="UiDeleteRole">删除角色</sys:String>
     <sys:String x:Key="UiDeleteDevice">删除设备</sys:String>
     <sys:String x:Key="UiDeleteNoteRow">删除说明行</sys:String>
-    <sys:String x:Key="UiDeleteSelectedModelTheActiveModelCannotBeDeleted">删除选中型号；正在使用的型号不可删除</sys:String>
+    <sys:String x:Key="UiDeleteSelectedModelTheActiveModelCannotBeDeleted">删除选中计划；正在使用的计划不可删除</sys:String>
     <sys:String x:Key="UiDeleteSelectedNodesOrConnectionsDelete">删除选中的节点或连线（Delete）</sys:String>
     <sys:String x:Key="UiEvaluation">判定</sys:String>
     <sys:String x:Key="UiCriterionProperty">判断属性</sys:String>
@@ -405,18 +405,24 @@
     <sys:String x:Key="UiChart">图表</sys:String>
     <sys:String x:Key="UiChartProperties">图表属性</sys:String>
     <sys:String x:Key="UiChartDisplay">图表显示</sys:String>
+    <sys:String x:Key="UiYAxisSpacing">Y 轴间距 (px)</sys:String>
+    <sys:String x:Key="UiYAxisSpacingHint">0 表示自动；数值越小，同侧 Y 轴越紧凑。刻度文字仍保留必要空间。</sys:String>
+    <sys:String x:Key="UiYAxisSpacingMustBeBetween0And200">Y 轴间距必须为 0～200 之间的数值。</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSize">标题字号 (px)</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSizeHint">横排空间不足时会自动缩小，最低 8 px；设置更小字号时沿用设置值。刻度字号不受影响。</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSizeMustBeBetween6And32">标题字号必须为 6～32 之间的数值。</sys:String>
     <sys:String x:Key="UiAxisRange">坐标范围</sys:String>
     <sys:String x:Key="UiAxes">坐标轴</sys:String>
-    <sys:String x:Key="UiModelName">型号名称</sys:String>
-    <sys:String x:Key="UiModelLibrary">型号库</sys:String>
-    <sys:String x:Key="UiModelCode">型号编码</sys:String>
+    <sys:String x:Key="UiModelName">计划名称</sys:String>
+    <sys:String x:Key="UiModelLibrary">计划库</sys:String>
+    <sys:String x:Key="UiModelCode">计划编码</sys:String>
     <sys:String x:Key="UiGeneral">基本信息</sys:String>
     <sys:String x:Key="UiHandlerAction">处理 Action</sys:String>
     <sys:String x:Key="UiResetViewAndZoom">复位视角与缩放</sys:String>
-    <sys:String x:Key="UiCopyAsNewModel">复制为新型号</sys:String>
+    <sys:String x:Key="UiCopyAsNewModel">复制为新计划</sys:String>
     <sys:String x:Key="UiDuplicateAxis">复制坐标轴</sys:String>
     <sys:String x:Key="UiCopySavedSettingsWithoutDeviceBindingsByDefault">复制已保存配置，默认不含设备绑定</sys:String>
-    <sys:String x:Key="UiSourceModel">复制来源型号</sys:String>
+    <sys:String x:Key="UiSourceModel">复制来源计划</sys:String>
     <sys:String x:Key="UiDuplicateThisSeries">复制此 Series</sys:String>
     <sys:String x:Key="UiDuplicateType">复制类型</sys:String>
     <sys:String x:Key="UiCopyScope">复制范围</sys:String>
@@ -456,7 +462,7 @@
     <sys:String x:Key="UiStationDevices">工位设备</sys:String>
     <sys:String x:Key="UiStationSettings">工位设置</sys:String>
     <sys:String x:Key="UiFactoryMode">工厂模式</sys:String>
-    <sys:String x:Key="UiSavedModels">已保存型号</sys:String>
+    <sys:String x:Key="UiSavedModels">已保存计划</sys:String>
     <sys:String x:Key="UiSavedConfiguration">已保存配置</sys:String>
     <sys:String x:Key="UiDeviceBindingsAreIncludedVerifyTheHardwareBeforeUse">已包含设备绑定，使用前请核对实际硬件。</sys:String>
     <sys:String x:Key="UiEnabled">已启用</sys:String>
@@ -466,8 +472,8 @@
     <sys:String x:Key="UiHandlerForStartOrEndNode">开始或结束节点的处理 Action</sys:String>
     <sys:String x:Key="UiStartTime">开始时间</sys:String>
     <sys:String x:Key="UiCurrentValue">当前值</sys:String>
-    <sys:String x:Key="UiNoStationsInThisModel">当前型号尚无工位</sys:String>
-    <sys:String x:Key="UiNoStationsConfiguredForThisModel">当前型号尚未配置工位。</sys:String>
+    <sys:String x:Key="UiNoStationsInThisModel">当前计划尚无工位</sys:String>
+    <sys:String x:Key="UiNoStationsConfiguredForThisModel">当前计划尚未配置工位。</sys:String>
     <sys:String x:Key="UiSignedIn">当前登录</sys:String>
     <sys:String x:Key="UiNoFeaturesAreAvailableForThisAccountContactAn">当前账号暂无可用功能，请联系管理员分配角色。</sys:String>
     <sys:String x:Key="UiPendingValidation">待验证</sys:String>
@@ -496,7 +502,7 @@
     <sys:String x:Key="UiSearchNamesAndUsage">搜索名称、用法、ID 或类名</sys:String>
     <sys:String x:Key="UiSearchNamesOrActionKeys">搜索名称或 Action Key</sys:String>
     <sys:String x:Key="UiSearchNamesOrCodes">搜索名称或编码</sys:String>
-    <sys:String x:Key="UiSearchModelNamesOrCodes">搜索型号名称或编码</sys:String>
+    <sys:String x:Key="UiSearchModelNamesOrCodes">搜索计划文件名</sys:String>
     <sys:String x:Key="UiSearchNamesOrAccounts">搜索姓名或登录账号</sys:String>
     <sys:String x:Key="UiSearchProperties">搜索属性</sys:String>
     <sys:String x:Key="UiSearchPropertyNamesOrPaths">搜索属性名称或路径</sys:String>
@@ -542,15 +548,15 @@
     <sys:String x:Key="UiMagazineTypeName">料盒类型名称</sys:String>
     <sys:String x:Key="UiMagazineRows">料盒行数</sys:String>
     <sys:String x:Key="UiMagazineOrigin">料盒起点</sys:String>
-    <sys:String x:Key="UiNewModelName">新型号名称</sys:String>
-    <sys:String x:Key="UiNewModelCode">新型号编码</sys:String>
+    <sys:String x:Key="UiNewModelName">新计划名称</sys:String>
+    <sys:String x:Key="UiNewModelCode">新计划编码</sys:String>
     <sys:String x:Key="UiAddAStationToEditItsDetailsAndBind">新增后即可在此填写信息、绑定设备。</sys:String>
     <sys:String x:Key="UiAddStation">新增工位</sys:String>
     <sys:String x:Key="UiAddColumnPosition">新增数据列位置</sys:String>
     <sys:String x:Key="UiAddMagazineType">新增料盒类型</sys:String>
     <sys:String x:Key="UiNewPassword">新密码</sys:String>
-    <sys:String x:Key="UiNewModel">新建型号</sys:String>
-    <sys:String x:Key="UiNewTestModel">新建测试型号</sys:String>
+    <sys:String x:Key="UiNewModel">新建计划</sys:String>
+    <sys:String x:Key="UiNewTestModel">新建测试计划</sys:String>
     <sys:String x:Key="UiLog">日志</sys:String>
     <sys:String x:Key="UiTimingSettings">时序条件</sys:String>
     <sys:String x:Key="UiTimingMode">时序模式</sys:String>
@@ -613,7 +619,7 @@
     <sys:String x:Key="UiThisStation">本站</sys:String>
     <sys:String x:Key="UiRetestSelectedBarHere">本站复测所选 Bar</sys:String>
     <sys:String x:Key="UiSource">来源</sys:String>
-    <sys:String x:Key="UiSourceModel2">来源型号</sys:String>
+    <sys:String x:Key="UiSourceModel2">来源计划</sys:String>
     <sys:String x:Key="UiSourceDevice">来源设备</sys:String>
     <sys:String x:Key="UiViewCSVContents">查看 CSV 内容</sys:String>
     <sys:String x:Key="UiViewBindings">查看绑定信息</sys:String>
@@ -630,7 +636,7 @@
     <sys:String x:Key="UiTemplateName">模板名称</sys:String>
     <sys:String x:Key="UiMinorTickDivisions">次刻度等分</sys:String>
     <sys:String x:Key="UiLoading">正在加载</sys:String>
-    <sys:String x:Key="UiLoadingTemplatesAndDataSourcesForThisModel">正在加载当前型号的模板与数据来源…</sys:String>
+    <sys:String x:Key="UiLoadingTemplatesAndDataSourcesForThisModel">正在加载当前计划的模板与数据来源…</sys:String>
     <sys:String x:Key="UiThisAxisHasBoundSeriesSelectAReplacementIn">此轴被 Series 使用，请选择同方向的替代轴。</sys:String>
     <sys:String x:Key="UiVoltageStep">步进电压</sys:String>
     <sys:String x:Key="UiVoltageStepV">步进电压（V）</sys:String>
@@ -638,12 +644,12 @@
     <sys:String x:Key="UiResultsPerMeasurementPoint">每个测量点的结果</sys:String>
     <sys:String x:Key="UiChipsPerBar">每根 Bar 的 Chip 数</sys:String>
     <sys:String x:Key="UiRowContents">每行填写的内容</sys:String>
-    <sys:String x:Key="UiNoMatchingModels">没有找到匹配的型号</sys:String>
+    <sys:String x:Key="UiNoMatchingModels">没有找到匹配的计划</sys:String>
     <sys:String x:Key="UiBaudRate">波特率</sys:String>
     <sys:String x:Key="UiFlowControl">流控</sys:String>
     <sys:String x:Key="UiFlowKey">流程标识</sys:String>
     <sys:String x:Key="UiFlowsUseThisKeyToAccessTheDeviceIt">流程通过此标识调用设备；已被流程引用时不可修改。</sys:String>
-    <sys:String x:Key="UiTestModel">测试型号</sys:String>
+    <sys:String x:Key="UiTestModel">测试计划</sys:String>
     <sys:String x:Key="UiTestMode">测试模式</sys:String>
     <sys:String x:Key="UiTestRecords">测试记录</sys:String>
     <sys:String x:Key="UiMeasurementRange">测量档位</sys:String>
@@ -764,7 +770,7 @@
     <sys:String x:Key="UiOutputConnectNextStep">输出：连接下一个步骤</sys:String>
     <sys:String x:Key="UiMoveAndDelete">迁移并删除</sys:String>
     <sys:String x:Key="UiRunningReadOnly">运行中 · 只读</sys:String>
-    <sys:String x:Key="UiBackToModelDetails">返回型号详情</sys:String>
+    <sys:String x:Key="UiBackToModelDetails">返回计划详情</sys:String>
     <sys:String x:Key="UiBackToHome">返回首页</sys:String>
     <sys:String x:Key="UiCurrentObjectValuesAreShownHereExportsUseThe">这里显示当前对象值。导出时读取调用方提供的数据快照。</sys:String>
     <sys:String x:Key="UiConnection">连接方式</sys:String>
@@ -812,7 +818,7 @@
     <sys:String x:Key="UiDecimalPlaces" xml:space="preserve"> 位小数</sys:String>
     <sys:String x:Key="UiColumns2" xml:space="preserve"> 列</sys:String>
     <sys:String x:Key="UiCopy" xml:space="preserve"> 副本</sys:String>
-    <sys:String x:Key="UiStationIsUnavailableDeselectItAndSelectAStation" xml:space="preserve"> 工位不存在，请取消选择并重新选择当前型号的工位。</sys:String>
+    <sys:String x:Key="UiStationIsUnavailableDeselectItAndSelectAStation" xml:space="preserve"> 工位不存在，请取消选择并重新选择当前计划的工位。</sys:String>
     <sys:String x:Key="UiTestConditionsHaveChangedSyncTheTestConditions" xml:space="preserve"> 的测试条件已变化，请同步测试条件。</sys:String>
     <sys:String x:Key="UiPreviewRetainsTheLastValidSettings" xml:space="preserve"> 预览保留上次有效参数。</sys:String>
     <sys:String x:Key="Ui1Bar3Chips0Stations1Columns">1 个 Bar　/　3 颗 Chip　/　{0} 个工位　/　{1} 列</sys:String>
@@ -919,7 +925,7 @@
     <sys:String x:Key="UiChipsCompletedToday">今日完成 Chip</sys:String>
     <sys:String x:Key="UiTodaySYield">今日良率 ▾</sys:String>
     <sys:String x:Key="UiStartWithALetterOrNumberOnlyLettersNumbers">以字母或数字开头，仅可包含字母、数字、- 和 _。</sys:String>
-    <sys:String x:Key="UiUseThisModel">使用此型号</sys:String>
+    <sys:String x:Key="UiUseThisModel">使用此计划</sys:String>
     <sys:String x:Key="UiSequentialTesting">依次测试</sys:String>
     <sys:String x:Key="UiSaveChanges2">保存修改</sys:String>
     <sys:String x:Key="UiSavingUpdatesTabAccessImmediatelyForUsersWithThis">保存后，使用该角色的用户将立即按新的页签权限访问。是否保存？</sys:String>
@@ -930,7 +936,7 @@
     <sys:String x:Key="UiSaveFailed0">保存失败：{0}</sys:String>
     <sys:String x:Key="UiFailedToSaveStationChartSettingsTheOriginalConfiguration">保存工位曲线配置失败，原配置保持不变。</sys:String>
     <sys:String x:Key="UiSaveAndConnect">保存并连接</sys:String>
-    <sys:String x:Key="UiFailedToSaveParametersForTheCurrentModel">保存当前型号参数失败。</sys:String>
+    <sys:String x:Key="UiFailedToSaveParametersForTheCurrentModel">保存当前计划参数失败。</sys:String>
     <sys:String x:Key="UiSavedSuccessfully">保存成功</sys:String>
     <sys:String x:Key="UiFailedToSaveMagazineSettings">保存料盒设置失败。</sys:String>
     <sys:String x:Key="UiSaveNewPassword">保存新密码</sys:String>
@@ -959,8 +965,8 @@
     <sys:String x:Key="UiBinningConfigurationHasEmptyEntriesOrMoreThanTen">分档配置包含空项或超过十个档位。</sys:String>
     <sys:String x:Key="UiInvalidBinningConfiguration0">分档配置无效：{0}</sys:String>
     <sys:String x:Key="UiSwitchedTo0">切换到【{0}】成功</sys:String>
-    <sys:String x:Key="UiLoadThisModelSSavedSettingsAfterSwitching">切换后载入此型号的已保存配置</sys:String>
-    <sys:String x:Key="UiKeepTheCurrentModelActiveAfterCreation">创建后保留当前使用的型号</sys:String>
+    <sys:String x:Key="UiLoadThisModelSSavedSettingsAfterSwitching">切换后载入此计划的已保存配置</sys:String>
+    <sys:String x:Key="UiKeepTheCurrentModelActiveAfterCreation">创建后保留当前使用的计划</sys:String>
     <sys:String x:Key="UiInitializationFailed0">初始化失败：{0}</sys:String>
     <sys:String x:Key="UiDelete0">删除“{0}”？</sys:String>
     <sys:String x:Key="UiCouldNotSaveTheDeletionDeviceSettingsAreRetained">删除保存失败，设备配置已保留。</sys:String>
@@ -1026,19 +1032,19 @@
     <sys:String x:Key="UiCircle">圆形</sys:String>
     <sys:String x:Key="UiRunTheStartHandlerBeforeSubsequentSteps">在后续步骤之前执行开始处理。</sys:String>
     <sys:String x:Key="UiAxisPositionTitleDisplayOrDirectionDoesNotMatch">坐标轴位置、标题显示方式或方向不匹配。</sys:String>
-    <sys:String x:Key="UiModel0AndItsSavedParametersWillBeDeleted">型号 {0} 及其已保存参数将被删除，此操作无法撤销。</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0DoesNotExist">型号“{0}”的参数文件不存在。</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0IsEmpty">型号“{0}”的参数文件为空。</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0IsEmptyHardware">型号“{0}”的参数文件为空，无法检查硬件引用。</sys:String>
+    <sys:String x:Key="UiModel0AndItsSavedParametersWillBeDeleted">计划 {0} 及其已保存参数将被删除，此操作无法撤销。</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0DoesNotExist">计划“{0}”的参数文件不存在。</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0IsEmpty">计划“{0}”的参数文件为空。</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0IsEmptyHardware">计划“{0}”的参数文件为空，无法检查硬件引用。</sys:String>
     <sys:String x:Key="UiModelMismatch">型号不一致</sys:String>
-    <sys:String x:Key="UiModelDoesNotExist">型号不存在。</sys:String>
-    <sys:String x:Key="UiModelNameOrCodeAlreadyExists">型号名称或编码已存在。</sys:String>
-    <sys:String x:Key="UiModelNameMustContain148Characters">型号名称长度应为 1–48 个字符。</sys:String>
-    <sys:String x:Key="UiModelCodeMustStartWithALetterOrNumber">型号编码只能包含字母、数字、- 和 _，且必须以字母或数字开头。</sys:String>
+    <sys:String x:Key="UiModelDoesNotExist">计划不存在。</sys:String>
+    <sys:String x:Key="UiModelNameOrCodeAlreadyExists">计划名称已存在。</sys:String>
+    <sys:String x:Key="UiModelNameMustContain148Characters">计划名称长度应为 1–48 个字符。</sys:String>
+    <sys:String x:Key="UiModelCodeMustStartWithALetterOrNumber">计划编码只能包含字母、数字、- 和 _，且必须以字母或数字开头。</sys:String>
     <sys:String x:Key="UiEnterValidParametersToSeeTheAllowedTemperatureRange">填写有效参数后显示允许温度范围。</sys:String>
     <sys:String x:Key="UiCopyAsNewType">复制为新类型</sys:String>
     <sys:String x:Key="UiCopyRanges">复制档位</sys:String>
-    <sys:String x:Key="UiCopyScopeIncludesUnsavedModulesInTheSourceModel">复制范围包含来源型号未保存的模块。</sys:String>
+    <sys:String x:Key="UiCopyScopeIncludesUnsavedModulesInTheSourceModel">复制范围包含来源计划未保存的模块。</sys:String>
     <sys:String x:Key="UiMultiStationTestReport">多工位测试报告</sys:String>
     <sys:String x:Key="UiHigherOrderDifferentiation">多阶微分</sys:String>
     <sys:String x:Key="UiHigherOrderFit">多阶拟合</sys:String>
@@ -1086,7 +1092,7 @@
     <sys:String x:Key="UiStationIsUnavailableSelectAgain">工位不存在，请重新选择</sys:String>
     <sys:String x:Key="UiStationNamesOrderAndPrefixes">工位名称、顺序和前缀</sys:String>
     <sys:String x:Key="UiTheStationHasChangedImportAgainAtTheTarget">工位已切换，请在目标工位重新导入。</sys:String>
-    <sys:String x:Key="UiStationDeletedOrModelChangedCannotSaveChartsFor">工位已删除或型号已切换，不能保存原工位曲线。</sys:String>
+    <sys:String x:Key="UiStationDeletedOrModelChangedCannotSaveChartsFor">工位已删除或计划已切换，不能保存原工位曲线。</sys:String>
     <sys:String x:Key="UiThisStationAlreadyHasATemperatureDeviceUnbindIt">工位已有温控设备，请先解绑。</sys:String>
     <sys:String x:Key="UiConflictingStationMetricRules">工位指标规则冲突。</sys:String>
     <sys:String x:Key="UiInvalidStationOrder">工位排序无效。</sys:String>
@@ -1115,7 +1121,7 @@
     <sys:String x:Key="UiSavedV0">已保存 v{0}</sys:String>
     <sys:String x:Key="UiSaved0V1NewSettingsApplyWhenIdle">已保存 {0} · v{1}，新配置将在空闲时应用，运行和历史保留本次快照。</sys:String>
     <sys:String x:Key="UiSavedChartsUseTheseSettingsWithTheirOwnMeasurement">已保存 · 实际图表使用此类型参数和自己的测量数据。</sys:String>
-    <sys:String x:Key="UiSavedToCurrentModel">已保存到当前型号</sys:String>
+    <sys:String x:Key="UiSavedToCurrentModel">已保存到当前计划</sys:String>
     <sys:String x:Key="UiSavedParameters">已保存参数</sys:String>
     <sys:String x:Key="UiSavedPermissionsAreNowActive">已保存，权限已同步生效。</sys:String>
     <sys:String x:Key="UiStopped">已停止</sys:String>
@@ -1142,13 +1148,13 @@
     <sys:String x:Key="UiCurrentChip2" xml:space="preserve">当前 Chip · </sys:String>
     <sys:String x:Key="UiCurrentChipSample">当前 Chip（示例）</sys:String>
     <sys:String x:Key="Ui0MeasurementPoints1OutputColumns">当前 {0} 个测量点，输出 {1} 列。</sys:String>
-    <sys:String x:Key="UiCurrentModel">当前型号</sys:String>
-    <sys:String x:Key="UiCurrentModelHasUnsavedChanges">当前型号有未保存修改</sys:String>
+    <sys:String x:Key="UiCurrentModel">当前计划</sys:String>
+    <sys:String x:Key="UiCurrentModelHasUnsavedChanges">当前计划有未保存修改</sys:String>
     <sys:String x:Key="UiTemperatureControlIsOffForThisStationEnteredParameters">当前工位不控温，已填写的参数保留。</sys:String>
     <sys:String x:Key="UiDuplicateKeysInThisStation">当前工位存在重复 Key。</sys:String>
     <sys:String x:Key="UiThisKeyIsNotConfiguredForTheStation">当前工位未配置此 Key。</sys:String>
-    <sys:String x:Key="UiThisModelIsActiveInTheCurrentWorkspace">当前工作台正在使用此型号</sys:String>
-    <sys:String x:Key="UiTheTestModelLibraryIsNotEnabledInThis">当前环境没有启用测试型号库。</sys:String>
+    <sys:String x:Key="UiThisModelIsActiveInTheCurrentWorkspace">当前工作台正在使用此计划</sys:String>
+    <sys:String x:Key="UiTheTestModelLibraryIsNotEnabledInThis">当前环境没有启用测试计划库。</sys:String>
     <sys:String x:Key="UiYourSessionHasExpiredSignInAgain">当前登录信息已失效，请重新登录。</sys:String>
     <sys:String x:Key="UiCurrentDraft">当前编辑草稿</sys:String>
     <sys:String x:Key="UiConnection0IsUnsupportedByThisDeviceModelOr">当前设备型号或类型不支持连接方式“{0}”，请重新选择。</sys:String>
@@ -1182,7 +1188,7 @@
     <sys:String x:Key="UiMetricUnavailable">指标不可用：</sys:String>
     <sys:String x:Key="UiInvalidOrDuplicateMetricName">指标名称无效或重复。</sys:String>
     <sys:String x:Key="UiChangingHeadersDoesNotChangeDataSourcesStationsAnd">改表头不会改变数据来源。工位与测量点始终按稳定 ID 匹配。</sys:String>
-    <sys:String x:Key="UiDiscardNewModel">放弃新建型号？</sys:String>
+    <sys:String x:Key="UiDiscardNewModel">放弃新建计划？</sys:String>
     <sys:String x:Key="UiFault">故障</sys:String>
     <sys:String x:Key="UiDataBitsMustBeBetween5And8">数据位须为 5–8。</sys:String>
     <sys:String x:Key="UiDataKey0ContainsNonFiniteValues">数据键 {0} 包含非有限数值</sys:String>
@@ -1276,7 +1282,7 @@
     <sys:String x:Key="UiNoChartDataReturnedCheckTheActionSData">本次未返回曲线数据，请检查 Action 的数据提交</sys:String>
     <sys:String x:Key="UiSourceIDConflictsWithAnExistingOrReservedSource">来源 ID 与已有或保留的来源冲突。</sys:String>
     <sys:String x:Key="UiSourceIDsMustStartWithALetterAndContain">来源 ID 只能使用字母、数字和下划线，并以字母开头。</sys:String>
-    <sys:String x:Key="UiTheSourceModelHasNoTemplateExportConfiguration">来源型号没有模板导出配置。</sys:String>
+    <sys:String x:Key="UiTheSourceModelHasNoTemplateExportConfiguration">来源计划没有模板导出配置。</sys:String>
     <sys:String x:Key="UiSourceNotConnectedYet">来源尚未接入</sys:String>
     <sys:String x:Key="UiSelectSourceAgain">来源待重新选择</sys:String>
     <sys:String x:Key="UiSourceOrPropertyMissingSelectAgain">来源或属性不存在，请重新选择</sys:String>
@@ -1300,10 +1306,10 @@
     <sys:String x:Key="UiInvalidTemplateNameOrFileSettings">模板名称或文件设置无效。</sys:String>
     <sys:String x:Key="UiTemplateContainsDuplicateOrMissingSelections">模板含重复或不存在的选择。</sys:String>
     <sys:String x:Key="UiTemplateContainsDuplicateOrInvalidColumnReferences">模板含重复或无效的列引用。</sys:String>
-    <sys:String x:Key="UiTemplateSavedToTheCurrentModel">模板已保存到当前型号。</sys:String>
+    <sys:String x:Key="UiTemplateSavedToTheCurrentModel">模板已保存到当前计划。</sys:String>
     <sys:String x:Key="UiTemplateImportedStationsAndPointsAreMatchedByID">模板已导入。工位和点位按 ID 匹配；不可用的字段已保留，请按提示处理。</sys:String>
     <sys:String x:Key="UiTemplateExported">模板已导出。</sys:String>
-    <sys:String x:Key="UiAReferencedStationNoLongerExistsRepairTheSource">模板引用的工位已不存在，请先修复来源型号的模板。</sys:String>
+    <sys:String x:Key="UiAReferencedStationNoLongerExistsRepairTheSource">模板引用的工位已不存在，请先修复来源计划的模板。</sys:String>
     <sys:String x:Key="UiTemplateMustContainMeasurementCollectionDefinitions">模板必须包含测量集合定义。</sys:String>
     <sys:String x:Key="UiTemplateFileCannotExceed1MB">模板文件不能超过 1 MB。</sys:String>
     <sys:String x:Key="UiInvalidTemplateStructure">模板结构无效。</sys:String>
@@ -1321,8 +1327,8 @@
     <sys:String x:Key="UiVerifying">正在验证…</sys:String>
     <sys:String x:Key="UiRunsWhenTheEndNodeIsReachedNormallySkipped">正常走到结束节点时执行；前序失败或停止时不执行。</sys:String>
     <sys:String x:Key="UiThisKeyIsNot0">此 Key 不是 {0}。</sys:String>
-    <sys:String x:Key="UiThisModelNameAlreadyExists">此型号名称已存在。</sys:String>
-    <sys:String x:Key="UiThisModelCodeAlreadyExists">此型号编码已存在。</sys:String>
+    <sys:String x:Key="UiThisModelNameAlreadyExists">此计划名称已存在。</sys:String>
+    <sys:String x:Key="UiThisModelCodeAlreadyExists">此计划编码已存在。</sys:String>
     <sys:String x:Key="UiUnsupportedTemplateFormatOnlyVersion3IsSupportedCreate">此模板格式不受支持，当前仅支持版本 3。请按当前配置新建模板，或导入版本 3 模板。</sys:String>
     <sys:String x:Key="UiThisTemplateLacksTheRequiredGroupingDefinitionsConfigureA">此模板没有新方案的分组定义，请重新配置版本 3 模板。</sys:String>
     <sys:String x:Key="UiThisTypeWasModifiedReloadSavedSettingsBeforeEditing">此类型已被修改，请重新加载已保存配置后再编辑。</sys:String>
@@ -1342,13 +1348,13 @@
     <sys:String x:Key="UiFailedToLoadFlowConfiguration0">流程配置加载失败：{0}</sys:String>
     <sys:String x:Key="UiTesting">测试中</sys:String>
     <sys:String x:Key="UiTester">测试人员</sys:String>
-    <sys:String x:Key="UiTestModelIndexIsEmpty">测试型号索引为空。</sys:String>
-    <sys:String x:Key="UiInvalidTestModelIndex">测试型号索引无效。</sys:String>
+    <sys:String x:Key="UiTestModelIndexIsEmpty">测试计划索引为空。</sys:String>
+    <sys:String x:Key="UiInvalidTestModelIndex">测试计划索引无效。</sys:String>
     <sys:String x:Key="UiTestFileRecord">测试文件记录</sys:String>
     <sys:String x:Key="UiTestFileSample">测试文件（示例）</sys:String>
     <sys:String x:Key="UiTestTime">测试时间</sys:String>
     <sys:String x:Key="UiMagazineSettingsCannotChangeDuringTesting">测试期间不能修改料盒设置。</sys:String>
-    <sys:String x:Key="UiModelsCannotBeSwitchedDuringTesting">测试期间不能切换型号。</sys:String>
+    <sys:String x:Key="UiModelsCannotBeSwitchedDuringTesting">测试期间不能切换计划。</sys:String>
     <sys:String x:Key="UiTestModeMagazineAndBarChipLayout">测试模式、料盒与 Bar / Chip 布局</sys:String>
     <sys:String x:Key="UiTestPointsAndMeteringSettings">测试点与计量条件</sys:String>
     <sys:String x:Key="UiTestRecords0YyyyMMddHHmmssCsv">测试记录-{0:yyyyMMdd-HHmmss}.csv</sys:String>
@@ -1442,7 +1448,7 @@
     <sys:String x:Key="UiBackPowerKinkCalculation">背光Kink计算</sys:String>
     <sys:String x:Key="UiPulse0G51G5S">脉冲 · {0:G5} / {1:G5} μs</sys:String>
     <sys:String x:Key="UiAuto">自动</sys:String>
-    <sys:String x:Key="UiKeepAtLeastOneTestModel">至少保留一个测试型号。</sys:String>
+    <sys:String x:Key="UiKeepAtLeastOneTestModel">至少保留一个测试计划。</sys:String>
     <sys:String x:Key="UiNodesConnectionsAndScriptParameters">节点、连线与脚本参数</sys:String>
     <sys:String x:Key="UiInRange">范围内</sys:String>
     <sys:String x:Key="UiDiamond">菱形</sys:String>
@@ -1483,7 +1489,7 @@
     <sys:String x:Key="UiSaveTheDraftOrDiscardChangesInChartProperties">请先保存草稿，或在图表属性中放弃修改，再导入配置库。</sys:String>
     <sys:String x:Key="UiCorrectTheCurrentTypeSSettingsFirst">请先修正当前类型参数。</sys:String>
     <sys:String x:Key="UiCorrectThisSeriesSettingsFirst">请先修正此 Series 参数。</sys:String>
-    <sys:String x:Key="UiSwitchToAnotherModelBeforeDeletingTheCurrentOne">请先切换到其他型号再删除当前型号。</sys:String>
+    <sys:String x:Key="UiSwitchToAnotherModelBeforeDeletingTheCurrentOne">请先切换到其他计划再删除当前计划。</sys:String>
     <sys:String x:Key="UiDisconnectTheDeviceBeforeSavingSettings">请先断开设备，再保存配置。</sys:String>
     <sys:String x:Key="UiDisconnectTheDeviceBeforeDeletingSettings">请先断开设备，再删除配置。</sys:String>
     <sys:String x:Key="UiEnterTheNewPasswordAgain">请再次输入新密码。</sys:String>
@@ -1515,7 +1521,7 @@
     <sys:String x:Key="UiSelectAContentSourceEnterAnOutputNameAnd">请选择内容来源、填写输出名称，并选择输出位置。</sys:String>
     <sys:String x:Key="UiSelectACriterion">请选择判断项</sys:String>
     <sys:String x:Key="UiSelectASavedDeviceOfTheSameModel">请选择同型号的已保存设备。</sys:String>
-    <sys:String x:Key="UiSelectAModel">请选择型号</sys:String>
+    <sys:String x:Key="UiSelectAModel">请选择计划</sys:String>
     <sys:String x:Key="UiSelectAnAvailableModelRange">请选择型号候选档位。</sys:String>
     <sys:String x:Key="UiSelectAnObjectProperty">请选择对象中的属性</sys:String>
     <sys:String x:Key="UiSelectAStation">请选择工位。</sys:String>
@@ -1590,7 +1596,7 @@
     <sys:String x:Key="UiColorMustUseRRGGBBFormat">颜色格式为 #RRGGBB。</sys:String>
     <sys:String x:Key="UiHomeInputsCurrent">首页输入（当前值）</sys:String>
     <sys:String x:Key="UiVerifyAndSwitch">验证并切换</sys:String>
-    <sys:String x:Key="UiDefaultModel">默认型号</sys:String>
+    <sys:String x:Key="UiDefaultModel">默认计划</sys:String>
     <sys:String x:Key="UiDefaultMagazine">默认料盒</sys:String>
     <sys:String x:Key="UiDisabled">（已停用）</sys:String>
     <sys:String x:Key="UiEmpty">（空）</sys:String>
@@ -1789,10 +1795,10 @@
     <sys:String x:Key="UiExportTime">导出时间</sys:String>
     <sys:String x:Key="UiSoftwareVersion">软件版本</sys:String>
     <sys:String x:Key="UiStationResultCount">工位结果数</sys:String>
-    <sys:String x:Key="UiEnterAModelName">请输入型号名称。</sys:String>
-    <sys:String x:Key="UiModelNameCannotExceed48Characters">型号名称最多 48 个字符。</sys:String>
-    <sys:String x:Key="UiEnterAModelCode">请输入型号编码。</sys:String>
-    <sys:String x:Key="UiModelCodeCannotExceed32Characters">型号编码最多 32 个字符。</sys:String>
+    <sys:String x:Key="UiEnterAModelName">请输入计划名称。</sys:String>
+    <sys:String x:Key="UiModelNameCannotExceed48Characters">计划名称最多 48 个字符。</sys:String>
+    <sys:String x:Key="UiEnterAModelCode">请输入计划编码。</sys:String>
+    <sys:String x:Key="UiModelCodeCannotExceed32Characters">计划编码最多 32 个字符。</sys:String>
     <sys:String x:Key="UiFrontPowerCurrent">前光电流</sys:String>
     <sys:String x:Key="UiBackPowerCurrent">背光电流</sys:String>
     <!-- WebView2 只接收宿主提供的翻译，和 WPF 共用同一字典。 -->
@@ -1854,4 +1860,40 @@
   <sys:String x:Key="CsvBlankBeforeHeader">表头前留空行</sys:String>
     <sys:String x:Key="UiStationLabelColor">标签颜色</sys:String>
     <sys:String x:Key="UiStationCustomColor">自定义颜色</sys:String>
+    <sys:String x:Key="MeteringResistance">串联电阻</sys:String>
+    <sys:String x:Key="MeteringCurrent">工作电流</sys:String>
+    <sys:String x:Key="MeteringVoltage">工作电压</sys:String>
+    <sys:String x:Key="MeteringSlope">斜率效率</sys:String>
+    <sys:String x:Key="MeteringFrontKink">前光 Kink</sys:String>
+    <sys:String x:Key="MeteringBackKink">背光 Kink</sys:String>
+    <sys:String x:Key="MeteringCondition">测量条件</sys:String>
+    <sys:String x:Key="MeteringValues">取值 / 区间</sys:String>
+    <sys:String x:Key="MeteringValue">取值</sys:String>
+    <sys:String x:Key="MeteringStartValue">起始值</sys:String>
+    <sys:String x:Key="MeteringEndValue">结束值</sys:String>
+    <sys:String x:Key="MeteringAlgorithm">算法</sys:String>
+    <sys:String x:Key="MeteringGroupAlgorithm">本组算法</sys:String>
+    <sys:String x:Key="MeteringMoveUp">上移</sys:String>
+    <sys:String x:Key="MeteringMoveDown">下移</sys:String>
+    <sys:String x:Key="MeteringAddPoint">添加计量点</sys:String>
+    <sys:String x:Key="MeteringDeletePoint">删除计量点</sys:String>
+    <sys:String x:Key="MeteringOrderHint">本类别内的测试顺序，从 0 开始；修改索引可移动点位。</sys:String>
+    <sys:String x:Key="UiChartAcquiring">采集中</sys:String>
+    <sys:String x:Key="UiChartCompleted">已完成</sys:String>
+    <sys:String x:Key="UiChartEmpty">完成无数据</sys:String>
+    <sys:String x:Key="UiChartFailed">采集失败</sys:String>
+    <sys:String x:Key="UiChartCancelled">已中断</sys:String>
+    <sys:String x:Key="UiChartSkipped">未执行</sys:String>
+    <sys:String x:Key="UiChartPending">待采集</sys:String>
+    <sys:String x:Key="UiFollowChartAcquisition">正在跟随本组采集</sys:String>
+    <sys:String x:Key="UiResumeChartFollowing">恢复本组跟随</sys:String>
+    <sys:String x:Key="UiChartScan">扫描次数</sys:String>
+    <sys:String x:Key="UiChartMeasurementPoint">测量点</sys:String>
+    <sys:String x:Key="UiPreviousChart">上一张图</sys:String>
+    <sys:String x:Key="UiNextChart">下一张图</sys:String>
+    <sys:String x:Key="UiChartResetViewport">重置坐标范围</sys:String>
+    <sys:String x:Key="UiFocusStationCharts">展开此工位图表</sys:String>
+    <sys:String x:Key="UiAllChartStations">全部工位</sys:String>
+    <sys:String x:Key="UiChartStationActions">工位操作</sys:String>
+    <sys:String x:Key="UiInvalidTestPlanFileName">计划名称不能包含文件名禁用字符、保留名称或以点结尾。</sys:String>
 </ResourceDictionary>

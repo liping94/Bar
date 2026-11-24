@@ -728,6 +728,14 @@
                                     x:Name="AxisTitleInput"
                                     Text="{Binding Title,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
                                     MaxLength="60" />
+                                <TextBlock
+                                    Text="{DynamicResource UiAxisTitleFontSize}"
+                                    Style="{StaticResource PlotLabel}" />
+                                <TextBox
+                                    x:Name="AxisTitleFontSizeInput"
+                                    Text="{Binding TitleFontSize,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
+                                    ToolTip="{DynamicResource UiAxisTitleFontSizeHint}"
+                                    AutomationProperties.Name="{DynamicResource UiAxisTitleFontSize}" />
                                 <StackPanel>
                                     <StackPanel.Style>
                                         <StaticResource
@@ -1003,6 +1011,14 @@
                                     MaxLength="100"
                                     TextWrapping="Wrap"
                                     MinHeight="56" />
+                                <TextBlock
+                                    Text="{DynamicResource UiYAxisSpacing}"
+                                    Style="{StaticResource PlotLabel}" />
+                                <TextBox
+                                    x:Name="YAxisSpacingInput"
+                                    Text="{Binding YAxisSpacing,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
+                                    ToolTip="{DynamicResource UiYAxisSpacingHint}"
+                                    AutomationProperties.Name="{DynamicResource UiYAxisSpacing}" />
                                 <TextBlock
                                     Text="{DynamicResource UiLegendAndGrid}"
                                     Style="{StaticResource PlotSection}" />

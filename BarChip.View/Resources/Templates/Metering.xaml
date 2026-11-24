@@ -1,0 +1,171 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:models="clr-namespace:BarChip.Common.Models;assembly=BarChip.Common"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels.Metering">
+    <DataTemplate x:Key="MeteringOption">
+        <TextBlock
+            Text="{loc:Display Value={Binding Description}}"
+            Style="{StaticResource TextBody}" />
+    </DataTemplate>
+
+    <!-- 详情编辑器沿用四种条件 DTO，列表与详情直接编辑相同对象。 -->
+    <DataTemplate DataType="{x:Type models:SimpleConditionItem}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock
+                    Text="{DynamicResource MeteringStartValue}"
+                    Style="{StaticResource MeteringFieldLabel}" />
+                <hc:NumericUpDown
+                    Minimum="0"
+                    Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    AutomationProperties.Name="{DynamicResource MeteringStartValue}"
+                    Style="{StaticResource ParameterNumberInput}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock
+                    Text="{DynamicResource MeteringEndValue}"
+                    Style="{StaticResource MeteringFieldLabel}" />
+                <hc:NumericUpDown
+                    Minimum="0"
+                    Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    AutomationProperties.Name="{DynamicResource MeteringEndValue}"
+                    Style="{StaticResource ParameterNumberInput}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type models:ExtendConditionItem}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock
+                    Text="{DynamicResource MeteringStartValue}"
+                    Style="{StaticResource MeteringFieldLabel}" />
+                <hc:NumericUpDown
+                    Value="{Binding Start,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    AutomationProperties.Name="{DynamicResource MeteringStartValue}"
+                    Style="{StaticResource ParameterNumberInput}" />
+                <CheckBox
+                    Content="＋ Ith"
+                    Margin="0,10,0,0"
+                    IsChecked="{Binding IthStartEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    Style="{StaticResource CheckBoxDefault}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock
+                    Text="{DynamicResource MeteringEndValue}"
+                    Style="{StaticResource MeteringFieldLabel}" />
+                <hc:NumericUpDown
+                    Value="{Binding End,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    AutomationProperties.Name="{DynamicResource MeteringEndValue}"
+                    Style="{StaticResource ParameterNumberInput}" />
+                <CheckBox
+                    Content="＋ Ith"
+                    Margin="0,10,0,0"
+                    IsChecked="{Binding IthEndEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    Style="{StaticResource CheckBoxDefault}" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type models:CustomConditionItem}">
+        <StackPanel>
+            <TextBlock
+                Text="{DynamicResource MeteringValue}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <hc:NumericUpDown
+                Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                AutomationProperties.Name="{DynamicResource MeteringValue}"
+                Style="{StaticResource ParameterNumberInput}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type models:SingleConditionWithIth}">
+        <StackPanel>
+            <TextBlock
+                Text="{DynamicResource MeteringValue}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <hc:NumericUpDown
+                Value="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                AutomationProperties.Name="{DynamicResource MeteringValue}"
+                Style="{StaticResource ParameterNumberInput}" />
+            <CheckBox
+                Content="＋ Ith"
+                Margin="0,10,0,0"
+                IsChecked="{Binding IthEnable,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                Style="{StaticResource CheckBoxDefault}" />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:MeteringPointViewModel}">
+        <Border
+            Background="{DynamicResource SurfaceAltBrush}"
+            CornerRadius="6"
+            Padding="18,4,18,18">
+            <ScrollViewer
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock
+                        Text="{DynamicResource UiName}"
+                        Style="{StaticResource MeteringFieldLabel}" />
+                    <TextBox
+                        Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{DynamicResource UiName}"
+                        Style="{StaticResource MeteringNameInput}" />
+                    <TextBlock
+                        Text="{DynamicResource UiIndex}"
+                        Style="{StaticResource MeteringFieldLabel}" />
+                    <hc:NumericUpDown
+                        Value="{Binding Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                        Minimum="0"
+                        Maximum="{Binding Group.LastIndex}"
+                        DecimalPlaces="0"
+                        ToolTip="{DynamicResource MeteringOrderHint}"
+                        AutomationProperties.Name="{DynamicResource UiIndex}"
+                        Style="{StaticResource ParameterNumberInput}" />
+                    <TextBlock
+                        Text="{DynamicResource MeteringCondition}"
+                        Style="{StaticResource MeteringFieldLabel}" />
+                    <ComboBox
+                        ItemsSource="{Binding Group.Modes}"
+                        SelectedItem="{Binding Mode,Mode=TwoWay}"
+                        ItemTemplate="{StaticResource MeteringOption}"
+                        AutomationProperties.Name="{DynamicResource MeteringCondition}"
+                        Style="{StaticResource EaComboBox}" />
+                    <StackPanel Visibility="{Binding Group.HasAlgorithm,Converter={StaticResource MeteringVisible}}">
+                        <TextBlock
+                            Text="{DynamicResource MeteringGroupAlgorithm}"
+                            Style="{StaticResource MeteringFieldLabel}" />
+                        <ComboBox
+                            ItemsSource="{Binding Group.Algorithms}"
+                            SelectedItem="{Binding Group.SelectedAlgorithm,Mode=TwoWay}"
+                            ItemTemplate="{StaticResource MeteringOption}"
+                            AutomationProperties.Name="{DynamicResource MeteringGroupAlgorithm}"
+                            Style="{StaticResource EaComboBox}" />
+                    </StackPanel>
+                    <ContentControl
+                        Content="{Binding Model}"
+                        HorizontalContentAlignment="Stretch" />
+                    <TextBlock
+                        Text="{Binding Unit}"
+                        HorizontalAlignment="Right"
+                        Margin="0,8,0,0"
+                        Style="{StaticResource EaHint}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

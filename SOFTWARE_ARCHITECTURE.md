@@ -87,9 +87,9 @@ flowchart LR
 
 | 内容 | 归属 |
 | --- | --- |
-| 型号、工位条件、流程 | `TestModelStore` 与 `Param.json` |
-| 工位曲线类型 | 型号目录下的工位曲线库文件 |
-| CSV 文件模板 | 当前型号的 `CsvDocumentTemplate.json` |
+| 测试计划、工位条件、流程 | `TestModelStore` 管理的 `<计划名称>.plan.json` 的 Condition 片段 |
+| 工位曲线类型 | 同一计划文件的 StationPlots 片段 |
+| CSV 文件模板 | 同一计划文件的 CsvTemplate 片段 |
 | 设备连接和使用锁 | 硬件运行时，不放入 JSON 配置 |
 | 运行日志、节点状态、曲线视口 | 当前运行或控件实例 |
 | 用户、角色和权限 | LiteDB 权限库 |

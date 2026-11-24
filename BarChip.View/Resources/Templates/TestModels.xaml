@@ -21,41 +21,13 @@
     <DataTemplate
         x:Key="TestModelListTemplate"
         DataType="{x:Type testModelVm:TestModelListItemViewModel}">
-        <DockPanel
-            d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}">
-            <Path
-                DockPanel.Dock="Left"
-                Data="{StaticResource TestModelBoxIcon}"
-                Style="{StaticResource TestModelIcon}"
-                Stroke="{DynamicResource AccentTextBrush}"
-                VerticalAlignment="Top"
-                Margin="0,3,10,0" />
-            <StackPanel>
-                <DockPanel>
-                    <TextBlock
-                        DockPanel.Dock="Right"
-                        Text="{DynamicResource UiInUse}"
-                        Foreground="{DynamicResource SuccessBrush}"
-                        FontSize="11"
-                        Margin="6,2,0,0"
-                        Visibility="{Binding IsCurrent,Converter={StaticResource TestModelVisible}}" />
-                    <TextBlock
-                        Text="{Binding Name}"
-                        ToolTip="{Binding Name}"
-                        Foreground="{DynamicResource TextPrimaryBrush}"
-                        FontWeight="SemiBold"
-                        TextTrimming="CharacterEllipsis" />
-                </DockPanel>
-                <TextBlock
-                    Text="{Binding Code}"
-                    ToolTip="{Binding Code}"
-                    Style="{StaticResource TestModelCaption}"
-                    TextWrapping="NoWrap"
-                    TextTrimming="CharacterEllipsis"
-                    FontFamily="Consolas"
-                    Margin="0,5,0,0" />
-            </StackPanel>
-        </DockPanel>
+        <TextBlock
+            d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}"
+            Text="{Binding FileName}"
+            ToolTip="{Binding FileName}"
+            Foreground="{DynamicResource TextPrimaryBrush}"
+            VerticalAlignment="Center"
+            TextTrimming="CharacterEllipsis" />
     </DataTemplate>
     <DataTemplate
         x:Key="TestModelSavedModule"

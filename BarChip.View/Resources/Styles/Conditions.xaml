@@ -263,6 +263,26 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style
+        x:Key="GradePropertyTreeGroupButton"
+        TargetType="Button"
+        BasedOn="{StaticResource ClassificationButtonStyle}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="MaxWidth" Value="Infinity" />
+        <Setter Property="Padding" Value="8,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Depth}" Value="0">
+                <Setter Property="Background" Value="{DynamicResource SectionHeaderBrush}" />
+            </DataTrigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="ClassificationHasRulesTextBlockStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>

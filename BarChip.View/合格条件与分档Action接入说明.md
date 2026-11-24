@@ -110,3 +110,5 @@ var osaItem = osaRule.Evaluate(result);
 ## 合格判断列表
 
 所有判断项直接添加到同一列表，不再先选择单值或集合分组。每行可选择左侧已启用的任意属性，切换属性会清空该行范围；关闭属性保留原规则和范围。规则只保存启用状态、目标及上下限，不再保存 GroupId。左侧属性目录仍按集合与配置点展开，便于查找。
+
+合格条件与属性分档的左侧目录共用 `Resources/Templates/Classification.xaml` 中的 `GradePropertyTreeNodeTemplate`。集合、配置点、实际属性逐级缩进 16 像素；属性行保留与父节点相同的箭头占位，使实际属性的文字始终在父节点文字右侧。整行底色也随层级缩进，集合与配置点用主题底色区分，启用属性保留选中底色。分组按钮的基础样式在 `Resources/Styles/Conditions.xaml` 的 `GradePropertyTreeGroupButton` 中维护；新增结果集合沿用 `GradeNodeViewModel.Depth`，无需为页面单独定义树样式。

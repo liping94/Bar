@@ -11,8 +11,6 @@ namespace BarChip.View.Conditions;
 /// </summary>
 public sealed class OperationCondition : BindableBase
 {
-   /// <summary>明确选择演示采集；未实现动作始终不能进入生产任务。</summary>
-   public bool Simulation { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 生产任务的运行模式。
    /// </summary>
@@ -42,10 +40,6 @@ public sealed class OperationCondition : BindableBase
    /// 每列包含的槽位数。
    /// </summary>
    public int SlotsPerColumn { get; set => SetProperty(ref field, value); } = 17;
-   /// <summary>
-   /// 每根 Bar 的芯片数量。
-   /// </summary>
-   public int ChipsPerBar { get; set => SetProperty(ref field, value); } = 24;
    /// <summary>
    /// 料盒类型集合。
    /// </summary>

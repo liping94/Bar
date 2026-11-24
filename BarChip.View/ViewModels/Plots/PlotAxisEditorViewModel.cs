@@ -11,7 +11,7 @@ public sealed class PlotAxisEditorViewModel : PlotPropertyEditorViewModel
     /// <param name="axis">坐标轴。</param>
     public PlotAxisEditorViewModel(PlotAxisDefinition axis)
     {
-        Id = axis.Id; Direction = axis.Direction; Title = axis.Title; TitleDisplay = axis.TitleDisplay; Position = axis.Position; Color = axis.Color;
+        Id = axis.Id; Direction = axis.Direction; Title = axis.Title; TitleFontSize = N(axis.TitleFontSize); TitleDisplay = axis.TitleDisplay; Position = axis.Position; Color = axis.Color;
         AutoRange = axis.AutoRange; Minimum = N(axis.Minimum); Maximum = N(axis.Maximum); AutomaticTicks = axis.AutomaticTicks;
         TickInterval = N(axis.TickInterval); TickFormat = axis.TickFormat; MinorDivisions = axis.MinorDivisions;
         ShowLabels = axis.ShowLabels; Visible = axis.Visible; Grid = axis.Grid;
@@ -33,6 +33,10 @@ public sealed class PlotAxisEditorViewModel : PlotPropertyEditorViewModel
     /// 标题。
     /// </summary>
     public string Title { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 坐标轴标题字号文本，独立于刻度文字字号。
+    /// </summary>
+    public string TitleFontSize { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 坐标轴标题的显示方式。
     /// </summary>
@@ -106,6 +110,7 @@ public sealed class PlotAxisEditorViewModel : PlotPropertyEditorViewModel
     public override string this[string name] => name switch
     {
         nameof(Title) when Title?.Length > 60 => Language.LangService.Instance.GetValue("UiTitleCannotExceed60Characters"),
+        nameof(TitleFontSize) when !PlotConfigurationRules.Number(TitleFontSize, out var fontSize) || fontSize is < 6 or > 32 => Language.LangService.Instance.GetValue("UiAxisTitleFontSizeMustBeBetween6And32"),
         nameof(Color) when !PlotConfigurationRules.ValidColor(Color) => Language.LangService.Instance.GetValue("UiColorMustUseRRGGBBFormat"),
         nameof(Minimum) when !PlotConfigurationRules.Number(Minimum, out _) => Language.LangService.Instance.GetValue("CalInvalidNumber"),
         nameof(Maximum) when !PlotConfigurationRules.Number(Maximum, out _) => Language.LangService.Instance.GetValue("CalInvalidNumber"),
@@ -116,10 +121,10 @@ public sealed class PlotAxisEditorViewModel : PlotPropertyEditorViewModel
     /// <summary>
     /// 错误信息。
     /// </summary>
-    public override string Error => new[] { nameof(Title), nameof(Color), nameof(Minimum), nameof(Maximum), nameof(TickInterval) }.Select(n => this[n]).FirstOrDefault(s => s.Length > 0) ?? "";
+    public override string Error => new[] { nameof(Title), nameof(TitleFontSize), nameof(Color), nameof(Minimum), nameof(Maximum), nameof(TickInterval) }.Select(n => this[n]).FirstOrDefault(s => s.Length > 0) ?? "";
     /// <summary>
     /// 创建当前数据的快照。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public PlotAxisDefinition Snapshot() => new() { Id = Id, Direction = Direction, Position = Position, Title = Title, TitleDisplay = TitleDisplay, Color = Color, AutoRange = AutoRange, Minimum = D(Minimum), Maximum = D(Maximum), AutomaticTicks = AutomaticTicks, TickInterval = D(TickInterval), TickFormat = TickFormat, MinorDivisions = MinorDivisions, ShowLabels = ShowLabels, Visible = Visible, Grid = Grid };
+    public PlotAxisDefinition Snapshot() => new() { Id = Id, Direction = Direction, Position = Position, Title = Title, TitleFontSize = D(TitleFontSize), TitleDisplay = TitleDisplay, Color = Color, AutoRange = AutoRange, Minimum = D(Minimum), Maximum = D(Maximum), AutomaticTicks = AutomaticTicks, TickInterval = D(TickInterval), TickFormat = TickFormat, MinorDivisions = MinorDivisions, ShowLabels = ShowLabels, Visible = Visible, Grid = Grid };
 }

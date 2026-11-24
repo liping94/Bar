@@ -9,11 +9,16 @@ namespace BarChip.Flow.Operation;
 /// <summary>开始处理后，每颗 Chip 按出口遍历流程；结束处理由引擎单独执行。</summary>
 public sealed class OperationExecutionService(FlowRuntimeServices services)
 {
-    public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default, bool simulation = false)
-        where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken, simulation);
+    public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default)
+        where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken);
+
+    /// <summary>根据启用的内置动作推导记录标识，模拟采样保留在 Action 内部。</summary>
+    public bool UsesDemonstration(IOperationStationSettings station) => station.FlowConfiguration!.Nodes.Any(n =>
+        n.IsEnabled() && n.Mode == FlowExecutionMode.BuiltIn
+        && services.Catalog.Find(n.GetActionId())?.Metadata.Availability == FlowActionAvailability.Demonstration);
 
     private (GradeEvaluationPlan Grading, QualificationEvaluationPlan Qualification) ValidateStation<TStation>(
-        TStation station, CancellationToken cancellationToken, bool simulation = false) where TStation : class, IOperationStationSettings
+        TStation station, CancellationToken cancellationToken) where TStation : class, IOperationStationSettings
     {
         ArgumentNullException.ThrowIfNull(station);
         if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.StationName} 未配置流程。");
@@ -22,8 +27,8 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.IsEnabled()))
         {
             var capability = services.Catalog.Find(node.GetActionId())!.Metadata.Availability;
-            if (capability == FlowActionAvailability.Unimplemented || !simulation && capability == FlowActionAvailability.Demonstration)
-                throw new InvalidOperationException($"节点“{node.Name}”为{(capability == FlowActionAvailability.Demonstration ? "演示" : "未实现")}动作，不能用于本次生产运行。请在 Action 接入完成后声明 Production。");
+            if (capability == FlowActionAvailability.Unimplemented)
+                throw new InvalidOperationException($"节点“{node.Name}”尚未实现，请先完成 Action 接入。");
         }
         PointSourceCatalogue.Validate(station);
         foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
@@ -41,12 +46,12 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
 
     public ProcessRunner<OperationRunData> CreateRunner<TStation>(TStation snapshot, object common,
         IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null, bool simulation = false,
+        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null,
         Func<OperationChipMeasurement, Task>? commit = null)
         where TStation : class, IOperationStationSettings
     {
         snapshot = ConfigurationSnapshot.Capture(snapshot);
-        var (grading, qualification) = ValidateStation(snapshot, cancellationToken, simulation);
+        var (grading, qualification) = ValidateStation(snapshot, cancellationToken);
         var plan = services.Builder.BuildPlan(snapshot.FlowConfiguration!, services.CreateAction, progress, cancellationToken, scope);
         var station = new StationDefinition(snapshot.StationName).WithSettings(snapshot)
             .Add(new ProductionGraphAction(plan, measurements, grading, qualification, commit))
@@ -151,12 +156,31 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                 {
                     await child.WaitIfPausedAsync(token);
                     token.ThrowIfCancellationRequested();
-                    await plan.Actions[nodeId].ExecuteAsync(child, token);
-                    token.ThrowIfCancellationRequested();
-                    // 主动结束先于曲线与合格判定，避免把未测完误报为“缺少曲线”。
-                    if (context.IsEndRequested) return;
-                    if (metadata.RequiresCurve && !data.HasCurve(data.CurrentChartKey))
-                        throw new InvalidOperationException($"{metadata.Name} {data.CurrentPoint?.Name} 未返回曲线数据。");
+                    data.BeginMeasurement();
+                    try
+                    {
+                        await plan.Actions[nodeId].ExecuteAsync(child, token);
+                        token.ThrowIfCancellationRequested();
+                        // 主动结束先于曲线与合格判定，避免把未测完误报为“缺少曲线”。
+                        if (context.IsEndRequested)
+                        {
+                            data.EndMeasurement(OperationChartState.Cancelled);
+                            return;
+                        }
+                        if (metadata.RequiresCurve && !data.HasCurve(data.CurrentChartKey))
+                            throw new InvalidOperationException($"{metadata.Name} {data.CurrentPoint?.Name} 未返回曲线数据。");
+                        data.EndMeasurement(OperationChartState.Completed);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        data.EndMeasurement(OperationChartState.Cancelled);
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        data.EndMeasurement(OperationChartState.Failed, ex.GetBaseException().Message);
+                        throw;
+                    }
                 }
             }
         }

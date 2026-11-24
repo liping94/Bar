@@ -1,8 +1,6 @@
 using BarChip.Flow.Configuration;
 using BarChip.Flow.Runtime;
-using BarChip.PermissionControl;
 using BarChip.View.Conditions;
-using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json;
 
 namespace BarChip.View.ViewModels;
@@ -13,12 +11,13 @@ public partial class OperationViewModel
     private Guid? _coordinationModelId;
     private string? _coordinationSignature;
     private readonly HashSet<Guid> _coordinationStations = new();
+    private Action<IReadOnlyCollection<Guid>, string>? _signalInvalidated;
 
     /// <summary>同一型号、料盒共享许可；新建 Runner 不会重新添加初始许可。</summary>
-    private FlowSignalSession EnsureSignalSession(ProcessCondition common)
+    private FlowSignalSession EnsureSignalSession(ProcessCondition common, IReadOnlyCollection<Guid> startingStations)
     {
         var definitions = common.StationConditions.Select(s => new FlowStationConfiguration(s.Id,
-            s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? FlowConfiguration.CreateEmpty())).ToArray();
+            s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? new FlowConfiguration())).ToArray();
         // 只比较执行内容；平移、缩放和节点尺寸变化不会重置现场握手。
         var signature = JsonConvert.SerializeObject(definitions.Select(s => new
         {
@@ -26,19 +25,32 @@ public partial class OperationViewModel
             Nodes = s.Configuration.Nodes.Select(n => new { n.Id, n.Kind, n.ActionId, n.Mode, n.Script, n.Parameters }),
             s.Configuration.Connections
         }));
-        if (_signalSession is not null && _coordinationModelId != _context.ActiveModel?.Id) DisposeSignalSession();
-        if (_signalSession is not null)
+        if (_signalSession is not null && (_coordinationModelId != _context.ActiveModel?.Id || _coordinationSignature != signature))
         {
-            if (_coordinationSignature != signature)
-                throw new InvalidOperationException("流程配置已变化，请在工位停止后点击“重置协作”，再使用新的流程运行。");
-            return _signalSession;
+            if (IsBusy) throw new InvalidOperationException("流程配置已变化，请等待正在运行的工位停止后重新开始。");
+            // 新配置只在整线空闲时应用，不能释放其它工位正在使用的会话。
+            DisposeSignalSession();
+        }
+        if (_signalSession is { } current)
+        {
+            foreach (var id in startingStations.Where(IsCoordinationBlocked))
+            {
+                var related = current.RelatedStations(id);
+                if (_jobs.Values.Any(j => j.Stations.Any(s => related.Contains(s.Id))))
+                    throw new InvalidOperationException("协作工位正在停止，请等待停止完成后重新开始。");
+                // 有效组保留现场许可；只有本次启动所涉及的失效组恢复初始许可。
+                current.Reset(id);
+                AddLog("协作", "相关工位已停止，开始前已恢复协作初始许可。");
+            }
+            return current;
         }
         var session = new FlowSignalSession(definitions);
         _signalSession = session;
         _coordinationModelId = _context.ActiveModel?.Id;
         _coordinationSignature = signature;
         _coordinationStations.UnionWith(definitions.Select(d => d.Id));
-        session.Invalidated += SignalGroupInvalidated;
+        _signalInvalidated = (ids, reason) => SignalGroupInvalidated(session, ids, reason);
+        session.Invalidated += _signalInvalidated;
         return session;
     }
 
@@ -46,13 +58,17 @@ public partial class OperationViewModel
         && _coordinationStations.Contains(stationId) && _signalSession.IsInvalid(stationId);
 
     /// <summary>先保留故障工位的失败状态，再取消有信号依赖的任务，独立组继续运行。</summary>
-    private void SignalGroupInvalidated(IReadOnlyCollection<Guid> stationIds, string reason)
+    private void SignalGroupInvalidated(FlowSignalSession source, IReadOnlyCollection<Guid> stationIds, string reason)
     {
         void Apply()
         {
-            foreach (var job in _jobs.Values.Where(j => j.Stations.Any(s => stationIds.Contains(s.Id))).ToArray())
+            // 排队的旧通知不能取消恢复后新建的任务，也不能影响新配置的会话。
+            if (!ReferenceEquals(_signalSession, source)) return;
+            var invalid = stationIds.Where(source.IsInvalid).ToHashSet();
+            if (invalid.Count == 0) return;
+            foreach (var job in _jobs.Values.Where(j => j.Stations.Any(s => invalid.Contains(s.Id))).ToArray())
                 Cancel(job, invalidate: false);
-            Message = $"协作已失效，相关工位停止后请重置协作：{reason}";
+            Message = $"协作已中断，相关工位停止后可重新开始：{reason}";
             AddLog("协作", Message);
             NotifyState();
         }
@@ -64,37 +80,12 @@ public partial class OperationViewModel
     {
         if (_signalSession is { } session)
         {
-            session.Invalidated -= SignalGroupInvalidated;
+            session.Invalidated -= _signalInvalidated;
             session.Dispose();
         }
         _signalSession = null; _coordinationSignature = null; _coordinationModelId = null;
+        _signalInvalidated = null;
         _coordinationStations.Clear();
     }
 
-    private bool CanResetCoordination() => IsReady && !_savingSettings && !_switchingModel
-        && PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations")
-        && _signalSession is not null && (!IsBusy || _coordinationStations.Any(id => IsCoordinationBlocked(id)
-            && !_jobs.Values.Any(j => j.Stations.Any(s => _signalSession.RelatedStations(id).Contains(s.Id)))));
-
-    /// <summary>只重置已经停止的失效组。整线空闲时可主动重新建立协作配置。</summary>
-    [RelayCommand(CanExecute = nameof(CanResetCoordination))]
-    private void ResetCoordination()
-    {
-        if (!CanResetCoordination()) return;
-        if (!IsBusy) DisposeSignalSession();
-        else
-        {
-            var reset = new HashSet<Guid>();
-            foreach (var id in _coordinationStations.Where(IsCoordinationBlocked))
-            {
-                var related = _signalSession!.RelatedStations(id);
-                if (reset.Contains(id) || _jobs.Values.Any(j => j.Stations.Any(s => related.Contains(s.Id)))) continue;
-                _signalSession.Reset(id);
-                reset.UnionWith(related);
-            }
-        }
-        Message = "";
-        AddLog("协作", "协作已重置，将按配置的初始许可继续运行。");
-        NotifyState();
-    }
 }

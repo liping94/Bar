@@ -55,10 +55,53 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// 流程节点标识。
    /// </summary>
    public Guid NodeId { get; init; }
+   /// <summary>节点显示名；分组不解析标题，也不按 LIV 等业务名称判断。</summary>
+   public string NodeName { get; init; } = "";
+   public Guid? PointId { get; init; }
+   public string PointName { get; init; } = "";
+   public int PointPosition { get; init; }
    /// <summary>
    /// 当前扫描次数，从 1 开始。
    /// </summary>
    public int ScanNumber { get; init; } = 1;
+   /// <summary>最近实际采集顺序，用于各节点组独立跟随。</summary>
+   public long AcquisitionOrder { get; internal set; }
+   public OperationChartState AcquisitionState
+   {
+      get;
+      internal set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RaisePropertyChanged(nameof(StatusText));
+         RaisePropertyChanged(nameof(EmptyMessage));
+         RaisePropertyChanged(nameof(AttentionMessage));
+      }
+   }
+   public string AcquisitionError
+   {
+      get;
+      internal set
+      {
+         if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(EmptyMessage)); RaisePropertyChanged(nameof(AttentionMessage)); }
+      }
+   } = "";
+   /// <summary>卡片视口归属于图表实例，切换测量点不会串用缩放范围。</summary>
+   public PlotViewportState Viewport { get; private set => SetProperty(ref field, value); } = new();
+   internal void ResetViewport() => Viewport = new();
+   [Language.LocalizedProperty]
+   public string AttentionMessage => HasData && AcquisitionState is (OperationChartState.Failed or OperationChartState.Cancelled) ? EmptyMessage : "";
+   [Language.LocalizedProperty]
+   public string StatusText => Language.LangService.Instance.GetValue(AcquisitionState switch
+   {
+      OperationChartState.Acquiring => "UiChartAcquiring",
+      OperationChartState.Completed => "UiChartCompleted",
+      OperationChartState.Empty => "UiChartEmpty",
+      OperationChartState.Failed => "UiChartFailed",
+      OperationChartState.Cancelled => "UiChartCancelled",
+      OperationChartState.Skipped => "UiChartSkipped",
+      _ when IsMeasurementComplete => HasData ? "UiChartCompleted" : "UiChartEmpty",
+      _ => "UiChartPending"
+   });
    /// <summary>
    /// 是否允许参与曲线对比。
    /// </summary>
@@ -78,15 +121,21 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <summary>
    /// 曲线系列配置集合。
    /// </summary>
-   public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(HasData)); RaisePropertyChanged(nameof(EmptyMessage)); } } } = Array.Empty<OperationCurveSeries>();
+   public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(HasData)); RaisePropertyChanged(nameof(EmptyMessage)); RaisePropertyChanged(nameof(StatusText)); RaisePropertyChanged(nameof(AttentionMessage)); } } } = Array.Empty<OperationCurveSeries>();
    /// <summary>
    /// 当前测量是否完成。
    /// </summary>
-   public bool IsMeasurementComplete { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(EmptyMessage)); } }
+   public bool IsMeasurementComplete { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(EmptyMessage)); RaisePropertyChanged(nameof(StatusText)); } } }
    /// <summary>
    /// 没有内容时显示的提示。
    /// </summary>
-   [Language.LocalizedProperty] public string EmptyMessage => IsMeasurementComplete ? Language.LangService.Instance.GetValue("UiNoChartDataReturnedCheckTheActionSData") : Language.LangService.Instance.GetValue("UiWaitingForData");
+   [Language.LocalizedProperty] public string EmptyMessage => AcquisitionState switch
+   {
+      OperationChartState.Failed => AcquisitionError.Length > 0 ? AcquisitionError : StatusText,
+      OperationChartState.Cancelled or OperationChartState.Skipped => StatusText,
+      OperationChartState.Empty => Language.LangService.Instance.GetValue("UiNoChartDataReturnedCheckTheActionSData"),
+      _ => IsMeasurementComplete ? Language.LangService.Instance.GetValue("UiNoChartDataReturnedCheckTheActionSData") : Language.LangService.Instance.GetValue("UiWaitingForData")
+   };
    /// <summary>
    /// 是否具有运行数据。
    /// </summary>
@@ -97,6 +146,8 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <returns>当前对象的副本。</returns>
    public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
    { Series = Series, PlotTypes = PlotTypes, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
+     NodeName = NodeName, PointId = PointId, PointName = PointName, PointPosition = PointPosition,
+     AcquisitionState = AcquisitionState, AcquisitionOrder = AcquisitionOrder, AcquisitionError = AcquisitionError,
      StationName = StationName, StationLabelColor = StationLabelColor,
      ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };
 

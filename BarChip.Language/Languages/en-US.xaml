@@ -295,8 +295,8 @@
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">Retest the selected Bar at this station, keeping other station results and history</sys:String>
     <sys:String x:Key="UiUnsavedOnly">Unsaved only</sys:String>
     <sys:String x:Key="UiSelectFromModelBins">Model ranges</sys:String>
-    <sys:String x:Key="UiSelectAModelToViewItsConfiguration">Select a model</sys:String>
-    <sys:String x:Key="UiCopyAnExistingModel">Copy model</sys:String>
+    <sys:String x:Key="UiSelectAModelToViewItsConfiguration">Select a plan</sys:String>
+    <sys:String x:Key="UiCopyAnExistingModel">Copy plan</sys:String>
     <sys:String x:Key="UiRemoveUnavailableMetricsAndColumnsFromTheDraftUndo">Remove unavailable metrics and columns from the draft. Undo is available; the original template is backed up before saving.</sys:String>
     <sys:String x:Key="UiCopyFromDevice">Copy from device</sys:String>
     <sys:String x:Key="UiStartWithDefaultRunSettings">Use run defaults</sys:String>
@@ -308,10 +308,10 @@
     <sys:String x:Key="UiInstructions">Instructions</sys:String>
     <sys:String x:Key="UiDependenciesAreSelectedAutomaticallyBatchAndOperatorAreNot">Dependencies are included; batch and operator are excluded.</sys:String>
     <sys:String x:Key="UiSaveAll">Save all</sys:String>
-    <sys:String x:Key="UiSaveToCurrentModelCtrlS">Save model (Ctrl+S)</sys:String>
+    <sys:String x:Key="UiSaveToCurrentModelCtrlS">Save plan (Ctrl+S)</sys:String>
     <sys:String x:Key="UiSaveAndSwitch">Save &amp; switch</sys:String>
     <sys:String x:Key="UiSaveAndApply">Save &amp; apply</sys:String>
-    <sys:String x:Key="UiSaveStationsFlowsAndTestParametersForTheCurrent">Save stations, flows and test parameters for the current model (Ctrl+S)</sys:String>
+    <sys:String x:Key="UiSaveStationsFlowsAndTestParametersForTheCurrent">Save stations, flows and test parameters for the current plan (Ctrl+S)</sys:String>
     <sys:String x:Key="UiSaveThisType">Save type</sys:String>
     <sys:String x:Key="UiSaveAllTestParametersAndStationSettings">Save all test parameters and station settings</sys:String>
     <sys:String x:Key="UiSaveChanges">Save changes</sys:String>
@@ -340,7 +340,7 @@
     <sys:String x:Key="UiLinkActionKey">Link Action Key</sys:String>
     <sys:String x:Key="UiCloseEsc">Close (Esc)</sys:String>
     <sys:String x:Key="UiTurnOffToInspectABarBySlot">Turn off to inspect a Bar by slot</sys:String>
-    <sys:String x:Key="UiCloseModelManager">Close model manager</sys:String>
+    <sys:String x:Key="UiCloseModelManager">Close plan manager</sys:String>
     <sys:String x:Key="UiCloseDialog">Close dialog</sys:String>
     <sys:String x:Key="UiCloseSourcePicker">Close source picker</sys:String>
     <sys:String x:Key="UiCloseUsersAndRoles">Close users and roles</sys:String>
@@ -355,14 +355,14 @@
     <sys:String x:Key="UiColumnPosition">Column position</sys:String>
     <sys:String x:Key="UiColumns">Columns</sys:String>
     <sys:String x:Key="UiConfigureCommunicationAndTheFourRangeTypesAfterCreation">Set connection and four range types after creation. Pending models support setup only.</sys:String>
-    <sys:String x:Key="UiCreateModel">Create model</sys:String>
+    <sys:String x:Key="UiCreateModel">Create plan</sys:String>
     <sys:String x:Key="UiCreateDevice">Create device</sys:String>
     <sys:String x:Key="UiInitialOrResetPassword">Set password</sys:String>
     <sys:String x:Key="UiInitialConfiguration">Initial settings</sys:String>
     <sys:String x:Key="UiDeleteCriterionRow">Delete rule</sys:String>
     <sys:String x:Key="UiDeleteCriterion">Delete rule</sys:String>
     <sys:String x:Key="UiDeleteAxisAndMoveBindings">Delete axis</sys:String>
-    <sys:String x:Key="UiDeleteModel">Delete model</sys:String>
+    <sys:String x:Key="UiDeleteModel">Delete plan</sys:String>
     <sys:String x:Key="UiDeleteStation">Delete station</sys:String>
     <sys:String x:Key="UiDeleteThisSeries">Delete series</sys:String>
     <sys:String x:Key="UiDeleteThisAxisMoveBoundSeriesFirst">Delete this axis; move bound series first</sys:String>
@@ -370,7 +370,7 @@
     <sys:String x:Key="UiDeleteRole">Delete role</sys:String>
     <sys:String x:Key="UiDeleteDevice">Delete device</sys:String>
     <sys:String x:Key="UiDeleteNoteRow">Delete note row</sys:String>
-    <sys:String x:Key="UiDeleteSelectedModelTheActiveModelCannotBeDeleted">Delete selected model; the active model cannot be deleted</sys:String>
+    <sys:String x:Key="UiDeleteSelectedModelTheActiveModelCannotBeDeleted">Delete selected plan; the active plan cannot be deleted</sys:String>
     <sys:String x:Key="UiDeleteSelectedNodesOrConnectionsDelete">Delete selected nodes or connections (Delete)</sys:String>
     <sys:String x:Key="UiEvaluation">Evaluation</sys:String>
     <sys:String x:Key="UiCriterionProperty">Test property</sys:String>
@@ -405,18 +405,24 @@
     <sys:String x:Key="UiChart">Chart</sys:String>
     <sys:String x:Key="UiChartProperties">Properties</sys:String>
     <sys:String x:Key="UiChartDisplay">Chart display</sys:String>
+    <sys:String x:Key="UiYAxisSpacing">Y-axis spacing (px)</sys:String>
+    <sys:String x:Key="UiYAxisSpacingHint">0 uses automatic spacing. Smaller values bring Y axes on the same side closer together. Tick labels retain the space they need.</sys:String>
+    <sys:String x:Key="UiYAxisSpacingMustBeBetween0And200">Y-axis spacing must be a number between 0 and 200.</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSize">Title font size (px)</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSizeHint">Horizontal titles shrink when space is limited, down to 8 px or the selected size if smaller. Tick font size is unchanged.</sys:String>
+    <sys:String x:Key="UiAxisTitleFontSizeMustBeBetween6And32">Title font size must be a number between 6 and 32.</sys:String>
     <sys:String x:Key="UiAxisRange">Axis range</sys:String>
     <sys:String x:Key="UiAxes">Axes</sys:String>
-    <sys:String x:Key="UiModelName">Model name</sys:String>
-    <sys:String x:Key="UiModelLibrary">Model library</sys:String>
-    <sys:String x:Key="UiModelCode">Model code</sys:String>
+    <sys:String x:Key="UiModelName">Plan name</sys:String>
+    <sys:String x:Key="UiModelLibrary">Plan library</sys:String>
+    <sys:String x:Key="UiModelCode">Plan code</sys:String>
     <sys:String x:Key="UiGeneral">General</sys:String>
     <sys:String x:Key="UiHandlerAction">Handler action</sys:String>
     <sys:String x:Key="UiResetViewAndZoom">Reset view</sys:String>
-    <sys:String x:Key="UiCopyAsNewModel">Duplicate model</sys:String>
+    <sys:String x:Key="UiCopyAsNewModel">Duplicate plan</sys:String>
     <sys:String x:Key="UiDuplicateAxis">Duplicate axis</sys:String>
     <sys:String x:Key="UiCopySavedSettingsWithoutDeviceBindingsByDefault">Copy saved settings without device bindings by default</sys:String>
-    <sys:String x:Key="UiSourceModel">Source model</sys:String>
+    <sys:String x:Key="UiSourceModel">Source plan</sys:String>
     <sys:String x:Key="UiDuplicateThisSeries">Duplicate series</sys:String>
     <sys:String x:Key="UiDuplicateType">Duplicate type</sys:String>
     <sys:String x:Key="UiCopyScope">Copy scope</sys:String>
@@ -456,7 +462,7 @@
     <sys:String x:Key="UiStationDevices">Station devices</sys:String>
     <sys:String x:Key="UiStationSettings">Station settings</sys:String>
     <sys:String x:Key="UiFactoryMode">Factory mode</sys:String>
-    <sys:String x:Key="UiSavedModels">Saved models</sys:String>
+    <sys:String x:Key="UiSavedModels">Saved plans</sys:String>
     <sys:String x:Key="UiSavedConfiguration">Saved settings</sys:String>
     <sys:String x:Key="UiDeviceBindingsAreIncludedVerifyTheHardwareBeforeUse">Device bindings copied. Check hardware before use.</sys:String>
     <sys:String x:Key="UiEnabled">Enabled</sys:String>
@@ -496,7 +502,7 @@
     <sys:String x:Key="UiSearchNamesAndUsage">Search name, usage, ID or class name</sys:String>
     <sys:String x:Key="UiSearchNamesOrActionKeys">Name / Action key</sys:String>
     <sys:String x:Key="UiSearchNamesOrCodes">Name / code</sys:String>
-    <sys:String x:Key="UiSearchModelNamesOrCodes">Model name / code</sys:String>
+    <sys:String x:Key="UiSearchModelNamesOrCodes">Search plan filenames</sys:String>
     <sys:String x:Key="UiSearchNamesOrAccounts">Name / account</sys:String>
     <sys:String x:Key="UiSearchProperties">Search properties</sys:String>
     <sys:String x:Key="UiSearchPropertyNamesOrPaths">Property / path</sys:String>
@@ -542,15 +548,15 @@
     <sys:String x:Key="UiMagazineTypeName">Type name</sys:String>
     <sys:String x:Key="UiMagazineRows">Magazine rows</sys:String>
     <sys:String x:Key="UiMagazineOrigin">Magazine origin</sys:String>
-    <sys:String x:Key="UiNewModelName">New model name</sys:String>
-    <sys:String x:Key="UiNewModelCode">New model code</sys:String>
+    <sys:String x:Key="UiNewModelName">New plan name</sys:String>
+    <sys:String x:Key="UiNewModelCode">New plan code</sys:String>
     <sys:String x:Key="UiAddAStationToEditItsDetailsAndBind">Add a station to edit its details and bind devices.</sys:String>
     <sys:String x:Key="UiAddStation">Add station</sys:String>
     <sys:String x:Key="UiAddColumnPosition">Add position</sys:String>
     <sys:String x:Key="UiAddMagazineType">Add type</sys:String>
     <sys:String x:Key="UiNewPassword">New password</sys:String>
-    <sys:String x:Key="UiNewModel">New model</sys:String>
-    <sys:String x:Key="UiNewTestModel">New test model</sys:String>
+    <sys:String x:Key="UiNewModel">New plan</sys:String>
+    <sys:String x:Key="UiNewTestModel">New test plan</sys:String>
     <sys:String x:Key="UiLog">Log</sys:String>
     <sys:String x:Key="UiTimingSettings">Timing</sys:String>
     <sys:String x:Key="UiTimingMode">Mode</sys:String>
@@ -613,7 +619,7 @@
     <sys:String x:Key="UiThisStation">This station</sys:String>
     <sys:String x:Key="UiRetestSelectedBarHere">Retest Bar here</sys:String>
     <sys:String x:Key="UiSource">Source</sys:String>
-    <sys:String x:Key="UiSourceModel2">Source model</sys:String>
+    <sys:String x:Key="UiSourceModel2">Source plan</sys:String>
     <sys:String x:Key="UiSourceDevice">Source device</sys:String>
     <sys:String x:Key="UiViewCSVContents">View CSV</sys:String>
     <sys:String x:Key="UiViewBindings">View bindings</sys:String>
@@ -638,12 +644,12 @@
     <sys:String x:Key="UiResultsPerMeasurementPoint">Point results</sys:String>
     <sys:String x:Key="UiChipsPerBar">Chips per Bar</sys:String>
     <sys:String x:Key="UiRowContents">Row contents</sys:String>
-    <sys:String x:Key="UiNoMatchingModels">No matching models</sys:String>
+    <sys:String x:Key="UiNoMatchingModels">No matching plans</sys:String>
     <sys:String x:Key="UiBaudRate">Baud rate</sys:String>
     <sys:String x:Key="UiFlowControl">Flow control</sys:String>
     <sys:String x:Key="UiFlowKey">Flow key</sys:String>
     <sys:String x:Key="UiFlowsUseThisKeyToAccessTheDeviceIt">Flows use this key to access the device. It cannot change while referenced.</sys:String>
-    <sys:String x:Key="UiTestModel">Test model</sys:String>
+    <sys:String x:Key="UiTestModel">Test plan</sys:String>
     <sys:String x:Key="UiTestMode">Test mode</sys:String>
     <sys:String x:Key="UiTestRecords">Test records</sys:String>
     <sys:String x:Key="UiMeasurementRange">Meas. range</sys:String>
@@ -764,7 +770,7 @@
     <sys:String x:Key="UiOutputConnectNextStep">Output: next step</sys:String>
     <sys:String x:Key="UiMoveAndDelete">Move and delete</sys:String>
     <sys:String x:Key="UiRunningReadOnly">Running · Read only</sys:String>
-    <sys:String x:Key="UiBackToModelDetails">Model details</sys:String>
+    <sys:String x:Key="UiBackToModelDetails">Plan details</sys:String>
     <sys:String x:Key="UiBackToHome">Back to home</sys:String>
     <sys:String x:Key="UiCurrentObjectValuesAreShownHereExportsUseThe">Preview uses current values; export uses the supplied snapshot.</sys:String>
     <sys:String x:Key="UiConnection">Connection</sys:String>
@@ -812,7 +818,7 @@ Temperature status: {0}</sys:String>
     <sys:String x:Key="UiDecimalPlaces" xml:space="preserve"> decimal places</sys:String>
     <sys:String x:Key="UiColumns2" xml:space="preserve"> columns</sys:String>
     <sys:String x:Key="UiCopy" xml:space="preserve"> Copy</sys:String>
-    <sys:String x:Key="UiStationIsUnavailableDeselectItAndSelectAStation" xml:space="preserve"> station is unavailable. Deselect it and select a station from the current model.</sys:String>
+    <sys:String x:Key="UiStationIsUnavailableDeselectItAndSelectAStation" xml:space="preserve"> station is unavailable. Deselect it and select a station from the current plan.</sys:String>
     <sys:String x:Key="UiTestConditionsHaveChangedSyncTheTestConditions" xml:space="preserve"> test conditions have changed. Sync the test conditions.</sys:String>
     <sys:String x:Key="UiPreviewRetainsTheLastValidSettings" xml:space="preserve"> Preview retains the last valid settings.</sys:String>
     <sys:String x:Key="Ui1Bar3Chips0Stations1Columns">1 Bar / 3 Chips / {0} stations / {1} columns</sys:String>
@@ -919,7 +925,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiChipsCompletedToday">Chips completed today</sys:String>
     <sys:String x:Key="UiTodaySYield">Today's yield ▾</sys:String>
     <sys:String x:Key="UiStartWithALetterOrNumberOnlyLettersNumbers">Start with a letter or number. Only letters, numbers, - and _ are allowed.</sys:String>
-    <sys:String x:Key="UiUseThisModel">Use this model</sys:String>
+    <sys:String x:Key="UiUseThisModel">Use this plan</sys:String>
     <sys:String x:Key="UiSequentialTesting">Sequential testing</sys:String>
     <sys:String x:Key="UiSaveChanges2">Save changes</sys:String>
     <sys:String x:Key="UiSavingUpdatesTabAccessImmediatelyForUsersWithThis">Saving updates tab access immediately for users with this role. Save changes?</sys:String>
@@ -930,7 +936,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiSaveFailed0">Save failed: {0}</sys:String>
     <sys:String x:Key="UiFailedToSaveStationChartSettingsTheOriginalConfiguration">Failed to save station chart settings. The original configuration is unchanged.</sys:String>
     <sys:String x:Key="UiSaveAndConnect">Save and connect</sys:String>
-    <sys:String x:Key="UiFailedToSaveParametersForTheCurrentModel">Failed to save parameters for the current model.</sys:String>
+    <sys:String x:Key="UiFailedToSaveParametersForTheCurrentModel">Failed to save parameters for the current plan.</sys:String>
     <sys:String x:Key="UiSavedSuccessfully">Saved successfully</sys:String>
     <sys:String x:Key="UiFailedToSaveMagazineSettings">Failed to save magazine settings.</sys:String>
     <sys:String x:Key="UiSaveNewPassword">Save new password</sys:String>
@@ -959,8 +965,8 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiBinningConfigurationHasEmptyEntriesOrMoreThanTen">Binning configuration has empty entries or more than ten bins.</sys:String>
     <sys:String x:Key="UiInvalidBinningConfiguration0">Invalid binning configuration: {0}</sys:String>
     <sys:String x:Key="UiSwitchedTo0">Switched to [{0}]</sys:String>
-    <sys:String x:Key="UiLoadThisModelSSavedSettingsAfterSwitching">Load this model's saved settings after switching</sys:String>
-    <sys:String x:Key="UiKeepTheCurrentModelActiveAfterCreation">Keep the current model active after creation</sys:String>
+    <sys:String x:Key="UiLoadThisModelSSavedSettingsAfterSwitching">Load this plan's saved settings after switching</sys:String>
+    <sys:String x:Key="UiKeepTheCurrentModelActiveAfterCreation">Keep the current plan active after creation</sys:String>
     <sys:String x:Key="UiInitializationFailed0">Initialization failed: {0}</sys:String>
     <sys:String x:Key="UiDelete0">Delete "{0}"?</sys:String>
     <sys:String x:Key="UiCouldNotSaveTheDeletionDeviceSettingsAreRetained">Could not save the deletion. Device settings are retained.</sys:String>
@@ -1026,19 +1032,19 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiCircle">Circle</sys:String>
     <sys:String x:Key="UiRunTheStartHandlerBeforeSubsequentSteps">Run the start handler before subsequent steps.</sys:String>
     <sys:String x:Key="UiAxisPositionTitleDisplayOrDirectionDoesNotMatch">Axis position, title display or direction does not match.</sys:String>
-    <sys:String x:Key="UiModel0AndItsSavedParametersWillBeDeleted">Model {0} and its saved parameters will be deleted. This cannot be undone.</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0DoesNotExist">The parameter file for model "{0}" does not exist.</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0IsEmpty">The parameter file for model "{0}" is empty.</sys:String>
-    <sys:String x:Key="UiTheParameterFileForModel0IsEmptyHardware">The parameter file for model "{0}" is empty; hardware references cannot be checked.</sys:String>
+    <sys:String x:Key="UiModel0AndItsSavedParametersWillBeDeleted">Plan {0} and its saved parameters will be deleted. This cannot be undone.</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0DoesNotExist">The parameter file for plan "{0}" does not exist.</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0IsEmpty">The parameter file for plan "{0}" is empty.</sys:String>
+    <sys:String x:Key="UiTheParameterFileForModel0IsEmptyHardware">The parameter file for plan "{0}" is empty; hardware references cannot be checked.</sys:String>
     <sys:String x:Key="UiModelMismatch">Model mismatch</sys:String>
-    <sys:String x:Key="UiModelDoesNotExist">Model does not exist.</sys:String>
-    <sys:String x:Key="UiModelNameOrCodeAlreadyExists">Model name or code already exists.</sys:String>
-    <sys:String x:Key="UiModelNameMustContain148Characters">Model name must contain 1–48 characters.</sys:String>
-    <sys:String x:Key="UiModelCodeMustStartWithALetterOrNumber">Model code must start with a letter or number and contain only letters, numbers, - and _.</sys:String>
+    <sys:String x:Key="UiModelDoesNotExist">Plan does not exist.</sys:String>
+    <sys:String x:Key="UiModelNameOrCodeAlreadyExists">Plan name already exists.</sys:String>
+    <sys:String x:Key="UiModelNameMustContain148Characters">Plan name must contain 1–48 characters.</sys:String>
+    <sys:String x:Key="UiModelCodeMustStartWithALetterOrNumber">Plan code must start with a letter or number and contain only letters, numbers, - and _.</sys:String>
     <sys:String x:Key="UiEnterValidParametersToSeeTheAllowedTemperatureRange">Enter valid parameters to see the allowed temperature range.</sys:String>
     <sys:String x:Key="UiCopyAsNewType">Copy as new type</sys:String>
     <sys:String x:Key="UiCopyRanges">Copy ranges</sys:String>
-    <sys:String x:Key="UiCopyScopeIncludesUnsavedModulesInTheSourceModel">Copy scope includes unsaved modules in the source model.</sys:String>
+    <sys:String x:Key="UiCopyScopeIncludesUnsavedModulesInTheSourceModel">Copy scope includes unsaved modules in the source plan.</sys:String>
     <sys:String x:Key="UiMultiStationTestReport">Multi-station test report</sys:String>
     <sys:String x:Key="UiHigherOrderDifferentiation">Higher-order differentiation</sys:String>
     <sys:String x:Key="UiHigherOrderFit">Higher-order fit</sys:String>
@@ -1086,7 +1092,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiStationIsUnavailableSelectAgain">Station is unavailable. Select again</sys:String>
     <sys:String x:Key="UiStationNamesOrderAndPrefixes">Names, order &amp; prefixes</sys:String>
     <sys:String x:Key="UiTheStationHasChangedImportAgainAtTheTarget">The station has changed. Import again at the target station.</sys:String>
-    <sys:String x:Key="UiStationDeletedOrModelChangedCannotSaveChartsFor">Station deleted or model changed; cannot save charts for the previous station.</sys:String>
+    <sys:String x:Key="UiStationDeletedOrModelChangedCannotSaveChartsFor">Station deleted or plan changed; cannot save charts for the previous station.</sys:String>
     <sys:String x:Key="UiThisStationAlreadyHasATemperatureDeviceUnbindIt">This station already has a temperature device. Unbind it first.</sys:String>
     <sys:String x:Key="UiConflictingStationMetricRules">Conflicting station metric rules.</sys:String>
     <sys:String x:Key="UiInvalidStationOrder">Invalid station order.</sys:String>
@@ -1115,7 +1121,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiSavedV0">Saved v{0}</sys:String>
     <sys:String x:Key="UiSaved0V1NewSettingsApplyWhenIdle">Saved {0} · v{1}. New settings apply when idle; current runs and history retain their snapshots.</sys:String>
     <sys:String x:Key="UiSavedChartsUseTheseSettingsWithTheirOwnMeasurement">Saved · Charts use these settings with their own measurement data.</sys:String>
-    <sys:String x:Key="UiSavedToCurrentModel">Model saved</sys:String>
+    <sys:String x:Key="UiSavedToCurrentModel">Plan saved</sys:String>
     <sys:String x:Key="UiSavedParameters">Saved parameters</sys:String>
     <sys:String x:Key="UiSavedPermissionsAreNowActive">Saved. Permissions are now active.</sys:String>
     <sys:String x:Key="UiStopped">Stopped</sys:String>
@@ -1142,13 +1148,13 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiCurrentChip2" xml:space="preserve">Current Chip · </sys:String>
     <sys:String x:Key="UiCurrentChipSample">Current Chip (sample)</sys:String>
     <sys:String x:Key="Ui0MeasurementPoints1OutputColumns">{0} measurement points, {1} output columns.</sys:String>
-    <sys:String x:Key="UiCurrentModel">Current model</sys:String>
-    <sys:String x:Key="UiCurrentModelHasUnsavedChanges">Model has unsaved edits</sys:String>
+    <sys:String x:Key="UiCurrentModel">Current plan</sys:String>
+    <sys:String x:Key="UiCurrentModelHasUnsavedChanges">Plan has unsaved edits</sys:String>
     <sys:String x:Key="UiTemperatureControlIsOffForThisStationEnteredParameters">Temperature control is off for this station. Entered parameters are retained.</sys:String>
     <sys:String x:Key="UiDuplicateKeysInThisStation">Duplicate keys in this station.</sys:String>
     <sys:String x:Key="UiThisKeyIsNotConfiguredForTheStation">This key is not configured for the station.</sys:String>
-    <sys:String x:Key="UiThisModelIsActiveInTheCurrentWorkspace">Active model</sys:String>
-    <sys:String x:Key="UiTheTestModelLibraryIsNotEnabledInThis">The test model library is not enabled in this environment.</sys:String>
+    <sys:String x:Key="UiThisModelIsActiveInTheCurrentWorkspace">Active plan</sys:String>
+    <sys:String x:Key="UiTheTestModelLibraryIsNotEnabledInThis">The test plan library is not enabled in this environment.</sys:String>
     <sys:String x:Key="UiYourSessionHasExpiredSignInAgain">Your session has expired. Sign in again.</sys:String>
     <sys:String x:Key="UiCurrentDraft">Current draft</sys:String>
     <sys:String x:Key="UiConnection0IsUnsupportedByThisDeviceModelOr">Connection "{0}" is unsupported by this device model or type. Select again.</sys:String>
@@ -1182,7 +1188,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiMetricUnavailable" xml:space="preserve">Metric unavailable: </sys:String>
     <sys:String x:Key="UiInvalidOrDuplicateMetricName">Invalid or duplicate metric name.</sys:String>
     <sys:String x:Key="UiChangingHeadersDoesNotChangeDataSourcesStationsAnd">Changing headers does not change data sources. Stations and points are matched by stable IDs.</sys:String>
-    <sys:String x:Key="UiDiscardNewModel">Discard new model?</sys:String>
+    <sys:String x:Key="UiDiscardNewModel">Discard new plan?</sys:String>
     <sys:String x:Key="UiFault">Fault</sys:String>
     <sys:String x:Key="UiDataBitsMustBeBetween5And8">Data bits must be between 5 and 8.</sys:String>
     <sys:String x:Key="UiDataKey0ContainsNonFiniteValues">Data key {0} contains non-finite values</sys:String>
@@ -1276,7 +1282,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiNoChartDataReturnedCheckTheActionSData">No chart data returned. Check the Action's data submission</sys:String>
     <sys:String x:Key="UiSourceIDConflictsWithAnExistingOrReservedSource">Source ID conflicts with an existing or reserved source.</sys:String>
     <sys:String x:Key="UiSourceIDsMustStartWithALetterAndContain">Source IDs must start with a letter and contain only letters, numbers and underscores.</sys:String>
-    <sys:String x:Key="UiTheSourceModelHasNoTemplateExportConfiguration">The source model has no template export configuration.</sys:String>
+    <sys:String x:Key="UiTheSourceModelHasNoTemplateExportConfiguration">The source plan has no template export configuration.</sys:String>
     <sys:String x:Key="UiSourceNotConnectedYet">Source unavailable</sys:String>
     <sys:String x:Key="UiSelectSourceAgain">Select source again</sys:String>
     <sys:String x:Key="UiSourceOrPropertyMissingSelectAgain">Source or property missing. Select again</sys:String>
@@ -1300,10 +1306,10 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiInvalidTemplateNameOrFileSettings">Invalid template name or file settings.</sys:String>
     <sys:String x:Key="UiTemplateContainsDuplicateOrMissingSelections">Template contains duplicate or missing selections.</sys:String>
     <sys:String x:Key="UiTemplateContainsDuplicateOrInvalidColumnReferences">Template contains duplicate or invalid column references.</sys:String>
-    <sys:String x:Key="UiTemplateSavedToTheCurrentModel">Template saved to the current model.</sys:String>
+    <sys:String x:Key="UiTemplateSavedToTheCurrentModel">Template saved to the current plan.</sys:String>
     <sys:String x:Key="UiTemplateImportedStationsAndPointsAreMatchedByID">Template imported. Stations and points are matched by ID; unavailable fields are retained for review.</sys:String>
     <sys:String x:Key="UiTemplateExported">Template exported.</sys:String>
-    <sys:String x:Key="UiAReferencedStationNoLongerExistsRepairTheSource">A referenced station no longer exists. Repair the source model's template first.</sys:String>
+    <sys:String x:Key="UiAReferencedStationNoLongerExistsRepairTheSource">A referenced station no longer exists. Repair the source plan's template first.</sys:String>
     <sys:String x:Key="UiTemplateMustContainMeasurementCollectionDefinitions">Template must contain measurement collection definitions.</sys:String>
     <sys:String x:Key="UiTemplateFileCannotExceed1MB">Template file cannot exceed 1 MB.</sys:String>
     <sys:String x:Key="UiInvalidTemplateStructure">Invalid template structure.</sys:String>
@@ -1321,8 +1327,8 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiVerifying">Verifying…</sys:String>
     <sys:String x:Key="UiRunsWhenTheEndNodeIsReachedNormallySkipped">Runs when the end node is reached normally; skipped after failure or cancellation.</sys:String>
     <sys:String x:Key="UiThisKeyIsNot0">This key is not {0}.</sys:String>
-    <sys:String x:Key="UiThisModelNameAlreadyExists">This model name already exists.</sys:String>
-    <sys:String x:Key="UiThisModelCodeAlreadyExists">This model code already exists.</sys:String>
+    <sys:String x:Key="UiThisModelNameAlreadyExists">This plan name already exists.</sys:String>
+    <sys:String x:Key="UiThisModelCodeAlreadyExists">This plan code already exists.</sys:String>
     <sys:String x:Key="UiUnsupportedTemplateFormatOnlyVersion3IsSupportedCreate">Unsupported template format. Only Version 3 is supported. Create a new template or import a Version 3 template.</sys:String>
     <sys:String x:Key="UiThisTemplateLacksTheRequiredGroupingDefinitionsConfigureA">This template lacks the required grouping definitions. Configure a Version 3 template.</sys:String>
     <sys:String x:Key="UiThisTypeWasModifiedReloadSavedSettingsBeforeEditing">This type was modified. Reload saved settings before editing.</sys:String>
@@ -1342,13 +1348,13 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiFailedToLoadFlowConfiguration0">Failed to load flow configuration: {0}</sys:String>
     <sys:String x:Key="UiTesting">Testing</sys:String>
     <sys:String x:Key="UiTester">Tester</sys:String>
-    <sys:String x:Key="UiTestModelIndexIsEmpty">Test model index is empty.</sys:String>
-    <sys:String x:Key="UiInvalidTestModelIndex">Invalid test model index.</sys:String>
+    <sys:String x:Key="UiTestModelIndexIsEmpty">Test plan index is empty.</sys:String>
+    <sys:String x:Key="UiInvalidTestModelIndex">Invalid test plan index.</sys:String>
     <sys:String x:Key="UiTestFileRecord">Test file record</sys:String>
     <sys:String x:Key="UiTestFileSample">Test file (sample)</sys:String>
     <sys:String x:Key="UiTestTime">Test time</sys:String>
     <sys:String x:Key="UiMagazineSettingsCannotChangeDuringTesting">Magazine settings cannot change during testing.</sys:String>
-    <sys:String x:Key="UiModelsCannotBeSwitchedDuringTesting">Models cannot be switched during testing.</sys:String>
+    <sys:String x:Key="UiModelsCannotBeSwitchedDuringTesting">Plans cannot be switched during testing.</sys:String>
     <sys:String x:Key="UiTestModeMagazineAndBarChipLayout">Mode, magazine &amp; layout</sys:String>
     <sys:String x:Key="UiTestPointsAndMeteringSettings">Test points &amp; metering</sys:String>
     <sys:String x:Key="UiTestRecords0YyyyMMddHHmmssCsv">Test-records-{0:yyyyMMdd-HHmmss}.csv</sys:String>
@@ -1442,7 +1448,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiBackPowerKinkCalculation">Back power Kink</sys:String>
     <sys:String x:Key="UiPulse0G51G5S">Pulse · {0:G5} / {1:G5} μs</sys:String>
     <sys:String x:Key="UiAuto">Auto</sys:String>
-    <sys:String x:Key="UiKeepAtLeastOneTestModel">Keep at least one test model.</sys:String>
+    <sys:String x:Key="UiKeepAtLeastOneTestModel">Keep at least one test plan.</sys:String>
     <sys:String x:Key="UiNodesConnectionsAndScriptParameters">Nodes, links &amp; scripts</sys:String>
     <sys:String x:Key="UiInRange">In range</sys:String>
     <sys:String x:Key="UiDiamond">Diamond</sys:String>
@@ -1483,7 +1489,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiSaveTheDraftOrDiscardChangesInChartProperties">Save the draft or discard changes in chart properties before importing a library.</sys:String>
     <sys:String x:Key="UiCorrectTheCurrentTypeSSettingsFirst">Correct the current type's settings first.</sys:String>
     <sys:String x:Key="UiCorrectThisSeriesSettingsFirst">Correct this series' settings first.</sys:String>
-    <sys:String x:Key="UiSwitchToAnotherModelBeforeDeletingTheCurrentOne">Switch to another model before deleting the current one.</sys:String>
+    <sys:String x:Key="UiSwitchToAnotherModelBeforeDeletingTheCurrentOne">Switch to another plan before deleting the current one.</sys:String>
     <sys:String x:Key="UiDisconnectTheDeviceBeforeSavingSettings">Disconnect the device before saving settings.</sys:String>
     <sys:String x:Key="UiDisconnectTheDeviceBeforeDeletingSettings">Disconnect the device before deleting settings.</sys:String>
     <sys:String x:Key="UiEnterTheNewPasswordAgain">Enter the new password again.</sys:String>
@@ -1515,7 +1521,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiSelectAContentSourceEnterAnOutputNameAnd">Select a content source, enter an output name and choose a position.</sys:String>
     <sys:String x:Key="UiSelectACriterion">Select a criterion</sys:String>
     <sys:String x:Key="UiSelectASavedDeviceOfTheSameModel">Select a saved device of the same model.</sys:String>
-    <sys:String x:Key="UiSelectAModel">Select a model</sys:String>
+    <sys:String x:Key="UiSelectAModel">Select a plan</sys:String>
     <sys:String x:Key="UiSelectAnAvailableModelRange">Select an available model range.</sys:String>
     <sys:String x:Key="UiSelectAnObjectProperty">Select property</sys:String>
     <sys:String x:Key="UiSelectAStation">Select a station.</sys:String>
@@ -1590,7 +1596,7 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiColorMustUseRRGGBBFormat">Color must use #RRGGBB format.</sys:String>
     <sys:String x:Key="UiHomeInputsCurrent">Current inputs</sys:String>
     <sys:String x:Key="UiVerifyAndSwitch">Verify and switch</sys:String>
-    <sys:String x:Key="UiDefaultModel">Default model</sys:String>
+    <sys:String x:Key="UiDefaultModel">Default plan</sys:String>
     <sys:String x:Key="UiDefaultMagazine">Default magazine</sys:String>
     <sys:String x:Key="UiDisabled" xml:space="preserve"> (disabled)</sys:String>
     <sys:String x:Key="UiEmpty">(empty)</sys:String>
@@ -1789,10 +1795,10 @@ New Actions declare their identity through attributes and submit data through th
     <sys:String x:Key="UiExportTime">Export time</sys:String>
     <sys:String x:Key="UiSoftwareVersion">Software version</sys:String>
     <sys:String x:Key="UiStationResultCount">Station result count</sys:String>
-    <sys:String x:Key="UiEnterAModelName">Enter a model name.</sys:String>
-    <sys:String x:Key="UiModelNameCannotExceed48Characters">Model name cannot exceed 48 characters.</sys:String>
-    <sys:String x:Key="UiEnterAModelCode">Enter a model code.</sys:String>
-    <sys:String x:Key="UiModelCodeCannotExceed32Characters">Model code cannot exceed 32 characters.</sys:String>
+    <sys:String x:Key="UiEnterAModelName">Enter a plan name.</sys:String>
+    <sys:String x:Key="UiModelNameCannotExceed48Characters">Plan name cannot exceed 48 characters.</sys:String>
+    <sys:String x:Key="UiEnterAModelCode">Enter a plan code.</sys:String>
+    <sys:String x:Key="UiModelCodeCannotExceed32Characters">Plan code cannot exceed 32 characters.</sys:String>
     <sys:String x:Key="UiFrontPowerCurrent">Front power current</sys:String>
     <sys:String x:Key="UiBackPowerCurrent">Back power current</sys:String>
     <!-- WebView2 receives the same language resources as WPF. -->
@@ -1854,4 +1860,40 @@ New Actions declare their identity through attributes and submit data through th
   <sys:String x:Key="CsvBlankBeforeHeader">Blank line before headers</sys:String>
     <sys:String x:Key="UiStationLabelColor">Label color</sys:String>
     <sys:String x:Key="UiStationCustomColor">Custom color</sys:String>
+    <sys:String x:Key="MeteringResistance">Resistance</sys:String>
+    <sys:String x:Key="MeteringCurrent">Operating current</sys:String>
+    <sys:String x:Key="MeteringVoltage">Forward voltage</sys:String>
+    <sys:String x:Key="MeteringSlope">Slope efficiency</sys:String>
+    <sys:String x:Key="MeteringFrontKink">Front Kink</sys:String>
+    <sys:String x:Key="MeteringBackKink">Back Kink</sys:String>
+    <sys:String x:Key="MeteringCondition">Condition</sys:String>
+    <sys:String x:Key="MeteringValues">Value / Range</sys:String>
+    <sys:String x:Key="MeteringValue">Value</sys:String>
+    <sys:String x:Key="MeteringStartValue">Start value</sys:String>
+    <sys:String x:Key="MeteringEndValue">End value</sys:String>
+    <sys:String x:Key="MeteringAlgorithm">Algorithm</sys:String>
+    <sys:String x:Key="MeteringGroupAlgorithm">Group algorithm</sys:String>
+    <sys:String x:Key="MeteringMoveUp">Move up</sys:String>
+    <sys:String x:Key="MeteringMoveDown">Move down</sys:String>
+    <sys:String x:Key="MeteringAddPoint">Add point</sys:String>
+    <sys:String x:Key="MeteringDeletePoint">Delete point</sys:String>
+    <sys:String x:Key="MeteringOrderHint">Test order within this category, starting at 0. Change the index to move the point.</sys:String>
+    <sys:String x:Key="UiChartAcquiring">Acquiring</sys:String>
+    <sys:String x:Key="UiChartCompleted">Completed</sys:String>
+    <sys:String x:Key="UiChartEmpty">Completed · no data</sys:String>
+    <sys:String x:Key="UiChartFailed">Failed</sys:String>
+    <sys:String x:Key="UiChartCancelled">Interrupted</sys:String>
+    <sys:String x:Key="UiChartSkipped">Not executed</sys:String>
+    <sys:String x:Key="UiChartPending">Pending</sys:String>
+    <sys:String x:Key="UiFollowChartAcquisition">Following acquisition in this group</sys:String>
+    <sys:String x:Key="UiResumeChartFollowing">Resume following this group</sys:String>
+    <sys:String x:Key="UiChartScan">Scan number</sys:String>
+    <sys:String x:Key="UiChartMeasurementPoint">Measurement point</sys:String>
+    <sys:String x:Key="UiPreviousChart">Previous chart</sys:String>
+    <sys:String x:Key="UiNextChart">Next chart</sys:String>
+    <sys:String x:Key="UiChartResetViewport">Reset axes</sys:String>
+    <sys:String x:Key="UiFocusStationCharts">Expand station charts</sys:String>
+    <sys:String x:Key="UiAllChartStations">All stations</sys:String>
+    <sys:String x:Key="UiChartStationActions">Station actions</sys:String>
+    <sys:String x:Key="UiInvalidTestPlanFileName">Plan names cannot contain invalid filename characters, use reserved names, or end with a dot.</sys:String>
 </ResourceDictionary>

@@ -56,8 +56,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private bool _switchingModel;
    private bool _isDockExpanded = true;
    private bool _isDockMaximized;
-   private GridLength _dockHeight = new(210);
-   private GridLength _expandedDockHeight = new(210);
+   private GridLength _dockHeight = new(130);
+   private GridLength _expandedDockHeight = new(130);
    private readonly HashSet<HardwareRuntime> _deviceStates = new();
 
    /// <summary>
@@ -272,7 +272,24 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 提示或日志消息。
    /// </summary>
-   public string Message { get; private set => SetProperty(ref field, value); } = "";
+   public string Message
+   {
+      get;
+      private set
+      {
+         if (!SetProperty(ref field, value) || string.IsNullOrWhiteSpace(value)) return;
+         // 提示集中交给主窗口，后台回调也统一回到 UI 线程。
+         void Show() => HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         {
+            Message = Language.LangService.Instance.TranslateMessage(value),
+            Token = "HomePage",
+            ShowCloseButton = true,
+            WaitTime = 5
+         });
+         if (_dispatcher.CheckAccess()) Show();
+         else _dispatcher.BeginInvoke(new Action(Show));
+      }
+   } = "";
    /// <summary>
    /// 当前选中的工位。
    /// </summary>
@@ -498,10 +515,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          Settings.IsLocked = true;
          if (!_initialized)
          {
-            var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId); var chips = Settings.ChipsPerBar;
+            var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId);
             var mode = Settings.Mode; var box = $"{_boxSequence + 1:000}";
             var source = _context.Condition.StationConditions.ToArray();
-            var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, chips, mode, box),
+            var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, mode, box),
                Stations: source.Select(s => new OperationStationViewModel(s, this)).ToArray()));
             if (!_active || version != _loadVersion) return;
             PropertyChangedEventManager.RemoveHandler(Settings, OnSettingsChanged, "");
@@ -830,6 +847,12 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       if (AuthorizedTab(DetailTab, new[] { "Stations", "Chips", "Comparison" }) != DetailTab || DetailTab < 0)
       { UpdateCharts(Array.Empty<OperationChartViewModel>()); return; }
       var next = new List<OperationChartViewModel>();
+      if (DetailTab == 0)
+      {
+         RebuildStationChartRows();
+         UpdateCharts(Stations.SelectMany(s => s.Charts).ToArray());
+         return;
+      }
       if (DetailTab == 2)
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
@@ -839,6 +862,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
                   StationName = s.Name, StationLabelColor = s.LabelColor,
                   Series = c.Series, PlotConfigId = c.PlotConfigId, PlotTypes = c.PlotTypes, ActionId = c.ActionId,
                   NodeId = c.NodeId, ScanNumber = c.ScanNumber, IsMeasurementComplete = c.IsMeasurementComplete,
+                  NodeName = c.NodeName, PointId = c.PointId, PointName = c.PointName,
+                  AcquisitionState = c.AcquisitionState, AcquisitionError = c.AcquisitionError,
                   ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration
                });
          UpdateCharts(next);
@@ -852,8 +877,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (DetailTab == 0) next.Add(chart);
          else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
             { StationName = chart.StationName, StationLabelColor = chart.StationLabelColor,
+              NodeName = chart.NodeName, PointId = chart.PointId, PointName = chart.PointName,
+              AcquisitionState = record is null ? OperationChartState.Pending : chart.AcquisitionState,
+              AcquisitionError = record is null ? "" : chart.AcquisitionError,
               Series = record is null ? Array.Empty<OperationCurveSeries>() : HistoricalCurves(record).GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId, PlotTypes=chart.PlotTypes, ActionId=chart.ActionId, NodeId=chart.NodeId, ScanNumber=chart.ScanNumber,
-              IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot?.Snapshot() });
+              IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot });
       }
       UpdateCharts(next);
    }
@@ -869,7 +897,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          && ReferenceEquals(p.First.PlotTypes, p.Second.PlotTypes))
          && !Charts.Any(c => Stations.Any(s => s.Charts.Contains(c))))
       {
-         for (var i = 0; i < next.Count; i++) { Charts[i].StationLabelColor = next[i].StationLabelColor; Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; }
+         for (var i = 0; i < next.Count; i++) { Charts[i].StationLabelColor = next[i].StationLabelColor; Charts[i].Series = next[i].Series; Charts[i].PlotConfigId = next[i].PlotConfigId; Charts[i].HistoricalConfiguration = next[i].HistoricalConfiguration; Charts[i].IsMeasurementComplete = next[i].IsMeasurementComplete; Charts[i].AcquisitionState = next[i].AcquisitionState; Charts[i].AcquisitionError = next[i].AcquisitionError; }
          return;
       }
       Charts.Replace(next);
@@ -954,8 +982,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       NewMagazineTypeCommand.NotifyCanExecuteChanged(); SwitchMagazineCommand.NotifyCanExecuteChanged();
       RaisePropertyChanged(nameof(CanChooseMagazine));
       if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;
-      StartCommand.NotifyCanExecuteChanged(); RetestCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
-      ResetCoordinationCommand.NotifyCanExecuteChanged();
+      StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
    /// 判断当前页面实例能否复用于本次导航。

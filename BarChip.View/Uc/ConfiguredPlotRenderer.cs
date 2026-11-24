@@ -18,6 +18,10 @@ internal sealed class ConfiguredPlotRenderer
     private readonly List<ConfiguredAxisBounds> _bounds = new();
     private Dictionary<string, IAxis> _axes = new();
     private HorizontalAxisTitles? _horizontalTitles;
+    private PlotEndLabelPadding? _endPadding;
+    private PlotTypeDefinition? _configuration;
+    private Color _surface, _foreground;
+    private bool _showHeading;
     /// <summary>
     /// 坐标轴配置集合。
     /// </summary>
@@ -60,51 +64,58 @@ internal sealed class ConfiguredPlotRenderer
     internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading)
     {
         var previous = _axes.ToDictionary(p => p.Key, p => (p.Value.Min, p.Value.Max));
-        foreach (var rule in _bounds) plot.Axes.Rules.Remove(rule);
-        _bounds.Clear();
-        plot.Clear(); foreach (var axis in _additional) plot.Axes.Remove(axis); _additional.Clear(); _axes = new();
-        if (_horizontalTitles is not null)
+        var configure = !ReferenceEquals(_configuration, configuration) || _surface != surface
+            || _foreground != foreground || _showHeading != showHeading;
+        if (configure)
         {
-            plot.Axes.Remove(_horizontalTitles);
-            plot.RenderManager.RenderActions.Remove(_horizontalTitles);
-        }
-        _horizontalTitles = new();
-        plot.Axes.CustomGrids.Clear(); plot.Axes.DefaultGrid.IsVisible = false;
-        var heading = showHeading && configuration.ShowTitle
-            ? string.Join("\n", new[] { configuration.Title, configuration.Subtitle }.Where(t => !string.IsNullOrWhiteSpace(t))) : "";
-        plot.Title(heading);
-        // 无标题时只保留刻度文字所需的顶部留白，避免最上方的 Y 轴刻度被裁切。
-        plot.Axes.Title.MinimumSize = heading.Length > 0 ? 14 : 8;
-        plot.Axes.Title.Label.FontName = Font.Value;
-        plot.Axes.Title.Label.FontSize = 12;
-        plot.Axes.Title.Label.ForeColor = foreground;
-        var standard = new Dictionary<PlotAxisPosition, IAxis> { { PlotAxisPosition.Bottom, plot.Axes.Bottom }, { PlotAxisPosition.Top, plot.Axes.Top }, { PlotAxisPosition.Left, plot.Axes.Left }, { PlotAxisPosition.Right, plot.Axes.Right } };
-        foreach (var a in standard.Values) { a.IsVisible = false; a.MinimumSize = 0; }
-        var used = new HashSet<PlotAxisPosition>();
-        foreach (var definition in configuration.Axes)
-        {
-            IAxis a;
-            if (used.Add(definition.Position)) a = standard[definition.Position];
-            else { a = definition.Position switch { PlotAxisPosition.Bottom => plot.Axes.AddBottomAxis(), PlotAxisPosition.Top => plot.Axes.AddTopAxis(), PlotAxisPosition.Left => plot.Axes.AddLeftAxis(), _ => plot.Axes.AddRightAxis() }; _additional.Add(a); }
-            _axes.Add(definition.Id, a); a.IsVisible = definition.Visible;
-            if (!definition.AutoRange)
+            Reset(plot);
+            _configuration = configuration; _surface = surface; _foreground = foreground; _showHeading = showHeading;
+            _horizontalTitles = new(configuration.YAxisSpacing);
+            plot.Axes.CustomGrids.Clear(); plot.Axes.DefaultGrid.IsVisible = false;
+            var heading = showHeading && configuration.ShowTitle
+                ? string.Join("\n", new[] { configuration.Title, configuration.Subtitle }.Where(t => !string.IsNullOrWhiteSpace(t))) : "";
+            plot.Title(heading);
+            // 无标题时只保留刻度文字所需的顶部留白，避免最上方的 Y 轴刻度被裁切。
+            plot.Axes.Title.MinimumSize = heading.Length > 0 ? 14 : 8;
+            plot.Axes.Title.Label.FontName = Font.Value;
+            plot.Axes.Title.Label.FontSize = 12;
+            plot.Axes.Title.Label.ForeColor = foreground;
+            var standard = new Dictionary<PlotAxisPosition, IAxis> { { PlotAxisPosition.Bottom, plot.Axes.Bottom }, { PlotAxisPosition.Top, plot.Axes.Top }, { PlotAxisPosition.Left, plot.Axes.Left }, { PlotAxisPosition.Right, plot.Axes.Right } };
+            foreach (var a in standard.Values) { a.IsVisible = false; a.MinimumSize = 0; }
+            var used = new HashSet<PlotAxisPosition>();
+            foreach (var definition in configuration.Axes)
             {
-                var rule = new ConfiguredAxisBounds(a, definition.Minimum, definition.Maximum);
-                _bounds.Add(rule); plot.Axes.Rules.Add(rule);
+                IAxis a;
+                if (used.Add(definition.Position)) a = standard[definition.Position];
+                else { a = definition.Position switch { PlotAxisPosition.Bottom => plot.Axes.AddBottomAxis(), PlotAxisPosition.Top => plot.Axes.AddTopAxis(), PlotAxisPosition.Left => plot.Axes.AddLeftAxis(), _ => plot.Axes.AddRightAxis() }; _additional.Add(a); }
+                _axes.Add(definition.Id, a); a.IsVisible = definition.Visible;
+                if (!definition.AutoRange)
+                {
+                    var rule = new ConfiguredAxisBounds(a, definition.Minimum, definition.Maximum);
+                    _bounds.Add(rule); plot.Axes.Rules.Add(rule);
+                }
+                var panel = (AxisBase)a;
+                var horizontalTitle = definition.Direction == PlotAxisDirection.Y && definition.TitleDisplay == PlotAxisTitleDisplay.HorizontalAbove;
+                panel.LabelText = horizontalTitle ? "" : definition.Title;
+                panel.LabelRotation = definition.Position switch { PlotAxisPosition.Left => 270, PlotAxisPosition.Right => 90, _ => 0 };
+                panel.LabelAlignment = Alignment.MiddleCenter;
+                panel.LabelFontName = Font.Value; panel.LabelFontSize = (float)definition.TitleFontSize; panel.LabelBold = false;
+                if (horizontalTitle && definition.Visible && !string.IsNullOrWhiteSpace(definition.Title))
+                    _horizontalTitles.Add(definition.Id, a, definition.Title, Font.Value, (float)definition.TitleFontSize, Color.FromHex(definition.Color));
+                a.TickLabelStyle.FontName = Font.Value; a.TickLabelStyle.FontSize = 10;
+                panel.Color(Color.FromHex(definition.Color));
+                a.TickGenerator = definition.AutomaticTicks ? new NumericAutomatic { LabelFormatter = v => definition.ShowLabels ? v.ToString(definition.TickFormat, CultureInfo.InvariantCulture) : "", MinorTickGenerator = new EvenlySpacedMinorTickGenerator(Math.Max(0, definition.MinorDivisions - 1)) } : new ConfiguredTicks(definition);
             }
-            var panel = (AxisBase)a;
-            var horizontalTitle = definition.Direction == PlotAxisDirection.Y && definition.TitleDisplay == PlotAxisTitleDisplay.HorizontalAbove;
-            panel.LabelText = horizontalTitle ? "" : definition.Title;
-            panel.LabelRotation = definition.Position switch { PlotAxisPosition.Left => 270, PlotAxisPosition.Right => 90, _ => 0 };
-            panel.LabelAlignment = Alignment.MiddleCenter;
-            panel.LabelFontName = Font.Value; panel.LabelFontSize = 12; panel.LabelBold = false;
-            if (horizontalTitle && definition.Visible && !string.IsNullOrWhiteSpace(definition.Title))
-                _horizontalTitles.Add(definition.Id, a, definition.Title, Font.Value, Color.FromHex(definition.Color));
-            a.TickLabelStyle.FontName = Font.Value; a.TickLabelStyle.FontSize = 10;
-            panel.Color(Color.FromHex(definition.Color));
-            a.TickGenerator = definition.AutomaticTicks ? new NumericAutomatic { LabelFormatter = v => definition.ShowLabels ? v.ToString(definition.TickFormat, CultureInfo.InvariantCulture) : "", MinorTickGenerator = new EvenlySpacedMinorTickGenerator(Math.Max(0, definition.MinorDivisions - 1)) } : new ConfiguredTicks(definition);
+            // 自定义间距也适用于竖排标题或无标题的 Y 轴。
+            if (_horizontalTitles.Entries.Count > 0 || configuration.YAxisSpacing > 0)
+                _horizontalTitles.Attach(plot, _axes.Values);
+            // 隐藏右 Y 轴时也需要给 X 轴末端刻度留出半个标签的宽度。
+            _endPadding = new(configuration.Axes.Where(a => a.Visible && a.ShowLabels && a.Direction == PlotAxisDirection.X)
+                .Select(a => (_axes[a.Id], a.TickFormat)).ToArray());
+            plot.Axes.AddPanel(_endPadding);
         }
-        if (_horizontalTitles.Entries.Count > 0) _horizontalTitles.Attach(plot, _axes.Values);
+        // 流式刷新只更新曲线，保留轴、面板与布局，避免每批数据重新测量多根轴。
+        plot.Clear();
         var keyedData = data.Where(series => !string.IsNullOrWhiteSpace(series.SourceKey)).ToArray();
         var duplicateKeys = keyedData.GroupBy(series => series.SourceKey!, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
         var sources = keyedData.Where(series => !duplicateKeys.Contains(series.SourceKey) && series.X is { Length: > 0 } && series.Y is not null && series.X.Length == series.Y.Length && series.X.All(double.IsFinite) && series.Y.All(double.IsFinite))
@@ -148,18 +159,38 @@ internal sealed class ConfiguredPlotRenderer
             axis.Range.Set(min, max);
         }
         ConstrainRanges();
-        plot.FigureBackground.Color = surface; plot.DataBackground.Color = surface;
-        foreach (var definition in configuration.Axes.Where(a => a.Grid && a.Visible && configuration.ShowGrid))
+        if (configure)
         {
-            var x = definition.Direction == PlotAxisDirection.X ? (IXAxis)_axes[definition.Id] : _axes.Values.OfType<IXAxis>().FirstOrDefault();
-            var y = definition.Direction == PlotAxisDirection.Y ? (IYAxis)_axes[definition.Id] : _axes.Values.OfType<IYAxis>().FirstOrDefault();
-            if (x is null || y is null) continue;
-            var grid = new DefaultGrid(x, y) { MajorLineColor = foreground.WithAlpha(.14), MinorLineColor = foreground.WithAlpha(configuration.ShowMinorGrid ? .06 : 0) };
-            grid.XAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.X; grid.YAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.Y; plot.Axes.CustomGrids.Add(grid);
+            plot.FigureBackground.Color = surface; plot.DataBackground.Color = surface;
+            foreach (var definition in configuration.Axes.Where(a => a.Grid && a.Visible && configuration.ShowGrid))
+            {
+                var x = definition.Direction == PlotAxisDirection.X ? (IXAxis)_axes[definition.Id] : _axes.Values.OfType<IXAxis>().FirstOrDefault();
+                var y = definition.Direction == PlotAxisDirection.Y ? (IYAxis)_axes[definition.Id] : _axes.Values.OfType<IYAxis>().FirstOrDefault();
+                if (x is null || y is null) continue;
+                var grid = new DefaultGrid(x, y) { MajorLineColor = foreground.WithAlpha(.14), MinorLineColor = foreground.WithAlpha(configuration.ShowMinorGrid ? .06 : 0) };
+                grid.XAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.X; grid.YAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.Y; plot.Axes.CustomGrids.Add(grid);
+            }
+            plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
+            plot.Legend.ShadowColor = Colors.Transparent;
+            if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
         }
-        plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
-        plot.Legend.ShadowColor = Colors.Transparent;
-        if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
+    }
+    /// <summary>只在配置切换或退出配置模式时移除附加轴，常规采样刷新不重建布局。</summary>
+    internal void Reset(Plot plot)
+    {
+        foreach (var rule in _bounds) plot.Axes.Rules.Remove(rule);
+        _bounds.Clear();
+        foreach (var axis in _additional) plot.Axes.Remove(axis);
+        _additional.Clear(); _axes.Clear();
+        if (_horizontalTitles is not null)
+        {
+            plot.Axes.Remove(_horizontalTitles);
+            plot.RenderManager.RenderActions.Remove(_horizontalTitles);
+            _horizontalTitles = null;
+        }
+        if (_endPadding is not null) { plot.Axes.Remove(_endPadding); _endPadding = null; }
+        plot.Axes.CustomGrids.Clear();
+        _configuration = null;
     }
     /// <summary>
     /// 统一约束所有已配置坐标轴的显示范围。
@@ -168,6 +199,23 @@ internal sealed class ConfiguredPlotRenderer
     {
         foreach (var rule in _bounds) rule.Constrain();
     }
+}
+
+/// <summary>根据末端刻度宽度预留绘图右边距，不改变用户配置的坐标范围。</summary>
+internal sealed class PlotEndLabelPadding(IReadOnlyList<(IAxis Axis, string Format)> axes) : IPanel
+{
+    public bool IsVisible { get; set; } = true;
+    public float MinimumSize { get; set; } = 16;
+    public float MaximumSize { get; set; } = float.PositiveInfinity;
+    public Edge Edge => Edge.Right;
+    public bool ShowDebugInformation { get; set; }
+    public float Measure() => Math.Clamp(axes.Select(a =>
+        Math.Max(a.Axis.TickLabelStyle.Measure(a.Axis.Min.ToString(a.Format, CultureInfo.InvariantCulture)).Width,
+            a.Axis.TickLabelStyle.Measure(a.Axis.Max.ToString(a.Format, CultureInfo.InvariantCulture)).Width) / 2 + 6)
+        .DefaultIfEmpty(MinimumSize).Max(), MinimumSize, MaximumSize);
+    public PixelRect GetPanelRect(PixelRect dataRect, float size, float offset)
+        => new(dataRect.Right + offset, dataRect.Right + offset + size, dataRect.Top, dataRect.Bottom);
+    public void Render(RenderPack rp, float size, float offset) { }
 }
 
 /// <summary>

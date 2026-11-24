@@ -130,6 +130,84 @@
                 </Border>
             </DataTemplate>
             <DataTemplate
+                x:Key="StationChartColumn">
+                <Border
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    CornerRadius="6"
+                    Padding="4"
+                    Margin="0,0,8,8"
+                    Height="{Binding Path=(uc:OperationLayout.StationPanelHeight), RelativeSource={RelativeSource Self}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="2,0,8,4">
+                            <Button
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource OperationChartToolButton}"
+                                Command="{Binding DataContext.FocusStationChartCommand, RelativeSource={RelativeSource AncestorType={x:Type views:OperationView}}}"
+                                CommandParameter="{Binding}"
+                                ToolTip="{DynamicResource UiFocusStationCharts}">
+                                <Path
+                                    Style="{StaticResource DockIcon}"
+                                    Data="{StaticResource DockFullscreenIcon}" />
+                            </Button>
+                            <WrapPanel
+                                DockPanel.Dock="Right"
+                                Margin="6,0,4,0"
+                                Visibility="{Binding DataContext.IsIndependent, RelativeSource={RelativeSource AncestorType={x:Type views:OperationView}}, Converter={StaticResource Visible}}">
+                                <Button
+                                    Content="{DynamicResource UiStart}"
+                                    Style="{StaticResource OperationStationCommandButton}"
+                                    Command="{Binding StartCommand}" />
+                                <Button
+                                    Content="{DynamicResource UiPause}"
+                                    Style="{StaticResource OperationStationCommandButton}"
+                                    Command="{Binding PauseCommand}" />
+                                <Button
+                                    Content="{DynamicResource UiResume}"
+                                    Style="{StaticResource OperationStationCommandButton}"
+                                    Command="{Binding ResumeCommand}" />
+                                <Button
+                                    Content="{DynamicResource UiStop}"
+                                    Style="{StaticResource OperationStationCommandButton}"
+                                    Command="{Binding StopCommand}" />
+                            </WrapPanel>
+                            <TextBlock
+                                Text="{Binding Name}"
+                                Foreground="{Binding LabelColor}"
+                                FontWeight="SemiBold"
+                                FontSize="13"
+                                TextTrimming="CharacterEllipsis"
+                                VerticalAlignment="Center">
+                                <TextBlock.ToolTip>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding StatusText}" />
+                                        <TextBlock Text="{Binding CurrentStep}" />
+                                    </StackPanel>
+                                </TextBlock.ToolTip>
+                            </TextBlock>
+                        </DockPanel>
+                        <ScrollViewer
+                            Grid.Row="1"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            CanContentScroll="False">
+                            <ItemsControl
+                                ItemsSource="{Binding ChartGroups}"
+                                Style="{StaticResource OperationStationGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <views:OperationChartGroupView />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+            <DataTemplate
                 x:Key="ChartCard">
                 <Border
                     x:Name="ChartCardBody"
@@ -198,12 +276,12 @@
                             AxisBrush="{DynamicResource TextMutedBrush}"
                             LineBrush="{DynamicResource AccentTextBrush}" />
                         <TextBlock
-                            Text="{loc:Display Messages=True, Value={Binding ErrorText,ElementName=ChartPlot}}"
-                            Foreground="{DynamicResource WarningBrush}"
-                            FontSize="10"
-                            VerticalAlignment="Bottom"
-                            TextWrapping="Wrap"
-                            IsHitTestVisible="False" />
+                            Text="⚠"
+                            Tag="{Binding ErrorText, ElementName=ChartPlot}"
+                            ToolTip="{loc:Display Messages=True, Value={Binding ErrorText,ElementName=ChartPlot}}"
+                            Style="{StaticResource OperationChartWarningIndicator}"
+                            VerticalAlignment="Top"
+                            HorizontalAlignment="Left" />
                         <TextBlock
                             Text="{Binding EmptyMessage}"
                             TextWrapping="Wrap"
@@ -588,14 +666,6 @@
                         Background="{DynamicResource AccentSoftBrush}"
                         Foreground="{DynamicResource AccentTextBrush}" />
                     <Button
-                        x:Name="RetestButton"
-                        Content="{DynamicResource UiRetest}"
-                        Style="{StaticResource OperationRunButton}"
-                        Width="60"
-                        Command="{Binding RetestCommand}"
-                        ToolTip="{DynamicResource UiRetestCompletedInterruptedOrFailedBarsInTheSelected}"
-                        AutomationProperties.Name="{DynamicResource UiRetestSelectedBar}" />
-                    <Button
                         Content="{DynamicResource UiPause}"
                         Width="60"
                         Style="{StaticResource OperationRunButton}"
@@ -612,12 +682,6 @@
                         Command="{Binding StopCommand}"
                         Foreground="{DynamicResource DangerBrush}"
                         Margin="0" />
-                    <Button
-                        Content="重置协作"
-                        Width="80"
-                        Style="{StaticResource OperationRunButton}"
-                        Command="{Binding ResetCoordinationCommand}"
-                        ToolTip="相关工位停止后清除失效许可，重新使用配置的初始许可" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -641,12 +705,6 @@
                     Text="{DynamicResource UiSharedBatch}"
                     Foreground="{DynamicResource AccentTextBrush}"
                     Margin="0,0,18,0" />
-                <CheckBox
-                    Grid.Column="2"
-                    HorizontalAlignment="Right"
-                    Content="{DynamicResource UiSimulationAcquisition}"
-                    IsChecked="{Binding Settings.Simulation}"
-                    IsEnabled="{Binding CanEdit}" />
                 <Grid
                     Grid.Column="1"
                     Margin="0,0,12,0">
@@ -714,17 +772,6 @@
                 </Grid>
             </Grid>
         </Border>
-        <TextBlock
-            Grid.Row="2"
-            Text="{loc:Display Messages=True, Value={Binding Message}}"
-            Foreground="{DynamicResource WarningBrush}"
-            TextWrapping="Wrap"
-            Margin="2,0,125,8">
-            <TextBlock.Style>
-                <StaticResource
-                    ResourceKey="OperationMessageTextBlockStyle" />
-            </TextBlock.Style>
-        </TextBlock>
         <Grid
             Grid.Row="3"
             x:Name="WorkArea">
@@ -842,25 +889,23 @@
                                                 Width="Auto" />
                                             <ColumnDefinition
                                                 Width="Auto" />
-                                            <ColumnDefinition
-                                                Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             Text="{Binding Name}"
                                             Foreground="{Binding LabelColor}"
                                             FontWeight="SemiBold"
                                             FontSize="12"
-                                            TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding Name}" />
+                                            TextTrimming="CharacterEllipsis">
+                                            <TextBlock.ToolTip>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Text="{loc:Display Messages=True, Value={Binding StatusText}}" />
+                                                    <TextBlock Text="{Binding CurrentStep}" />
+                                                </StackPanel>
+                                            </TextBlock.ToolTip>
+                                        </TextBlock>
                                         <TextBlock
                                             Grid.Column="1"
-                                            Text="{loc:Display Messages=True, Value={Binding StatusText}}"
-                                            ToolTip="{Binding CurrentStep}"
-                                            Style="{StaticResource StateText}"
-                                            FontSize="11"
-                                            Margin="6,0,0,0" />
-                                        <TextBlock
-                                            Grid.Column="2"
                                             Text="{loc:Format Key=UiPending0, Value={Binding PendingCount}}"
                                             FontSize="10"
                                             Margin="5,0,0,0">
@@ -870,7 +915,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <Button
-                                            Grid.Column="3"
+                                            Grid.Column="2"
                                             Width="24"
                                             Height="24"
                                             Padding="0"
@@ -1125,69 +1170,59 @@
                         x:Name="StationChartToolbar"
                         Height="32"
                         Margin="260,0,0,0"
-                        VerticalAlignment="Top">
-                        <Grid.Style>
-                            <StaticResource
-                                ResourceKey="OperationStationChartToolbarGridStyle" />
-                        </Grid.Style>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition
-                                Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{Binding SelectedStation.CurrentStep}"
-                            ToolTip="{Binding SelectedStation.CurrentStep}"
-                            Foreground="{DynamicResource TextMutedBrush}"
-                            TextTrimming="CharacterEllipsis"
-                            VerticalAlignment="Center"
-                            Margin="12,0" />
-                        <StackPanel
-                            x:Name="StationRunControls"
-                            security:PermissionGate.Code="Test.Operation.Stations"
-                            Grid.Column="1"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            Visibility="{Binding IsIndependent,Converter={StaticResource Visible}}"
-                            ToolTip="{Binding FlowSummary}">
-                            <TextBlock
-                                Text="{DynamicResource UiThisStation}"
-                                Style="{StaticResource Muted}"
-                                Margin="8,0"
-                                MaxWidth="240" />
-                            <Button
-                                Content="{DynamicResource UiStart}"
-                                Width="52"
-                                Style="{StaticResource OperationRunButton}"
-                                Command="{Binding SelectedStation.StartCommand}" />
-                            <Button
-                                x:Name="StationRetestButton"
-                                Content="{DynamicResource UiRetest}"
-                                Width="52"
-                                Style="{StaticResource OperationRunButton}"
-                                Command="{Binding SelectedStation.RetestCommand}"
-                                ToolTip="{DynamicResource UiRetestTheSelectedBarAtThisStationKeepingOther}"
-                                AutomationProperties.Name="{DynamicResource UiRetestSelectedBarHere}" />
-                            <Button
-                                Content="{DynamicResource UiPause}"
-                                Width="52"
-                                Style="{StaticResource OperationRunButton}"
-                                Command="{Binding SelectedStation.PauseCommand}" />
-                            <Button
-                                Content="{DynamicResource UiResume}"
-                                Width="52"
-                                Style="{StaticResource OperationRunButton}"
-                                Command="{Binding SelectedStation.ResumeCommand}" />
-                            <Button
-                                Content="{DynamicResource UiStop}"
-                                Width="52"
-                                Style="{StaticResource OperationRunButton}"
-                                Command="{Binding SelectedStation.StopCommand}" />
-                        </StackPanel>
+                        VerticalAlignment="Top"
+                        Style="{StaticResource OperationStationChartToolbarGridStyle}">
+                        <Button
+                            Content="{DynamicResource UiAllChartStations}"
+                            Command="{Binding ShowAllStationChartsCommand}"
+                            Visibility="{Binding IsStationChartFocused, Converter={StaticResource Visible}}"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource OperationRunButton}" />
                     </Grid>
+                    <ListBox
+                        x:Name="StationChartList"
+                        Grid.Row="1"
+                        Style="{StaticResource OperationLiveChartList}"
+                        ItemsSource="{Binding StationChartRows}"
+                        BorderThickness="0"
+                        Padding="0"
+                        Background="Transparent"
+                        SizeChanged="OnStationChartListSizeChanged"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        ScrollViewer.CanContentScroll="True"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling"
+                        VirtualizingPanel.ScrollUnit="Pixel"
+                        VirtualizingPanel.CacheLength="0"
+                        ItemContainerStyle="{StaticResource OperationChartListListBoxItemStyle}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <ItemsControl
+                                    ItemsSource="{Binding Stations}"
+                                    ItemTemplate="{StaticResource StationChartColumn}"
+                                    HorizontalAlignment="Stretch"
+                                    Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid
+                                                Rows="1"
+                                                Columns="{Binding DataContext.VisibleStationColumnCount, RelativeSource={RelativeSource AncestorType={x:Type views:OperationView}}}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                     <ListBox
                         x:Name="ChartList"
                         Grid.Row="1"
+                        Style="{StaticResource OperationHistoricalChartList}"
                         ItemsSource="{Binding ChartRows}"
                         BorderThickness="0"
                         Padding="0"

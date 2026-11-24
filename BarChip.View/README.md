@@ -13,7 +13,7 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 | `Validation` | 数据注解的通用字段校验和本地化提示入口 |
 | `Utils` | 集合通知等界面工具 |
 | `Services` | 按 Flow、Csv、Devices、Evaluation、Operation、Plots、Stations、Appearance、Navigation、Diagnostics 归组的界面服务 |
-| `Store` | `AppContext`、测试型号及草稿协调 |
+| `Store` | `AppContext`、测试计划及草稿协调 |
 | `Profiles` / `Settings` | 模块导航注册与菜单定义 |
 | `Uc` | ScottPlot 渲染、矩阵、计量卡片和交互行为 |
 | `Resources` | 业务样式、模板与作用域资源 |
@@ -25,13 +25,15 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 曲线由 `PlotTypeConfiguration` 描述，`StationPlotConfigurationStore` 按工位持久化，`OperationChartInstances` 结合流程来源创建实例，`OperationPlot` 与 `ConfiguredPlotRenderer` 渲染。Action 来源键、运行图表键、Series 数据键分别承担不同的匹配职责。
 
+生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
+
 流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。View 只在 `Services/Flow/FlowActionIcon` 中解析 WPF 图标，并在 `Profiles/FlowServiceRegistration` 中组合 Prism 依赖。CSV 模板页面使用原生 WPF，`CsvTemplateDefinition.Compile` 将分组规则展开为通用文件模板。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
 
 Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CSV 数据导出”。搜索同时匹配名称、用法、Action Id、C# 类名及当前语言的文案，输入 `CSV`、`builtin.csv-export` 或 `CsvExportAction` 均可定位此动作。修改动作目录后需重新构建并启动应用，目录在流程模块加载时创建。
 
 生产自动 CSV 通过实际路线经过的“CSV 数据导出”节点启用。启动时捕获公共参数，Bar 完整成功后读取已保存模板、组装已有 Chip 记录并导出一次；提前结束、停止、失败以及未选分支不导出。独立任务只使用自己的工位结果。输出使用“文档\PSS BAR\Reports”。字段来源见 [模板字段与数据填充](模板字段与数据填充说明.md)。
 
-流程画布以位置、符号、颜色及线型区分出口：右侧蓝色继续路线、底部红色 ! 点线；条件出口为右上绿色 ✓ 实线、右下橙色 ✕ 虚线。不常驻显示正常／异常文字，悬停查看用途。选中及改接保留出口语义，输入支持多线汇合。开始和结束每根 Bar 各一次，所有中间节点按每颗 Chip 执行，不提供执行阶段选择。信号目标下拉框来自当前型号的等待节点，不另设信号配置页面。`OperationViewModel.Coordination.cs` 持有同一料盒的信号会话并处理组内联动取消，首页“重置协作”恢复已停止的协作组。试运行会话独立，面板支持手动发送测试信号；“提前结束”独立显示并保留部分记录。配置和维护说明见 [工位协作与分支流程](../BarChip.Flow/工位协作与分支流程.md)。
+流程画布以位置、符号、颜色及线型区分出口：右侧蓝色继续路线、底部红色 ! 点线；条件出口为右上绿色 ✓ 实线、右下橙色 ✕ 虚线。不常驻显示正常／异常文字，悬停查看用途。选中及改接保留出口语义，输入支持多线汇合。开始和结束每根 Bar 各一次，所有中间节点按每颗 Chip 执行，不提供执行阶段选择。信号目标下拉框来自当前型号的等待节点，不另设信号配置页面。`OperationViewModel.Coordination.cs` 持有同一料盒的信号会话并处理组内联动取消，下次正常“开始”自动恢复已停止的失效协作组。试运行会话独立，面板支持手动发送测试信号；“提前结束”独立显示并保留部分记录。配置和维护说明见 [工位协作与分支流程](../BarChip.Flow/工位协作与分支流程.md)。
 
 生产开始或进入流程编辑器时，按需加载 `Profiles/FlowRuntimeModule`。该模块先调用 `FlowServiceRegistration.Register`，注册动作目录、脚本服务及通过容器创建独立 Action 的工厂，再注册 Flow 类库的 `OperationExecutionService`。运行服务要求宿主在构造时提供 Action 工厂；新增动作程序集统一追加到此调用中。首页延迟加载由 `Services/Operation/OperationExecutionFactory` 负责。
 
@@ -57,8 +59,9 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 ## 专题文档与验证
 
+- [计量点工作台](计量点工作台说明.md)：分类、无分页表格与详情编辑，行内增删改名、零起始索引和顺序维护。
 - [ViewModel 目录整理](ViewModel目录整理说明.md)：职责判断、类型去向、命名及 XAML 引用维护。
-- [测试型号配置](测试型号配置说明.md)：原生 WPF 型号管理、复制依赖、字段校验、简化布局与切换成功提示；[HTML 原型](Prototype/TestModels/README.md) 保留为设计参考。
+- [测试计划配置](测试型号配置说明.md)：单文件计划存储、文件名列表、按需读取、复制依赖及切换成功提示；[HTML 原型](Prototype/TestModels/README.md) 保留为设计参考。
 - [综合技术说明](../PROJECT_GUIDE.md)：曲线、流程、模板、档位、快照和稳定标识。
 - [新增图表类型](新增图表类型接入说明.md)、[硬件配置](硬件配置说明.md)、[系统校准](系统校准页面说明.md)。
 - [数据库配置](数据库配置说明.md)：连接列表与四库添加、必填星号和数据注解 ErrorTemplate、JSON 导入、原子保存备份及权限规则。

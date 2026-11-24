@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using BarChip.View.Models;
+using BarChip.View.Store;
 using System.IO;
 using System.Text;
 using FileOperation.Csv;
@@ -55,12 +56,16 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
         try
         {
             if (!File.Exists(FilePath)) return (CsvTemplateDefinition.Create(catalog), false);
-            var document = JObject.Parse(await File.ReadAllTextAsync(FilePath));
+            var document = await ReadTemplateDocumentAsync();
+            if (document is null) return (CsvTemplateDefinition.Create(catalog), false);
             var designer = document.GetValue("Designer", StringComparison.OrdinalIgnoreCase) as JObject;
             if (designer?.Value<string>("kind") != "bar-csv-resultitem-template"
                 || designer["version"]?.Type != JTokenType.Integer || designer.Value<int>("version") != CsvTemplateDefinition.CurrentVersion)
             {
-                File.Delete(FilePath);
+                // 旧模板只清除自身片段，不删除整个测试计划及其它模块。
+                if (TestPlanFile.IsPlanPath(FilePath))
+                    await TestPlanFile.UpdateAsync(FilePath, plan => plan["CsvTemplate"] = null);
+                else File.Delete(FilePath);
                 return (CsvTemplateDefinition.Create(catalog), false);
             }
             return (CsvTemplateDefinition.Parse(designer), true);
@@ -75,7 +80,8 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
         try
         {
             if (!File.Exists(FilePath)) return null;
-            return CsvDocumentJson.Deserialize(await File.ReadAllTextAsync(FilePath, cancellationToken));
+            var document = await ReadTemplateDocumentAsync(cancellationToken);
+            return document is null ? null : CsvDocumentJson.Deserialize(document.ToString());
         }
         finally { _gate.Release(); }
     }
@@ -104,6 +110,12 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
         var temporary = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
+            if (TestPlanFile.IsPlanPath(FilePath))
+            {
+                // 沿用模板专用序列化，只将结果写入计划里的 CSV 片段。
+                await TestPlanFile.UpdateAsync(FilePath, plan => plan["CsvTemplate"] = JObject.Parse(json));
+                return;
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(FilePath))!);
             await File.WriteAllTextAsync(temporary, json, new UTF8Encoding(false));
             // 保留被替换的用户配置；备份与替换一起完成，备份失败时不覆盖原文件。
@@ -119,5 +131,20 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
             try { if (File.Exists(temporary)) File.Delete(temporary); }
             finally { _gate.Release(); }
         }
+    }
+
+    /// <summary>独立上下文读取原文件，测试计划上下文只读取 CSV 模板片段。</summary>
+    private async Task<JObject?> ReadTemplateDocumentAsync(CancellationToken cancellationToken = default)
+    {
+        if (!TestPlanFile.IsPlanPath(FilePath))
+            return JObject.Parse(await File.ReadAllTextAsync(FilePath, cancellationToken));
+        var plan = await TestPlanFile.ReadAsync(FilePath, cancellationToken);
+        return plan["CsvTemplate"] switch
+        {
+            null => null,
+            { Type: JTokenType.Null } => null,
+            JObject template => template,
+            _ => throw new InvalidDataException("测试计划中的 CSV 模板结构无效。")
+        };
     }
 }

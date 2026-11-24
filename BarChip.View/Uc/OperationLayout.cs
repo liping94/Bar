@@ -7,6 +7,16 @@ namespace BarChip.View.Uc;
 /// </summary>
 public static class OperationLayout
 {
+   public static readonly DependencyProperty StationPanelHeightProperty = DependencyProperty.RegisterAttached(
+      "StationPanelHeight", typeof(double), typeof(OperationLayout),
+      new FrameworkPropertyMetadata(620d, FrameworkPropertyMetadataOptions.Inherits));
+   public static double GetStationPanelHeight(DependencyObject d) => (double)d.GetValue(StationPanelHeightProperty);
+   public static void SetStationPanelHeight(DependencyObject d, double value) => d.SetValue(StationPanelHeightProperty, value);
+   public static readonly DependencyProperty ChartPlotHeightProperty = DependencyProperty.RegisterAttached(
+      "ChartPlotHeight", typeof(double), typeof(OperationLayout),
+      new FrameworkPropertyMetadata(280d, FrameworkPropertyMetadataOptions.Inherits));
+   public static double GetChartPlotHeight(DependencyObject d) => (double)d.GetValue(ChartPlotHeightProperty);
+   public static void SetChartPlotHeight(DependencyObject d, double value) => d.SetValue(ChartPlotHeightProperty, value);
    public static readonly DependencyProperty ObserveProperty = DependencyProperty.RegisterAttached("Observe", typeof(bool),
       typeof(OperationLayout), new PropertyMetadata(false, Changed));
    public static readonly DependencyProperty IsCompactProperty = DependencyProperty.RegisterAttached("IsCompact", typeof(bool),

@@ -3,11 +3,12 @@
 public class ConditionBaseItem : PointConditionBase
 {
    private AddFunItem? _addFunItem;
+   private int _index;
 
    /// <summary>
    /// 从零开始的索引。
    /// </summary>
-   public int Index { get; set; }
+   public int Index { get => _index; set => Set(ref _index, value); }
 
    /// <summary>
    /// 添加算法项的配置。
@@ -43,15 +44,17 @@ public class CustomConditionItem : ConditionBaseItem
 /// </summary>
 public class SimpleConditionItem : ConditionBaseItem
 {
+   private double? _start = 0d;
+   private double? _end = 0d;
    /// <summary>
    /// 起始值。
    /// </summary>
-   public double? Start { get; set; } = 0d;
+   public double? Start { get => _start; set => Set(ref _start, value); }
 
    /// <summary>
    /// 结束值。
    /// </summary>
-   public double? End { get; set; } = 0d;
+   public double? End { get => _end; set => Set(ref _end, value); }
 }
 
 
@@ -60,15 +63,17 @@ public class SimpleConditionItem : ConditionBaseItem
 /// </summary>
 public class ExtendConditionItem : SimpleConditionItem
 {
+   private bool _ithStartEnable;
+   private bool _ithEndEnable;
    /// <summary>
    /// 是否以阈值电流作为区间起点。
    /// </summary>
-   public bool IthStartEnable { get; set; }
+   public bool IthStartEnable { get => _ithStartEnable; set => Set(ref _ithStartEnable, value); }
 
    /// <summary>
    /// 是否以阈值电流作为区间终点。
    /// </summary>
-   public bool IthEndEnable { get; set; }
+   public bool IthEndEnable { get => _ithEndEnable; set => Set(ref _ithEndEnable, value); }
 }
 
 /// <summary>

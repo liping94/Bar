@@ -161,69 +161,7 @@
                                 ResourceKey="ClassificationPropertyTreeListBoxItemStyle" />
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid
-                                    Margin="0,2">
-                                    <Button
-                                        Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}"
-                                        Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                        CommandParameter="{Binding}"
-                                        Background="{DynamicResource SurfaceAltBrush}"
-                                        Padding="0,8"
-                                        HorizontalContentAlignment="Stretch"
-                                        AutomationProperties.Name="{Binding PropertyName}">
-                                        <StackPanel
-                                            Orientation="Horizontal"
-                                            Margin="{Binding Indent}">
-                                            <TextBlock
-                                                Text="{Binding Chevron}"
-                                                Width="17" />
-                                            <TextBlock
-                                                Text="{Binding PropertyName}"
-                                                FontWeight="SemiBold"
-                                                MaxWidth="240" />
-                                            <TextBlock
-                                                Text="{loc:Display Metric=True, Value={Binding DisplayName}}"
-                                                Style="{StaticResource GradeMuted}"
-                                                Margin="8,0,0,0"
-                                                MaxWidth="240" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Border
-                                        x:Name="Leaf"
-                                        Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}"
-                                        CornerRadius="4"
-                                        Padding="0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition
-                                                    Width="*" />
-                                                <ColumnDefinition
-                                                    Width="36" />
-                                            </Grid.ColumnDefinitions>
-                                            <ContentPresenter
-                                                Content="{Binding}"
-                                                ContentTemplate="{StaticResource GradePropertyLabelTemplate}"
-                                                VerticalAlignment="Center"
-                                                Margin="{Binding Indent}" />
-                                            <CheckBox
-                                                Grid.Column="1"
-                                                IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                AutomationProperties.Name="{Binding SelectionLabel}" />
-                                        </Grid>
-                                    </Border>
-                                </Grid>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger
-                                        Binding="{Binding IsEnabled}"
-                                        Value="True">
-                                        <Setter
-                                            TargetName="Leaf"
-                                            Property="Background"
-                                            Value="{DynamicResource AccentSoftBrush}" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
+                            <StaticResource ResourceKey="GradePropertyTreeNodeTemplate" />
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <StackPanel

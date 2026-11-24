@@ -4,7 +4,7 @@
 
 ## 1. 项目解决什么问题
 
-BarChip（界面名称 PSS BAR）是面向 Bar 芯片测试的 Windows 桌面软件。配置以“测试型号 → 工位 → 测试条件与流程”组织；生产界面按料盒、Bar、Chip 展示任务、结果和曲线。硬件目录集中维护设备，工位通过稳定键引用设备，动作从运行上下文取得配置和设备访问权。
+BarChip（界面名称 PSS BAR）是面向 Bar 芯片测试的 Windows 桌面软件。配置以“测试计划 → 工位 → 测试条件与流程”组织；生产界面按料盒、Bar、Chip 展示任务、结果和曲线。硬件目录集中维护设备，工位通过稳定键引用设备，动作从运行上下文取得配置和设备访问权。
 
 目前框架、编辑器和配置能力比部分测试算法更完整。`LivScanAction` 当前生成演示曲线，通道键为 `voltage` 和 `po`；`IrVrAction` 也使用模拟采样点演示流式曲线；`EaScanAction` 仍为空实现；`OsaScanAction` 已演示源表和光谱仪联合申请，但没有完整的光谱采集算法。看到曲线或动作节点不代表对应仪器算法已经完成。
 
@@ -40,22 +40,19 @@ CSV 写入由 `FileOperation.Csv` 自行实现转义、格式化和文件写入�
 
 ## 4. 型号、工位与草稿为什么能够隔离
 
-主要入口是 `Store/TestModelStore.cs` 和 `Store/AppContext.cs`。默认配置根目录为 `%LOCALAPPDATA%/Pss/Storage`，测试型号位于：
+主要入口是 `Store/TestModelStore.cs`、`Store/TestPlanFile.cs` 和 `Store/AppContext.cs`。默认目录为 `%LOCALAPPDATA%/Pss/Storage/TestPlans`：
 
 ```text
-TestModels/
-  index.json                         型号目录及当前激活型号
-  models/<型号 GUID 的 N 格式>/
-    Param.json                       测试条件、工位、流程等
-    PlotTypes.json-stations.json     按工位 GUID 保存的曲线库
-    CsvDocumentTemplate.json         当前型号的 CSV 文件模板
+TestPlans/
+  .active                  上次成功启用的文件名
+  <计划名称>.plan.json      参数、工位、流程、工位曲线库和 CSV 模板
 ```
 
-工位曲线存储由 `StationPlotConfigurationStore.StorageKey` 生成：在配置键后追加 `-stations.json`。新型号和新增工位从空库开始，不读取旧公共曲线文件。
+计划列表仅枚举文件名，不读取计划内容；选中查看、作为复制来源或启用时才加载相应文件。启动仅读取当前计划。名称决定文件定位和列表身份，编码只作为计划元数据。旧索引和多文件结构不迁移。
 
-编辑器维护草稿和保存基线。`IModelDraft` 参与统一保存、型号切换；`IModelDraftCheckpoint` 允许在切换失败时恢复草稿。工位曲线页额外按工位缓存编辑器状态，因此切换工位不必先把未完成配置写入磁盘。
+`TestPlanFile` 让参数、图表及模板共用同一路径的锁，分别更新 Condition、StationPlots、CsvTemplate 片段；先写临时文件再原子替换，其它片段保留。
 
-型号复制会重新生成工位和测量点身份，再同步重映射曲线库及模板引用。这里使用 GUID，而非名称、列表下标或界面排序；改名和重排不会改变身份。文件写入采用临时文件替换，内存中的已保存状态在写入成功后更新。多个配置文件的统一保存不等同于跨文件数据库事务。
+编辑器维护草稿和保存基线。`IModelDraft` 参与统一保存与计划切换，`IModelDraftCheckpoint` 在切换失败时恢复草稿。工位曲线页按工位缓存编辑器状态。复制重建工位 GUID 并映射曲线库、模板和信号引用，测量点 GUID 保留。各模块保存分别原子替换文件，整批草稿保存不作为一个事务。
 
 ## 5. 曲线配置及曲线与来源的关联
 

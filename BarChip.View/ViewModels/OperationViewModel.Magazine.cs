@@ -45,7 +45,7 @@ public partial class OperationViewModel
    /// <summary>
    /// 料盒配置摘要。
    /// </summary>
-   [Language.LocalizedProperty] public string MagazineSummary => Language.LangService.Instance.Format("Ui0Rows1Columns2Slots3ChipsBar", BoxRows, BoxColumns, Bars.Count, Settings?.ChipsPerBar ?? 24);
+   [Language.LocalizedProperty] public string MagazineSummary => Language.LangService.Instance.Format("Ui0Rows1Columns2Slots3ChipsBar", BoxRows, BoxColumns, Bars.Count, _magazineType?.ChipsPerBar ?? 24);
    /// <summary>
    /// 料盒排列顺序。
    /// </summary>
@@ -80,15 +80,13 @@ public partial class OperationViewModel
    /// 根据料盒配置创建独立的槽位显示数据。
    /// </summary>
    /// <param name="type">类型。</param>
-   /// <param name="chips">芯片记录集合。</param>
    /// <param name="mode">执行或显示模式。</param>
    /// <param name="box">料盒配置。</param>
    /// <returns>符合本次执行条件的 Bar集合。</returns>
-   private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, int chips, OperationMode mode, string box)
+   private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, OperationMode mode, string box)
    {
       type.Validate();
-      if (chips is < 1 or > 1000) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"));
-      return Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, chips, box)
+      return Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, type.ChipsPerBar, box)
          { Mode = mode }).ToArray();
    }
    /// <summary>
@@ -186,7 +184,7 @@ public partial class OperationViewModel
    {
       if (type is null || !CanChooseMagazine || type.Id == Settings?.SelectedMagazineTypeId) return;
       MagazineError = "";
-      try { await SaveMagazineAsync(type, Settings!.ChipsPerBar, false); }
+      try { await SaveMagazineAsync(type, false); }
       catch (Exception ex) { MagazineError = ex.GetBaseException().Message; }
       finally { PublishMagazineTypes(); }
    }
@@ -195,15 +193,14 @@ public partial class OperationViewModel
    /// </summary>
    /// <param name="draft">未保存的编辑草稿。</param>
    /// <returns>表示异步操作完成的任务。</returns>
-   private Task SaveSettingsAsync(OperationSettingsViewModel draft) => SaveMagazineAsync(draft.CreateType(), draft.ChipsValue, draft.IsNew);
+   private Task SaveSettingsAsync(OperationSettingsViewModel draft) => SaveMagazineAsync(draft.CreateType(), draft.IsNew);
    /// <summary>
    /// 保存料盒。
    /// </summary>
    /// <param name="type">类型。</param>
-   /// <param name="chips">芯片记录集合。</param>
    /// <param name="isNew">是否为新建条目。</param>
    /// <returns>表示异步操作完成的任务。</returns>
-   private async Task SaveMagazineAsync(MagazineTypeCondition type, int chips, bool isNew)
+   private async Task SaveMagazineAsync(MagazineTypeCondition type, bool isNew)
    {
       PermissionControl.PermissionSession.Current.Demand("Test.Operation.Magazine");
       if (!CanEdit) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiMagazineSettingsCannotChangeDuringTesting"));
@@ -214,26 +211,26 @@ public partial class OperationViewModel
       var exists = settings.MagazineTypes.Any(t => t.Id == type.Id);
       if (isNew ? exists : !exists) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiMagazineTypeChangedReopenSettings"));
       _savingSettings = true; NotifyState();
-      var previous = (settings.MagazineColumns, settings.SlotsPerColumn, settings.ChipsPerBar, settings.MagazineTypes, settings.SelectedMagazineTypeId);
+      var previous = (settings.MagazineColumns, settings.SlotsPerColumn, settings.MagazineTypes, settings.SelectedMagazineTypeId);
       try
       {
          OperationBarViewModel[]? prepared = null;
-         if (_magazineType?.Id != type.Id || !_magazineType.HasSameLayout(type) || chips != settings.ChipsPerBar)
+         if (_magazineType?.Id != type.Id || !_magazineType.HasSameLayout(type))
          {
             var mode = settings.Mode; var box = $"{_boxSequence + 1:000}";
-            prepared = await Task.Run(() => PrepareMagazine(type, chips, mode, box));
+            prepared = await Task.Run(() => PrepareMagazine(type, mode, box));
          }
          var types = settings.MagazineTypes.Select(t => t.Id == type.Id ? type : t).ToList();
          if (isNew) types.Add(type);
          settings.MagazineTypes = new ObservableCollection<MagazineTypeCondition>(types);
          settings.SelectedMagazineTypeId = type.Id;
-         (settings.MagazineColumns, settings.SlotsPerColumn, settings.ChipsPerBar) = (type.Columns, type.Rows, chips);
+         (settings.MagazineColumns, settings.SlotsPerColumn) = (type.Columns, type.Rows);
          if (!await _context.SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveMagazineSettings"));
          if (prepared is not null) PublishMagazine(type, prepared); else PublishMagazineTypes();
       }
       catch
       {
-         (settings.MagazineColumns, settings.SlotsPerColumn, settings.ChipsPerBar, settings.MagazineTypes, settings.SelectedMagazineTypeId) = previous;
+         (settings.MagazineColumns, settings.SlotsPerColumn, settings.MagazineTypes, settings.SelectedMagazineTypeId) = previous;
          throw;
       }
       finally { _savingSettings = false; NotifyState(); }

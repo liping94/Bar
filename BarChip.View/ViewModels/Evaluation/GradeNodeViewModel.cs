@@ -24,9 +24,9 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     /// </summary>
     public int Depth { get; }
     /// <summary>
-    /// 层级缩进。
+    /// 整行按层级缩进；标题与属性在模板内预留相同的展开箭头位置。
     /// </summary>
-    public Thickness Indent => new(10 + Depth * 12, 0, 4, 0);
+    public Thickness Indent => new(Depth * 16, 2, 0, 2);
     /// <summary>
     /// 配置定义。
     /// </summary>

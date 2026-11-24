@@ -5,7 +5,7 @@ using BarChip.View.Models;
 
 namespace BarChip.View.ViewModels.Plots;
 
-public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindableBase
+public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
 {
     private bool _restoring;
     /// <summary>
@@ -19,7 +19,7 @@ public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindab
         Axes.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotAxisEditorViewModel a in e.OldItems) a.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotAxisEditorViewModel a in e.NewItems) a.PropertyChanged += ChildChanged; Edited(); };
         Series.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotSeriesEditorViewModel s in e.OldItems) s.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotSeriesEditorViewModel s in e.NewItems) s.PropertyChanged += ChildChanged; Edited(); };
         ActionIds.CollectionChanged += (_, _) => Edited();
-        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle) or nameof(ShowLegend) or nameof(LegendPosition) or nameof(ShowGrid) or nameof(ShowMinorGrid) or nameof(ComparisonEnabled)) Edited(); };
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle) or nameof(ShowLegend) or nameof(LegendPosition) or nameof(YAxisSpacing) or nameof(ShowGrid) or nameof(ShowMinorGrid) or nameof(ComparisonEnabled)) Edited(); };
     }
     public event EventHandler? EditedEvent;
     /// <summary>
@@ -54,6 +54,10 @@ public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindab
     /// 图例位置。
     /// </summary>
     public PlotLegendPosition LegendPosition { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 同侧 Y 轴的最小水平间距文本；0 表示自动布局。
+    /// </summary>
+    public string YAxisSpacing { get; set => SetProperty(ref field, value); } = "0";
     /// <summary>
     /// 是否显示主网格线。
     /// </summary>
@@ -101,7 +105,15 @@ public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindab
     /// <summary>
     /// 错误信息。
     /// </summary>
-    public string Error => Axes.Select(a => a.Error).Concat(Series.Select(s => s.Error)).FirstOrDefault(e => e.Length > 0) ?? PlotConfigurationRules.Validate(Snapshot()) ?? "";
+    public override string Error => Axes.Select(a => a.Error).Concat(Series.Select(s => s.Error)).Prepend(this[nameof(YAxisSpacing)]).FirstOrDefault(e => e.Length > 0) ?? PlotConfigurationRules.Validate(Snapshot()) ?? "";
+    /// <summary>
+    /// 在输入框旁显示图表属性的校验结果。
+    /// </summary>
+    public override string this[string name] => name switch
+    {
+        nameof(YAxisSpacing) when !PlotConfigurationRules.Number(YAxisSpacing, out var spacing) || spacing is < 0 or > 200 => Language.LangService.Instance.GetValue("UiYAxisSpacingMustBeBetween0And200"),
+        _ => ""
+    };
     /// <summary>
     /// 在子级对象变化后更新关联状态。
     /// </summary>
@@ -125,7 +137,7 @@ public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindab
     /// 创建当前数据的快照。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public PlotTypeDefinition Snapshot() => new() { ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle, ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(), Series = Series.Select(s => s.Snapshot()).ToArray(), ActionIds = ActionIds.ToArray(), ComparisonEnabled = ComparisonEnabled };
+    public PlotTypeDefinition Snapshot() => new() { ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle, ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, YAxisSpacing = D(YAxisSpacing), ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(), Series = Series.Select(s => s.Snapshot()).ToArray(), ActionIds = ActionIds.ToArray(), ComparisonEnabled = ComparisonEnabled };
     /// <summary>
     /// 接受已保存的状态。
     /// </summary>
@@ -139,7 +151,7 @@ public sealed class PlotTypeEditorViewModel : Share.Localization.LocalizedBindab
     {
         _restoring = true;
         foreach (var a in Axes) a.PropertyChanged -= ChildChanged; foreach (var s in Series) s.PropertyChanged -= ChildChanged;
-        Axes.Clear(); Series.Clear(); ActionIds.Clear(); Name = definition.Name; Title = definition.Title; Subtitle = definition.Subtitle; ShowTitle = definition.ShowTitle; ShowLegend = definition.ShowLegend; LegendPosition = definition.LegendPosition; ShowGrid = definition.ShowGrid; ShowMinorGrid = definition.ShowMinorGrid;
+        Axes.Clear(); Series.Clear(); ActionIds.Clear(); Name = definition.Name; Title = definition.Title; Subtitle = definition.Subtitle; ShowTitle = definition.ShowTitle; ShowLegend = definition.ShowLegend; LegendPosition = definition.LegendPosition; YAxisSpacing = N(definition.YAxisSpacing); ShowGrid = definition.ShowGrid; ShowMinorGrid = definition.ShowMinorGrid;
         foreach (var a in definition.Axes) { var item = new PlotAxisEditorViewModel(a); Axes.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
         foreach (var s in definition.Series) { var item = new PlotSeriesEditorViewModel(s); Series.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
         foreach (var id in definition.ActionIds ?? []) ActionIds.Add(id);

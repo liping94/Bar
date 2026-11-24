@@ -92,9 +92,10 @@
             </Grid>
             <TextBlock
                 Grid.Row="2"
-                Text="{loc:Display Messages=True, Value={Binding ErrorText,ElementName=ExpandedChartPlot}}"
-                Foreground="{DynamicResource WarningBrush}"
-                TextWrapping="Wrap" />
+                Text="⚠"
+                Tag="{Binding ErrorText, ElementName=ExpandedChartPlot}"
+                ToolTip="{loc:Display Messages=True, Value={Binding ErrorText,ElementName=ExpandedChartPlot}}"
+                Style="{StaticResource OperationChartWarningIndicator}" />
         </Grid>
     </Grid>
 </UserControl>

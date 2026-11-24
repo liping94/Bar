@@ -340,13 +340,6 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationMessageTextBlockStyle">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Message}" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <Style TargetType="ColumnDefinition" x:Key="OperationColumnDefinitionStyle">
         <Setter Property="Width" Value="330"/>
         <Style.Triggers>
@@ -571,6 +564,103 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding RangeHasYieldData}" Value="True">
                 <Setter Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <BooleanToVisibilityConverter x:Key="OperationChartVisible" />
+    <Style
+        x:Key="OperationChartSelector"
+        TargetType="ComboBox"
+        BasedOn="{StaticResource CurvilinearComboBoxStyle}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="6,2" />
+    </Style>
+    <Style
+        x:Key="OperationChartToolButton"
+        TargetType="Button"
+        BasedOn="{StaticResource OperationDashboardButtonStyle}">
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style
+        x:Key="OperationChartFollowButton"
+        TargetType="Button"
+        BasedOn="{StaticResource OperationChartToolButton}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsFollowing}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationStationCommandButton"
+        TargetType="Button"
+        BasedOn="{StaticResource OperationRunButton}">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Margin" Value="0,0,5,2" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style
+        x:Key="OperationStationGroups"
+        TargetType="ItemsControl">
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <UniformGrid
+                        Columns="{Binding DataContext.StationGroupColumnCount, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger
+                Binding="{Binding DataContext.StationGroupColumnCount, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                Value="1">
+                <Setter Property="ItemsPanel">
+                    <Setter.Value>
+                        <ItemsPanelTemplate>
+                            <StackPanel />
+                        </ItemsPanelTemplate>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationChartWarningIndicator"
+        TargetType="TextBlock"
+        BasedOn="{StaticResource OperationMuted}">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="6,0" />
+        <Setter Property="FontSize" Value="14" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Tag" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="OperationLiveChartList" TargetType="ListBox" BasedOn="{StaticResource PlotList}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DetailTab}" Value="0">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="OperationHistoricalChartList" TargetType="ListBox" BasedOn="{StaticResource PlotList}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DetailTab}" Value="0">
+                <Setter Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </Style.Triggers>
     </Style>

@@ -108,11 +108,15 @@ public sealed partial class ProductionHistoryViewModel(ProductionResultStore sto
             var definitions = station is not null && library is not null
                 ? Services.Operation.OperationChartInstances.Create(station, library.Types).ToDictionary(c => c.Key)
                 : new Dictionary<string, OperationChartViewModel>();
-            foreach (var curve in measurement.Curves)
+            foreach (var key in definitions.Keys.Union(measurement.Curves.Keys))
             {
-                var chart = definitions.GetValueOrDefault(curve.Key) ?? new(curve.Key, curve.Key, "", "X", "Y");
+                var chart = definitions.GetValueOrDefault(key) ?? new(key, key, "", "X", "Y");
                 chart.HistoricalConfiguration = chart.ConfigurationSnapshot;
-                chart.Series = curve.Value; chart.IsMeasurementComplete = true;
+                chart.Series = measurement.Curves.GetValueOrDefault(key) ?? Array.Empty<OperationCurveSeries>();
+                var progress = measurement.ChartProgress.GetValueOrDefault(key);
+                chart.AcquisitionState = progress?.State ?? (chart.HasData ? OperationChartState.Completed : OperationChartState.Skipped);
+                chart.AcquisitionError = progress?.Error ?? "";
+                chart.IsMeasurementComplete = true;
                 Charts.Add(chart);
             }
         }

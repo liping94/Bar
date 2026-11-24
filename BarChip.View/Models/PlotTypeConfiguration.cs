@@ -29,6 +29,10 @@ public sealed record PlotAxisDefinition
     /// </summary>
     public string Title { get; init; } = "X";
     /// <summary>
+    /// 坐标轴标题字号（像素），独立于刻度文字字号。
+    /// </summary>
+    public double TitleFontSize { get; init; } = 12;
+    /// <summary>
     /// 坐标轴标题的显示方式。
     /// </summary>
     public PlotAxisTitleDisplay TitleDisplay { get; init; }
@@ -164,6 +168,10 @@ public sealed record PlotTypeDefinition
     /// </summary>
     public PlotLegendPosition LegendPosition { get; init; }
     /// <summary>
+    /// 同侧 Y 轴的最小水平间距（像素）；0 表示按标题和刻度自动布局。
+    /// </summary>
+    public double YAxisSpacing { get; init; }
+    /// <summary>
     /// 是否显示主网格线。
     /// </summary>
     public bool ShowGrid { get; init; } = true;
@@ -244,6 +252,7 @@ public static class PlotConfigurationRules
         if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return Language.LangService.Instance.GetValue("UiTypeNameIsRequiredAndCannotExceed60Characters");
         if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return Language.LangService.Instance.GetValue("UiChartTitleOrSubtitleIsTooLong");
         if (!Enum.IsDefined(type.LegendPosition)) return Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
+        if (!double.IsFinite(type.YAxisSpacing) || type.YAxisSpacing is < 0 or > 200) return Language.LangService.Instance.GetValue("UiYAxisSpacingMustBeBetween0And200");
         if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return Language.LangService.Instance.GetValue("UiEachTypeSupportsUpTo100Axes100Series");
         if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return Language.LangService.Instance.GetValue("UiInvalidOrDuplicateChartKey");
         if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return Language.LangService.Instance.GetValue("UiConfigurationContainsEmptyEntries");
@@ -252,6 +261,7 @@ public static class PlotConfigurationRules
         {
             if (!ValidId(a.Id) || !Enum.IsDefined(a.Direction) || !Enum.IsDefined(a.Position) || !Enum.IsDefined(a.TitleDisplay) || (a.Direction == PlotAxisDirection.X && a.TitleDisplay != PlotAxisTitleDisplay.AlongAxis) || (a.Direction == PlotAxisDirection.X ? a.Position is not (PlotAxisPosition.Bottom or PlotAxisPosition.Top) : a.Position is not (PlotAxisPosition.Left or PlotAxisPosition.Right))) return Language.LangService.Instance.GetValue("UiAxisPositionTitleDisplayOrDirectionDoesNotMatch");
             if (a.Title is null || a.Title.Length > 60 || !ValidColor(a.Color)) return Language.LangService.Instance.GetValue("UiInvalidAxisTitleOrColor");
+            if (!double.IsFinite(a.TitleFontSize) || a.TitleFontSize is < 6 or > 32) return Language.LangService.Instance.GetValue("UiAxisTitleFontSizeMustBeBetween6And32");
             if (!double.IsFinite(a.Minimum) || !double.IsFinite(a.Maximum) || Math.Abs(a.Minimum) > 1e12 || Math.Abs(a.Maximum) > 1e12 || a.Minimum >= a.Maximum) return Language.LangService.Instance.Format("Ui0MinimumMustBeLessThanMaximum", a.Id.ToUpperInvariant());
             if (!double.IsFinite(a.TickInterval) || a.TickInterval <= 0 || a.TickInterval > 1e12 || !TickFormats.Contains(a.TickFormat) || a.MinorDivisions is not (0 or 2 or 5 or 10)) return Language.LangService.Instance.GetValue("UiInvalidTickSettings");
         }

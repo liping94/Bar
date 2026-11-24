@@ -17,11 +17,13 @@ namespace BarChip.View.Uc;
 public sealed class OperationPlot : ContentControl
 {
    private WpfPlot? _plot;
-   private ScrollViewer? _scroller;
-   private ScrollContentPresenter? _viewport;
+   private readonly List<ScrollViewer> _scrollers = new();
+   private readonly List<ScrollContentPresenter> _viewports = new();
    private DispatcherOperation? _pending;
    private bool _autoscale;
    private bool _userViewport;
+   private PlotViewportState? _renderedViewportState;
+   private bool _restoreViewport;
    private PlotTypeConfigurationService? _subscribedStore;
    private PlotTypeDefinition? _resolvedConfiguration;
    private bool _configurationLoaded;
@@ -32,6 +34,20 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty ConfigurationIdProperty=DependencyProperty.Register(nameof(ConfigurationId),typeof(string),typeof(OperationPlot),new PropertyMetadata("",ConfigurationBindingChanged));
    public static readonly DependencyProperty ConfigurationServiceProperty=DependencyProperty.Register(nameof(ConfigurationService),typeof(PlotTypeConfigurationService),typeof(OperationPlot),new PropertyMetadata(null,ConfigurationBindingChanged));
    public static readonly DependencyProperty ViewportRequestProperty=DependencyProperty.Register(nameof(ViewportRequest),typeof(PlotViewportRequest),typeof(OperationPlot),new PropertyMetadata(null,ViewportChanged));
+   public static readonly DependencyProperty ViewportStateProperty = DependencyProperty.Register(
+      nameof(ViewportState), typeof(PlotViewportState), typeof(OperationPlot),
+      new PropertyMetadata(null, (d, _) =>
+      {
+         var control = (OperationPlot)d;
+         // 先保存旧点位，再切换范围；复用绘图表面，避免每颗 Chip、每个点位都先出现空白。
+         control.ChangeViewport();
+         control.Schedule(true);
+      }));
+   public PlotViewportState? ViewportState
+   {
+      get => (PlotViewportState?)GetValue(ViewportStateProperty);
+      set => SetValue(ViewportStateProperty, value);
+   }
    public static readonly DependencyProperty RenderEmptyProperty=DependencyProperty.Register(nameof(RenderEmpty),typeof(bool),typeof(OperationPlot),new PropertyMetadata(false,DataChanged));
    public static readonly DependencyProperty PrioritizeInitialRenderProperty = DependencyProperty.Register(
       nameof(PrioritizeInitialRender), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
@@ -78,7 +94,11 @@ public sealed class OperationPlot : ContentControl
    /// <summary>
    /// 错误信息文本。
    /// </summary>
-   public string ErrorText {get=>(string)GetValue(ErrorTextProperty);private set=>SetValue(ErrorTextProperty,value);}
+   public string ErrorText
+   {
+      get => (string)GetValue(ErrorTextProperty);
+      private set => SetValue(ErrorTextProperty, value);
+   }
    /// <summary>
    /// 配置缺失时是否使用基础图表样式。
    /// </summary>
@@ -115,7 +135,7 @@ public sealed class OperationPlot : ContentControl
       Unloaded += OnUnloaded;
       SizeChanged += (_, _) => Schedule(false);
       IsVisibleChanged += (_, _) => Schedule(false);
-      DataContextChanged += (_, _) => { Release(); Schedule(true); };
+      DataContextChanged += (_, _) => Schedule(true);
    }
 
    /// <summary>
@@ -139,11 +159,24 @@ public sealed class OperationPlot : ContentControl
       e.Handled = true;
       if (RequireControlForZoom && !modifiers.HasFlag(ModifierKeys.Control))
       {
-         _scroller?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-         { RoutedEvent = Mouse.MouseWheelEvent, Source = _scroller });
+         ForwardScroll(e);
          return;
       }
       if (_plot is not null) ZoomAt(e.Delta, _plot.GetPlotPixelPosition(e));
+   }
+
+   /// <summary>先滚动工位内的节点；到达边界后继续滚动外层工位列表，避免鼠标陷在嵌套滚动区。</summary>
+   private void ForwardScroll(MouseWheelEventArgs e)
+   {
+      foreach (var scroller in _scrollers)
+      {
+         var canScroll = e.Delta > 0 ? scroller.VerticalOffset > .1
+            : scroller.VerticalOffset < scroller.ScrollableHeight - .1;
+         if (!canScroll) continue;
+         scroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+         { RoutedEvent = Mouse.MouseWheelEvent, Source = scroller });
+         return;
+      }
    }
 
    /// <summary>
@@ -154,6 +187,12 @@ public sealed class OperationPlot : ContentControl
    {
       base.OnPreviewMouseDown(e);
       if (_plot is not null && e.ChangedButton is MouseButton.Left or MouseButton.Right) _userViewport = true;
+   }
+   protected override void OnPreviewMouseUp(MouseButtonEventArgs e)
+   {
+      base.OnPreviewMouseUp(e);
+      // ScottPlot 在冒泡阶段完成平移，等本次输入处理完再记住范围。
+      Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(SaveViewport));
    }
 
    /// <summary>
@@ -180,6 +219,7 @@ public sealed class OperationPlot : ContentControl
       }
       _userViewport = true;
       _renderer?.ConstrainRanges();
+      SaveViewport();
       _plot.Refresh();
    }
 
@@ -194,10 +234,10 @@ public sealed class OperationPlot : ContentControl
       DetachViewport();
       for (DependencyObject? ancestor = VisualTreeHelper.GetParent(this); ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
       {
-         if (ancestor is ScrollContentPresenter presenter) _viewport ??= presenter;
-         if (ancestor is ScrollViewer scroller) { _scroller = scroller; break; }
+         if (ancestor is ScrollContentPresenter presenter) _viewports.Add(presenter);
+         if (ancestor is ScrollViewer scroller) _scrollers.Add(scroller);
       }
-      if (_scroller is not null) _scroller.ScrollChanged += OnScroll;
+      foreach (var scroller in _scrollers) scroller.ScrollChanged += OnScroll;
       Schedule(true);
       // 新弹窗的内容尚未创建，不能让其首帧等待低优先级刷新队列。
       if (PrioritizeInitialRender && _plot is null) RenderPending();
@@ -220,8 +260,8 @@ public sealed class OperationPlot : ContentControl
    /// </summary>
    private void DetachViewport()
    {
-      if (_scroller is not null) _scroller.ScrollChanged -= OnScroll;
-      _scroller = null; _viewport = null;
+      foreach (var scroller in _scrollers) scroller.ScrollChanged -= OnScroll;
+      _scrollers.Clear(); _viewports.Clear();
    }
    /// <summary>
    /// 在滚动位置变化后更新图表绘制状态。
@@ -236,8 +276,7 @@ public sealed class OperationPlot : ContentControl
    private bool InViewport()
    {
       if (!IsLoaded || !IsVisible || ActualWidth <= 0 || ActualHeight <= 0) return false;
-      if (_viewport is null) return true;
-      try { return TransformToAncestor(_viewport).TransformBounds(new Rect(RenderSize)).IntersectsWith(new Rect(_viewport.RenderSize)); }
+      try { return _viewports.All(viewport => TransformToAncestor(viewport).TransformBounds(new Rect(RenderSize)).IntersectsWith(new Rect(viewport.RenderSize))); }
       catch (InvalidOperationException) { return false; }
    }
    /// <summary>
@@ -246,11 +285,47 @@ public sealed class OperationPlot : ContentControl
    private void Release()
    {
       if (_plot is null) return;
+      SaveViewport();
       _plot.Plot.Clear(); Content = null;
       _plot.Plot.Dispose();
       _plot = null; LiveCount--;
       _renderer=null;
       _userViewport = false;
+      _renderedViewportState = null;
+   }
+
+   private IEnumerable<KeyValuePair<string, ScottPlot.IAxis>> ViewportAxes()
+   {
+      if (_renderer is not null) return _renderer.Axes;
+      if (_plot is null) return [];
+      return new Dictionary<string, ScottPlot.IAxis>
+      {
+         ["x"] = _plot.Plot.Axes.Bottom, ["y"] = _plot.Plot.Axes.Left, ["right"] = _plot.Plot.Axes.Right
+      };
+   }
+   private void SaveViewport()
+   {
+      if (!_userViewport || _renderedViewportState is null) return;
+      foreach (var (id, axis) in ViewportAxes())
+         if (double.IsFinite(axis.Min) && double.IsFinite(axis.Max) && axis.Max > axis.Min)
+            _renderedViewportState.Ranges[id] = (axis.Min, axis.Max);
+   }
+   private void ChangeViewport()
+   {
+      SaveViewport();
+      _renderedViewportState = ViewportState;
+      _userViewport = false;
+      _restoreViewport = true;
+   }
+   private void RestoreViewport()
+   {
+      if (!_restoreViewport) return;
+      _restoreViewport = false;
+      if (_renderedViewportState?.Ranges.Count is not > 0) return;
+      foreach (var (id, axis) in ViewportAxes())
+         if (_renderedViewportState.Ranges.TryGetValue(id, out var range)) axis.Range.Set(range.Min, range.Max);
+      _userViewport = true;
+      _renderer?.ConstrainRanges();
    }
 
    /// <summary>
@@ -315,10 +390,11 @@ public sealed class OperationPlot : ContentControl
    private static void ViewportChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)
    {
       var control=(OperationPlot)d;if(control._plot is null||e.NewValue is not PlotViewportRequest request)return;
-      if(request.Scale==0){control._userViewport=false;control.Schedule(true);return;}
+      if(request.Scale==0){control._renderedViewportState?.Ranges.Clear();control.ViewportState?.Ranges.Clear();control._userViewport=false;control.Schedule(true);return;}
       foreach(var a in control._renderer?.Axes.Values??Enumerable.Empty<ScottPlot.IAxis>()){var center=(a.Min+a.Max)/2;var half=(a.Max-a.Min)*request.Scale/2;a.Range.Set(center-half,center+half);}
       control._userViewport=true;
       control._renderer?.ConstrainRanges();
+      control.SaveViewport();
       control._plot.Refresh();
    }
 
@@ -396,10 +472,23 @@ public sealed class OperationPlot : ContentControl
       if (!InViewport() || (!RenderEmpty && Series?.Count is not > 0)) { Release(); return; }
       if(Configuration is null&&ConfigurationId.Length>0&&_resolvedConfiguration is null
          && !(_configurationLoaded&&(_resolvedId.Length==0||UseBasicStyleWhenMissingConfiguration))){Release();return;}
-      if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)Release();
+      if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)
+      {
+         // 配置模式切回基础图时重置图形内容，不替换 WPF 表面。
+         _renderer.Reset(_plot!.Plot);
+         _renderer = null;
+         _plot.Plot.Axes.Bottom.IsVisible = _plot.Plot.Axes.Left.IsVisible = true;
+         _plot.Plot.Axes.Right.IsVisible = Series?.Any(s => s.RightAxis) == true;
+         _plot.Plot.Axes.DefaultGrid.IsVisible = true;
+      }
       var scale = _autoscale || _plot is null; _autoscale = false;
-      if (_plot is null) { _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++; }
-      Draw(scale);
+      if (_plot is null)
+      {
+         _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++;
+         _renderedViewportState = ViewportState;
+         _restoreViewport = true;
+      }
+      Draw(scale && !_userViewport);
    }
    /// <summary>
    /// 将配置颜色转换为绘图库使用的颜色值。
@@ -421,6 +510,7 @@ public sealed class OperationPlot : ContentControl
          if(PlotConfigurationRules.Validate(configuration) is { } error){ErrorText=error;return;}
          _renderer??=new ConfiguredPlotRenderer();
          _renderer.Draw(plot,configuration,Series??Array.Empty<OperationCurveSeries>(),Color(Surface),Color(AxisBrush),autoscale,ShowConfigurationHeading);
+         RestoreViewport();
          ErrorText=_renderer.MissingSources;_plot.Refresh();DrawCount++;OperationStartupMetrics.Mark("first-plot-drawn");return;
       }
       plot.Clear();
@@ -447,6 +537,7 @@ public sealed class OperationPlot : ContentControl
          if (series.RightAxis) line.Axes.YAxis = plot.Axes.Right;
       }
       if (autoscale && Series?.Count > 0) plot.Axes.AutoScale();
+      RestoreViewport();
       _plot.Refresh();
       DrawCount++;
       OperationStartupMetrics.Mark("first-plot-drawn");

@@ -47,12 +47,14 @@ public static class OperationChartInstances
             void Add(int scan, MeasurementPoint? point)
             {
                 var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
-                var title = point is not null ? $"{name} · {point.Name}" : count > 1 ? Language.LangService.Instance.Format("Ui0Run1", name, scan) : name;
+                var title = point is not null ? $"{name} · {point.Name}" : name;
+                if (count > 1) title = Language.LangService.Instance.Format("Ui0Run1", title, scan);
                 result.Add(new(OperationChartIdentity.Create(actionId, node.Id, scan, point?.PointId), title,
                     type.Name, type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.X)?.Title ?? "X",
                     type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.Y)?.Title ?? "Y")
                 {
                     PlotTypes = plotTypes, PlotConfigId = type.ConfigId, ActionId = actionId, NodeId = node.Id, ScanNumber = scan,
+                    NodeName = name, PointId = point?.PointId, PointName = point?.Name ?? "", PointPosition = point?.Position ?? 0,
                     ComparisonEnabled = type.ComparisonEnabled, ComparisonName = type.Name,
                     StationName = station.Info?.Description ?? "", StationLabelColor = station.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
                     ConfigurationSnapshot = type.Snapshot()

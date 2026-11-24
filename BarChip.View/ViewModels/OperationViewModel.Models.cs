@@ -115,11 +115,11 @@ public partial class OperationViewModel
         SelectedStation = null;
         DetailTab = 0;
         foreach (var station in Stations) station.Temperature.Dispose();
-        Stations.Clear(); Charts.Clear(); ChartRows.Clear();
+      Stations.Clear(); Charts.Clear(); ChartRows.Clear(); StationChartRows.Clear(); FocusedChartStation = null;
         Settings = _context.Condition!.OperationCondition;
         PropertyChangedEventManager.AddHandler(Settings, OnSettingsChanged, "");
         var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId);
-        PublishMagazine(type, PrepareMagazine(type, Settings.ChipsPerBar, Settings.Mode, $"{_boxSequence + 1:000}"));
+        PublishMagazine(type, PrepareMagazine(type, Settings.Mode, $"{_boxSequence + 1:000}"));
         SynchronizeStations();
         RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
         if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";

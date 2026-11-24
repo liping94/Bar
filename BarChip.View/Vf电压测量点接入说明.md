@@ -1,5 +1,7 @@
 # Vf 电压测量点接入说明
 
+计量点条件页现已采用[计量点工作台](计量点工作台说明.md)。下文“电压卡片”对应工作台中的 Vf 类别，条件 DTO、`VoltageMeteringViewModel` 和独立来源保持一致；显示布局以工作台的表格及详情模板为准。
+
 本文以“Vf 电压计算”为完整案例，说明如何把一个新的测量结果集合接入测试条件、参数分档、合格判断、结果快照、存储和 CSV 指标目录。
 
 本文使用当前项目中的名称 `StationCondition.VoltageCondition`。早期讨论中的 `VfCondition` 指的是同一用途的属性，实际接入时统一使用 `VoltageCondition`，不要同时维护两个属性。

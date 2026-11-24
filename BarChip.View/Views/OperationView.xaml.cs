@@ -24,6 +24,7 @@ namespace BarChip.View.Views
       private OperationViewModel? _chartPage;
       private Dialog? _chartDialog;
       private IInputElement? _chartReturnFocus;
+      private bool _updatingChartLayout;
       /// <summary>
       /// 初始化 OperationView 实例。
       /// </summary>
@@ -112,6 +113,8 @@ namespace BarChip.View.Views
       private void OnChartPageChanged(object? sender, PropertyChangedEventArgs e)
       {
          if (e.PropertyName == nameof(OperationViewModel.ExpandedChart)) SynchronizeChartDialog();
+         if (e.PropertyName is nameof(OperationViewModel.StationGroupColumnCount)
+             or nameof(OperationViewModel.ChartStationCount) or nameof(OperationViewModel.FocusedChartStation)) UpdateChartColumns();
       }
       /// <summary>
       /// 同步展开的图表弹窗。
@@ -166,13 +169,49 @@ namespace BarChip.View.Views
       /// <param name="sender">触发事件的对象。</param>
       /// <param name="e">事件参数。</param>
       private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
+      private void OnStationChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
       /// <summary>
       /// 更新图表分栏数。
       /// </summary>
       private void UpdateChartColumns()
       {
-         if (DataContext is OperationViewModel page && ChartList.ActualWidth > 0)
-            page.ChartColumnCount = Math.Clamp((int)((ChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth) / 400), 1, 3);
+         if (_updatingChartLayout) return;
+         _updatingChartLayout = true;
+         try
+         {
+            if (DataContext is OperationViewModel page && ChartList.ActualWidth > 0)
+               page.ChartColumnCount = Math.Clamp((int)((ChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth) / 400), 1, 3);
+            if (DataContext is OperationViewModel stationPage && StationChartList.ActualWidth > 0)
+            {
+               var availableWidth = Math.Max(1, StationChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth);
+               var charts = (stationPage.FocusedChartStation is { } focused ? new[] { focused } : stationPage.Stations.ToArray())
+                  .SelectMany(s => s.Charts);
+               var yAxes = charts.Select(c => c.ConfigurationSnapshot?.Axes.Count(a => a.Visible
+                  && a.Direction == Models.PlotAxisDirection.Y) ?? 1).DefaultIfEmpty(1).Max();
+               // 多轴图先保证绘图宽度，再换行；不能因为节点多就把图高压缩到不可读。
+               var minimumWidth = 350 + Math.Max(0, yAxes - 1) * 24;
+               stationPage.StationChartColumnCount = Math.Clamp((int)(availableWidth / minimumWidth), 1, 4);
+               var chartWidth = availableWidth / stationPage.VisibleStationColumnCount / stationPage.StationGroupColumnCount - 60;
+               var dataWidth = Math.Max(200, chartWidth - 90 - yAxes * 34);
+               var stations = stationPage.FocusedChartStation is { } selected ? new[] { selected }
+                  : stationPage.Stations.Where(s => s.ChartGroups.Count > 0).ToArray();
+               var groupRows = stations.Select(s => s.ChartGroups.Chunk(stationPage.StationGroupColumnCount)
+                  // 标题、点位选择和工具栏固定单行，所有组使用相同的标题高度。
+                  .Select(_ => 47d).ToArray()).ToArray();
+               var stationRows = stationPage.IsStationChartFocused ? 1 : (int)Math.Ceiling((double)stationPage.ChartStationCount / stationPage.VisibleStationColumnCount);
+               var availableHeight = Math.Max(1, StationChartList.ActualHeight - 8);
+               // 工位卡片有独立滚动区。节点再多也不把下一行工位推到所有节点之后。
+               var panelHeight = Math.Max(310, Math.Floor(availableHeight / Math.Clamp(stationRows, 1, 2)));
+               OperationLayout.SetStationPanelHeight(this, panelHeight);
+               var bodyHeight = panelHeight - 42;
+               var twoRowsOverhead = groupRows.Select(rows => rows.Take(2).Sum()).DefaultIfEmpty(94).Max();
+               var visibleRows = groupRows.Any(rows => rows.Length > 1) && bodyHeight >= 440 + twoRowsOverhead ? 2 : 1;
+               var overhead = groupRows.Select(rows => rows.Take(visibleRows).Sum()).DefaultIfEmpty(47).Max();
+               var fittedHeight = (bodyHeight - overhead) / visibleRows;
+               OperationLayout.SetChartPlotHeight(this, Math.Round(Math.Clamp(Math.Min(dataWidth * .62 + 58, fittedHeight), 220, 320)));
+            }
+         }
+         finally { _updatingChartLayout = false; }
       }
       /// <summary>
       /// 在槽位控件加载后定位当前起始槽位。

@@ -527,7 +527,7 @@
         const finished = scenario === "finished";
         const active = finished ? 59 : scenario === "spectrum" ? 18 + index % 5 : scenario === "mixed" ? [0,18,2,33][index % 4] : 0;
         items.forEach((chart, i) => { if (finished || i < active) { chart.progress = 1; chart.status = chart.outcome; } });
-        if(!finished) {items[active].progress = .16 + (index % 5) * .085; items[active].status = "acquiring";}
+        if(!finished) {items[active].progress = scenario === "spectrum" ? .56 + (index % 5) * .04 : .16 + (index % 5) * .085; items[active].status = "acquiring";}
         return {id, index, name: `工位 ${String(index + 1).padStart(2,"0")}`, color:colors[index % colors.length],
             temperature: index % 2 ? 85 : 25, charts:items, rate:.019 + (index % 7)*.0027,
             state:{selected:items[active].key,active,following:true,pinned:[items[0].key,items[1].key],compare:[],comparing:false,run:finished?"finished":"ready"},
@@ -795,55 +795,144 @@
 
 
 
-    /* 总览始终读取所属工位的采集位置，详情选择不会改变总览。 */
+    /*
+     * 工位各自保存实时图与保留槽。槽位身份不变，只切换其图表 key，
+     * 因此浏览历史不会销毁相邻的实时图，也不会改变采集游标。
+     */
+    const monitorId=(station,slot)=>station.id+":"+slot;
+    function releaseMonitorPlot(id) {
+        const plot=livePlots.get(id); if(!plot) return;
+        liveViews.set(id,plot.views); plot.destroy(); livePlots.delete(id);
+    }
+    function watchOptions(station,select) {
+        const groups=new Map();
+        for(const chart of station.charts) {
+            if(!groups.has(chart.nodeId)) groups.set(chart.nodeId,[]);
+            groups.get(chart.nodeId).push(chart);
+        }
+        select.innerHTML=[...groups.values()].map(items=>'<optgroup label="'+escapeHtml(items[0].nodeName)+'">'+items.map(chart=>'<option value="'+chart.key+'">'+escapeHtml(chart.label+' · '+statusNames[chart.status])+'</option>').join('')+'</optgroup>').join('');
+    }
+    function createMonitorPanel(station,slot,key=null) {
+        const id=monitorId(station,slot), live=slot==='live';
+        const panel=document.createElement('article'); panel.className='plot-card monitor-panel'; panel.dataset.panel=id; panel.dataset.slot=slot; panel.dataset.station=station.id;
+        panel.innerHTML='<div class="monitor-heading"><div class="monitor-heading-row"><span class="monitor-source">'+(live?'当前采集':'保留图表')+'</span><span class="monitor-status tag"></span><div class="monitor-actions">'+
+            (live?'<button class="quiet" data-monitor-action="keep" title="将当前图留在本工位，继续采集时不会切走">留图</button>':'<button class="icon quiet" data-monitor-action="remove" title="移除保留图" aria-label="移除 '+station.name+' 保留图">×</button>')+
+            '<button class="icon quiet" data-monitor-action="expand" title="放大图表" aria-label="放大 '+station.name+' '+(live?'当前采集图':'保留图')+'">⤢</button></div></div>'+
+            (live?'<div class="monitor-chart-title"></div>':'<select class="monitor-chart-select" aria-label="'+station.name+' 保留图表选择"></select>')+
+            '</div><div class="plot-host" title="Ctrl + 滚轮缩放，拖动平移"></div><div class="plot-footer"><div class="legend"></div>'+
+            (live?'':'<div class="monitor-paging"><button class="quiet" data-monitor-action="previous" title="查看本工位上一张图" aria-label="上一张保留图">←</button><button class="quiet" data-monitor-action="next" title="查看本工位下一张图" aria-label="下一张保留图">→</button></div>')+'</div>';
+        if(!live) {watchOptions(station,panel.querySelector('select')); panel.querySelector('select').value=key;}
+        monitorPanels.set(id,panel); return panel;
+    }
+    function syncMonitorPanels(station) {
+        const grid=liveCards.get(station.id).querySelector('.monitor-grid');
+        const slots=new Set(['live',...station.watch.map(item=>item.slot)]);
+        for(const panel of [...grid.children]) {
+            if(slots.has(panel.dataset.slot)) continue;
+            releaseMonitorPlot(panel.dataset.panel); monitorPanels.delete(panel.dataset.panel); panel.remove();
+        }
+        if(!monitorPanels.has(monitorId(station,'live'))) grid.append(createMonitorPanel(station,'live'));
+        for(const watch of station.watch) {
+            if(!monitorPanels.has(monitorId(station,watch.slot))) grid.append(createMonitorPanel(station,watch.slot,watch.key));
+        }
+        grid.dataset.count=1+station.watch.length;
+    }
+    function addWatch(station,key=null) {
+        if(!key) {
+            const selected=new Set(station.watch.map(item=>item.key)); selected.add(stationCurrent(station).key);
+            // 先取最近有数据的历史图；原位选择器仍可选全部待测项。
+            const candidate=[...station.charts].reverse().find(chart=>hasData(chart)&&!selected.has(chart.key))
+                ||station.charts.find(chart=>!selected.has(chart.key));
+            if(!candidate) {announce('本工位的全部图表已在监控区'); return;}
+            key=candidate.key;
+        }
+        const existing=station.watch.find(item=>item.key===key);
+        if(existing) {monitorPanels.get(monitorId(station,existing.slot))?.querySelector('select').focus({preventScroll:true}); return;}
+        station.watch.push({slot:'watch-'+station.nextWatch++,key});
+        syncMonitorPanels(station); layoutOverview();
+        monitorPanels.get(monitorId(station,station.watch.at(-1).slot)).querySelector('select').focus({preventScroll:true});
+        announce(station.name+' 已保留 '+chartModel(chartOf(key)).title);
+    }
+    function changeWatch(station,slot,key) {
+        const watch=station.watch.find(item=>item.slot===slot), chart=chartOf(key);
+        if(!watch||chart?.stationId!==station.id) return;
+        watch.key=key; renderStation(station); announce(station.name+' 保留图切换为 '+chartModel(chart).title);
+    }
     function buildOverview() {
-        for(const plot of livePlots.values()) plot.destroy(); livePlots.clear(); liveCards.clear();
-        $("station-grid").replaceChildren();
+        for(const plot of livePlots.values()) plot.destroy(); livePlots.clear(); liveCards.clear(); monitorPanels.clear();
+        $('station-grid').replaceChildren();
         for(const station of stations) {
-            const card=document.createElement("article"); card.className="plot-card live-card"; card.dataset.station=station.id;
-            card.style.setProperty("--station-color",station.color); card.setAttribute("aria-label",station.name+" 实时图表");
-            card.innerHTML=`<div class="plot-heading"><div class="plot-title-group"><div class="station-identity"><span class="station-index">${station.name}</span><span class="live-status tag"></span><span class="temperature number">${(station.temperature+.1).toFixed(1)} °C</span></div></div><div class="plot-actions"><button class="quiet" data-station-action="detail" title="打开本工位的全部 60 张图表">详情</button><button class="icon quiet" data-station-action="expand" title="放大本工位实时图表" aria-label="放大 ${station.name} 实时图表">⤢</button></div></div><div class="plot-subtitle"><span class="live-chart-title"></span><span class="live-chip number">B${String(station.index+1).padStart(3,"0")} · Chip ${23+station.index}</span></div><div class="plot-host" title="Ctrl + 滚轮缩放，拖动平移"></div><div class="plot-footer"><div class="legend"></div><div class="live-controls"><button class="soft" data-station-action="toggle"></button><button class="quiet live-stop" data-station-action="stop" title="停止本工位" aria-label="停止 ${station.name}">■</button></div></div><div class="progress-track" role="progressbar" aria-label="${station.name} 图表采集进度" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><span></span></div>`;
-            $("station-grid").append(card); liveCards.set(station.id,card);
-            renderStation(station, false);
+            const card=document.createElement('section'); card.className='monitor-station'; card.dataset.station=station.id;
+            card.style.setProperty('--station-color',station.color); card.setAttribute('aria-label',station.name+' 图表监控');
+            card.innerHTML='<header class="station-heading"><div class="station-identity"><span class="station-index">'+station.name+'</span><span class="live-status tag"></span><span class="temperature number">'+(station.temperature+.1).toFixed(1)+' °C</span></div><div class="station-tools"><button data-station-action="add" title="在当前监控区增加一张可切换的图表">＋ 图表</button><button class="quiet" data-station-action="detail" title="全部 60 张图表的目录与光谱对比">目录 / 对比</button><button class="soft" data-station-action="toggle"></button><button class="quiet" data-station-action="stop" title="停止本工位" aria-label="停止 '+station.name+'">■</button></div></header><div class="monitor-grid"></div><div class="progress-track" role="progressbar" aria-label="'+station.name+' 图表采集进度" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><span></span></div>';
+            $('station-grid').append(card); liveCards.set(station.id,card); syncMonitorPanels(station); renderStation(station,false);
         }
         layoutOverview();
     }
-    function renderStation(station, draw=true) {
-        const card=liveCards.get(station.id), chart=stationCurrent(station), mode=station.state.run;
-        card.dataset.key=chart.key; card.dataset.run=mode; card.dataset.active=station.state.active; card.dataset.progress=chart.progress.toFixed(4);
-        card.querySelector(".live-chart-title").textContent=`${chart.nodeName} · ${chart.point===null?`第 ${chart.scan} 次`:chart.label}`;
-        const tag=card.querySelector(".live-status"); tag.textContent=runNames[mode];
-        tag.className=`live-status tag ${mode==="running"?"blue":mode==="finished"?"green":""}`;
-        const toggle=card.querySelector('[data-station-action="toggle"]');
-        toggle.textContent=mode==="running"?"暂停":mode==="paused"?"继续":mode==="finished"?"已完成":"开始"; toggle.disabled=mode==="finished";
-        card.querySelector('[data-station-action="stop"]').disabled=!["running","paused"].includes(mode);
-        const progress=station.charts.filter(terminal).length;
-        card.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",progress);
-        card.querySelector(".progress-track span").style.width=`${(station.state.active+chart.progress)/60*100}%`;
-        drawLegend(card.querySelector(".legend"),chartModel(chart));
-        if(draw) {
-            const rect=card.getBoundingClientRect(), scroll=$("overview-scroll").getBoundingClientRect();
-            const visible=scroll.height>0&&rect.bottom>scroll.top&&rect.top<scroll.bottom;
-            let plot=livePlots.get(station.id);
-            if(visible) {
-                if(!plot) {
-                    plot=new PlotView(card.querySelector(".plot-host"),()=>chartModel(stationCurrent(station)));
-                    if(liveViews.has(station.id)) plot.views=liveViews.get(station.id);
-                    livePlots.set(station.id,plot);
-                }
-                plot.draw();
-            } else if(plot) {
-                liveViews.set(station.id,plot.views); plot.destroy(); livePlots.delete(station.id);
+    function renderMonitorPanel(station,slot,key,draw) {
+        const id=monitorId(station,slot), panel=monitorPanels.get(id), chart=chartOf(key);
+        if(!panel||!chart) return;
+        panel.dataset.key=key; panel.dataset.status=chart.status; panel.setAttribute('aria-label',station.name+' '+chartModel(chart).title);
+        const tag=panel.querySelector('.monitor-status'); tag.textContent=statusNames[chart.status];
+        tag.className='monitor-status tag '+(chart.status==='error'?'red':chart.status==='complete'?'green':chart.status==='acquiring'?'blue':'');
+        if(slot==='live') {
+            const title=panel.querySelector('.monitor-chart-title'); title.textContent=chartModel(chart).title; title.title=title.textContent;
+            const keep=panel.querySelector('[data-monitor-action="keep"]');
+            keep.disabled=station.watch.some(item=>item.key===key); keep.textContent=keep.disabled?'已留图':'留图';
+            panel.querySelector('.monitor-source').textContent=station.state.run==='finished'?'最后采集':'当前采集';
+        } else {
+            const select=panel.querySelector('select');
+            for(const option of select.options) {
+                const item=chartOf(option.value), text=item.label+' · '+statusNames[item.status];
+                if(option.textContent!==text) option.textContent=text;
             }
+            if(select.value!==key) select.value=key;
+            const index=station.charts.indexOf(chart);
+            panel.querySelector('[data-monitor-action="previous"]').disabled=index<=0;
+            panel.querySelector('[data-monitor-action="next"]').disabled=index>=station.charts.length-1;
         }
+        drawLegend(panel.querySelector('.legend'),chartModel(chart));
+        if(!draw) return;
+        const rect=panel.getBoundingClientRect(), scroll=$('overview-scroll').getBoundingClientRect();
+        const visible=viewMode==='live'&&scroll.height>0&&rect.bottom>scroll.top&&rect.top<scroll.bottom;
+        let plot=livePlots.get(id);
+        if(visible) {
+            if(!plot) {
+                // 模型从面板的稳定槽位读取，选图与实时推进互不抢占。
+                plot=new PlotView(panel.querySelector('.plot-host'),()=>chartModel(chartOf(panel.dataset.key)));
+                if(liveViews.has(id)) plot.views=liveViews.get(id);
+                livePlots.set(id,plot);
+            }
+            plot.draw();
+        } else releaseMonitorPlot(id);
+    }
+    function renderStation(station,draw=true) {
+        const card=liveCards.get(station.id), chart=stationCurrent(station), mode=station.state.run;
+        if(!card) return;
+        card.dataset.key=chart.key; card.dataset.run=mode; card.dataset.active=station.state.active; card.dataset.progress=chart.progress.toFixed(4);
+        const tag=card.querySelector('.live-status'); tag.textContent=runNames[mode];
+        tag.className='live-status tag '+(mode==='running'?'blue':mode==='finished'?'green':'');
+        const toggle=card.querySelector('[data-station-action="toggle"]');
+        toggle.textContent=mode==='running'?'暂停':mode==='paused'?'继续':mode==='finished'?'已完成':'开始'; toggle.disabled=mode==='finished';
+        card.querySelector('[data-station-action="stop"]').disabled=!['running','paused'].includes(mode);
+        card.querySelector('[role="progressbar"]').setAttribute('aria-valuenow',station.charts.filter(terminal).length);
+        card.querySelector('.progress-track span').style.width=((station.state.active+chart.progress)/60*100)+'%';
+        renderMonitorPanel(station,'live',chart.key,draw);
+        for(const watch of station.watch) renderMonitorPanel(station,watch.slot,watch.key,draw);
     }
     function layoutOverview() {
-        const width=$("overview-scroll").clientWidth-4;
-        const preferred=stations.length<=4?2:stations.length<=6?3:4;
-        const columns=Math.max(1,Math.min(preferred,Math.floor((width+10)/320)));
-        $("station-grid").style.gridTemplateColumns=`repeat(${columns}, minmax(0, 1fr))`;
-        $("station-grid").style.gridTemplateRows=`repeat(${Math.ceil(stations.length/columns)}, minmax(238px, 1fr))`;
-        $("station-grid").dataset.columns=columns;
+        const width=$('overview-scroll').clientWidth-4;
+        const columns=Math.max(1,Math.min(3,stations.length,Math.floor((width+12)/632)));
+        $('station-grid').style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';
+        const cardWidth=(width-12*(columns-1))/columns;
+        const panelColumns=Math.max(1,Math.floor((cardWidth-22+9)/289));
+        const rows=[];
+        // 超出可读尺寸时增加滚动行，图表不随工位数无限缩小。
+        for(let i=0;i<stations.length;i+=columns) {
+            const panelRows=Math.max(...stations.slice(i,i+columns).map(station=>Math.ceil((1+station.watch.length)/panelColumns)));
+            rows.push('minmax('+(59+panelRows*260+(panelRows-1)*9)+'px,1fr)');
+        }
+        $('station-grid').style.gridTemplateRows=rows.join(' '); $('station-grid').dataset.columns=columns;
         for(const station of stations) renderStation(station);
     }
     function openDetail(station, opener) {
@@ -904,9 +993,7 @@
         if(detailChanged) {refresh(); if(state.following&&!state.comparing) locateActive();}
         else {mainPlot?.draw(); for(const plot of pinPlots.values()) plot.draw(); if(anyChanged) refreshExpanded(); else expandedPlot?.draw(); updateControls();}
         syncTimer(); refreshResults(anyChanged);
-        if(anyChanged&&viewMode==="live"&&stations.every(station=>station.state.run==="finished")) {
-            setViewMode("results"); announce("全部工位采集结束，可逐张查看全部图表");
-        }
+        if(anyChanged&&stations.every(station=>station.state.run==="finished")) announce("全部工位采集结束，当前图与保留图继续留在监控区");
     }
     function resetAll() {
         stopTimer();
@@ -921,7 +1008,7 @@
         const count=Number($("station-count").value), scenario=$("demo-scenario").value;
         stations=Array.from({length:count},(_,index)=>createStation(index,scenario));
         lookup=new Map(stations.flatMap(station=>station.charts.map(chart=>[chart.key,chart])));
-        $("overview-scroll").scrollTop=0; renderMagazine(); buildOverview(); renderResultStations(); renderResultNodes(); setViewMode(scenario==="finished"?"results":viewMode); updateControls(); announce(`已加载 ${count} 个工位`);
+        $("overview-scroll").scrollTop=0; renderMagazine(); buildOverview(); renderResultStations(); renderResultNodes(); setViewMode(viewMode); updateControls(); announce(`已加载 ${count} 个工位`);
     }
     function showExpanded(source,opener) {
         if($("expanded-dialog").open) return;
@@ -966,12 +1053,30 @@
     new ResizeObserver(layoutOverview).observe($("overview-scroll"));
     $("overview-scroll").addEventListener("scroll",()=>{for(const station of stations) renderStation(station);},{passive:true});
     $("station-grid").addEventListener("click",event=>{
-        const button=event.target.closest('[data-station-action]'), card=event.target.closest(".live-card"); if(!button||!card) return;
+        const panelButton=event.target.closest("[data-monitor-action]"), panel=event.target.closest(".monitor-panel");
+        if(panelButton&&panel) {
+            const station=stations.find(s=>s.id===panel.dataset.station), action=panelButton.dataset.monitorAction, slot=panel.dataset.slot;
+            if(action==="expand") showExpanded(slot==="live"?{station}:{key:panel.dataset.key},panelButton);
+            else if(action==="keep") addWatch(station,panel.dataset.key);
+            else if(action==="remove") {
+                station.watch=station.watch.filter(item=>item.slot!==slot); syncMonitorPanels(station); layoutOverview();
+                liveCards.get(station.id).querySelector('[data-station-action="add"]').focus({preventScroll:true});
+            } else {
+                const index=station.charts.findIndex(chart=>chart.key===panel.dataset.key), step=action==="previous"?-1:1;
+                const chart=station.charts[index+step]; if(chart) changeWatch(station,slot,chart.key);
+            }
+            return;
+        }
+        const button=event.target.closest('[data-station-action]'), card=event.target.closest(".monitor-station"); if(!button||!card) return;
         const station=stations.find(s=>s.id===card.dataset.station), action=button.dataset.stationAction;
         if(action==="detail") openDetail(station,button);
-        else if(action==="expand") showExpanded({station},button);
+        else if(action==="add") addWatch(station);
         else if(action==="toggle") stationAction(station,station.state.run==="running"?"pause":station.state.run==="paused"?"resume":"start");
         else stationAction(station,action);
+    });
+    $("station-grid").addEventListener("change",event=>{
+        const select=event.target.closest(".monitor-chart-select"), panel=event.target.closest(".monitor-panel"); if(!select||!panel) return;
+        changeWatch(stations.find(s=>s.id===panel.dataset.station),panel.dataset.slot,select.value);
     });
     $("directory-trigger").addEventListener("click",()=>{$("directory-dialog").append($("directory")); $("directory-dialog").showModal(); $("chart-search").focus();});
     $("directory-close").addEventListener("click",()=>$("directory-dialog").close());
@@ -1020,8 +1125,8 @@
     });
     document.addEventListener("click",event=>{
         const legend=event.target.closest(".legend"), button=event.target.closest("button[data-series]"); if(!legend||!button) return;
-        const live=legend.closest(".live-card"), pin=legend.closest(".pin-card"), result=legend.closest(".gallery-card");
-        const model=result?chartModel(chartOf(result.dataset.resultKey)):live?chartModel(stationCurrent(stations.find(s=>s.id===live.dataset.station))):pin?chartModel(chartOf(pin.dataset.key)):legend.id==="main-legend"?mainModel():expandedPlot?.model();
+        const monitor=legend.closest(".monitor-panel"), pin=legend.closest(".pin-card"), result=legend.closest(".gallery-card");
+        const model=result?chartModel(chartOf(result.dataset.resultKey)):monitor?chartModel(chartOf(monitor.dataset.key)):pin?chartModel(chartOf(pin.dataset.key)):legend.id==="main-legend"?mainModel():expandedPlot?.model();
         if(!model) return;
         const hidden=hiddenSeries.get(model.key)||new Set(); if(hidden.has(button.dataset.series)) hidden.delete(button.dataset.series); else hidden.add(button.dataset.series);
         hiddenSeries.set(model.key,hidden); for(const station of stations) renderStation(station); refresh();

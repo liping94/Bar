@@ -20,6 +20,8 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     private bool _updatingModules;
     private readonly HashSet<ModelCopyModule> _requestedModules = new();
     private bool _closeAfterDiscard;
+    private bool _refreshing;
+    private int _loadVersion;
     private void RaisePropertyChanged(string name) => OnPropertyChanged(name);
 
     [Language.LocalizedProperty] public string ActiveModelName => Models.FirstOrDefault(item => item.IsCurrent)?.Name ?? Language.LangService.Instance.GetValue("UiNotSelected");
@@ -38,7 +40,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     public bool IsInteractive => !IsBusy && !IsConfirmationOpen;
     public bool CanRespond => !IsBusy;
     public bool CanBrowse => IsInteractive && !IsCreating;
-    public bool CanCreate => IsInteractive && IsCreating && string.IsNullOrEmpty(CopyDependencyError);
+    public bool CanCreate => IsInteractive && IsCreating && (!IsCopying || SelectedSource?.IsLoaded == true) && string.IsNullOrEmpty(CopyDependencyError);
     public bool IsConfirmationOpen => IsDeleteConfirmOpen || IsUnsavedOpen || IsDiscardConfirmOpen;
     public bool IsDiscardConfirmOpen { get; private set { if (SetProperty(ref field, value)) NotifyInteraction(); } }
     public string CopyDependencyError { get; private set => SetProperty(ref field, value); } = "";
@@ -138,17 +140,20 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     [CustomValidation(typeof(TestModelDialogViewModel), nameof(ValidateCode))]
     public string NewCode { get; set => SetProperty(ref field, value ?? "", true); } = "";
 
-    public static ValidationResult? ValidateName(string value, ValidationContext context) =>
-        ((TestModelDialogViewModel)context.ObjectInstance).Models.Any(item => item.Name.Equals(value?.Trim(), StringComparison.OrdinalIgnoreCase))
+    public static ValidationResult? ValidateName(string value, ValidationContext context)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return ValidationResult.Success;
+        try { TestModelStore.ValidatePlanName(value.Trim()); }
+        catch (ArgumentException ex) { return new ValidationResult(ex.Message); }
+        return ((TestModelDialogViewModel)context.ObjectInstance).Models.Any(item => item.Name.Equals(value.Trim(), StringComparison.OrdinalIgnoreCase))
             ? new ValidationResult(Language.LangService.Instance.GetValue("UiThisModelNameAlreadyExists")) : ValidationResult.Success;
+    }
 
     public static ValidationResult? ValidateCode(string value, ValidationContext context)
     {
         if (string.IsNullOrWhiteSpace(value)) return ValidationResult.Success;
-        if (!System.Text.RegularExpressions.Regex.IsMatch(value.Trim(), "^[A-Za-z0-9][A-Za-z0-9_-]*$"))
-            return new ValidationResult(Language.LangService.Instance.GetValue("UiStartWithALetterOrNumberOnlyLettersNumbers"));
-        return ((TestModelDialogViewModel)context.ObjectInstance).Models.Any(item => item.Code.Equals(value.Trim(), StringComparison.OrdinalIgnoreCase))
-            ? new ValidationResult(Language.LangService.Instance.GetValue("UiThisModelCodeAlreadyExists")) : ValidationResult.Success;
+        return System.Text.RegularExpressions.Regex.IsMatch(value.Trim(), "^[A-Za-z0-9][A-Za-z0-9_-]*$")
+            ? ValidationResult.Success : new ValidationResult(Language.LangService.Instance.GetValue("UiStartWithALetterOrNumberOnlyLettersNumbers"));
     }
     /// <summary>
     /// 当前选中的数量。
@@ -200,7 +205,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     /// <summary>
     /// 是否允许使用当前配置。
     /// </summary>
-    public bool CanUse => SelectedModel is { IsCurrent: false } && CanBrowse;
+    public bool CanUse => SelectedModel is { IsCurrent: false, IsLoaded: true } && CanBrowse;
 
     /// <summary>
     /// 当前选中的型号或编辑模型。
@@ -213,17 +218,41 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
             if (!SetProperty(ref field, value)) return;
             IsCreating = false;
             IsDeleteConfirmOpen = false;
-            DetailGroups = new[]
-            {
-                DetailGroup("operation", Language.LangService.Instance.GetValue("UiRunAndStations"), OperationModules),
-                DetailGroup("test", Language.LangService.Instance.GetValue("UiStationTestParameters"), TestModules),
-                DetailGroup("common", Language.LangService.Instance.GetValue("TsvMenuOther"), CommonModules)
-            };
-            foreach (var name in new[] { nameof(DetailTitle), nameof(DetailCode), nameof(DetailStations),
-                nameof(DetailModules), nameof(DetailSummary), nameof(DetailUpdated), nameof(CanDelete), nameof(CanUse),
-                nameof(DetailGroups), nameof(DetailStationNames), nameof(HasSelectedModel), nameof(HasNoSelection), nameof(HasNoStations),
-                nameof(IsSelectedCurrent), nameof(UseLabel), nameof(FooterHint) }) RaisePropertyChanged(name);
+            NotifySelectedDetails();
+            if (!_refreshing && value is not null) _ = LoadItemAsync(value);
+
         }
+    }
+
+    private void NotifySelectedDetails()
+    {
+        DetailGroups = new[]
+        {
+            DetailGroup("operation", Language.LangService.Instance.GetValue("UiRunAndStations"), OperationModules),
+            DetailGroup("test", Language.LangService.Instance.GetValue("UiStationTestParameters"), TestModules),
+            DetailGroup("common", Language.LangService.Instance.GetValue("TsvMenuOther"), CommonModules)
+        };
+        foreach (var name in new[] { nameof(DetailTitle), nameof(DetailCode), nameof(DetailStations),
+            nameof(DetailModules), nameof(DetailSummary), nameof(DetailUpdated), nameof(CanDelete), nameof(CanUse),
+            nameof(DetailGroups), nameof(DetailStationNames), nameof(HasSelectedModel), nameof(HasNoSelection), nameof(HasNoStations),
+            nameof(IsSelectedCurrent), nameof(UseLabel), nameof(FooterHint) }) RaisePropertyChanged(name);
+    }
+
+    /// <summary>只读取正在查看或作为复制来源的文件，异常保留在当前窗口。</summary>
+    private async Task LoadItemAsync(TestModelListItemViewModel item)
+    {
+        if (_context.Models is null) return;
+        var version = ++_loadVersion;
+        IsBusy = true; Error = "";
+        try
+        {
+            var package = await _context.Models.LoadAsync(item.Id);
+            item.SetSavedDetails(package, _context.Models.AvailableModules(package));
+            if (ReferenceEquals(SelectedModel, item)) NotifySelectedDetails();
+            if (ReferenceEquals(SelectedSource, item)) UpdateSource();
+        }
+        catch (Exception ex) { if (version == _loadVersion) Error = ex.GetBaseException().Message; }
+        finally { if (version == _loadVersion) IsBusy = false; }
     }
 
     /// <summary>
@@ -236,6 +265,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         {
             if (!SetProperty(ref field, value)) return;
             UpdateSource();
+            if (!_refreshing && value is { IsLoaded: false }) _ = LoadItemAsync(value);
             RaisePropertyChanged(nameof(IsCopying));
             RaisePropertyChanged(nameof(IsBlankCreation));
             RaisePropertyChanged(nameof(CreateSummary));
@@ -281,7 +311,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         };
         ModelView = CollectionViewSource.GetDefaultView(Models);
         ModelView.Filter = item => item is TestModelListItemViewModel model &&
-            (string.IsNullOrWhiteSpace(Search) || $"{model.Name} {model.Code}".Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
+            (string.IsNullOrWhiteSpace(Search) || model.FileName.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -303,7 +333,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     private async Task LoadedAsync()
     {
         if (Models.Count > 0 || IsBusy) return;
-        await RefreshAsync(_context.ActiveModel?.Id);
+        await RefreshAsync(null);
     }
 
     /// <summary>
@@ -317,26 +347,20 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         IsBusy = true; Error = "";
         try
         {
-            await _context.InitParam;
             var infos = await _context.Models.ListAsync();
-            var items = new List<TestModelListItemViewModel>();
-            foreach (var info in infos)
-            {
-                var package = await _context.Models.LoadAsync(info.Id);
-                items.Add(new(info, package.Condition.StationConditions.Count,
-                    _context.Models.AvailableModules(package), info.Id == _context.ActiveModel?.Id, package.TemplateDependencies,
-                    package.Condition.StationConditions.Select((station, index) => station.Info?.Description ?? Language.LangService.Instance.Format("UiStation0", index + 1)).ToArray()));
-            }
+            _refreshing = true;
             Models.Clear();
-            foreach (var item in items) Models.Add(item);
-            SelectedModel = Models.FirstOrDefault(item => item.Id == (selectId ?? _context.ActiveModel?.Id)) ?? Models.FirstOrDefault();
+            foreach (var info in infos) Models.Add(new(info, info.Id == _context.ActiveModel?.Id));
+            SelectedModel = selectId is { } id ? Models.FirstOrDefault(item => item.Id == id) : null;
+            _refreshing = false;
+            if (SelectedModel is { } selected) await LoadItemAsync(selected);
             ModelView.Refresh();
             RaisePropertyChanged(nameof(CanDelete));
             RaisePropertyChanged(nameof(ActiveModelName));
             RaisePropertyChanged(nameof(HasNoModels));
         }
         catch (Exception ex) { Error = ex.GetBaseException().Message; }
-        finally { IsBusy = false; RaisePropertyChanged(nameof(CanDelete)); RaisePropertyChanged(nameof(CanUse)); }
+        finally { _refreshing = false; IsBusy = false; RaisePropertyChanged(nameof(CanDelete)); RaisePropertyChanged(nameof(CanUse)); }
     }
 
     /// <summary>
@@ -363,7 +387,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     [RelayCommand]
     private void CopySelected()
     {
-        if (SelectedModel is null || !CanBrowse) return;
+        if (SelectedModel is not { IsLoaded: true } || !CanBrowse) return;
         StartCreate();
         SelectedSource = SelectedModel;
     }

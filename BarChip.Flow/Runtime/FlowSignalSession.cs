@@ -235,7 +235,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
             {
                 channel.Permit = false;
                 foreach (var waiter in channel.Waiters)
-                    waiter.Completion.TrySetException(new InvalidOperationException($"协作已失效，请重置协作：{reason}"));
+                    waiter.Completion.TrySetException(new InvalidOperationException($"协作已中断，相关工位停止后可重新开始：{reason}"));
                 channel.Waiters.Clear();
             }
         }
@@ -262,7 +262,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
 
     private static void EnsureValid(Group group)
     {
-        if (group.Error is not null) throw new InvalidOperationException($"协作已失效，请先重置协作：{group.Error}");
+        if (group.Error is not null) throw new InvalidOperationException($"协作已中断，相关工位停止后可重新开始：{group.Error}");
     }
 
     private Channel GetChannel(FlowRunScope scope, FlowSignalAddress address)

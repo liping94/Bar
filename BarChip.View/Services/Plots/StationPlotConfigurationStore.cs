@@ -1,7 +1,9 @@
 using System.IO;
 using BarChip.View.Models;
+using BarChip.View.Store;
 using FileOperation;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace BarChip.View.Services.Plots;
 
@@ -19,7 +21,7 @@ public sealed class StationPlotConfigurationStore(string storageKey)
     /// </summary>
     /// <param name="storageKey">曲线配置的存储键。</param>
     /// <returns>工位曲线配置文件使用的存储键。</returns>
-    public static string StorageKey(string storageKey) => storageKey + "-stations.json";
+    public static string StorageKey(string storageKey) => TestPlanFile.IsPlanPath(storageKey) ? storageKey : storageKey + "-stations.json";
     /// <summary>
     /// 解析配置文件的完整路径。
     /// </summary>
@@ -42,8 +44,13 @@ public sealed class StationPlotConfigurationStore(string storageKey)
             var path = FullPath(StorageKey(storageKey));
             if (File.Exists(path))
             {
-                var document = JsonConvert.DeserializeObject<Document>(await File.ReadAllTextAsync(path))
-                    ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty"));
+                // 计划内的曲线库与测试参数共用一个文件，仍按工位分别验证。
+                var document = TestPlanFile.IsPlanPath(path)
+                    ? new Document { Stations = (await TestPlanFile.ReadAsync(path))["StationPlots"] is JObject section
+                        ? section.ToObject<Dictionary<Guid, PlotTypeLibrary>>()!
+                        : throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty")) }
+                    : JsonConvert.DeserializeObject<Document>(await File.ReadAllTextAsync(path))
+                        ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty"));
                 if (document.Version != 1 || document.Stations is null)
                     throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfigurationVersion"));
                 foreach (var entry in document.Stations)
@@ -101,6 +108,11 @@ public sealed class StationPlotConfigurationStore(string storageKey)
     /// <returns>表示异步操作完成的任务。</returns>
     private async Task WriteAsync(Dictionary<Guid, PlotTypeLibrary> libraries)
     {
+        if (TestPlanFile.IsPlanPath(storageKey))
+        {
+            await TestPlanFile.UpdateAsync(FullPath(storageKey), document => document["StationPlots"] = JObject.FromObject(libraries));
+            return;
+        }
         if (!await LocalStorage.Instance.WriteAsync(StorageKey(storageKey), new Document { Stations = libraries }))
             throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveStationChartSettingsTheOriginalConfiguration"));
     }

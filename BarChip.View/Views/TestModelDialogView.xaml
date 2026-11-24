@@ -104,16 +104,6 @@
                         </Grid.RowDefinitions>
                         <StackPanel
                             IsEnabled="{Binding CanBrowse}">
-                            <DockPanel
-                                Margin="5,0,5,13">
-                                <TextBlock
-                                    DockPanel.Dock="Right"
-                                    Text="{Binding Models.Count}"
-                                    Style="{StaticResource TestModelCaption}" />
-                                <TextBlock
-                                    Text="{DynamicResource UiModelLibrary}"
-                                    Style="{StaticResource TestModelCaption}" />
-                            </DockPanel>
                             <Grid>
                                 <TextBox
                                     x:Name="SearchInput"
@@ -130,7 +120,7 @@
                                     Margin="11,0,0,0"
                                     IsHitTestVisible="False" />
                                 <TextBlock
-                                    Text="{DynamicResource UiSearchNamesOrCodes}"
+                                    Text="{DynamicResource UiSearchModelNamesOrCodes}"
                                     FontSize="11"
                                     Foreground="{DynamicResource TextMutedBrush}"
                                     Margin="33,0,0,0"
@@ -443,7 +433,7 @@
                                         <ComboBox
                                             ItemsSource="{Binding Models}"
                                             SelectedItem="{Binding SelectedSource}"
-                                            DisplayMemberPath="Name"
+                                            DisplayMemberPath="FileName"
                                             Height="36"
                                             AutomationProperties.Name="{DynamicResource UiSourceModel}" />
                                     </DockPanel>

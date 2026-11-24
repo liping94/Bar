@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using CommunityToolkit.Mvvm.Input;
+using BarChip.Flow.Operation;
 
 namespace BarChip.View.ViewModels.Operation;
 
@@ -23,7 +24,6 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       _owner = owner;
       Temperature = new(owner.UiDispatcher);
       StartCommand = new AsyncRelayCommand(() => owner.StartStationAsync(this), () => owner.CanStartStation(this));
-      RetestCommand = new AsyncRelayCommand(() => owner.RetestStationAsync(this), () => owner.CanRetestStation(this));
       PauseCommand = new RelayCommand(() => owner.PauseStation(this), () => owner.CanPauseStation(this));
       ResumeCommand = new RelayCommand(() => owner.ResumeStation(this), () => owner.CanResumeStation(this));
       StopCommand = new RelayCommand(() => owner.StopStation(this), () => owner.CanStopStation(this));
@@ -130,14 +130,58 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// 图表集合。
    /// </summary>
    public ObservableCollection<OperationChartViewModel> Charts { get; } = new();
+   /// <summary>同一节点的扫描、点位共用一个绘图区；各工位独立维护选择和跟随。</summary>
+   public ObservableCollection<OperationChartGroupViewModel> ChartGroups { get; } = new();
+   public int PreviewChipNumber { get; private set => SetProperty(ref field, value); }
+
+   internal void ResetChartPreview()
+   {
+      PreviewChipNumber = 0;
+      foreach (var chart in Charts)
+      {
+         chart.Series = Array.Empty<OperationCurveSeries>();
+         chart.AcquisitionState = OperationChartState.Pending;
+         chart.AcquisitionOrder = 0;
+         chart.AcquisitionError = "";
+         chart.IsMeasurementComplete = false;
+         chart.ResetViewport();
+      }
+      foreach (var group in ChartGroups) group.BeginChip();
+   }
+
+   /// <summary>只接收本工位当前 Chip 的快照，完成记录不能覆盖已开始的下一颗。</summary>
+   internal void ApplyChartPreview(OperationCurveUpdate update, bool completed = false)
+   {
+      if (update.ChipNumber < PreviewChipNumber) return;
+      if (update.ChipNumber != PreviewChipNumber)
+      {
+         ResetChartPreview();
+         PreviewChipNumber = update.ChipNumber;
+      }
+      foreach (var chart in Charts)
+      {
+         chart.Series = update.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
+         var progress = update.ChartProgress.GetValueOrDefault(chart.Key);
+         chart.AcquisitionOrder = progress?.Order ?? 0;
+         chart.AcquisitionError = progress?.Error ?? "";
+         chart.AcquisitionState = progress?.State ?? (completed ? OperationChartState.Skipped : OperationChartState.Pending);
+         chart.IsMeasurementComplete = chart.AcquisitionState is not (OperationChartState.Pending or OperationChartState.Acquiring);
+      }
+      foreach (var group in ChartGroups) group.UpdateAcquisition();
+   }
+
+   internal void CompleteChartPreview(OperationChipMeasurement measurement)
+   {
+      if (measurement.ChipNumber < PreviewChipNumber) return;
+      var progress = Charts.ToDictionary(c => c.Key, c => measurement.ChartProgress.GetValueOrDefault(c.Key)
+         ?? new OperationChartProgress(measurement.Curves.ContainsKey(c.Key)
+            ? OperationChartState.Completed : OperationChartState.Skipped, 0));
+      ApplyChartPreview(new(measurement.ChipNumber, measurement.Curves) { ChartProgress = progress });
+   }
    /// <summary>
    /// 起始值命令。
    /// </summary>
    public IAsyncRelayCommand StartCommand { get; }
-   /// <summary>
-   /// 复测操作命令。
-   /// </summary>
-   public IAsyncRelayCommand RetestCommand { get; }
    /// <summary>
    /// 暂停命令。
    /// </summary>
@@ -155,7 +199,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// </summary>
    public void RefreshCommands()
    {
-      StartCommand.NotifyCanExecuteChanged(); RetestCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
+      StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
       ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
@@ -168,7 +212,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       RaisePropertyChanged(nameof(LabelColor));
       var definitions = OperationChartInstances.Create(Model, PlotTypes.GetAll(), PlotTypes.ActionCatalog, PlotTypes);
       var previous = Charts.ToDictionary(c => c.Key);
-      Charts.Clear();
+      var previousGroups = ChartGroups.ToDictionary(g => (g.NodeId, g.PlotConfigId));
+      var nextCharts = new List<OperationChartViewModel>();
       foreach (var chart in definitions)
       {
          if (previous.TryGetValue(chart.Key, out var existing))
@@ -181,13 +226,35 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
                existing.ComparisonEnabled = chart.ComparisonEnabled;
                existing.ComparisonName = chart.ComparisonName;
                existing.StationLabelColor = chart.StationLabelColor;
-               Charts.Add(existing);
+               nextCharts.Add(existing);
                continue;
             }
             chart.Series = existing.Series;
             chart.IsMeasurementComplete = existing.IsMeasurementComplete;
+            chart.AcquisitionState = existing.AcquisitionState;
+            chart.AcquisitionOrder = existing.AcquisitionOrder;
+            chart.AcquisitionError = existing.AcquisitionError;
          }
-         Charts.Add(chart);
+         nextCharts.Add(chart);
       }
+      ReplaceIfChanged(Charts, nextCharts);
+      var nextGroups = new List<OperationChartGroupViewModel>();
+      foreach (var group in Charts.GroupBy(c => (c.NodeId, c.PlotConfigId)))
+      {
+         var instances = group.ToArray();
+         // 配置无变化时保留组对象，刷新界面不会重置用户正在查看的测量点。
+         if (previousGroups.TryGetValue(group.Key, out var existing) && existing.Charts.SequenceEqual(instances))
+            nextGroups.Add(existing);
+         else
+            nextGroups.Add(new(instances, chart => _owner.ExpandChartCommand.Execute(chart)));
+      }
+      ReplaceIfChanged(ChartGroups, nextGroups);
+   }
+   /// <summary>参数回写但图表身份未变化时，不清空集合，避免单元调试触发整组控件卸载重建。</summary>
+   private static void ReplaceIfChanged<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+   {
+      if (target.SequenceEqual(next)) return;
+      target.Clear();
+      foreach (var item in next) target.Add(item);
    }
 }

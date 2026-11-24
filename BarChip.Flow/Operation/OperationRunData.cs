@@ -58,7 +58,14 @@ public sealed record OperationCurveChannel(string SourceKey, double[] Y)
 /// <param name="ChipNumber">芯片编号。</param>
 /// <param name="Curves">按图表键组织的曲线数据。</param>
 public sealed record OperationCurveUpdate(int ChipNumber,
-   IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves);
+   IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves)
+{
+   /// <summary>当前实际采集的图表身份；结束或尚未开始采集时为空。</summary>
+   public string? ActiveChartKey { get; init; }
+   /// <summary>本颗 Chip 已经过的图表及其状态，未出现的图表仍为待采集。</summary>
+   public IReadOnlyDictionary<string, OperationChartProgress> ChartProgress { get; init; }
+      = new Dictionary<string, OperationChartProgress>();
+}
 
 /// <summary>
 /// 单颗芯片测量完成时的结果快照。
@@ -73,6 +80,9 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
    IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves,
    double? Power, double? Voltage, double? Wavelength)
 {
+   /// <summary>保存各测量实例的结束状态，历史图无需从曲线是否为空推断是否执行过。</summary>
+   public IReadOnlyDictionary<string, OperationChartProgress> ChartProgress { get; init; }
+      = new Dictionary<string, OperationChartProgress>();
    /// <summary>
    /// 操作结果。
    /// </summary>
@@ -116,6 +126,9 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    private const string IrvrCurrentName = "反向电流 (μA)";
    private readonly object _curveSync = new();
    private readonly Dictionary<string, List<CurveBuffer>> _curves = new();
+   private readonly Dictionary<string, OperationChartProgress> _chartProgress = new();
+   private string? _activeChartKey;
+   private long _measurementOrder;
    private long _curveVersion;
 
    /// <summary>
@@ -247,6 +260,33 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// 清除当前动作执行上下文。
    /// </summary>
    public void EndAction() { CurrentActionId = null; CurrentNodeId = Guid.Empty; ScanNumber = 1; CurrentPoint = null; }
+
+   /// <summary>
+   /// 在执行器进入一次实际采集时记录身份。即使尚无曲线，界面也能准确跟随当前点。
+   /// </summary>
+   public void BeginMeasurement()
+   {
+      lock (_curveSync)
+      {
+         EnsureChip();
+         _activeChartKey = CurrentChartKey;
+         _chartProgress[_activeChartKey] = new(OperationChartState.Acquiring, ++_measurementOrder);
+         _curveVersion++;
+      }
+   }
+
+   /// <summary>结束当前图的采集；失败时保留已有样本，错误只关联本图。</summary>
+   public void EndMeasurement(OperationChartState state, string? error = null)
+   {
+      lock (_curveSync)
+      {
+         if (_activeChartKey is not { } key) return;
+         if (state == OperationChartState.Completed && !_curves.ContainsKey(key)) state = OperationChartState.Empty;
+         _chartProgress[key] = new(state, _chartProgress[key].Order, error);
+         _activeChartKey = null;
+         _curveVersion++;
+      }
+   }
    /// <summary>
    /// 保存当前运行图表的完整曲线数据。
    /// </summary>
@@ -309,6 +349,9 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
          Qualification = null;
          Grades = Array.Empty<GradeMatchResult>();
          _curves.Clear();
+         _chartProgress.Clear();
+         _activeChartKey = null;
+         _measurementOrder = 0;
          _curveVersion++;
       }
    }
@@ -601,7 +644,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       lock (_curveSync)
       {
          if (ChipNumber < 1 || version == _curveVersion) return null;
-         var update = new OperationCurveUpdate(ChipNumber, SnapshotCurves());
+         var update = new OperationCurveUpdate(ChipNumber, SnapshotCurves())
+         {
+            ActiveChartKey = _activeChartKey,
+            ChartProgress = new Dictionary<string, OperationChartProgress>(_chartProgress)
+         };
          version = _curveVersion;
          return update;
       }
@@ -652,7 +699,11 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       {
          Result.TestTime = DateTimeOffset.Now;
          Result.Passed = Passed;
-         return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength) { Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification };
+         return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength)
+         {
+            Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification,
+            ChartProgress = new Dictionary<string, OperationChartProgress>(_chartProgress)
+         };
       }
    }
 }

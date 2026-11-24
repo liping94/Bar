@@ -1,13 +1,15 @@
-using BarChip.Common.Serialization;
+﻿using BarChip.Common.Serialization;
 using BarChip.Flow.Configuration;
 using BarChip.View.Services.Csv;
 using BarChip.View.Services.Plots;
 using BarChip.Common.Models;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using FileOperation.Csv;
 
 namespace BarChip.View.Store;
@@ -32,230 +34,111 @@ public enum ModelCopyModule
     TemplateCsv = 1 << 13
 }
 
+
+/// <summary>列表信息仅从文件名和修改时间生成，不读取计划内容。</summary>
 public sealed class TestModelInfo
 {
-    /// <summary>
-    /// 稳定标识。
-    /// </summary>
     public Guid Id { get; set; }
-    /// <summary>
-    /// 名称。
-    /// </summary>
     public string Name { get; set; } = "";
-    /// <summary>
-    /// 测试型号编码。
-    /// </summary>
     public string Code { get; set; } = "";
-    /// <summary>
-    /// 最近修改时间。
-    /// </summary>
     public DateTimeOffset UpdatedAt { get; set; }
+    public string FileName => Name + TestPlanFile.Extension;
 }
 
-/// <summary>
-/// 测试型号的信息、条件和独立存储路径。
-/// </summary>
-/// <param name="Info">描述信息。</param>
-/// <param name="Condition">测试条件。</param>
-/// <param name="ParameterPath">转换或调用参数路径。</param>
-/// <param name="PlotPath">ScottPlot 图表对象路径。</param>
-/// <param name="CsvTemplatePath">CSV 模板文件路径。</param>
+/// <summary>计划的测试参数、图表和模板共用同一个文件。</summary>
 public sealed record TestModelPackage(TestModelInfo Info, ProcessCondition Condition,
     string ParameterPath, string PlotPath, string CsvTemplatePath = "")
 {
-    /// <summary>
-    /// 复制模板所需的配置模块。
-    /// </summary>
     public ModelCopyModule TemplateDependencies { get; init; }
-    /// <summary>
-    /// 按工位隔离的曲线配置存储。
-    /// </summary>
     public StationPlotConfigurationStore StationPlots { get; init; } = null!;
+    internal CsvDocumentTemplate? CsvTemplate { get; init; }
 }
 
-internal sealed class TestModelIndex
-{
-    /// <summary>
-    /// 数据或组件版本。
-    /// </summary>
-    public int Version { get; set; } = 1;
-    /// <summary>
-    /// 当前活动状态标识。
-    /// </summary>
-    public Guid ActiveId { get; set; }
-    /// <summary>
-    /// 可选测试型号。
-    /// </summary>
-    public List<TestModelInfo> Models { get; set; } = new();
-}
-
-/// <summary>
-/// 管理测试型号的文件配置、复制和激活状态。
-/// </summary>
+/// <summary>文件名即计划名；只有查看、复制、启用和保存时才访问计划内容。</summary>
 public sealed class TestModelStore
 {
-    private static readonly JsonSerializerSettings JsonSettings = BarChip.Common.Serialization.ConfigurationJson.CreateSettings();
+    private static readonly JsonSerializerSettings JsonSettings = ConfigurationJson.CreateSettings();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly string _root;
-    private TestModelIndex? _index;
+    private Guid _activeId;
+    private bool _initialized;
 
-    /// <summary>
-    /// 初始化 TestModelStore 实例。
-    /// </summary>
-    /// <param name="root">遍历或存储使用的根对象。</param>
     public TestModelStore(string? root = null)
     {
-        var storage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage");
-        _root = root ?? Path.Combine(storage, "TestModels");
+        _root = Path.GetFullPath(root ?? Path.Combine(Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", "TestPlans"));
     }
 
-    /// <summary>
-    /// 从零开始的索引路径。
-    /// </summary>
-    private string IndexPath => Path.Combine(_root, "index.json");
-    /// <summary>
-    /// 获取指定型号的存储目录。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>指定型号的存储目录。</returns>
-    private string Folder(Guid id) => Path.Combine(_root, "models", id.ToString("N"));
-    /// <summary>
-    /// 获取指定型号的测试参数文件路径。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>指定型号的测试参数文件路径。</returns>
-    private string Param(Guid id) => Path.Combine(Folder(id), "Param.json");
-    /// <summary>
-    /// 获取指定型号的曲线配置存储键。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>指定型号的曲线配置存储键。</returns>
-    private string Plots(Guid id) => Path.Combine(Folder(id), "PlotTypes.json");
-    /// <summary>
-    /// 获取指定型号的 CSV 模板文件路径。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>指定型号的 CSV 模板文件路径。</returns>
-    private string CsvTemplate(Guid id) => Path.Combine(Folder(id), "CsvDocumentTemplate.json");
+    private string ActivePath => Path.Combine(_root, ".active");
+    private string PlanPath(TestModelInfo info) => Path.Combine(_root, info.FileName);
 
-    /// <summary>
-    /// 异步加载配置并初始化当前对象。
-    /// </summary>
-    /// <returns>异步返回包含型号信息、条件及文件位置的配置包。</returns>
+    /// <summary>启动只恢复当前使用的计划。</summary>
     public async Task<TestModelPackage> InitializeAsync()
     {
         await _gate.WaitAsync();
-        try
-        {
-            if (_index is null)
-            {
-                if (File.Exists(IndexPath))
-                {
-                    _index = JsonConvert.DeserializeObject<TestModelIndex>(await File.ReadAllTextAsync(IndexPath))
-                        ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTestModelIndexIsEmpty"));
-                    ValidateIndex(_index);
-                }
-                else await CreateInitialAsync();
-            }
-            return await LoadUnlockedAsync(_index!.ActiveId);
-        }
+        try { await EnsureCatalogUnlockedAsync(); return await LoadUnlockedAsync(_activeId); }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 读取已保存的测试型号列表。
-    /// </summary>
-    /// <returns>异步返回的型号基本信息集合。</returns>
+    /// <summary>只枚举文件名称和修改时间，未选中的损坏文件也不会影响列表。</summary>
     public async Task<IReadOnlyList<TestModelInfo>> ListAsync()
     {
-        await InitializeAsync();
         await _gate.WaitAsync();
-        try { return _index!.Models.Select(CloneInfo).ToArray(); }
+        try { await EnsureCatalogUnlockedAsync(); return EnumeratePlans(); }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 异步加载持久化配置。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>异步返回包含型号信息、条件及文件位置的配置包。</returns>
     public async Task<TestModelPackage> LoadAsync(Guid id)
     {
-        await InitializeAsync();
         await _gate.WaitAsync();
-        try { return await LoadUnlockedAsync(id); }
+        try { await EnsureCatalogUnlockedAsync(); return await LoadUnlockedAsync(id); }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 只读硬件引用扫描，不加载图表/CSV，不激活型号、不修改文件。
-    /// </summary>
-    /// <returns>各测试型号的名称及已保存测试条件。</returns>
+    /// <summary>硬件引用检查按需扫描计划，防止删除仍被引用的设备。</summary>
     public async Task<IReadOnlyList<(string Name, ProcessCondition Condition)>> ReadHardwareConditionsAsync()
     {
-        if (_index is null) await InitializeAsync();
         await _gate.WaitAsync();
         try
         {
-            var result = new List<(string,ProcessCondition)>();
-            foreach (var model in _index!.Models)
-            {
-                var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(model.Id)),JsonSettings)
-                    ?? throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmptyHardware", model.Name));
-                condition.NormalizeStations(); result.Add((model.Name,condition));
-            }
+            await EnsureCatalogUnlockedAsync();
+            var result = new List<(string, ProcessCondition)>();
+            foreach (var info in EnumeratePlans())
+                result.Add((info.Name, ReadCondition(await TestPlanFile.ReadAsync(PlanPath(info)))));
             return result;
         }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 保存当前激活型号的索引并加载其配置。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>异步返回包含型号信息、条件及文件位置的配置包。</returns>
+    /// <summary>完整验证目标计划后才保存启动时使用的文件名。</summary>
     public async Task<TestModelPackage> ActivateAsync(Guid id)
     {
-        await InitializeAsync();
         await _gate.WaitAsync();
         try
         {
-            var package = await LoadUnlockedAsync(id); // Validate all three files before changing the pointer.
-            if (_index!.ActiveId != id)
-            {
-                var next = CloneIndex(_index);
-                next.ActiveId = id;
-                await WriteJsonAtomicAsync(IndexPath, next);
-                _index = next;
-            }
+            await EnsureCatalogUnlockedAsync();
+            var package = await LoadUnlockedAsync(id);
+            if (_activeId != id) { await WriteActiveAsync(package.Info.FileName); _activeId = id; }
             return package;
         }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 创建测试型号，并按所选模块复制来源型号的配置。
-    /// </summary>
-    /// <param name="name">名称。</param>
-    /// <param name="code">测试型号编码。</param>
-    /// <param name="sourceId">可选的来源型号标识；为空时创建空白型号。</param>
-    /// <param name="modules">参与型号复制的配置模块。</param>
-    /// <returns>异步返回包含型号信息、条件及文件位置的配置包。</returns>
+    /// <summary>每次创建一个完整文件，复制时重建工位身份及相关引用。</summary>
     public async Task<TestModelPackage> CreateAsync(string name, string code, Guid? sourceId, ModelCopyModule modules)
     {
-        await InitializeAsync();
         await _gate.WaitAsync();
-        Guid id = Guid.NewGuid();
-        var registered = false;
         try
         {
+            await EnsureCatalogUnlockedAsync();
             name = name.Trim(); code = code.Trim();
-            if (name.Length is < 1 or > 48) throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelNameMustContain148Characters"));
+            ValidatePlanName(name);
             if (code.Length is < 1 or > 32 || !System.Text.RegularExpressions.Regex.IsMatch(code, "^[A-Za-z0-9][A-Za-z0-9_-]*$"))
                 throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelCodeMustStartWithALetterOrNumber"));
-            if (_index!.Models.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || m.Code.Equals(code, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelNameOrCodeAlreadyExists"));
-            if (sourceId is null && modules != ModelCopyModule.None) throw new ArgumentException(Language.LangService.Instance.GetValue("UiBlankCreationCannotCopyParameters"));
+            if (EnumeratePlans().Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException(Language.LangService.Instance.GetValue("UiThisModelNameAlreadyExists"));
+            if (sourceId is null && modules != ModelCopyModule.None)
+                throw new ArgumentException(Language.LangService.Instance.GetValue("UiBlankCreationCannotCopyParameters"));
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
@@ -267,99 +150,60 @@ public sealed class TestModelStore
             var stationIds = new Dictionary<Guid, Guid>();
             var condition = CopyCondition(source?.Condition, modules, stationIds);
             condition.NormalizeStations();
-            Directory.CreateDirectory(Folder(id));
-            await WriteJsonAtomicAsync(Param(id), condition);
+            var document = NewDocument(code, condition);
             if (source is not null && modules.HasFlag(ModelCopyModule.Plots))
-            {
-                var plots = new StationPlotConfigurationStore(Plots(id));
-                await plots.InitializeAsync(stationIds.Values);
-                foreach (var pair in stationIds) await plots.SaveAsync(pair.Value, source.StationPlots.Read(pair.Key));
-            }
+                document["StationPlots"] = JObject.FromObject(stationIds.ToDictionary(pair => pair.Value, pair => source.StationPlots.Read(pair.Key)));
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv))
             {
-                var template = await new CsvTemplateStore(source.CsvTemplatePath).LoadSavedAsync()
+                var template = source.CsvTemplate
                     ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTheSourceModelHasNoTemplateExportConfiguration"));
                 foreach (var binding in template.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test))
                 {
                     if (!Guid.TryParse(binding.TestKey, out var oldId) || !stationIds.TryGetValue(oldId, out var newId))
                         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiAReferencedStationNoLongerExistsRepairTheSource"));
-                    // 测量配置随型号复制且保留 PointId；历史绑定留待模板页处理。
                     binding.TestKey = newId.ToString("D");
                 }
                 if (template.Designer is { } editor)
                 {
+                    // 保留列顺序与测量点绑定，仅重映射工位身份。
                     var definition = CsvTemplateDefinition.Parse(editor);
-                    // 复制只重映射身份，保留历史字段、表头和列顺序；不按当前模型重新编译。
                     definition.Remap(stationIds); template.Designer = definition.Json();
                 }
-                await new CsvTemplateStore(CsvTemplate(id)).SaveCopyAsync(template);
+                document["CsvTemplate"] = JObject.Parse(CsvDocumentJson.Serialize(template));
             }
-            var info = new TestModelInfo { Id = id, Name = name, Code = code, UpdatedAt = DateTimeOffset.UtcNow };
-            var next = CloneIndex(_index);
-            next.Models.Insert(0, info);
-            await WriteJsonAtomicAsync(IndexPath, next);
-            _index = next;
-            registered = true;
-            return await LoadUnlockedAsync(id);
+            var fileName = name + TestPlanFile.Extension;
+            await TestPlanFile.WriteAsync(Path.Combine(_root, fileName), document, overwrite: false);
+            return await LoadUnlockedAsync(FileId(fileName));
         }
-        finally
-        {
-            if (!registered && Directory.Exists(Folder(id))) Directory.Delete(Folder(id), true);
-            _gate.Release();
-        }
+        finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 删除当前选中的条目。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>表示异步操作完成的任务。</returns>
     public async Task DeleteAsync(Guid id)
     {
-        await InitializeAsync();
         await _gate.WaitAsync();
         try
         {
-            if (_index!.ActiveId == id) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSwitchToAnotherModelBeforeDeletingTheCurrentOne"));
-            if (_index.Models.Count <= 1) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiKeepAtLeastOneTestModel"));
-            if (_index.Models.All(m => m.Id != id)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
-            var next = CloneIndex(_index);
-            next.Models.RemoveAll(m => m.Id == id);
-            await WriteJsonAtomicAsync(IndexPath, next);
-            _index = next;
-            if (Directory.Exists(Folder(id))) Directory.Delete(Folder(id), true);
+            await EnsureCatalogUnlockedAsync();
+            if (_activeId == id) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSwitchToAnotherModelBeforeDeletingTheCurrentOne"));
+            if (EnumeratePlans().Count <= 1) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiKeepAtLeastOneTestModel"));
+            File.Delete(PlanPath(FindPlan(id)));
         }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 保存测试条件。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <param name="condition">测试条件。</param>
-    /// <returns>表示异步操作完成的任务。</returns>
+    /// <summary>片段更新保留其它模块在同一计划中保存的内容。</summary>
     public async Task SaveConditionAsync(Guid id, ProcessCondition condition)
     {
-        var snapshot = JsonConvert.SerializeObject(condition, JsonSettings);
-        await InitializeAsync();
+        var snapshot = JToken.Parse(JsonConvert.SerializeObject(condition, JsonSettings));
         await _gate.WaitAsync();
         try
         {
-            if (_index!.Models.All(m => m.Id != id)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
-            await WriteTextAtomicAsync(Param(id), snapshot);
-            var next = CloneIndex(_index);
-            next.Models.Single(m => m.Id == id).UpdatedAt = DateTimeOffset.UtcNow;
-            await WriteJsonAtomicAsync(IndexPath, next);
-            _index = next;
+            await EnsureCatalogUnlockedAsync();
+            await TestPlanFile.UpdateAsync(PlanPath(FindPlan(id)), document => document["Condition"] = snapshot);
         }
         finally { _gate.Release(); }
     }
 
-    /// <summary>
-    /// 获取复制型号时可选择的配置模块。
-    /// </summary>
-    /// <param name="package">测试型号配置包。</param>
-    /// <returns>当前型号可复制的配置模块标志。</returns>
     public ModelCopyModule AvailableModules(TestModelPackage package)
     {
         var condition = package.Condition;
@@ -375,56 +219,91 @@ public sealed class TestModelStore
         if (condition.StationConditions.Any(s => s.TemperatureCondition is not null)) modules |= ModelCopyModule.Temperature;
         if (condition.StationConditions.Any(s => s.FlowConfiguration is not null)) modules |= ModelCopyModule.Flow;
         if (condition.StationConditions.Any(s => package.StationPlots.HasTypes(s.Id))) modules |= ModelCopyModule.Plots;
-        if (File.Exists(package.CsvTemplatePath)) modules |= ModelCopyModule.TemplateCsv;
+        if (package.CsvTemplate is not null) modules |= ModelCopyModule.TemplateCsv;
         return modules;
     }
 
-    /// <summary>
-    /// 使用全新结构创建首个测试型号。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    private async Task CreateInitialAsync()
+
+    private async Task EnsureCatalogUnlockedAsync()
     {
-        var info = new TestModelInfo { Id = Guid.NewGuid(), Name = Language.LangService.Instance.GetValue("UiDefaultModel"), Code = "DEFAULT", UpdatedAt = DateTimeOffset.UtcNow };
-        Directory.CreateDirectory(Folder(info.Id));
-        await WriteJsonAtomicAsync(Param(info.Id), new ProcessCondition());
-        var candidate = new TestModelIndex { ActiveId = info.Id, Models = new() { info } };
-        _index = candidate;
-        try { await LoadUnlockedAsync(info.Id); await WriteJsonAtomicAsync(IndexPath, candidate); }
-        catch { _index = null; throw; }
+        if (_initialized) return;
+        Directory.CreateDirectory(_root);
+        var plans = EnumeratePlans();
+        if (plans.Count == 0)
+        {
+            var name = Language.LangService.Instance.GetValue("UiDefaultModel");
+            await TestPlanFile.WriteAsync(Path.Combine(_root, name + TestPlanFile.Extension), NewDocument("DEFAULT", new ProcessCondition()), overwrite: false);
+            plans = EnumeratePlans();
+        }
+        var activeFile = File.Exists(ActivePath) ? (await File.ReadAllTextAsync(ActivePath)).Trim() : "";
+        var active = plans.FirstOrDefault(p => p.FileName.Equals(activeFile, StringComparison.OrdinalIgnoreCase)) ?? plans[0];
+        if (!active.FileName.Equals(activeFile, StringComparison.OrdinalIgnoreCase)) await WriteActiveAsync(active.FileName);
+        _activeId = active.Id;
+        _initialized = true;
     }
 
-    /// <summary>
-    /// 在已持有存储锁的情况下加载指定型号。
-    /// </summary>
-    /// <param name="id">稳定标识。</param>
-    /// <returns>异步返回包含型号信息、条件及文件位置的配置包。</returns>
+    private IReadOnlyList<TestModelInfo> EnumeratePlans() => new DirectoryInfo(_root)
+        .EnumerateFiles("*" + TestPlanFile.Extension, SearchOption.TopDirectoryOnly)
+        .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(file => new TestModelInfo { Id = FileId(file.Name), Name = file.Name[..^TestPlanFile.Extension.Length], UpdatedAt = new DateTimeOffset(file.LastWriteTimeUtc) }).ToArray();
+
+    private TestModelInfo FindPlan(Guid id) => EnumeratePlans().FirstOrDefault(info => info.Id == id)
+        ?? throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
+
+    // 文件名确定列表身份，无需读取文件内部 ID 或维护包含计划内容的索引。
+    private static Guid FileId(string fileName) => new(SHA256.HashData(Encoding.UTF8.GetBytes(fileName.ToUpperInvariant())).AsSpan(0, 16));
+
+    internal static void ValidatePlanName(string name)
+    {
+        if (name.Length is < 1 or > 48) throw new ArgumentException(Language.LangService.Instance.GetValue("UiModelNameMustContain148Characters"));
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.') || name.EndsWith(' ')
+            || System.Text.RegularExpressions.Regex.IsMatch(name.Split('.')[0], "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            throw new ArgumentException(Language.LangService.Instance.GetValue("UiInvalidTestPlanFileName"));
+    }
+
+    private static JObject NewDocument(string code, ProcessCondition condition) => new()
+    {
+        ["Version"] = 1, ["Code"] = code,
+        ["Condition"] = JToken.Parse(JsonConvert.SerializeObject(condition, JsonSettings)),
+        ["StationPlots"] = new JObject(), ["CsvTemplate"] = JValue.CreateNull()
+    };
+
+    private static ProcessCondition ReadCondition(JObject document)
+    {
+        if (document["Condition"] is not JObject content) throw new InvalidDataException("测试计划缺少参数配置。");
+        var condition = JsonConvert.DeserializeObject<ProcessCondition>(content.ToString(), JsonSettings)
+            ?? throw new InvalidDataException("测试计划参数为空。");
+        condition.NormalizeStations();
+        return condition;
+    }
+
     private async Task<TestModelPackage> LoadUnlockedAsync(Guid id)
     {
-        var info = _index!.Models.FirstOrDefault(m => m.Id == id)
-            ?? throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiModelDoesNotExist"));
-        if (!File.Exists(Param(id))) throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0DoesNotExist", info.Name));
-        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(Param(id)), JsonSettings)
-            ?? throw new InvalidDataException(Language.LangService.Instance.Format("UiTheParameterFileForModel0IsEmpty", info.Name));
-        condition.NormalizeStations();
-        var plots = new StationPlotConfigurationStore(Plots(id));
+        var info = FindPlan(id);
+        var path = PlanPath(info);
+        var document = await TestPlanFile.ReadAsync(path);
+        var condition = ReadCondition(document);
+        info.Code = document.Value<string>("Code") ?? "";
+        var plots = new StationPlotConfigurationStore(path);
         await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
-        var template = await new CsvTemplateStore(CsvTemplate(id)).LoadSavedAsync();
+        if (document["CsvTemplate"] is { Type: not JTokenType.Null } section && section is not JObject)
+            throw new InvalidDataException("测试计划中的 CSV 模板结构无效。");
+        var template = document["CsvTemplate"] is JObject templateJson ? CsvDocumentJson.Deserialize(templateJson.ToString()) : null;
         var bindings = template?.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test).ToArray() ?? [];
         var dependencies = bindings.Length == 0 ? ModelCopyModule.None : ModelCopyModule.Stations;
         if (bindings.Any(b => !string.IsNullOrEmpty(b.CollectionPath))) dependencies |= ModelCopyModule.Measurements;
-        // 启动只读取模板的工位依赖，不解析 Designer 或检查当前结果模型的属性。
-        if (template?.Designer?["stations"] is Newtonsoft.Json.Linq.JArray { Count: > 0 }) dependencies |= ModelCopyModule.Stations | ModelCopyModule.Measurements;
-        return new(CloneInfo(info), condition, Param(id), Plots(id), CsvTemplate(id)) { TemplateDependencies = dependencies, StationPlots = plots };
+        if (template?.Designer?["stations"] is JArray { Count: > 0 }) dependencies |= ModelCopyModule.Stations | ModelCopyModule.Measurements;
+        return new(info, condition, path, path, path) { TemplateDependencies = dependencies, StationPlots = plots, CsvTemplate = template };
     }
 
-    /// <summary>
-    /// 复制所选配置模块并重建工位和测量点标识。
-    /// </summary>
-    /// <param name="source">数据来源。</param>
-    /// <param name="modules">参与型号复制的配置模块。</param>
-    /// <param name="stationIds">工位标识集合。</param>
-    /// <returns>按所选模块复制并重建标识的测试条件。</returns>
+    private async Task WriteActiveAsync(string fileName)
+    {
+        var temporary = ActivePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { await File.WriteAllTextAsync(temporary, fileName, new UTF8Encoding(false)); File.Move(temporary, ActivePath, true); }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    /// <summary>复制配置并重建工位及信号身份。</summary>
     private static ProcessCondition CopyCondition(ProcessCondition? source, ModelCopyModule modules, Dictionary<Guid, Guid> stationIds)
     {
         var target = new ProcessCondition();
@@ -434,7 +313,6 @@ public sealed class TestModelStore
         {
             var run = detached.OperationCondition;
             target.OperationCondition.Mode = run.Mode;
-            target.OperationCondition.ChipsPerBar = run.ChipsPerBar;
             target.OperationCondition.MagazineColumns = run.MagazineColumns;
             target.OperationCondition.SlotsPerColumn = run.SlotsPerColumn;
             target.OperationCondition.MagazineTypes = run.MagazineTypes;
@@ -464,7 +342,7 @@ public sealed class TestModelStore
             target.StationConditions.Add(station);
             stationIds.Add(old.Id, station.Id);
         }
-        // 工位 ID 全部生成后再映射发送目标，复制出来的型号只引用自己的工位。
+        // 工位 ID 全部生成后再映射发送目标，复制出来的计划只引用自己的工位。
         if (modules.HasFlag(ModelCopyModule.Flow))
             foreach (var station in target.StationConditions)
             foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<BarChip.Flow.Configuration.FlowNode>())
@@ -479,54 +357,4 @@ public sealed class TestModelStore
         return target;
     }
 
-    /// <summary>
-    /// 验证从零开始的索引。
-    /// </summary>
-    /// <param name="index">从零开始的索引。</param>
-    private static void ValidateIndex(TestModelIndex index)
-    {
-        if (index.Version != 1 || index.Models.Count == 0 || index.Models.All(m => m.Id != index.ActiveId) ||
-            index.Models.Any(m => m.Id == Guid.Empty || string.IsNullOrWhiteSpace(m.Name) || string.IsNullOrWhiteSpace(m.Code)) ||
-            index.Models.Select(m => m.Id).Distinct().Count() != index.Models.Count ||
-            index.Models.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count ||
-            index.Models.Select(m => m.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count() != index.Models.Count)
-            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidTestModelIndex"));
-    }
-
-    /// <summary>
-    /// 复制测试型号的基本信息。
-    /// </summary>
-    /// <param name="info">描述信息。</param>
-    /// <returns>型号基本信息。</returns>
-    private static TestModelInfo CloneInfo(TestModelInfo info) => new() { Id = info.Id, Name = info.Name, Code = info.Code, UpdatedAt = info.UpdatedAt };
-    /// <summary>
-    /// 复制从零开始的索引。
-    /// </summary>
-    /// <param name="index">从零开始的索引。</param>
-    /// <returns>复制后的型号索引。</returns>
-    private static TestModelIndex CloneIndex(TestModelIndex index) => new() { Version = index.Version, ActiveId = index.ActiveId, Models = index.Models.Select(CloneInfo).ToList() };
-    /// <summary>
-    /// 先写临时文件，再替换目标 JSON 配置文件。
-    /// </summary>
-    /// <param name="path">属性访问路径。</param>
-    /// <param name="value">待处理的值。</param>
-    /// <returns>表示异步操作完成的任务。</returns>
-    private static Task WriteJsonAtomicAsync(string path, object value) => WriteTextAtomicAsync(path, JsonConvert.SerializeObject(value, JsonSettings));
-    /// <summary>
-    /// 先写临时文件，再替换目标文本文件。
-    /// </summary>
-    /// <param name="path">属性访问路径。</param>
-    /// <param name="text">文本内容。</param>
-    /// <returns>表示异步操作完成的任务。</returns>
-    private static async Task WriteTextAtomicAsync(string path, string text)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await File.WriteAllTextAsync(temporary, text, new UTF8Encoding(false));
-            File.Move(temporary, path, true);
-        }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
-    }
 }

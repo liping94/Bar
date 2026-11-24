@@ -29,6 +29,8 @@ public sealed class MagazineTypeCondition : BindableBase
    /// 料盒槽位数量。
    /// </summary>
    public int SlotCount { get; set; } = 34;
+   /// <summary>该料盒规格中每根 Bar 的 Chip 数量，与槽位布局一起保存。</summary>
+   public int ChipsPerBar { get; set; } = 24;
    /// <summary>
    /// 坐标轴方向。
    /// </summary>
@@ -49,6 +51,8 @@ public sealed class MagazineTypeCondition : BindableBase
          throw new InvalidDataException(Language.LangService.Instance.GetValue("UiRowsAndColumnsMustBeBetween1And100"));
       if (SlotCount < 1 || SlotCount > Math.Min(1000, Rows * Columns))
          throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTotalSlotsMustBe11000AndNoMore"));
+      if (ChipsPerBar is < 1 or > 1000)
+         throw new InvalidDataException(Language.LangService.Instance.GetValue("UiChipsPerBarMustBeBetween1And1000"));
       if (!Enum.IsDefined(typeof(MatrixArrangeDirection), Direction) || !Enum.IsDefined(typeof(MatrixStartCorner), StartCorner))
          throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidMagazineArrangementOrOrigin"));
    }
@@ -59,5 +63,5 @@ public sealed class MagazineTypeCondition : BindableBase
    /// <param name="other">用于比较的另一份配置。</param>
    /// <returns>两份料盒配置的排列布局是否一致的判断结果。</returns>
    public bool HasSameLayout(MagazineTypeCondition other) =>
-      (Rows, Columns, SlotCount, Direction, StartCorner) == (other.Rows, other.Columns, other.SlotCount, other.Direction, other.StartCorner);
+      (Rows, Columns, SlotCount, ChipsPerBar, Direction, StartCorner) == (other.Rows, other.Columns, other.SlotCount, other.ChipsPerBar, other.Direction, other.StartCorner);
 }

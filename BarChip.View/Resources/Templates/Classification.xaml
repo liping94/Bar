@@ -16,6 +16,68 @@
             <TextBlock Text="{Binding PropertyName}" Style="{StaticResource GradeMuted}" FontFamily="Consolas" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding PropertyName}"/>
         </StackPanel>
     </DataTemplate>
+    <!-- 两个判定页面共用同一棵属性树：整行缩进，属性文字也保留箭头占位。 -->
+    <DataTemplate x:Key="GradePropertyTreeNodeTemplate">
+        <Grid Margin="{Binding Indent}">
+            <Button
+                Visibility="{Binding IsGroup,Converter={StaticResource GradeVisible}}"
+                Command="{Binding DataContext.ToggleNodeCommand,RelativeSource={RelativeSource AncestorType=ListBox}}"
+                CommandParameter="{Binding}"
+                Style="{StaticResource GradePropertyTreeGroupButton}"
+                AutomationProperties.Name="{Binding PropertyName}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Text="{Binding Chevron}"
+                        VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock
+                            Text="{Binding PropertyName}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding PropertyName}" />
+                        <TextBlock
+                            Text="{loc:Display Metric=True, Value={Binding DisplayName}}"
+                            Style="{StaticResource GradeFeedback}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+            <Border
+                x:Name="Leaf"
+                Visibility="{Binding IsLeaf,Converter={StaticResource GradeVisible}}"
+                CornerRadius="4"
+                Padding="24,6,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="28" />
+                    </Grid.ColumnDefinitions>
+                    <ContentPresenter
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource GradePropertyLabelTemplate}"
+                        VerticalAlignment="Center"
+                        Margin="0,0,4,0" />
+                    <CheckBox
+                        Grid.Column="1"
+                        IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                        AutomationProperties.Name="{Binding SelectionLabel}" />
+                </Grid>
+            </Border>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger
+                Binding="{Binding IsEnabled}"
+                Value="True">
+                <Setter
+                    TargetName="Leaf"
+                    Property="Background"
+                    Value="{DynamicResource AccentSoftBrush}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
     <Style x:Key="{x:Type Button}" TargetType="{x:Type Button}" BasedOn="{StaticResource ClassificationButtonStyle}"/>
     <Style x:Key="{x:Type CheckBox}" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource ClassificationCheckBoxStyle}"/>
     <Style x:Key="{x:Type ComboBoxItem}" TargetType="{x:Type ComboBoxItem}" BasedOn="{StaticResource ClassificationComboBoxItemStyle}"/>
