@@ -7,7 +7,9 @@ namespace BarChip.View.ViewModels.Plots;
 
 public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
 {
+    private static readonly PlotOverlapPointStyle DefaultOverlapPointStyle = new();
     private bool _restoring;
+    private readonly Dictionary<Guid, PlotOverlapPointStyle> _overlapPointStyles = new();
     /// <summary>
     /// 初始化 PlotTypeEditorViewModel 实例。
     /// </summary>
@@ -19,7 +21,13 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
         Axes.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotAxisEditorViewModel a in e.OldItems) a.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotAxisEditorViewModel a in e.NewItems) a.PropertyChanged += ChildChanged; Edited(); };
         Series.CollectionChanged += (_, e) => { if (e.OldItems is not null) foreach (PlotSeriesEditorViewModel s in e.OldItems) s.PropertyChanged -= ChildChanged; if (e.NewItems is not null) foreach (PlotSeriesEditorViewModel s in e.NewItems) s.PropertyChanged += ChildChanged; Edited(); };
         ActionIds.CollectionChanged += (_, _) => Edited();
-        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle) or nameof(ShowLegend) or nameof(LegendPosition) or nameof(YAxisSpacing) or nameof(ShowGrid) or nameof(ShowMinorGrid) or nameof(ComparisonEnabled)) Edited(); };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Name) or nameof(Title) or nameof(Subtitle) or nameof(ShowTitle)
+                or nameof(ShowLegend) or nameof(LegendPosition) or nameof(ShowOverlapLegend) or nameof(OverlapLegendPosition)
+                or nameof(YAxisSpacing) or nameof(ShowGrid) or nameof(ShowMinorGrid) or nameof(ComparisonEnabled))
+                Edited();
+        };
     }
     public event EventHandler? EditedEvent;
     /// <summary>
@@ -54,6 +62,10 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
     /// 图例位置。
     /// </summary>
     public PlotLegendPosition LegendPosition { get; set => SetProperty(ref field, value); }
+    /// <summary>是否显示叠加图的点位图例。</summary>
+    public bool ShowOverlapLegend { get; set => SetProperty(ref field, value); }
+    /// <summary>叠加图的点位图例位置。</summary>
+    public PlotLegendPosition OverlapLegendPosition { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 同侧 Y 轴的最小水平间距文本；0 表示自动布局。
     /// </summary>
@@ -90,6 +102,34 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
     /// 与此曲线类型关联的 Action 目录键集合。
     /// </summary>
     public ObservableCollection<string> ActionIds { get; } = new();
+    internal bool HasOverlapPointStyles => _overlapPointStyles.Count > 0;
+
+    internal PlotOverlapPointStyle GetOverlapPointStyle(Guid pointId) =>
+        _overlapPointStyles.GetValueOrDefault(pointId, DefaultOverlapPointStyle);
+
+    /// <summary>只保存点位的自定义样式，修改随曲线类型草稿保存或撤销。</summary>
+    internal void SetOverlapPointStyle(Guid pointId, PlotOverlapPointStyle style)
+    {
+        if (pointId == Guid.Empty || !PlotConfigurationRules.ValidOverlapPointStyle(style)) return;
+        style = style with { Color = style.Color?.ToUpperInvariant() };
+        if (GetOverlapPointStyle(pointId) == style) return;
+        if (style == DefaultOverlapPointStyle)
+        {
+            _overlapPointStyles.Remove(pointId);
+        }
+        else
+        {
+            _overlapPointStyles[pointId] = style;
+        }
+        Edited();
+    }
+
+    internal void ResetOverlapPointStyles()
+    {
+        if (!HasOverlapPointStyles) return;
+        _overlapPointStyles.Clear();
+        Edited();
+    }
     /// <summary>
     /// 横坐标轴集合。
     /// </summary>
@@ -137,7 +177,15 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
     /// 创建当前数据的快照。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public PlotTypeDefinition Snapshot() => new() { ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle, ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, YAxisSpacing = D(YAxisSpacing), ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(), Series = Series.Select(s => s.Snapshot()).ToArray(), ActionIds = ActionIds.ToArray(), ComparisonEnabled = ComparisonEnabled };
+    public PlotTypeDefinition Snapshot() => new()
+    {
+        ConfigId = ConfigId, Name = Name, Revision = Saved?.Revision ?? 0, Title = Title, Subtitle = Subtitle,
+        ShowTitle = ShowTitle, ShowLegend = ShowLegend, LegendPosition = LegendPosition, YAxisSpacing = D(YAxisSpacing),
+        ShowOverlapLegend = ShowOverlapLegend, OverlapLegendPosition = OverlapLegendPosition,
+        ShowGrid = ShowGrid, ShowMinorGrid = ShowMinorGrid, Axes = Axes.Select(a => a.Snapshot()).ToArray(),
+        Series = Series.Select(s => s.Snapshot()).ToArray(), ActionIds = ActionIds.ToArray(),
+        ComparisonEnabled = ComparisonEnabled, OverlapPointStyles = new(_overlapPointStyles)
+    };
     /// <summary>
     /// 接受已保存的状态。
     /// </summary>
@@ -152,9 +200,17 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
         _restoring = true;
         foreach (var a in Axes) a.PropertyChanged -= ChildChanged; foreach (var s in Series) s.PropertyChanged -= ChildChanged;
         Axes.Clear(); Series.Clear(); ActionIds.Clear(); Name = definition.Name; Title = definition.Title; Subtitle = definition.Subtitle; ShowTitle = definition.ShowTitle; ShowLegend = definition.ShowLegend; LegendPosition = definition.LegendPosition; YAxisSpacing = N(definition.YAxisSpacing); ShowGrid = definition.ShowGrid; ShowMinorGrid = definition.ShowMinorGrid;
+        ShowOverlapLegend = definition.ShowOverlapLegend;
+        OverlapLegendPosition = definition.OverlapLegendPosition;
         foreach (var a in definition.Axes) { var item = new PlotAxisEditorViewModel(a); Axes.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
         foreach (var s in definition.Series) { var item = new PlotSeriesEditorViewModel(s); Series.Add(item); item.PropertyChanged -= ChildChanged; item.PropertyChanged += ChildChanged; }
         foreach (var id in definition.ActionIds ?? []) ActionIds.Add(id);
+        _overlapPointStyles.Clear();
+        foreach (var entry in definition.OverlapPointStyles)
+        {
+            var style = entry.Value with { Color = entry.Value.Color?.ToUpperInvariant() };
+            if (style != DefaultOverlapPointStyle) _overlapPointStyles.Add(entry.Key, style);
+        }
         ComparisonEnabled = definition.ComparisonEnabled;
         _restoring = false; IsDirty = false; foreach (var p in new[] { nameof(Status), nameof(Error), nameof(XAxes), nameof(YAxes), nameof(Summary) }) RaisePropertyChanged(p);
     }
@@ -162,19 +218,22 @@ public sealed class PlotTypeEditorViewModel : PlotPropertyEditorViewModel
     /// 根据当前 Series 配置构造示例曲线。
     /// </summary>
     /// <returns>按数据键标识的曲线系列集合。</returns>
-    public IReadOnlyList<OperationCurveSeries> PreviewData()
+    internal static IReadOnlyList<OperationCurveSeries> PreviewData(PlotTypeDefinition definition, int pointPosition = 0)
     {
         var result = new Dictionary<string, OperationCurveSeries>(StringComparer.Ordinal);
-        foreach (var series in Series)
+        foreach (var series in definition.Series)
         {
             if (result.ContainsKey(series.SourceKey)) continue;
-            var x = Axes.FirstOrDefault(axis => axis.Id == series.XAxisId)?.Snapshot(); var y = Axes.FirstOrDefault(axis => axis.Id == series.YAxisId)?.Snapshot(); if (x is null || y is null) continue;
+            var x = definition.Axes.FirstOrDefault(axis => axis.Id == series.XAxisId);
+            var y = definition.Axes.FirstOrDefault(axis => axis.Id == series.YAxisId);
+            if (x is null || y is null) continue;
             var xs = Enumerable.Range(0, 81).Select(i => x.Minimum + (x.Maximum - x.Minimum) * i / 80).ToArray();
             var span = y.Maximum - y.Minimum;
             var ys = Enumerable.Range(0, 81).Select(i =>
             {
                 var t = i / 80d;
-                var normalized = .5 + .35 * Math.Sin((t * 2.5 + result.Count * .23) * Math.PI);
+                // 同一通道的各点使用不同相位，预览时能直接辨认每条线。
+                var normalized = .5 + .35 * Math.Sin((t * 2.5 + result.Count * .23 + pointPosition * .17) * Math.PI);
                 return y.Minimum + span * normalized;
             }).ToArray();
             result[series.SourceKey] = new(series.Name, xs, ys) { SourceKey = series.SourceKey };

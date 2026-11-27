@@ -64,7 +64,7 @@
                 <StackPanel>
                     <TextBlock Text="{DynamicResource UiSerialPort}" Style="{StaticResource HardwareLabel}"/>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonSecondary}" Width="36" Height="36" Margin="8,0,0,0" ToolTip="{DynamicResource UiRefreshSerialPorts}" Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshPortsCommand}">
+                        <Button DockPanel.Dock="Right" Padding="0" Style="{StaticResource ButtonSecondary}" Width="36" Height="36" Margin="8,0,0,0" ToolTip="{DynamicResource UiRefreshSerialPorts}" Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshPortsCommand}">
                             <Path Style="{StaticResource DeviceIcon}" Data="{StaticResource DeviceRefreshIcon}"/>
                         </Button>
                         <ComboBox x:Name="SerialPort" IsEditable="True" IsTextSearchEnabled="False" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.SerialPorts}" Text="{Binding PortName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>

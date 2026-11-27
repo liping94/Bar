@@ -4,7 +4,9 @@
 
 流程配置位于 `Configuration`，动作目录位于 `Metadata`，脚本位于 `Scripting`，构建与共享运行服务位于 `Runtime`，生产执行及运行数据位于 `Operation`；命名空间与目录一致。`Actions`、`Measurements`、`Export` 分别承载业务动作、仪器测量组合和报告导出。
 
-`Runtime/FlowRuntimeServices` 由生产和试运行共用，不依赖 WPF 或 Prism。`Operation/OperationExecutionService` 通过 `IOperationStationSettings` 读取工位流程与判定计划，不引用 View 的 `StationCondition`。WPF 图标留在 `BarChip.View/Services/Flow`，Prism 组合入口位于 `BarChip.View/Profiles/FlowServiceRegistration.cs`。完整放置依据见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
+`Runtime/FlowRuntimeServices` 由生产和试运行共用。`Operation/OperationExecutionService` 通过 `IOperationStationSettings` 读取工位流程与判定计划。图标定义位于 `Metadata/FlowActionIcon.cs`，WPF 适配位于 `BarChip.View/ViewModels/Flow/FlowActionIconSource.cs`，Prism 组合入口位于 `BarChip.View/Profiles/FlowServiceRegistration.cs`。
+
+第一次扩展可从[完整 Action 示例](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)开始，结合[运行参数接入](运行参数接入说明.md)、[工位协作与分支](工位协作与分支流程.md)和[生产运行与追溯](生产运行与追溯.md)阅读。
 
 ## 编辑入口
 
@@ -21,7 +23,7 @@
 - 选中节点或连线后按 Delete，或点击“删除选中”。开始和结束节点不能删除。
 - “校验流程”检查完整路径、参数与 C# 编译错误，点击问题可以定位节点。
 - 可以保存未完成的草稿，但草稿不能转换为可执行流程。
-- 所有工位的流程通过右上角悬浮的“保存”按钮统一写入 Param，按钮不挤占页签空间；有修改时按钮右上角显示 `*`，保存成功后消失。仅打开页面不会自动写文件。
+- 工位流程随测试计划的 `Condition` 片段保存。有修改时统一保存按钮显示提示，仅打开页面不会自动写文件。
 
 ## 开始与结束处理
 
@@ -39,7 +41,7 @@
 
 “条件判断”支持固定布尔值或脚本 `Context.SelectOutput(FlowOutput.Success/ConditionNotMet)`。异常路线读取 `Context.LastError`；未连接异常出口仍失败。主动提前结束使用 `Context.EndFlow("原因"); return;`，生产返回“提前结束”，不补记未测 Chip、不自动导出不完整报告。配置示例、逐颗执行规则及维护入口见 [工位协作与分支流程](工位协作与分支流程.md)。
 
-CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口，实际导出失败按任务失败处理。
+CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口。导出失败记录错误及轮次 ID，已完成的测量结果仍可追溯。
 
 ## 在编辑器中试运行
 
@@ -47,17 +49,23 @@ CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口，实际�
 
 运行使用已有 `ProcessRunner`：原生节点通过 Prism 瞬态解析 Action 并赋予参数；脚本节点只执行 C# 脚本。需要硬件的动作使用工位快照绑定的源表／光谱仪服务，未连接、未绑定或缺少驱动会显示错误，不自动连接设备。LIV 和 OSA 当前生成模拟曲线，声明为 `Demonstration`，普通“开始”直接执行，轮次自动标记为模拟并排除生产统计；OSA 模拟不申请设备租约。EA 动作仍为空实现，具体状态以各 Action 源码为准。
 
-节点和底部停靠面板显示待执行、等待信号、执行中、已完成、失败、已停止、未执行状态。面板按拓扑顺序列出全部分支，包括开始、结束节点；点击条目可定位，同名节点通过 ID 区分。未选路线标记未执行。日志保留最近 500 条，异常附带详细信息；收起面板不会停止执行。状态和日志不保存到工位文件。
+节点和底部停靠面板显示待执行、等待信号、执行中、已完成、失败、已停止、未执行状态。面板按拓扑顺序列出全部分支，包括开始、结束节点；点击条目可定位，同名节点通过 ID 区分。未选路线标记未执行。试运行面板保留最近 500 条操作消息，异常详情记录在应用日志文件。收起面板后试运行继续执行。状态和日志不保存到工位文件。
 
 停止、切换／删除当前工位、离开页面都会请求协作取消。当前操作真正退出前仍显示“正在停止”，不能再次启动；`using` 释放设备使用权后才能被其他流程使用。不响应令牌的脚本、同步设备 I/O 无法被强制终止。历史日志保留运行时工位名称，旧运行的回调不会更新新工位的节点。
 
-`Context.GetStationSettings<StationCondition>()` 取得独立工位快照，`Context.GetCommonSettings<ProcessCondition>()` 取得启动时全部工位配置的独立副本。默认业务数据是每次创建的 `FlowDebugData`（字典）：
+默认业务数据是每次独立创建的 `OperationRunData`，带一颗试运行 Chip 和独立配置快照 `Settings`。`CreateTrialRunner` 复用生产的逐颗、扫描及测量点执行器，Action 可直接读取当前点条件和前序计算结果；试运行跳过自动分档／合格计划校验及最终判定，显式配置的判定节点仍按流程执行。记录不提交数据库或生产统计；经过内置 CSV 节点时记录跳过日志，不调用报告导出器。
 
 ```csharp
-Context.GetData<BarChip.Flow.Runtime.FlowDebugData>()["Result"] = 123;
+var data = Context.GetData<OperationRunData>();
+var ith = data.Settings.MeteringCondition?.Find(DataType.Ith);
+var liv = data.Settings.LivCondition;
+// 同一颗 Chip 的后续 Action 可以继续读取计算结果。
+data.Result.Ith = 30d;
 ```
 
-如果 Action 继承 `FlowAction<YourData>` 或调用 `GetData<YourData>()`，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据，并填入必要的物料信息。界面服务不会推断业务数据或替你生成真实物料：
+`Context.GetStationSettings<StationCondition>()` 和 `Context.GetCommonSettings<ProcessCondition>()` 仍提供独立的宿主配置快照；Flow 内的 Action 使用 Common 共用配置模型，普通属性只声明一次；不要为读取配置添加 View 引用。各组参数、当前点匹配和维护步骤见 [运行参数接入说明](运行参数接入说明.md)。
+
+如果 Action 继承 `FlowAction<YourData>` 或调用 `GetData<YourData>()`，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据。明确注册的工厂优先：返回 `OperationRunData` 时使用逐颗执行器；其他类型保留通用图执行，不建立生产 Chip／逐点上下文：
 
 ```csharp
 public sealed class YourData { public string SampleId { get; set; } = ""; }
@@ -98,7 +106,7 @@ App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocument
 
 依次模式包含本任务各工位结果；独立模式只导出当前任务的工位结果，不等待其他任务或借用旧记录。模板中未参与工位的列留空。多个启用的 CSV 节点只选择实际经过的首个；未选分支中的节点不导出。提前结束、停止、测试失败或结束动作失败时不执行 CSV 收尾。
 
-动作库显示名为“CSV 数据导出”，Id 为 `builtin.csv-export`，类名为 `CsvExportAction`。输出使用“文档\PSS BAR\Reports”，文件名带独立标识，复测不会覆盖旧报告。导出失败交给现有任务错误处理；默认编辑器试运行没有完整报告数据，会提示从生产页面启动。详见 [模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
+动作库显示名为“CSV 数据导出”，Id 为 `builtin.csv-export`，类名为 `CsvExportAction`。输出使用“文档\PSS BAR\Reports”，文件名带独立标识，复测使用独立文件。导出失败记录日志，生产库保存的轮次与结果保留。试运行经过内置 CSV 节点时记录跳过日志。详见[模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
 ### 注册与编写
 
 需要访问工位选择的源表或光谱仪时，参阅 [工位设备与流程开发指南](../docs/工位设备与流程开发指南.md)。其中包含公共接口、项目依赖、Prism 注入、工位快照、双设备独占申请、脚本用法和可编译示例。
@@ -173,7 +181,7 @@ public sealed class RepeatLogAction : IFlowAction
 | `Icon` | 兼容原用法：`Clock`、`Log`、`Action`。 |
 | `SupportsScript` | 默认 `false`；为 `true` 时允许节点在内置执行与 C# 脚本之间切换。 |
 
-优先采用非空 `IconGeometry`，其次 `IconResource`，最后使用 `Icon`。选中的图标来源无效时使用通用图标，并在悬停提示中说明原因，不阻止发现或执行；不会静默改用低优先级配置。库和节点复用解析结果，矢量随主题变色，PNG 保持原图颜色。
+`Metadata/FlowActionIcon` 依次选择非空 `IconGeometry`、`IconResource` 和 `Icon`，内置图标的路径也在这里维护。View 的 `ViewModels/Flow/FlowActionIconSource` 负责解析路径、读取 PNG 和缓存结果。解析失败会记录诊断并显示通用图标，动作仍可发现和执行。动作库和画布复用解析结果，矢量随主题变色，PNG 保持原图颜色。
 
 使用图片时，将 PNG 放到 Action 项目的 `Icons` 目录，并在该项目 `.csproj` 中添加：
 
@@ -323,8 +331,28 @@ dotnet build BarChip.App/BarChip.App.csproj
 
 Action 通过 FlowAction.PointSource 声明逐点执行，生产执行器从 OperationRunData.PointPlan 取得点并设置 CurrentPoint。CurrentPoint.Configuration<T>() 返回独立条件副本，使用 RecordPoint(r => r.OsaPoints, new OsaPoint { ... }) 写入完整结果。RequiresCurve 独立控制曲线要求。新集合不增加执行器分支，详见 [从零接入测量集合](../BarChip.View/分档扩展与集合来源接入说明.md)。
 
-节点参数 `ActionTimes` 统一表示扫描次数（1–5，未配置为 1），不再限定 LIV；需要多次扫描的 Action 应声明同名整数参数。生产执行器先循环扫描、再遍历点位，Action 不应重复执行这两层循环。运行图表键由 Action、节点、扫描次数和 PointId 共同决定。
+运行计划由 `PointSourceCatalogue.Capture` 统一排序：来源中的点都继承 `ConditionBaseItem` 时，按配置的 `Index` 升序测试；同索引保持原集合顺序，没有索引约定的来源保持集合顺序。首页图表也使用这一计划，因此图表与实际测试顺序一致。排序不会改写原集合、`Index` 或 `PointId`；`MeasurementPoint.Position` 是排序后的连续执行位置，不能用它代替配置索引。光谱 Action 使用 `data.CurrentPoint.Configuration<CustomConditionItem>()` 读取该点的 `Index`、`Value` 和 `AddFunItem.AddMode`，并通过 `SingleConditionWithIth.IthEnable` 判断是否需要 Ith 修正。
+
+快照是本次运行开始时实际测试条件的完整副本，保留派生类型和全部配置字段。运行期间修改界面配置不会改变当前计划，下次启动时重新生成快照和顺序。后续新增有索引的测量来源应复用 `ConditionBaseItem`，无需在执行器增加光谱专用排序或再次按位置查找可编辑集合。
+
+LIV 的轮数与执行顺序由工位 `LivCondition.EaScans` 的启用行决定，没有启用行时执行一次常规 LIV。`OperationChartIdentity.ScanCount` 供执行器和图表共用。LIV 演示按轮保存曲线，单值 `Ith` 取第一轮。接入设备后，在 `LivScanAction` 内通过 `data.ScanNumber` 读取当轮 EA 条件并应用到硬件。
+
+其它动作可声明 `ActionTimes` 节点参数表示扫描次数（1–5，默认为 1）。生产执行器先循环扫描，再遍历点位，每次调用 Action 只处理当前轮次和点位。运行图表键由 Action、节点、扫描序号和 PointId 共同决定。
 
 每次调用前由执行器调用 `BeginMeasurement`，结束时调用 `EndMeasurement`，发布当前身份、采集顺序及完成、无数据、失败或中断状态。`CaptureCurveUpdate` 提供曲线与状态的一致快照，`Capture` 将状态保存到完成记录；Action 只提交数据，不操作界面跟随。
 
-`OsaScanAction` 每次为当前点生成 401 个波长样本，默认中心 1300 nm、跨度 35 nm，单位为 nm / dBm，Series 数据键为 `intensity`。每批 32 点、间隔 40ms，批次之间响应暂停和取消；各工位、点位、扫描与 Chip 使用稳定偏移区分曲线，同时写入中心波长、峰值和边模抑制比模拟指标。模拟值不替代实际设备算法；接入仪器后应替换此采样循环并将动作能力改为 `Production`。
+`LivScanAction` 和 `OsaScanAction` 将演示曲线生成器的已知指标同步写入 `ResultItem`：LIV 写入阈值电流 `Ith`，OSA 通过 `RecordPoint` 写入当前配置点的中心波长、峰值功率和边模抑制比。点位身份由通用写入器从本次运行计划复制，同一点重测替换原值，不新增重复点。测试记录、判定与导出共用这些结果，曲线仅用于图表。模拟值不替代实际设备算法；接入仪器后应替换曲线采集和指标计算，并将动作能力改为 `Production`。
+
+### 波长差计算
+
+在采集规则所用点位的 OSA 节点之后加入「波长差计算」，读取差值的脚本排在该动作之后。`WavelengthDifferenceAction` 从本次工位快照读取规则，用两个点位的 `PointId` 查询当前 Chip 的 `OsaPoints`。它以被减点的中心波长减去减数点的中心波长，保留正负号，单位为 nm。
+
+同一点多次采集时使用计算前最后写入的值。缺少任意一端的中心波长时，结果行的 `Delta` 为 `null`。中心波长相等时返回 `0`。每次执行按规则顺序替换列表，仅处理启用的规则。
+
+```csharp
+var data = Context.GetData<BarChip.Flow.Operation.OperationRunData>();
+var differences = data.Result.WavelengthDifferences;
+double? deltaNm = data.Result.GetWavelengthDifference("DCwl1");
+```
+
+`GetWavelengthDifference` 忽略规则名大小写与首尾空格。查不到规则或规则缺测都返回 `null`，可以用当前 `WavelengthDifferences` 中是否有对应条目区分。规则改名后同步修改按名称读取的脚本。该集合当前未启用集合级 `[Grade]`，用途是给同颗 Chip 的后续节点读取。若业务要将它接入通用判定、CSV 和 `MeasurementData`，需完整接入结果集合并按计划点写入，步骤见[新增字段与测量点](../PROJECT_GUIDE.md#10-新增字段与测量点)。

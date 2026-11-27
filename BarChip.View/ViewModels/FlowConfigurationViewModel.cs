@@ -304,7 +304,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             }
             RefreshPorts();
             RefreshSignalChoices();
-            foreach (var issue in Services.Catalog.Diagnostics) Issues.Add(new(issue));
+            if (Services.Catalog.Diagnostics.Count > 0) Issues.Add(new(ActionCatalog.LoadErrorMessage));
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
         RunCommand.NotifyCanExecuteChanged();

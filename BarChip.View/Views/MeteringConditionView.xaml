@@ -98,8 +98,7 @@
                         Grid.Column="1"
                         Content="{DynamicResource UiAdd}"
                         Command="{Binding ToggleAddMenuCommand}"
-                        Style="{StaticResource StationPrimaryAction}"
-                        AutomationProperties.Name="{DynamicResource MeteringAddPoint}" />
+                        Style="{StaticResource StationPrimaryAction}" />
                     <Popup
                         PlacementTarget="{Binding ElementName=AddButton}"
                         Placement="Bottom"
@@ -151,8 +150,6 @@
                                 <DataTemplate>
                                     <TextBlock
                                         Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                        ToolTip="{Binding Name}"
-                                        AutomationProperties.Name="{DynamicResource UiName}"
                                          />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -189,7 +186,6 @@
                                             CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanMoveUp}"
                                             ToolTip="{DynamicResource MeteringMoveUp}"
-                                            AutomationProperties.Name="{DynamicResource MeteringMoveUp}"
                                             Style="{StaticResource MeteringAction}">
                                             <Path
                                                 Data="{StaticResource MeteringMoveUpIcon}"
@@ -200,7 +196,6 @@
                                             CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanMoveDown}"
                                             ToolTip="{DynamicResource MeteringMoveDown}"
-                                            AutomationProperties.Name="{DynamicResource MeteringMoveDown}"
                                             Style="{StaticResource MeteringAction}">
                                             <Path
                                                 Data="{StaticResource MeteringMoveDownIcon}"
@@ -210,7 +205,6 @@
                                             Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}"
                                             ToolTip="{DynamicResource MeteringDeletePoint}"
-                                            AutomationProperties.Name="{DynamicResource MeteringDeletePoint}"
                                             Style="{StaticResource MeteringDeleteAction}">
                                             <Path
                                                 Data="{StaticResource MeteringDeleteIcon}"
@@ -222,9 +216,6 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock
-                    Grid.Row="1"
-                    Style="{StaticResource MeteringEmpty}" />
             </Grid>
         </Border>
 

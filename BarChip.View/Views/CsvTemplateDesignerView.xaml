@@ -1,905 +1,1004 @@
 <UserControl
-  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-  xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-  xmlns:hc="https://handyorg.github.io/handycontrol"
-  xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
-  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-  x:Class="BarChip.View.Views.CsvTemplateDesignerView"
-  mc:Ignorable="d"
-  d:DataContext="{d:DesignInstance Type=vm:CsvTemplateDesignerViewModel, IsDesignTimeCreatable=False}"
-  security:PermissionGate.Code="Test.Parameters.TemplateCsv"
-  Background="{DynamicResource AppBackgroundBrush}"
-  Foreground="{DynamicResource TextPrimaryBrush}"
-  FontFamily="Microsoft YaHei UI"
-  FontSize="12"
-  UseLayoutRounding="True"
-  PreviewKeyDown="OnPreviewKeyDown"
-  LostKeyboardFocus="OnLostKeyboardFocus">
-  <UserControl.Resources>
-    <ResourceDictionary>
-      <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary
-          Source="/BarChip.View;component/Resources/Scopes/CsvTemplate.xaml" />
-      </ResourceDictionary.MergedDictionaries>
-    </ResourceDictionary>
-  </UserControl.Resources>
-  <Grid
-    Background="{DynamicResource AppBackgroundBrush}">
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.CsvTemplateDesignerView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:CsvTemplateDesignerViewModel, IsDesignTimeCreatable=False}"
+    security:PermissionGate.Code="Test.Parameters.TemplateCsv"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    FontSize="13"
+    UseLayoutRounding="True">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/CsvTemplate.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding SaveCommand}" />
+        <KeyBinding
+            Key="Z"
+            Modifiers="Control"
+            Command="{Binding UndoCommand}" />
+        <KeyBinding
+            Key="Y"
+            Modifiers="Control"
+            Command="{Binding RedoCommand}" />
+    </UserControl.InputBindings>
+
+    <hc:Interaction.Triggers>
+        <hc:EventTrigger EventName="Loaded">
+            <hc:EventToCommand Command="{Binding LoadedCommand}" />
+        </hc:EventTrigger>
+    </hc:Interaction.Triggers>
+
     <Grid
-      x:Name="ContentArea"
-      IsEnabled="{Binding CanEdit}"
-      Margin="12">
-      <Grid.RowDefinitions>
-        <RowDefinition
-          Height="Auto" />
-        <RowDefinition
-          Height="*" />
-      </Grid.RowDefinitions>
-      <WrapPanel
-        x:Name="ActionToolbar"
-        Margin="0,0,0,12">
-        <Button
-          Command="{Binding SaveCommand}"
-          Style="{StaticResource CsvPrimary}"
-          ToolTip="{DynamicResource UiSaveToCurrentModelCtrlS}"
-          Margin="0,0,8,0">
-          <StackPanel
-            Orientation="Horizontal">
-            <Path
-              Style="{StaticResource CsvActionIcon}"
-              Data="{StaticResource CsvSaveIcon}"
-              Margin="0,0,8,0" />
-            <TextBlock
-              Text="{DynamicResource CsvTemplateSave}"
-              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-          </StackPanel>
-        </Button>
-        <Button
-          Command="{Binding ExportExampleCommand}"
-          ToolTip="{DynamicResource CsvTemplateExportSample}"
-          Margin="0,0,16,0">
-          <StackPanel
-            Orientation="Horizontal">
-            <Path
-              Style="{StaticResource CsvActionIcon}"
-              Data="{StaticResource CsvDownloadIcon}"
-              Margin="0,0,8,0" />
-            <TextBlock
-              Text="{DynamicResource CsvTemplateExportSample}" />
-          </StackPanel>
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding UndoCommand}"
-          ToolTip="{DynamicResource UiUndoCtrlZ}"
-          AutomationProperties.Name="{DynamicResource UiUndoCtrlZ}">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvUndoIcon}" />
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding RedoCommand}"
-          ToolTip="{DynamicResource UiRedoCtrlY}"
-          AutomationProperties.Name="{DynamicResource UiRedoCtrlY}"
-          Margin="4,0,14,0">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvRedoIcon}" />
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding RefreshSourcesCommand}"
-          ToolTip="{DynamicResource UiRefreshSourcesAndConditions}"
-          AutomationProperties.Name="{DynamicResource UiRefreshSourcesAndConditions}">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvRefreshIcon}" />
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding ImportTemplateCommand}"
-          ToolTip="{DynamicResource UiImportTemplate}"
-          AutomationProperties.Name="{DynamicResource UiImportTemplate}"
-          Margin="4,0,0,0">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvImportIcon}" />
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding ExportTemplateFileCommand}"
-          ToolTip="{DynamicResource UiExportTemplate}"
-          AutomationProperties.Name="{DynamicResource UiExportTemplate}"
-          Margin="4,0,14,0">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvExportIcon}" />
-        </Button>
-        <Button
-          Style="{StaticResource CsvIconButton}"
-          Command="{Binding ResetCommand}"
-          ToolTip="{DynamicResource UiRestoreInitialSettings}"
-          AutomationProperties.Name="{DynamicResource UiRestoreInitialSettings}">
-          <Path
-            Style="{StaticResource CsvActionIcon}"
-            Data="{StaticResource CsvResetIcon}" />
-        </Button>
-      </WrapPanel>
-      <Grid
-        x:Name="EditorLayout"
-        Grid.Row="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition
-            x:Name="SidebarWidth"
-            Width="340" />
-          <ColumnDefinition
-            x:Name="GutterWidth"
-            Width="14" />
-          <ColumnDefinition
-            Width="*" />
-        </Grid.ColumnDefinitions>
-        <Border
-          x:Name="SidebarPanel"
-          Background="{DynamicResource SurfaceBrush}"
-          CornerRadius="10"
-          Padding="14">
-          <TabControl
-            x:Name="WorkspaceTabs"
-            SelectedIndex="{Binding WorkspaceTab}"
-            Style="{StaticResource CsvWorkspaceTabs}">
-            <TabItem
-              Header="{DynamicResource UiCommonFields}">
-              <Grid>
-                <Grid.RowDefinitions>
-                  <RowDefinition
-                    Height="Auto" />
-                  <RowDefinition
-                    Height="Auto" />
-                  <RowDefinition
-                    Height="*" />
-                  <RowDefinition
-                    Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBox
-                  x:Name="PublicSearch"
-                  Style="{StaticResource CsvSearchBox}"
-                  Tag="{DynamicResource CsvSearchFields}"
-                  Text="{Binding PublicFilter, UpdateSourceTrigger=PropertyChanged}"
-                  AutomationProperties.Name="{DynamicResource CsvSearchFields}"
-                  Margin="0,0,0,14" />
-                <Grid
-                  Grid.Row="1"
-                  Margin="8,0,8,8">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition
-                      Width="*" />
-                    <ColumnDefinition
-                      Width="58" />
-                    <ColumnDefinition
-                      Width="58" />
-                    <ColumnDefinition
-                      Width="28" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock
-                    Text="{DynamicResource CsvFieldLabel}"
-                    Style="{StaticResource CsvMutedText}" />
-                  <TextBlock
-                    Grid.Column="1"
-                    Text="{DynamicResource UiFileHeader}"
-                    Style="{StaticResource CsvMutedText}"
-                    HorizontalAlignment="Center" />
-                  <TextBlock
-                    Grid.Column="2"
-                    Text="{DynamicResource CsvDataColumn}"
-                    Style="{StaticResource CsvMutedText}"
-                    HorizontalAlignment="Center" />
-                </Grid>
-                <ScrollViewer
-                  x:Name="PublicScroll"
-                  Grid.Row="2"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  Padding="0,0,4,0">
-                  <StackPanel>
-                    <ItemsControl
-                      ItemsSource="{Binding VisiblePublicGroups}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <StackPanel
-                            Margin="0,0,0,12">
-                            <TextBlock
-                              Text="{Binding Label}"
-                              Style="{StaticResource CsvMutedText}"
-                              FontSize="11"
-                              Margin="8,8,0,6"
-                              Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <ItemsControl
-                              ItemsSource="{Binding Fields}"
-                              ItemTemplate="{StaticResource CsvPublicFieldRow}" />
-                          </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock
-                      Text="{DynamicResource CsvNoMatches}"
-                      Style="{StaticResource CsvEmptyText}"
-                      Tag="{Binding HasPublicMatches}" />
-                  </StackPanel>
-                </ScrollViewer>
-                <Grid
-                  Grid.Row="3"
-                  Margin="0,12,0,0">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition
-                      Width="*" />
-                    <ColumnDefinition
-                      Width="8" />
-                    <ColumnDefinition
-                      Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <Button
-                    x:Name="AddPublicButton"
-                    Content="{DynamicResource CsvAddField}"
-                    Command="{Binding AddPublicFieldCommand}" />
-                  <Button
-                    Grid.Column="2"
-                    Content="{DynamicResource CsvTemplateLiteral}"
-                    Command="{Binding AddFixedContentCommand}" />
-                </Grid>
-              </Grid>
-            </TabItem>
-            <TabItem
-              Header="{DynamicResource CsvStationsAndMetrics}">
-              <Grid>
-                <Grid.RowDefinitions>
-                  <RowDefinition
-                    Height="Auto" />
-                  <RowDefinition
-                    Height="Auto" />
-                  <RowDefinition
-                    Height="Auto" />
-                  <RowDefinition
-                    Height="*" />
-                </Grid.RowDefinitions>
-                <Border
-                  Background="{DynamicResource SectionBrush}"
-                  Padding="12"
-                  CornerRadius="7"
-                  Margin="0,0,0,14">
-                  <StackPanel>
-                    <DockPanel
-                      Margin="0,0,0,10">
-                      <TextBlock
-                        DockPanel.Dock="Right"
-                        Text="{Binding StationCount}"
-                        Style="{StaticResource CsvMutedText}" />
-                      <TextBlock
-                        Text="{DynamicResource CsvTemplateSelectStations}"
-                        FontWeight="SemiBold" />
-                    </DockPanel>
-                    <ItemsControl
-                      ItemsSource="{Binding StationChoices}"
-                      ItemsPanel="{StaticResource CsvWrap}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <CheckBox
-                            Style="{StaticResource CsvStationChip}"
-                            IsChecked="{Binding Selected}"
-                            ToolTip="{Binding Label}"
-                            AutomationProperties.Name="{Binding Label}" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock
-                      Text="{DynamicResource UiNoStationsConfiguredForThisModel}"
-                      Style="{StaticResource CsvMutedText}"
-                      Visibility="{Binding HasNoStations, Converter={StaticResource CsvVisible}}" />
-                  </StackPanel>
-                </Border>
-                <DockPanel
-                  Grid.Row="1"
-                  Margin="0,0,0,10">
-                  <Button
-                    DockPanel.Dock="Right"
-                    Style="{StaticResource CsvMetricsExpandButton}"
-                    Command="{Binding ToggleMetricsExpansionCommand}"
-                    Tag="{Binding AllMetricsExpanded}">
-                    <Path
-                      Style="{StaticResource CsvMetricsExpandIcon}" />
-                  </Button>
-                  <TextBlock
-                    Text="{DynamicResource CsvUnifiedOutputMetrics}"
-                    FontWeight="SemiBold"
-                    VerticalAlignment="Center" />
-                </DockPanel>
-                <TextBox
-                  x:Name="MetricSearch"
-                  Grid.Row="2"
-                  Style="{StaticResource CsvSearchBox}"
-                  Tag="{DynamicResource CsvSearchMetrics}"
-                  Text="{Binding MetricFilter, UpdateSourceTrigger=PropertyChanged}"
-                  AutomationProperties.Name="{DynamicResource CsvSearchMetrics}"
-                  Margin="0,0,0,14" />
-                <ScrollViewer
-                  x:Name="MetricsScroll"
-                  Grid.Row="3"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  Padding="0,0,4,0">
-                  <StackPanel>
-                    <Expander
-                      Visibility="{Binding HasResultMetricMatches, Converter={StaticResource CsvVisible}}"
-                      IsExpanded="{Binding ResultMetricsExpanded}"
-                      Margin="0,0,0,12">
-                      <Expander.Header>
-                        <DockPanel>
-                          <TextBlock
-                            DockPanel.Dock="Right"
-                            Text="{Binding ResultMetricCount}"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="10,0,0,0" />
-                          <TextBlock
-                            Text="{DynamicResource UiTestResults}" />
-                        </DockPanel>
-                      </Expander.Header>
-                      <ItemsControl
-                        ItemsSource="{Binding VisibleResultMetrics}"
-                        ItemTemplate="{StaticResource CsvMetricTemplate}" />
-                    </Expander>
-                    <Expander
-                      Visibility="{Binding HasPointMetricMatches, Converter={StaticResource CsvVisible}}"
-                      IsExpanded="{Binding PointMetricsExpanded}">
-                      <Expander.Header>
-                        <DockPanel>
-                          <TextBlock
-                            DockPanel.Dock="Right"
-                            Text="{Binding PointMetricCount}"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="10,0,0,0" />
-                          <TextBlock
-                            Text="{DynamicResource UiResultsPerMeasurementPoint}" />
-                        </DockPanel>
-                      </Expander.Header>
-                      <ItemsControl
-                        ItemsSource="{Binding VisiblePointMetrics}"
-                        ItemTemplate="{StaticResource CsvMetricTemplate}" />
-                    </Expander>
-                    <TextBlock
-                      Text="{DynamicResource CsvNoMatches}"
-                      Style="{StaticResource CsvEmptyText}"
-                      Tag="{Binding HasMetricMatches}" />
-                  </StackPanel>
-                </ScrollViewer>
-              </Grid>
-            </TabItem>
-          </TabControl>
-        </Border>
-        <Border
-          x:Name="PreviewPaper"
-          Grid.Column="2"
-          Background="{DynamicResource SurfaceBrush}"
-          CornerRadius="10"
-          ClipToBounds="True">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition
-                Height="Auto" />
-              <RowDefinition
-                Height="Auto" />
-              <RowDefinition
-                Height="Auto" />
-              <RowDefinition
-                Height="*" />
-              <RowDefinition
-                Height="Auto" />
-            </Grid.RowDefinitions>
-            <DockPanel
-              Margin="24,20,24,16">
-              <Button
-                x:Name="FormatButton"
-                DockPanel.Dock="Right"
-                Style="{StaticResource CsvFormatButton}"
-                Tag="{Binding IsFormatExpanded}"
-                Command="{Binding ToggleFormatCommand}"
-                ToolTip="{DynamicResource CsvFormatTab}"
-                AutomationProperties.Name="{DynamicResource CsvFormatTab}"
-                Margin="10,0,0,0"
-                VerticalAlignment="Center">
-                <Path
-                  Style="{StaticResource CsvActionIcon}"
-                  Data="{StaticResource CsvFormatIcon}" />
-              </Button>
-              <Border
-                DockPanel.Dock="Right"
-                VerticalAlignment="Center"
-                Background="{DynamicResource SectionHeaderBrush}"
-                CornerRadius="5"
-                Padding="9,5"
-                Margin="12,0,0,0">
-                <TextBlock
-                  Text="{DynamicResource UiSampleData}"
-                  Style="{StaticResource CsvMutedText}" />
-              </Border>
-              <StackPanel>
-                <TextBox
-                  Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}"
-                  FontSize="19"
-                  FontWeight="SemiBold"
-                  Background="Transparent"
-                  Padding="0,2"
-                  ToolTip="{DynamicResource UiTemplateName}"
-                  AutomationProperties.Name="{DynamicResource UiTemplateName}" />
-                <TextBlock
-                  Text="{Binding Summary}"
-                  Style="{StaticResource CsvMutedText}"
-                  Margin="0,5,0,0" />
-              </StackPanel>
-            </DockPanel>
-            <Border
-              x:Name="FormatControls"
-              Grid.Row="1"
-              Background="{DynamicResource SectionBrush}"
-              Padding="20,14,20,4"
-              Margin="0,0,0,14"
-              Visibility="{Binding IsFormatExpanded, Converter={StaticResource CsvVisible}}">
-              <WrapPanel>
-                <StackPanel
-                  Width="160"
-                  Margin="0,0,14,10">
-                  <TextBlock
-                    Text="{DynamicResource UiHeaderNaming}"
-                    Style="{StaticResource CsvMutedText}"
-                    Margin="0,0,0,6" />
-                  <ComboBox
-                    ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.NamingChoices}"
-                    DisplayMemberPath="Label"
-                    SelectedValuePath="Value"
-                    SelectedValue="{Binding Naming}"
-                    AutomationProperties.Name="{DynamicResource UiHeaderNaming}" />
-                </StackPanel>
-                <StackPanel
-                  Width="130"
-                  Margin="0,0,14,10">
-                  <TextBlock
-                    Text="{DynamicResource UiNumberFormat}"
-                    Style="{StaticResource CsvMutedText}"
-                    Margin="0,0,0,6" />
-                  <ComboBox
-                    ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.NumberFormats}"
-                    DisplayMemberPath="Label"
-                    SelectedValuePath="Value"
-                    SelectedValue="{Binding Decimals}"
-                    AutomationProperties.Name="{DynamicResource UiNumberFormat}" />
-                </StackPanel>
-                <StackPanel
-                  Width="112"
-                  Margin="0,0,14,10">
-                  <TextBlock
-                    Text="{DynamicResource CsvPointIndex}"
-                    Style="{StaticResource CsvMutedText}"
-                    Margin="0,0,0,6" />
-                  <hc:NumericUpDown
-                    x:Name="ArrayStartIndexInput"
-                    Value="{Binding ArrayStartIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    Minimum="0"
-                    Maximum="2147483647"
-                    DecimalPlaces="0"
-                    Height="34"
-                    AutomationProperties.Name="{DynamicResource CsvPointIndex}" />
-                </StackPanel>
-                <StackPanel
-                  Width="98"
-                  Margin="0,0,14,10">
-                  <TextBlock
-                    Text="{DynamicResource CsvTemplateDelimiter}"
-                    Style="{StaticResource CsvMutedText}"
-                    Margin="0,0,0,6" />
-                  <ComboBox
-                    ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.DelimiterChoices}"
-                    DisplayMemberPath="Label"
-                    SelectedValuePath="Value"
-                    SelectedValue="{Binding Delimiter}"
-                    AutomationProperties.Name="{DynamicResource CsvTemplateDelimiter}" />
-                </StackPanel>
-                <CheckBox
-                  x:Name="StationPrefixToggle"
-                  Content="{DynamicResource UiUseStationPrefix}"
-                  IsChecked="{Binding UseStationPrefix}"
-                  VerticalAlignment="Center"
-                  Margin="0,0,16,10" />
-                <CheckBox
-                  x:Name="TestConditionToggle"
-                  Content="{DynamicResource UiIncludeTestConditionsInHeaders}"
-                  IsChecked="{Binding ShowCondition}"
-                  VerticalAlignment="Center"
-                  Margin="0,0,16,10" />
-                <CheckBox
-                  Content="{DynamicResource CsvBlankBeforeHeader}"
-                  IsChecked="{Binding Blank}"
-                  VerticalAlignment="Center"
-                  Margin="0,0,0,10" />
-              </WrapPanel>
-            </Border>
-            <StackPanel
-              Grid.Row="2"
-              Margin="24,0,24,12"
-              Visibility="{Binding HasError, Converter={StaticResource CsvVisible}}">
-              <TextBlock
-                Text="{loc:Display Messages=True, Value={Binding Error}}"
-                Style="{StaticResource CsvError}" />
-              <Button
-                Content="{DynamicResource UiRemoveUnavailableFields}"
-                Command="{Binding RemoveUnavailableMetricsCommand}"
-                Visibility="{Binding HasUnavailableMetrics, Converter={StaticResource CsvVisible}}"
-                HorizontalAlignment="Left"
-                Margin="0,6,0,0" />
-              <Button
-                Content="{DynamicResource UiSyncTestConditions}"
-                Command="{Binding SynchronizeConditionsCommand}"
-                Visibility="{Binding NeedsSync, Converter={StaticResource CsvVisible}}"
-                HorizontalAlignment="Left"
-                Margin="0,6,0,0" />
-            </StackPanel>
-            <ScrollViewer
-              x:Name="PreviewScroll"
-              Grid.Row="3"
-              VerticalScrollBarVisibility="Auto"
-              HorizontalScrollBarVisibility="Disabled"
-              Focusable="False"
-              Padding="20,0,16,12">
-              <StackPanel>
-                <TextBlock
-                  Text="{DynamicResource UiFileHeader}"
-                  Style="{StaticResource CsvMutedText}"
-                  Margin="4,2,0,10"
-                  Visibility="{Binding HasInfoRows, Converter={StaticResource CsvVisible}}" />
-                <ListBox
-                  x:Name="InfoList"
-                  ItemsSource="{Binding InfoRows}"
-                  SelectedItem="{Binding SelectedInfoRow, Mode=TwoWay}"
-                  HorizontalAlignment="Left"
-                  MaxWidth="720"
-                  Style="{StaticResource CsvInfoList}"
-                  ItemContainerStyle="{StaticResource CsvInfoItem}">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate>
-                      <Grid
-                        MinHeight="{Binding Height}"
-                        AllowDrop="True"
-                        DragOver="OnReportDragOver"
-                        DragLeave="OnReportDragLeave"
-                        Drop="OnReportDrop">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition
-                            Width="24" />
-                          <ColumnDefinition
-                            Width="130" />
-                          <ColumnDefinition
-                            Width="*"
-                            MaxWidth="270" />
-                          <ColumnDefinition
-                            Width="72" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                          Text="⠿"
-                          Style="{StaticResource CsvDragGrip}"
-                          PreviewMouseLeftButtonDown="OnGripDown"
-                          PreviewMouseMove="OnGripMove"
-                          ToolTip="{DynamicResource CsvInfoRowHint}"
-                          Visibility="{Binding CanMove, Converter={StaticResource CsvVisible}}" />
-                        <TextBlock
-                          Grid.Column="1"
-                          Text="{Binding Label}"
-                          VerticalAlignment="Center"
-                          TextTrimming="CharacterEllipsis"
-                          ToolTip="{Binding Label}"
-                          Margin="0,0,12,0" />
-                        <TextBlock
-                          Grid.Column="2"
-                          Text="{Binding Value}"
-                          VerticalAlignment="Center"
-                          TextTrimming="CharacterEllipsis"
-                          ToolTip="{Binding Value}"
-                          Margin="0,0,12,0" />
-                        <StackPanel
-                          Grid.Column="3"
-                          Orientation="Horizontal"
-                          VerticalAlignment="Center"
-                          Visibility="{Binding CanMove, Converter={StaticResource CsvVisible}}">
-                          <Button
-                            Style="{StaticResource CsvRowAction}"
-                            Command="{Binding DataContext.EditPublicFieldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding FieldId}"
-                            ToolTip="{DynamicResource CsvFieldSettings}"
-                            AutomationProperties.Name="{DynamicResource CsvFieldSettings}">
-                            <Path
-                              Style="{StaticResource CsvActionIcon}"
-                              Data="{StaticResource CsvEditIcon}" />
-                          </Button>
-                          <Button
-                            Style="{StaticResource CsvRowAction}"
-                            Command="{Binding DataContext.RemoveHeaderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"
-                            Margin="4,0,0,0"
-                            ToolTip="{DynamicResource CsvRemoveHeader}"
-                            AutomationProperties.Name="{DynamicResource CsvRemoveHeader}">
-                            <Path
-                              Style="{StaticResource CsvActionIcon}"
-                              Data="{StaticResource CsvDeleteIcon}" />
-                          </Button>
-                        </StackPanel>
-                      </Grid>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock
-                  Text="{DynamicResource CsvDataColumn}"
-                  Style="{StaticResource CsvMutedText}"
-                  Margin="4,12,0,12" />
-                <TextBlock
-                  Text="{DynamicResource CsvEmptyColumns}"
-                  Style="{StaticResource CsvEmptyText}"
-                  Tag="{Binding HasColumns}" />
-                <ScrollViewer
-                  x:Name="TableScroll"
-                  HorizontalScrollBarVisibility="Auto"
-                  VerticalScrollBarVisibility="Disabled"
-                  CanContentScroll="False"
-                  Focusable="False"
-                  Padding="0,0,0,12">
-                  <StackPanel
-                    x:Name="PreviewTable">
-                    <ItemsControl
-                      x:Name="StationGroups"
-                      ItemsSource="{Binding OutputGroups}"
-                      ItemsPanel="{StaticResource CsvHorizontal}"
-                      Margin="0,0,0,4">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border
-                            Width="{Binding Width}"
-                            Padding="2,0">
-                            <Border
-                              Style="{StaticResource CsvOutputGroup}"
-                              Tag="{Binding IsStation}"
-                              AllowDrop="True"
-                              PreviewMouseLeftButtonDown="OnGripDown"
-                              PreviewMouseMove="OnGripMove"
-                              DragOver="OnReportDragOver"
-                              DragLeave="OnReportDragLeave"
-                              Drop="OnReportDrop">
-                              <Grid>
-                                <Grid.ColumnDefinitions>
-                                  <ColumnDefinition
-                                    Width="Auto" />
-                                  <ColumnDefinition
-                                    Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                  Text="⠿"
-                                  Foreground="{DynamicResource AccentTextBrush}"
-                                  Margin="0,0,8,0"
-                                  VerticalAlignment="Center"
-                                  Visibility="{Binding IsStation, Converter={StaticResource CsvVisible}}" />
-                                <TextBlock
-                                  Grid.Column="1"
-                                  Text="{Binding Label}"
-                                  FontWeight="Medium"
-                                  VerticalAlignment="Center"
-                                  TextTrimming="CharacterEllipsis" />
-                              </Grid>
-                            </Border>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl
-                      x:Name="ColumnHeaders"
-                      ItemsSource="{Binding OutputColumns}"
-                      ItemsPanel="{StaticResource CsvHorizontal}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border
-                            Width="160"
-                            Background="{DynamicResource SectionHeaderBrush}"
-                            AllowDrop="True"
-                            DragOver="OnReportDragOver"
-                            DragLeave="OnReportDragLeave"
-                            Drop="OnReportDrop">
-                            <Grid
-                              MinHeight="46">
-                              <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                  Width="22" />
-                                <ColumnDefinition
-                                  Width="*" />
-                                <ColumnDefinition
-                                  Width="30" />
-                              </Grid.ColumnDefinitions>
-                              <TextBlock
-                                Text="⠿"
-                                Style="{StaticResource CsvDragGrip}"
-                                PreviewMouseLeftButtonDown="OnGripDown"
-                                PreviewMouseMove="OnGripMove"
-                                ToolTip="{DynamicResource CsvDragColumn}" />
-                              <Button
-                                Grid.Column="1"
-                                Command="{Binding DataContext.EditColumnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"
-                                Style="{StaticResource CsvColumnSelect}"
-                                ToolTip="{Binding Header}"
-                                AutomationProperties.Name="{Binding Header}">
-                                <TextBlock
-                                  Text="{Binding Header}"
-                                  TextTrimming="CharacterEllipsis"
-                                  VerticalAlignment="Center" />
-                              </Button>
-                              <Button
-                                Grid.Column="2"
-                                Style="{StaticResource CsvRowAction}"
-                                Width="26"
-                                Height="26"
-                                Padding="7"
-                                Command="{Binding DataContext.EditColumnCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"
-                                ToolTip="{DynamicResource CsvRenameHeader}"
-                                AutomationProperties.Name="{DynamicResource CsvRenameHeader}"
-                                VerticalAlignment="Center">
-                                <Path
-                                  Style="{StaticResource CsvActionIcon}"
-                                  Data="{StaticResource CsvEditIcon}" />
-                              </Button>
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl
-                      ItemsSource="{Binding DataRows}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <StackPanel
-                            Orientation="Horizontal">
-                            <Border>
-                              <Border.Style>
-                                <Style
-                                  TargetType="Border">
-                                  <Style.Triggers>
-                                    <DataTrigger
-                                      Binding="{Binding Alternate}"
-                                      Value="True">
-                                      <Setter
-                                        Property="Background"
-                                        Value="{DynamicResource SectionBrush}" />
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </Border.Style>
-                              <ItemsControl
-                                ItemsSource="{Binding Cells}"
-                                ItemsPanel="{StaticResource CsvHorizontal}">
-                                <ItemsControl.ItemTemplate>
-                                  <DataTemplate>
-                                    <TextBlock
-                                      Text="{Binding}"
-                                      Width="160"
-                                      Height="43"
-                                      Padding="10,13,10,8"
-                                      FontFamily="Consolas, Microsoft YaHei UI"
-                                      FontSize="12"
-                                      TextTrimming="CharacterEllipsis"
-                                      ToolTip="{Binding}" />
-                                  </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                              </ItemsControl>
-                            </Border>
-                          </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </ScrollViewer>
-              </StackPanel>
-            </ScrollViewer>
-            <DockPanel
-              Grid.Row="4"
-              Margin="24,8,24,14">
-              <Button
-                DockPanel.Dock="Right"
-                Content="{DynamicResource UiViewCSVContents}"
-                Command="{Binding ShowCsvCommand}"
-                Style="{StaticResource CsvLink}" />
-              <TextBlock
-                Text="{DynamicResource CsvDragReportHint}"
-                Style="{StaticResource CsvMutedText}"
-                VerticalAlignment="Center" />
-            </DockPanel>
-          </Grid>
-        </Border>
-      </Grid>
-    </Grid>
-    <Border
-      Background="{DynamicResource AppBackgroundBrush}"
-      Visibility="{Binding IsLoading, Converter={StaticResource CsvVisible}}">
-      <TextBlock
-        Text="{DynamicResource UiLoadingTemplatesAndDataSourcesForThisModel}"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Foreground="{DynamicResource TextSecondaryBrush}" />
-    </Border>
-    <Border
-      Background="{DynamicResource AppBackgroundBrush}"
-      Visibility="{Binding HasLoadFailure, Converter={StaticResource CsvVisible}}">
-      <StackPanel
-        VerticalAlignment="Center"
-        HorizontalAlignment="Center"
-        MaxWidth="540"
-        Margin="28">
-        <TextBlock
-          Text="{loc:Display Messages=True, Value={Binding Error}}"
-          Style="{StaticResource CsvError}"
-          FontSize="13" />
-        <Button
-          Content="{DynamicResource UiReloadTemplate}"
-          Command="{Binding LoadedCommand}"
-          HorizontalAlignment="Left"
-          Margin="0,15,0,0" />
-      </StackPanel>
-    </Border>
-    <Grid
-      x:Name="OverlayHost"
-      IsEnabled="{Binding CanEdit}"
-      Visibility="{Binding IsOverlayOpen, Converter={StaticResource CsvVisible}}"
-      KeyboardNavigation.TabNavigation="Cycle"
-      KeyboardNavigation.ControlTabNavigation="Cycle"
-      FocusManager.IsFocusScope="True">
-      <Border
         Background="{DynamicResource AppBackgroundBrush}"
-        Opacity="0.65"
-        MouseLeftButtonDown="OnBackdropClick" />
-      <ContentControl
-        Content="{Binding}"
-        ContentTemplate="{StaticResource CsvPublicDialog}"
-        MaxWidth="460"
-        MaxHeight="640"
-        Margin="28"
-        VerticalAlignment="Center"
-        Visibility="{Binding IsPublicOpen, Converter={StaticResource CsvVisible}}" />
-      <ContentControl
-        Content="{Binding}"
-        ContentTemplate="{StaticResource CsvCatalogDialog}"
-        MaxWidth="680"
-        MaxHeight="640"
-        Margin="28"
-        VerticalAlignment="Center"
-        Visibility="{Binding IsCatalogOpen, Converter={StaticResource CsvVisible}}" />
-      <ContentControl
-        Content="{Binding}"
-        ContentTemplate="{StaticResource CsvNoteDialog}"
-        MaxWidth="540"
-        Margin="28"
-        VerticalAlignment="Center"
-        Visibility="{Binding IsNoteOpen, Converter={StaticResource CsvVisible}}" />
-      <ContentControl
-        Content="{Binding}"
-        ContentTemplate="{StaticResource CsvRawDialog}"
-        MaxWidth="1000"
-        MaxHeight="650"
-        Margin="28"
-        VerticalAlignment="Center"
-        Visibility="{Binding IsCsvOpen, Converter={StaticResource CsvVisible}}" />
-      <ContentControl
-        Content="{Binding}"
-        ContentTemplate="{StaticResource CsvColumnDialog}"
-        MaxWidth="430"
-        MaxHeight="340"
-        Margin="28"
-        VerticalAlignment="Center"
-        Visibility="{Binding IsColumnOpen, Converter={StaticResource CsvVisible}}" />
+        TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+        <Grid
+            Margin="0,8,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="IsEnabled" Value="{Binding CanEdit}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLoading}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding HasLoadFailure}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsPreambleOpen}" Value="True">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsPreviewDataOpen}" Value="True">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid>
+                <DockPanel
+                    Margin="0,0,0,12">
+                    <WrapPanel
+                        DockPanel.Dock="Right"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                        <Button
+                            Content="{DynamicResource CsvWorkspaceSimulatedData}"
+                            Command="{Binding OpenPreviewDataCommand}"
+                            Style="{StaticResource CsvAction}" />
+                        <Ellipse
+                            Width="7"
+                            Height="7"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Fill="{DynamicResource WarningBrush}"
+                            ToolTip="{DynamicResource UiSaveToCurrentModelCtrlS}"
+                            Visibility="{Binding IsDirty, Converter={StaticResource CsvBooleanVisibility}}" />
+                        <Button
+                            Content="{DynamicResource CsvTemplateSave}"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource CsvAction}"
+                            Margin="7,0,0,0"
+                            ToolTip="{DynamicResource UiSaveToCurrentModelCtrlS}" />
+                        <Button
+                            Content="{DynamicResource CsvWorkspaceDownload}"
+                            Command="{Binding ExportExampleCommand}"
+                            Style="{StaticResource CsvPrimaryAction}"
+                            hc:IconElement.Geometry="{StaticResource CsvDownloadIcon}"
+                            Margin="7,0,0,0" />
+                    </WrapPanel>
+                    <StackPanel
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        MaxWidth="225"
+                        Margin="0,0,12,0">
+                        <TextBox
+                            Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}"
+                            MaxLength="80"
+                            MinHeight="34"
+                            Padding="8,4"
+                            FontWeight="SemiBold"
+                            FontSize="14"
+                            hc:InfoElement.Placeholder="{DynamicResource UiTemplateName}"
+                            ToolTip="{DynamicResource UiTemplateName}" />
+                        <TextBlock
+                            Text="{Binding TemplateNameError}"
+                            Style="{StaticResource CsvError}" />
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+
+            <ScrollViewer
+                x:Name="WorkspaceScroll"
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <uc:CsvWorkspacePanel
+                    ViewportHeight="{Binding ViewportHeight, ElementName=WorkspaceScroll}">
+                    <!-- 字段库的工位、测点及字段由当前测试计划生成。 -->
+                    <Border
+                        Style="{StaticResource CsvPanel}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <DockPanel
+                                Margin="13,12,13,10">
+                                <TextBlock
+                                    DockPanel.Dock="Right"
+                                    Text="{Binding FieldCountText}"
+                                    Style="{StaticResource CsvCount}" />
+                                <TextBlock
+                                    Text="{DynamicResource CsvWorkspaceCatalog}"
+                                    Style="{StaticResource CsvHeading}" />
+                            </DockPanel>
+                            <Grid
+                                Grid.Row="1"
+                                Margin="12,0,12,8">
+                                <TextBox
+                                    x:Name="FieldSearchBox"
+                                    MinHeight="34"
+                                    Padding="8,4"
+                                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="{DynamicResource CsvWorkspaceSearch}" />
+                                <TextBlock
+                                    Text="{DynamicResource CsvWorkspaceSearch}"
+                                    Padding="9,0"
+                                    VerticalAlignment="Center"
+                                    TextTrimming="CharacterEllipsis"
+                                    IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CsvMuted}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=FieldSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <ListBox
+                                Grid.Row="2"
+                                Margin="12,0,12,10"
+                                Padding="3"
+                                ItemsSource="{Binding FieldFilters}"
+                                SelectedValue="{Binding SelectedFieldFilter, Mode=TwoWay}"
+                                SelectedValuePath="Value"
+                                DisplayMemberPath="Label"
+                                ItemContainerStyle="{StaticResource CsvFilterItem}"
+                                ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                            </ListBox>
+                            <TextBlock
+                                Grid.Row="3"
+                                Text="{DynamicResource CsvWorkspaceNoFields}"
+                                Style="{StaticResource CsvMuted}"
+                                Margin="12,4,12,6"
+                                Visibility="{Binding HasNoFields, Converter={StaticResource CsvBooleanVisibility}}" />
+                            <ScrollViewer
+                                x:Name="FieldCatalogScrollViewer"
+                                Grid.Row="4"
+                                Margin="10,0,10,0"
+                                HorizontalContentAlignment="Stretch"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                                <ItemsControl
+                                    ItemsSource="{Binding CatalogGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander
+                                                IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                                                Header="{Binding}"
+                                                Style="{StaticResource CsvCatalogExpander}">
+                                                <Expander.HeaderTemplate>
+                                                    <DataTemplate>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border
+                                                                MinWidth="19"
+                                                                Margin="0,0,7,0"
+                                                                Padding="4,1"
+                                                                Background="{DynamicResource AccentSoftBrush}"
+                                                                CornerRadius="4"
+                                                                Visibility="{Binding Prefix, Converter={StaticResource CsvTextVisibility}}">
+                                                                <TextBlock
+                                                                    Text="{Binding Prefix}"
+                                                                    FontFamily="{StaticResource CsvMonospace}"
+                                                                    Foreground="{DynamicResource AccentTextBrush}"
+                                                                    FontSize="11"
+                                                                    HorizontalAlignment="Center" />
+                                                            </Border>
+                                                            <TextBlock
+                                                                Grid.Column="2"
+                                                                Text="{Binding Count}"
+                                                                Style="{StaticResource CsvCount}" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                Margin="0,0,6,0"
+                                                                Text="{Binding Label}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                FontWeight="SemiBold"
+                                                                VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </Expander.HeaderTemplate>
+                                                <StackPanel>
+                                                    <ItemsControl
+                                                        ItemsSource="{Binding Fields}"
+                                                        ItemTemplate="{StaticResource CsvCatalogFieldTemplate}" />
+                                                    <ItemsControl
+                                                        ItemsSource="{Binding PointGroups}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Expander
+                                                                    IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                                                                    Header="{Binding}"
+                                                                    Style="{StaticResource CsvCatalogPointExpander}">
+                                                                    <Expander.HeaderTemplate>
+                                                                        <DataTemplate>
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                    <ColumnDefinition Width="Auto" MaxWidth="68" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <TextBlock
+                                                                                    Text="{Binding Label}"
+                                                                                    ToolTip="{Binding Label}"
+                                                                                    TextTrimming="CharacterEllipsis"
+                                                                                    FontWeight="SemiBold"
+                                                                                    VerticalAlignment="Center" />
+                                                                                <TextBlock
+                                                                                    Grid.Column="1"
+                                                                                    Margin="6,0,0,0"
+                                                                                    Style="{StaticResource CsvCount}"
+                                                                                    Text="{Binding Condition}"
+                                                                                    ToolTip="{Binding Condition}"
+                                                                                    TextTrimming="CharacterEllipsis"
+                                                                                    Visibility="{Binding Condition, Converter={StaticResource CsvTextVisibility}}" />
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </Expander.HeaderTemplate>
+                                                                    <ItemsControl
+                                                                        ItemsSource="{Binding Fields}"
+                                                                        ItemTemplate="{StaticResource CsvCatalogFieldTemplate}" />
+                                                                </Expander>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock
+                                Grid.Row="5"
+                                Text="{DynamicResource CsvWorkspaceCatalogHint}"
+                                Style="{StaticResource CsvMuted}"
+                                Margin="12,6,12,10"
+                                FontSize="11"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <!-- 模板表格独立于输出预览，每列始终只有表头与取值两个编辑入口。 -->
+                        <Border
+                            Style="{StaticResource CsvPanel}"
+                            Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel
+                                    Margin="12,11,12,10">
+                                    <WrapPanel
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Center">
+                                        <Button
+                                            Content="{Binding PreambleButtonText}"
+                                            Command="{Binding OpenPreambleCommand}"
+                                            Style="{StaticResource CsvAction}" />
+                                        <Button
+                                            Margin="6,0,0,0"
+                                            Content="{DynamicResource CsvTemplateAddColumn}"
+                                            Command="{Binding AddColumnCommand}"
+                                            Style="{StaticResource CsvAction}"
+                                            hc:IconElement.Geometry="{StaticResource CsvAddIcon}" />
+                                    </WrapPanel>
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{DynamicResource CsvWorkspaceTemplateGrid}"
+                                            Style="{StaticResource CsvHeading}" />
+                                        <TextBlock
+                                            Text="{Binding ColumnCountText}"
+                                            Style="{StaticResource CsvCount}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel
+                                    Background="{DynamicResource SurfaceBrush}">
+                                    <StackPanel
+                                        DockPanel.Dock="Left"
+                                        Width="51">
+                                        <TextBlock
+                                            Text="{DynamicResource CsvTemplateHeader}"
+                                            Style="{StaticResource CsvGridLabel}"
+                                            Margin="0,0,1,1" />
+                                        <TextBlock
+                                            Text="{DynamicResource CsvWorkspaceValue}"
+                                            Style="{StaticResource CsvGridLabel}"
+                                            Margin="0,0,1,0" />
+                                    </StackPanel>
+                                    <ScrollViewer
+                                        HorizontalScrollBarVisibility="Auto"
+                                        VerticalScrollBarVisibility="Disabled">
+                                        <ItemsControl
+                                            ItemsSource="{Binding Columns}"
+                                            ItemsPanel="{StaticResource CsvHorizontalItems}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <Button
+                                                            Command="{Binding DataContext.SelectHeaderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            uc:CsvWorkspaceChrome.FocusOnEdit="BaseNameInput"
+                                                            uc:CsvWorkspaceChrome.BringColumnIntoView="{Binding IsHeaderSelected}"
+                                                            Style="{StaticResource CsvGridHeaderCell}"
+                                                            ToolTip="{Binding HeaderText}">
+                                                            <TextBlock
+                                                                Text="{Binding HeaderText}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                FontFamily="{StaticResource CsvMonospace}"
+                                                                VerticalAlignment="Center" />
+                                                        </Button>
+                                                        <Button
+                                                            Command="{Binding DataContext.SelectValueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            uc:CsvWorkspaceChrome.FocusOnEdit="BindingInput"
+                                                            uc:CsvWorkspaceChrome.BringColumnIntoView="{Binding IsValueSelected}"
+                                                            uc:CsvFieldDrag.DropCommand="{Binding DataContext.DropFieldCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            Style="{StaticResource CsvGridValueCell}"
+                                                            ToolTip="{Binding ValueText}">
+                                                            <TextBlock
+                                                                Text="{Binding ValueText}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                FontFamily="{StaticResource CsvMonospace}"
+                                                                FontSize="12"
+                                                                VerticalAlignment="Center" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                                <WrapPanel
+                                    Margin="12,8,12,9">
+                                    <TextBlock
+                                        Text="{DynamicResource CsvWorkspaceRowsPerChip}"
+                                        Style="{StaticResource CsvMuted}"
+                                        Margin="0,0,9,0" />
+                                    <TextBlock
+                                        Text="{DynamicResource CsvWorkspaceConditionsHint}"
+                                        Style="{StaticResource CsvMuted}"
+                                        Visibility="{Binding HasConditionHeader, Converter={StaticResource CsvBooleanVisibility}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            x:Name="PreviewPanel"
+                            Grid.Row="1"
+                            Style="{StaticResource CsvPanel}">
+                            <DockPanel>
+                                <DockPanel
+                                    DockPanel.Dock="Top"
+                                    Margin="12,11,12,10">
+                                    <WrapPanel
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Center">
+                                        <ComboBox
+                                            Margin="0,0,6,0"
+                                            MinWidth="111"
+                                            MaxWidth="170"
+                                            ItemsSource="{Binding PreviewSources}"
+                                            SelectedItem="{Binding SelectedPreviewSource, Mode=TwoWay}"
+                                            DisplayMemberPath="Name"
+                                            ToolTip="{DynamicResource CsvWorkspaceOpenPreviewSource}" />
+                                        <Border
+                                            Background="{DynamicResource SectionBrush}"
+                                            CornerRadius="6"
+                                            Padding="3">
+                                            <StackPanel
+                                                Orientation="Horizontal">
+                                                <RadioButton
+                                                    Content="{DynamicResource CsvWorkspaceTable}"
+                                                    Command="{Binding ShowTablePreviewCommand}"
+                                                    GroupName="CsvPreviewMode"
+                                                    IsChecked="{Binding IsTablePreview, Mode=OneWay}"
+                                                    Style="{StaticResource CsvSegment}" />
+                                                <RadioButton
+                                                    Content="CSV"
+                                                    Command="{Binding ShowCsvPreviewCommand}"
+                                                    GroupName="CsvPreviewMode"
+                                                    IsChecked="{Binding IsCsvPreview, Mode=OneWay}"
+                                                    Style="{StaticResource CsvSegment}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock
+                                        Text="{DynamicResource CsvWorkspacePreview}"
+                                        Style="{StaticResource CsvHeading}" />
+                                </DockPanel>
+                                <Border
+                                    DockPanel.Dock="Top"
+                                    Background="{DynamicResource SectionBrush}"
+                                    Padding="12,8"
+                                    Visibility="{Binding PreviewContextText, Converter={StaticResource CsvTextVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{Binding PreviewContextText}"
+                                            Style="{StaticResource CsvMuted}"
+                                            FontWeight="SemiBold"
+                                            TextWrapping="Wrap" />
+                                        <ItemsControl
+                                            ItemsSource="{Binding PreviewStationTags}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Background="{DynamicResource AccentSoftBrush}"
+                                                        Padding="6,2"
+                                                        Margin="0,5,5,0"
+                                                        CornerRadius="4">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock
+                                                                Text="{Binding Label}"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{DynamicResource AccentTextBrush}" />
+                                                            <TextBlock
+                                                                Margin="6,0,0,0"
+                                                                Text="{Binding Value}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <DockPanel
+                                    DockPanel.Dock="Bottom"
+                                    Margin="12,6,12,8">
+                                    <Button
+                                        DockPanel.Dock="Right"
+                                        Content="{DynamicResource CsvWorkspaceCopyCsv}"
+                                        Command="{Binding CopyCsvCommand}"
+                                        Style="{StaticResource CsvLinkAction}"
+                                        Visibility="{Binding IsCsvPreview, Converter={StaticResource CsvBooleanVisibility}}" />
+                                    <TextBlock
+                                        Text="{Binding PreviewStatusText}"
+                                        Style="{StaticResource CsvMuted}"
+                                        TextWrapping="Wrap"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding PreviewStatusText, Converter={StaticResource CsvTextVisibility}}" />
+                                </DockPanel>
+                                <Grid>
+                                    <ScrollViewer
+                                        x:Name="PreviewTableScroll"
+                                        HorizontalScrollBarVisibility="Auto"
+                                        VerticalScrollBarVisibility="Auto"
+                                        Visibility="{Binding IsTablePreview, Converter={StaticResource CsvBooleanVisibility}}">
+                                        <StackPanel>
+                                            <ItemsControl
+                                                ItemsSource="{Binding PreviewPreamble}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid
+                                                            Margin="12,3,12,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                Text="{Binding Label}"
+                                                                Margin="0,0,10,0"
+                                                                Style="{StaticResource CsvMuted}" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                Text="{Binding Value}"
+                                                                TextWrapping="Wrap"
+                                                                FontFamily="{StaticResource CsvMonospace}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl
+                                                ItemsSource="{Binding PreviewHeaders}"
+                                                ItemsPanel="{StaticResource CsvHorizontalItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock
+                                                            Text="{Binding Text}"
+                                                            Style="{StaticResource CsvPreviewHeader}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl
+                                                ItemsSource="{Binding PreviewRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <ItemsControl
+                                                            ItemsSource="{Binding Cells}"
+                                                            ItemsPanel="{StaticResource CsvHorizontalItems}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock
+                                                                        Text="{Binding Text}"
+                                                                        Style="{StaticResource CsvPreviewCell}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                    <TextBox
+                                        Text="{Binding CsvText, Mode=OneWay}"
+                                        Style="{StaticResource CsvCodeText}"
+                                        Visibility="{Binding IsCsvPreview, Converter={StaticResource CsvBooleanVisibility}}" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border
+                        Style="{StaticResource CsvPanel}">
+                        <ScrollViewer
+                            x:Name="InspectorScroll"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                            <uc:ResponsivePairPanel
+                                AnchorLast="True"
+                                Gap="14"
+                                LeftShare="0.60"
+                                StackBelow="350">
+                                <StackPanel>
+                                    <DockPanel
+                                        Margin="13,12,13,12">
+                                        <TextBlock
+                                            DockPanel.Dock="Right"
+                                            Text="{Binding SelectedColumn.PositionText, TargetNullValue=''}"
+                                            Style="{StaticResource CsvCount}" />
+                                        <TextBlock
+                                            Text="{DynamicResource CsvWorkspaceColumnProperties}"
+                                            Style="{StaticResource CsvHeading}" />
+                                    </DockPanel>
+                                    <TextBlock
+                                        Text="{DynamicResource CsvWorkspaceChooseColumn}"
+                                        Margin="13,0,13,14"
+                                        TextWrapping="Wrap"
+                                        Style="{StaticResource CsvNoColumnHint}" />
+                                    <StackPanel
+                                        Margin="13,0,13,13"
+                                        Visibility="{Binding HasColumnSelection, Converter={StaticResource CsvBooleanVisibility}}">
+                                        <StackPanel
+                                            Margin="0,0,0,12">
+                                            <TextBlock
+                                                Text="{DynamicResource CsvWorkspaceBaseHeader}"
+                                                Style="{StaticResource CsvInputLabel}" />
+                                            <TextBox
+                                                x:Name="BaseNameInput"
+                                                Text="{Binding SelectedColumn.BaseName, UpdateSourceTrigger=PropertyChanged}"
+                                                MaxLength="160"
+                                                Padding="7,4"
+                                                ToolTip="{DynamicResource CsvWorkspaceBaseHeader}" />
+                                            <TextBlock
+                                                Text="{Binding SelectedColumn.Error, TargetNullValue=''}"
+                                                Style="{StaticResource CsvError}" />
+                                        </StackPanel>
+                                        <WrapPanel
+                                            Margin="0,0,0,8">
+                                            <CheckBox
+                                                Content="{DynamicResource CsvWorkspaceUsePrefix}"
+                                                IsChecked="{Binding SelectedColumn.IncludeStationPrefix, Mode=TwoWay}"
+                                                IsEnabled="{Binding SelectedColumn.CanConfigurePrefix}" />
+                                            <Border
+                                                Padding="4,1"
+                                                Margin="6,0,0,0"
+                                                Background="{DynamicResource AccentSoftBrush}"
+                                                CornerRadius="4"
+                                                VerticalAlignment="Center"
+                                                Visibility="{Binding SelectedColumn.Prefix, Converter={StaticResource CsvTextVisibility}}">
+                                                <TextBlock
+                                                    Text="{Binding SelectedColumn.Prefix}"
+                                                    Foreground="{DynamicResource AccentTextBrush}"
+                                                    FontFamily="{StaticResource CsvMonospace}" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <CheckBox
+                                            Margin="0,0,0,10"
+                                            Content="{DynamicResource CsvWorkspaceUseCondition}"
+                                            IsChecked="{Binding SelectedColumn.IncludePointCondition, Mode=TwoWay}"
+                                            IsEnabled="{Binding SelectedColumn.CanConfigureCondition}" />
+                                        <StackPanel
+                                            Margin="0,0,0,10"
+                                            IsEnabled="{Binding SelectedColumn.CanConfigureHeader}">
+                                            <TextBlock
+                                                Text="{DynamicResource CsvWorkspaceHeaderOrder}"
+                                                Style="{StaticResource CsvInputLabel}" />
+                                            <ComboBox
+                                                ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.HeaderOrderChoices}"
+                                                SelectedValue="{Binding SelectedColumn.HeaderOrder, Mode=TwoWay}"
+                                                DisplayMemberPath="Label"
+                                                SelectedValuePath="Value"
+                                                ToolTip="{DynamicResource CsvWorkspaceHeaderOrder}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Margin="0,0,0,11"
+                                            IsEnabled="{Binding SelectedColumn.CanConfigureHeader}">
+                                            <DockPanel
+                                                LastChildFill="False">
+                                                <TextBlock
+                                                    DockPanel.Dock="Left"
+                                                    Text="{DynamicResource CsvWorkspaceHeaderJoiner}"
+                                                    Style="{StaticResource CsvInputLabel}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0" />
+                                                <TextBox
+                                                    DockPanel.Dock="Right"
+                                                    Width="60"
+                                                    Padding="7,4"
+                                                    Text="{Binding SelectedColumn.HeaderJoiner, UpdateSourceTrigger=PropertyChanged}"
+                                                    FontFamily="{StaticResource CsvMonospace}"
+                                                    ToolTip="{DynamicResource CsvWorkspaceHeaderJoiner}" />
+                                            </DockPanel>
+                                            <TextBlock
+                                                Text="{Binding SelectedColumn.JoinerError, TargetNullValue=''}"
+                                                Style="{StaticResource CsvError}" />
+                                        </StackPanel>
+                                        <Border
+                                            Margin="0,0,0,12"
+                                            Padding="9,7"
+                                            Background="{DynamicResource AccentSoftBrush}"
+                                            CornerRadius="6">
+                                            <StackPanel>
+                                                <TextBlock
+                                                    Text="{DynamicResource CsvWorkspaceResolvedHeader}"
+                                                    Style="{StaticResource CsvMuted}" />
+                                                <TextBlock
+                                                    Text="{Binding SelectedColumn.ResolvedHeader, TargetNullValue=''}"
+                                                    Margin="0,3,0,0"
+                                                    FontWeight="SemiBold"
+                                                    FontFamily="{StaticResource CsvMonospace}"
+                                                    Foreground="{DynamicResource AccentTextBrush}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel
+                                            Margin="0,0,0,10">
+                                            <TextBlock
+                                                Text="{DynamicResource CsvWorkspaceBinding}"
+                                                Style="{StaticResource CsvInputLabel}" />
+                                            <ComboBox
+                                                x:Name="BindingInput"
+                                                ItemsSource="{Binding BindingFields}"
+                                                SelectedValue="{Binding SelectedColumn.FieldId, Mode=TwoWay}"
+                                                DisplayMemberPath="QualifiedLabel"
+                                                SelectedValuePath="Id"
+                                                ToolTip="{Binding SelectedColumn.Detail}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Margin="0,0,0,10"
+                                            Visibility="{Binding SelectedColumn.HasNumericFormat, Converter={StaticResource CsvBooleanVisibility}}">
+                                            <TextBlock
+                                                Text="{DynamicResource CsvWorkspacePrecision}"
+                                                Style="{StaticResource CsvInputLabel}" />
+                                            <ComboBox
+                                                ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.NumberFormats}"
+                                                SelectedValue="{Binding SelectedColumn.Format, Mode=TwoWay}"
+                                                DisplayMemberPath="Label"
+                                                SelectedValuePath="Value"
+                                                ToolTip="{DynamicResource CsvWorkspacePrecision}" />
+                                        </StackPanel>
+                                        <DockPanel>
+                                            <Button
+                                                DockPanel.Dock="Right"
+                                                Content="{DynamicResource CsvWorkspaceDeleteColumn}"
+                                                Command="{Binding RemoveColumnCommand}"
+                                                Style="{StaticResource CsvDangerAction}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button
+                                                    Content="←"
+                                                    ToolTip="{DynamicResource CsvWorkspaceMoveLeft}"
+                                                    Command="{Binding MoveLeftCommand}"
+                                                    Style="{StaticResource CsvIconAction}" />
+                                                <Button
+                                                    Margin="5,0,0,0"
+                                                    Content="→"
+                                                    ToolTip="{DynamicResource CsvWorkspaceMoveRight}"
+                                                    Command="{Binding MoveRightCommand}"
+                                                    Style="{StaticResource CsvIconAction}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    Padding="13,12">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource CsvWorkspaceOutput}"
+                                            Style="{StaticResource CsvHeading}"
+                                            Margin="0,0,0,10" />
+                                        <TextBlock
+                                            Text="{DynamicResource CsvTemplateDelimiter}"
+                                            Style="{StaticResource CsvInputLabel}" />
+                                        <ComboBox
+                                            ItemsSource="{x:Static vm:CsvTemplateDesignerViewModel.DelimiterChoices}"
+                                            SelectedValue="{Binding Delimiter, Mode=TwoWay}"
+                                            DisplayMemberPath="Label"
+                                            SelectedValuePath="Value"
+                                            ToolTip="{DynamicResource CsvTemplateDelimiter}" />
+                                        <Button
+                                            Content="{DynamicResource CsvWorkspaceReset}"
+                                            Command="{Binding ResetCommand}"
+                                            Style="{StaticResource CsvLinkAction}"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,7,0,0"
+                                            Padding="0" />
+                                    </StackPanel>
+                                </Border>
+                            </uc:ResponsivePairPanel>
+                        </ScrollViewer>
+                    </Border>
+                </uc:CsvWorkspacePanel>
+            </ScrollViewer>
+        </Grid>
+
+        <TextBlock
+            Text="{DynamicResource UiLoadingTemplatesAndDataSourcesForThisModel}"
+            Style="{StaticResource CsvMuted}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="{Binding IsLoading, Converter={StaticResource CsvBooleanVisibility}}" />
+        <StackPanel
+            MaxWidth="440"
+            Margin="16"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="{Binding HasLoadFailure, Converter={StaticResource CsvBooleanVisibility}}">
+            <TextBlock
+                Text="{Binding Error}"
+                Style="{StaticResource CsvError}"
+                Margin="0,0,0,10"
+                TextAlignment="Center" />
+            <Button
+                Content="{DynamicResource UiReloadTemplate}"
+                Command="{Binding LoadedCommand}"
+                Style="{StaticResource CsvAction}"
+                HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- 样式和焦点范围与工作区分开，文件开头与样本数据共用工作台的遮罩。 -->
+        <Grid
+            FocusManager.IsFocusScope="True"
+            KeyboardNavigation.TabNavigation="Cycle"
+            uc:CsvWorkspaceChrome.FocusOnShow="True"
+            uc:CsvPreambleInsertion.IsScope="True"
+            Visibility="{Binding IsPreambleOpen, Converter={StaticResource CsvBooleanVisibility}}">
+            <Grid.InputBindings>
+                <KeyBinding
+                    Key="Escape"
+                    Command="{Binding ClosePreambleCommand}" />
+            </Grid.InputBindings>
+            <Button
+                Command="{Binding ClosePreambleCommand}"
+                Style="{StaticResource CsvBackdrop}" />
+            <Border
+                Style="{StaticResource CsvDialog}">
+                <DockPanel>
+                    <DockPanel
+                        DockPanel.Dock="Top"
+                        Margin="0,0,0,12">
+                        <Button
+                            DockPanel.Dock="Right"
+                            Content="×"
+                            ToolTip="{DynamicResource UiCloseEsc}"
+                            Command="{Binding ClosePreambleCommand}"
+                            Style="{StaticResource CsvIconAction}" />
+                        <TextBlock
+                            Text="{DynamicResource UiFileHeader}"
+                            Style="{StaticResource CsvHeading}" />
+                    </DockPanel>
+                    <Button
+                        DockPanel.Dock="Bottom"
+                        Content="{DynamicResource CsvWorkspaceDone}"
+                        Command="{Binding ClosePreambleCommand}"
+                        Style="{StaticResource CsvPrimaryAction}"
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,0" />
+                    <StackPanel>
+                        <CheckBox
+                            Content="{DynamicResource CsvWorkspacePreambleEnabled}"
+                            IsChecked="{Binding IncludePreamble, Mode=TwoWay}"
+                            Margin="0,0,0,12" />
+                        <Grid
+                            Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="38" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiName}"
+                                Style="{StaticResource CsvInputLabel}"
+                                Margin="0" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{DynamicResource CsvWorkspaceValue}"
+                                Style="{StaticResource CsvInputLabel}"
+                                Margin="0" />
+                        </Grid>
+                        <ScrollViewer
+                            MaxHeight="325"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding PreambleRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid
+                                            Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2*" />
+                                                <ColumnDefinition Width="3*" />
+                                                <ColumnDefinition Width="38" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox
+                                                Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}"
+                                                MinHeight="32"
+                                                Margin="0,0,6,0"
+                                                Padding="7,4"
+                                                hc:InfoElement.Placeholder="{DynamicResource UiName}" />
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                Margin="0,0,6,0">
+                                                <TextBox
+                                                    Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                    MinHeight="32"
+                                                    Padding="7,4"
+                                                    FontFamily="{StaticResource CsvMonospace}"
+                                                    hc:InfoElement.Placeholder="{DynamicResource CsvWorkspaceValue}"
+                                                    uc:CsvPreambleInsertion.IsInput="True" />
+                                                <TextBlock
+                                                    Text="{Binding Error}"
+                                                    Style="{StaticResource CsvError}" />
+                                            </StackPanel>
+                                            <Button
+                                                Grid.Column="2"
+                                                VerticalAlignment="Top"
+                                                Content="×"
+                                                ToolTip="{DynamicResource CsvTemplateDelete}"
+                                                Command="{Binding DataContext.RemovePreambleRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource CsvIconAction}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <DockPanel
+                            Margin="0,6,0,0">
+                            <StackPanel
+                                DockPanel.Dock="Right"
+                                Orientation="Horizontal">
+                                <Button
+                                    Content="{DynamicResource CsvWorkspaceInsertField}"
+                                    uc:CsvPreambleInsertion.Command="{Binding InsertPreambleFieldAtCommand}"
+                                    uc:CsvPreambleInsertion.Fallback="{Binding InsertPreambleFieldCommand}"
+                                    Style="{StaticResource CsvAction}"
+                                    Margin="7,0,0,0" />
+                                <Button
+                                    Content="{DynamicResource CsvWorkspaceAddRow}"
+                                    Command="{Binding AddPreambleRowCommand}"
+                                    Style="{StaticResource CsvAction}"
+                                    Margin="7,0,0,0" />
+                            </StackPanel>
+                            <ComboBox
+                                ItemsSource="{Binding PreambleFields}"
+                                SelectedItem="{Binding SelectedPreambleField, Mode=TwoWay}"
+                                DisplayMemberPath="QualifiedLabel"
+                                ToolTip="{DynamicResource CsvWorkspaceInsertField}" />
+                        </DockPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Grid
+            FocusManager.IsFocusScope="True"
+            KeyboardNavigation.TabNavigation="Cycle"
+            uc:CsvWorkspaceChrome.FocusOnShow="True"
+            Visibility="{Binding IsPreviewDataOpen, Converter={StaticResource CsvBooleanVisibility}}">
+            <Grid.InputBindings>
+                <KeyBinding
+                    Key="Escape"
+                    Command="{Binding ClosePreviewDataCommand}" />
+            </Grid.InputBindings>
+            <Button
+                Command="{Binding ClosePreviewDataCommand}"
+                Style="{StaticResource CsvBackdrop}" />
+            <Border
+                Style="{StaticResource CsvDialog}">
+                <DockPanel>
+                    <DockPanel
+                        DockPanel.Dock="Top"
+                        Margin="0,0,0,12">
+                        <Button
+                            DockPanel.Dock="Right"
+                            Content="×"
+                            ToolTip="{DynamicResource UiCloseEsc}"
+                            Command="{Binding ClosePreviewDataCommand}"
+                            Style="{StaticResource CsvIconAction}" />
+                        <TextBlock
+                            Text="{DynamicResource CsvWorkspaceSimulatedData}"
+                            Style="{StaticResource CsvHeading}" />
+                    </DockPanel>
+                    <Button
+                        DockPanel.Dock="Bottom"
+                        Content="{DynamicResource CsvWorkspaceDownloadJson}"
+                        Command="{Binding ExportPreviewDataCommand}"
+                        Style="{StaticResource CsvAction}"
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,0" />
+                    <TextBox
+                        Text="{Binding PreviewDataJson, Mode=OneWay}"
+                        MaxHeight="390"
+                        Style="{StaticResource CsvCodeText}" />
+                </DockPanel>
+            </Border>
+        </Grid>
     </Grid>
-  </Grid>
 </UserControl>

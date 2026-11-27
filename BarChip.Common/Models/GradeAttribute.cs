@@ -1,4 +1,6 @@
 ﻿using Newtonsoft.Json;
+using BarChip.Common.Models.Conditions;
+
 namespace BarChip.Common.Models;
 
 /// <summary>数值指标或结果集合；Id 是稳定业务身份。</summary>
@@ -11,12 +13,16 @@ public sealed class GradeAttribute(string displayName) : Attribute
     public string Unit { get; set; } = "";
 }
 
-/// <summary>声明工位属性或其内部集合为配置点来源。</summary>
-[AttributeUsage(AttributeTargets.Property)]
+/// <summary>声明工位属性、工位条件的内部集合或指定计量类别为配置点来源。</summary>
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
 public sealed class PointSourceAttribute(string id, string? itemsProperty = null) : Attribute
 {
+    public PointSourceAttribute(string id, DataType meteringType)
+        : this(id, nameof(ConditionItem.ConditionItems)) => MeteringType = meteringType;
+
     public string Id { get; } = id;
     public string? ItemsProperty { get; } = itemsProperty;
+    public DataType? MeteringType { get; }
 }
 
 public interface IGradePoint { Guid PointId { get; } }

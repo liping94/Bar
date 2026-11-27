@@ -1,4 +1,5 @@
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 
 namespace BarChip.View.Services.Evaluation;
@@ -29,6 +30,8 @@ public static class StationMeasurementCatalogue
             for (var i = 0; i < points.Count; i++)
             {
                 var point = points[i];
+                if (point is WavelengthDifferenceRule { IsEnabled: false })
+                    continue;
                 var name = string.IsNullOrWhiteSpace(point.Name) ? $"{collection.DisplayName} {i + 1}" : point.Name;
                 var condition = point.Describe();
                 if (!string.IsNullOrWhiteSpace(condition) && condition != name) name += " · " + condition;

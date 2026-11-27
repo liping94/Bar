@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-    xmlns:conditions="clr-namespace:BarChip.View.Conditions"
+    xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.EaConditionView"
@@ -20,30 +20,39 @@
                 <ResourceDictionary
                     Source="/BarChip.View;component/Resources/Scopes/EaCondition.xaml" />
                 <ResourceDictionary
-                    Source="/BarChip.View;component/Resources/Templates/EaCondition.xaml" />
+                    Source="/BarChip.View;component/Resources/Templates/EaPoints.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer
-        x:Name="EaScrollViewer"
-        VerticalScrollBarVisibility="Auto"
-        HorizontalScrollBarVisibility="Disabled"
-        IsEnabled="{Binding HasStation}"
-        Padding="0,0,0,12">
-        <WrapPanel
-            x:Name="EaColumns">
-            <StackPanel
-                Width="348">
-                <Grid
-                    Margin="6">
-                    <uc:ContainerFrame
-                        Title="{DynamicResource UiEAScanSettings}"
-                        Padding="8"
-                        MaxHeight="Infinity"
-                        ShowCloseTool="False">
-                        <StackPanel>
+    <Grid IsEnabled="{Binding HasStation}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition
+                Width="3*"
+                MinWidth="300"
+                MaxWidth="348" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="7*" />
+        </Grid.ColumnDefinitions>
+        <ScrollViewer
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <uc:ContainerFrame
+                    Title="{DynamicResource UiEAScanSettings}"
+                    Margin="0,0,0,12"
+                    Padding="8"
+                    MaxHeight="Infinity"
+                    ScrollEnable="False"
+                    ShowCloseTool="False">
+                    <StackPanel>
+                        <CheckBox
+                            Margin="0,0,0,4"
+                            Content="{DynamicResource EaPointScanEnable}"
+                            IsChecked="{Binding Parameters.ScanEnabled,Mode=TwoWay}"
+                            Style="{StaticResource CheckBoxDefault}" />
+                        <StackPanel IsEnabled="{Binding Parameters.ScanEnabled}">
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -57,15 +66,14 @@
                                 <hc:NumericUpDown
                                     x:Name="StartVoltage"
                                     Grid.Column="1"
-                                    Value="{Binding Parameters.StartVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiStartVoltageV}" />
+                                    Value="{Binding Parameters.StartVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     Text="V"
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -80,7 +88,6 @@
                                     x:Name="StepVoltage"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.StepVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiVoltageStepV}"
                                     Increment="0.01" />
                                 <TextBlock
                                     Grid.Column="2"
@@ -88,7 +95,7 @@
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -102,15 +109,14 @@
                                 <hc:NumericUpDown
                                     x:Name="EndVoltage"
                                     Grid.Column="1"
-                                    Value="{Binding Parameters.EndVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiEndVoltageV}" />
+                                    Value="{Binding Parameters.EndVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock
                                     Grid.Column="2"
                                     Text="V"
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -122,7 +128,6 @@
                                 <ComboBox
                                     x:Name="ScanMode"
                                     Grid.Column="1"
-                                    AutomationProperties.Name="{DynamicResource UiScanMode}"
                                     SelectedValuePath="Tag"
                                     SelectedValue="{Binding Parameters.ScanMode,Mode=TwoWay}">
                                     <ComboBoxItem
@@ -134,7 +139,7 @@
                                 </ComboBox>
                             </Grid>
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -149,7 +154,6 @@
                                     x:Name="ContinuousPeriod"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiContinuousScanPeriodS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsContinuous}" />
                                 <TextBlock
@@ -158,53 +162,7 @@
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
                             <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                    <ColumnDefinition
-                                        Width="36" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource CalSamplingDelay}" />
-                                <hc:NumericUpDown
-                                    x:Name="SamplingDelay"
-                                    Grid.Column="1"
-                                    Value="{Binding Parameters.SamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiSampleDelayS}"
-                                    Minimum="0" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Text="μs"
-                                    Style="{StaticResource EaUnit}" />
-                            </Grid>
-                            <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                    <ColumnDefinition
-                                        Width="36" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource CalIntegrationTime}" />
-                                <hc:NumericUpDown
-                                    x:Name="IntegrationTime"
-                                    Grid.Column="1"
-                                    Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiIntegrationTimeS}"
-                                    Minimum="0" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Text="μs"
-                                    Style="{StaticResource EaUnit}" />
-                            </Grid>
-                            <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -219,7 +177,6 @@
                                     x:Name="PulseWidth"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiPulseScanWidthS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsPulse}" />
                                 <TextBlock
@@ -228,7 +185,7 @@
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
                             <Grid
-                                Height="34">
+                                Style="{StaticResource EaConditionFieldRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="136" />
@@ -243,7 +200,6 @@
                                     x:Name="PulsePeriod"
                                     Grid.Column="1"
                                     Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiPulseScanPeriodS}"
                                     Minimum="0"
                                     IsEnabled="{Binding Parameters.IsPulse}" />
                                 <TextBlock
@@ -251,93 +207,141 @@
                                     Text="μs"
                                     Style="{StaticResource EaUnit}" />
                             </Grid>
-                            <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                    <ColumnDefinition
-                                        Width="36" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource UiLDCurrent}" />
-                                <hc:NumericUpDown
-                                    x:Name="LdCurrent"
-                                    Grid.Column="1"
-                                    Value="{Binding Parameters.LdCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                    AutomationProperties.Name="{DynamicResource UiLDCurrentMA}"
-                                    Minimum="0" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Text="mA"
-                                    Style="{StaticResource EaUnit}" />
-                            </Grid>
-                            <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource UiFrontPowerRange}" />
-                                <ComboBox
-                                    x:Name="FrontPowerRange"
-                                    Grid.Column="1"
-                                    AutomationProperties.Name="{DynamicResource UiFrontPowerRange}"
-                                    ItemsSource="{Binding PowerRanges}"
-                                    SelectedItem="{Binding SelectedPowerRange}"
-                                    DisplayMemberPath="DisplayText" />
-                            </Grid>
-                            <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource UiBackPowerRange}" />
-                                <ComboBox
-                                    x:Name="BackPowerRange"
-                                    Grid.Column="1"
-                                    AutomationProperties.Name="{DynamicResource UiBackPowerRange}"
-                                    ItemsSource="{Binding BacklightRanges}"
-                                    SelectedItem="{Binding SelectedBacklightRange}"
-                                    DisplayMemberPath="DisplayText" />
-                            </Grid>
-                            <Grid
-                                Height="34">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition
-                                        Width="136" />
-                                    <ColumnDefinition
-                                        Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    Text="{DynamicResource UiEACurrentRange}" />
-                                <ComboBox
-                                    x:Name="EaCurrentRange"
-                                    Grid.Column="1"
-                                    AutomationProperties.Name="{DynamicResource UiEACurrentRange}"
-                                    ItemsSource="{Binding CurrentRanges}"
-                                    SelectedItem="{Binding SelectedCurrentRange}"
-                                    DisplayMemberPath="DisplayText" />
-                            </Grid>
                         </StackPanel>
-                    </uc:ContainerFrame>
-                    <Path
-                        Style="{StaticResource EaSectionIcon}"
-                        Data="{StaticResource EaScanIcon}"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        Margin="12,6,0,0" />
-                </Grid>
+                    </StackPanel>
+                </uc:ContainerFrame>
+                <uc:ContainerFrame
+                    Title="{DynamicResource EaPointSharedAcquisition}"
+                    Padding="8"
+                    MaxHeight="Infinity"
+                    ScrollEnable="False"
+                    ShowCloseTool="False">
+                    <StackPanel>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource CalSamplingDelay}" />
+                            <hc:NumericUpDown
+                                x:Name="SamplingDelay"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.SamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Minimum="0" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                Style="{StaticResource EaUnit}" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource CalIntegrationTime}" />
+                            <hc:NumericUpDown
+                                x:Name="IntegrationTime"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Minimum="0" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="μs"
+                                Style="{StaticResource EaUnit}" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiLDCurrent}" />
+                            <hc:NumericUpDown
+                                x:Name="LdCurrent"
+                                Grid.Column="1"
+                                Value="{Binding Parameters.LdCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                Minimum="0" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Text="mA"
+                                Style="{StaticResource EaUnit}" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiFrontPowerRange}" />
+                            <ComboBox
+                                x:Name="FrontPowerRange"
+                                Grid.Column="1"
+                                ItemsSource="{Binding PowerRanges}"
+                                SelectedItem="{Binding SelectedPowerRange}"
+                                DisplayMemberPath="DisplayText" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiBackPowerRange}" />
+                            <ComboBox
+                                x:Name="BackPowerRange"
+                                Grid.Column="1"
+                                ItemsSource="{Binding BacklightRanges}"
+                                SelectedItem="{Binding SelectedBacklightRange}"
+                                DisplayMemberPath="DisplayText" />
+                        </Grid>
+                        <Grid
+                            Style="{StaticResource EaConditionFieldRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="136" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiEACurrentRange}" />
+                            <ComboBox
+                                x:Name="EaCurrentRange"
+                                Grid.Column="1"
+                                ItemsSource="{Binding CurrentRanges}"
+                                SelectedItem="{Binding SelectedCurrentRange}"
+                                DisplayMemberPath="DisplayText" />
+                        </Grid>
+                    </StackPanel>
+                </uc:ContainerFrame>
             </StackPanel>
-        </WrapPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+        <ContentControl
+            Grid.Column="2"
+            Content="{Binding PointList}"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch" />
+    </Grid>
 </UserControl>

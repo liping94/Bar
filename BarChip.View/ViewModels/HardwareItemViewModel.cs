@@ -1,6 +1,8 @@
 using BarChip.View.Services.Devices;
+using BarChip.Hardware;
 using System.ComponentModel;
 using BarChip.View.Models;
+using Instrument.Models;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
@@ -44,37 +46,27 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    /// 是否源表接口。
    /// </summary>
    public bool IsSourceMeter => Draft.Kind == HardwareKind.SourceMeter;
-   /// <summary>
-   /// 是否为其他硬件类型。
-   /// </summary>
-   public bool IsOtherHardware => !IsSourceMeter;
-   /// <summary>
-   /// 可选择的源设备型号。
-   /// </summary>
-   public IReadOnlyList<Instrument.Metadata.InstrumentModelDescriptor> SourceModels => Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Models;
-   /// <summary>
-   /// 当前选中的源表型号。
-   /// </summary>
-   public Instrument.Metadata.InstrumentModelDescriptor? SelectedSourceModel
+   public bool UsesModelCatalog => Draft.Kind.UsesModelCatalog();
+   public bool UsesManualModel => !UsesModelCatalog;
+   public IReadOnlyList<HardwareModelDescriptor> Models => HardwareModelCatalog.BuiltIn.ForKind(Draft.Kind.ToStationKind());
+
+   public HardwareModelDescriptor? SelectedModel
    {
-      get => SourceMeterRangesViewModel.Resolve(Draft);
+      get => HardwareModelCatalog.BuiltIn.Find(Draft.ModelId, Draft.Kind.ToStationKind());
       set
       {
-         if (value is null || value.Id == SelectedSourceModel?.Id || !CanChooseModel) return;
-         Draft.ModelId = value.Id; Draft.Model = value.DisplayName;
-         Draft.SourceRanges = new() { ModelId = value.Id, CapabilityVersion = value.CapabilityVersion };
-         Ranges.Reload(); RaisePropertyChanged(nameof(SelectedSourceModel)); RaisePropertyChanged(nameof(ModelStatus));
+         if (value is null || !value.Supports(Draft.Kind.ToStationKind()) || value.Id == SelectedModel?.Id || !CanChooseModel) return;
+         Draft.ModelId = value.Id;
+         Draft.Model = value.DisplayName;
+         if (IsSourceMeter)
+            Draft.SourceRanges = new() { ModelId = value.Id, CapabilityVersion = SourceRangeCapabilities.ForDriver(value.DriverType).Version };
       }
    }
+
    /// <summary>
    /// 是否允许选择测试型号。
    /// </summary>
-   public bool CanChooseModel => CanEdit && (!HasSavedConfiguration || SelectedSourceModel is null) && (Draft.SourceRanges?.Entries.Count ?? 0) == 0;
-   /// <summary>
-   /// 型号状态说明。
-   /// </summary>
-   [Language.LocalizedProperty] public string ModelStatus => Language.LangService.Instance.GetValue(
-      SelectedSourceModel is null ? "UiSelectADeviceModel" : SelectedSourceModel.ImplementsSourceMeter ? "InstrumentDriverReady" : "InstrumentDriverPending");
+   public bool CanChooseModel => CanEdit && (!HasSavedConfiguration || SelectedModel is null) && (Draft.SourceRanges?.Entries.Count ?? 0) == 0;
    /// <summary>
    /// 未保存的编辑草稿。
    /// </summary>
@@ -220,7 +212,7 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    {
       Notify();
       if (args.PropertyName is nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
-      { Ranges?.Reload(); RaisePropertyChanged(nameof(SelectedSourceModel)); RaisePropertyChanged(nameof(ModelStatus)); }
+      { Ranges?.Reload(); RaisePropertyChanged(nameof(SelectedModel)); }
       if (args.PropertyName is nameof(HardwareInfo.Kind) or nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
       {
          RaisePropertyChanged(nameof(Modes));
@@ -239,7 +231,7 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    private void Notify()
    {
       foreach (var property in new[] { nameof(IsDirty), nameof(HasSavedConfiguration), nameof(CanEdit),
-         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedSourceModel), nameof(ModelStatus), nameof(SelectedConnectionMode) })
+         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedModel), nameof(SelectedConnectionMode) })
          RaisePropertyChanged(property);
    }
    /// <summary>

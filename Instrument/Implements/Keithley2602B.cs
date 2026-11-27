@@ -2,7 +2,7 @@ using Instrument.Interfaces;
 
 namespace Instrument.Implements;
 
-[Metadata.InstrumentModel("keithley.2602b", "Keithley 2602B", "TSP 双通道源表，固定通道 a / b。",
+[BarChip.Hardware.Core.HardwareModel("keithley.2602b", "Keithley 2602B",
     SupportedConnectionModes = [InstrumentConnectionMode.Tcp, InstrumentConnectionMode.Serial, InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11
     ])]
 public sealed class Keithley2602B : SourceMeter

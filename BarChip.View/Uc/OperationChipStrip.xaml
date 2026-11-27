@@ -1,0 +1,314 @@
+<UserControl
+    x:Class="BarChip.View.Uc.OperationChipStrip"
+    x:Name="Strip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:OperationViewModel, IsDesignTimeCreatable=False}"
+    d:DesignHeight="32"
+    d:DesignWidth="1000"
+    HorizontalAlignment="Stretch"
+    VerticalAlignment="Center"
+    Focusable="False"
+    Loaded="StripLoaded"
+    Unloaded="StripUnloaded"
+    IsVisibleChanged="StripVisibilityChanged"
+    IsEnabledChanged="StripEnabledChanged">
+    <Grid
+        PreviewKeyDown="StripKeyDown">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition
+                Width="Auto" />
+            <ColumnDefinition
+                Width="*" />
+            <ColumnDefinition
+                Width="Auto" />
+            <ColumnDefinition
+                Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button
+            x:Name="PreviousGroupButton"
+            Style="{StaticResource OperationChipStepButton}"
+            Click="PreviousGroupClicked"
+            ToolTip="{DynamicResource UiChipPreviousGroup}">
+            <Path
+                Data="M 8,2 L 3,7 L 8,12"
+                Style="{StaticResource OperationChipArrow}" />
+        </Button>
+        <Grid
+            x:Name="VisibleItemsHost"
+            Grid.Column="1"
+            Margin="4,0"
+            ClipToBounds="True"
+            SizeChanged="VisibleItemsSizeChanged">
+            <ItemsControl
+                x:Name="VisibleItems"
+                Width="{Binding ActualWidth, ElementName=VisibleItemsHost}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid
+                            Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button
+                            Content="{Binding Chip.Label}"
+                            ToolTip="{loc:Display Messages=True, Value={Binding Chip.Verdict}}"
+                            Style="{StaticResource OperationChipChoiceButton}"
+                            Click="ChipClicked" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+        <Button
+            x:Name="NextGroupButton"
+            Grid.Column="2"
+            Style="{StaticResource OperationChipStepButton}"
+            Click="NextGroupClicked"
+            ToolTip="{DynamicResource UiChipNextGroup}">
+            <Path
+                Data="M 3,2 L 8,7 L 3,12"
+                Style="{StaticResource OperationChipArrow}" />
+        </Button>
+        <ToggleButton
+            x:Name="PickerToggle"
+            Grid.Column="3"
+            Margin="6,0,0,0"
+            Style="{StaticResource OperationChipPickerToggle}"
+            ToolTip="{DynamicResource UiChipPicker}">
+            <StackPanel
+                Orientation="Horizontal">
+                <TextBlock
+                    x:Name="PositionText"
+                    VerticalAlignment="Center"
+                    Text="— / 0" />
+                <Path
+                    Width="8"
+                    Height="5"
+                    Margin="6,0,0,0"
+                    Data="M 1,1 L 4,4 L 7,1"
+                    Style="{StaticResource OperationChipArrow}"
+                    Stroke="{Binding Foreground,ElementName=PickerToggle}" />
+            </StackPanel>
+        </ToggleButton>
+        <Popup
+            x:Name="ChipPopup"
+            Grid.Column="3"
+            PlacementTarget="{Binding ElementName=PickerToggle}"
+            Placement="Bottom"
+            VerticalOffset="4"
+            IsOpen="{Binding IsChecked,ElementName=PickerToggle,Mode=TwoWay}"
+            StaysOpen="{Binding IsMouseOver,ElementName=PickerToggle}"
+            AllowsTransparency="True"
+            PopupAnimation="None"
+            Opened="PickerOpened">
+            <Border
+                Style="{StaticResource OperationChipPickerSurface}"
+                shared:ScreenColorPicker.HideWhileSampling="{Binding IsSampling,ElementName=ResultColorPicker}"
+                PreviewKeyDown="StripKeyDown">
+                <Grid
+                    KeyboardNavigation.TabNavigation="Cycle">
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel
+                        Margin="0,0,0,10">
+                        <Button
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource OperationChipStepButton}"
+                            Click="ClosePickerClicked"
+                            ToolTip="{DynamicResource UiChipClosePicker}">
+                            <Path
+                                Data="M 2,2 L 12,12 M 12,2 L 2,12"
+                                Style="{StaticResource OperationChipArrow}" />
+                        </Button>
+                        <ToggleButton
+                            x:Name="ColorSettingsToggle"
+                            DockPanel.Dock="Right"
+                            Margin="0,0,6,0"
+                            Style="{StaticResource OperationChipSettingsToggle}"
+                            Checked="ColorSettingsToggled"
+                            Unchecked="ColorSettingsToggled"
+                            ToolTip="{DynamicResource UiChipColors}">
+                            <TextBlock
+                                Text="⚙"
+                                FontSize="16"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </ToggleButton>
+                        <TextBlock
+                            Text="{DynamicResource UiChipPicker}"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center" />
+                    </DockPanel>
+                    <StackPanel
+                        x:Name="ColorSettingsPanel"
+                        Grid.Row="1"
+                        Margin="0,0,0,10"
+                        Visibility="Collapsed">
+                        <Button
+                            x:Name="RestoreColorDefaultsButton"
+                            Content="{DynamicResource UiChipRestoreDefaults}"
+                            Style="{StaticResource OperationChipJumpButton}"
+                            HorizontalAlignment="Right"
+                            Margin="0,0,0,6"
+                            Click="RestoreColorDefaultsClicked" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                x:Name="PendingColorButton"
+                                Tag="Pending"
+                                Content="{DynamicResource UiChipPendingBackground}"
+                                Style="{StaticResource OperationChipPendingColorSwatchButton}"
+                                Click="OpenResultColor" />
+                            <Button
+                                x:Name="NgColorButton"
+                                Grid.Column="1"
+                                Tag="Ng"
+                                Content="{DynamicResource UiChipNgBackground}"
+                                Background="{Binding ColorService.NgBackground,ElementName=Strip}"
+                                Foreground="{Binding ColorService.NgForeground,ElementName=Strip}"
+                                Style="{StaticResource OperationChipColorSwatchButton}"
+                                Click="OpenResultColor" />
+                            <Button
+                                x:Name="PassColorButton"
+                                Grid.Column="2"
+                                Tag="Pass"
+                                Content="{DynamicResource UiChipPassBackground}"
+                                Background="{Binding ColorService.PassBackground,ElementName=Strip}"
+                                Foreground="{Binding ColorService.PassForeground,ElementName=Strip}"
+                                Style="{StaticResource OperationChipColorSwatchButton}"
+                                Click="OpenResultColor" />
+                        </Grid>
+                    </StackPanel>
+                    <Grid
+                        x:Name="JumpPanel"
+                        Grid.Row="2"
+                        Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBox
+                                x:Name="JumpInput"
+                                Height="30"
+                                VerticalContentAlignment="Center"
+                                MaxLength="10"
+                                PreviewKeyDown="JumpInputKeyDown"
+                                TextChanged="JumpInputTextChanged"
+                                ToolTip="{DynamicResource UiChipNumber}" />
+                            <TextBlock
+                                x:Name="JumpError"
+                                Foreground="{DynamicResource DangerBrush}"
+                                TextWrapping="Wrap"
+                                FontSize="11"
+                                Margin="0,4,0,0"
+                                Visibility="Collapsed" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="1"
+                            Content="{DynamicResource UiChipJump}"
+                            Style="{StaticResource OperationChipJumpButton}"
+                            VerticalAlignment="Top"
+                            Margin="6,0,0,0"
+                            Click="JumpClicked" />
+                    </Grid>
+                    <Grid
+                        x:Name="RangePanel"
+                        Grid.Row="3"
+                        Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="Auto" />
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Name="PreviousPickerGroupButton"
+                            Style="{StaticResource OperationChipStepButton}"
+                            Click="PreviousPickerGroupClicked"
+                            ToolTip="{DynamicResource UiChipPreviousGroup}">
+                            <Path
+                                Data="M 8,2 L 3,7 L 8,12"
+                                Style="{StaticResource OperationChipArrow}" />
+                        </Button>
+                        <ComboBox
+                            x:Name="RangeSelector"
+                            Grid.Column="1"
+                            Height="30"
+                            Margin="6,0"
+                            DisplayMemberPath="Label"
+                            SelectionChanged="PickerRangeChanged" />
+                        <Button
+                            x:Name="NextPickerGroupButton"
+                            Grid.Column="2"
+                            Style="{StaticResource OperationChipStepButton}"
+                            Click="NextPickerGroupClicked"
+                            ToolTip="{DynamicResource UiChipNextGroup}">
+                            <Path
+                                Data="M 3,2 L 8,7 L 3,12"
+                                Style="{StaticResource OperationChipArrow}" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl
+                        x:Name="PickerItems"
+                        Grid.Row="4">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid
+                                    Columns="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button
+                                    Content="{Binding Chip.Label}"
+                                    ToolTip="{loc:Display Messages=True, Value={Binding Chip.Verdict}}"
+                                    Style="{StaticResource OperationChipPickerChoiceButton}"
+                                    Click="ChipClicked" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid
+                        x:Name="ColorEditorHost"
+                        Grid.Row="5"
+                        Visibility="Collapsed">
+                        <shared:ScreenColorPicker
+                            x:Name="ResultColorPicker"
+                            Confirmed="ResultColorConfirmed"
+                            Canceled="ResultColorCanceled" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

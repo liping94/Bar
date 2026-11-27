@@ -1,5 +1,7 @@
 # Instrument
 
+通用 TCP/COM、`ICommunication` 与 `InstrumentBase` 位于 [BarChip.Hardware.Core](../BarChip.Hardware.Core/README.md)，保留原有命名空间。生产 Action 通过[工位设备租约](../PROJECT_GUIDE.md#122-从工位取得真实仪表)取得 `ISourceMeter`，再调用本页说明的通道接口。
+
 仪器类库提供原始命令、源表通道、TSP 脚本和数字万用表测量。直接创建的仪器拥有连接；应用中的硬件运行时拥有连接，驱动只借用。驱动构造函数只保存配置和建立通道，不打开端口、不发送指令。
 
 ## 连接配置
@@ -186,10 +188,10 @@ var current = dmm.Module2.MeasureDcCurrent();
 
 ## 创建通道和自动注册
 
-`InstrumentModelAttribute` 只声明稳定 ID、显示名、说明和 `SupportedConnectionModes`。驱动构造函数直接创建实际通道，每个通道只保存父仪器、逻辑名称和协议地址。以下是 Keithley 的实际结构：
+`HardwareModelAttribute` 声明稳定 ID、显示名和 `SupportedConnectionModes`。驱动构造函数直接创建实际通道，每个通道只保存父仪器、逻辑名称和协议地址。以下是 Keithley 的实际结构：
 
 ```csharp
-[InstrumentModel("keithley.2602b", "Keithley 2602B", "TSP 双通道源表",
+[HardwareModel("keithley.2602b", "Keithley 2602B",
     SupportedConnectionModes = new[]
     {
         InstrumentConnectionMode.Tcp, InstrumentConnectionMode.Serial,
@@ -209,9 +211,9 @@ public sealed class Keithley2602B : SourceMeter
 
 通道继承 `SmuChannel`，构造时调用 `base(instrument, name, protocolAddress)`，实现 `StartCore / ReadCore / StopCore`；有设备模式或参数限制时覆盖 `ValidateConfiguration`，直接写判断并在配置时拒绝无效输入。比如 2602B 直接校验触发线只能是 1–14。未核实的电流、电压和脉宽极限不猜测，业务候选量程也不能代替硬件极限。
 
-`InstrumentModelCatalog` 只扫描明确提供的程序集，读取型号特性并校验精确的公共 `InstrumentOption` 构造入口，不创建驱动或连接，不读取静态 `Model`，也不要求声明通道规格数据。通道仅在驱动构造时创建；型号选择和自动注册不需要提前获知通道数量。
+`HardwareModelCatalog` 只扫描明确提供的程序集，读取型号特性并校验精确的公共 `InstrumentOption` 构造入口，不创建驱动或连接，不读取静态 `Model`，也不要求声明通道规格数据。通道仅在驱动构造时创建；型号选择和自动注册不需要提前获知通道数量。
 
-应用的 `HardwareDriverRegistry.CreateBuiltIn()` 据此自动注册所有源表，包括三个 PSS 型号；首次设备租用时才创建驱动，同连接复用，重连重建。扩展宿主调用 `RegisterSourceMeters(InstrumentModelCatalog.Discover(...))`。无需为每个型号手工登记工厂或 Prism 服务。
+应用的 `HardwareDriverRegistry.CreateBuiltIn()` 据此自动注册所有源表，包括三个 PSS 型号；首次设备租用时才创建驱动，同连接复用，重连重建。扩展宿主调用 `RegisterModels(HardwareModelCatalog.Discover(...))`。无需为每个型号手工登记工厂或 Prism 服务。
 
 `CommunicationFactory.Create(option)` 负责通信创建。特殊宿主可派生 `InstrumentOption` 并实现 `CreateCommunication()`；运行时的 `BorrowedInstrumentOption` 通过该入口借用已有连接，转发真实默认超时、物理锁、状态和故障。连接只由运行时关闭、释放；整机独占租约仍是流程执行边界。
 

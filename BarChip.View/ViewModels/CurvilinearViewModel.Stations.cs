@@ -1,3 +1,4 @@
+using BarChip.Common.Models;
 using BarChip.Flow.Metadata;
 using BarChip.View.Services.Plots;
 using BarChip.PermissionControl;
@@ -58,6 +59,8 @@ public partial class CurvilinearViewModel
     protected override void OnStationChanged(StationCondition? station)
     {
         if (station?.Id == _stationId && _initialized) return;
+        _overlapPointObserver?.Dispose();
+        _overlapPointObserver = station is null ? null : new(station, UpdatePreview);
         CacheDraft();
         foreach (var type in Types) type.EditedEvent -= OnEdited;
         Types.Clear();
@@ -88,14 +91,19 @@ public partial class CurvilinearViewModel
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SavePendingAsync()
     {
-        CacheDraft();
-        if (HasUnsavedChanges) PermissionSession.Current.Demand("Test.Parameters.Curves");
-        var pending = _stationDrafts.SelectMany(pair => pair.Value.Types.Where(t => t.IsDirty)
-            .Select(type => (Store: _context.GetPlotTypes(pair.Key), Type: type))).ToArray();
-        foreach (var item in pending)
-            if (item.Type.Error.Length > 0) throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidConfigurationForChartType01", item.Type.Name, item.Type.Error));
-        foreach (var item in pending) item.Type.AcceptSaved(await item.Store.SaveAsync(item.Type.Snapshot()));
-        TypeView.Refresh(); RefreshCommands();
+        await _typeChangesGate.WaitAsync();
+        try
+        {
+            CacheDraft();
+            if (HasUnsavedChanges) PermissionSession.Current.Demand("Test.Parameters.Curves");
+            var pending = _stationDrafts.SelectMany(pair => pair.Value.Types.Where(t => t.IsDirty)
+                .Select(type => (Store: _context.GetPlotTypes(pair.Key), Type: type))).ToArray();
+            foreach (var item in pending)
+                if (item.Type.Error.Length > 0) throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidConfigurationForChartType01", item.Type.Name, item.Type.Error));
+            foreach (var item in pending) item.Type.AcceptSaved(await item.Store.SaveAsync(item.Type.Snapshot()));
+            TypeView.Refresh(); RefreshCommands();
+        }
+        finally { _typeChangesGate.Release(); }
     }
 
     /// <summary>

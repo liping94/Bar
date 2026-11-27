@@ -30,7 +30,7 @@ public interface IHardwareDriverFactory
     bool Supports(StationDeviceKinds kind, string model);
 
     /// <summary>
-    /// 返回 ISourceMeter 或 ISpectrometer。工厂失败时负责清理尚未返回的驱动资源。
+    /// 返回设备类别对应的驱动。工厂失败时负责清理尚未返回的驱动资源。
     /// </summary>
     /// <param name="context">执行上下文。</param>
     /// <param name="cancellationToken">用于取消操作的令牌。</param>

@@ -56,7 +56,6 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 是否具有配置规则。
     /// </summary>
-    public bool HasRules => Rules.Count > 0;
     /// <summary>
     /// 属性配置摘要。
     /// </summary>
@@ -150,7 +149,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     private GradeNodeViewModel Group(string key, int depth, string title, string detail)
     {
         if (!_nodes.TryGetValue(key, out var node))
-            _nodes[key] = node = new(key, depth) { IsExpanded = true };
+            _nodes[key] = node = new(key, depth);
         node.SetGroup(title, detail); return node;
     }
     /// <summary>
@@ -235,8 +234,9 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// </summary>
     private void RefreshState()
     {
-        foreach (var name in new[] { nameof(HasStation), nameof(HasRules), nameof(PropertySummary) }) RaisePropertyChanged(name);
-        AddRuleCommand.NotifyCanExecuteChanged(); EnableAllCommand.NotifyCanExecuteChanged(); DisableAllCommand.NotifyCanExecuteChanged();
+        RaisePropertyChanged(nameof(HasStation));
+        RaisePropertyChanged(nameof(PropertySummary));
+        AddRuleCommand.NotifyCanExecuteChanged(); EnableAllCommand.NotifyCanExecuteChanged(); 
     }
     /// <summary>
     /// 判断当前配置是否允许添加新规则。
@@ -260,11 +260,8 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 启用当前可配置的全部规则。
     /// </summary>
-    [RelayCommand(CanExecute = nameof(HasStation))] private void EnableAll() => SetAll(true);
-    /// <summary>
-    /// 禁用当前可配置的全部规则。
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(HasStation))] private void DisableAll() => SetAll(false);
+    [RelayCommand(CanExecute = nameof(HasStation))] private void EnableAll(bool flag) => SetAll(flag);
+  
     /// <summary>
     /// 设置全部条目。
     /// </summary>

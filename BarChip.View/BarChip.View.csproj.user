@@ -5,9 +5,6 @@
     <Compile Update="Uc\SpecifyPointView.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="Views\CommonParamView.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Update="Views\DataBaseView.xaml.cs">
       <SubType>Code</SubType>
     </Compile>

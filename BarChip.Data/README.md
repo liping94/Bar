@@ -2,7 +2,7 @@
 
 **业务构造函数注入 `IDatabaseServiceFactory`，自行调用 `Create(DatabaseProvider.SQLite)` 选择连接，获得统一的 `IDataService`。应用只注册工厂接口；每个创建的实例固定对应一个连接，通过泛型方法操作不同实体。**
 
-SQLite、SQL Server、Oracle 使用 SqlSugar，LiteDB 使用自身引擎，统一通过 `IDataService` 的泛型方法访问，并支持公共实体特性。生产入口由 Flow 的 `ProductionResultStore` 逐颗提交 `ResultItem`、判定及曲线；历史与统计从数据库读取。
+SQLite、SQL Server、Oracle 使用 SqlSugar，LiteDB 使用自身引擎，统一通过 `IDataService` 的泛型方法访问，并支持公共实体特性。生产入口由 Flow 的 `ProductionResultStore` 保存轮次计划，并按 Chip 和工位提交 `ResultItem`。
 
 ## 1. 注入工厂接口，由业务选择连接
 
@@ -69,7 +69,7 @@ await data.EnsureEntityAsync<ResultItem>(createIfMissing: false);
 
 应用读取可执行文件目录的 `database.json`。源文件是 `BarChip.App/database.json`，构建和发布时自动复制。完整四库示例见 [database.example.json](database.example.json)。
 
-原生 WPF“系统设置 → 数据配置”左侧只列出已添加连接，支持从 SQLite、SQL Server、Oracle、LiteDB 中选择类型新增连接，同类型可添加多个连接；右侧编辑参数，必填项有红色星号和控件下方的验证原因。支持删除、导入、撤销和保存，详见 [数据库配置页面](../BarChip.View/数据库配置说明.md)。`DatabaseConfigurationFile` 负责原文件校验、原子替换、备份及外部修改检测；环境变量只在运行时覆盖，不写回文件。已有名称和类型只读，删除默认连接时清除该引用，保存后重启生效。离线 [HTML 原型](Prototype/index.html) 保留作设计参考。
+原生 WPF“系统设置 → 数据配置”左侧只列出已添加连接，支持从 SQLite、SQL Server、Oracle、LiteDB 中选择类型新增连接，同类型可添加多个连接。右侧编辑参数，支持删除、导入、撤销和保存。`DatabaseConfigurationFile` 负责原文件校验、原子替换、备份及外部修改检测。环境变量只覆盖运行时配置，保存后重启生效。详见[数据库配置页面](../BarChip.View/数据库配置说明.md)。
 
 ```json
 {
@@ -221,13 +221,13 @@ await data.InsertAsync(resultItem.Snapshot());
 | `[JsonColumn]` | 数组、列表、字典或嵌套对象整体序列化保存和还原 |
 | `[TextColumn]` | 长字符串原样保存，不重复 JSON 编码，不用于主键或索引 |
 
-`ResultItem` 标记 `[Table("TestResult")]`、`[Key] Id`，保存 Bar/Chip 身份、测试轮次、工位、产品信息快照、三态合格结论和测量值；点集合统一写入 `MeasurementData` JSON 列。`BarTestRun` 映射 `BarTestRuns`，保存本轮计划与配置；`ProductionRoundSummary` 保存生产统计。`ChipTestSummary` 是可选扩展模型，当前生产入口不写入它。`BarInfo`、`ChipInfo` 仅用于内存组织。详细约束和初始化说明见 [测试数据模型说明](../BarChip.Common/测试数据模型说明.md)。
+生产使用 `TestResult` 和 `BarTestRuns`。`ResultItem` 保存 Bar/Chip 身份、测试轮次、工位、产品信息、三态合格结论、分档摘要和测量值，点集合统一写入 `MeasurementData` JSON 列。`BarTestRun` 保存轮次计划与配置。详细约束见 [测试数据模型说明](../BarChip.Common/测试数据模型说明.md)。
 
 实体需要公共无参构造函数，映射属性需要公共读写。不支持复合主键、自增主键、专有 `Column.TypeName`、`Table.Schema` 或自动处理表关联。普通字段支持字符串、布尔、有符号整数、byte、浮点数、decimal、枚举、GUID、时间、字节数组及可空形式。
 
 `DateTime` 必须有明确时区；DateTime/DateTimeOffset 按 UTC ticks 保存，读取为 UTC，保留亚毫秒精度但不保留原偏移值。JSON 按声明类型还原，关闭类型名称元数据，不自动猜测接口型多态实现。JSON 内部不参与通用查询、排序或索引。
 
-普通字符串未标注长度时上限为 2000，字符串主键为 128，所有引擎均在写入前校验。`TextColumn` 使用 SQLite TEXT、SQL Server nvarchar(max)、Oracle NCLOB；LiteDB 保留原字符串。配置 JSON、判定与曲线的序列化文本使用该特性，不受普通字段的 2000 字符限制。排序规则、可空唯一索引和 Oracle 空字符串视为 NULL 等行为仍遵循各数据库规则。
+普通字符串未标注长度时上限为 2000，字符串主键为 128，所有引擎均在写入前校验。`TextColumn` 使用 SQLite TEXT、SQL Server nvarchar(max)、Oracle NCLOB，LiteDB 保留原字符串。轮次的配置文本和结果分档摘要使用该特性。排序、可空唯一索引和空字符串处理遵循各数据库规则。
 
 `EnsureEntity` / `EnsureEntityAsync` 仅创建缺失表/集合及索引，并校验已有关系表的字段和主键，不自动删除、重命名或转换字段。修改既有结构需显式迁移；`createIfMissing: false` 仅检查。
 
@@ -251,9 +251,9 @@ await data.ExecuteAsync(session =>
 
 ## 8. 生产写入入口
 
-生产入口通过 `BarChip.Flow.Operation.ProductionResultStore` 固定选择 SQLite。每颗完成后，结果、判定明细和独立曲线记录同事务提交，成功后进入有界 UI 队列；重试沿用结果身份。`BarTestRun` 与 `ProductionRoundSummary` 保存轮次及完成状态。原始曲线按需读取，统计不扫描曲线。
+生产入口通过 `BarChip.Flow.Operation.ProductionResultStore` 固定选择 SQLite。每颗 Chip 在当前工位完成后提交 `TestResult`，成功后进入有界 UI 队列。重试沿用结果身份。轮次状态保存在 `BarTestRuns`，良率由这两张表计算。
 
-整线各工位共用轮次，复测与独立工位创建新轮次。CSV 使用轮次内冻结的模板与数据库结果，失败后可从历史页独立重试。账号权限仍使用权限模块的 LiteDB。详细生命周期、表用途和维护约束见 [生产运行与追溯](../BarChip.Flow/生产运行与追溯.md)。
+整线各工位共用轮次，复测与独立工位创建新轮次。CSV 使用任务启动时冻结的模板和本轮提交的结果。导出失败记录日志，轮次和已提交结果仍保留。账号权限仍使用权限模块的 LiteDB。详细生命周期和查询示例见[生产运行与追溯](../BarChip.Flow/生产运行与追溯.md)。
 
 ## 9. 构建与验证
 

@@ -4,49 +4,517 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:prism="http://www.codeplex.com/prism"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
-    xmlns:viewModels="clr-namespace:BarChip.View.Uc.UcMetering.ViewModels"
-    xmlns:views="clr-namespace:BarChip.View.Uc.UcMetering.Views"
+    xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
+    xmlns:converters="clr-namespace:BarChip.View.Converters"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.SpectralConditionView"
     d:DataContext="{d:DesignInstance Type=vm:SpectralConditionViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800"
+    d:DesignWidth="1100"
     security:PermissionGate.Code="Test.Parameters.Spectral">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary
                     Source="/BarChip.View;component/Resources/Templates/ConditionIcons.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Metering.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <DataTemplate
-                DataType="{x:Type viewModels:SpectralMeteringViewModel}">
-                <Grid>
-                    <uc:ContainerFrame
-                        Title="{Binding Condition.Title}"
-                        ShowCloseTool="False">
-                        <views:IthMeteringView
-                            prism:ViewModelLocator.AutoWireViewModel="False"
-                            Margin="10" />
-                    </uc:ContainerFrame>
-                    <Path
-                        Style="{StaticResource ConditionSectionIcon}"
-                        Data="{StaticResource ConditionSpectrumIcon}"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        Margin="12,6,0,0" />
-                </Grid>
-            </DataTemplate>
+            <Style
+                x:Key="SpectralNumberInput"
+                TargetType="hc:NumericUpDown"
+                BasedOn="{StaticResource ParameterNumberInput}">
+                <Setter
+                    Property="Margin"
+                    Value="0,2" />
+                <Setter
+                    Property="Minimum"
+                    Value="0" />
+            </Style>
+            <Style
+                x:Key="SpectralComboBox"
+                TargetType="ComboBox"
+                BasedOn="{StaticResource EaComboBox}">
+                <Setter
+                    Property="Margin"
+                    Value="0,2" />
+            </Style>
+            <converters:NonEmptyTextVisibilityConverter
+                x:Key="SpectralErrorVisibility" />
+            <Style
+                x:Key="SpectralRuleError"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource TextBody}">
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource DangerBrush}" />
+                <Setter
+                    Property="TextWrapping"
+                    Value="Wrap" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid>
+    <ScrollViewer
+        x:Name="SpectralViewport"
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Disabled"
+        IsEnabled="{Binding HasStation}">
         <WrapPanel>
-            <ContentControl
-                MinWidth="300"
-                MinHeight="50"
-                Content="{Binding SpectralMetering}" />
+            <Grid
+                Width="340"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource UiOsaWorkParameters}"
+                    ShowCloseTool="False"
+                    Padding="8">
+                    <UniformGrid
+                        Columns="2">
+                        <TextBlock
+                            Text="{DynamicResource UiOsaTestMode}" />
+                        <ComboBox
+                            Style="{StaticResource SpectralComboBox}"
+                            SelectedValuePath="Tag"
+                            SelectedValue="{Binding Parameters.TestMode, Mode=TwoWay}">
+                            <ComboBoxItem
+                                Content="{DynamicResource UiOsaTest}"
+                                Tag="{x:Static conditions:SpectralTestMode.Test}" />
+                            <ComboBoxItem
+                                Content="{DynamicResource UiOsaSkipTest}"
+                                Tag="{x:Static conditions:SpectralTestMode.Skip}" />
+                        </ComboBox>
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaAnalysisMode}" />
+                        <ComboBox
+                            Style="{StaticResource SpectralComboBox}"
+                            SelectedValuePath="Tag"
+                            SelectedValue="{Binding Parameters.AnalysisMode, Mode=TwoWay}">
+                            <ComboBoxItem
+                                Content="DFB"
+                                Tag="{x:Static conditions:SpectralAnalysisMode.Dfb}" />
+                            <ComboBoxItem
+                                Content="FP"
+                                Tag="{x:Static conditions:SpectralAnalysisMode.Fp}" />
+                        </ComboBox>
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaCenterWavelength}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="3"
+                            Increment="0.1"
+                            Value="{Binding Parameters.CenterWavelength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <CheckBox
+                            Content="{DynamicResource UiOsaSpan}"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding Parameters.UseSpan, Mode=TwoWay}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="3"
+                            Value="{Binding Parameters.Span, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.UseSpan}" />
+
+                        <CheckBox
+                            Content="{DynamicResource UiOsaResolution}"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding Parameters.UseResolution, Mode=TwoWay}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="3"
+                            Increment="0.1"
+                            Value="{Binding Parameters.Resolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.UseResolution}" />
+
+                        <CheckBox
+                            Content="{DynamicResource UiOsaSpectralWidthAttenuation}"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding Parameters.UseSpectralWidthAttenuation, Mode=TwoWay}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.SpectralWidthAttenuation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.UseSpectralWidthAttenuation}" />
+
+                        <CheckBox
+                            Content="{DynamicResource UiOsaMask}"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding Parameters.UseMask, Mode=TwoWay}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="3"
+                            Increment="0.1"
+                            Value="{Binding Parameters.Mask, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.UseMask}" />
+                    </UniformGrid>
+                </uc:ContainerFrame>
+                <Path
+                    Style="{StaticResource ConditionSectionIcon}"
+                    Data="{StaticResource ConditionSpectrumIcon}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="12,6,0,0" />
+            </Grid>
+            <Grid
+                Width="340"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource UiOsaPowerTiming}"
+                    ShowCloseTool="False"
+                    Padding="8">
+                    <UniformGrid
+                        Columns="2">
+                        <TextBlock
+                            Text="{DynamicResource UiTimingMode}" />
+                        <ComboBox
+                            Style="{StaticResource SpectralComboBox}"
+                            SelectedValuePath="Tag"
+                            SelectedValue="{Binding Parameters.TimingMode, Mode=TwoWay}">
+                            <ComboBoxItem
+                                Content="{DynamicResource UiOsaContinuousTiming}"
+                                Tag="{x:Static conditions:SpectralTimingMode.Continuous}" />
+                            <ComboBoxItem
+                                Content="{DynamicResource UiOsaPulseTiming}"
+                                Tag="{x:Static conditions:SpectralTimingMode.Pulse}" />
+                        </ComboBox>
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaPulseWidth}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.PulseWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.IsPulse}" />
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaPulsePeriod}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.PulsePeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.IsPulse}" />
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaContinuousPeriod}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.ContinuousPeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding Parameters.IsContinuous}" />
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaSamplingDelay}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.SamplingDelay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock
+                            Text="{DynamicResource UiOsaIntegrationTime}" />
+                        <hc:NumericUpDown
+                            Style="{StaticResource SpectralNumberInput}"
+                            DecimalPlaces="2"
+                            Value="{Binding Parameters.IntegrationTime, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </UniformGrid>
+                </uc:ContainerFrame>
+                <Path
+                    Style="{StaticResource ConditionSectionIcon}"
+                    Data="{StaticResource ConditionPulseIcon}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="12,6,0,0" />
+            </Grid>
+            <Grid
+                Width="600"
+                MaxWidth="{Binding ViewportWidth,ElementName=SpectralViewport}"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource UiOsaTestPointConditions}">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Button
+                            x:Name="AddPointButton"
+                            Margin="4,2,4,6"
+                            HorizontalAlignment="Right"
+                            Content="{DynamicResource UiAdd}"
+                            Command="{Binding AddPointCommand}"
+                            Click="SetAddEditorAnchor"
+                            Style="{StaticResource StationPrimaryAction}" />
+                        <DataGrid
+                            x:Name="PointGrid"
+                            Grid.Row="1"
+                            Height="{StaticResource CompactDataListHeight}"
+                            ColumnHeaderHeight="32"
+                            RowHeight="34"
+                            ItemsSource="{Binding SpectralMetering.Points}"
+                            SelectedItem="{Binding SpectralMetering.SelectedPoint,Mode=TwoWay}"
+                            MouseUp="OpenPointOnClick"
+                            PreviewKeyDown="OpenPointOnEnter"
+                            Style="{StaticResource MeteringGrid}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Header="{DynamicResource UiIndex}"
+                                    Binding="{Binding Index}"
+                                    Width="44" />
+                                <DataGridTextColumn
+                                    Header="{DynamicResource UiName}"
+                                    Binding="{Binding Name}"
+                                    Width="*" />
+                                <DataGridTextColumn
+                                    Header="{DynamicResource MeteringCondition}"
+                                    Binding="{Binding ConditionText}"
+                                    Width="*" />
+                                <DataGridTextColumn
+                                    Header="{DynamicResource MeteringValue}"
+                                    Binding="{Binding ValueWithUnit}"
+                                    Width="*" />
+                                <DataGridTextColumn
+                                    Header="{DynamicResource SpectralPointCompensation}"
+                                    Binding="{Binding CompensationText}"
+                                    Width="86" />
+                                <DataGridTemplateColumn
+                                    Width="38">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="{DynamicResource MeteringDeletePoint}"
+                                                Style="{StaticResource MeteringDeleteAction}">
+                                                <Path
+                                                    Data="{StaticResource MeteringDeleteIcon}"
+                                                    Style="{StaticResource MeteringActionIcon}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Popup
+                            x:Name="PointEditorPopup"
+                            Grid.Row="1"
+                            PlacementTarget="{Binding ElementName=PointGrid}"
+                            Placement="Custom"
+                            VerticalOffset="4"
+                            AllowsTransparency="True"
+                            StaysOpen="False"
+                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
+                            IsOpen="{Binding IsPointEditorOpen,Mode=TwoWay}"
+                            Opened="FocusEditor">
+                            <Border
+                                Width="280"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                CornerRadius="6"
+                                PreviewKeyDown="CommitEditorIndex"
+                                KeyboardNavigation.TabNavigation="Cycle">
+                                <Border.InputBindings>
+                                    <KeyBinding
+                                        Key="Escape"
+                                        Command="{Binding ClosePointEditorCommand}" />
+                                </Border.InputBindings>
+                                <DockPanel>
+                                    <Border
+                                        DockPanel.Dock="Top"
+                                        Padding="18,8"
+                                        Background="{DynamicResource SectionHeaderBrush}"
+                                        CornerRadius="6,6,0,0">
+                                        <TextBlock
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Text="{Binding EditingPoint.Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                    <StackPanel Margin="18,4,18,18">
+                                        <ContentControl
+                                            x:Name="PointEditorContent"
+                                            Content="{Binding EditingPoint}"
+                                            ContentTemplate="{StaticResource MeteringPointEditorFields}"
+                                            HorizontalContentAlignment="Stretch" />
+                                        <StackPanel
+                                            Margin="0,14,0,0"
+                                            HorizontalAlignment="Right"
+                                            Orientation="Horizontal"
+                                            Visibility="{Binding IsAddingPoint,Converter={StaticResource MeteringVisible}}">
+                                            <Button
+                                                Margin="0,0,6,0"
+                                                Content="{DynamicResource DbCancel}"
+                                                Command="{Binding ClosePointEditorCommand}"
+                                                Style="{StaticResource StationSecondaryAction}" />
+                                            <Button
+                                                Content="{DynamicResource Sure}"
+                                                Click="ConfirmNewPoint"
+                                                Style="{StaticResource StationPrimaryAction}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </uc:ContainerFrame>
+                <Path
+                    Style="{StaticResource ConditionSectionIcon}"
+                    Data="{StaticResource ConditionSpectrumIcon}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Margin="12,6,0,0" />
+            </Grid>
+            <Grid
+                Width="570"
+                MaxWidth="{Binding ViewportWidth, ElementName=SpectralViewport}"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource UiWavelengthDifferenceRules}"
+                    ShowCloseTool="False">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Button
+                            Margin="4,2,4,6"
+                            HorizontalAlignment="Right"
+                            Content="{DynamicResource UiAdd}"
+                            Command="{Binding AddWavelengthDifferenceRuleCommand}"
+                            Style="{StaticResource StationPrimaryAction}" />
+                        <DataGrid
+                            Grid.Row="1"
+                            Height="{StaticResource CompactDataListHeight}"
+                            MinRowHeight="38"
+                            RowHeight="{x:Static sys:Double.NaN}"
+                            ColumnHeaderHeight="32"
+                            ItemsSource="{Binding WavelengthDifferenceRules}"
+                            Style="{StaticResource MeteringGrid}">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource UiWavelengthRuleEnabled}"
+                                    Width="72">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource UiName}"
+                                    Width="116">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="3,3">
+                                                <TextBox
+                                                    Style="{StaticResource MeteringNameInput}"
+                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBlock
+                                                    Style="{StaticResource SpectralRuleError}"
+                                                    Text="{Binding NameError}"
+                                                    Visibility="{Binding NameError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource UiWavelengthRuleMinuend}"
+                                    Width="*"
+                                    MinWidth="92">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="3,3">
+                                                <ComboBox
+                                                    Style="{StaticResource SpectralComboBox}"
+                                                    ItemsSource="{Binding Points}"
+                                                    DisplayMemberPath="Name"
+                                                    SelectedItem="{Binding MinuendPoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    IsEnabled="{Binding IsEnabled}" />
+                                                <TextBlock
+                                                    Style="{StaticResource SpectralRuleError}"
+                                                    Text="{Binding MinuendError}"
+                                                    Visibility="{Binding MinuendError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="−"
+                                    Width="38">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button
+                                                Margin="0,5,0,0"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Command="{Binding SwapPointsCommand}"
+                                                IsEnabled="{Binding CanSwap}"
+                                                ToolTip="{DynamicResource UiWavelengthRuleSwap}"
+                                                Style="{StaticResource MeteringAction}">
+                                                <Path
+                                                    Data="{StaticResource MeteringSwapIcon}"
+                                                    Style="{StaticResource MeteringActionIcon}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource UiWavelengthRuleSubtrahend}"
+                                    Width="*"
+                                    MinWidth="92">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="3,3">
+                                                <ComboBox
+                                                    Style="{StaticResource SpectralComboBox}"
+                                                    ItemsSource="{Binding Points}"
+                                                    DisplayMemberPath="Name"
+                                                    SelectedItem="{Binding SubtrahendPoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    IsEnabled="{Binding IsEnabled}" />
+                                                <TextBlock
+                                                    Style="{StaticResource SpectralRuleError}"
+                                                    Text="{Binding SubtrahendError}"
+                                                    Visibility="{Binding SubtrahendError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Width="38">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button
+                                                Margin="0,5,0,0"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Top"
+                                                Command="{Binding DataContext.DeleteWavelengthDifferenceRuleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="{DynamicResource CsvTemplateDelete}"
+                                                Style="{StaticResource MeteringDeleteAction}">
+                                                <Path
+                                                    Data="{StaticResource MeteringDeleteIcon}"
+                                                    Style="{StaticResource MeteringActionIcon}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </uc:ContainerFrame>
+            </Grid>
         </WrapPanel>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

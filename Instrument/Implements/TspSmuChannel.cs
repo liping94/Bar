@@ -59,9 +59,8 @@ public sealed class TspSmuChannel : SmuChannel
             lines.Add($"{a}.{buffer}.appendmode = 1");
             lines.Add($"{a}.{buffer}.fillmode = {a}.{(c.Sweep is null ? "FILL_WINDOW" : "FILL_ONCE")}");
         }
-        lines.AddRange(new[]
-        {
-            "trigger.timer[1].reset()",
+        lines.AddRange([
+           "trigger.timer[1].reset()",
             $"trigger.timer[1].delay = {F(interval.TotalSeconds)}",
             $"trigger.timer[1].count = {(points == 0 ? 0 : points - 1)}",
             "trigger.timer[1].passthrough = true",
@@ -80,23 +79,22 @@ public sealed class TspSmuChannel : SmuChannel
             $"{a}.trigger.measure.iv({a}.nvbuffer1, {a}.nvbuffer2)",
             $"{a}.trigger.measure.stimulus = trigger.timer[2].EVENT_ID",
             $"{a}.trigger.endsweep.action = {a}.SOURCE_IDLE"
-        });
+        ]);
         if (c.Sweep is { } sweep)
             lines.Add($"{a}.trigger.source.linear{source}({F(sweep.Start)}, {F(sweep.Stop)}, {sweep.PointCount})");
         else lines.Add($"{a}.trigger.source.list{source}({{{F(c.Level)}}})");
 
         if (c.OutputMode == SmuOutputMode.Pulse)
         {
-            lines.AddRange(new[]
-            {
-                "trigger.timer[3].reset()",
+            lines.AddRange([
+               "trigger.timer[3].reset()",
                 $"trigger.timer[3].delay = {F(c.PulseWidth.TotalSeconds)}",
                 "trigger.timer[3].count = 1",
                 "trigger.timer[3].passthrough = false",
                 "trigger.timer[3].stimulus = trigger.timer[1].EVENT_ID",
                 $"{a}.trigger.endpulse.stimulus = trigger.timer[3].EVENT_ID",
                 $"{a}.trigger.endpulse.action = {a}.SOURCE_IDLE"
-            });
+            ]);
         }
         else
         {
@@ -130,15 +128,14 @@ public sealed class TspSmuChannel : SmuChannel
         var a = ProtocolAddress;
         if (configuration.Sweep is { } sweep)
         {
-            var countText = QueryTspScript(new[] { $"print({a}.nvbuffer1.n, {a}.nvbuffer2.n)" }, 1)[0];
+            var countText = QueryTspScript([$"print({a}.nvbuffer1.n, {a}.nvbuffer2.n)"], 1)[0];
             var counts = Tokens(countText);
             if (counts.Length != 2 || counts.Any(t => t.ToDouble() != sweep.PointCount))
                 throw new InstrumentCommandException($"扫描点数与配置不一致：{countText}");
-            var lines = QueryTspScript(new[]
-            {
-                $"printbuffer(1, {sweep.PointCount}, {a}.nvbuffer1)",
+            var lines = QueryTspScript([
+               $"printbuffer(1, {sweep.PointCount}, {a}.nvbuffer1)",
                 $"printbuffer(1, {sweep.PointCount}, {a}.nvbuffer2)"
-            }, 2);
+            ], 2);
             var currents = Tokens(lines[0]);
             var voltages = Tokens(lines[1]);
             if (currents.Length != sweep.PointCount || voltages.Length != sweep.PointCount)
@@ -158,20 +155,18 @@ public sealed class TspSmuChannel : SmuChannel
         string response;
         if (configuration.OutputMode == SmuOutputMode.Pulse)
         {
-            response = QueryTspScript(new[]
-            {
-                $"while {a}.nvbuffer1.n == 0 or {a}.nvbuffer2.n == 0 do delay(0.001) end",
+            response = QueryTspScript([
+               $"while {a}.nvbuffer1.n == 0 or {a}.nvbuffer2.n == 0 do delay(0.001) end",
                 $"local n = math.min({a}.nvbuffer1.n, {a}.nvbuffer2.n)",
                 $"print({a}.nvbuffer1.readings[n], {a}.nvbuffer2.readings[n])"
-            }, 1)[0];
+            ], 1)[0];
         }
         else response = Instrument.Query($"print({a}.measure.iv())");
         var pair = Tokens(response);
         if (pair.Length != 2) throw new InstrumentCommandException($"无法解析通道 I/V 响应：{response}");
-        return new(Name, Array.AsReadOnly(new[]
-        {
-            new SmuReading(configuration.Level, pair[0].ToDouble(), pair[1].ToDouble(), response)
-        }), false) { RawResponses = Array.AsReadOnly(new[] { response }) };
+        return new(Name, Array.AsReadOnly([
+           new SmuReading(configuration.Level, pair[0].ToDouble(), pair[1].ToDouble(), response)
+        ]), false) { RawResponses = Array.AsReadOnly([response]) };
     }
 
     protected override void StopCore(SmuConfiguration configuration)
@@ -207,6 +202,6 @@ public sealed class TspSmuChannel : SmuChannel
     }
 
     private static string[] Tokens(string value) =>
-        value.Split(new[] { ',', '\t', ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        value.Split([',', '\t', ' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
     private static string F(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
 }

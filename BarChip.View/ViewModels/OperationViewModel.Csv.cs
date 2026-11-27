@@ -1,11 +1,11 @@
 using BarChip.View.Services.Csv;
 using BarChip.Common;
+using BarChip.Common.Models;
 using BarChip.Common.Models.Csv;
 using BarChip.Flow.Export;
 using BarChip.PermissionControl;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
-using BarChip.View.ViewModels.Operation;
 using FileOperation.Csv;
 
 namespace BarChip.View.ViewModels;
@@ -21,14 +21,34 @@ public partial class OperationViewModel
         SoftwareVersion = AppInfo.Instance.Version?.ToString()
     };
 
-    private async Task<CsvDocumentTemplate> LoadCsvTemplateAsync(ProcessCondition common, CancellationToken cancellationToken)
+    private async Task<CsvDocumentTemplate> LoadCsvTemplateAsync(ProcessCondition common, IReadOnlySet<Guid> participatingStations,
+        CancellationToken cancellationToken)
     {
         var template = await _csvExporter.LoadTemplateAsync(cancellationToken);
         var definition = CsvTemplateDefinition.Parse(template.Designer
             ?? throw new InvalidOperationException("CSV 模板缺少编辑定义，请重新保存模板。"));
-        var issue = definition.CheckSources(new CsvTemplateCatalog(common));
-        if (!string.IsNullOrWhiteSpace(issue)) throw new InvalidOperationException(issue);
-        return template;
+        definition.CaptureSources(CsvTemplateCatalog.DescribeStations(common, participatingStations));
+        return definition.Compile();
     }
 
+    /// <summary>整轮完成后，使用启动时的模板和已提交的工位结果生成 CSV。</summary>
+    private async Task<string> ExportRoundAsync(BarTestRun run, CsvDocumentTemplate template, CsvFileInfo file,
+        CancellationToken cancellationToken)
+    {
+        var results = (await _resultStore.ResultsAsync(run.Id, cancellationToken))
+            .ToDictionary(result => (result.ChipNumber, result.StationId));
+        var reportFile = file with
+        {
+            BarId = run.BarNo,
+            BarName = run.BarNo,
+            TestStartTime = run.StartedAt,
+            TestEndTime = run.EndedAt,
+            ExportTime = DateTimeOffset.Now
+        };
+        var records = run.ExpectedChips.Select(chip => new CsvChipRecord(
+            new CsvChipInfo { ChipNumber = chip.ChipNumber, SlotNumber = run.SlotNumber },
+            run.ExpectedStations.Select(station => new CsvStationResult(station.StationId,
+                results[(chip.ChipNumber, station.StationId)])).ToArray()));
+        return await _csvExporter.ExportAsync(template, new CsvReportData(reportFile, records), cancellationToken);
+    }
 }

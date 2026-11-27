@@ -1,47 +1,49 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using BarChip.Common.Models;
 using BarChip.Data.Abstractions;
 
 namespace BarChip.Flow.Operation;
-
-[Table("ProductionRoundSummaries")]
-public sealed class ProductionRoundSummary
-{
-    [Key] public Guid Id { get; set; }
-    public Guid BarId { get; set; }
-    public Guid ScopeId { get; set; }
-    [DatabaseIndex] public long StartedUtcTicks { get; set; }
-    public bool Completed { get; set; }
-    public bool Simulation { get; set; }
-    public int Ok { get; set; }
-    public int Ng { get; set; }
-    public int Unjudged { get; set; }
-}
 
 public sealed record ProductionTotals(int CompletedBars, int TotalChips, int OkChips, int NgChips, int UnjudgedChips);
 
 public sealed partial class ProductionResultStore
 {
-    /// <summary>只扫描小型汇总表，每个实物/独立工位采用最新完整轮次，避免读取曲线和历史配置。</summary>
+    /// <summary>从轮次计划及已提交结果计算产量和良率，每个实物与工位范围优先采用最新完整轮次。</summary>
     public async Task<ProductionTotals> QueryStatisticsAsync(DateTimeOffset start, DateTimeOffset end)
     {
         if (end <= start) throw new ArgumentException("结束时间必须晚于开始时间。");
         await InitializeAsync().ConfigureAwait(false);
-        var from = start.UtcTicks; var to = end.UtcTicks;
         return await _database.ExecuteAsync(session =>
         {
-            var latest = new Dictionary<(Guid, Guid), ProductionRoundSummary>();
-            session.GetRepository<ProductionRoundSummary>().Visit(new QuerySpec<ProductionRoundSummary>
+            var latest = new Dictionary<(Guid BarId, Guid ScopeId), (Guid RunId, bool Completed, int ChipCount)>();
+            session.GetRepository<BarTestRun>().Visit(new QuerySpec<BarTestRun>
             {
-                Predicate = r => !r.Simulation && r.StartedUtcTicks >= from && r.StartedUtcTicks < to,
-                OrderBy = r => r.StartedUtcTicks
-            }, row =>
+                Predicate = run => !run.Simulation && run.StartedAt >= start && run.StartedAt < end,
+                OrderBy = run => run.StartedAt!
+            }, run =>
             {
-                var key = (row.BarId, row.ScopeId);
-                if (!latest.TryGetValue(key, out var previous) || row.Completed || !previous.Completed) latest[key] = row;
+                var scopeId = run.ExpectedStations.Count == 1 ? run.ExpectedStations[0].StationId : Guid.Empty;
+                var key = (run.BarId, scopeId);
+                var completed = run.State == "Completed";
+                if (!latest.TryGetValue(key, out var previous) || completed || !previous.Completed)
+                    latest[key] = (run.Id, completed, run.ExpectedChips.Count);
             });
-            var rows = latest.Values;
-            return new ProductionTotals(rows.Count(r => r.Completed), rows.Sum(r => r.Ok + r.Ng + r.Unjudged), rows.Sum(r => r.Ok), rows.Sum(r => r.Ng), rows.Sum(r => r.Unjudged));
+
+            // 只读取选中完整轮次的结果，部分复测保留原完整轮次的统计。
+            var completedRuns = latest.Values.Where(run => run.Completed).Select(run => run.RunId).ToArray();
+            var results = session.GetRepository<ResultItem>();
+            var ok = 0;
+            var ng = 0;
+            foreach (var batch in completedRuns.Chunk(100))
+            {
+                var rows = results.Query(new QuerySpec<ResultItem> { Predicate = result => batch.Contains(result.TestRunId) });
+                foreach (var chip in rows.GroupBy(result => (result.TestRunId, result.ChipNumber)))
+                {
+                    if (chip.Any(result => result.Passed == false)) ng++;
+                    else if (chip.All(result => result.Passed == true)) ok++;
+                }
+            }
+            var totalChips = latest.Values.Sum(run => run.ChipCount);
+            return new ProductionTotals(completedRuns.Length, totalChips, ok, ng, totalChips - ok - ng);
         }).ConfigureAwait(false);
     }
 }

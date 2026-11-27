@@ -1,27 +1,25 @@
-using BarChip.Common.Serialization;
 using BarChip.Flow.Operation;
-using BarChip.View.Services.Csv;
-using BarChip.View.Services.Devices;
-using BarChip.View.Services.Diagnostics;
-using BarChip.View.Services.Operation;
-using BarChip.View.Services.Plots;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Globalization;
-using System.Windows;
-using System.Windows.Threading;
 using BarChip.PermissionControl;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Models.Operation;
 using BarChip.View.Models.Plots;
+using BarChip.View.Services.Devices;
+using BarChip.View.Services.Diagnostics;
+using BarChip.View.Services.Operation;
+using BarChip.View.Services.Plots;
 using BarChip.View.Store;
 using BarChip.View.Uc;
 using BarChip.View.Utils;
 using BarChip.View.ViewModels.Operation;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Regions;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Threading;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -43,7 +41,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly HardwareService _hardware;
    private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
    private readonly ProductionResultStore _resultStore;
-   private readonly List<OperationResultRowViewModel> _records = new();
+   private readonly List<OperationResultRowViewModel> _records = [];
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
    private bool _initialized;
@@ -58,7 +56,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private bool _isDockMaximized;
    private GridLength _dockHeight = new(130);
    private GridLength _expandedDockHeight = new(130);
-   private readonly HashSet<HardwareRuntime> _deviceStates = new();
+   private readonly HashSet<HardwareRuntime> _deviceStates = [];
 
    /// <summary>
    /// 初始化 OperationViewModel 实例。
@@ -105,35 +103,41 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 工位集合。
    /// </summary>
-   public OperationCollection<OperationStationViewModel> Stations { get; } = new();
+   public OperationCollection<OperationStationViewModel> Stations { get; } = [];
    /// <summary>
    /// Bar 记录集合。
    /// </summary>
-   public OperationCollection<OperationBarViewModel> Bars { get; } = new();
+   public OperationCollection<OperationBarViewModel> Bars { get; } = [];
    /// <summary>
    /// 测试结果集合。
    /// </summary>
-   public ObservableCollection<OperationResultRowViewModel> Results { get; } = new();
+   public ObservableCollection<OperationResultRowViewModel> Results { get; } = [];
+   /// <summary>当前结果表包含的实际测量字段；值和 CSV 导出共用同一目录。</summary>
+   public IReadOnlyList<OperationResultColumn> ResultColumns
+   {
+      get;
+      private set => SetProperty(ref field, value);
+   } = [];
    /// <summary>
    /// 运行日志集合。
    /// </summary>
-   public ObservableCollection<OperationLog> Logs { get; } = new();
+   public ObservableCollection<OperationLog> Logs { get; } = [];
    /// <summary>
    /// 图表集合。
    /// </summary>
-   public OperationCollection<OperationChartViewModel> Charts { get; } = new();
+   public OperationCollection<OperationChartViewModel> Charts { get; } = [];
    /// <summary>
    /// 图表行集合。
    /// </summary>
-   public OperationCollection<OperationChartRowViewModel> ChartRows { get; } = new();
+   public OperationCollection<OperationChartRowViewModel> ChartRows { get; } = [];
    /// <summary>
    /// 可选择的结果工位。
    /// </summary>
-   public OperationCollection<OperationFilter> ResultStations { get; } = new();
+   public OperationCollection<OperationFilter> ResultStations { get; } = [];
    /// <summary>
    /// 可选择的结果 Bar。
    /// </summary>
-   public OperationCollection<OperationFilter> ResultBars { get; } = new();
+   public OperationCollection<OperationFilter> ResultBars { get; } = [];
    /// <summary>
    /// 可选运行模式。
    /// </summary>
@@ -141,21 +145,24 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 可选择的测试判定。
    /// </summary>
-   public string[] Verdicts { get; } = { "全部", "OK", "NG", "未判定" };
+   public string[] Verdicts { get; } = ["全部", "OK", "NG", "未判定"];
    /// <summary>
    /// 可参与对比的曲线类型。
    /// </summary>
    private IEnumerable<Models.PlotTypeDefinition> ComparisonTypes => Stations.SelectMany(s => s.PlotTypes.GetAll())
-      .Where(t => t.ComparisonEnabled && t.ActionIds.Length > 0).GroupBy(t => t.ConfigId).Select(g => g.First());
+      .Where(t => t is { ComparisonEnabled: true, ActionIds.Length: > 0 }).GroupBy(t => t.ConfigId).Select(g => g.First());
    /// <summary>
    /// 可用对比类别。
    /// </summary>
-   public string[] ComparisonKinds => ComparisonTypes.Select(t => t.ConfigId).ToArray();
+   public string[] ComparisonKinds => [.. ComparisonTypes.Select(t => t.ConfigId)];
    /// <summary>
    /// 可选择的对比类型。
    /// </summary>
-   public IReadOnlyList<PlotChoice<string>> ComparisonChoices => ComparisonTypes
-      .Select(t => new PlotChoice<string>(t.ConfigId, t.Name)).ToArray();
+   public IReadOnlyList<PlotChoice<string>> ComparisonChoices =>
+   [
+      .. ComparisonTypes
+         .Select(t => new PlotChoice<string>(t.ConfigId, t.Name))
+   ];
    /// <summary>
    /// 在曲线类型配置变化后更新关联状态。
    /// </summary>
@@ -185,7 +192,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 是否允许选择待测 Bar。
    /// </summary>
-   public bool CanSelectBars => CanEdit;
+   // 料盒选择与配置编辑分别控制；其它 Bar 运行时仍可选择已完成、未占用的单元。
+   public bool CanSelectBars => IsReady && !_savingSettings && !_switchingModel;
    /// <summary>
    /// 是否已就绪。
    /// </summary>
@@ -221,10 +229,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    public int BoxRows { get; private set => SetProperty(ref field, value); } = 17;
    /// <summary>
-   /// 是否正在进行范围选择。
-   /// </summary>
-   public bool IsSelecting { get; set => SetProperty(ref field, value); } = true;
-   /// <summary>
    /// 底部面板是否展开。
    /// </summary>
    public bool IsDockExpanded
@@ -233,7 +237,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       set
       {
          if (_isDockExpanded == value) return;
-         if (!value && !_isDockMaximized && !IsMagazineExpanded && DockHeight.IsAbsolute && DockHeight.Value > 38)
+         if (!value && !_isDockMaximized && !IsMagazineExpanded && DockHeight is { IsAbsolute: true, Value: > 38 })
             _expandedDockHeight = DockHeight;
          if (!SetProperty(ref _isDockExpanded, value)) return;
          if (value && !_isDockMaximized && !IsMagazineExpanded) DockHeight = _expandedDockHeight;
@@ -253,7 +257,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       set
       {
          if (!SetProperty(ref _dockHeight, value)) return;
-         if (value.IsAbsolute && value.Value > 38 && IsDockExpanded && !IsDockMaximized && !IsMagazineExpanded)
+         if (value is { IsAbsolute: true, Value: > 38 } && IsDockExpanded && !IsDockMaximized && !IsMagazineExpanded)
             _expandedDockHeight = value;
       }
    }
@@ -264,11 +268,20 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 底部停靠面板的当前页签。
    /// </summary>
-   public int DockTab { get; set => SetProperty(ref field, AuthorizedTab(value, new[] { "Results", "Logs", "Magazine" })); }
+   public int DockTab { get; set => SetProperty(ref field, AuthorizedTab(value, ["Results", "Logs", "Magazine"])); }
    /// <summary>
    /// 槽位范围输入。
    /// </summary>
-   public string SlotInput { get; set => SetProperty(ref field, value); } = "";
+   public string SlotInput
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value) || !IsSpecifiedSelection) return;
+         ApplyMagazineSelectionScope();
+         NotifyState();
+      }
+   } = "";
    /// <summary>
    /// 提示或日志消息。
    /// </summary>
@@ -323,7 +336,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 详情页签。
    /// </summary>
-   public int DetailTab { get; set { if (SetProperty(ref field, AuthorizedTab(value, new[] { "Stations", "Chips", "Comparison" }))) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } } }
+   public int DetailTab { get; set { if (SetProperty(ref field, AuthorizedTab(value, ["Stations", "Comparison"]))) { RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle)); } } }
    /// <summary>
    /// 为当前用户选择可访问的结果页签。
    /// </summary>
@@ -347,25 +360,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 详情标题。
    /// </summary>
-   [Language.LocalizedProperty] public string DetailTitle => DetailTab == 1 ? SelectedBar?.Name ?? "Bar" : DetailTab == 2 ? Language.LangService.Instance.GetValue("UiChartComparison") : SelectedStation?.Name ?? Language.LangService.Instance.GetValue("CsvTemplateStation");
+   [Language.LocalizedProperty] public string DetailTitle => DetailTab == 1 ? Language.LangService.Instance.GetValue("UiChartComparison") : SelectedStation?.Name ?? Language.LangService.Instance.GetValue("CsvTemplateStation");
    /// <summary>
    /// 当前对比类别。
    /// </summary>
    public string ComparisonKind { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } } = "";
-   /// <summary>
-   /// 当前选中的操作结果。
-   /// </summary>
-   public OperationResultRowViewModel? SelectedResult
-   {
-      get;
-      set
-      {
-         if (!SetProperty(ref field, value) || value is null) return;
-         SelectedStation = Stations.FirstOrDefault(s => s.Id == value.StationId);
-         SelectedBar = value.Bar; SelectedChip = value.Bar.Chips.First(c => c.Number == value.ChipNumber);
-         DetailTab = 1; RefreshCharts();
-      }
-   }
    /// <summary>
    /// 结果筛选使用的工位键。
    /// </summary>
@@ -385,7 +384,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 当前选择的摘要。
    /// </summary>
-   [Language.LocalizedProperty] public string SelectionSummary => Language.LangService.Instance.Format("Ui0BarsSelected1Chips", Bars.Count(b => b.IsSelected), Bars.Where(b => b.IsSelected).Sum(b => b.ChipCount));
    /// <summary>
    /// 已完成测试的 Bar 数量。
    /// </summary>
@@ -433,7 +431,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 可选择的良率图表模式。
    /// </summary>
-   public string[] YieldChartModes { get; } = { "环形图", "柱状图" };
+   public string[] YieldChartModes { get; } = ["环形图", "柱状图"];
    /// <summary>
    /// 良率图表的显示模式。
    /// </summary>
@@ -454,7 +452,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 流程配置摘要。
    /// </summary>
    [Language.LocalizedProperty] public string FlowSummary => IsIndependent
-      ? Language.LangService.Instance.Format("UiSharedRange0BarsPendingHere1", Bars.Count(b => b.IsSelected), SelectedStation?.PendingCount ?? 0)
+      ? Language.LangService.Instance.Format("UiSharedRange0BarsPendingHere1", Bars.Count(IsBarIncludedInSelection), SelectedStation?.PendingCount ?? 0)
       : Language.LangService.Instance.Format("UiStationOrder0", string.Join(" → ", Stations.Select(s => s.Name)));
    /// <summary>
    /// 启动条件提示。
@@ -511,7 +509,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          OperationStartupMetrics.Mark("configuration-ready");
          // 启动会恢复上次使用的型号，但不会触发手动切换事件；主动刷新已绑定的型号名称。
          RaisePropertyChanged(nameof(ActiveModelName));
-         Settings = _context.Condition!.OperationCondition ??= new();
+         Settings = _context.Condition!.OperationCondition;
          Settings.IsLocked = true;
          if (!_initialized)
          {
@@ -583,6 +581,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (!bar.HasStarted) { bar.Stages.Clear(); bar.Mode = Settings!.Mode; }
          else if (bar.Mode != Settings!.Mode) bar.IsSelected = false;
       }
+      ApplyMagazineSelectionScope();
       RefreshBarDisplay(); NotifyState(); RefreshCharts();
    }
    /// <summary>
@@ -697,11 +696,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private void HardwareChanged(object? sender, PropertyChangedEventArgs e)
    { if (_active && e.PropertyName is nameof(HardwareRuntime.Status) or nameof(HardwareRuntime.Message)) UpdateDevices(); }
    /// <summary>
-   /// 选择全部条目。
-   /// </summary>
-   [RelayCommand(CanExecute = nameof(CanSelectBars))]
-   private void SelectAll() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = CanSelectBar(bar); NotifyState(); }
-   /// <summary>
    /// 判断指定 Bar 是否允许选择。
    /// </summary>
    /// <param name="bar">Bar 记录。</param>
@@ -711,32 +705,13 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 清除当前选择。
    /// </summary>
    [RelayCommand(CanExecute = nameof(CanSelectBars))]
-   private void ClearSelection() { if (!CanSelectBars) return; foreach (var bar in Bars) bar.IsSelected = false; NotifyState(); }
-   /// <summary>
-   /// 根据用户输入选择待测槽位范围。
-   /// </summary>
-   [RelayCommand(CanExecute = nameof(CanSelectBars))]
-   private void SpecifySlots()
+   private void ClearSelection()
    {
       if (!CanSelectBars) return;
-      try
-      {
-         var selected = new HashSet<int>();
-         var tokens = SlotInput.Replace('，', ',').Replace('、', ',').Split(new[] { ',', ' ', ';', '；' }, StringSplitOptions.RemoveEmptyEntries);
-         if (tokens.Length == 0) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiEnterSlotNumbersEG13812"));
-         foreach (var token in tokens)
-         {
-            var range = token.Split('-');
-            if (range.Length is < 1 or > 2 || !int.TryParse(range[0], out var start)
-                || !int.TryParse(range[^1], out var end) || start < 1 || end < start || end > Bars.Count)
-               throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidSlotNumber0", token));
-            for (var i = start; i <= end; i++) selected.Add(i);
-         }
-         if (Bars.Any(b => selected.Contains(b.SlotNumber) && !CanSelectBar(b))) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlotsOrBarsThatCannot"));
-         foreach (var b in Bars) b.IsSelected = selected.Contains(b.SlotNumber);
-         Message = ""; NotifyState();
-      }
-      catch (Exception ex) { Message = ex.Message; }
+      _magazineSelectionScope = MagazineSelectionScope.Box;
+      foreach (var bar in Bars.Where(CanSelectBar)) bar.IsSelected = false;
+      SlotSelectionError = "";
+      NotifyState();
    }
    /// <summary>
    /// 选择料盒。
@@ -746,11 +721,13 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private void SelectMagazine(MagazineSelection? selection)
    {
       if (selection is null) return;
-      if (selection.Mode == MagazineSelectionMode.Browse || !IsSelecting || !CanSelectBars)
-      { InspectBar(selection.Bars.FirstOrDefault()); return; }
-      if (selection.Mode == MagazineSelectionMode.Replace) foreach (var b in Bars) b.IsSelected = false;
+      if (selection.Mode == MagazineSelectionMode.Browse || !CanBoxSelectMagazine)
+      { InspectBar(selection.FocusBar ?? selection.Bars.FirstOrDefault()); return; }
+      if (selection.Mode == MagazineSelectionMode.Replace) foreach (var b in Bars.Where(CanSelectBar)) b.IsSelected = false;
       foreach (var b in selection.Bars.Where(CanSelectBar))
          b.IsSelected = selection.Mode == MagazineSelectionMode.Toggle ? !b.IsSelected : selection.Mode != MagazineSelectionMode.Remove;
+      // 选择待测范围时也更新芯片条，完成的 Bar 仍可取消后再次选中。
+      InspectBar(selection.FocusBar ?? selection.Bars.FirstOrDefault());
       NotifyState();
    }
    /// <summary>
@@ -758,7 +735,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    /// <param name="station">工位。</param>
    [RelayCommand]
-   private void SelectStation(OperationStationViewModel? station) { SelectedStation = station; SelectedResult = null; DetailTab = 0; RefreshCharts(); }
+   private void SelectStation(OperationStationViewModel? station) { SelectedStation = station; DetailTab = 0; RefreshCharts(); }
    /// <summary>
    /// 显示指定 Bar 的测试结果。
    /// </summary>
@@ -767,21 +744,14 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private void InspectBar(OperationBarViewModel? bar)
    {
       if (bar is null || !bar.IsLoaded) return;
-      SelectedResult = null; SelectedBar = bar; DetailTab = 1;
-      if (bar.Mode != OperationMode.Independent && bar.Stages.FirstOrDefault() is { } stage)
-         SelectedStation = Stations.FirstOrDefault(s => s.Id == stage.StationId) ?? SelectedStation;
-      RefreshCharts();
+      // 查看料盒只更新 Chip 身份，不再切换页签或改变当前工位。
+      SelectedBar = bar;
    }
-   /// <summary>
-   /// 显示指定芯片的测试结果。
-   /// </summary>
-   /// <param name="chip">芯片记录。</param>
-   [RelayCommand] private void InspectChip(OperationChipViewModel? chip) { SelectedResult = null; SelectedChip = chip; RefreshCharts(); }
    /// <summary>
    /// 显示指定工位阶段的测试结果。
    /// </summary>
    /// <param name="stage">当前工位阶段。</param>
-   [RelayCommand] private void InspectStage(OperationBarStageViewModel? stage) { SelectedResult = null; SelectedStation = Stations.FirstOrDefault(s => s.Id == stage?.StationId); RefreshCharts(); }
+   [RelayCommand] private void InspectStage(OperationBarStageViewModel? stage) { SelectedStation = Stations.FirstOrDefault(s => s.Id == stage?.StationId); RefreshCharts(); }
    /// <summary>
    /// 固定或取消固定当前工位的显示。
    /// </summary>
@@ -792,7 +762,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       if (station is null) return;
       if (!station.IsPinned && Stations.Count(s => s.IsPinned) >= 4) { Message = Language.LangService.Instance.GetValue("UiCompareUpTo4Stations"); return; }
       station.IsPinned = !station.IsPinned;
-      if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 2;
+      if (Stations.Count(s => s.IsPinned) >= 2) DetailTab = 1;
       RefreshCharts();
    }
    /// <summary>
@@ -823,7 +793,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          DockHeight = _expandedDockHeight;
          return;
       }
-      if (DockHeight.IsAbsolute && DockHeight.Value > 38) _expandedDockHeight = DockHeight;
+      if (DockHeight is { IsAbsolute: true, Value: > 38 }) _expandedDockHeight = DockHeight;
       IsDockMaximized = true;
       DockHeight = new GridLength(1, GridUnitType.Star);
    }
@@ -844,16 +814,16 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    private void RefreshCharts()
    {
-      if (AuthorizedTab(DetailTab, new[] { "Stations", "Chips", "Comparison" }) != DetailTab || DetailTab < 0)
-      { UpdateCharts(Array.Empty<OperationChartViewModel>()); return; }
+      if (AuthorizedTab(DetailTab, ["Stations", "Comparison"]) != DetailTab || DetailTab < 0)
+      { UpdateCharts([]); return; }
       var next = new List<OperationChartViewModel>();
       if (DetailTab == 0)
       {
          RebuildStationChartRows();
-         UpdateCharts(Stations.SelectMany(s => s.Charts).ToArray());
+         UpdateCharts([.. Stations.SelectMany(s => s.Charts)]);
          return;
       }
-      if (DetailTab == 2)
+      if (DetailTab == 1)
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
             foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
@@ -869,21 +839,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          UpdateCharts(next);
          return;
       }
-      OperationResultRowViewModel? record = DetailTab == 1 ? SelectedResult : null;
-      if (record is null && DetailTab == 1 && SelectedChip is { } chip && SelectedStation is { } station) chip.Records.TryGetValue(station.Id, out record);
-      var charts = record?.Charts ?? SelectedStation?.Charts.ToArray() ?? Array.Empty<OperationChartViewModel>();
-      foreach (var chart in charts)
-      {
-         if (DetailTab == 0) next.Add(chart);
-         else next.Add(new(chart.Key, chart.Title, chart.Subtitle, chart.XLabel, chart.YLabel)
-            { StationName = chart.StationName, StationLabelColor = chart.StationLabelColor,
-              NodeName = chart.NodeName, PointId = chart.PointId, PointName = chart.PointName,
-              AcquisitionState = record is null ? OperationChartState.Pending : chart.AcquisitionState,
-              AcquisitionError = record is null ? "" : chart.AcquisitionError,
-              Series = record is null ? Array.Empty<OperationCurveSeries>() : HistoricalCurves(record).GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>(),PlotConfigId=chart.PlotConfigId, PlotTypes=chart.PlotTypes, ActionId=chart.ActionId, NodeId=chart.NodeId, ScanNumber=chart.ScanNumber,
-              IsMeasurementComplete = record is not null, HistoricalConfiguration = record is null ? null : chart.ConfigurationSnapshot });
-      }
-      UpdateCharts(next);
    }
    /// <summary>
    /// 更新图表集合。
@@ -891,7 +846,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="next">准备替换的新内容。</param>
    private void UpdateCharts(IReadOnlyList<OperationChartViewModel> next)
    {
-      if (DetailTab == 0 && Charts.SequenceEqual(next)) return;
+      if (DetailTab == 0 && Charts.SequenceEqual(next))
+      {
+         if (ExpandedChart is not null && !CanExpandChart(ExpandedChart)) CloseChart();
+         return;
+      }
       if (DetailTab != 0 && Charts.Count == next.Count && Charts.Zip(next).All(p =>
          p.First.Key == p.Second.Key && p.First.Title == p.Second.Title && p.First.StationName == p.Second.StationName && p.First.Subtitle == p.Second.Subtitle
          && ReferenceEquals(p.First.PlotTypes, p.Second.PlotTypes))
@@ -902,7 +861,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       }
       Charts.Replace(next);
       RebuildChartRows();
-      if (ExpandedChart is not null && !Charts.Contains(ExpandedChart)) CloseChart();
+      if (ExpandedChart is not null && !CanExpandChart(ExpandedChart)) CloseChart();
    }
    /// <summary>
    /// 取得符合当前 Bar、工位和判定筛选的记录。
@@ -910,7 +869,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <returns>符合当前筛选条件的测试记录集合。</returns>
    private IEnumerable<OperationResultRowViewModel> FilteredRecords() => _records.Where(r =>
       (string.IsNullOrEmpty(ResultStationKey) || r.StationId.ToString() == ResultStationKey)
-      && (string.IsNullOrEmpty(ResultBarKey) || r.Bar.Id.ToString() == ResultBarKey)
+      && (string.IsNullOrEmpty(ResultBarKey) || r.BarId.ToString() == ResultBarKey)
       && (string.IsNullOrWhiteSpace(ResultChip) || r.ChipNumber.ToString() == ResultChip.Trim())
       && (ResultVerdict == "全部" || r.Verdict == ResultVerdict));
    /// <summary>
@@ -918,7 +877,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    private void RefreshResults()
    {
-      Results.Clear(); foreach (var row in FilteredRecords().Reverse().Take(200)) Results.Add(row);
+      var rows = FilteredRecords().Reverse().Take(200).ToArray();
+      var columns = rows.SelectMany(row => row.Columns).DistinctBy(column => column.Key).ToArray();
+      if (!ResultColumns.SequenceEqual(columns)) ResultColumns = columns;
+      Results.Clear(); foreach (var row in rows) Results.Add(row);
       ExportCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
@@ -939,13 +901,19 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (text.Length > 0 && "=+-@\t\r".Contains(text[0])) text = "'" + text;
          return '"' + text.Replace("\"", "\"\"") + '"';
       }
-      var lines = new List<string> { Language.LangService.Instance.GetValue("UiTimeMagazineSlotBarBarIDChipStationStation") };
-      lines.AddRange(FilteredRecords().Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Bar.Box,
-         r.Bar.SlotNumber, r.BarName, r.Bar.Id, r.ChipNumber, r.StationName, r.StationId,
-         r.Mode == OperationMode.Sequential ? Language.LangService.Instance.GetValue("UiSequentialTesting") : Language.LangService.Instance.GetValue("UiIndependentTesting"), r.Verdict, r.Measurement.Power,
-         r.Measurement.Voltage, r.Measurement.Wavelength, r.Product, r.Batch, r.Wafer,
-         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()),
-         Newtonsoft.Json.JsonConvert.SerializeObject(r.Measurement.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }.Select(Cell))));
+      var rows = FilteredRecords().ToArray();
+      var columns = rows.SelectMany(row => row.Columns).DistinctBy(column => column.Key).ToArray();
+      // 公共身份列沿用本地化标题，实际结果列按当前行的测量点展开。
+      var fixedHeaders = Language.LangService.Instance.GetValue("UiTimeMagazineSlotBarBarIDChipStationStation").Split(',');
+      var headers = fixedHeaders.Concat(columns.Select(column => column.Header));
+      var lines = new List<string> { string.Join(",", headers.Select(Cell)) };
+      lines.AddRange(rows.Select(r => string.Join(",", new object?[] { r.Time.ToString("O"), r.Box,
+         r.SlotNumber, r.BarName, r.BarId, r.ChipNumber, r.StationName, r.StationId,
+         r.Mode == OperationMode.Sequential ? Language.LangService.Instance.GetValue("UiSequentialTesting") : Language.LangService.Instance.GetValue("UiIndependentTesting"), r.Verdict,
+         r.Product, r.Batch, r.Wafer,
+         Newtonsoft.Json.JsonConvert.SerializeObject(r.Grades, new Newtonsoft.Json.Converters.StringEnumConverter()),
+         Newtonsoft.Json.JsonConvert.SerializeObject(r.Qualification, new Newtonsoft.Json.Converters.StringEnumConverter()) }
+         .Concat(columns.Select(column => r.Value(column.Key))).Select(Cell))));
       return string.Join(Environment.NewLine, lines);
    }
    /// <summary>
@@ -962,7 +930,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    private void NotifyState()
    {
-      foreach (var property in new[] { nameof(CanEdit), nameof(CanSelectBars), nameof(IsBusy), nameof(IsIndependent), nameof(SelectionSummary),
+      foreach (var property in new[] { nameof(CanEdit), nameof(CanSelectBars), nameof(CanSpecifySlots), nameof(CanBoxSelectMagazine),
+         nameof(IsAllSelection), nameof(IsSpecifiedSelection), nameof(IsBoxSelection), nameof(HasValidMagazineSelection), nameof(IsBusy), nameof(IsIndependent),
          nameof(CompletedBars), nameof(CompletedChips), nameof(Yield), nameof(OkChips), nameof(NgChips), nameof(HasYieldData),
          nameof(RecordCount), nameof(ControlScope), nameof(StartHint), nameof(BarMetricTitle), nameof(ChipMetricTitle),
          nameof(YieldMetricTitle), nameof(YieldTitle), nameof(MagazineStatusScope) }) RaisePropertyChanged(property);
@@ -977,8 +946,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          s.RefreshCommands();
       }
       RaisePropertyChanged(nameof(FlowSummary));
-      SelectAllCommand.NotifyCanExecuteChanged(); ClearSelectionCommand.NotifyCanExecuteChanged();
-      SpecifySlotsCommand.NotifyCanExecuteChanged(); OpenSettingsCommand.NotifyCanExecuteChanged();
+      ClearSelectionCommand.NotifyCanExecuteChanged(); OpenSettingsCommand.NotifyCanExecuteChanged();
       NewMagazineTypeCommand.NotifyCanExecuteChanged(); SwitchMagazineCommand.NotifyCanExecuteChanged();
       RaisePropertyChanged(nameof(CanChooseMagazine));
       if (MagazineDraft is not null) MagazineDraft.IsReadOnly = IsBusy || !IsReady;

@@ -1,4 +1,10 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:hc="https://handyorg.github.io/handycontrol">
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDark.xaml"/>
         <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
@@ -17,6 +23,54 @@
         <ResourceDictionary Source="/BarChip.Share;component/Styles/Window.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <Style TargetType="TextBlock" BasedOn="{StaticResource TextLayout}" />
+    <Style
+        TargetType="uc:ScreenColorPicker"
+        BasedOn="{StaticResource {x:Type hc:ColorPicker}}">
+        <Style.Resources>
+            <!-- 原模板直接引用此资源来绘制外框和分隔线。仅在取色控件内部覆盖。 -->
+            <SolidColorBrush
+                x:Key="BorderBrush"
+                Color="Transparent" />
+        </Style.Resources>
+    </Style>
+    <Style
+        x:Key="ScreenColorPickerSurface"
+        TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+        <Style.Triggers>
+            <!-- 只隐藏绘制，调色板保留捕获直到选色或取消。 -->
+            <Trigger
+                Property="uc:ScreenColorPicker.HideWhileSampling"
+                Value="True">
+                <Setter Property="Opacity" Value="0" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- HandyControl 模板固定绘制 1 像素描边，改用主题提供的边框厚度。 -->
+    <Style
+        TargetType="ToolTip"
+        BasedOn="{StaticResource ToolTipBaseStyle}">
+        <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource ToolTipBorderThickness}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border
+                        Margin="8"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding hc:BorderElement.CornerRadius}"
+                        Effect="{DynamicResource EffectShadow2}"
+                        SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="10,0" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="ComboBox" BasedOn="{StaticResource    ComboBoxExtend}">
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
@@ -99,7 +153,31 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
+    <sys:Double x:Key="CompactDataListHeight">230</sys:Double>
+    <Style x:Key="EmptyListIllustration" TargetType="Image">
+        <Setter Property="Source" Value="{DynamicResource EmptyListDrawing}" />
+        <Setter Property="MaxWidth" Value="116" />
+        <Setter Property="MaxHeight" Value="86" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource UiListEmpty}" />
+    </Style>
+    <Style x:Key="ListEmptyAdornerIllustration" TargetType="Image" BasedOn="{StaticResource EmptyListIllustration}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding HasItems}" Value="False" />
+                    <Condition Binding="{Binding IsVisible}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="DataGrid" BasedOn="{StaticResource DataGridBaseStyle}">
+        <Setter Property="behaviors:ListEmptyState.Show" Value="True" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource SurfaceAltBrush}"/>

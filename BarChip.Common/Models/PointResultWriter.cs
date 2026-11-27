@@ -1,7 +1,14 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.Common.Models;
+
+/// <summary>由计量结果显式指定需要按测量点补偿的原始指标。</summary>
+internal interface ICompensatedMeteringResult
+{
+    void ApplyCompensation(LinearCompensation compensation);
+}
 
 /// <summary>所有集合共用的结果写入器，写入完整对象并隔离调用方后续修改。</summary>
 public static class PointResultWriter
@@ -14,6 +21,9 @@ public static class PointResultWriter
         if (point.SourceId != collection.SourceId || !plan.Contains(point))
             throw new InvalidOperationException("结果点不属于目标集合的本次运行计划。");
         var copy = DataSnapshot.Copy(measurement); copy.PointId = point.PointId;
+        // 对本次写入的结果副本应用补偿，保留调用方持有的原始值。
+        if (copy is ICompensatedMeteringResult compensated)
+            compensated.ApplyCompensation(point.Configuration<ConditionBaseItem>().Compensation);
         foreach (var member in GradeMetadata.Describe(typeof(ResultItem)).Where(m => m.Collection?.Id == collection.Id))
         {
             var value = GradeMetadata.Read(copy, member.Access);

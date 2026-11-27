@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -33,6 +34,8 @@ public static class PermissionGate
    private static void Attach(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {
       if (d is not FrameworkElement element || e.NewValue is not string) return;
+      // 设计器没有登录会话，不能按运行时权限把页面整体隐藏。
+      if (DesignerProperties.GetIsInDesignMode(element)) return;
       if (e.OldValue is null)
       {
          element.Loaded += Loaded;
@@ -75,6 +78,8 @@ public static class PermissionGate
    private static void Loaded(object sender, RoutedEventArgs e)
    {
       var element = (FrameworkElement)sender;
+      // 控件加入设计器后才可能继承设计模式标记，加载时再次检查。
+      if (DesignerProperties.GetIsInDesignMode(element)) return;
       Install(element);
       // Each element has an independent weak subscription; the instance handler is retained by it.
       if (element.GetValue(SubscriptionProperty) is not Subscription)

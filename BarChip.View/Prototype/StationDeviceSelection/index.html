@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工位设备选择 · PSS BAR</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.5 "Instrument Sans", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --window: #171819;
+      --rail: #131415;
+      --appbar: #1c1d1f;
+      --panel: #222426;
+      --list: #26282b;
+      --field: #2d3033;
+      --hover: #363b41;
+      --ink: #edf0f4;
+      --muted: #abb2bc;
+      --dim: #a0a8b4;
+      --blue: #91c1ff;
+      --selected: #263853;
+      --primary: #306bc2;
+      --primary-hover: #3b77ce;
+      --green: #97d5b5;
+      accent-color: #619efa;
+      background: var(--window);
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    body:has(dialog[open]) { overflow: hidden; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 25px; line-height: 1.3; letter-spacing: -.035em; }
+    h2 { font-size: 17px; font-weight: 650; }
+    h3 { font-size: 14px; font-weight: 650; }
+    strong { font-weight: 650; }
+    small { font-size: 12px; color: var(--dim); }
+    .mono { font-family: "IBM Plex Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    button, input, select { font: inherit; color: inherit; }
+    button, select, input[type=checkbox] { cursor: pointer; }
+    button { border: 0; }
+    button:disabled { cursor: default; opacity: .5; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    input[type=search], input[type=text], select {
+      min-width: 0; height: 36px; border: 0; border-radius: 6px; background: var(--field); padding: 0 10px;
+    }
+    input::placeholder { color: var(--dim); }
+    input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px;
+      padding: 0 12px; border-radius: 6px; background: var(--field); white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn.primary { background: var(--primary); color: #fff; font-weight: 600; }
+    .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn.quiet { background: transparent; color: var(--muted); }
+    .btn.quiet:hover:not(:disabled) { color: var(--ink); }
+    .btn.icon { width: 32px; min-height: 32px; padding: 0; }
+    .btn.mini { min-height: 30px; padding: 0 9px; font-size: 12px; }
+
+    .glyph { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; }
+    .glyph::before, .glyph::after { position: absolute; content: ""; }
+    .plus::before, .close::before { width: 12px; height: 1.5px; background: currentColor; }
+    .plus::after, .close::after { width: 1.5px; height: 12px; background: currentColor; }
+    .close { transform: rotate(45deg); }
+    .search::before { width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; top: 1px; left: 1px; }
+    .search::after { width: 6px; height: 1.5px; background: currentColor; transform: rotate(48deg); left: 9px; top: 11px; }
+    .chevron::before { width: 6px; height: 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+    .previous { transform: rotate(180deg); }
+    .dots::before { width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: -5px 0 currentColor, 5px 0 currentColor; }
+    .monitor::before { width: 14px; height: 10px; border: 1.5px solid currentColor; border-radius: 2px; top: 0; }
+    .monitor::after { width: 8px; height: 1.5px; background: currentColor; bottom: 0; }
+    .grid::before { width: 5px; height: 5px; border-radius: 1px; background: currentColor; top: 1px; left: 1px; box-shadow: 8px 0, 0 8px, 8px 8px; }
+    .sliders::before { width: 15px; height: 1px; background: currentColor; box-shadow: 0 -5px, 0 5px; }
+    .sliders::after { width: 3px; height: 3px; background: currentColor; box-shadow: -4px -5px, 4px 5px; }
+    .list-icon::before { width: 12px; height: 1.5px; background: currentColor; box-shadow: 0 -5px, 0 5px; }
+    .play::before { border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; left: 5px; }
+
+    .appbar {
+      min-height: 44px; display: flex; justify-content: space-between; align-items: center;
+      background: var(--appbar); padding: 0 20px 0 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 750; letter-spacing: .04em; }
+    .brand-mark { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: #2466bd; }
+    .brand-mark::before { content: ""; width: 14px; height: 4px; transform: skewY(-24deg); background: #e8f3ff; box-shadow: 0 6px #75b9ff; }
+    .user { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .avatar { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: var(--field); color: #c6cfda; }
+    .frame { display: grid; grid-template-columns: 58px minmax(0, 1fr); min-height: calc(100vh - 44px); }
+    .rail { display: grid; align-content: start; justify-items: center; gap: 13px; padding-top: 20px; background: var(--rail); }
+    .rail-item { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #222426; color: var(--muted); }
+    .rail-item.current { background: var(--selected); color: #c6e0ff; }
+    .shell { width: 100%; max-width: 1740px; padding: 24px clamp(16px, 2.1vw, 34px) 40px; margin-inline: auto; }
+
+    .page-header, .prototype-tools, .section-line, .panel-head, .picker-footer {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .prototype-tools { margin: 18px 0; padding: 8px; background: var(--appbar); border-radius: 9px; }
+    .variant-switch { display: flex; flex-wrap: wrap; gap: 4px; }
+    .variant-switch button { min-height: 34px; padding: 0 11px; border-radius: 6px; background: transparent; color: var(--muted); }
+    .variant-switch button:hover { background: var(--hover); color: var(--ink); }
+    .variant-switch button[aria-pressed=true] { background: var(--selected); color: #dceaff; }
+    .letter {
+      display: inline-grid; place-items: center; width: 19px; height: 19px; margin-right: 6px;
+      border-radius: 4px; background: #353a42; font: 11px Consolas, monospace; vertical-align: 1px;
+    }
+    [aria-pressed=true] .letter { background: #3a5982; color: #f1f7ff; }
+    .dataset { display: flex; align-items: center; gap: 8px; padding-right: 4px; color: var(--muted); font-size: 12px; }
+    .dataset select { height: 32px; }
+    .layout { display: grid; grid-template-columns: clamp(175px, 17vw, 226px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .stations { background: var(--panel); border-radius: 9px; padding: 13px; }
+    .stations-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 1px 2px 10px; }
+    .stations-title strong { font-size: 14px; }
+    .search-field { position: relative; display: block; min-width: 0; }
+    .search-field .glyph { position: absolute; top: 10px; left: 10px; color: var(--dim); pointer-events: none; }
+    .search-field input { width: 100%; padding-left: 32px; }
+    .station-list { display: grid; gap: 6px; margin-top: 10px; }
+    .station {
+      display: grid; gap: 6px; width: 100%; padding: 9px 10px; text-align: left;
+      background: var(--list); border-radius: 6px;
+    }
+    .station:hover { background: var(--hover); }
+    .station[aria-pressed=true] { background: var(--selected); }
+    .station-name { display: flex; align-items: center; gap: 7px; font-weight: 650; }
+    .station-name::before, .color-dot {
+      content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tag); flex: none;
+    }
+    .station-meta { display: flex; justify-content: space-between; gap: 5px; }
+    .station-meta small { color: var(--muted); }
+    .stage { min-width: 0; }
+    .page-tab { display: inline-block; padding: 6px 10px; border-radius: 5px; background: var(--selected); color: #dceaff; font-size: 12px; margin-bottom: 8px; }
+    .basic { background: var(--panel); border-radius: 9px; padding: 13px 15px 15px; }
+    .basic dl { margin: 10px 0 0; display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .basic dt { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .basic dd { margin: 0; display: flex; align-items: center; gap: 8px; border-radius: 5px; background: var(--list); min-height: 30px; padding: 4px 9px; }
+    .devices { margin-top: 19px; }
+    .section-line { min-height: 36px; margin-bottom: 9px; }
+    .section-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; }
+
+    .surface { background: var(--panel); border-radius: 9px; min-width: 0; }
+    .panel-head { padding: 11px 13px; }
+    .panel-head h3 { display: flex; align-items: baseline; gap: 8px; }
+    .panel-head small { font-weight: 400; white-space: nowrap; }
+    .table { width: 100%; border-spacing: 0; table-layout: fixed; }
+    .table th { background: #2b2d31; text-align: left; font-size: 12px; font-weight: 500; color: #bcc3cd; padding: 8px 11px; }
+    .table tr > :first-child { padding-left: 13px; }
+    .table tr > :last-child { padding-right: 13px; text-align: right; }
+    .table td { padding: 8px 11px; }
+    .table tbody tr:nth-child(even) { background: #252729; }
+    .table tbody tr:hover { background: #2e3237; }
+    .table tbody tr:last-child td:first-child { border-bottom-left-radius: 9px; }
+    .table tbody tr:last-child td:last-child { border-bottom-right-radius: 9px; }
+    .overview-table th:nth-child(1) { width: 29%; }
+    .overview-table th:nth-child(2) { width: 14%; }
+    .overview-table th:nth-child(3) { width: 24%; }
+    .overview-table th:nth-child(4) { width: 16%; }
+    .overview-table th:last-child { width: 62px; }
+    .device-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .device-id > div { min-width: 0; }
+    .device-id strong, .device-id small, .table td > small { display: block; }
+    .device-icon {
+      display: inline-grid; place-items: center; width: 29px; height: 29px; border-radius: 6px;
+      background: var(--tone-bg); color: var(--tone-ink); font-size: 18px; font-weight: 650; line-height: 1; flex: none;
+    }
+    .device-icon::before { content: attr(data-mark); }
+    .kind-text { display: inline-block; max-width: 100%; color: #c3cbd6; background: #31353a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; color: #b5bec9; white-space: nowrap; font-size: 12px; }
+    .status::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #858e9a; }
+    .status.online { color: var(--green); }
+    .status.online::before { background: #71c89a; }
+    .empty { display: flex; justify-content: center; align-items: center; text-align: center; min-height: 110px; padding: 16px; color: var(--muted); }
+
+    .category-layout { display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .category-index { display: grid; align-content: start; gap: 4px; padding: 7px; }
+    .category {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 41px; width: 100%;
+      text-align: left; background: transparent; border-radius: 6px; white-space: nowrap;
+    }
+    .category:hover { background: var(--hover); }
+    .category[aria-pressed=true] { background: var(--selected); }
+    .category .device-icon { width: 24px; height: 24px; font-size: 15px; }
+    .category .count { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .category[aria-pressed=true] .count { color: #c7deff; }
+    .category-body { min-height: 222px; }
+    .category-table th:nth-child(1) { width: 34%; }
+    .category-table th:nth-child(2) { width: 32%; }
+    .category-table th:last-child { width: 58px; }
+
+    .split-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; align-items: start; }
+    .catalog { min-width: 0; }
+    .picker-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, auto); gap: 7px; padding: 0 13px 9px; }
+    .picker-tools.single { grid-template-columns: minmax(0, 1fr); }
+    .picker-tools select { max-width: 135px; }
+    .results { min-width: 0; }
+    .candidate-list { margin: 0; padding: 0; list-style: none; }
+    .candidate {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      min-height: 48px; padding: 4px 12px;
+    }
+    .candidate:nth-child(odd) { background: var(--list); }
+    .candidate:hover { background: #2e3237; }
+    .candidate:has(:checked) { background: var(--selected); }
+    .split-layout .candidate { min-height: 42px; padding-block: 3px; line-height: 1.35; }
+    .candidate-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    label.candidate-name { cursor: pointer; align-self: stretch; }
+    .candidate-actions { display: flex; align-items: center; justify-content: end; gap: 7px; }
+    .selection-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+    .count, .pages { font-variant-numeric: tabular-nums; }
+    .pages, .selection-tools { display: flex; align-items: center; gap: 7px; }
+    .pages .btn { width: 29px; min-height: 28px; background: var(--field); }
+    .picker-footer { padding: 10px 12px; background: #282b2f; border-radius: 0 0 9px 9px; }
+    .picker-footer .selection-tools { flex-wrap: wrap; }
+    .linked-list { list-style: none; margin: 0; padding: 0; }
+    .linked-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 7px 12px; min-height: 49px; }
+    .linked-row:nth-child(odd) { background: var(--list); }
+    .linked-row:last-child { border-radius: 0 0 9px 9px; }
+
+    dialog { color: var(--ink); background: var(--panel); border: 0; padding: 0; box-shadow: 0 16px 50px #0008; }
+    dialog::backdrop { background: #0a0d13aa; }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(550px, 100vw); max-width: 100%; height: 100dvh; max-height: none; }
+    dialog.centered { width: min(560px, calc(100% - 20px)); max-height: calc(100dvh - 26px); border-radius: 11px; }
+    .drawer .panel-head, .centered .panel-head { padding: 16px; }
+    .drawer .picker-tools, .centered .picker-tools { padding: 0 16px 12px; }
+    #picker-results { overflow-y: auto; }
+    #picker-footer { margin-top: auto; border-radius: 0; }
+    .dialog-actions { display: flex; justify-content: end; gap: 7px; }
+    .checked-count { color: #c0d9fc; font-size: 12px; }
+    #binding-form { display: grid; gap: 11px; padding: 0 16px 16px; min-width: 0; overflow-y: auto; }
+    #binding-form label { display: grid; gap: 4px; font-size: 13px; }
+    #binding-form small { color: #ffaba9; }
+    #binding-form input[aria-invalid=true] { outline: 1px solid #f29696; }
+    #actions-menu {
+      position: fixed; inset: auto; margin: 0; padding: 4px; width: 114px; border: 0;
+      border-radius: 7px; color: var(--ink); background: #373b41; box-shadow: 0 6px 18px #0007;
+    }
+    #actions-menu button { display: block; width: 100%; border-radius: 4px; background: transparent; padding: 7px 10px; text-align: left; }
+    #actions-menu button:hover { background: #484f59; }
+    #actions-menu [data-action=remove] { color: #ffb4b1; }
+    #notice {
+      position: fixed; bottom: 18px; right: 18px; z-index: 2; max-width: calc(100% - 36px);
+      background: #30445e; color: #f2f7ff; padding: 9px 15px; border-radius: 7px; box-shadow: 0 8px 25px #0005;
+    }
+
+    @media (max-width: 1100px) {
+      .split-layout .status { display: none; }
+    }
+    @media (max-width: 940px) {
+      .category-layout { grid-template-columns: 142px minmax(0, 1fr); }
+      .table td, .table th { padding-inline: 7px; }
+      .overview-table th:nth-child(1) { width: 31%; }
+      .overview-table th:nth-child(2) { width: 15%; }
+      .overview-table th:nth-child(4) { width: 14%; }
+      .split-layout { grid-template-columns: 1fr; }
+      .split-layout .status { display: inline-flex; }
+    }
+    @media (max-width: 740px) {
+      .frame { display: block; }
+      .rail { display: none; }
+      .shell { padding-top: 16px; }
+      .layout { grid-template-columns: 1fr; gap: 10px; }
+      .stations .search-field { max-width: 230px; }
+      .station-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .station-meta { flex-wrap: wrap; }
+      .category-layout { grid-template-columns: 1fr; gap: 6px; }
+      .category-index { display: flex; flex-wrap: wrap; }
+      .category { width: auto; }
+      .category .count { margin-left: 3px; }
+    }
+    @media (max-width: 490px) {
+      .shell { padding-inline: 10px; }
+      .prototype-tools { align-items: flex-start; }
+      .variant-switch button { padding-inline: 7px; }
+      .letter { margin-right: 3px; }
+      .basic dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overview-table .kind-column, .category-table .connection-column { display: none; }
+      .overview-table th:nth-child(1), .category-table th:nth-child(1) { width: 42%; }
+      .overview-table th:nth-child(3) { width: 27%; }
+      .overview-table th:nth-child(4) { width: 18%; }
+      .overview-table th:last-child, .category-table th:last-child { width: 44px; }
+      .table tr > :last-child { padding-right: 6px; }
+      .table tr > :first-child { padding-left: 8px; }
+      .table .device-icon { display: none; }
+      .status { gap: 4px; }
+      .candidate, .linked-row { padding-inline: 8px; }
+      .candidate-actions .status { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>PSS BAR</div>
+    <div class="user"><span class="avatar" aria-hidden="true">管</span>管理员</div>
+  </header>
+  <div class="frame">
+    <aside class="rail" aria-hidden="true">
+      <span class="rail-item"><i class="glyph play"></i></span>
+      <span class="rail-item"><i class="glyph sliders"></i></span>
+      <span class="rail-item current"><i class="glyph monitor"></i></span>
+      <span class="rail-item"><i class="glyph grid"></i></span>
+      <span class="rail-item"><i class="glyph list-icon"></i></span>
+    </aside>
+    <main class="shell">
+      <div class="page-header">
+        <h1>工位配置</h1>
+        <button class="btn primary" id="save-all" data-action="save-all" type="button">保存全部</button>
+      </div>
+      <div class="prototype-tools">
+        <div class="variant-switch" role="group" aria-label="原型方案">
+          <button type="button" data-action="variant" data-value="a" aria-pressed="true"><span class="letter" aria-hidden="true">A</span>总览列表</button>
+          <button type="button" data-action="variant" data-value="b" aria-pressed="false"><span class="letter" aria-hidden="true">B</span>分类管理</button>
+          <button type="button" data-action="variant" data-value="c" aria-pressed="false"><span class="letter" aria-hidden="true">C</span>双栏分配</button>
+        </div>
+        <label class="dataset">模拟设备目录
+          <select id="dataset">
+            <option value="24">24 台</option>
+            <option value="120" selected>120 台</option>
+            <option value="500">500 台</option>
+          </select>
+        </label>
+      </div>
+      <div class="layout">
+        <aside class="stations" aria-label="工位列表">
+          <div class="stations-title"><strong>工位列表</strong><small>3 个</small></div>
+          <label class="search-field">
+            <i class="glyph search" aria-hidden="true"></i>
+            <span class="sr-only">搜索工位名称</span>
+            <input id="station-search" type="search" placeholder="搜索工位名称">
+          </label>
+          <div id="station-list" class="station-list"></div>
+        </aside>
+        <div class="stage">
+          <span class="page-tab">工位设置</span>
+          <section class="basic" aria-labelledby="basic-title">
+            <h3 id="basic-title">基本信息</h3>
+            <dl>
+              <div><dt>工位名称</dt><dd id="station-name"></dd></div>
+              <div><dt>前缀标识</dt><dd id="station-prefix" class="mono"></dd></div>
+              <div><dt>工位索引</dt><dd id="station-index" class="mono"></dd></div>
+              <div><dt>标签颜色</dt><dd id="station-color"></dd></div>
+            </dl>
+          </section>
+          <section class="devices" aria-label="工位设备" id="devices"></section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="picker" class="drawer" aria-labelledby="picker-title">
+    <header class="panel-head">
+      <h2 id="picker-title">添加设备</h2>
+      <button type="button" class="btn icon quiet" data-action="close-picker" aria-label="关闭设备选择器"><i class="glyph close" aria-hidden="true"></i></button>
+    </header>
+    <div id="picker-tools"></div>
+    <div id="picker-results" class="results"></div>
+    <footer id="picker-footer" class="picker-footer"></footer>
+  </dialog>
+
+  <dialog id="binding-dialog" class="centered" aria-labelledby="binding-title">
+    <header class="panel-head">
+      <h2 id="binding-title">绑定设置</h2>
+      <button type="button" class="btn icon quiet" data-action="close-binding" aria-label="关闭绑定设置"><i class="glyph close" aria-hidden="true"></i></button>
+    </header>
+    <form id="binding-form" novalidate>
+      <label>显示别名
+        <input name="alias" type="text" aria-describedby="alias-error" autofocus>
+        <small id="alias-error" hidden></small>
+      </label>
+      <label>流程标识
+        <input name="key" type="text" aria-describedby="key-error">
+        <small id="key-error" hidden></small>
+      </label>
+      <label id="route-field" hidden><span id="route-label"></span>
+        <input name="route" type="text" aria-describedby="route-error">
+        <small id="route-error" hidden></small>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="close-binding">取消</button>
+        <button type="submit" class="btn primary">应用</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="actions-menu" popover="auto" aria-label="设备操作">
+    <button type="button" data-action="edit">绑定设置</button>
+    <button type="button" data-action="replace">替换设备</button>
+    <button type="button" data-action="remove">移出工位</button>
+  </div>
+  <div id="notice" role="status" hidden></div>
+
+  <script>
+    const kinds = [
+      { id: 'smu', name: '源表', mark: 'ϟ', ink: '#a6ccff', bg: '#25374c', models: ['PSS 13041', 'PSS 13042', 'Keithley 2602B'] },
+      { id: 'osa', name: '光谱仪', mark: '∿', ink: '#c9b7ff', bg: '#382f50', models: ['Yokogawa AQ6370', 'Anritsu MS9740A'] },
+      { id: 'motion', name: '运动控制', mark: '✥', ink: '#ace5e7', bg: '#254146', models: ['TCP 运动控制'] },
+      { id: 'opticalSwitch', name: '光开关', mark: '⑂', ink: '#a9e2ba', bg: '#293f35', models: ['1×8 光开关', '1×16 光开关'] },
+      { id: 'electricalSwitch', name: '电开关', mark: '⌁', ink: '#ebca9f', bg: '#44392e', models: ['Keithley 3706A', 'Keysight 34980A'] }
+    ];
+    const kindById = new Map(kinds.map(kind => [kind.id, kind]));
+    const catalog = [
+      { id: 1, kind: 'smu', name: '13042', model: 'PSS 13041', address: '192.168.0.10:5002', online: false },
+      { id: 2, kind: 'motion', name: '运控', model: 'TCP 运动控制', address: '127.0.0.1:5000', online: false },
+      { id: 3, kind: 'osa', name: '光谱仪 01', model: 'Yokogawa AQ6370', address: '192.168.0.21:10001', online: true },
+      { id: 4, kind: 'smu', name: '源表 01', model: 'PSS 13042', address: '192.168.0.11:5002', online: true },
+      { id: 5, kind: 'opticalSwitch', name: '光开关 01', model: '1×8 光开关', address: 'COM3', online: false },
+      { id: 6, kind: 'electricalSwitch', name: '电开关 01', model: 'Keithley 3706A', address: '192.168.0.51:5025', online: true }
+    ];
+
+    // 模拟设备使用固定 ID，调整目录规模时仍可识别已经绑定的设备。
+    for (let id = 7; id <= 500; id += 1) {
+      const kind = kinds[(id - 7) % kinds.length];
+      const sequence = Math.floor((id - 7) / kinds.length) + 2;
+      catalog.push({
+        id, kind: kind.id, name: kind.name + ' ' + String(sequence).padStart(2, '0'),
+        model: kind.models[(sequence - 1) % kind.models.length],
+        address: kind.id === 'opticalSwitch' && sequence % 4 === 0
+          ? 'COM' + (sequence + 2) : '192.168.' + (1 + Math.floor(id / 240)) + '.' + (id % 240 + 10) + ':5002',
+        online: id % 3 !== 0
+      });
+    }
+    const byId = new Map(catalog.map(device => [device.id, device]));
+    const stations = [
+      { name: '低温', prefix: 'F', color: '#ed9b73', colorName: '橙色', bindings: [
+        { id: 1, deviceId: 1, alias: '13042', key: 'smu1', route: '' },
+        { id: 2, deviceId: 2, alias: '运控', key: 'motion1', route: '' }
+      ] },
+      { name: '常温', prefix: 'M', color: '#73ccab', colorName: '绿色', bindings: [
+        { id: 3, deviceId: 3, alias: '光谱仪 01', key: 'osa1', route: '' }
+      ] },
+      { name: '高温', prefix: 'B', color: '#bba0e7', colorName: '紫色', bindings: [] }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const picker = $('picker');
+    const editor = $('binding-dialog');
+    const actionsMenu = $('actions-menu');
+    const pageSize = 7;
+    const state = { variant: 'a', station: 0, kind: 'smu', limit: 120 };
+    const newQuery = (kind = 'all') => ({ kind, text: '', page: 0, chosen: new Set() });
+    let splitQuery = newQuery();
+    let pickerQuery = newQuery();
+    let pickerMode = 'batch';
+    let editedId = null;
+    let menuId = null;
+    let menuTrigger = null;
+    let pickerReturn = null;
+    let editorReturn = null;
+    let nextBindingId = 4;
+    let savedDraft = snapshot();
+    let noticeTimer;
+
+    function snapshot() {
+      return JSON.stringify(stations.map(station => station.bindings));
+    }
+
+    function escaped(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function icon(name) {
+      return '<i class="glyph ' + name + '" aria-hidden="true"></i>';
+    }
+
+    function kindIcon(kindId) {
+      const kind = kindById.get(kindId);
+      return `<span class="device-icon" aria-hidden="true" data-mark="${kind.mark}" style="--tone-bg:${kind.bg};--tone-ink:${kind.ink}"></span>`;
+    }
+
+    function searchField(id, label, placeholder, value = '') {
+      return `<label class="search-field">${icon('search')}<span class="sr-only">${label}</span>
+        <input type="search" id="${id}" placeholder="${placeholder}" value="${escaped(value)}"></label>`;
+    }
+
+    function status(device) {
+      return device.online ? '<span class="status online">已连接</span>' : '<span class="status">未连接</span>';
+    }
+
+    function rowMenu(binding) {
+      return `<button type="button" class="btn icon quiet" data-action="menu" data-id="${binding.id}"
+        aria-label="${escaped(binding.alias)}的操作" aria-expanded="false" aria-controls="actions-menu">${icon('dots')}</button>`;
+    }
+
+    function addButton(label) {
+      return `<button type="button" class="btn primary" data-action="open-picker">${icon('plus')}${label}</button>`;
+    }
+
+    function empty(message, contentTag = 'div') {
+      return `<${contentTag} class="empty">${message}</${contentTag}>`;
+    }
+
+    function showNotice(message) {
+      const notice = $('notice');
+      clearTimeout(noticeTimer);
+      notice.textContent = message;
+      notice.hidden = false;
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, 2600);
+    }
+
+    function updateSave() {
+      const dirty = snapshot() !== savedDraft;
+      $('save-all').textContent = dirty ? '保存全部 ·' : '保存全部';
+      $('save-all').title = dirty ? '有未保存的设备配置' : '保存工位设备配置';
+    }
+
+    function renderStations() {
+      const text = $('station-search').value.trim();
+      $('station-list').innerHTML = stations.map((station, index) => station.name.includes(text) ?
+        `<button type="button" class="station" style="--tag:${station.color}" data-action="station"
+          data-value="${index}" aria-pressed="${index === state.station}">
+          <span class="station-name">${station.name}</span>
+          <span class="station-meta"><small>前缀 ${station.prefix}</small><small>索引 ${index}</small></span>
+        </button>` : '').join('') || '<small>没有匹配的工位</small>';
+    }
+
+    function renderBasic() {
+      const station = stations[state.station];
+      $('station-name').textContent = station.name;
+      $('station-prefix').textContent = station.prefix;
+      $('station-index').textContent = state.station;
+      $('station-color').innerHTML = `<span class="color-dot" style="--tag:${station.color}"></span>${station.colorName}`;
+    }
+
+    function deviceTable(bindings, showKind) {
+      if (!bindings.length) return empty('此工位尚未添加设备');
+      return `<table class="table ${showKind ? 'overview' : 'category'}-table">
+        <thead><tr>
+          <th scope="col">设备 / 流程标识</th>${showKind ? '<th scope="col" class="kind-column">类型</th>' : ''}
+          <th scope="col" class="connection-column">型号 / 地址</th><th scope="col">连接状态</th><th scope="col">操作</th>
+        </tr></thead>
+        <tbody>${bindings.map(binding => {
+          const device = byId.get(binding.deviceId);
+          const subtitle = binding.key + (binding.alias === device.name ? '' : ' · ' + device.name);
+          return `<tr>
+            <td><div class="device-id">${kindIcon(device.kind)}<div>
+              <strong class="truncate" title="${escaped(binding.alias)}">${escaped(binding.alias)}</strong>
+              <small class="mono truncate" title="${escaped(subtitle)}">${escaped(subtitle)}</small>
+            </div></div></td>
+            ${showKind ? `<td class="kind-column"><span class="kind-text truncate">${kindById.get(device.kind).name}</span></td>` : ''}
+            <td class="connection-column"><span class="truncate" style="display:block" title="${escaped(device.model)}">${escaped(device.model)}</span>
+              <small class="mono truncate" title="${escaped(device.address)}">${escaped(device.address)}</small></td>
+            <td>${status(device)}</td><td>${rowMenu(binding)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    function heading(count, action = '') {
+      return `<header class="section-line">
+        <div class="section-title"><h2>工位设备</h2>${count === null ? '' : `<small class="count">已绑定 ${count} 台</small>`}</div>${action}
+      </header>`;
+    }
+
+    function categoryView(bindings) {
+      const groups = new Map(kinds.map(kind => [kind.id, []]));
+      for (const binding of bindings) groups.get(byId.get(binding.deviceId).kind).push(binding);
+      const current = kindById.get(state.kind);
+      const rows = groups.get(state.kind);
+      return `${heading(bindings.length)}<div class="category-layout">
+        <div class="surface category-index" role="group" aria-label="设备类型">${kinds.map(kind =>
+          `<button type="button" class="category" data-action="kind" data-value="${kind.id}" aria-pressed="${kind.id === state.kind}">
+            ${kindIcon(kind.id)}<span>${kind.name}</span><span class="count">${groups.get(kind.id).length}</span>
+          </button>`).join('')}</div>
+        <div class="surface category-body">
+          <div class="panel-head"><h3>${current.name} <small>已绑定 ${rows.length} 台</small></h3>${addButton('添加' + current.name)}</div>
+          ${rows.length ? deviceTable(rows, false) : empty('此工位尚未添加' + current.name)}
+        </div>
+      </div>`;
+    }
+
+    function splitView(bindings) {
+      const label = stations[state.station].name;
+      return `${heading(null)}<div class="split-layout">
+        <section class="surface catalog" aria-labelledby="split-catalog-title">
+          <header class="panel-head"><h3 id="split-catalog-title">可用设备</h3></header>
+          ${candidateTools('split', splitQuery)}
+          <div id="split-results" class="results"></div>
+          <footer id="split-footer" class="picker-footer"></footer>
+        </section>
+        <section class="surface" aria-labelledby="split-linked-title">
+          <header class="panel-head"><h3 id="split-linked-title">${label}工位 <small>已绑定 ${bindings.length} 台</small></h3></header>
+          ${bindings.length ? `<ul class="linked-list">${bindings.map(binding => {
+            const device = byId.get(binding.deviceId);
+            const subtitle = binding.key + ' · ' + (binding.alias === device.name ? kindById.get(device.kind).name : device.name);
+            return `<li class="linked-row"><div class="device-id">${kindIcon(device.kind)}<div>
+              <strong class="truncate" title="${escaped(binding.alias)}">${escaped(binding.alias)}</strong>
+              <small class="mono truncate" title="${escaped(subtitle)}">${escaped(subtitle)}</small>
+            </div></div><div class="candidate-actions">${status(device)}${rowMenu(binding)}</div></li>`;
+          }).join('')}</ul>` : empty('此工位尚未添加设备')}
+        </section>
+      </div>`;
+    }
+
+    function renderDevices() {
+      const bindings = stations[state.station].bindings;
+      switch (state.variant) {
+        case 'b': $('devices').innerHTML = categoryView(bindings); break;
+        case 'c':
+          $('devices').innerHTML = splitView(bindings);
+          renderCandidates('split');
+          break;
+        default:
+          $('devices').innerHTML = `${heading(bindings.length, addButton('添加设备'))}<div class="surface">${deviceTable(bindings, true)}</div>`;
+      }
+    }
+
+    function candidateTools(scope, query, lockKind = false) {
+      return `<div class="picker-tools${lockKind ? ' single' : ''}">
+        ${searchField(scope + '-search', '搜索设备', '搜索名称、型号或地址', query.text)}
+        ${lockKind ? '' : `<select id="${scope}-kind" aria-label="按设备类型筛选">
+          <option value="all">全部类型</option>
+          ${kinds.map(kind => `<option value="${kind.id}"${query.kind === kind.id ? ' selected' : ''}>${kind.name}</option>`).join('')}
+        </select>`}
+      </div>`;
+    }
+
+    function queryFor(scope) {
+      return scope === 'split' ? splitQuery : pickerQuery;
+    }
+
+    function availableDevices(kind) {
+      const boundIds = new Set(stations[state.station].bindings.map(binding => binding.deviceId));
+      return catalog.slice(0, state.limit).filter(device => !boundIds.has(device.id) && (kind === 'all' || device.kind === kind));
+    }
+
+    function candidateRow(device, isBatch, scope, query) {
+      const name = `${kindIcon(device.kind)}<div class="device-id"><div>
+        <strong class="truncate" title="${escaped(device.name)}">${escaped(device.name)}</strong>
+        <small class="truncate" title="${escaped(device.model + ' · ' + device.address)}">${escaped(device.model)} · <span class="mono">${escaped(device.address)}</span></small>
+      </div></div>`;
+      return `<li class="candidate">
+        ${isBatch ? `<label class="candidate-name"><input type="checkbox" aria-label="选中 ${escaped(device.name)}"
+          data-pick="${device.id}" data-scope="${scope}"${query.chosen.has(device.id) ? ' checked' : ''}>${name}</label>`
+          : `<div class="candidate-name">${name}</div>`}
+        <div class="candidate-actions">${status(device)}
+          ${isBatch ? '' : `<button type="button" class="btn mini" data-action="pick-one" data-id="${device.id}"
+            aria-label="${pickerMode === 'replace' ? '替换为' : '添加'} ${escaped(device.name)}">${pickerMode === 'replace' ? '替换' : '添加'}</button>`}
+        </div>
+      </li>`;
+    }
+
+    function renderCandidates(scope) {
+      const query = queryFor(scope);
+      const all = availableDevices(query.kind);
+      const filter = query.text.trim().toLowerCase();
+      const matches = all.filter(device => `${device.name} ${device.model} ${device.address}`.toLowerCase().includes(filter));
+      const size = scope === 'picker' && pickerMode === 'batch' ? 12 : pageSize;
+      const pageCount = Math.max(1, Math.ceil(matches.length / size));
+      query.page = Math.min(query.page, pageCount - 1);
+      const current = matches.slice(query.page * size, (query.page + 1) * size);
+      const isBatch = scope === 'split' || pickerMode === 'batch';
+      $(scope + '-results').innerHTML = `<ul class="candidate-list">${current.length
+        ? current.map(device => candidateRow(device, isBatch, scope, query)).join('')
+        : empty(filter ? '没有匹配的设备' : '此范围没有可用设备', 'li')}</ul>
+        <div class="selection-footer">
+          <small class="count" role="status">${filter ? '匹配' : '可用'} ${matches.length} 台</small>
+          ${pageCount > 1 ? `<div class="pages" aria-label="候选设备分页">
+            <button type="button" class="btn icon" data-action="page" data-scope="${scope}" data-value="-1" aria-label="上一页"${query.page === 0 ? ' disabled' : ''}>${icon('chevron previous')}</button>
+            <small>${query.page + 1} / ${pageCount}</small>
+            <button type="button" class="btn icon" data-action="page" data-scope="${scope}" data-value="1" aria-label="下一页"${query.page + 1 === pageCount ? ' disabled' : ''}>${icon('chevron')}</button>
+          </div>` : ''}
+        </div>`;
+      renderFooter(scope);
+    }
+
+    function renderFooter(scope) {
+      const count = queryFor(scope).chosen.size;
+      const batch = scope === 'split' || pickerMode === 'batch';
+      $(scope + '-footer').hidden = !batch;
+      $(scope + '-footer').innerHTML = batch ? `<div class="selection-tools">
+          <span class="checked-count" role="status">已选 ${count} 台</span>
+          ${count ? `<button type="button" class="btn quiet mini" data-action="clear-selection" data-scope="${scope}">清空</button>` : ''}
+        </div>
+        <button type="button" class="btn primary" data-action="commit" data-scope="${scope}"${count ? '' : ' disabled'}>
+          ${icon('plus')}${scope === 'split' ? '添加到工位' : '添加所选'}
+        </button>` : '';
+    }
+
+    function openPicker(trigger, binding = null) {
+      pickerMode = binding ? 'replace' : state.variant === 'b' ? 'single' : 'batch';
+      const kind = binding ? byId.get(binding.deviceId).kind : pickerMode === 'single' ? state.kind : 'all';
+      pickerQuery = newQuery(kind);
+      editedId = binding?.id ?? null;
+      pickerReturn = trigger;
+      picker.className = pickerMode === 'batch' ? 'drawer' : 'centered';
+      $('picker-title').textContent = binding ? '替换设备 · ' + binding.alias
+        : kind === 'all' ? '添加设备' : '添加' + kindById.get(kind).name;
+      $('picker-tools').innerHTML = candidateTools('picker', pickerQuery, kind !== 'all');
+      renderCandidates('picker');
+      picker.showModal();
+      $('picker-search').focus();
+    }
+
+    function addDevices(ids) {
+      const selected = new Set(ids);
+      const devices = availableDevices('all').filter(device => selected.has(device.id));
+      const bindings = stations[state.station].bindings;
+      for (const device of devices) {
+        let number = 1;
+        while (bindings.some(binding => binding.key === device.kind + number)) number += 1;
+        let alias = device.name;
+        let suffix = 2;
+        while (bindings.some(binding => binding.alias.toLowerCase() === alias.toLowerCase())) alias = device.name + ' ' + suffix++;
+        bindings.push({ id: nextBindingId++, deviceId: device.id, alias, key: device.kind + number, route: '' });
+        splitQuery.chosen.delete(device.id);
+      }
+      if (devices.length) {
+        renderDevices();
+        updateSave();
+        showNotice('已添加 ' + devices.length + ' 台设备到' + stations[state.station].name + '工位');
+      }
+    }
+
+    function setFieldError(name, message) {
+      const field = $('binding-form').elements.namedItem(name);
+      field.setAttribute('aria-invalid', String(Boolean(message)));
+      const error = $(name + '-error');
+      error.hidden = !message;
+      error.textContent = message;
+    }
+
+    function openBinding(trigger, binding) {
+      editedId = binding.id;
+      editorReturn = trigger;
+      const form = $('binding-form');
+      for (const name of ['alias', 'key', 'route']) {
+        form.elements.namedItem(name).value = binding[name];
+        setFieldError(name, '');
+      }
+      const kind = byId.get(binding.deviceId).kind;
+      $('route-field').hidden = kind !== 'opticalSwitch' && kind !== 'electricalSwitch';
+      $('route-label').textContent = kind === 'opticalSwitch' ? '光路端口（可选）' : '电路路由（可选）';
+      editor.showModal();
+    }
+
+    function applyBinding(event) {
+      event.preventDefault();
+      const bindings = stations[state.station].bindings;
+      const binding = bindings.find(row => row.id === editedId);
+      const values = new FormData(event.currentTarget);
+      const alias = values.get('alias').trim();
+      const key = values.get('key').trim();
+      const route = values.get('route').trim();
+      const kind = byId.get(binding.deviceId).kind;
+      const others = bindings.filter(row => row !== binding);
+      const errors = {
+        alias: !alias ? '请输入显示别名' : others.some(row => row.alias.toLowerCase() === alias.toLowerCase()) ? '此工位已使用该别名' : '',
+        key: !key || key.length > 64 ? '请输入 1 到 64 个字符' : others.some(row => row.key === key) ? '此工位已使用该流程标识' : '',
+        route: kind === 'opticalSwitch' && route && (!/^\d+$/.test(route) || Number(route) > 2147483647)
+          ? '请输入有效的非负整数端口' : kind === 'electricalSwitch' && route.length > 64 ? '请输入最多 64 个字符' : ''
+      };
+      for (const [name, message] of Object.entries(errors)) setFieldError(name, message);
+      const firstError = Object.keys(errors).find(name => errors[name]);
+      if (firstError) {
+        event.currentTarget.elements.namedItem(firstError).focus();
+        return;
+      }
+      Object.assign(binding, { alias, key, route });
+      editor.close();
+      renderDevices();
+      updateSave();
+      focusBinding(binding.id);
+    }
+
+    function focusBinding(id) {
+      const row = document.querySelector(`[data-action="menu"][data-id="${id}"]`);
+      (row ?? document.querySelector('[data-action="open-picker"]') ?? $('split-search'))?.focus();
+    }
+
+    function openActions(trigger) {
+      if (actionsMenu.matches(':popover-open')) actionsMenu.hidePopover();
+      menuId = Number(trigger.dataset.id);
+      menuTrigger = trigger;
+      trigger.setAttribute('aria-expanded', 'true');
+      const rect = trigger.getBoundingClientRect();
+      actionsMenu.style.left = Math.max(8, rect.right - 114) + 'px';
+      actionsMenu.showPopover();
+      actionsMenu.style.top = (rect.bottom + actionsMenu.offsetHeight + 8 < innerHeight
+        ? rect.bottom + 4 : Math.max(8, rect.top - actionsMenu.offsetHeight - 4)) + 'px';
+      actionsMenu.querySelector('button').focus();
+    }
+
+    function closeActions(restoreFocus = false) {
+      if (!actionsMenu.matches(':popover-open')) return;
+      actionsMenu.hidePopover();
+      menuTrigger?.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) menuTrigger?.focus();
+    }
+
+    function switchVariant(button) {
+      state.variant = button.dataset.value;
+      document.querySelectorAll('[data-action=variant]').forEach(option => {
+        option.setAttribute('aria-pressed', String(option === button));
+      });
+      renderDevices();
+    }
+
+    function returnPickerFocus() {
+      if (pickerReturn?.isConnected) pickerReturn.focus();
+      else if (editedId !== null) focusBinding(editedId);
+      else focusBinding(0);
+    }
+
+    actionsMenu.addEventListener('toggle', () => {
+      if (!actionsMenu.matches(':popover-open')) menuTrigger?.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      if (actionsMenu.matches(':popover-open')) {
+        event.preventDefault();
+        closeActions(true);
+      } else if (picker.open || editor.open) {
+        event.preventDefault();
+        (picker.open ? picker : editor).close();
+      }
+    });
+    window.addEventListener('resize', () => closeActions());
+    window.addEventListener('scroll', () => closeActions());
+    picker.addEventListener('close', returnPickerFocus);
+    editor.addEventListener('close', () => {
+      if (editorReturn?.isConnected) editorReturn.focus();
+    });
+    for (const dialog of [picker, editor]) {
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const { left, right, top, bottom } = dialog.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+      });
+    }
+    $('binding-form').addEventListener('submit', applyBinding);
+
+    // 搜索时仅更新结果区，输入焦点和跨页勾选保持在当前选择过程。
+    document.addEventListener('input', event => {
+      const target = event.target;
+      if (target.id === 'station-search') renderStations();
+      for (const scope of ['picker', 'split']) {
+        if (target.id !== scope + '-search') continue;
+        const query = queryFor(scope);
+        query.text = target.value;
+        query.page = 0;
+        renderCandidates(scope);
+      }
+    });
+
+    document.addEventListener('change', event => {
+      const target = event.target;
+      if (target.id === 'dataset') {
+        state.limit = Number(target.value);
+        splitQuery.chosen = new Set([...splitQuery.chosen].filter(id => id <= state.limit));
+        if (state.variant === 'c') renderCandidates('split');
+      }
+      if (target.id === 'split-kind' || target.id === 'picker-kind') {
+        const scope = target.id.split('-')[0];
+        const query = queryFor(scope);
+        query.kind = target.value;
+        query.page = 0;
+        renderCandidates(scope);
+      }
+      if (target.dataset.pick) {
+        const query = queryFor(target.dataset.scope);
+        const id = Number(target.dataset.pick);
+        if (target.checked) query.chosen.add(id);
+        else query.chosen.delete(id);
+        renderFooter(target.dataset.scope);
+      }
+    });
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      const { action, scope, value } = button.dataset;
+      const bindings = stations[state.station].bindings;
+      switch (action) {
+        case 'variant':
+          switchVariant(button);
+          break;
+        case 'station':
+          if (state.station === Number(value)) break;
+          state.station = Number(value);
+          state.kind = byId.get(stations[state.station].bindings[0]?.deviceId)?.kind ?? 'smu';
+          splitQuery = newQuery();
+          renderStations();
+          renderBasic();
+          renderDevices();
+          $('station-list').querySelector('[aria-pressed=true]')?.focus();
+          break;
+        case 'kind':
+          state.kind = value;
+          renderDevices();
+          $('devices').querySelector('.category[aria-pressed=true]').focus();
+          break;
+        case 'menu':
+          openActions(button);
+          break;
+        case 'open-picker':
+          openPicker(button);
+          break;
+        case 'close-picker':
+          picker.close();
+          break;
+        case 'close-binding':
+          editor.close();
+          break;
+        case 'page':
+          queryFor(scope).page += Number(value);
+          renderCandidates(scope);
+          ($(scope + '-results').querySelector(`[data-action=page][data-value="${value}"]:not(:disabled)`)
+            ?? $(scope + '-results').querySelector('[data-action=page]:not(:disabled)'))?.focus();
+          break;
+        case 'clear-selection':
+          queryFor(scope).chosen.clear();
+          renderCandidates(scope);
+          $(scope + '-search').focus();
+          break;
+        case 'commit': {
+          const query = queryFor(scope);
+          const ids = [...query.chosen];
+          query.chosen.clear();
+          if (scope === 'picker') picker.close();
+          addDevices(ids);
+          if (scope === 'split') $('split-search').focus();
+          break;
+        }
+        case 'pick-one': {
+          const id = Number(button.dataset.id);
+          if (!availableDevices(pickerQuery.kind).some(device => device.id === id)) break;
+          picker.close();
+          if (pickerMode === 'replace') {
+            const binding = bindings.find(row => row.id === editedId);
+            binding.deviceId = id;
+            splitQuery.chosen.delete(id);
+            renderDevices();
+            updateSave();
+            showNotice('已替换为 ' + byId.get(id).name);
+          } else {
+            addDevices([id]);
+          }
+          break;
+        }
+        case 'edit':
+        case 'replace':
+        case 'remove': {
+          const binding = bindings.find(row => row.id === menuId);
+          closeActions();
+          if (!binding) break;
+          if (action === 'edit') openBinding(menuTrigger, binding);
+          if (action === 'replace') openPicker(menuTrigger, binding);
+          if (action === 'remove') {
+            bindings.splice(bindings.indexOf(binding), 1);
+            renderDevices();
+            updateSave();
+            focusBinding(0);
+            showNotice('已将 ' + binding.alias + ' 移出工位');
+          }
+          break;
+        }
+        case 'save-all':
+          savedDraft = snapshot();
+          updateSave();
+          showNotice('已保存本次演示的工位配置');
+          break;
+      }
+    });
+
+    renderStations();
+    renderBasic();
+    renderDevices();
+  </script>
+</body>
+</html>

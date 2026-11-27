@@ -9,28 +9,25 @@ namespace BarChip.View.Services.Csv;
 public static class CsvPublicFieldCatalog
 {
     public static IReadOnlyList<CsvPublicField> Fields { get; } = CsvFieldMetadata.Fields
-        .Select(field => new CsvPublicField(field.Property, field.Metadata,
-            field.PerChip ? CsvValueSource.Common : CsvValueSource.Document)).ToArray();
+        .Select(field => new CsvPublicField(field)).ToArray();
 
     public static CsvPublicField? Find(string id) => Fields.FirstOrDefault(field => field.Id == id);
 }
 
-/// <summary>中文名称随语言切换读取，稳定身份始终为模型属性名。</summary>
-public sealed record CsvPublicField(PropertyInfo Property, CsvFieldAttribute Metadata, CsvValueSource Source)
+/// <summary>随当前语言显示公共字段，按稳定标识绑定并按实际路径读取。</summary>
+public sealed record CsvPublicField(CsvFieldDescriptor Field)
 {
-    public string Id => Property.Name;
-    public string Path => Property.Name;
-    public string Label => Language.LangService.Instance.GetValue(Metadata.LabelKey);
-    public string Group => Metadata.Group;
-    public bool Basic => Metadata.Basic;
-    public bool PerChip => Source == CsvValueSource.Common;
-    public string SourceLabel => Language.LangService.Instance.GetValue(Group switch
-    {
-        "chip" => "CsvFieldsChip", "system" => "CsvFieldsSystem", _ => "CsvFieldsFile"
-    });
+    public PropertyInfo Property => Field.Property;
+    public string Id => Field.Id;
+    public string Path => Field.Path;
+    public string Label => string.IsNullOrWhiteSpace(Field.Metadata.DisplayName)
+        ? DefaultHeader : Language.LangService.Instance.GetValue(Field.Metadata.DisplayName);
+    public string DefaultHeader => Language.LangService.Instance.GetValue(Field.Metadata.Name);
+    public string Unit => Field.Metadata.Unit;
+    public bool PerChip => Field.PerChip;
     public CsvValueBinding Binding => new()
     {
-        Source = Source, Path = Path,
+        Source = PerChip ? CsvValueSource.Common : CsvValueSource.Document, Path = Path,
         Format = (Nullable.GetUnderlyingType(Property.PropertyType) ?? Property.PropertyType) is var type
             && (type == typeof(DateTime) || type == typeof(DateTimeOffset)) ? "yyyy-MM-dd HH:mm:ss" : ""
     };

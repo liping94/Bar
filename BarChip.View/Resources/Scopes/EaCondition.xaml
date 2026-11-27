@@ -4,4 +4,10 @@
     <Style TargetType="TextBlock" BasedOn="{StaticResource TestConditionTextBlockStyle}"/>
     <Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource EaNumberInput}"/>
     <Style TargetType="ComboBox" BasedOn="{StaticResource EaComboBox}"/>
+    <Style
+        x:Key="EaConditionFieldRow"
+        TargetType="Grid">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Margin" Value="0,3" />
+    </Style>
 </ResourceDictionary>

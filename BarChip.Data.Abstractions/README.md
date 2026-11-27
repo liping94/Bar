@@ -10,4 +10,6 @@
 
 ## 声明式测量集合
 
+业务端通过 `EnsureEntityAsync<T>` 请求检查或创建映射。现有 SQL 表新增标量列时由部署方显式调整表结构。点集合通过 `JsonColumn` 映射到已有载荷列，集合声明和序列化规则由 Common 定义。见[单值与集合的存储示例](../PROJECT_GUIDE.md#10-新增字段与测量点)。
+
 ResultItem 的可扩展点集合统一写入 MeasurementData JSON 列，强类型集合使用 NotMapped、JsonIgnore。集合和指标用稳定 Id 保存，新增集合不增加数据库列，Snapshot 自动复制数据属性。现有数据库不会自动迁移或删除旧列。详见 [从零接入测量集合](../BarChip.View/分档扩展与集合来源接入说明.md)。

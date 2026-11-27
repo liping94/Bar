@@ -14,6 +14,9 @@ public partial class OperationViewModel
 {
    private MagazineTypeCondition? _magazineType;
    private bool _publishingTypes;
+   /// <summary>控制宽屏右侧料盒的显示，收起后让图表和结果表使用释放的宽度。</summary>
+   public bool IsMagazineVisible { get; set => SetProperty(ref field, value); } = true;
+
    /// <summary>
    /// 料盒类型集合。
    /// </summary>
@@ -38,19 +41,6 @@ public partial class OperationViewModel
    /// 料盒编号的起始角。
    /// </summary>
    public MatrixStartCorner BoxStartCorner => _magazineType?.StartCorner ?? MatrixStartCorner.TopLeft;
-   /// <summary>
-   /// 料盒面板最小宽度。
-   /// </summary>
-   public double MagazineMinWidth => BoxColumns * 90;
-   /// <summary>
-   /// 料盒配置摘要。
-   /// </summary>
-   [Language.LocalizedProperty] public string MagazineSummary => Language.LangService.Instance.Format("Ui0Rows1Columns2Slots3ChipsBar", BoxRows, BoxColumns, Bars.Count, _magazineType?.ChipsPerBar ?? 24);
-   /// <summary>
-   /// 料盒排列顺序。
-   /// </summary>
-   [Language.LocalizedProperty] public string MagazineOrder => Language.LangService.Instance.Format("Ui01Origin", (BoxDirection == MatrixArrangeDirection.RowFirst ? Language.LangService.Instance.GetValue("UiHorizontal") : Language.LangService.Instance.GetValue("UiVertical")), BoxStartCorner switch
-      { MatrixStartCorner.TopRight => Language.LangService.Instance.GetValue("UiTopRight"), MatrixStartCorner.BottomLeft => Language.LangService.Instance.GetValue("UiBottomLeft"), MatrixStartCorner.BottomRight => Language.LangService.Instance.GetValue("UiBottomRight"), _ => Language.LangService.Instance.GetValue("UiTopLeft") });
    /// <summary>
    /// 是否允许选择料盒。
    /// </summary>
@@ -98,10 +88,12 @@ public partial class OperationViewModel
    {
       DisposeSignalSession();
       _magazineType = type; BoxColumns = type.Columns; BoxRows = type.Rows; _boxSequence++;
-      Bars.Replace(bars); SlotInput = ""; RefreshBarDisplay();
-      SelectedResult = null; SelectedBar = Bars.FirstOrDefault();
-      ResultBars.Replace(new[] { new OperationFilter("", Language.LangService.Instance.GetValue("UiAllBars")) }.Concat(_records.Select(r => r.Bar).Concat(Bars)
-         .DistinctBy(b => b.Id).Select(b => new OperationFilter(b.Id.ToString(), $"{b.Box} / {b.Name}"))));
+      Bars.Replace(bars); ResetMagazineSelection(); RefreshBarDisplay();
+      SelectedBar = Bars.FirstOrDefault();
+      ResultBars.Replace(new[] { new OperationFilter("", Language.LangService.Instance.GetValue("UiAllBars")) }
+         .Concat(_records.Select(row => new OperationFilter(row.BarId.ToString(), $"{row.Box} / {row.BarName}")))
+         .Concat(Bars.Select(bar => new OperationFilter(bar.Id.ToString(), $"{bar.Box} / {bar.Name}")))
+         .DistinctBy(option => option.Key));
       PublishMagazineTypes(); NotifyState();
    }
    /// <summary>
@@ -117,7 +109,7 @@ public partial class OperationViewModel
          _magazineType = SelectedMagazineType;
       }
       finally { _publishingTypes = false; }
-      foreach (var name in new[] { nameof(BoxDirection), nameof(BoxStartCorner), nameof(MagazineMinWidth), nameof(MagazineSummary), nameof(MagazineOrder) }) RaisePropertyChanged(name);
+      foreach (var name in new[] { nameof(BoxDirection), nameof(BoxStartCorner) }) RaisePropertyChanged(name);
    }
 
    /// <summary>

@@ -1,3 +1,4 @@
+using BarChip.Common.Models.Conditions;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
 using Instrument.Models;
@@ -91,6 +92,13 @@ internal sealed class SourceRangeSynchronizationService
                 Apply(liv.PowerRange, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Power,liv.PowerRange), r => liv.PowerRange = r);
                 Apply(liv.BacklightRange, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Backlight,liv.BacklightRange), r => liv.BacklightRange = r);
             }
+            if (station.SoaCondition is { } soa)
+            {
+                var key = Key(station.LivCondition?.SourceDeviceKey ?? "smu1");
+                var device = SourceRangeSelections.Device(Hardware, station, key);
+                Apply(soa.CurrentRange, SourceRangeSelections.Reconcile(device, key, SourceRangeRole.Current, soa.CurrentRange),
+                    range => soa.CurrentRange = range);
+            }
             if (station.EaCondition is { } ea)
             {
                 var key = Key(ea.SourceDeviceKey);
@@ -99,6 +107,18 @@ internal sealed class SourceRangeSynchronizationService
                 Apply(ea.CurrentRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Current,ea.CurrentRangeSelection), r => ea.CurrentRangeSelection = r);
                 Apply(ea.FrontRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Power,ea.FrontRangeSelection), r => ea.FrontRangeSelection = r);
                 Apply(ea.BackRangeSelection, SourceRangeSelections.Reconcile(device,key,SourceRangeRole.Backlight,ea.BackRangeSelection), r => ea.BackRangeSelection = r);
+            }
+            if (station.IrVrCondition is { } irvr)
+            {
+                var key = Key(irvr.SourceDeviceKey);
+                var device = SourceRangeSelections.Device(Hardware, station, key);
+                if (irvr.SourceDeviceKey != key) { irvr.SourceDeviceKey = key; changed = true; }
+                Apply(irvr.IrScan.CurrentRange, SourceRangeSelections.Reconcile(device, key, SourceRangeRole.Current, irvr.IrScan.CurrentRange),
+                    range => irvr.IrScan.CurrentRange = range);
+                Apply(irvr.VrScan.CurrentRange, SourceRangeSelections.Reconcile(device, key, SourceRangeRole.Current, irvr.VrScan.CurrentRange),
+                    range => irvr.VrScan.CurrentRange = range);
+                Apply(irvr.VrScan.VoltageRange, SourceRangeSelections.Reconcile(device, key, SourceRangeRole.Voltage, irvr.VrScan.VoltageRange),
+                    range => irvr.VrScan.VoltageRange = range);
             }
             return changed;
         }

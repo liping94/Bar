@@ -75,7 +75,6 @@
                     <Button
                         Grid.Column="2"
                         Command="{Binding CloseCommand}"
-                        AutomationProperties.Name="{DynamicResource UiCloseDialog}"
                         ToolTip="{DynamicResource UiCloseEsc2}"
                         Width="32"
                         MinHeight="32"
@@ -150,8 +149,7 @@
                             Style="{StaticResource AccountSelector}"
                             ItemsSource="{Binding Users}"
                             SelectedItem="{Binding SelectedUser}"
-                            DisplayMemberPath="Label"
-                            AutomationProperties.Name="{DynamicResource UiSwitchTo}" />
+                            DisplayMemberPath="Label" />
                         <TextBlock
                             Text="{Binding SelectedRole}"
                             FontSize="11"

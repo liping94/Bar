@@ -19,32 +19,41 @@
     <Grid PreviewKeyDown="MenuKeyDown">
         <ToggleButton
             x:Name="MenuToggle"
-            Style="{StaticResource StationDeviceMenuToggle}"
-            ToolTip="{Binding Header, ElementName=Menu}"
-            AutomationProperties.Name="{Binding Header, ElementName=Menu}">
-            <Path
-                Data="{Binding Icon, ElementName=Menu}"
-                Style="{StaticResource DeviceIcon}"
-                Stroke="{Binding Foreground, ElementName=MenuToggle}" />
+            IsChecked="{Binding IsOpen, ElementName=Menu, Mode=TwoWay}"
+            Style="{StaticResource StationDeviceMenuToggle}">
+            <StackPanel Orientation="Horizontal">
+                <Path
+                    Data="{StaticResource DeviceAddIcon}"
+                    Style="{StaticResource DeviceIcon}"
+                    Stroke="{Binding Foreground, ElementName=MenuToggle}"
+                    Width="14"
+                    Height="14"
+                    Margin="0,0,7,0" />
+                <TextBlock
+                    Text="{Binding Header, ElementName=Menu}"
+                    Foreground="{Binding Foreground, ElementName=MenuToggle}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
         </ToggleButton>
         <Popup
             x:Name="DevicePopup"
             PlacementTarget="{Binding ElementName=MenuToggle}"
             Placement="Bottom"
             VerticalOffset="4"
-            IsOpen="{Binding IsChecked, ElementName=MenuToggle, Mode=TwoWay}"
+            IsOpen="{Binding IsOpen, ElementName=Menu, Mode=TwoWay}"
             StaysOpen="{Binding IsMouseOver, ElementName=MenuToggle}"
             AllowsTransparency="True"
             PopupAnimation="None"
-            Opened="PopupOpened">
+            Opened="PopupOpened"
+            Closed="PopupClosed">
             <Border
                 x:Name="PopupSurface"
                 Background="{DynamicResource PopupBrush}"
-                CornerRadius="10"
-                Padding="12"
+                CornerRadius="8"
+                Padding="10"
                 Margin="8"
-                Width="360"
-                MaxHeight="420"
+                Width="412"
+                KeyboardNavigation.TabNavigation="Cycle"
                 PreviewKeyDown="MenuKeyDown">
                 <Border.Effect>
                     <DropShadowEffect
@@ -52,64 +61,11 @@
                         ShadowDepth="3"
                         Opacity=".25" />
                 </Border.Effect>
-                <Grid KeyboardNavigation.TabNavigation="Cycle">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock
-                        Text="{Binding Header, ElementName=Menu}"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource TextPrimaryBrush}"
-                        Margin="4,4,4,14" />
-                    <ScrollViewer
-                        Grid.Row="1"
-                        VerticalScrollBarVisibility="Auto"
-                        HorizontalScrollBarVisibility="Disabled"
-                        Style="{StaticResource HardwareEditorScrollViewer}">
-                        <ItemsControl
-                            x:Name="DeviceItems"
-                            ItemsSource="{Binding ItemsSource, ElementName=Menu}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button
-                                        Style="{StaticResource StationDeviceChoiceButton}"
-                                        Click="DeviceClicked"
-                                        AutomationProperties.Name="{Binding Name}"
-                                        ToolTip="{Binding Detail}">
-                                        <ContentControl
-                                            Content="{Binding}"
-                                            ContentTemplate="{StaticResource StationDeviceSummary}"
-                                            HorizontalContentAlignment="Stretch" />
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <!-- 图片不含文案；简短含义仅提供给悬浮提示与辅助功能。 -->
-                    <Image
-                        x:Name="EmptyDeviceImage"
-                        Grid.Row="1"
-                        Source="{StaticResource DeviceUnavailableImage}"
-                        Width="172"
-                        Height="132"
-                        Margin="0,16,0,24"
-                        Stretch="Uniform"
-                        ToolTip="{DynamicResource StationDeviceEmpty}"
-                        AutomationProperties.Name="{DynamicResource StationDeviceEmpty}">
-                        <Image.Style>
-                            <Style TargetType="Image">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasItems, ElementName=DeviceItems}" Value="False">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Image.Style>
-                    </Image>
-                </Grid>
+                <ContentControl
+                    Content="{Binding Candidates, ElementName=Menu}"
+                    ContentTemplate="{StaticResource StationDeviceCandidates}"
+                    HorizontalContentAlignment="Stretch"
+                    Focusable="False" />
             </Border>
         </Popup>
     </Grid>

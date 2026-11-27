@@ -108,7 +108,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
       {
          if (Mode == OperationMode.Independent)
             chip.Verdict = DisplayStationId is { } id && chip.Records.TryGetValue(id, out var record) ? record.Verdict : Language.LangService.Instance.GetValue("UiPending");
-         else if (Stages.Count == 0 || Stages.Any(s => !chip.Records.TryGetValue(s.StationId, out var r) || r.Measurement.Result.TestRunId != CurrentRunId))
+         else if (Stages.Count == 0 || Stages.Any(s => !chip.Records.TryGetValue(s.StationId, out var r) || r.Result.TestRunId != CurrentRunId))
             chip.Verdict = chip.Records.Count > 0 ? Language.LangService.Instance.GetValue("UiPartiallyCompleted") : Language.LangService.Instance.GetValue("UiPending");
          else chip.Verdict = chip.Records.Values.Any(r => r.Verdict == "NG") ? "NG"
             : chip.Records.Values.All(r => r.Verdict == "OK") ? "OK" : "未判定";

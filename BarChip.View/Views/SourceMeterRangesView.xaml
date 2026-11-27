@@ -46,11 +46,11 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <DockPanel
+        <Grid
             Grid.Row="1"
             Margin="0,0,0,16">
             <StackPanel
-                DockPanel.Dock="Right"
+                HorizontalAlignment="Right"
                 Orientation="Horizontal">
                 <Button
                     Content="{DynamicResource UiCopyFromDevice}"
@@ -66,11 +66,7 @@
                     Command="{Binding AddRangeCommand}"
                     MaxWidth="180" />
             </StackPanel>
-            <TextBlock
-                Text="{DynamicResource UiPendingValidation}"
-                Foreground="{DynamicResource WarningBrush}"
-                VerticalAlignment="Center" />
-        </DockPanel>
+        </Grid>
         <ScrollViewer
             x:Name="RangeRowsScroll"
             Grid.Row="2"
@@ -130,12 +126,10 @@
                                     </Grid.ColumnDefinitions>
                                     <CheckBox
                                         IsChecked="{Binding Enabled}"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="{DynamicResource UiEnableBin}" />
+                                        VerticalAlignment="Center" />
                                     <TextBlock
                                         Grid.Column="1"
                                         Text="{Binding RangeText}"
-                                        ToolTip="{Binding RangeText}"
                                         TextTrimming="CharacterEllipsis"
                                         FontWeight="SemiBold"
                                         VerticalAlignment="Center" />
@@ -152,16 +146,13 @@
                                         <TextBox
                                             x:Name="RangeAlias"
                                             Text="{Binding Alias,UpdateSourceTrigger=PropertyChanged}"
-                                            ToolTip="{Binding Alias}"
-                                            MaxLength="40"
-                                            AutomationProperties.Name="{DynamicResource UiBinName}" />
+                                            MaxLength="40" />
                                     </Grid>
                                     <RadioButton
                                         Grid.Column="3"
                                         IsChecked="{Binding IsDefault,Mode=TwoWay}"
                                         IsEnabled="{Binding Enabled}"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="{DynamicResource UiDefaultRange}" />
+                                        VerticalAlignment="Center" />
                                     <Button
                                         Grid.Column="4"
                                         Content="×"
@@ -171,7 +162,6 @@
                                         Padding="6"
                                         Style="{StaticResource ButtonSecondary}"
                                         ToolTip="{DynamicResource UiRemove}"
-                                        AutomationProperties.Name="{DynamicResource UiRemove}"
                                         VerticalAlignment="Center"
                                         Command="{Binding DataContext.RemoveCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}" />
@@ -180,14 +170,11 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock
-                    Text="{DynamicResource UiNoBins}"
-                    Foreground="{DynamicResource TextSecondaryBrush}"
-                    HorizontalAlignment="Center"
-                    Margin="0,28">
-                    <TextBlock.Style>
-                        <Style BasedOn="{StaticResource TextLayout}"
-                            TargetType="TextBlock">
+                <Image Margin="0,16">
+                    <Image.Style>
+                        <Style
+                            BasedOn="{StaticResource EmptyListIllustration}"
+                            TargetType="Image">
                             <Setter
                                 Property="Visibility"
                                 Value="Collapsed" />
@@ -201,8 +188,8 @@
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </Image.Style>
+                </Image>
             </StackPanel>
         </ScrollViewer>
     </Grid>

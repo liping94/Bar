@@ -1,8 +1,9 @@
+using BarChip.Flow.Metadata;
 using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "结束", Display = "流程正常走到结束节点时执行结果整理等收尾处理。", SupportsScript = true, IconGeometry = "M3,3 H15 V15 H3 Z")]
+[FlowAction(Id, "结束", Display = "流程正常走到结束节点时执行结果整理等收尾处理。", SupportsScript = true, IconGeometry = FlowActionIcon.EndGeometry)]
 public sealed class EndAction : BaseAction
 {
     public const string Id = "builtin.end";

@@ -50,7 +50,7 @@ public sealed class PlotActionChoiceViewModel(string id, string name, bool avail
     /// <summary>
     /// 状态说明。
     /// </summary>
-    [Language.LocalizedProperty] public string Status => OwnerName.Length > 0 ? Language.LangService.Instance.Format("UiLinked0", OwnerName) : !IsAvailable ? Language.LangService.Instance.GetValue("UiAssemblyNotLoaded") : IsAssociated ? Language.LangService.Instance.GetValue("UiLinked") : Language.LangService.Instance.GetValue("UiAvailableToLink");
+    [Language.LocalizedProperty] public string Status => OwnerName.Length > 0 ? Language.LangService.Instance.Format("UiLinked0", OwnerName) : !IsAvailable ? Language.LangService.Instance.GetValue("UiUnavailable") : IsAssociated ? Language.LangService.Instance.GetValue("UiLinked") : Language.LangService.Instance.GetValue("UiAvailableToLink");
 
     /// <summary>
     /// 设置 Action 来源的关联和占用状态。

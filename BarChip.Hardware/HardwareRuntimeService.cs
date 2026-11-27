@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BarChip.Hardware.Abstractions;
+using BarChip.Switches.Interfaces;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
 using TcpCommunication;
@@ -126,7 +127,7 @@ public sealed class HardwareRuntimeService : IDisposable
     public void Attach(HardwareDevice device, ICommunication connection, InstrumentConnectionMode connectionMode)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        if (device.Id == Guid.Empty || device.Kind is not (StationDeviceKinds.SourceMeter or StationDeviceKinds.Spectrometer))
+        if (device.Id == Guid.Empty || (!StationDeviceKeys.IsDeviceKind(device.Kind) || device.Kind == StationDeviceKinds.MotionController))
             throw new ArgumentException("设备 ID 或类型无效。", nameof(device));
         if (!Enum.IsDefined(typeof(InstrumentConnectionMode), connectionMode))
             throw new ArgumentOutOfRangeException(nameof(connectionMode));
@@ -263,7 +264,8 @@ public sealed class HardwareRuntimeService : IDisposable
                 {
                     var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed!, entry.ConnectionMode), linked.Token)
                         .ConfigureAwait(false);
-                    if (entry.Device.Kind == StationDeviceKinds.SourceMeter ? driver is not ISourceMeter : driver is not ISpectrometer)
+                    var contract = HardwareModelCatalog.DriverContract(entry.Device.Kind) ?? typeof(ISpectrometer);
+                    if (!contract.IsInstanceOfType(driver))
                     {
                         DisposeDriver(driver);
                         throw new InvalidOperationException($"设备“{entry.Device.Name}”的工厂返回了错误的驱动类型。");
@@ -492,6 +494,10 @@ public sealed class HardwareRuntimeService : IDisposable
         /// <param name="key">用于查找或绑定的键。</param>
         /// <returns>运动控制通信客户端。</returns>
         public ITcpCommunicationClient GetMotionController(string key) => Motion(GetEntry(key, StationDeviceKinds.MotionController));
+
+        public IOpticalSwitch GetOpticalSwitch(string key) => (IOpticalSwitch)GetEntry(key, StationDeviceKinds.OpticalSwitch).Driver!;
+
+        public IElectricalSwitch GetElectricalSwitch(string key) => (IElectricalSwitch)GetEntry(key, StationDeviceKinds.ElectricalSwitch).Driver!;
         /// <summary>
         /// 运动控制器接口。
         /// </summary>

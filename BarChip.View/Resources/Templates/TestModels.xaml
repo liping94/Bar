@@ -24,7 +24,6 @@
         <TextBlock
             d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}"
             Text="{Binding FileName}"
-            ToolTip="{Binding FileName}"
             Foreground="{DynamicResource TextPrimaryBrush}"
             VerticalAlignment="Center"
             TextTrimming="CharacterEllipsis" />

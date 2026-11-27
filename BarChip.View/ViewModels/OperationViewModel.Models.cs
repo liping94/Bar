@@ -111,7 +111,6 @@ public partial class OperationViewModel
         foreach (var source in _spectralSources.Values) CollectionChangedEventManager.RemoveHandler(source, SpectralChanged);
         _spectralSources.Clear();
         CloseChart();
-        SelectedResult = null;
         SelectedStation = null;
         DetailTab = 0;
         foreach (var station in Stations) station.Temperature.Dispose();

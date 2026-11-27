@@ -22,7 +22,7 @@ public sealed class TemperatureReadingBrushConverter : IMultiValueConverter
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         var hex = values.ElementAtOrDefault(0) as string;
-        var color = (Color)ColorConverter.ConvertFromString(TemperatureCondition.IsValidColor(hex) ? hex! : TemperatureCondition.DefaultDisplayColor);
+        var color = (Color)ColorConverter.ConvertFromString(TemperatureDisplaySettings.IsValidColor(hex) ? hex! : TemperatureDisplaySettings.DefaultDisplayColor);
         if (values.ElementAtOrDefault(1) is SolidColorBrush background)
         {
             var target = Contrast(Colors.Black, background.Color) >= Contrast(Colors.White, background.Color) ? Colors.Black : Colors.White;

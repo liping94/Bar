@@ -2,6 +2,8 @@
 
 `FlowEngine` 是一个工控流程执行引擎，目标框架为 `netstandard2.0`。
 
+本页示例自定义业务数据来演示引擎。PSS BAR 的业务层使用 `OperationExecutionService` 把保存的流程图变成可执行工位定义，并建立每颗 Chip 的执行范围。开发应用内 Action 时使用 [Flow 的完整 Action 示例](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)。
+
 一个流程由多个工位组成；工位按添加顺序串行执行；工位中的 Action 也按添加顺序串行执行。每个 Action 都是业务方自行实现的异步任务。
 
 ```text
@@ -170,6 +172,7 @@ if (result.State == FlowExecutionState.Failed)
 执行结果状态包括：
 
 - `Completed`：全部工位和 Action 执行完成。
+- `EndedEarly`：业务调用 `context.EndFlow(reason)` 后结束普通步骤并运行收尾处理。
 - `Cancelled`：调用 `Stop()` 或外部取消令牌触发终止。
 - `Failed`：任一 Action 抛出异常，后续 Action 和工位不再执行。
 

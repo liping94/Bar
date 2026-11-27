@@ -161,10 +161,6 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     public bool IsError { get; private set => SetProperty(ref field, value); }
     /// <summary>
-    /// 错误详细信息。
-    /// </summary>
-    public string ErrorDetail { get; private set => SetProperty(ref field, value); } = "";
-    /// <summary>
     /// 是否存在未保存修改。
     /// </summary>
     public bool HasUnsavedChanges => Stations.Any(s => s.IsDirty);
@@ -186,7 +182,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         if (IsBusy) return;
         IsBusy = true;
         try { await _context.InitParam; AttachSource(); await TemperatureCalibration.InitializeAsync(); _initialized = true; MessageKey = ""; }
-        catch (Exception ex) { ShowMessage("CalLoadError", true, ex.Message); }
+        catch (Exception ex) { Serilog.Log.Error(ex, "加载校准参数失败"); ShowMessage("CalLoadError", true); }
         finally { IsBusy = false; }
     }
     /// <summary>
@@ -199,7 +195,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         if (IsBusy) return;
         IsBusy = true;
         try { await _context.RetryInitializationAsync(); AttachSource(); await TemperatureCalibration.InitializeAsync(); _initialized = true; MessageKey = ""; }
-        catch (Exception ex) { ShowMessage("CalLoadError", true, ex.Message); }
+        catch (Exception ex) { Serilog.Log.Error(ex, "加载校准参数失败"); ShowMessage("CalLoadError", true); }
         finally { IsBusy = false; }
     }
     /// <summary>
@@ -315,8 +311,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="key">用于查找或绑定的键。</param>
     /// <param name="error">错误信息。</param>
-    /// <param name="detail">详细信息。</param>
-    private void ShowMessage(string key, bool error = false, string detail = "") { IsError = error; ErrorDetail = detail; MessageKey = key; }
+    private void ShowMessage(string key, bool error = false) { IsError = error; MessageKey = key; }
     /// <summary>
     /// 更新当前选择的档位或显示范围。
     /// </summary>
@@ -403,7 +398,8 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         catch (Exception ex)
         {
             foreach (var item in original) item.Key.Station.Calibration = item.Value;
-            ShowMessage("CalSaveError", true, ex.Message); throw;
+            Serilog.Log.Error(ex, "保存校准参数失败");
+            ShowMessage("CalSaveError", true); throw;
         }
         finally { IsBusy = false; }
     }

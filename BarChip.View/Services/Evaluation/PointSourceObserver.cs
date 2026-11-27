@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.Common.Models;
+using Condition = BarChip.Common.Models.Conditions.Condition;
 
 namespace BarChip.View.Services.Evaluation;
 
@@ -28,13 +29,23 @@ public sealed class PointSourceObserver : IDisposable
         Add(_station);
         foreach (var source in _sources)
         {
-            var owner = source.Owner(_station); Add(owner);
-            if (owner is null) continue;
+            // 观察共享的计量类别列表，添加或替换已登记的类别时重新绑定。
+            if (source.MeteringType is not null && source.Property.GetValue(_station) is Condition metering)
+            {
+                Add(metering);
+                AddCollection(metering.Items);
+            }
+            Add(source.Owner(_station));
             var items = source.Items(_station);
-            if (items is INotifyCollectionChanged collection && _collections.Add(collection))
-                CollectionChangedEventManager.AddHandler(collection, CollectionChanged);
+            AddCollection(items);
             if (items is not null) foreach (var point in items) Add(point);
         }
+    }
+
+    private void AddCollection(object? value)
+    {
+        if (value is INotifyCollectionChanged collection && _collections.Add(collection))
+            CollectionChangedEventManager.AddHandler(collection, CollectionChanged);
     }
 
     private void Add(object? value)

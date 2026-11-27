@@ -65,7 +65,7 @@ Ith 只开放电流条件且对应模型支持的选项。切到功率或电压�
 - `treeLayout`、`sheetLayout`、`editorLayout`、`cardsLayout` 只负责布局。搜索和连续编辑重绘时恢复焦点与滚动位置。
 - `validSessions` / `validConditions` 读取保存内容前校验结构、编号唯一性、条件能力、共享算法、枚举选项与数值有效性。所有动态文本经 `esc` 转义。
 - `requestEditPaint` 在鼠标点击或 Tab 焦点转移完成后再重绘，避免正在点击的下一个输入框被替换。关闭模态框后清理表单，避免隐藏输入框与当前页面出现重复 ID。
-- 项目落地时复用 `StationPageViewModel` 的工位切换、现有 `ConditionItem`、`ConditionBaseItem` 和 `VoltageCondition`；不要直接导入原型的行对象或浏览器存储。
+- 项目落地时复用 `StationPageViewModel` 的工位切换、现有 `ConditionItem` 和 `ConditionBaseItem`，Vf 条目由计量条件按 `DataType.Vf` 查找。不要直接导入原型的行对象或浏览器存储。
 - WPF 使用共享 Style / DataTemplate，设置 `d:DataContext`；大量行使用虚拟化列表。不同条件通过模板选择器呈现，避免横向扩出大量空列。桌面端详情停靠，较窄时浮层编辑。
 - 实际通知和确认统一使用已有 `HomePage` Token。原型的浏览器提示仅用于演示。
 

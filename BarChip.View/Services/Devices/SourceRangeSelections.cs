@@ -2,9 +2,10 @@ using System.Globalization;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
-using Instrument.Metadata;
+using BarChip.Hardware;
 using Instrument.Models;
 using Instrument.Units;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.Services.Devices;
 
@@ -27,8 +28,8 @@ public static class SourceRangeSelections
     /// </summary>
     /// <param name="device">设备配置。</param>
     /// <returns>匹配的设备型号描述；未找到时为 null。</returns>
-    public static InstrumentModelDescriptor? Model(HardwareInfo? device) => device is null ? null :
-        InstrumentModelCatalog.BuiltIn.Find(device.ModelId);
+    public static HardwareModelDescriptor? Model(HardwareInfo? device) => device is null ? null :
+        HardwareModelCatalog.BuiltIn.Find(device.ModelId, StationDeviceKinds.SourceMeter);
     /// <summary>
     /// 取得当前角色实际可用的档位。
     /// </summary>
@@ -38,7 +39,9 @@ public static class SourceRangeSelections
     {
         if (device.SourceRanges is { } profile) return profile.Entries;
         // 旧文件保留现有业务候选；不把候选伪装为已验证能力，也不自动写回硬件配置。
-        return Model(device)?.Ranges.Select(ConfiguredSourceRange.From).ToArray() ?? Array.Empty<ConfiguredSourceRange>();
+        var model = Model(device);
+        return model is null ? Array.Empty<ConfiguredSourceRange>()
+            : SourceRangeCapabilities.ForDriver(model.DriverType).Definitions.Select(ConfiguredSourceRange.From).ToArray();
     }
     /// <summary>
     /// 创建用于界面选择的档位项。
@@ -47,11 +50,16 @@ public static class SourceRangeSelections
     /// <param name="device">设备配置。</param>
     /// <param name="key">用于查找或绑定的键。</param>
     /// <returns>界面可选择的源表档位引用。</returns>
-    public static InstrumentRange Choice(ConfiguredSourceRange range, HardwareInfo device, string key) => new((double)range.Value, UnitCatalog.Parse(range.UnitCode).Symbol)
+    public static InstrumentRange Choice(ConfiguredSourceRange range, HardwareInfo device, string key)
     {
-        RangeId = range.Id, ModelId = Model(device)?.Id, CapabilityVersion = device.SourceRanges?.CapabilityVersion ?? Model(device)?.CapabilityVersion,
-        DeviceKey = key, ExactValue = range.Value
-    };
+        var model = Model(device);
+        var capabilityVersion = model is null ? null : SourceRangeCapabilities.ForDriver(model.DriverType).Version;
+        return new((double)range.Value, UnitCatalog.Parse(range.UnitCode).Symbol)
+        {
+            RangeId = range.Id, ModelId = model?.Id, CapabilityVersion = device.SourceRanges?.CapabilityVersion ?? capabilityVersion,
+            DeviceKey = key, ExactValue = range.Value
+        };
+    }
     /// <summary>
     /// 生成当前条件可选的档位列表。
     /// </summary>
@@ -122,11 +130,12 @@ public static class SourceRangeSelections
         if (requireVerified)
         {
             var model = Model(device);
-            var definition = model?.Ranges.SingleOrDefault(r => r.Id == matches[0].Id && r.Role == role && r.Verified);
-            if (model?.ImplementsSourceMeter != true || (device.SourceRanges?.CapabilityVersion ?? model.CapabilityVersion) != model.CapabilityVersion
+            var capabilities = model is null ? null : SourceRangeCapabilities.ForDriver(model.DriverType);
+            var definition = capabilities?.Definitions.SingleOrDefault(r => r.Id == matches[0].Id && r.Role == role && r.Verified);
+            if (capabilities is null || (device.SourceRanges?.CapabilityVersion ?? capabilities.Version) != capabilities.Version
                 || definition is null || string.IsNullOrWhiteSpace(definition.ProtocolKey) || definition.ProtocolKey != matches[0].ProtocolKey ||
                 definition.BaseValue != UnitCatalog.ParseValue(matches[0].Value,matches[0].UnitCode,SourceRangeRoles.Get(role).Quantity).BaseValue)
-                return Language.LangService.Instance.Format("Ui0RequiresDriverProtocolValidationAndCannotBeUsed", SourceRangeRoles.Get(role).Title);
+                return Language.LangService.Instance.Format("Ui0UnavailableForMeasurement", SourceRangeRoles.Get(role).Title);
         }
         return "";
     }
@@ -144,11 +153,20 @@ public static class SourceRangeSelections
             yield return (liv.SourceDeviceKey,SourceRangeRole.Power,liv.PowerRange,Language.LangService.Instance.GetValue("UiLIVPower"));
             yield return (liv.SourceDeviceKey,SourceRangeRole.Backlight,liv.BacklightRange,Language.LangService.Instance.GetValue("UiLIVBackPower"));
         }
+        if (station.SoaCondition is { } soa)
+            yield return (station.LivCondition?.SourceDeviceKey ?? soa.CurrentRange?.DeviceKey ?? "smu1", SourceRangeRole.Current,
+                soa.CurrentRange, Language.LangService.Instance.GetValue("TsvMenuSoa"));
         if (station.EaCondition is { } ea)
         {
             yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection,Language.LangService.Instance.GetValue("UiEAFrontPower"));
             yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection,Language.LangService.Instance.GetValue("UiEABackPower"));
             yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection,Language.LangService.Instance.GetValue("UiEACurrent"));
+        }
+        if (station.IrVrCondition is { } irvr)
+        {
+            yield return (irvr.SourceDeviceKey, SourceRangeRole.Current, irvr.IrScan.CurrentRange, "Ir-LD");
+            yield return (irvr.SourceDeviceKey, SourceRangeRole.Current, irvr.VrScan.CurrentRange, "Vr-LD");
+            yield return (irvr.SourceDeviceKey, SourceRangeRole.Voltage, irvr.VrScan.VoltageRange, "Vr-LD");
         }
     }
 }

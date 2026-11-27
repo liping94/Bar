@@ -34,7 +34,7 @@
 
 例如，`CalibrationStationEditor` 改为 `CalibrationStationEditorViewModel`，`PlotTypeEditor` 改为 `PlotTypeEditorViewModel`，`GradeResultPresentation` 改为 `GradeResultViewModel`。`HardwareCreationInfo` 实际维护可编辑字段、型号选择和联动通知，因此改为独立的 `HardwareCreationViewModel`，继续承担硬件对话框的编辑状态。
 
-`OperationChartRowViewModel` 和 `CalibrationMeasurementViewModel` 组合子 ViewModel，`OperationResultRowViewModel` 组织结果行的格式化展示及图表实例，保留在界面状态层。纯日志 `OperationLog`、筛选项 `OperationFilter` 等移入 `Models`。这些目录都属于 `BarChip.View`，可供业务层复用的测量和判定实体继续由 `BarChip.Common` 等原有项目维护。
+`OperationChartRowViewModel` 和 `CalibrationMeasurementViewModel` 组合子 ViewModel；`OperationResultRowViewModel` 组织单颗 Chip 的结果快照、判定 / 分档格式及实际指标列，保留在界面状态层，不再持有料盒 ViewModel、图表实例或原始曲线。结果表的选择与筛选不驱动图表刷新，已移除历史查询页面及其 ViewModel。纯日志 `OperationLog`、筛选项 `OperationFilter` 等移入 `Models`。这些目录都属于 `BarChip.View`，可供业务层复用的测量和判定实体继续由 `BarChip.Common` 等原有项目维护。
 
 ## 校验边界
 

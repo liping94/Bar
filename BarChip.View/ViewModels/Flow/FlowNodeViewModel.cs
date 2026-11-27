@@ -1,7 +1,6 @@
 using BarChip.Flow.Configuration;
 using BarChip.Flow.Metadata;
 using BarChip.Flow.Runtime;
-using BarChip.View.Services.Flow;
 using System.Windows;
 using BarChip.Flow.Actions;
 using FlowEngine;
@@ -88,9 +87,10 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
     /// <summary>
     /// 描述信息。
     /// </summary>
-    [Language.LocalizedProperty] public string Description => IsMissing ? Language.LangService.Instance.Format("UiActionNotFound0ConfigurationIsRetainedRestoreThe", Model.GetActionId())
+    [Language.LocalizedProperty] public string Description => IsMissing ? Language.LangService.Instance.GetValue("UiChooseAvailableFlowAction")
         : IsBoundary ? (Model.Kind == FlowNodeKind.Start ? Language.LangService.Instance.GetValue("UiRunTheStartHandlerBeforeSubsequentSteps") : Language.LangService.Instance.GetValue("UiRunsWhenTheEndNodeIsReachedNormallySkipped"))
-            + (Descriptor is null ? Language.LangService.Instance.GetValue("UiBindAnActionOrWriteACScript") : "\n" + Language.LangService.Instance.TranslateDisplay(Descriptor.Display)) : Language.LangService.Instance.TranslateDisplay(Descriptor?.Display) ?? "";
+            + (Descriptor is null ? Language.LangService.Instance.GetValue("UiBindAnActionOrWriteACScript") : "\n" + FlowActionLibraryItemViewModel.Describe(Descriptor))
+        : Descriptor is null ? "" : FlowActionLibraryItemViewModel.Describe(Descriptor);
     /// <summary>
     /// 流程执行提示。
     /// </summary>
@@ -99,15 +99,12 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
     /// <summary>
     /// 图标资源。
     /// </summary>
-    public FlowActionIcon Icon => Model.Kind switch
+    public FlowActionIconSource Icon => Model.Kind switch
     {
-        FlowNodeKind.Start => FlowActionIcon.Start, FlowNodeKind.End => FlowActionIcon.End,
-        _ => FlowActionIcon.For(Descriptor)
+        FlowNodeKind.Start => FlowActionIconSource.Start,
+        FlowNodeKind.End => FlowActionIconSource.End,
+        _ => FlowActionIconSource.For(Descriptor)
     };
-    /// <summary>
-    /// 图标提示文字。
-    /// </summary>
-    [Language.LocalizedProperty] public string IconToolTip => Icon.Warning is { } warning ? $"{Description}\n{warning}" : Description;
     /// <summary>
     /// 可选运行模式。
     /// </summary>
@@ -165,7 +162,7 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
             Parameters = Descriptor?.Parameters.Select(p => new FlowParameterViewModel(Model, p, _changed)).ToArray()
                 ?? Array.Empty<FlowParameterViewModel>();
             foreach (var property in new[] { nameof(BoundaryActionId), nameof(Descriptor), nameof(Parameters), nameof(IsMissing),
-                         nameof(Description), nameof(IconToolTip), nameof(ModeLabel), nameof(Subtitle) }) RaisePropertyChanged(property);
+                         nameof(Description), nameof(ModeLabel), nameof(Subtitle) }) RaisePropertyChanged(property);
             _changed();
         }
     }
@@ -218,11 +215,11 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
         set { if (!double.IsFinite(value)) return; value = Math.Clamp(value, 160, 720); if (Width == value) return; Model.Width = value; RaisePropertyChanged(); _changed(); }
     }
     /// <summary>
-    /// 高度。
+    /// 节点高度，缩放尺寸时为底部异常出口保留完整显示空间。
     /// </summary>
     public double Height
     {
-        get => double.IsFinite(Model.Height) ? Math.Clamp(Model.Height, 76, 400) : 76;
-        set { if (!double.IsFinite(value)) return; value = Math.Clamp(value, 76, 400); if (Height == value) return; Model.Height = value; RaisePropertyChanged(); _changed(); }
+        get => double.IsFinite(Model.Height) ? Math.Clamp(Model.Height, FlowNode.MinimumHeight, 400) : FlowNode.MinimumHeight;
+        set { if (!double.IsFinite(value)) return; value = Math.Clamp(value, FlowNode.MinimumHeight, 400); if (Height == value) return; Model.Height = value; RaisePropertyChanged(); _changed(); }
     }
 }

@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Threading;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
+using BarChip.View.Services.Devices;
 
 namespace BarChip.View.ViewModels;
 
@@ -13,6 +15,7 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
 {
     private readonly Dispatcher _dispatcher;
     private TemperatureCondition? _parameters;
+    private TemperatureDisplaySettings? _appearance;
     private double? _reading;
     private bool _disposed;
 
@@ -37,8 +40,8 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
     /// <summary>
     /// 十六进制颜色文本。
     /// </summary>
-    public string ColorHex => TemperatureCondition.IsValidColor(_parameters?.DisplayColor)
-        ? _parameters!.DisplayColor : TemperatureCondition.DefaultDisplayColor;
+    public string ColorHex => TemperatureDisplaySettings.IsValidColor(_appearance?.DisplayColor)
+        ? _appearance!.DisplayColor : TemperatureDisplaySettings.DefaultDisplayColor;
     /// <summary>
     /// 引用信息的显示文本。
     /// </summary>
@@ -48,7 +51,7 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
     /// 运行状态。
     /// </summary>
     public StationTemperatureState State => !HasReading ? StationTemperatureState.NoReading
-        : _parameters is null || _parameters.GetValidationError() is not null ? StationTemperatureState.InvalidConfiguration
+        : _parameters is null || _parameters.GetValidationError(_appearance) is not null ? StationTemperatureState.InvalidConfiguration
         : !_parameters.IsControlled ? StationTemperatureState.Uncontrolled
         : _reading < _parameters.TargetTemperature + _parameters.LowerTolerance ? StationTemperatureState.BelowRange
         : _reading > _parameters.TargetTemperature + _parameters.UpperTolerance ? StationTemperatureState.AboveRange
@@ -69,7 +72,7 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
     /// 控件提示文字。
     /// </summary>
     [Language.LocalizedProperty] public string ToolTip => Language.LangService.Instance.Format("UiActualTemperature0C1", DisplayValue, ReferenceText)
-        + (_parameters?.GetValidationError() is { } error ? error
+        + (_parameters?.GetValidationError(_appearance) is { } error ? error
             : _parameters?.IsControlled == true ? Language.LangService.Instance.Format("UiAllowedRange00To10C", _parameters.TargetTemperature + _parameters.LowerTolerance, _parameters.TargetTemperature + _parameters.UpperTolerance)
             : Language.LangService.Instance.GetValue("UiDisplayMeasuredTemperatureOnly"))
         + (HasReading ? Language.LangService.Instance.Format("UiTemperatureStatus0", StateText) : "");
@@ -78,17 +81,21 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
     /// 同步配置与当前来源的有效状态。
     /// </summary>
     /// <param name="parameters">配置参数。</param>
-    internal void Synchronize(TemperatureCondition parameters)
+    /// <param name="appearance">当前工位的温度显示配置。</param>
+    internal void Synchronize(TemperatureCondition parameters, TemperatureDisplaySettings? appearance = null)
     {
         if (!_dispatcher.CheckAccess())
         {
-            if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke(new Action(() => Synchronize(parameters)));
+            if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke(new Action(() => Synchronize(parameters, appearance)));
             return;
         }
-        if (_disposed || ReferenceEquals(_parameters, parameters)) return;
+        if (_disposed || ReferenceEquals(_parameters, parameters) && ReferenceEquals(_appearance, appearance)) return;
         if (_parameters is not null) PropertyChangedEventManager.RemoveHandler(_parameters, ParametersChanged, "");
+        if (_appearance is not null) PropertyChangedEventManager.RemoveHandler(_appearance, ParametersChanged, "");
         _parameters = parameters;
+        _appearance = appearance;
         PropertyChangedEventManager.AddHandler(parameters, ParametersChanged, "");
+        if (_appearance is not null) PropertyChangedEventManager.AddHandler(_appearance, ParametersChanged, "");
         Refresh();
     }
 
@@ -138,5 +145,6 @@ public sealed class StationTemperatureViewModel : Share.Localization.LocalizedBi
     {
         _disposed = true;
         if (_parameters is not null) PropertyChangedEventManager.RemoveHandler(_parameters, ParametersChanged, "");
+        if (_appearance is not null) PropertyChangedEventManager.RemoveHandler(_appearance, ParametersChanged, "");
     }
 }

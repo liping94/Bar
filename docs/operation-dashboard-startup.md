@@ -1,5 +1,7 @@
 # 首页顶部及加载验收（2026-10-22）
 
+> 历史验收记录。当前启动与按需加载入口见[应用说明](../BarChip.App/README.md)和 [View 模块说明](../BarChip.View/README.md)。
+
 入口：`BarChip.View.Views.OperationView`。视觉基准：`prototypes/operation-dashboard.html`。
 
 ## 交付

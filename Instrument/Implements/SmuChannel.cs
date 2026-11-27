@@ -73,8 +73,8 @@ public abstract class SmuChannel
                     throw new InstrumentCommandException("设备返回的测量点数量或数据无效。");
                 _lastResult = result with
                 {
-                    Points = Array.AsReadOnly(result.Points.ToArray()),
-                    RawResponses = Array.AsReadOnly(result.RawResponses.ToArray())
+                    Points = Array.AsReadOnly([.. result.Points]),
+                    RawResponses = Array.AsReadOnly([.. result.RawResponses])
                 };
                 if (Configuration.Sweep is not null)
                 {

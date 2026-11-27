@@ -7,6 +7,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:security="clr-namespace:BarChip.PermissionControl"
     xmlns:vm="clr-namespace:BarChip.PermissionControl.ViewModels"
     xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -51,8 +52,7 @@
                             IsThreeState="True"
                             IsChecked="{Binding IsSelected,Mode=TwoWay}"
                             IsEnabled="{Binding CanEdit}"
-                            Margin="16,0,8,0"
-                            AutomationProperties.Name="{Binding Name}" />
+                            Margin="16,0,8,0" />
                         <TextBlock
                             DockPanel.Dock="Right"
                             Text="{Binding Summary}"
@@ -121,8 +121,7 @@
                         Margin="0 -5 0 0"
                         Height="32"
                         FontSize="22"
-                        Style="{StaticResource ButtonDefault}"
-                        AutomationProperties.Name="{DynamicResource UiCloseUsersAndRoles}" />
+                        Style="{StaticResource ButtonDefault}" />
                 </Grid>
                 <TabControl
                     Grid.Row="1"
@@ -166,10 +165,10 @@
                                     Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
                                     Margin="18,0,18,12"
                                     MinHeight="35"
-                                    ToolTip="{DynamicResource UiSearchNamesOrAccounts}"
-                                    AutomationProperties.Name="{DynamicResource UiSearchUsers}" />
+                                    ToolTip="{DynamicResource UiSearchNamesOrAccounts}" />
                                 <ListBox
                                     Grid.Row="2"
+                                    behaviors:ListEmptyState.Show="True"
                                     ItemsSource="{Binding FilteredUsers}"
                                     SelectedItem="{Binding SelectedUser,Mode=TwoWay}"
                                     Margin="8,0,8,12"
@@ -246,8 +245,7 @@
                                     <PasswordBox
                                         x:Name="UserPasswordBox"
                                         MinHeight="36"
-                                        PasswordChanged="PasswordChanged"
-                                        AutomationProperties.Name="{DynamicResource UiInitialOrResetPassword}" />
+                                        PasswordChanged="PasswordChanged" />
                                     <TextBlock
                                         Text="{DynamicResource UiAssignRolesMultipleSelection}"
                                         Style="{StaticResource UsersRolesSection}" />
@@ -329,6 +327,7 @@
                                 </DockPanel>
                                 <ListBox
                                     Grid.Row="1"
+                                    behaviors:ListEmptyState.Show="True"
                                     ItemsSource="{Binding Roles}"
                                     SelectedItem="{Binding SelectedRole,Mode=TwoWay}"
                                     Margin="8,0"

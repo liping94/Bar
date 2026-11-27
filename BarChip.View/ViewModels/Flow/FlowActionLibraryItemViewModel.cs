@@ -1,5 +1,4 @@
 using BarChip.Flow.Metadata;
-using BarChip.View.Services.Flow;
 
 namespace BarChip.View.ViewModels.Flow;
 
@@ -20,13 +19,25 @@ public sealed class FlowActionLibraryItemViewModel(FlowActionDescriptor descript
     /// <summary>
     /// 界面说明文字。
     /// </summary>
-    [Language.LocalizedProperty] public string Display => Language.LangService.Instance.TranslateDisplay(Descriptor.Display);
+    [Language.LocalizedProperty] public string Display => Describe(Descriptor);
     /// <summary>
     /// 图标资源。
     /// </summary>
-    public FlowActionIcon Icon => FlowActionIcon.For(Descriptor);
+    public FlowActionIconSource Icon => FlowActionIconSource.For(Descriptor);
     /// <summary>
     /// 控件提示文字。
     /// </summary>
-    [Language.LocalizedProperty] public string ToolTip => Language.LangService.Instance.Format("Ui0ClickForUsageDragOntoTheCanvasIn", Display) + (Icon.Warning is { } warning ? $"\n{warning}" : "");
+    [Language.LocalizedProperty] public string ToolTip => Language.LangService.Instance.Format("Ui0ClickForUsageDragOntoTheCanvasIn", Display);
+
+    internal static string Describe(FlowActionDescriptor descriptor)
+    {
+        var language = Language.LangService.Instance;
+        var display = language.TranslateDisplay(descriptor.Display);
+        return descriptor.Metadata.Availability switch
+        {
+            FlowEngine.FlowActionAvailability.Demonstration => language.Format("UiFlowActionSimulated", display),
+            FlowEngine.FlowActionAvailability.Unimplemented => language.Format("UiFlowActionUnavailable", display),
+            _ => display
+        };
+    }
 }

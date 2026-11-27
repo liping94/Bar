@@ -130,6 +130,15 @@ public sealed record PlotSeriesDefinition
     public bool Visible { get; init; } = true;
 }
 
+/// <summary>同一测量点的叠加曲线共用这些覆盖项，空值沿用自动配色或 Series 设置。</summary>
+public sealed record PlotOverlapPointStyle
+{
+    public string? Color { get; init; }
+    public bool IsVisible { get; init; } = true;
+    public PlotLineStyle? LineStyle { get; init; }
+    public double? LineWidth { get; init; }
+}
+
 /// <summary>
 /// 共享的是参数值；轴对象、数据数组和运行视口始终属于各图表实例。
 /// </summary>
@@ -167,6 +176,10 @@ public sealed record PlotTypeDefinition
     /// 图例位置。
     /// </summary>
     public PlotLegendPosition LegendPosition { get; init; }
+    /// <summary>是否显示叠加图的点位图例。</summary>
+    public bool ShowOverlapLegend { get; init; } = true;
+    /// <summary>叠加图的点位图例位置。</summary>
+    public PlotLegendPosition OverlapLegendPosition { get; init; } = PlotLegendPosition.BottomRight;
     /// <summary>
     /// 同侧 Y 轴的最小水平间距（像素）；0 表示按标题和刻度自动布局。
     /// </summary>
@@ -187,6 +200,8 @@ public sealed record PlotTypeDefinition
     /// 曲线系列配置集合。
     /// </summary>
     public PlotSeriesDefinition[] Series { get; init; } = [];
+    /// <summary>叠加图的曲线设置，按当前工位的测量点 ID 保存。</summary>
+    public Dictionary<Guid, PlotOverlapPointStyle> OverlapPointStyles { get; init; } = new();
     /// <summary>
     /// 与此曲线类型关联的 Action 目录键集合。
     /// </summary>
@@ -203,6 +218,7 @@ public sealed record PlotTypeDefinition
     {
         Axes = Axes.Select(a => a with { }).ToArray(),
         Series = Series.Select(s => s with { }).ToArray(),
+        OverlapPointStyles = new(OverlapPointStyles),
         ActionIds = ActionIds?.ToArray() ?? []
     };
 }
@@ -234,6 +250,10 @@ public static class PlotConfigurationRules
     /// <param name="value">待处理的值。</param>
     /// <returns>颜色是否为有效的十六进制颜色值的判断结果。</returns>
     public static bool ValidColor(string? value) => value is not null && Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$");
+    internal static bool ValidOverlapPointStyle(PlotOverlapPointStyle? style) => style is not null
+        && (style.Color is null || ValidColor(style.Color))
+        && (style.LineStyle is not { } pattern || Enum.IsDefined(pattern))
+        && (style.LineWidth is not { } width || double.IsFinite(width) && width is >= .5 and <= 8);
     /// <summary>
     /// 解析并检查输入的数值。
     /// </summary>
@@ -251,9 +271,11 @@ public static class PlotConfigurationRules
         if (type is null || !ValidId(type.ConfigId)) return Language.LangService.Instance.GetValue("UiConfigurationIDsMustStartWithALetterAndContain");
         if (string.IsNullOrWhiteSpace(type.Name) || type.Name.Length > 60) return Language.LangService.Instance.GetValue("UiTypeNameIsRequiredAndCannotExceed60Characters");
         if (type.Title is null || type.Title.Length > 80 || type.Subtitle is null || type.Subtitle.Length > 100) return Language.LangService.Instance.GetValue("UiChartTitleOrSubtitleIsTooLong");
-        if (!Enum.IsDefined(type.LegendPosition)) return Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
+        if (!Enum.IsDefined(type.LegendPosition) || !Enum.IsDefined(type.OverlapLegendPosition)) return Language.LangService.Instance.GetValue("UiInvalidLegendPosition");
         if (!double.IsFinite(type.YAxisSpacing) || type.YAxisSpacing is < 0 or > 200) return Language.LangService.Instance.GetValue("UiYAxisSpacingMustBeBetween0And200");
         if (type.Axes is null || type.Series is null || type.ActionIds is null || type.Axes.Length > 100 || type.Series.Length > 100 || type.ActionIds.Length > 100) return Language.LangService.Instance.GetValue("UiEachTypeSupportsUpTo100Axes100Series");
+        if (type.OverlapPointStyles is null || type.OverlapPointStyles.Any(entry => entry.Key == Guid.Empty || !ValidOverlapPointStyle(entry.Value)))
+            return Language.LangService.Instance.GetValue("UiInvalidOverlapPointStyle");
         if (type.ActionIds.Any(id => !ValidId(id)) || type.ActionIds.Distinct(StringComparer.Ordinal).Count() != type.ActionIds.Length) return Language.LangService.Instance.GetValue("UiInvalidOrDuplicateChartKey");
         if (type.Axes.Any(a => a is null) || type.Series.Any(s => s is null)) return Language.LangService.Instance.GetValue("UiConfigurationContainsEmptyEntries");
         if (type.Axes.Select(a => a.Id).Distinct().Count() != type.Axes.Length || type.Series.Select(s => s.Id).Distinct().Count() != type.Series.Length) return Language.LangService.Instance.GetValue("UiDuplicateAxisOrSeriesID");

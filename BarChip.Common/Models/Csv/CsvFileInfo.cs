@@ -6,16 +6,16 @@ namespace BarChip.Common.Models.Csv;
 /// </summary>
 public sealed record CsvFileInfo
 {
-    [CsvField("UiBarID", basic: true)] public string? BarId { get; init; }
-    [CsvField("UiBarName")] public string? BarName { get; init; }
-    [CsvField("UiProductModel", basic: true)] public string? Product { get; init; }
-    [CsvField("UiBatch", basic: true)] public string? Batch { get; init; }
-    [CsvField("UiWafer", basic: true)] public string? Wafer { get; init; }
-    [CsvField("UiTester", basic: true)] public string? Tester { get; init; }
-    [CsvField("UiTestTime", basic: true)] public DateTimeOffset? TestStartTime { get; init; }
-    [CsvField("UiTestCompletionTime")] public DateTimeOffset? TestEndTime { get; init; }
-    [CsvField("UiExportTime")] public DateTimeOffset? ExportTime { get; init; }
-    [CsvField("UiCurrentModel", "system")] public string? ModelName { get; init; }
-    [CsvField("UiModelCode", "system")] public string? ModelCode { get; init; }
-    [CsvField("UiSoftwareVersion", "system")] public string? SoftwareVersion { get; init; }
+    [CsvTemplateField("UiBarID", Id = "BarId")] public string? BarId { get; init; }
+    [CsvTemplateField("UiBarName", Id = "BarName")] public string? BarName { get; init; }
+    [CsvTemplateField("UiProductModel", Id = "Product")] public string? Product { get; init; }
+    [CsvTemplateField("UiBatch", Id = "Batch")] public string? Batch { get; init; }
+    [CsvTemplateField("UiWafer", Id = "Wafer")] public string? Wafer { get; init; }
+    [CsvTemplateField("UiTester", Id = "Tester")] public string? Tester { get; init; }
+    [CsvTemplateField("UiTestTime", Id = "TestStartTime")] public DateTimeOffset? TestStartTime { get; init; }
+    [CsvTemplateField("UiTestCompletionTime", Id = "TestEndTime")] public DateTimeOffset? TestEndTime { get; init; }
+    [CsvTemplateField("UiExportTime", Id = "ExportTime")] public DateTimeOffset? ExportTime { get; init; }
+    [CsvTemplateField("UiCurrentModel", Id = "ModelName")] public string? ModelName { get; init; }
+    [CsvTemplateField("UiModelCode", Id = "ModelCode")] public string? ModelCode { get; init; }
+    [CsvTemplateField("UiSoftwareVersion", Id = "SoftwareVersion")] public string? SoftwareVersion { get; init; }
 }

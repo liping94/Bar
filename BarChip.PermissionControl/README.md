@@ -1,5 +1,7 @@
 # PermissionControl 权限模块
 
+当前应用的权限编码以 `ApplicationPermissions.cs` 和 `BarChip.View/Settings/menus.json` 为准。新增受控页面或命令时，先参考[实际集成入口](INTEGRATION.zh-CN.md)，运维操作见[用户与角色使用指南](USAGE.zh-CN.md)。
+
 `PermissionControl` 是一个独立的 `net6.0-windows` WPF 类库，包含：
 
 - 模块树、用户、角色和权限规则领域模型；

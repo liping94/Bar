@@ -17,6 +17,17 @@ public static class OperationLayout
       new FrameworkPropertyMetadata(280d, FrameworkPropertyMetadataOptions.Inherits));
    public static double GetChartPlotHeight(DependencyObject d) => (double)d.GetValue(ChartPlotHeightProperty);
    public static void SetChartPlotHeight(DependencyObject d, double value) => d.SetValue(ChartPlotHeightProperty, value);
+   public static readonly DependencyProperty HasChartLaneSelectorProperty = DependencyProperty.RegisterAttached(
+      "HasChartLaneSelector", typeof(bool), typeof(OperationLayout),
+      new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+   public static bool GetHasChartLaneSelector(DependencyObject d) => (bool)d.GetValue(HasChartLaneSelectorProperty);
+   public static void SetHasChartLaneSelector(DependencyObject d, bool value) => d.SetValue(HasChartLaneSelectorProperty, value);
+   public static readonly DependencyProperty StationChartItemSizeProperty = DependencyProperty.RegisterAttached(
+      "StationChartItemSize", typeof(Size), typeof(OperationLayout),
+      new FrameworkPropertyMetadata(Size.Empty, FrameworkPropertyMetadataOptions.Inherits));
+   /// <summary>展开工位前的图表块尺寸，只在视图层保存，供展开后按原尺寸换行。</summary>
+   public static Size GetStationChartItemSize(DependencyObject d) => (Size)d.GetValue(StationChartItemSizeProperty);
+   public static void SetStationChartItemSize(DependencyObject d, Size value) => d.SetValue(StationChartItemSizeProperty, value);
    public static readonly DependencyProperty ObserveProperty = DependencyProperty.RegisterAttached("Observe", typeof(bool),
       typeof(OperationLayout), new PropertyMetadata(false, Changed));
    public static readonly DependencyProperty IsCompactProperty = DependencyProperty.RegisterAttached("IsCompact", typeof(bool),

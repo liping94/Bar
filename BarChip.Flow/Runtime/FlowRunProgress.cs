@@ -17,7 +17,7 @@ public sealed record FlowNodeRunProgress(Guid NodeId, string Name, FlowNodeRunSt
     TimeSpan Elapsed, string? Error = null);
 
 /// <summary>
-/// 编辑器默认的独立运行数据，可由宿主替换为业务数据类型。
+/// 通用流程的独立调试字典；未提供业务数据或宿主回退工厂时使用。
 /// </summary>
 public sealed class FlowDebugData : Dictionary<string, object?> { }
 

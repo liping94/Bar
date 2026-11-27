@@ -1,5 +1,6 @@
 using BarChip.Common.Enums;
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;

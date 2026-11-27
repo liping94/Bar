@@ -14,7 +14,11 @@ public static class MagazineSelectionBehavior
 {
    public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached("Command", typeof(ICommand),
       typeof(MagazineSelectionBehavior), new PropertyMetadata(null, Changed));
+   public static readonly DependencyProperty IsRangeSelectionEnabledProperty = DependencyProperty.RegisterAttached(
+      "IsRangeSelectionEnabled", typeof(bool), typeof(MagazineSelectionBehavior), new PropertyMetadata(false, RangeSelectionChanged));
    private static readonly DependencyProperty GestureProperty = DependencyProperty.RegisterAttached("Gesture", typeof(Gesture), typeof(MagazineSelectionBehavior));
+   private static readonly DependencyProperty AnchorSlotProperty = DependencyProperty.RegisterAttached(
+      "AnchorSlot", typeof(int), typeof(MagazineSelectionBehavior), new PropertyMetadata(0));
    /// <summary>
    /// 获取执行命令。
    /// </summary>
@@ -27,6 +31,16 @@ public static class MagazineSelectionBehavior
    /// <param name="d">目标依赖对象。</param>
    /// <param name="value">待处理的值。</param>
    public static void SetCommand(DependencyObject d, ICommand value) => d.SetValue(CommandProperty, value);
+   public static bool GetIsRangeSelectionEnabled(DependencyObject d) => (bool)d.GetValue(IsRangeSelectionEnabledProperty);
+   public static void SetIsRangeSelectionEnabled(DependencyObject d, bool value) => d.SetValue(IsRangeSelectionEnabledProperty, value);
+
+   private static void RangeSelectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+   {
+      if (d is not FrameworkElement element || e.NewValue is not false) return;
+      // 离开框选模式时立即撤下装饰层并释放捕获，不能保留上一段拖选手势。
+      Clear(element);
+      element.SetValue(AnchorSlotProperty, 0);
+   }
    /// <summary>
    /// 在配置变化后同步关联状态。
    /// </summary>
@@ -106,7 +120,16 @@ public static class MagazineSelectionBehavior
    /// <param name="e">事件参数。</param>
    private static void Down(object sender, MouseButtonEventArgs e)
    {
-      var owner = (FrameworkElement)sender; var gesture = new Gesture(owner, e.GetPosition(owner));
+      var owner = (FrameworkElement)sender;
+      if (!GetIsRangeSelectionEnabled(owner))
+      {
+         var point = e.GetPosition(owner);
+         owner.Focus();
+         ApplyGesture(owner, point, point, false, ModifierKeys.None);
+         e.Handled = true;
+         return;
+      }
+      var gesture = new Gesture(owner, e.GetPosition(owner));
       owner.SetValue(GestureProperty, gesture); owner.Focus(); owner.CaptureMouse(); e.Handled = true;
    }
    /// <summary>
@@ -145,16 +168,34 @@ public static class MagazineSelectionBehavior
    /// <param name="modifiers">当前按下的修饰键。</param>
    internal static void ApplyGesture(FrameworkElement owner, Point start, Point point, bool dragging, ModifierKeys modifiers)
    {
+      var allowSelection = GetIsRangeSelectionEnabled(owner);
+      dragging &= allowSelection;
       var rectangle = new Rect(start, point);
       var hits = Slots(owner).Where(item =>
       {
          var bounds = new Rect(item.TranslatePoint(new Point(), owner), item.RenderSize);
          return dragging ? bounds.IntersectsWith(rectangle) : bounds.Contains(point);
       }).Select(item => (OperationBarViewModel)item.DataContext).Distinct().ToArray();
-      var mode = modifiers.HasFlag(ModifierKeys.Alt) ? MagazineSelectionMode.Remove
+      var focusBar = hits.FirstOrDefault();
+      // Alt 单击仅查看 Chip；Shift 按槽号连续选择，框选仍支持替换、追加和移除。
+      var mode = !allowSelection ? MagazineSelectionMode.Browse
+         : modifiers.HasFlag(ModifierKeys.Alt) ? dragging ? MagazineSelectionMode.Remove : MagazineSelectionMode.Browse
          : modifiers.HasFlag(ModifierKeys.Control) ? MagazineSelectionMode.Add
          : dragging ? MagazineSelectionMode.Replace : MagazineSelectionMode.Toggle;
-      var parameter = new MagazineSelection(hits, mode);
+      if (!dragging && hits.Length == 1)
+      {
+         var slotNumber = hits[0].SlotNumber;
+         var anchor = (int)owner.GetValue(AnchorSlotProperty);
+         if (mode != MagazineSelectionMode.Browse && modifiers.HasFlag(ModifierKeys.Shift) && anchor > 0)
+         {
+            hits = Slots(owner).Select(item => (OperationBarViewModel)item.DataContext)
+               .Where(bar => bar.SlotNumber >= Math.Min(anchor, slotNumber) && bar.SlotNumber <= Math.Max(anchor, slotNumber))
+               .Distinct().ToArray();
+            mode = MagazineSelectionMode.Add;
+         }
+         else owner.SetValue(AnchorSlotProperty, slotNumber);
+      }
+      var parameter = new MagazineSelection(hits, mode) { FocusBar = focusBar };
       if (GetCommand(owner) is { } command && command.CanExecute(parameter)) command.Execute(parameter);
    }
    /// <summary>

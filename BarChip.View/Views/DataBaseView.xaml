@@ -114,8 +114,7 @@
                             Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
                             Style="{StaticResource DatabaseInput}"
                             IsEnabled="{Binding CanEdit}"
-                            AutomationProperties.AutomationId="SearchDatabase"
-                            AutomationProperties.Name="{DynamicResource DbSearch}" />
+                            AutomationProperties.AutomationId="SearchDatabase" />
                         <TextBlock
                             Text="{DynamicResource DbSearch}"
                             Style="{StaticResource DatabaseSearchPlaceholder}" />
@@ -132,12 +131,9 @@
                         Padding="0"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         AutomationProperties.AutomationId="DatabaseConnections" />
-                    <TextBlock
+                    <Image
                         Grid.Row="2"
-                        Text="{DynamicResource DbNoMatches}"
-                        Foreground="{DynamicResource TextSecondaryBrush}"
-                        HorizontalAlignment="Center"
-                        Margin="0,20,0,0"
+                        Style="{StaticResource EmptyListIllustration}"
                         Visibility="{Binding IsListEmpty,Converter={StaticResource DatabaseVisibility}}" />
                 </Grid>
             </Border>
@@ -157,18 +153,6 @@
                     </ScrollViewer>
                     <StackPanel
                         Style="{StaticResource DatabaseEmptyState}">
-                        <Path
-                            Data="{StaticResource DeviceDatabaseIcon}"
-                            Style="{StaticResource DeviceIcon}"
-                            Width="42"
-                            Height="42"
-                            Stroke="{DynamicResource AccentTextBrush}"
-                            Margin="0,0,0,18" />
-                        <TextBlock
-                            Text="{DynamicResource DbEmpty}"
-                            FontSize="17"
-                            HorizontalAlignment="Center"
-                            Margin="0,0,0,18" />
                         <Button
                             Content="{DynamicResource DbAdd}"
                             Style="{StaticResource ButtonAccent}"

@@ -60,7 +60,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <Grid Margin="4,0,2,14">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{DynamicResource UiStations}" FontSize="14" FontWeight="SemiBold" MaxWidth="240" /><TextBlock Text="{Binding Stations.Count}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" MaxWidth="240" /></StackPanel>
-                        <Button x:Name="AddStationButton" HorizontalAlignment="Right" Width="26" Height="26" Style="{StaticResource StationInlineLink}" Padding="4" Command="{Binding AddStationCommand}" Click="AddStationClicked" ToolTip="{DynamicResource UiAddStation}" AutomationProperties.Name="{DynamicResource UiAddStation}">
+                        <Button x:Name="AddStationButton" HorizontalAlignment="Right" Width="26" Height="26" Style="{StaticResource StationInlineLink}" Padding="4" Command="{Binding AddStationCommand}" Click="AddStationClicked" ToolTip="{DynamicResource UiAddStation}">
                             <Path Data="{StaticResource DeviceAddIcon}" Style="{StaticResource DeviceIcon}" Width="14" Height="14" />
                         </Button>
                     </Grid>
@@ -73,7 +73,7 @@
                     </ListBox>
                 </Grid>
             </Border>
-            <Border Grid.Column="2" Background="Transparent" Padding="8,6,0,0">
+            <Border Grid.Column="2" Background="Transparent" Padding="0,6,0,0">
                 <Grid>
                     <Grid x:Name="StationContent" Visibility="{Binding HasStation,Converter={StaticResource VisibleWhenTrue}}">
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
@@ -85,16 +85,29 @@
                             <models:ConditionPageItem Title="TsvMenuFlow" NavigateView="Flow" />
                         </ListBox>
                         <StackPanel Grid.Row="1"><TextBlock Text="{loc:Display Messages=True, Value={Binding NavigationError}}" Style="{StaticResource StationEditorMessage}" /><TextBlock x:Name="EditorError" Text="{loc:Display Messages=True, Value={Binding Editor.ErrorMessage}}" Style="{StaticResource StationEditorMessage}" /></StackPanel>
-                        <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource StationBasicVisibility}">
-                            <StackPanel>
-                                <Border x:Name="BasicInformation" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="20" Margin="0,0,12,0" IsEnabled="{Binding CanEdit}">
+                        <ScrollViewer
+                            x:Name="SettingsScroll"
+                            Grid.Row="2"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            Style="{StaticResource StationBasicVisibility}">
+                            <!-- 内容至少填满视口，窗口较矮时仍按内容高度滚动。 -->
+                            <DockPanel MinHeight="{Binding ViewportHeight, ElementName=SettingsScroll}">
+                                <Border
+                                    x:Name="BasicInformation"
+                                    DockPanel.Dock="Top"
+                                    Background="{DynamicResource SurfaceBrush}"
+                                    CornerRadius="8"
+                                    Padding="20"
+                                    Margin="0,0,12,0"
+                                    IsEnabled="{Binding CanEdit}">
                                     <StackPanel>
                                         <TextBlock Text="{DynamicResource UiGeneral}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
                                         <Grid DataContext="{Binding Editor}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="1*" /></Grid.ColumnDefinitions>
-                                            <StackPanel Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiStationName}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationNameInput" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiStationName}" /></StackPanel>
-                                            <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiPrefixID}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" AutomationProperties.Name="{DynamicResource UiPrefixID}" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource UiStationIndex}" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" AutomationProperties.Name="{DynamicResource UiStationIndex}" /></StackPanel>
+                                            <StackPanel Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiStationName}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationNameInput" Text="{Binding Result.Description,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" /></StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiPrefixID}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" /></StackPanel>
+                                            <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource UiStationIndex}" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" /></StackPanel>
                                         </Grid>
                                         <TextBlock
                                             Text="{DynamicResource UiStationLabelColor}"
@@ -107,20 +120,53 @@
                                             Focusable="False" />
                                     </StackPanel>
                                 </Border>
-                                <StackPanel x:Name="DeviceSectionHeading" Margin="0,24,0,16">
-                                    <TextBlock Text="{DynamicResource UiStationDevices}" FontSize="15" FontWeight="SemiBold" />
-                                </StackPanel>
-                                <ItemsControl x:Name="DeviceBindingsEditor" ItemsSource="{Binding Editor.Groups}" ItemTemplate="{StaticResource StationInlineDeviceGroup}" IsEnabled="{Binding CanEdit}" SizeChanged="DeviceAreaSizeChanged">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding DeviceColumns,RelativeSource={RelativeSource AncestorType=UserControl}}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                            </StackPanel>
+                                <TextBlock
+                                    DockPanel.Dock="Top"
+                                    Text="{DynamicResource UiStationDevices}"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    Margin="0,24,0,16" />
+                                <Grid
+                                    Margin="0,0,12,0"
+                                    DataContext="{Binding Editor}"
+                                    d:DataContext="{d:DesignInstance Type=vm:StationInfoViewModel, IsDesignTimeCreatable=False}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="216" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border
+                                        Background="{DynamicResource SurfaceBrush}"
+                                        CornerRadius="8"
+                                        Padding="8">
+                                        <ListBox
+                                            ItemsSource="{Binding Groups}"
+                                            SelectedItem="{Binding SelectedDeviceGroup, Mode=TwoWay}"
+                                            ItemTemplate="{StaticResource StationDeviceCategory}"
+                                            ItemContainerStyle="{StaticResource StationDeviceCategoryItem}"
+                                            IsSynchronizedWithCurrentItem="False"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="0"
+                                            ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                                    </Border>
+                                    <ContentControl
+                                        Grid.Column="2"
+                                        Content="{Binding SelectedDeviceGroup}"
+                                        ContentTemplate="{StaticResource StationSelectedDeviceGroup}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Focusable="False" />
+                                </Grid>
+                            </DockPanel>
                         </ScrollViewer>
                         <ContentControl x:Name="FlowHost" Grid.Row="2" prism:RegionManager.RegionName="{x:Static constant:RegionConstant.StationConfigurationRegion}" Style="{StaticResource StationFlowVisibility}" />
                     </Grid>
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasStation}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                        <TextBlock Text="{DynamicResource UiNoStationsInThisModel}" FontSize="17" HorizontalAlignment="Center" Margin="0,0,0,10" />
-                        <TextBlock Text="{DynamicResource UiAddAStationToEditItsDetailsAndBind}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,20" />
+                        <Image
+                            Margin="0,0,0,16"
+                            Style="{StaticResource EmptyListIllustration}" />
                         <Button Content="{DynamicResource UiAddStation}" Command="{Binding AddStationCommand}" Style="{StaticResource StationPrimaryAction}" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>

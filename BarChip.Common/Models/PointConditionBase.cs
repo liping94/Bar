@@ -19,6 +19,11 @@ public class PointConditionBase : IGradePoint, INotifyPropertyChanged
         .Where(p => p.Name != nameof(Name) && p.GetIndexParameters().Length == 0 && p.IsDefined(typeof(DisplayAttribute)))
         .OrderBy(p => p.GetCustomAttribute<DisplayAttribute>()!.GetOrder() ?? 0)
         .Select(p => $"{p.GetCustomAttribute<DisplayAttribute>()!.GetName()}={Convert.ToString(p.GetValue(this), CultureInfo.InvariantCulture)}"));
+
+    /// <summary>点的配置可以决定字段显示名称和单位。</summary>
+    public virtual (string Name, string DisplayName, string Unit) DescribeCsvField(CsvTemplateConditionMember field) =>
+        (field.Name, field.DisplayName, field.Unit);
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     protected void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

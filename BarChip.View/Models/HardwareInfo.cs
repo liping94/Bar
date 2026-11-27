@@ -1,3 +1,4 @@
+using BarChip.Hardware;
 using System.ComponentModel;
 using System.IO.Ports;
 using System.Net;
@@ -7,7 +8,7 @@ using Prism.Mvvm;
 
 namespace BarChip.View.Models;
 
-public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2 }
+public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2, OpticalSwitch = 3, ElectricalSwitch = 4 }
 public enum HardwareConnectionMode { Lan, Serial, Gpib, Vxi11 }
 public enum HardwareConnectionStatus { Disconnected, Connecting, Connected, Disconnecting, Failed, Reconnecting }
 
@@ -115,16 +116,13 @@ public class HardwareInfo : HardwareSettings
          return Language.LangService.Instance.GetValue("UiInvalidDeviceOrConnectionType");
       var connectionError = HardwareConnectionRules.Validate(this);
       if (connectionError.Length > 0) return connectionError;
-      if (Kind == HardwareKind.SourceMeter)
+      if (Kind == HardwareKind.SourceMeter && SourceRanges is not null)
       {
-         var descriptor = Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(ModelId);
-         if (descriptor is null) return Language.LangService.Instance.GetValue("UiSelectAValidSourceMeterModel");
-         if (SourceRanges is not null)
-         {
-            if (descriptor is null || SourceRanges.ModelId != descriptor.Id) return Language.LangService.Instance.GetValue("UiRangeSettingsDoNotMatchTheSourceMeterModel");
-            var rangeError = SourceRanges.Validate();
-            if (rangeError.Length > 0) return rangeError;
-         }
+         var descriptor = HardwareModelCatalog.BuiltIn.Find(ModelId, Kind.ToStationKind());
+         if (descriptor is null || SourceRanges.ModelId != descriptor.Id)
+            return Language.LangService.Instance.GetValue("UiRangeSettingsDoNotMatchTheSourceMeterModel");
+         var rangeError = SourceRanges.Validate();
+         if (rangeError.Length > 0) return rangeError;
       }
       return string.Join(Environment.NewLine, errors.Append(Connection.Validate()).Where(error => !string.IsNullOrEmpty(error)));
    }
@@ -342,6 +340,8 @@ public static class HardwareLabels
       HardwareKind.SourceMeter => Language.LangService.Instance.GetValue("UiSourceMeter"),
       HardwareKind.Spectrometer => Language.LangService.Instance.GetValue("UiSpectrometer"),
       HardwareKind.MotionController => Language.LangService.Instance.GetValue("UiMotionControl"),
+      HardwareKind.OpticalSwitch => Language.LangService.Instance.GetValue("UiOpticalSwitch"),
+      HardwareKind.ElectricalSwitch => Language.LangService.Instance.GetValue("UiElectricalSwitch"),
       _ => Language.LangService.Instance.GetValue("UiUnknownDevice")
    };
 }

@@ -31,7 +31,7 @@ public sealed class CsvDocumentTemplate
     /// </summary>
     public List<CsvDocumentColumn> Columns { get; set; } = new();
     /// <summary>
-    /// 可选的分组编辑定义；实际导出使用展开后的 Columns。
+    /// 可选的编辑定义；实际导出使用编译后的列和说明行。
     /// </summary>
     public Newtonsoft.Json.Linq.JObject? Designer { get; set; }
 }
@@ -73,6 +73,11 @@ public sealed class CsvValueBinding
     /// 值的输出格式。
     /// </summary>
     public string Format { get; set; } = "";
+    /// <summary>
+    /// 说明单元格可连接固定文字和文件级字段。任一字段缺值时，整个单元格留空。
+    /// </summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    public List<CsvValueBinding>? Parts { get; set; }
 }
 
 public sealed class CsvDocumentColumn

@@ -7,6 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     mc:Ignorable="d">
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary
@@ -21,9 +22,6 @@
         <Setter
             Property="Cursor"
             Value="Hand" />
-        <Setter
-            Property="AutomationProperties.Name"
-            Value="{Binding}" />
         <Setter
             Property="Template">
             <Setter.Value>
@@ -109,8 +107,7 @@
                     Padding="0"
                     HorizontalAlignment="Left"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                    AutomationProperties.Name="{DynamicResource UiStationLabelColor}">
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
@@ -123,8 +120,7 @@
                     Command="{Binding OpenColorPickerCommand}"
                     Height="30"
                     Padding="8,4"
-                    ToolTip="{DynamicResource UiStationCustomColor}"
-                    AutomationProperties.Name="{DynamicResource UiStationCustomColor}">
+                    ToolTip="{DynamicResource UiStationCustomColor}">
                     <StackPanel
                         Orientation="Horizontal">
                         <Ellipse
@@ -158,7 +154,8 @@
                     </hc:EventTrigger>
                 </hc:Interaction.Triggers>
                 <Border
-                    Background="{DynamicResource PopupBrush}"
+                    Style="{StaticResource ScreenColorPickerSurface}"
+                    uc:ScreenColorPicker.HideWhileSampling="{Binding IsSampling,ElementName=StationColorPicker}"
                     CornerRadius="8"
                     Padding="12">
                     <Border.InputBindings>
@@ -166,7 +163,8 @@
                             Key="Escape"
                             Command="{Binding CancelColorCommand}" />
                     </Border.InputBindings>
-                    <hc:ColorPicker
+                    <uc:ScreenColorPicker
+                        x:Name="StationColorPicker"
                         SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
                         <hc:Interaction.Triggers>
                             <hc:EventTrigger
@@ -180,7 +178,7 @@
                                     Command="{Binding CancelColorCommand}" />
                             </hc:EventTrigger>
                         </hc:Interaction.Triggers>
-                    </hc:ColorPicker>
+                    </uc:ScreenColorPicker>
                 </Border>
             </Popup>
         </StackPanel>

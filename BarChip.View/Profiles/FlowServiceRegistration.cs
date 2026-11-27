@@ -24,6 +24,7 @@ public static class FlowServiceRegistration
         if (registry.IsRegistered<FlowRuntimeServices>()) return;
         OperationStartupMetrics.Mark("flow-catalog-start");
         var catalog = new ActionCatalog(assemblies);
+        foreach (var issue in catalog.Diagnostics) System.Diagnostics.Trace.TraceWarning(issue);
         OperationStartupMetrics.Mark("flow-catalog-ready");
         registry.RegisterSingleton<FlowRuntimeServices>(provider =>
         {
@@ -33,7 +34,7 @@ public static class FlowServiceRegistration
                     ? provider.Resolve<IStationHardware>() : UnavailableStationHardware.Instance, assemblies),
                 type => (IFlowAction)provider.Resolve(type),
                 () => registry.IsRegistered<IFlowRunDataFactory>()
-                    ? provider.Resolve<IFlowRunDataFactory>().CreateData() : new FlowDebugData());
+                    ? provider.Resolve<IFlowRunDataFactory>().CreateData() : null);
         });
         foreach (var action in catalog.Actions)
             registry.Register(action.ActionType, action.ActionType); // 每个流程节点使用独立实例。

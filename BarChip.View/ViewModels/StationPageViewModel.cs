@@ -13,7 +13,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 public abstract class StationPageViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware
 {
-   private readonly AppContext _context;
+   protected AppContext Context { get; }
    private StationCondition? _station;
 
    /// <summary>
@@ -31,7 +31,7 @@ public abstract class StationPageViewModel : BarChip.Share.Localization.Localize
    /// <param name="context">应用型号与测试参数上下文。</param>
    protected StationPageViewModel(AppContext context)
    {
-      _context = context;
+      Context = context;
       // 包含已导航离开的页面；弱事件不会让配置根对象长期持有页面。
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
@@ -70,7 +70,7 @@ public abstract class StationPageViewModel : BarChip.Share.Localization.Localize
    {
       try
       {
-         var station = StationNavigation.Resolve(_context, navigationContext.Parameters);
+         var station = StationNavigation.Resolve(Context, navigationContext.Parameters);
          Station = station;
          OnStationChanged(station);
       }

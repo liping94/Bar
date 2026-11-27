@@ -9,15 +9,14 @@ using AppContext = BarChip.View.Store.AppContext;
 namespace BarChip.View.ViewModels;
 
 /// <summary>所有测量属性共用一个判断列表，左侧目录只负责查找和启用属性。</summary>
-public partial class QualificationViewModel : StationPageViewModel
+public partial class QualificationViewModel(AppContext context) : StationPageViewModel(context)
 {
-    private readonly AppContext _context;
+    private readonly AppContext _context = context;
     private readonly Dictionary<string, GradeNodeViewModel> _nodes = new();
     private readonly List<GradeNodeViewModel> _roots = new();
     private PointSourceObserver? _observer;
     private bool _refreshing;
 
-    public QualificationViewModel(AppContext context) : base(context) => _context = context;
     public Qualification? Settings { get; private set => SetProperty(ref field, value); }
     public ObservableCollection<GradeNodeViewModel> Properties { get; } = new();
     public ObservableCollection<GradeNodeViewModel> VisibleNodes { get; } = new();
@@ -165,7 +164,7 @@ public partial class QualificationViewModel : StationPageViewModel
     {
         foreach (var name in new[] { nameof(HasStation), nameof(PropertySummary), nameof(HasError), nameof(IsEmpty), nameof(Summary) }) RaisePropertyChanged(name);
         AddRuleCommand.NotifyCanExecuteChanged();
-        EnableAllCommand.NotifyCanExecuteChanged(); DisableAllCommand.NotifyCanExecuteChanged();
+        EnableAllCommand.NotifyCanExecuteChanged(); 
     }
 
     [RelayCommand] private void ToggleNode(GradeNodeViewModel? node)
@@ -173,8 +172,8 @@ public partial class QualificationViewModel : StationPageViewModel
         if (node?.IsGroup != true) return;
         node.Toggle(); RefreshTree();
     }
-    [RelayCommand(CanExecute = nameof(HasStation))] private void EnableAll() => SetAll(true);
-    [RelayCommand(CanExecute = nameof(HasStation))] private void DisableAll() => SetAll(false);
+    [RelayCommand(CanExecute = nameof(HasStation))] private void EnableAll(bool status) => SetAll(status);
+ 
     private void SetAll(bool enabled)
     {
         if (Settings is null) return;

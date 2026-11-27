@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -127,7 +128,6 @@
                                                 </Grid.RowDefinitions>
                                                 <CheckBox
                                                     IsChecked="{Binding IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                                    AutomationProperties.Name="{DynamicResource UiUseForEvaluation}"
                                                     ToolTip="{DynamicResource UiEnableForPassCriteriaDisablingKeepsTheConfiguration}" />
                                                 <ComboBox
                                                     Grid.Column="1"
@@ -138,20 +138,17 @@
                                                     BorderThickness="0"
                                                     Margin="0,0,4,0"
                                                     FontSize="11"
-                                                    AutomationProperties.Name="{DynamicResource UiCriterionProperty}"
                                                     ToolTip="{Binding SelectedMetric.SelectionLabel}" />
                                                 <TextBox
                                                     Grid.Column="2"
                                                     Style="{StaticResource QualificationRange}"
                                                     Text="{Binding Min,UpdateSourceTrigger=PropertyChanged}"
-                                                    Margin="3,0"
-                                                    AutomationProperties.Name="{DynamicResource UiMinimum2}" />
+                                                    Margin="3,0" />
                                                 <TextBox
                                                     Grid.Column="3"
                                                     Style="{StaticResource QualificationRange}"
                                                     Text="{Binding Max,UpdateSourceTrigger=PropertyChanged}"
-                                                    Margin="3,0"
-                                                    AutomationProperties.Name="{DynamicResource UiMaximum2}" />
+                                                    Margin="3,0" />
                                                 <Button
                                                     Grid.Column="4"
                                                     Content="×"
@@ -159,8 +156,7 @@
                                                     Padding="0"
                                                     MinHeight="28"
                                                     Background="Transparent"
-                                                    ToolTip="{DynamicResource UiDeleteCriterionRow}"
-                                                    AutomationProperties.Name="{DynamicResource UiDeleteCriterionRow}" />
+                                                    ToolTip="{DynamicResource UiDeleteCriterionRow}" />
                                                 <TextBlock
                                                     Grid.Row="1"
                                                     Grid.Column="1"
@@ -169,8 +165,7 @@
                                                     Foreground="{DynamicResource WarningBrush}"
                                                     FontSize="10"
                                                     Margin="1,4,3,0"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    ToolTip="{loc:Display Messages=True, Value={Binding SelectionHint}}" />
+                                                    TextTrimming="CharacterEllipsis" />
                                                 <TextBlock
                                                     Grid.Row="1"
                                                     Grid.Column="2"
@@ -186,16 +181,9 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <StackPanel
-                                VerticalAlignment="Center"
-                                HorizontalAlignment="Center"
-                                IsHitTestVisible="False"
-                                Visibility="{Binding IsEmpty,Converter={StaticResource GradeVisible}}">
-                                <TextBlock
-                                    Text="{DynamicResource UiNoCriteria}"
-                                    HorizontalAlignment="Center"
-                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </StackPanel>
+                            <Image
+                                Style="{StaticResource EmptyListIllustration}"
+                                Visibility="{Binding IsEmpty,Converter={StaticResource GradeVisible}}" />
                         </Grid>
                         <TextBlock
                             Grid.Row="3"
@@ -239,8 +227,6 @@
                             Height="Auto" />
                         <RowDefinition
                             Height="*" />
-                        <RowDefinition
-                            Height="Auto" />
                     </Grid.RowDefinitions>
                     <DockPanel
                         Margin="0,2,0,8">
@@ -261,18 +247,29 @@
                         Background="{DynamicResource SurfaceAltBrush}"
                         CornerRadius="4"
                         Padding="10,8">
-                        <DockPanel>
+                     
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiProperties}" Grid.Column="0" />
+                            <CheckBox Grid.Column="1" HorizontalAlignment="Center" Content="{DynamicResource UiEnableAll}"
+                                      Command="{Binding EnableAllCommand}"
+                                      CommandParameter="{Binding RelativeSource={RelativeSource Self},Path=IsChecked
+}"/>
                             <TextBlock
                                 Text="{DynamicResource DbEnabled}"
-                                DockPanel.Dock="Right" />
-                            <TextBlock
-                                Text="{DynamicResource UiProperties}" />
-                        </DockPanel>
+                                Grid.Column="2" />
+                        </Grid>
                     </Border>
                     <ListBox
                         x:Name="PropertyTree"
                         Grid.Row="2"
                         Margin="0,5,0,0"
+                        behaviors:ListEmptyState.Show="True"
                         ItemsSource="{Binding VisibleNodes}"
                         BorderThickness="0"
                         Background="Transparent"
@@ -285,20 +282,6 @@
                             <StaticResource ResourceKey="GradePropertyTreeNodeTemplate" />
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel
-                        Grid.Row="3"
-                        Orientation="Horizontal"
-                        Margin="0,12,0,0">
-                        <Button
-                            Content="{DynamicResource UiEnableAll}"
-                            Command="{Binding EnableAllCommand}"
-                            MaxWidth="180" />
-                        <Button
-                            Content="{DynamicResource UiDisableAll}"
-                            Command="{Binding DisableAllCommand}"
-                            Margin="8,0,0,0"
-                            MaxWidth="180" />
-                    </StackPanel>
                 </Grid>
             </Border>
             <ContentControl

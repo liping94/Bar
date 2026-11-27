@@ -126,7 +126,8 @@ public sealed class MatrixPanel : Panel
    {
       var rows = RowCount;
       var columns = ColumnCount;
-      var spacingX = GetTotalSpacing(columns);
+      var horizontalSpacing = GetHorizontalSpacing(availableSize.Width, columns);
+      var spacingX = horizontalSpacing * Math.Max(0, columns - 1);
       var spacingY = GetTotalSpacing(rows);
       var hasFiniteWidth = IsFinite(availableSize.Width);
       var hasFiniteHeight = IsFinite(availableSize.Height);
@@ -168,7 +169,8 @@ public sealed class MatrixPanel : Panel
    {
       var rows = RowCount;
       var columns = ColumnCount;
-      var spacingX = GetTotalSpacing(columns);
+      var horizontalSpacing = GetHorizontalSpacing(finalSize.Width, columns);
+      var spacingX = horizontalSpacing * Math.Max(0, columns - 1);
       var spacingY = GetTotalSpacing(rows);
       var cellWidth = Math.Max(0, (finalSize.Width - spacingX) / columns);
       var cellHeight = Math.Max(0, (finalSize.Height - spacingY) / rows);
@@ -185,7 +187,7 @@ public sealed class MatrixPanel : Panel
          }
 
          var (row, column) = GetCellPosition(index, rows, columns);
-         var x = column * (cellWidth + ItemSpacing);
+         var x = column * (cellWidth + horizontalSpacing);
          var y = row * (cellHeight + ItemSpacing);
          child.Arrange(new Rect(x, y, cellWidth, cellHeight));
       }
@@ -206,6 +208,10 @@ public sealed class MatrixPanel : Panel
           ? Math.Clamp(FillCount.Value, 0, totalCapacity)
           : totalCapacity;
    }
+
+   /// <summary>列数多时先收紧横向间距，始终为每个单元保留实际宽度，测量与排列使用同一规则。</summary>
+   private double GetHorizontalSpacing(double width, int columns)
+      => IsFinite(width) ? Math.Min(ItemSpacing, width / (columns * 4d)) : ItemSpacing;
 
    /// <summary>
    /// 获取矩阵单元格位置。

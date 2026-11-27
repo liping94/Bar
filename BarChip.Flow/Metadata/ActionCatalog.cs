@@ -140,12 +140,7 @@ public sealed class FlowActionDescriptor
     /// <summary>
     /// 界面说明文字。
     /// </summary>
-    public string Display => Metadata.Display + (Metadata.Availability switch
-    {
-        FlowActionAvailability.Demonstration => "（演示采集）",
-        FlowActionAvailability.Unimplemented => "（尚未实现）",
-        _ => ""
-    });
+    public string Display => Metadata.Display;
     /// <summary>
     /// 是否支持脚本执行。
     /// </summary>
@@ -188,6 +183,8 @@ public sealed class ActionCatalog
     /// 诊断信息集合。
     /// </summary>
     public IReadOnlyList<string> Diagnostics { get; }
+
+    public const string LoadErrorMessage = "部分流程动作无法加载，请联系维护人员。";
     /// <summary>
     /// 用于发现动作的程序集。
     /// </summary>

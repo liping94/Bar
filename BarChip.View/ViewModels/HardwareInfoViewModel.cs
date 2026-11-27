@@ -30,7 +30,12 @@ public partial class HardwareInfoViewModel : BindableBase, IDialogResultable<Har
    private void Sure()
    {
       if (string.IsNullOrWhiteSpace(Result?.Name)) { ErrorMessage = Language.LangService.Instance.GetValue("UiEnterADeviceName"); return; }
-      if (Result.IsSourceMeter && Result.SelectedModel is null) { ErrorMessage = Language.LangService.Instance.GetValue("UiSelectASourceMeterModel"); return; }
+      if (Result.UsesModelCatalog && !Result.Models.Contains(Result.SelectedModel))
+      {
+         ErrorMessage = Language.LangService.Instance.GetValue(Result.Models.Count == 0
+            ? "UiNoRegisteredHardwareModels" : "UiChooseRegisteredHardwareModel");
+         return;
+      }
       Result.Name = Result.Name.Trim();
       CloseAction?.Invoke();
    }

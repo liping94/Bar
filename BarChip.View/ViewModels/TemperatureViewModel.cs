@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
+using BarChip.View.Services.Devices;
 using CommunityToolkit.Mvvm.Input;
 using AppContext = BarChip.View.Store.AppContext;
 
@@ -11,7 +13,8 @@ namespace BarChip.View.ViewModels;
 public partial class TemperatureViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
-    private TemperatureCondition? _observed, _colorTarget;
+    private TemperatureCondition? _observed;
+    private TemperatureDisplaySettings? _observedAppearance, _colorTarget;
     private bool _writing;
     private string _target = "", _lower = "", _upper = "";
 
@@ -24,6 +27,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// 配置参数。
     /// </summary>
     public TemperatureCondition? Parameters => Station?.TemperatureCondition;
+    private TemperatureDisplaySettings? Appearance => Station?.TemperatureDisplaySettings;
     /// <summary>
     /// 是否具有工位。
     /// </summary>
@@ -51,7 +55,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 错误说明。
     /// </summary>
-    public string ErrorMessage => Parameters?.GetValidationError() ?? "";
+    public string ErrorMessage => Parameters?.GetValidationError(Appearance) ?? "";
     /// <summary>
     /// 是否具有错误信息。
     /// </summary>
@@ -65,7 +69,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 十六进制颜色文本。
     /// </summary>
-    public string ColorHex => Parameters?.DisplayColor?.ToUpperInvariant() ?? TemperatureCondition.DefaultDisplayColor;
+    public string ColorHex => Appearance?.DisplayColor?.ToUpperInvariant() ?? TemperatureDisplaySettings.DefaultDisplayColor;
     /// <summary>
     /// 界面说明文字画刷。
     /// </summary>
@@ -90,7 +94,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     {
         get;
         set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(PreviewBrush)); }
-    } = ColorBrush(TemperatureCondition.DefaultDisplayColor);
+    } = ColorBrush(TemperatureDisplaySettings.DefaultDisplayColor);
 
     /// <summary>
     /// 在工位切换后加载该工位的配置。
@@ -100,9 +104,16 @@ public partial class TemperatureViewModel : StationPageViewModel
     {
         CancelColor();
         if (_observed is not null) PropertyChangedEventManager.RemoveHandler(_observed, ParametersChanged, "");
-        if (station is not null) station.TemperatureCondition ??= new();
+        if (_observedAppearance is not null) PropertyChangedEventManager.RemoveHandler(_observedAppearance, AppearanceChanged, "");
+        if (station is not null)
+        {
+            station.TemperatureCondition ??= new();
+            station.TemperatureDisplaySettings ??= new();
+        }
         _observed = Parameters;
+        _observedAppearance = Appearance;
         if (_observed is not null) PropertyChangedEventManager.AddHandler(_observed, ParametersChanged, "");
+        if (_observedAppearance is not null) PropertyChangedEventManager.AddHandler(_observedAppearance, AppearanceChanged, "");
         ReadNumbers();
         RaisePropertyChanged(nameof(Parameters));
         Refresh();
@@ -152,6 +163,8 @@ public partial class TemperatureViewModel : StationPageViewModel
         if (e.PropertyName is nameof(TemperatureCondition.TargetTemperature) or nameof(TemperatureCondition.LowerTolerance) or nameof(TemperatureCondition.UpperTolerance)) ReadNumbers();
         Edited();
     }
+    /// <summary>颜色只修改界面配置，仍通知工位卡片刷新和保存草稿。</summary>
+    private void AppearanceChanged(object? sender, PropertyChangedEventArgs e) => Edited();
     /// <summary>
     /// 标记编辑内容变化并刷新相关状态。
     /// </summary>
@@ -176,7 +189,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     private static Brush ColorBrush(string color)
     {
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
-            TemperatureCondition.IsValidColor(color) ? color : TemperatureCondition.DefaultDisplayColor));
+            TemperatureDisplaySettings.IsValidColor(color) ? color : TemperatureDisplaySettings.DefaultDisplayColor));
         brush.Freeze(); return brush;
     }
     /// <summary>
@@ -185,7 +198,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     [RelayCommand(CanExecute = nameof(HasStation))]
     private void OpenColorPicker()
     {
-        _colorTarget = Parameters;
+        _colorTarget = Appearance;
         ColorDraft = DisplayBrush.Clone();
         IsColorPickerOpen = true;
     }
@@ -195,7 +208,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     [RelayCommand]
     private void ConfirmColor()
     {
-        if (IsColorPickerOpen && ReferenceEquals(_colorTarget, Parameters) && _colorTarget is not null && ColorDraft is SolidColorBrush brush)
+        if (IsColorPickerOpen && ReferenceEquals(_colorTarget, Appearance) && _colorTarget is not null && ColorDraft is SolidColorBrush brush)
             _colorTarget.DisplayColor = $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}";
         CancelColor();
     }

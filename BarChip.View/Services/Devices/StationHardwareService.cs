@@ -1,5 +1,8 @@
+using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.Hardware.Abstractions;
 using FlowEngine;
+using BarChip.View.Models;
 
 namespace BarChip.View.Services.Devices;
 
@@ -20,11 +23,13 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         StationDeviceKinds requiredDevices, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (requiredDevices == 0 || (requiredDevices & ~(StationDeviceKinds.SourceMeter | StationDeviceKinds.Spectrometer | StationDeviceKinds.MotionController)) != 0)
+        var kinds = Enum.GetValues<StationDeviceKinds>();
+        var knownKinds = kinds.Aggregate((mask, kind) => mask | kind);
+        if (requiredDevices == 0 || (requiredDevices & ~knownKinds) != 0)
             throw new ArgumentOutOfRangeException(nameof(requiredDevices));
         var bindings = context.GetStationSettings<IStationHardwareBindings>();
         var requests = new List<StationDeviceRequest>();
-        foreach (var kind in new[] { StationDeviceKinds.SourceMeter, StationDeviceKinds.Spectrometer, StationDeviceKinds.MotionController })
+        foreach (var kind in kinds)
         {
             if (!requiredDevices.HasFlag(kind)) continue;
             var matches = bindings.DeviceBindings.Where(b => b.Kind == kind).ToArray();
@@ -88,7 +93,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                     {
                         if (binding.Kind != StationDeviceKinds.SourceMeter) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiOnlySourceMetersSupportRangeRequests"));
                         if (string.IsNullOrWhiteSpace(range.RangeId) || string.IsNullOrWhiteSpace(range.ModelId)) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiThePreviousRangeHasNoModelAssignedSelectAgain"));
-                        var selection = new Conditions.InstrumentRange((double)range.Value, range.UnitCode)
+                        var selection = new InstrumentRange((double)range.Value, range.UnitCode)
                         { ExactValue=range.Value,ModelId=range.ModelId,RangeId=range.RangeId,CapabilityVersion=range.CapabilityVersion,DeviceKey=binding.Key };
                         var error = SourceRangeSelections.Validate(saved,binding.Key,range.Role,selection,requireVerified:true);
                         if(error.Length>0)throw new InvalidOperationException(error);
@@ -127,11 +132,5 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
     /// </summary>
     /// <param name="kind">种类。</param>
     /// <returns>设备的可读显示名称。</returns>
-    private static string DeviceTitle(StationDeviceKinds kind) => kind switch
-    {
-        StationDeviceKinds.SourceMeter => Language.LangService.Instance.GetValue("UiSourceMeter"),
-        StationDeviceKinds.Spectrometer => Language.LangService.Instance.GetValue("UiSpectrometer"),
-        StationDeviceKinds.MotionController => Language.LangService.Instance.GetValue("UiMotionController"),
-        _ => kind.ToString()
-    };
+    private static string DeviceTitle(StationDeviceKinds kind) => kind.ToHardwareKind().Title();
 }

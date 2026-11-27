@@ -39,6 +39,7 @@ public partial class TestSettingViewModel(
    private bool _initialized;
    private bool _viewLoaded;
    private bool _changingStations;
+   private bool _templatePageSelected;
    private bool _savePromptOpen;
    private long _stationVersion;
 
@@ -68,12 +69,13 @@ public partial class TestSettingViewModel(
          var previous = field;
          if (SetProperty(ref field, value))
          {
+            if (value is not null)
+               SetTemplatePageSelected(false);
             if (value is not null && selection is not null) selection.StationId = value.Id;
             if (previous?.Info is { } oldInfo)
                PropertyChangedEventManager.RemoveHandler(oldInfo, OnStationInfoChanged, "");
             if (value?.Info is { } info)
                PropertyChangedEventManager.AddHandler(info, OnStationInfoChanged, "");
-            RaisePropertyChanged(nameof(IsCommonPage));
             RaisePropertyChanged(nameof(HasStation));
             if (_initialized && !_changingStations)
                NavigateSelection();
@@ -82,9 +84,9 @@ public partial class TestSettingViewModel(
    }
 
    /// <summary>
-   /// 是否显示公共参数页。
+   /// 是否显示 CSV 模板设计器。
    /// </summary>
-   public bool IsCommonPage => CurrentStation is null;
+   public bool IsTemplatePage => _templatePageSelected;
    /// <summary>
    /// 是否具有工位。
    /// </summary>
@@ -109,6 +111,18 @@ public partial class TestSettingViewModel(
    {
       _stationVersion++;
       HasStationChanges = true;
+   }
+
+   /// <summary>
+   /// 更新左侧页面选择状态。
+   /// </summary>
+   /// <param name="selected">是否选中 CSV 模板设计器。</param>
+   private void SetTemplatePageSelected(bool selected)
+   {
+      if (_templatePageSelected == selected)
+         return;
+      _templatePageSelected = selected;
+      RaisePropertyChanged(nameof(IsTemplatePage));
    }
 
    /// <summary>
@@ -171,7 +185,8 @@ public partial class TestSettingViewModel(
             WeakEventManager<AppContext, Store.StationRemovedEventArgs>.AddHandler(
                context, nameof(context.StationRemoved), OnStationRemoved);
             Stations = context.Condition!.StationConditions;
-            CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
+            if (!IsTemplatePage)
+               CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
             HasStationChanges = context.HasUnsavedCondition;
             _initialized = true;
             AddStationCommand.NotifyCanExecuteChanged();
@@ -207,10 +222,12 @@ public partial class TestSettingViewModel(
       _changingStations = true;
       try
       {
+         var keepTemplate = IsTemplatePage;
          CurrentStation = null;
          Stations = context.Condition!.StationConditions;
          if (selection?.StationId is { } oldId && Stations.All(s => s.Id != oldId)) selection.StationId = null;
-         CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
+         if (!keepTemplate)
+            CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
          _stationVersion = 0;
          HasStationChanges = context.HasUnsavedCondition;
       }
@@ -406,14 +423,14 @@ public partial class TestSettingViewModel(
    }
 
    /// <summary>
-   /// 将当前工位参数传入条件页导航。
+   /// 切换到模板工作台，并清除列表中当前高亮的工位。
    /// </summary>
-   /// <param name="viewName">Prism 导航页面名称。</param>
    [RelayCommand]
-   private void NavigateConditionRegion(string? viewName)
+   private void OpenTemplate()
    {
-      if (viewName != nameof(CommonParamView))
+      if (!PermissionSession.Current.CanNavigate(nameof(CsvTemplateDesignerView)))
          return;
+      SetTemplatePageSelected(true);
       if (CurrentStation is null)
          NavigateSelection();
       else
@@ -421,23 +438,50 @@ public partial class TestSettingViewModel(
    }
 
    /// <summary>
-   /// 导航到当前选中的工位或公共参数页。
+   /// 导航到当前工位或模板工作台。
    /// </summary>
    private void NavigateSelection()
    {
       if (!_initialized || !_viewLoaded)
          return;
       moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
-      var target = CurrentStation is null ? nameof(CommonParamView) : nameof(ConditionBaseView);
-      if (!PermissionSession.Current.CanNavigate(target))
+      var access = PermissionSession.Current;
+      var canOpenTemplate = access.CanNavigate(nameof(CsvTemplateDesignerView));
+      if (canOpenTemplate && (IsTemplatePage || CurrentStation is null || !access.CanNavigate(nameof(ConditionBaseView))))
       {
-         if (PermissionSession.Current.CanAccess(ApplicationPermissions.CommonParameters) && CurrentStation is not null) { CurrentStation = null; return; }
-         if (PermissionSession.Current.CanAccess(ApplicationPermissions.StationParameters) && CurrentStation is null && Stations?.FirstOrDefault() is { } first) { CurrentStation = first; return; }
-         if (manager.Regions.ContainsRegionWithName(RegionConstant.TestSettingContentRegion))
-            foreach (var view in manager.Regions[RegionConstant.TestSettingContentRegion].ActiveViews.ToArray()) manager.Regions[RegionConstant.TestSettingContentRegion].Deactivate(view);
+         OpenSelectedTemplate();
          return;
       }
-      var parameters = CurrentStation is null ? new NavigationParameters() : StationNavigation.For(CurrentStation.Id);
+      SetTemplatePageSelected(false);
+      if (access.CanNavigate(nameof(ConditionBaseView)))
+      {
+         if (CurrentStation is { } station)
+         {
+            NavigatePage(nameof(ConditionBaseView), StationNavigation.For(station.Id));
+            return;
+         }
+         if ((Stations?.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations?.FirstOrDefault()) is { } first)
+         {
+            CurrentStation = first;
+            return;
+         }
+      }
+      if (manager.Regions.ContainsRegionWithName(RegionConstant.TestSettingContentRegion))
+         foreach (var view in manager.Regions[RegionConstant.TestSettingContentRegion].ActiveViews.ToArray())
+            manager.Regions[RegionConstant.TestSettingContentRegion].Deactivate(view);
+   }
+
+   private void OpenSelectedTemplate()
+   {
+      SetTemplatePageSelected(true);
+      if (CurrentStation is null)
+         NavigatePage(nameof(CsvTemplateDesignerView), new NavigationParameters());
+      else
+         CurrentStation = null;
+   }
+
+   private void NavigatePage(string target, NavigationParameters parameters)
+   {
       manager.RequestNavigate(RegionConstant.TestSettingContentRegion, target, result =>
       {
          var message = result.Result != true ? LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? LangService.Instance.GetValue("UiCannotOpenSettings")) : null;

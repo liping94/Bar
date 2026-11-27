@@ -26,12 +26,7 @@ public sealed class StationDeviceSummaryViewModel : IDisposable
     public StationDeviceSummaryViewModel(StationDeviceBinding binding, HardwareService hardware)
     {
         Binding = binding;
-        Picker = new(hardware, binding.Kind switch
-        {
-            StationDeviceKinds.SourceMeter => HardwareKind.SourceMeter,
-            StationDeviceKinds.Spectrometer => HardwareKind.Spectrometer,
-            _ => HardwareKind.MotionController
-        });
+        Picker = new(hardware, binding.Kind.ToHardwareKind());
         Picker.Select(binding.DeviceId);
     }
     /// <summary>

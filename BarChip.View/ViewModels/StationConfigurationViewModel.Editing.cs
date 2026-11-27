@@ -61,6 +61,7 @@ public partial class StationConfigurationViewModel
    private void SelectEditor()
    {
       Editor?.CancelColorCommand.Execute(null);
+      Editor?.DismissDevicePicker();
       foreach (var pair in _edits.Where(p => !IsCurrentModel(p.Value)).ToArray()) RemoveEdit(pair.Key);
       if (CurrentStation is not { Info: { } info } station) { Editor = null; NotifyDraftState(); return; }
       if (!_edits.TryGetValue(station.Id, out var edit)) _edits.Add(station.Id, edit = CreateEdit(station, info));

@@ -4,6 +4,7 @@ using BarChip.View.Services.Csv;
 using BarChip.View.Services.Plots;
 using BarChip.Common.Models;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using BarChip.View.Conditions;
@@ -31,7 +32,9 @@ public enum ModelCopyModule
     // Bit 10 was the retired CSV configuration module.
     Qualification = 1 << 11,
     Temperature = 1 << 12,
-    TemplateCsv = 1 << 13
+    TemplateCsv = 1 << 13,
+    IrVr = 1 << 14,
+    Soa = 1 << 15
 }
 
 
@@ -52,22 +55,30 @@ public sealed record TestModelPackage(TestModelInfo Info, ProcessCondition Condi
     public ModelCopyModule TemplateDependencies { get; init; }
     public StationPlotConfigurationStore StationPlots { get; init; } = null!;
     internal CsvDocumentTemplate? CsvTemplate { get; init; }
+    internal ILookup<Guid, PropertyInfo>? AdditionalTemplateConfiguration { get; init; }
 }
 
 /// <summary>文件名即计划名；只有查看、复制、启用和保存时才访问计划内容。</summary>
-public sealed class TestModelStore
+public sealed class TestModelStore(string? root = null)
 {
     private static readonly JsonSerializerSettings JsonSettings = ConfigurationJson.CreateSettings();
+    private static readonly IReadOnlyDictionary<string, (PropertyInfo Property, ModelCopyModule Module)> StationModules =
+        new (string Name, ModelCopyModule Module)[]
+        {
+            (nameof(StationTestSettings.LivCondition), ModelCopyModule.Liv),
+            (nameof(StationTestSettings.MeteringCondition), ModelCopyModule.Metering),
+            (nameof(StationTestSettings.EaCondition), ModelCopyModule.Ea),
+            (nameof(StationTestSettings.IrVrCondition), ModelCopyModule.IrVr),
+            (nameof(StationTestSettings.SoaCondition), ModelCopyModule.Soa),
+            (nameof(StationTestSettings.TemperatureCondition), ModelCopyModule.Temperature),
+            (nameof(StationTestSettings.TemperatureCalibration), ModelCopyModule.Temperature)
+        }.ToDictionary(entry => entry.Name,
+            entry => (typeof(StationTestSettings).GetProperty(entry.Name)!, entry.Module), StringComparer.Ordinal);
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly string _root;
+    private readonly string _root = Path.GetFullPath(root ?? Path.Combine(Environment.GetFolderPath(
+       Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", "TestPlans"));
     private Guid _activeId;
     private bool _initialized;
-
-    public TestModelStore(string? root = null)
-    {
-        _root = Path.GetFullPath(root ?? Path.Combine(Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", "TestPlans"));
-    }
 
     private string ActivePath => Path.Combine(_root, ".active");
     private string PlanPath(TestModelInfo info) => Path.Combine(_root, info.FileName);
@@ -143,12 +154,13 @@ public sealed class TestModelStore
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv | ModelCopyModule.Metering |
-                ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
+                ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.IrVr | ModelCopyModule.Soa | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
                 throw new ArgumentException(Language.LangService.Instance.GetValue("UiCopyScopeIncludesUnsavedModulesInTheSourceModel"));
             var stationIds = new Dictionary<Guid, Guid>();
-            var condition = CopyCondition(source?.Condition, modules, stationIds);
+            var additionalConfiguration = modules.HasFlag(ModelCopyModule.TemplateCsv) ? source?.AdditionalTemplateConfiguration : null;
+            var condition = CopyCondition(source?.Condition, modules, stationIds, additionalConfiguration);
             condition.NormalizeStations();
             var document = NewDocument(code, condition);
             if (source is not null && modules.HasFlag(ModelCopyModule.Plots))
@@ -157,19 +169,11 @@ public sealed class TestModelStore
             {
                 var template = source.CsvTemplate
                     ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTheSourceModelHasNoTemplateExportConfiguration"));
-                foreach (var binding in template.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test))
-                {
-                    if (!Guid.TryParse(binding.TestKey, out var oldId) || !stationIds.TryGetValue(oldId, out var newId))
-                        throw new InvalidDataException(Language.LangService.Instance.GetValue("UiAReferencedStationNoLongerExistsRepairTheSource"));
-                    binding.TestKey = newId.ToString("D");
-                }
-                if (template.Designer is { } editor)
-                {
-                    // 保留列顺序与测量点绑定，仅重映射工位身份。
-                    var definition = CsvTemplateDefinition.Parse(editor);
-                    definition.Remap(stationIds); template.Designer = definition.Json();
-                }
-                document["CsvTemplate"] = JObject.Parse(CsvDocumentJson.Serialize(template));
+                var definition = CsvTemplateDefinition.Parse(template.Designer!);
+                // 新计划拥有自己的工位身份。列绑定和文件开头占位符都必须跟随重映射。
+                definition.Remap(stationIds);
+                definition.CaptureSources(new CsvTemplateCatalog(condition));
+                document["CsvTemplate"] = JObject.Parse(CsvDocumentJson.Serialize(definition.Compile()));
             }
             var fileName = name + TestPlanFile.Extension;
             await TestPlanFile.WriteAsync(Path.Combine(_root, fileName), document, overwrite: false);
@@ -214,6 +218,8 @@ public sealed class TestModelStore
         if (condition.StationConditions.Any(s => s.MeteringCondition is not null)) modules |= ModelCopyModule.Metering;
         if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
         if (condition.StationConditions.Any(s => s.EaCondition is not null)) modules |= ModelCopyModule.Ea;
+        if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.IrVr;
+        if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Soa;
         if (condition.StationConditions.Any(s => s.Classification is not null)) modules |= ModelCopyModule.Grade;
         if (condition.StationConditions.Any(s => s.Qualification is not null)) modules |= ModelCopyModule.Qualification;
         if (condition.StationConditions.Any(s => s.TemperatureCondition is not null)) modules |= ModelCopyModule.Temperature;
@@ -288,12 +294,58 @@ public sealed class TestModelStore
         await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
         if (document["CsvTemplate"] is { Type: not JTokenType.Null } section && section is not JObject)
             throw new InvalidDataException("测试计划中的 CSV 模板结构无效。");
-        var template = document["CsvTemplate"] is JObject templateJson ? CsvDocumentJson.Deserialize(templateJson.ToString()) : null;
-        var bindings = template?.Columns.Select(c => c.Value).Where(v => v.Source == CsvValueSource.Test).ToArray() ?? [];
-        var dependencies = bindings.Length == 0 ? ModelCopyModule.None : ModelCopyModule.Stations;
-        if (bindings.Any(b => !string.IsNullOrEmpty(b.CollectionPath))) dependencies |= ModelCopyModule.Measurements;
-        if (template?.Designer?["stations"] is JArray { Count: > 0 }) dependencies |= ModelCopyModule.Stations | ModelCopyModule.Measurements;
-        return new(info, condition, path, path, path) { TemplateDependencies = dependencies, StationPlots = plots, CsvTemplate = template };
+        CsvDocumentTemplate? template = null;
+        var dependencies = ModelCopyModule.None;
+        ILookup<Guid, PropertyInfo>? additionalConfiguration = null;
+        if (document["CsvTemplate"] is JObject templateJson)
+        {
+            if (CsvTemplateStore.IsCurrentDocument(templateJson))
+            {
+                template = CsvDocumentJson.Deserialize(templateJson.ToString());
+                dependencies = TemplateDependencies(CsvTemplateDefinition.Parse(template.Designer!), out additionalConfiguration);
+            }
+            else
+                await CsvTemplateStore.ClearObsoletePlanTemplateAsync(path);
+        }
+        return new(info, condition, path, path, path)
+        {
+            TemplateDependencies = dependencies,
+            StationPlots = plots,
+            CsvTemplate = template,
+            AdditionalTemplateConfiguration = additionalConfiguration
+        };
+    }
+
+    private static ModelCopyModule TemplateDependencies(CsvTemplateDefinition definition,
+        out ILookup<Guid, PropertyInfo> additionalConfiguration)
+    {
+        var dependencies = ModelCopyModule.None;
+        var additional = new HashSet<(Guid StationId, PropertyInfo Property)>();
+        foreach (var key in definition.ReferencedFieldKeys())
+        {
+            if (!CsvTemplateDefinition.TryReadStationField(key, out var stationId, out var locator, out var member)) continue;
+            dependencies |= ModelCopyModule.Stations;
+            if (locator != "scalar")
+            {
+                dependencies |= ModelCopyModule.Measurements;
+                continue;
+            }
+            if (!key.StartsWith("condition|", StringComparison.Ordinal)) continue;
+
+            // 字段标识可以与 CLR 属性名不同，通过目录取得实际所属的工位配置。
+            var property = CsvTemplateConditionMetadata.StationFields.FirstOrDefault(field => field.Key == member)?.Access[0];
+            if (property is null) continue;
+            if (StationModules.TryGetValue(property.Name, out var owner))
+                dependencies |= owner.Module;
+            // 整个属性随测量模块复制。Vf 等计量来源只复制指定类别，所以优先匹配上面的归属。
+            else if (PointSourceCatalogue.Describe(typeof(StationTestSettings)).Any(source =>
+                source.MeteringType is null && source.Property.Name == property.Name))
+                dependencies |= ModelCopyModule.Measurements;
+            else
+                additional.Add((Guid.Parse(stationId), property));
+        }
+        additionalConfiguration = additional.ToLookup(entry => entry.StationId, entry => entry.Property);
+        return dependencies;
     }
 
     private async Task WriteActiveAsync(string fileName)
@@ -304,7 +356,8 @@ public sealed class TestModelStore
     }
 
     /// <summary>复制配置并重建工位及信号身份。</summary>
-    private static ProcessCondition CopyCondition(ProcessCondition? source, ModelCopyModule modules, Dictionary<Guid, Guid> stationIds)
+    private static ProcessCondition CopyCondition(ProcessCondition? source, ModelCopyModule modules,
+        Dictionary<Guid, Guid> stationIds, ILookup<Guid, PropertyInfo>? additionalConfiguration)
     {
         var target = new ProcessCondition();
         if (source is null) return target;
@@ -328,16 +381,22 @@ public sealed class TestModelStore
                     LabelColor = old.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
                     DeviceBindings = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.DeviceBindings.ToList() ?? new() : new() }
             };
-            if (modules.HasFlag(ModelCopyModule.Liv)) station.LivCondition = old.LivCondition;
-            if (modules.HasFlag(ModelCopyModule.Metering)) station.MeteringCondition = old.MeteringCondition;
+            foreach (var (property, module) in StationModules.Values)
+                if (modules.HasFlag(module))
+                    property.SetValue(station, property.GetValue(old));
             if (modules.HasFlag(ModelCopyModule.Measurements))
                 foreach (var sourceDefinition in PointSourceCatalogue.Describe(old.GetType()))
-                    sourceDefinition.Property.SetValue(station, sourceDefinition.Property.GetValue(old));
-            if (modules.HasFlag(ModelCopyModule.Ea)) station.EaCondition = old.EaCondition;
+                    sourceDefinition.CopyTo(old, station);
+            // 未单独提供复制选项的配置只随引用它的工位模板复制。
+            if (additionalConfiguration is not null)
+                foreach (var property in additionalConfiguration[old.Id])
+                {
+                    if (property.SetMethod?.IsPublic != true)
+                        throw new InvalidDataException($"无法复制 CSV 模板引用的只读工位配置 {property.Name}。");
+                    property.SetValue(station, property.GetValue(old));
+                }
             if (modules.HasFlag(ModelCopyModule.Grade)) station.Classification = old.Classification;
             if (modules.HasFlag(ModelCopyModule.Qualification)) station.Qualification = old.Qualification;
-            if (modules.HasFlag(ModelCopyModule.Temperature))
-            { station.TemperatureCondition = old.TemperatureCondition; station.TemperatureCalibration = old.TemperatureCalibration; }
             if (modules.HasFlag(ModelCopyModule.Flow)) station.FlowConfiguration = old.FlowConfiguration;
             target.StationConditions.Add(station);
             stationIds.Add(old.Id, station.Id);

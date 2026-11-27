@@ -62,6 +62,8 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       new() { Title = "TsvMenuMetering", NavigateView = "MeteringConditionView" },
       new() { Title = "TsvMenuSpectral", NavigateView = "SpectralConditionView" },
       new() { Title = "TsvMenuEa", NavigateView = "EaConditionView" },
+      new() { Title = "TsvMenuSoa", NavigateView = nameof(Views.SoaConditionView) },
+      new() { Title = "TsvMenuIrVr", NavigateView = nameof(Views.IrVrConditionView) },
       new() { Title = "TsvMenuTemperature", NavigateView = "TemperatureView" },
       new() { Title = "TsvMenuQualification", NavigateView = "QualificationView" },
       new() { Title = "TsvMenuClassification", NavigateView = "ClassificationView" },

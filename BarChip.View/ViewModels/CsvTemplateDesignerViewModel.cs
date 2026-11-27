@@ -1,11 +1,14 @@
-using BarChip.View.Services.Csv;
 using System.IO;
 using System.Windows;
+using BarChip.Language;
 using BarChip.PermissionControl;
 using BarChip.View.Models;
+using BarChip.View.Services.Csv;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using FileOperation.Csv;
+using HandyControl.Controls;
+using HandyControl.Data;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -15,349 +18,379 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public partial class CsvTemplateDesignerViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware, IModelDraft, IModelDraftCheckpoint
+public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAware, IModelDraft, IModelDraftCheckpoint
 {
+    private const string PermissionCode = "Test.Parameters.TemplateCsv";
     private readonly AppContext _context;
+    private readonly Stack<string> _undo = new();
+    private readonly Stack<string> _redo = new();
     private CsvTemplateCatalog _catalog = new(null);
+    private CsvTemplateCatalog _sampleCatalog;
     private CsvTemplateDefinition _definition = new();
-    private readonly Stack<string> _undo = new(), _redo = new();
+    private string _current = "";
     private string _saved = "";
-    private bool _initialized, _persisted;
-    /// <summary>
-    /// 初始化 CsvTemplateDesignerViewModel 实例。
-    /// </summary>
-    /// <param name="context">应用型号与测试参数上下文。</param>
+    private string? _editKey;
+    private bool _initialized;
+    private bool _resetConfirmationOpen;
+
     public CsvTemplateDesignerViewModel(AppContext context)
     {
-        _context = context; context.RegisterModelDraft(this);
-        WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
-        WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context, nameof(context.StationConfigurationChanged), ConfigurationChanged);
-        WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(context, nameof(context.StationRemoved), StationRemoved);
-        WeakEventManager<Language.LangService, EventArgs>.AddHandler(Language.LangService.Instance,
-            nameof(Language.LangService.LanguageChanged), LanguageChanged);
+        _context = context;
+        _sampleCatalog = _catalog;
+        _context.RegisterModelDraft(this);
+        WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current,
+            nameof(PermissionSession.Changed), AccessChanged);
+        WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
+            nameof(context.StationConfigurationChanged), ConfigurationChanged);
+        WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(context,
+            nameof(context.StationRemoved), StationRemoved);
+        WeakEventManager<LangService, EventArgs>.AddHandler(LangService.Instance,
+            nameof(LangService.LanguageChanged), LanguageChanged);
+
+        PreviewSources = Enumerable.Range(0, CsvTemplateCatalog.SampleRoundCount)
+            .Select(index => new Csv.CsvWorkspacePreviewSource(index)).ToArray();
+        _selectedPreviewSource = PreviewSources[0];
     }
 
-    // 只重算展示集合，不调用 Change，不改模板定义、用户表头和撤销记录。
-    private void LanguageChanged(object? sender, EventArgs e) => RefreshEditor();
-    /// <summary>
-    /// 是否正在执行操作。
-    /// </summary>
-    public bool IsBusy { get; private set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(CanEdit)); RaisePropertyChanged(nameof(IsLoading)); RaisePropertyChanged(nameof(HasLoadFailure)); } } }
-    /// <summary>
-    /// 是否正在加载。
-    /// </summary>
-    public bool IsLoading => !_initialized && IsBusy;
-    /// <summary>
-    /// 是否存在加载失败。
-    /// </summary>
-    public bool HasLoadFailure => !_initialized && !IsBusy && Error.Length > 0;
-    /// <summary>
-    /// 是否允许编辑。
-    /// </summary>
-    public bool CanEdit => _initialized && !IsBusy && PermissionSession.Current.CanAccess("Test.Parameters.TemplateCsv");
-    /// <summary>
-    /// 是否存在未保存的修改。
-    /// </summary>
-    public bool IsDirty => _initialized && CurrentJson != _saved;
-    /// <summary>
-    /// 是否存在未保存修改。
-    /// </summary>
-    public bool HasUnsavedChanges => IsDirty;
-    /// <summary>
-    /// 错误信息。
-    /// </summary>
-    public string Error { get; private set => SetProperty(ref field, value); } = "";
-    /// <summary>
-    /// 提示或日志消息。
-    /// </summary>
-    public string Message
+    public bool IsBusy
     {
-        get; private set
+        get;
+        private set
         {
-            if (SetProperty(ref field, value) && !string.IsNullOrWhiteSpace(value))
-                HandyControl.Controls.Growl.Info(new HandyControl.Data.GrowlInfo
-                { Message = Language.LangService.Instance.TranslateMessage(value), Token = "HomePage" });
+            if (SetProperty(ref field, value))
+                NotifyState();
+        }
+    }
+
+    public bool IsLoading => !_initialized && IsBusy;
+    public bool HasLoadFailure => !_initialized && !IsBusy && Error.Length > 0;
+    public bool CanEdit => _initialized && !IsBusy && PermissionSession.Current.CanAccess(PermissionCode);
+    public bool IsDirty => _initialized && _current != _saved;
+    public bool HasUnsavedChanges => IsDirty;
+    public bool HasError => Error.Length > 0;
+    public string Error
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RaisePropertyChanged(nameof(HasError));
+                RaisePropertyChanged(nameof(HasLoadFailure));
+            }
         }
     } = "";
-    /// <summary>
-    /// 预览数据。
-    /// </summary>
-    public CsvDocumentPreview? Preview { get; private set; }
-    /// <summary>
-    /// CSV 文件的文本预览。
-    /// </summary>
-    public string CsvText => Preview?.CsvText ?? "";
-    /// <summary>
-    /// 是否尚未配置工位。
-    /// </summary>
-    public bool HasNoStations => _catalog.Stations.Count == 0;
-    /// <summary>
-    /// 当前编辑定义的 JSON 内容。
-    /// </summary>
-    public string CurrentJson => _definition.Json().ToString(Formatting.None);
-    /// <summary>
-    /// 配置定义。
-    /// </summary>
-    public CsvTemplateDefinition Definition => CsvTemplateDefinition.Parse(_definition.Json());
-    /// <summary>
-    /// 创建当前数据的快照。
-    /// </summary>
-    /// <returns>当前对象的副本。</returns>
-    public CsvDocumentTemplate Snapshot() => _definition.Compile();
-    /// <summary>
-    /// 在权限变化后刷新可见内容和命令状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void AccessChanged(object? sender, EventArgs e) { RaisePropertyChanged(nameof(CanEdit)); Notify(); }
-    /// <summary>
-    /// 在配置信息变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void ConfigurationChanged(object? sender, StationConfigurationChangedEventArgs e) => SourcesChanged(sender, e);
-    /// <summary>
-    /// 在工位删除后更新模板中的工位引用。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void StationRemoved(object? sender, StationRemovedEventArgs e) => SourcesChanged(sender, e);
-    /// <summary>
-    /// 在数据来源集合变化后更新关联状态。
-    /// </summary>
-    /// <param name="sender">触发事件的对象。</param>
-    /// <param name="e">事件参数。</param>
-    private void SourcesChanged(object? sender, EventArgs e)
+
+    private static string Label(string key) => LangService.Instance.GetValue(key);
+    private static string Translate(string message) => LangService.Instance.TranslateMessage(message);
+
+    private void AccessChanged(object? sender, EventArgs e) => NotifyState();
+    private void LanguageChanged(object? sender, EventArgs e) => RefreshSources();
+    private void ConfigurationChanged(object? sender, StationConfigurationChangedEventArgs e) => SourcesChanged();
+    private void StationRemoved(object? sender, StationRemovedEventArgs e) => SourcesChanged();
+
+    private void SourcesChanged()
     {
-        if (!_initialized) return;
-        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) dispatcher.BeginInvoke(new Action(RefreshSources));
-        else RefreshSources();
+        if (!_initialized)
+            return;
+        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+            dispatcher.BeginInvoke(new Action(RefreshSources));
+        else
+            RefreshSources();
     }
-    /// <summary>
-    /// 通知绑定目标刷新当前状态。
-    /// </summary>
-    private void Notify() { RaisePropertyChanged(nameof(CanEdit)); RaisePropertyChanged(nameof(HasLoadFailure)); RaisePropertyChanged(nameof(IsLoading)); RefreshEditor(); RefreshNativeCommands(); }
-    /// <summary>
-    /// 在页面加载后异步初始化内容。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    [RelayCommand] private async Task LoadedAsync()
+
+    private void NotifyState()
     {
-        if (_initialized || IsBusy) return;
+        RaisePropertyChanged(nameof(CanEdit));
+        RaisePropertyChanged(nameof(IsDirty));
+        RaisePropertyChanged(nameof(HasUnsavedChanges));
+        RaisePropertyChanged(nameof(IsLoading));
+        RaisePropertyChanged(nameof(HasLoadFailure));
+        SaveCommand.NotifyCanExecuteChanged();
+        ExportExampleCommand.NotifyCanExecuteChanged();
+        CopyCsvCommand.NotifyCanExecuteChanged();
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+        ResetCommand.NotifyCanExecuteChanged();
+        NotifySelectionCommands();
+    }
+
+    [RelayCommand]
+    private async Task LoadedAsync()
+    {
+        if (_initialized || IsBusy || !PermissionSession.Current.CanAccess(PermissionCode))
+            return;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         IsBusy = true;
-        try { await _context.InitParam; await LoadModelAsync(); }
-        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); }
-        finally { IsBusy = false; Notify(); }
-    }
-    /// <summary>
-    /// 加载型号或编辑模型。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    private async Task LoadModelAsync()
-    {
-        var catalog = new CsvTemplateCatalog(_context.Condition);
-        var loaded = await _context.CsvTemplates.LoadForEditingAsync(catalog);
-        _catalog = catalog; _definition = loaded.Definition;
-        _persisted = loaded.IsSaved;
-        _saved = loaded.IsSaved ? CurrentJson : ""; _initialized = true;
-        _undo.Clear(); _redo.Clear(); EndEdit(); CloseOverlay(); CloseColumnEditor(); SelectedInfoRow = null;
-        Message = "";
-        RefreshPreview();
-    }
-    /// <summary>
-    /// 更新配置定义。
-    /// </summary>
-    /// <param name="state">运行状态。</param>
-    /// <param name="editKey">正在编辑条目的稳定键。</param>
-    internal void UpdateDefinition(JObject state, string? editKey = null)
-    {
-        PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        if (!_initialized || IsBusy) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiTemplatePageIsNotReady"));
-        var definition = CsvTemplateDefinition.Parse(state); var previous = CurrentJson;
-        if (definition.Json().ToString(Formatting.None) == previous) return;
-        if (editKey is null || editKey != _editKey) _undo.Push(previous);
-        _editKey = editKey; _redo.Clear(); _definition = definition;
-        RefreshPreview();
-    }
-    /// <summary>
-    /// 恢复上一条编辑历史。
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanUndo))] internal void Undo()
-    {
-        if (!CanEdit || _undo.Count == 0) return;
-        EndEdit(); _redo.Push(CurrentJson); _definition = CsvTemplateDefinition.Parse(JObject.Parse(_undo.Pop())); RefreshPreview(); Notify();
-    }
-    /// <summary>
-    /// 重新应用已撤销的编辑历史。
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanRedo))] internal void Redo()
-    {
-        if (!CanEdit || _redo.Count == 0) return;
-        EndEdit(); _undo.Push(CurrentJson); _definition = CsvTemplateDefinition.Parse(JObject.Parse(_redo.Pop())); RefreshPreview(); Notify();
-    }
-    /// <summary>
-    /// 恢复初始编辑配置。
-    /// </summary>
-    [RelayCommand] internal void Reset()
-    { if (!CanEdit) return; CloseOverlay(); UpdateDefinition(CsvTemplateDefinition.Create(_catalog).Json()); Notify(); }
-    /// <summary>
-    /// 刷新数据来源集合。
-    /// </summary>
-    [RelayCommand] internal void RefreshSources()
-    {
-        if (!_initialized) return;
-        try { _catalog = new(_context.Condition); RefreshPreview(); }
-        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiFailedToReadCommonSources") + Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
-        Notify();
-    }
-    /// <summary>
-    /// 刷新预览数据。
-    /// </summary>
-    private void RefreshPreview()
-    {
-        Preview = null; Error = ""; _invalidColumn = null;
         try
         {
-            Error = _definition.CheckSources(_catalog) ?? "";
-            if (Error.Length == 0) Preview = new CsvExport().PreviewDocument(Snapshot(), _catalog.DocumentSample, _catalog.SampleRecords());
+            await _context.InitParam;
+            _catalog = new CsvTemplateCatalog(_context.Condition);
+            var loaded = await _context.CsvTemplates.LoadForEditingAsync(_catalog);
+            _definition = loaded.Definition;
+            _definition.CaptureSources(_catalog);
+            _current = EditFingerprint();
+            _saved = _current;
+            _initialized = true;
+            _undo.Clear();
+            _redo.Clear();
+            EndEdit();
+            _catalogExpansion.Clear();
+            _selectedColumnId = null;
+            _headerSelected = true;
+            ClosePreamble();
+            ClosePreviewData();
+            ShowTablePreview();
+            SetProperty(ref _selectedPreviewSource, PreviewSources[0], nameof(SelectedPreviewSource));
+            RefreshPreviewSource();
+            RefreshEditor();
         }
-        catch (Exception ex) { Error = ex.Message; _invalidColumn = (ex as CsvDocumentException)?.ColumnIndex; }
-        RaisePropertyChanged(nameof(IsDirty)); RaisePropertyChanged(nameof(HasUnsavedChanges)); RefreshEditor(); RefreshNativeCommands();
+        catch (Exception ex)
+        {
+            _initialized = false;
+            Error = Label("UiTemplateLoadFailed") + Translate(ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            NotifyState();
+        }
     }
-    /// <summary>
-    /// 判断是否允许输出值。
-    /// </summary>
-    /// <returns>允许输出值的判断结果。</returns>
+
+    private void RefreshSources()
+    {
+        if (!_initialized)
+            return;
+        try
+        {
+            _catalog = new CsvTemplateCatalog(_context.Condition);
+            _definition.CaptureSources(_catalog);
+            RefreshPreviewSource();
+            RefreshEditor();
+        }
+        catch (Exception ex)
+        {
+            Error = Label("UiFailedToReadCommonSources") + Translate(ex.Message);
+            ClearPreview();
+            NotifyState();
+        }
+    }
+
+    // 工位与条件快照由当前测试计划提供。它们不属于可撤销的模板输入。
+    private string EditFingerprint()
+    {
+        var json = _definition.Json();
+        json.Remove("stationSnapshots");
+        return json.ToString(Formatting.None);
+    }
+
+    private void Change(Action<CsvTemplateDefinition> change, string? editKey = null)
+    {
+        if (!CanEdit)
+            return;
+        var previous = _definition.Json().ToString(Formatting.None);
+        change(_definition);
+        var current = EditFingerprint();
+        if (current == _current)
+            return;
+        if (editKey is null || editKey != _editKey)
+            _undo.Push(previous);
+        _editKey = editKey;
+        _current = current;
+        _redo.Clear();
+        RefreshEditor();
+    }
+
+    [RelayCommand]
+    private void EndEdit() => _editKey = null;
+
+    private bool CanUndo() => CanEdit && _undo.Count > 0;
+    private bool CanRedo() => CanEdit && _redo.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => RestoreHistory(_undo, _redo);
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => RestoreHistory(_redo, _undo);
+
+    private void RestoreHistory(Stack<string> from, Stack<string> to)
+    {
+        if (!CanEdit || !from.TryPop(out var state))
+            return;
+        EndEdit();
+        to.Push(_definition.Json().ToString(Formatting.None));
+        RestoreDefinition(state);
+        RefreshEditor();
+    }
+
+    private void RestoreDefinition(string json)
+    {
+        _definition = CsvTemplateDefinition.Parse(JObject.Parse(json));
+        _definition.CaptureSources(_catalog);
+        _current = EditFingerprint();
+    }
+
+    private bool CanReset() => CanEdit && !_resetConfirmationOpen;
+
+    [RelayCommand(CanExecute = nameof(CanReset))]
+    private void Reset()
+    {
+        if (!CanReset())
+            return;
+        var condition = _context.Condition;
+        _resetConfirmationOpen = true;
+        ResetCommand.NotifyCanExecuteChanged();
+        Growl.Ask(new GrowlInfo
+        {
+            Message = Label("CsvWorkspaceResetQuery"),
+            CancelStr = Label("DbCancel"),
+            ConfirmStr = Label("CsvWorkspaceRestoreConfirm"),
+            Token = "HomePage",
+            ActionBeforeClose = confirmed =>
+            {
+                _resetConfirmationOpen = false;
+                ResetCommand.NotifyCanExecuteChanged();
+                if (confirmed && CanEdit && ReferenceEquals(_context.Condition, condition))
+                    ResetTemplate();
+                return true;
+            }
+        });
+    }
+
+    private void ResetTemplate()
+    {
+        EndEdit();
+        var previous = _definition.Json().ToString(Formatting.None);
+        _definition = CsvTemplateDefinition.Create(_catalog);
+        _current = EditFingerprint();
+        _undo.Push(previous);
+        _redo.Clear();
+        _selectedColumnId = null;
+        _headerSelected = true;
+        RefreshEditor();
+    }
+
     private bool CanOutput() => CanEdit && Error.Length == 0 && Preview is not null;
-    /// <summary>
-    /// 保存当前作用域内尚未提交的编辑草稿。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
+
+    [RelayCommand(CanExecute = nameof(CanOutput))]
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await SavePendingAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(Label("UiSaveFailed") + Translate(ex.Message));
+        }
+    }
+
     public async Task SavePendingAsync()
     {
-        PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        RefreshSources(); if (Error.Length > 0) throw new InvalidOperationException(Error);
-        var template = Snapshot(); var json = CurrentJson; IsBusy = true;
+        PermissionSession.Current.Demand(PermissionCode);
+        if (!_initialized || IsBusy)
+            throw new InvalidOperationException(Label("UiTemplatePageIsNotReady"));
+
+        RefreshSources();
+        if (HasError)
+            throw new InvalidOperationException(Error);
+
+        var template = _definition.Compile();
+        var fingerprint = _current;
+        EndEdit();
+        IsBusy = true;
         try
         {
-            await _context.CsvTemplates.SaveAsync(template); _saved = json; _persisted = true; Message = Language.LangService.Instance.GetValue("UiTemplateSavedToTheCurrentModel");
+            await _context.CsvTemplates.SaveAsync(template);
+            _saved = fingerprint;
+            ShowInfo(Label("UiTemplateSavedToTheCurrentModel"));
         }
-        finally { IsBusy = false; Notify(); }
+        finally
+        {
+            IsBusy = false;
+        }
     }
-    /// <summary>
-    /// 异步保存当前编辑内容。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    [RelayCommand(CanExecute = nameof(CanOutput))] private async Task SaveAsync()
-    { try { await SavePendingAsync(); } catch (Exception ex) { Message = Language.LangService.Instance.GetValue("UiSaveFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); Notify(); } }
-    /// <summary>
-    /// 解析导入的模板定义并重建输出列。
-    /// </summary>
-    /// <param name="json">JSON 配置内容。</param>
-    internal void ImportJson(string json)
+
+    [RelayCommand(CanExecute = nameof(CanOutput))]
+    private async Task ExportExampleAsync()
     {
-        PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        if (json.Length > 1024 * 1024) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
-        var root = JObject.Parse(json.TrimStart('\ufeff'));
-        var state = root["kind"] is not null ? root : CsvDocumentJson.Deserialize(json).Designer
-            ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiThisTemplateLacksTheRequiredGroupingDefinitionsConfigureA"));
-        UpdateDefinition(state); Message = Language.LangService.Instance.GetValue("UiTemplateImportedStationsAndPointsAreMatchedByID");
-        Notify();
+        if (!CanOutput())
+            return;
+        try
+        {
+            var catalog = _sampleCatalog;
+            var template = CreatePreviewDefinition().Compile();
+            var dialog = new SaveFileDialog
+            {
+                Filter = Label("UiCSVFilesCsvCsv"),
+                FileName = catalog.SampleInfo.BarId + "-sample.csv"
+            };
+            if (dialog.ShowDialog() == true)
+            {
+                await new CsvExport().ExportDocumentAsync(dialog.FileName, template, catalog.DocumentSample, catalog.SampleRecords());
+                ShowInfo(Label("UiSampleCSVExported"));
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowError(Label("UiExportFailed") + Translate(ex.Message));
+        }
     }
-    /// <summary>
-    /// 读取并验证导入的 CSV 模板文件。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    internal async Task ImportAsync()
+
+    [RelayCommand(CanExecute = nameof(CanOutput))]
+    private void CopyCsv()
     {
-        if (!CanEdit) return;
-        var dialog = new OpenFileDialog { Filter = Language.LangService.Instance.GetValue("UiTemplatesJsonJson") }; if (dialog.ShowDialog() != true) return;
-        if (new FileInfo(dialog.FileName).Length > 1024 * 1024) throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateFileCannotExceed1MB"));
-        ImportJson(await File.ReadAllTextAsync(dialog.FileName));
+        try
+        {
+            Clipboard.SetText(CsvText);
+            ShowInfo(Label("CsvWorkspaceCopiedCsv"));
+        }
+        catch (Exception ex)
+        {
+            ShowError(Translate(ex.Message));
+        }
     }
-    /// <summary>
-    /// 导出当前模板配置文件。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    internal async Task ExportTemplateAsync()
-    {
-        PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        if (!CanOutput()) throw new InvalidOperationException(Error);
-        var dialog = new SaveFileDialog { Filter = Language.LangService.Instance.GetValue("UiTemplatesJsonJson"), FileName = "CsvDocumentTemplate.json" };
-        if (dialog.ShowDialog() == true) { await new CsvTemplateStore(dialog.FileName).SaveAsync(Snapshot()); Message = Language.LangService.Instance.GetValue("UiTemplateExported"); }
-    }
-    /// <summary>
-    /// 将当前模板的示例 CSV 写入指定路径。
-    /// </summary>
-    /// <param name="path">属性访问路径。</param>
-    /// <returns>表示异步操作完成的任务。</returns>
-    internal async Task ExportSampleToAsync(string path)
-    {
-        PermissionSession.Current.Demand("Test.Parameters.TemplateCsv");
-        RefreshSources(); if (Error.Length > 0) throw new InvalidOperationException(Error);
-        await new CsvExport().ExportDocumentAsync(path, Snapshot(), _catalog.DocumentSample, _catalog.SampleRecords());
-    }
-    /// <summary>
-    /// 选择路径并导出当前模板的示例 CSV。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    internal async Task ExportSampleAsync()
-    {
-        if (!CanOutput()) throw new InvalidOperationException(Error);
-        var dialog = new SaveFileDialog { Filter = Language.LangService.Instance.GetValue("UiCSVFilesCsvCsv"), FileName = Language.LangService.Instance.GetValue("UiBAR001SampleCsv") };
-        if (dialog.ShowDialog() == true) { await ExportSampleToAsync(dialog.FileName); Message = Language.LangService.Instance.GetValue("UiSampleCSVExported"); }
-    }
-    /// <summary>
-    /// 在型号切换后重新加载该型号的配置。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
-    public async Task ReloadForModelAsync()
-    {
-        _initialized = false; IsBusy = true; Message = "";
-        try { await LoadModelAsync(); }
-        catch (Exception ex) { Error = Language.LangService.Instance.GetValue("UiTemplateLoadFailed") + Language.LangService.Instance.TranslateMessage(ex.Message); Preview = null; }
-        finally { IsBusy = false; Notify(); }
-    }
-    /// <summary>
-    /// CSV 模板编辑内容及撤销重做历史的快照。
-    /// </summary>
-    /// <param name="Json">JSON 配置内容。</param>
-    /// <param name="Saved">已保存的状态。</param>
-    /// <param name="Undo">可撤销的编辑历史。</param>
-    /// <param name="Redo">可重做的编辑历史。</param>
-    /// <param name="Persisted">是否已保存到文件。</param>
-    /// <param name="Message">提示或日志消息。</param>
-    private sealed record Checkpoint(string Json, string Saved, string[] Undo, string[] Redo, bool Persisted, string Message);
-    /// <summary>
-    /// 捕获当前页面尚未保存的编辑状态。
-    /// </summary>
-    /// <returns>可用于恢复当前编辑状态的草稿快照。</returns>
-    public object CaptureDraft() => new Checkpoint(CurrentJson, _saved, _undo.ToArray(), _redo.ToArray(), _persisted, Message);
-    /// <summary>
-    /// 恢复此前捕获的编辑状态。
-    /// </summary>
-    /// <param name="checkpoint">此前捕获的草稿快照。</param>
+
+    private static void ShowInfo(string text) => Growl.Info(new GrowlInfo { Message = text, Token = "HomePage" });
+    private static void ShowError(string text) => Growl.Error(new GrowlInfo { Message = text, Token = "HomePage" });
+
+    public Task ReloadForModelAsync() => LoadAsync();
+
+    private sealed record Checkpoint(string Json, string Saved, string[] Undo, string[] Redo, bool Initialized);
+
+    public object CaptureDraft() => new Checkpoint(_definition.Json().ToString(Formatting.None), _saved,
+        _undo.ToArray(), _redo.ToArray(), _initialized);
+
     public void RestoreDraft(object checkpoint)
     {
-        var state = (Checkpoint)checkpoint; _definition = CsvTemplateDefinition.Parse(JObject.Parse(state.Json)); _saved = state.Saved;
-        _undo.Clear(); foreach (var item in Enumerable.Reverse(state.Undo)) _undo.Push(item);
-        _redo.Clear(); foreach (var item in Enumerable.Reverse(state.Redo)) _redo.Push(item);
-        _persisted = state.Persisted; Message = state.Message; RefreshSources();
+        var state = (Checkpoint)checkpoint;
+        _initialized = state.Initialized;
+        _catalog = new CsvTemplateCatalog(_context.Condition);
+        RestoreDefinition(state.Json);
+        _saved = state.Saved;
+        _undo.Clear();
+        foreach (var item in Enumerable.Reverse(state.Undo))
+            _undo.Push(item);
+        _redo.Clear();
+        foreach (var item in Enumerable.Reverse(state.Redo))
+            _redo.Push(item);
+        EndEdit();
+        RefreshPreviewSource();
+        RefreshEditor();
     }
-    /// <summary>
-    /// 判断当前页面实例能否复用于本次导航。
-    /// </summary>
-    /// <param name="context">执行上下文。</param>
-    /// <returns>当前页面实例能否复用于本次导航的判断结果。</returns>
+
     public bool IsNavigationTarget(NavigationContext context) => true;
-    /// <summary>
-    /// 接收导航参数并刷新当前页面的数据。
-    /// </summary>
-    /// <param name="context">执行上下文。</param>
-    public void OnNavigatedTo(NavigationContext context) { if (_initialized) RefreshSources(); }
-    /// <summary>
-    /// 处理离开页面时的状态保存和清理。
-    /// </summary>
-    /// <param name="context">执行上下文。</param>
-    public void OnNavigatedFrom(NavigationContext context) { CloseOverlay(); EndEdit(); }
+
+    public void OnNavigatedTo(NavigationContext context) => RefreshSources();
+
+    public void OnNavigatedFrom(NavigationContext context)
+    {
+        ClosePreamble();
+        ClosePreviewData();
+        EndEdit();
+    }
 }

@@ -5,7 +5,7 @@ using System.Reflection;
 namespace BarChip.Common.Models;
 
 /// <summary>可导出的结果字段；字符串、日期等字段不需要声明为数值判定指标。</summary>
-public sealed record ResultExportMember(string MetricId, string DisplayName, string ExportName, string Unit,
+public sealed record ResultExportMember(string MetricId, string DisplayName, string DefaultHeader, string Unit,
     GradeCollection? Collection, IReadOnlyList<PropertyInfo> Access)
 {
     public string Key => Collection is null ? MetricId : $"{Collection.Id}/{MetricId}";
@@ -13,7 +13,7 @@ public sealed record ResultExportMember(string MetricId, string DisplayName, str
     public Type ValueType => Nullable.GetUnderlyingType(Access[^1].PropertyType) ?? Access[^1].PropertyType;
 }
 
-/// <summary>按 ExportName 发现导出字段，复用测量集合身份，不改变合格和分档的数值目录。</summary>
+/// <summary>按 CsvTemplateField 发现导出字段，复用测量集合身份，不改变合格和分档的数值目录。</summary>
 public static class ResultExportMetadata
 {
     private static readonly ConcurrentDictionary<Type, IReadOnlyList<ResultExportMember>> Cache = new();
@@ -33,7 +33,7 @@ public static class ResultExportMetadata
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var grade = property.GetCustomAttribute<GradeAttribute>();
-                var export = property.GetCustomAttribute<ExportNameAttribute>();
+                var export = property.GetCustomAttribute<CsvTemplateFieldAttribute>();
                 if (grade is null && export is null) continue;
                 if (property.GetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
                     throw new InvalidOperationException($"导出字段 {type.Name}.{property.Name} 必须公共可读且不能是索引器。");
@@ -41,7 +41,7 @@ public static class ResultExportMetadata
                 var next = path.Append(property).ToList();
                 if (export is not null)
                 {
-                    // 导出身份与展示信息全部读取 ExportName；集合信息仅用于定位测量点结果。
+                    // 导出身份与展示信息全部读取 CsvTemplateField；集合信息仅用于定位测量点结果。
                     var id = string.IsNullOrWhiteSpace(export.Id)
                         ? string.Join(".", next.Select(member => member.Name)) : export.Id;
                     GradeMetadata.ValidateId(id);

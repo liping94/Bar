@@ -1,0 +1,399 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.SoaConditionView"
+    d:DataContext="{d:DesignInstance Type=vm:SoaConditionViewModel,IsDesignTimeCreatable=False}"
+    d:DesignWidth="1100"
+    d:DesignHeight="650"
+    mc:Ignorable="d"
+    security:PermissionGate.Code="Test.Parameters.Soa">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/BarChip.View;component/Resources/Scopes/SoaCondition.xaml" />
+    </UserControl.Resources>
+
+    <ScrollViewer
+        Padding="0,0,0,12"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Border
+                Margin="0,0,0,12"
+                Style="{StaticResource SoaCard}"
+                DataContext="{Binding Editor}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <ToggleButton
+                            DockPanel.Dock="Right"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SoaSwitch}"
+                            Content="{DynamicResource SoaEnableScan}"
+                            IsChecked="{Binding Enabled,Mode=TwoWay}" />
+                        <TextBlock
+                            Style="{StaticResource SoaHeading}"
+                            Text="{DynamicResource SoaScan}" />
+                    </DockPanel>
+
+                    <uc:ResponsivePairPanel
+                        StackBelow="752"
+                        LeftShare=".55"
+                        Gap="16">
+                        <uc:ResponsivePairPanel
+                            Grid.IsSharedSizeScope="True"
+                            StackBelow="365"
+                            Gap="14"
+                            IsEnabled="{Binding Enabled}">
+                            <uc:ResponsivePairPanel.Style>
+                                <Style TargetType="{x:Type uc:ResponsivePairPanel}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value=".52" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </uc:ResponsivePairPanel.Style>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto"
+                                        SharedSizeGroup="SoaFirstGroup" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource SoaGroupLabel}"
+                                        Text="{DynamicResource SoaScanCurrent}" />
+                                    <ContentPresenter
+                                        Content="{Binding Start}"
+                                        ContentTemplate="{StaticResource SoaNumberRow}" />
+                                    <ContentPresenter
+                                        Content="{Binding End}"
+                                        ContentTemplate="{StaticResource SoaNumberRow}" />
+                                    <ContentPresenter
+                                        Content="{Binding Step}"
+                                        ContentTemplate="{StaticResource SoaNumberRow}" />
+                                </StackPanel>
+                                <Border
+                                    Grid.Row="1"
+                                    Padding="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Style="{StaticResource SoaGroupLabel}"
+                                            Text="{DynamicResource SoaLdSource}" />
+                                        <ContentPresenter
+                                            Content="{Binding LdCurrent}"
+                                            ContentTemplate="{StaticResource SoaNumberRow}" />
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="94" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,5,0"
+                                                Style="{StaticResource SoaFieldLabel}"
+                                                Text="{DynamicResource UiCurrentRange}" />
+                                            <ComboBox
+                                                Grid.Column="1"
+                                                Height="30"
+                                                FontSize="12"
+                                                ItemsSource="{Binding CurrentRanges}"
+                                                SelectedItem="{Binding CurrentRange,Mode=TwoWay}"
+                                                DisplayMemberPath="DisplayText"
+                                                IsEnabled="{Binding HasRanges}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto"
+                                        SharedSizeGroup="SoaFirstGroup" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource SoaGroupLabel}"
+                                        Text="{DynamicResource UiTimingSettings}" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="94" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,5,0"
+                                            Style="{StaticResource SoaFieldLabel}"
+                                            Text="{DynamicResource SoaMode}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Style="{StaticResource SoaOptionList}"
+                                            ItemsSource="{Binding TimingModes}"
+                                            SelectedValue="{Binding TimingMode,Mode=TwoWay}" />
+                                    </Grid>
+                                    <ContentControl
+                                        Content="{Binding ContinuousPeriod}"
+                                        HorizontalContentAlignment="Stretch"
+                                        ContentTemplate="{StaticResource SoaNumberRow}">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPulse}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
+                                    <StackPanel Visibility="{Binding IsPulse,Converter={StaticResource SoaVisible}}">
+                                        <ContentPresenter
+                                            Content="{Binding PulseWidth}"
+                                            ContentTemplate="{StaticResource SoaNumberRow}" />
+                                        <ContentPresenter
+                                            Content="{Binding PulsePeriod}"
+                                            ContentTemplate="{StaticResource SoaNumberRow}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border
+                                    Grid.Row="1"
+                                    Padding="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Style="{StaticResource SoaGroupLabel}"
+                                            Text="{DynamicResource SoaEaBias}" />
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="94" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,5,0"
+                                                Style="{StaticResource SoaFieldLabel}"
+                                                Text="{DynamicResource SoaEaMode}" />
+                                            <ComboBox
+                                                Grid.Column="1"
+                                                Style="{StaticResource SoaOptionList}"
+                                                ItemsSource="{Binding EaModes}"
+                                                SelectedValue="{Binding EaBiased,Mode=TwoWay}" />
+                                        </Grid>
+                                        <ContentControl
+                                            Content="{Binding EaVoltage}"
+                                            HorizontalContentAlignment="Stretch"
+                                            ContentTemplate="{StaticResource SoaNumberRow}"
+                                            Visibility="{Binding EaBiased,Converter={StaticResource SoaVisible}}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </uc:ResponsivePairPanel>
+
+                        <Border
+                            MinHeight="244"
+                            Padding="13,10,13,8"
+                            CornerRadius="6"
+                            Background="{DynamicResource AccentSoftBrush}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="24" />
+                                </Grid.RowDefinitions>
+                                <DockPanel>
+                                    <StackPanel
+                                        DockPanel.Dock="Right"
+                                        Orientation="Horizontal">
+                                        <TextBlock
+                                            Margin="0,0,7,1"
+                                            Style="{StaticResource SoaUnit}"
+                                            Text="{DynamicResource SoaEstimatedCount}" />
+                                        <TextBlock
+                                            FontSize="22"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource TextPrimaryBrush}"
+                                            Text="{Binding Count}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Margin="0,3,0,0"
+                                        Style="{StaticResource SoaGroupLabel}"
+                                        Text="{DynamicResource SoaPreview}" />
+                                </DockPanel>
+                                <uc:SoaParameterPreview
+                                    Grid.Row="1"
+                                    MinHeight="154"
+                                    ClipToBounds="True"
+                                    Sweep="{Binding Sweep}" />
+                                <TextBlock
+                                    Grid.Row="1"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding PreviewMessage}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SoaUnit}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasSweep}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel
+                                    Grid.Row="2"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Visibility="{Binding HasTiming,Converter={StaticResource SoaVisible}}">
+                                    <uc:SoaParameterPreview
+                                        Width="48"
+                                        Height="16"
+                                        Margin="0,0,8,0"
+                                        Duty="{Binding Duty}" />
+                                    <TextBlock
+                                        Style="{StaticResource SoaUnit}"
+                                        Text="{Binding TimingText}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </uc:ResponsivePairPanel>
+                </StackPanel>
+            </Border>
+
+            <uc:ResponsivePairPanel
+                StackBelow="818"
+                LeftShare=".574">
+                <Border
+                    Style="{StaticResource SoaCard}"
+                    DataContext="{Binding Editor}">
+                    <StackPanel>
+                        <DockPanel
+                            MinHeight="30"
+                            Margin="0,0,0,10">
+                            <TextBlock
+                                Style="{StaticResource SoaHeading}"
+                                Text="{DynamicResource SoaCalculations}" />
+                        </DockPanel>
+                        <DataGrid
+                            Style="{StaticResource SoaInlineGrid}"
+                            MinRowHeight="48"
+                            ItemsSource="{Binding Calculations}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Header="{DynamicResource SoaItem}"
+                                    Binding="{Binding Title,Mode=OneWay}"
+                                    Width="1.14*"
+                                    MinWidth="94"
+                                    ElementStyle="{StaticResource MeteringCellText}" />
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource SoaAlgorithm}"
+                                    Width="*"
+                                    MinWidth="88">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ComboBox
+                                                Margin="3,6,5,6"
+                                                VerticalAlignment="Top"
+                                                Style="{StaticResource SoaOptionList}"
+                                                ItemsSource="{Binding Algorithms}"
+                                                SelectedValue="{Binding Algorithm,Mode=TwoWay}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource SoaCalculationRange}"
+                                    Width="2.22*"
+                                    MinWidth="154">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="3,6,5,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="90" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox
+                                                    Margin="0,0,6,0"
+                                                    VerticalAlignment="Top"
+                                                    Style="{StaticResource SoaOptionList}"
+                                                    ItemsSource="{Binding Bases}"
+                                                    SelectedValue="{Binding Basis,Mode=TwoWay}" />
+                                                <ContentPresenter
+                                                    Grid.Column="1"
+                                                    Content="{Binding}"
+                                                    ContentTemplate="{StaticResource SoaRangeEditor}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SoaCard}">
+                    <StackPanel>
+                        <DockPanel
+                            MinHeight="30"
+                            Margin="0,0,0,10">
+                            <Button
+                                DockPanel.Dock="Right"
+                                MinHeight="28"
+                                Padding="9,3"
+                                Style="{StaticResource StationSecondaryAction}"
+                                Command="{Binding AddPointCommand}"
+                                Content="{DynamicResource SoaAddPoint}" />
+                            <TextBlock
+                                Style="{StaticResource SoaHeading}"
+                                Text="{DynamicResource SoaFixedPoints}" />
+                        </DockPanel>
+                        <DataGrid
+                            Style="{StaticResource SoaInlineGrid}"
+                            ItemsSource="{Binding Editor.Points}"
+                            uc:InlineGridEditorFocus.Item="{Binding FocusPoint}"
+                            Height="{StaticResource CompactDataListHeight}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Header="{DynamicResource SoaOutputs}"
+                                    Binding="{Binding Outputs,Mode=OneWay}"
+                                    Width="1.26*"
+                                    MinWidth="108"
+                                    ElementStyle="{StaticResource MeteringCellText}" />
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource SoaPointCurrent}"
+                                    Width="*"
+                                    MinWidth="84">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ContentPresenter
+                                                Margin="3,4,5,4"
+                                                HorizontalAlignment="Stretch"
+                                                MaxWidth="142"
+                                                Content="{Binding Current}"
+                                                ContentTemplate="{StaticResource SoaNumberEditor}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Width="48">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button
+                                                Margin="0,4,4,4"
+                                                HorizontalAlignment="Right"
+                                                Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="{DynamicResource MeteringDeletePoint}"
+                                                Style="{StaticResource MeteringDeleteAction}">
+                                                <Path
+                                                    Data="{StaticResource MeteringDeleteIcon}"
+                                                    Style="{StaticResource MeteringActionIcon}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </uc:ResponsivePairPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光谱测试点条件</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.5 "Inter", "Microsoft YaHei UI", sans-serif;
+      --page: #181818;
+      --surface: #252525;
+      --raised: #353535;
+      --field: #303030;
+      --hover: #414141;
+      --text: #f2f2f2;
+      --muted: #b9b9be;
+      --selected: #293e56;
+      --blue: #a5ceff;
+      --action: #2d62a0;
+      --action-hover: #3975b9;
+      --danger: #ffaba7;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--text); }
+    main { padding: 28px 12px; }
+    h1, h2, p { margin: 0; }
+    button, input, select { font: inherit; }
+    button {
+      padding: 6px 11px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--raised);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { background: var(--hover); }
+    button:disabled { background: var(--field); color: var(--muted); cursor: default; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .primary:not(:disabled) { background: var(--action); color: #fff; }
+    .primary:not(:disabled):hover { background: var(--action-hover); }
+
+    .layout { position: relative; max-width: 784px; margin-inline: auto; }
+    .card { width: min(100%, 488px); overflow: hidden; border-radius: 8px; background: var(--surface); }
+    .card-head, .popup-head, .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-head, .popup-head { min-height: 44px; padding: 7px 10px 7px 12px; background: var(--raised); }
+    .heading { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+    h1, h2 { font-size: 14px; font-weight: 650; }
+    #count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    #add { padding-block: 4px; }
+    .table-scroll { max-height: min(335px, 56dvh); overflow: auto; }
+    table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+    th, td { padding: 0 9px; text-align: start; }
+    th {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      height: 32px;
+      background: #2e2e2e;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    th:nth-child(1) { width: 56px; }
+    th:nth-child(3) { width: 89px; }
+    th:nth-child(4) { width: 112px; }
+    th:nth-child(5) { width: 68px; }
+    th:nth-child(6) { width: 29px; }
+    td { height: 37px; }
+    .index, .value { font-variant-numeric: tabular-nums; }
+    .index, .type, .ith, .arrow { color: var(--muted); }
+    .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:nth-child(even) { background: #292929; }
+    tbody tr:hover { background: #323232; }
+    tbody tr.selected { background: var(--selected); }
+    td.ith[data-enabled="true"], .selected .name, .selected .value, .selected .arrow { color: var(--blue); }
+    .name { width: 100%; padding: 3px 0; background: transparent; text-align: start; }
+    .name:hover { background: transparent; }
+    .name:focus-visible { outline-offset: 0; }
+    .arrow { padding: 0; text-align: center; font-size: 18px; }
+    .empty { padding: 15px 12px; color: var(--muted); }
+
+    .point-popup {
+      position: absolute;
+      top: 0;
+      left: 500px;
+      width: 284px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: 0 9px 26px #0006;
+    }
+    .close { display: grid; place-items: center; width: 29px; height: 29px; padding: 0; font-size: 20px; }
+    .form-fields { display: grid; gap: 10px; padding: 12px; }
+    .identity { display: grid; grid-template-columns: minmax(0, 74px) minmax(0, 1fr); gap: 8px; }
+    label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+    input:is([type="text"], [type="number"]), select {
+      width: 100%;
+      min-height: 34px;
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--field);
+      color: var(--text);
+    }
+    input[aria-invalid="true"] { box-shadow: inset 0 -2px var(--danger); }
+    .field-error { margin-top: 4px; color: var(--danger); font-size: 12px; }
+    .check { display: flex; align-items: center; gap: 7px; width: fit-content; margin: 0; color: var(--text); cursor: pointer; }
+    .check input { width: 15px; height: 15px; margin: 0; accent-color: #609ee3; }
+    .actions { padding: 0 12px 12px; }
+    .actions .primary { margin-inline-start: auto; }
+    .danger { color: var(--danger); }
+    dialog {
+      width: min(330px, calc(100% - 24px));
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 12px 40px #0008;
+    }
+    dialog::backdrop { background: #0008; }
+    dialog h2 { padding: 14px 12px 6px; }
+    dialog p { padding: 0 12px 14px; color: var(--muted); }
+    dialog .actions { justify-content: flex-end; }
+
+    @media (max-width: 807px) {
+      .layout { max-width: 488px; }
+      .point-popup { position: relative; inset: auto; width: 100%; margin-top: 10px; }
+    }
+    @media (max-width: 430px) {
+      th, td { padding-inline: 5px; font-size: 12px; }
+      th:nth-child(1) { width: 39px; }
+      th:nth-child(3) { width: 64px; }
+      th:nth-child(4) { width: 72px; }
+      th:nth-child(5) { width: 40px; }
+      th:nth-child(6) { width: 21px; }
+      .arrow { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="layout">
+      <section class="card" aria-labelledby="card-title">
+        <header class="card-head">
+          <div class="heading">
+            <h1 id="card-title">测试点条件</h1>
+            <span id="count" aria-live="polite"></span>
+          </div>
+          <button id="add" class="primary" type="button" aria-controls="point-popup" aria-expanded="false">＋ 新增</button>
+        </header>
+        <div class="table-scroll" id="table-scroll">
+          <table aria-label="光谱测试点">
+            <thead>
+              <tr>
+                <th scope="col">索引</th>
+                <th scope="col">名称</th>
+                <th scope="col">测试条件</th>
+                <th scope="col">指定值</th>
+                <th scope="col">Ith</th>
+                <th scope="col"><span hidden>编辑</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="empty" class="empty" hidden>暂无测试点</p>
+        </div>
+      </section>
+
+      <aside id="point-popup" class="point-popup" aria-labelledby="popup-title" hidden>
+        <header class="popup-head">
+          <h2 id="popup-title" class="clip">编辑测试点</h2>
+          <button id="close" class="close" type="button" aria-label="关闭编辑">×</button>
+        </header>
+        <form id="point-form" novalidate>
+          <div class="form-fields">
+            <div class="identity">
+              <div>
+                <label for="point-index">索引</label>
+                <input id="point-index" type="number" min="0" max="2147483647" step="1" aria-describedby="index-error">
+                <p id="index-error" class="field-error" hidden></p>
+              </div>
+              <div>
+                <label for="point-name">名称</label>
+                <input id="point-name" type="text" autocomplete="off" spellcheck="false" aria-describedby="name-error">
+                <p id="name-error" class="field-error" hidden></p>
+              </div>
+            </div>
+            <div>
+              <label for="point-type">测试条件</label>
+              <select id="point-type">
+                <option value="current">指定电流</option>
+                <option value="power">指定功率</option>
+              </select>
+            </div>
+            <div>
+              <label for="point-value" id="value-label">指定值 (mA)</label>
+              <input id="point-value" type="number" step="any" aria-describedby="value-error">
+              <p id="value-error" class="field-error" hidden></p>
+            </div>
+            <label id="ith-field" class="check"><input id="point-ith" type="checkbox">叠加 Ith</label>
+          </div>
+          <footer class="actions">
+            <button id="delete" class="danger" type="button">删除此点</button>
+            <button id="apply" class="primary" type="submit">应用</button>
+          </footer>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-note">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-note"></p>
+    <footer class="actions">
+      <button id="confirm-cancel" type="button" autofocus>取消</button>
+      <button id="confirm-action" class="danger" type="button"></button>
+    </footer>
+  </dialog>
+
+  <template id="row-template">
+    <tr>
+      <td class="index clip"></td>
+      <td><button class="name clip" type="button" aria-controls="point-popup" aria-expanded="false"></button></td>
+      <td class="type clip"></td>
+      <td class="value clip"></td>
+      <td class="ith"></td>
+      <td class="arrow" aria-hidden="true">›</td>
+    </tr>
+  </template>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const types = {
+      current: { label: '指定电流', unit: 'mA' },
+      power: { label: '指定功率', unit: 'mW' }
+    };
+    const maxIndex = 2147483647;
+    const rows = byId('rows');
+    const add = byId('add');
+    const popup = byId('point-popup');
+    const confirm = byId('confirm');
+    const fields = { index: byId('point-index'), name: byId('point-name'), value: byId('point-value') };
+    const typeField = byId('point-type');
+    const ithField = byId('point-ith');
+    const apply = byId('apply');
+
+    let points = [
+      { id: 1, index: 0, name: 'Osa1', type: 'power', value: 300, ith: false },
+      { id: 2, index: 1, name: 'Osa0', type: 'current', value: 200, ith: true },
+      { id: 3, index: 2, name: 'Osa2', type: 'current', value: 0, ith: false },
+      { id: 4, index: 3, name: 'Osa3', type: 'current', value: 0, ith: false },
+      { id: 5, index: 4, name: 'Osa4', type: 'current', value: 60, ith: false },
+      { id: 6, index: 5, name: 'Osa5', type: 'power', value: 30, ith: false }
+    ];
+    let nextId = 7;
+    let editing = null;
+    let confirmAction = null;
+
+    const ordered = () => [...points].sort((left, right) => left.index - right.index);
+    const rowButton = id => rows.querySelector(`[data-point-id="${id}"] .name`);
+
+    function markSelection() {
+      for (const row of rows.children) {
+        const selected = Number(row.dataset.pointId) === editing?.original?.id;
+        row.classList.toggle('selected', selected);
+        row.querySelector('.name').setAttribute('aria-expanded', String(selected));
+      }
+      add.setAttribute('aria-expanded', String(Boolean(editing && !editing.original)));
+    }
+
+    function renderTable() {
+      const fragment = document.createDocumentFragment();
+      for (const point of ordered()) {
+        const row = byId('row-template').content.firstElementChild.cloneNode(true);
+        row.dataset.pointId = point.id;
+        const type = types[point.type];
+        const cells = {
+          index: point.index,
+          name: point.name,
+          type: type.label,
+          value: `${point.value} ${type.unit}`,
+          ith: point.type === 'power' ? '—' : point.ith ? '开启' : '关闭'
+        };
+        for (const [key, text] of Object.entries(cells)) {
+          const cell = row.querySelector(`.${key}`);
+          cell.textContent = text;
+          cell.title = cell.textContent;
+        }
+        row.querySelector('.ith').dataset.enabled = String(point.type === 'current' && point.ith);
+        fragment.append(row);
+      }
+      rows.replaceChildren(fragment);
+      byId('count').textContent = `${points.length} 个点`;
+      byId('empty').hidden = points.length !== 0;
+      markSelection();
+    }
+
+    function revealRow(id) {
+      const button = rowButton(id);
+      if (!button) return;
+      const pane = byId('table-scroll');
+      const bounds = pane.getBoundingClientRect();
+      const headerHeight = pane.querySelector('thead').offsetHeight;
+      const row = button.closest('tr').getBoundingClientRect();
+      if (row.top < bounds.top + headerHeight) pane.scrollTop += row.top - bounds.top - headerHeight;
+      if (row.bottom > bounds.bottom) pane.scrollTop += row.bottom - bounds.bottom;
+    }
+
+    function nextIndex() {
+      const indexes = new Set(points.map(point => point.index));
+      let index = points.reduce((max, point) => Math.max(max, point.index), -1) + 1;
+      if (index > maxIndex) {
+        index = 0;
+        while (indexes.has(index)) index += 1;
+      }
+      return index;
+    }
+
+    function readForm() {
+      return {
+        index: fields.index.valueAsNumber,
+        name: fields.name.value.trim(),
+        type: typeField.value,
+        value: fields.value.valueAsNumber,
+        ith: typeField.value === 'current' && ithField.checked
+      };
+    }
+
+    function isDirty() {
+      const original = editing.original;
+      if (!original) return true;
+      return Object.entries(readForm()).some(([key, value]) => value !== original[key]);
+    }
+
+    function validate(point) {
+      const errors = {};
+      if (!Number.isInteger(point.index) || point.index < 0 || point.index > maxIndex) {
+        errors.index = '请输入有效的非负整数';
+      } else if (points.some(other => other.id !== editing.original?.id && other.index === point.index)) {
+        errors.index = '索引已被使用';
+      }
+      if (!point.name) errors.name = '请输入名称';
+      if (!Number.isFinite(point.value)) errors.value = '请输入有效数值';
+      return errors;
+    }
+
+    function showErrors(errors) {
+      for (const [key, field] of Object.entries(fields)) {
+        const error = byId(`${key}-error`);
+        error.textContent = errors[key] ?? '';
+        error.hidden = !errors[key];
+        field.setAttribute('aria-invalid', String(Boolean(errors[key])));
+      }
+    }
+
+    function updateUnits() {
+      const current = typeField.value === 'current';
+      byId('ith-field').hidden = !current;
+      const label = current && ithField.checked ? '偏移量' : '指定值';
+      byId('value-label').textContent = `${label} (${types[typeField.value].unit})`;
+    }
+
+    function startEditor(original, focusName = true) {
+      const index = original?.index ?? nextIndex();
+      const point = original ?? { index, name: `Osa${index}`, type: 'current', value: 0, ith: false };
+      editing = { original, type: point.type, values: { [point.type]: String(point.value) }, submitted: false };
+      const title = byId('popup-title');
+      title.textContent = original ? `编辑 ${point.name}` : '新增测试点';
+      title.title = title.textContent;
+      fields.index.value = point.index;
+      fields.name.value = point.name;
+      typeField.value = point.type;
+      fields.value.value = point.value;
+      ithField.checked = point.ith;
+      byId('delete').hidden = !original;
+      apply.disabled = Boolean(original);
+      showErrors({});
+      updateUnits();
+      popup.hidden = false;
+      markSelection();
+      revealRow(original?.id);
+      if (focusName) fields.name.focus();
+      if (!original) fields.name.select();
+    }
+
+    function closeEditor() {
+      const id = editing.original?.id;
+      editing = null;
+      popup.hidden = true;
+      markSelection();
+      (rowButton(id) ?? add).focus();
+    }
+
+    function ask(title, note, actionLabel, action) {
+      byId('confirm-title').textContent = title;
+      byId('confirm-note').textContent = note;
+      byId('confirm-action').textContent = actionLabel;
+      confirmAction = action;
+      confirm.showModal();
+    }
+
+    function changeEditor(action) {
+      if (!editing || !isDirty()) {
+        action();
+        return;
+      }
+      ask('放弃这次修改？', '当前测试点的修改尚未应用。', '放弃修改', action);
+    }
+
+    function onEdit() {
+      updateUnits();
+      apply.disabled = !isDirty();
+      if (editing.submitted) showErrors(validate(readForm()));
+    }
+
+    rows.addEventListener('click', event => {
+      const row = event.target.closest('[data-point-id]');
+      if (!row) return;
+      const point = points.find(point => point.id === Number(row.dataset.pointId));
+      if (editing?.original === point) fields.name.focus();
+      else changeEditor(() => startEditor(point));
+    });
+    rows.addEventListener('keydown', event => {
+      const row = event.target.closest('[data-point-id]');
+      if (!row || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      const target = {
+        ArrowUp: row.previousElementSibling,
+        ArrowDown: row.nextElementSibling,
+        Home: rows.firstElementChild,
+        End: rows.lastElementChild
+      }[event.key];
+      event.preventDefault();
+      if (target) {
+        target.querySelector('.name').focus({ preventScroll: true });
+        revealRow(target.dataset.pointId);
+      }
+    });
+
+    byId('point-form').addEventListener('input', event => {
+      if (event.target !== typeField) onEdit();
+    });
+    // 不同单位各自保留草稿。首次切换类型时，需要填写新单位的值。
+    typeField.addEventListener('change', () => {
+      editing.values[editing.type] = fields.value.value;
+      editing.type = typeField.value;
+      fields.value.value = editing.values[editing.type] ?? '';
+      onEdit();
+    });
+    byId('point-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!isDirty()) return;
+      editing.submitted = true;
+      const fieldsValue = readForm();
+      const errors = validate(fieldsValue);
+      showErrors(errors);
+      const firstError = Object.keys(errors)[0];
+      if (firstError) {
+        fields[firstError].focus();
+        return;
+      }
+      const original = editing.original;
+      const point = { id: original?.id ?? nextId++, ...fieldsValue };
+      points = original ? points.map(item => item.id === original.id ? point : item) : [...points, point];
+      renderTable();
+      startEditor(point, false);
+      fields.name.focus({ preventScroll: true });
+    });
+
+    add.addEventListener('click', () => {
+      if (editing && !editing.original) fields.name.focus();
+      else changeEditor(() => startEditor(null));
+    });
+    byId('close').addEventListener('click', () => changeEditor(closeEditor));
+    byId('delete').addEventListener('click', () => {
+      const point = editing.original;
+      ask(`删除 ${point.name}？`, '该测试点将从列表中移除。', '删除', () => {
+        const sorted = ordered();
+        const position = sorted.indexOf(point);
+        const neighbor = sorted[position + 1] ?? sorted[position - 1];
+        points = points.filter(item => item.id !== point.id);
+        renderTable();
+        if (neighbor) startEditor(neighbor);
+        else closeEditor();
+      });
+    });
+    byId('confirm-cancel').addEventListener('click', () => confirm.close());
+    byId('confirm-action').addEventListener('click', () => {
+      const action = confirmAction;
+      confirm.close();
+      action();
+    });
+    confirm.addEventListener('close', () => { confirmAction = null; });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !editing || confirm.open || event.defaultPrevented) return;
+      event.preventDefault();
+      changeEditor(closeEditor);
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>

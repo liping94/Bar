@@ -5,6 +5,7 @@ using HandyControl.Controls;
 using HandyControl.Data;
 using Instrument.Models;
 using AppContext = BarChip.View.Store.AppContext;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.ViewModels;
 

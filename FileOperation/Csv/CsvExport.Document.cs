@@ -58,12 +58,19 @@ public partial class CsvExport
     /// </summary>
     /// <param name="binding">数据或设备绑定。</param>
     /// <param name="preamble">是否位于文件说明区。</param>
-    private static void ValidateBinding(CsvValueBinding? binding, bool preamble)
+    private static void ValidateBinding(CsvValueBinding? binding, bool preamble, bool allowParts = true)
     {
         if (binding == null || !Enum.IsDefined(typeof(CsvValueSource), binding.Source)) throw new ArgumentException("数据来源无效。");
         if (binding.Text == null || binding.Path == null || binding.TestKey == null || binding.CollectionPath == null
             || binding.ItemKeyPath == null || binding.ItemKey == null || binding.Format == null)
             throw new ArgumentException("绑定中的文本字段不能为 null；空内容请使用空字符串。");
+        if (binding.Parts is { } parts)
+        {
+            if (!preamble || !allowParts || binding.Source != CsvValueSource.Literal || parts.Count == 0)
+                throw new ArgumentException("仅说明行允许连接固定内容和文件公共字段。");
+            foreach (var part in parts) ValidateBinding(part, true, allowParts: false);
+            return;
+        }
         if (preamble && binding.Source is CsvValueSource.Common or CsvValueSource.Test)
             throw new ArgumentException("说明行只能使用固定内容或文件公共信息。");
         if (binding.Source == CsvValueSource.Literal) return;
@@ -123,7 +130,7 @@ public partial class CsvExport
             cancellationToken.ThrowIfCancellationRequested();
             var values = new string[template.PreambleRows[r].Count];
             for (var c = 0; c < values.Length; c++)
-                AtCell(() => values[c] = ResolveDocumentValue(template.PreambleRows[r][c], documentData, null, null), null, r, c);
+                AtCell(() => values[c] = ResolveDocumentValue(template.PreambleRows[r][c], documentData, null, null) ?? "", null, r, c);
             rows.Add(Array.AsReadOnly(values));
         }
         var headerIndex = rows.Count;
@@ -142,7 +149,7 @@ public partial class CsvExport
             }
             var values = new string[template.Columns.Count];
             for (var c = 0; c < values.Length; c++)
-                AtCell(() => values[c] = ResolveDocumentValue(template.Columns[c].Value, documentData, record.CommonData, tests), c);
+                AtCell(() => values[c] = ResolveDocumentValue(template.Columns[c].Value, documentData, record.CommonData, tests) ?? "", c);
             rows.Add(Array.AsReadOnly(values));
         }
         var csv = new StringBuilder();
@@ -162,9 +169,20 @@ public partial class CsvExport
     /// <param name="commonData">数据行的公共值。</param>
     /// <param name="tests">按工位键组织的测试结果。</param>
     /// <returns>按模板绑定及格式解析出的单元格文本。</returns>
-    private static string ResolveDocumentValue(CsvValueBinding binding, object? documentData, object? commonData,
+    private static string? ResolveDocumentValue(CsvValueBinding binding, object? documentData, object? commonData,
         IReadOnlyDictionary<string, object>? tests)
     {
+        if (binding.Parts is { } parts)
+        {
+            var text = new StringBuilder();
+            foreach (var part in parts)
+            {
+                var resolved = ResolveDocumentValue(part, documentData, commonData, tests);
+                if (resolved is null) return null;
+                text.Append(resolved);
+            }
+            return text.ToString();
+        }
         if (binding.Source == CsvValueSource.Literal) return binding.Text ?? "";
         object? source = binding.Source switch
         {
@@ -191,7 +209,7 @@ public partial class CsvExport
             }
         }
         var value = ReadDocumentPath(source, binding.Path);
-        if (value == null) return "";
+        if (value == null) return null;
         if (string.IsNullOrEmpty(binding.Format)) return Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
         if (value is not IFormattable formattable) throw new ArgumentException("该数据类型不支持格式设置。");
         return formattable.ToString(binding.Format, CultureInfo.InvariantCulture) ?? "";

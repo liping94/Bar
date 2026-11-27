@@ -1,930 +1,1363 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark light">
-    <title>模板配置 · PSS BAR</title>
-    <style>
-        /* 复用统一的语义颜色。面板通过背景区分，落地时映射到 WPF 共享资源。 */
-        :root {
-            color-scheme: dark;
-            --canvas: #17191c; --rail: #131518; --panel: #212428; --raised: #292d32;
-            --input: #30353c; --hover: #3a414a; --text: #eef1f5; --muted: #a4aeba;
-            --blue: #377cdb; --blue-hover: #488be8; --blue-soft: #263b56; --blue-text: #a0c9ff;
-            --green: #9bdab9; --green-soft: #253c32; --red: #ffabb2; --red-soft: #462d34;
-            --stripe: #25292e; --shadow: 0 24px 90px #0007; --on-blue: #fff;
-            font: 13px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
-            background: var(--canvas); color: var(--text);
-        }
-        :root[data-theme="light"] {
-            color-scheme: light;
-            --canvas: #eaeef3; --rail: #f4f6f9; --panel: #fff; --raised: #f1f4f8;
-            --input: #e7ecf3; --hover: #dae3ee; --text: #243244; --muted: #5e6d80;
-            --blue: #276cc9; --blue-hover: #1f5fae; --blue-soft: #e3edfc; --blue-text: #245faa;
-            --green: #28734e; --green-soft: #e1f2e8; --red: #b43244; --red-soft: #fbe8ec;
-            --stripe: #f6f8fb; --shadow: 0 24px 90px #203f5c22;
-        }
-        * { box-sizing: border-box; }
-        body { margin: 0; min-width: 360px; }
-        button, input, select, textarea { font: inherit; color: inherit; }
-        button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 7px 12px; border: 0; border-radius: 6px; background: var(--input); cursor: pointer; transition: background .14s, color .14s; }
-        button:hover:not(:disabled) { background: var(--hover); }
-        button:disabled { opacity: .38; cursor: not-allowed; }
-        button.primary { background: var(--blue); color: var(--on-blue); }
-        button.primary:hover:not(:disabled) { background: var(--blue-hover); }
-        button.ghost { background: transparent; color: var(--muted); }
-        button.ghost:hover:not(:disabled) { background: var(--input); color: var(--text); }
-        button.link { background: transparent; color: var(--blue-text); padding: 6px 0; }
-        button.link:hover:not(:disabled) { color: var(--text); }
-        button.icon-button { width: 32px; min-height: 32px; padding: 7px; flex: none; }
-        button.soft { background: var(--blue-soft); color: var(--blue-text); }
-        button.danger { color: var(--red); background: var(--red-soft); }
-        button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--red-soft), var(--red) 13%); }
-        input:not([type="checkbox"]), select, textarea { border: 0; border-radius: 6px; background: var(--input); padding: 9px 11px; min-height: 36px; width: 100%; min-width: 0; }
-        input::placeholder { color: var(--muted); }
-        input[type="checkbox"] { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; flex: none; }
-        :focus-visible { outline: 2px solid var(--blue-text); outline-offset: 3px; }
-        [aria-invalid="true"] { outline: 2px solid var(--red); }
-        [hidden] { display: none !important; }
-        h1, h2, h3, p { margin: 0; }
-        h1 { font-size: 19px; font-weight: 600; }
-        h2 { font-size: 23px; font-weight: 600; }
-        h3 { font-size: 13px; font-weight: 600; }
-        .icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-        .row { display: flex; align-items: center; gap: 9px; min-width: 0; }
-        .between { justify-content: space-between; }
-        .muted { color: var(--muted); }
-        .small { font-size: 12px; }
-        .mono { font-family: "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
-        .badge { padding: 3px 8px; border-radius: 5px; background: var(--raised); color: var(--muted); white-space: nowrap; font-size: 11px; }
-        .appbar { height: 54px; padding: 0 23px; display: flex; align-items: center; justify-content: space-between; background: var(--rail); }
-        .brand { font-size: 15px; font-weight: 650; letter-spacing: .8px; }
-        .brandmark { width: 27px; height: 27px; display: grid; place-items: center; background: var(--blue); border-radius: 7px; color: var(--on-blue); }
-        .appbar-context { margin-left: 20px; color: var(--muted); font-size: 12px; font-weight: 400; letter-spacing: 0; }
-        .avatar { width: 25px; height: 25px; background: var(--input); border-radius: 50%; display: grid; place-items: center; font-size: 11px; }
-        .shell { display: grid; grid-template-columns: 174px minmax(0, 1fr); min-height: calc(100dvh - 54px); }
-        .rail { background: var(--rail); padding: 24px 12px; display: flex; flex-direction: column; gap: 9px; }
-        .nav-item { display: flex; align-items: center; gap: 13px; min-height: 43px; padding: 11px 15px; color: var(--muted); border-radius: 7px; }
-        .nav-item.active { color: var(--blue-text); background: var(--blue-soft); }
-        .rail-bottom { margin-top: auto; padding-top: 70px; }
-        .work { padding: 19px 24px 22px; min-width: 0; }
-        .page-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 16px; }
-        .breadcrumb { display: flex; align-items: center; gap: 11px; color: var(--muted); font-size: 12px; }
-        .breadcrumb strong { color: var(--text); font-size: 14px; font-weight: 500; }
-        .breadcrumb .icon { width: 12px; height: 12px; }
-        .model-context { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-        .model-context strong { font-weight: 500; color: var(--text); }
-        .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-        .toolbar .spacer { flex: 1; }
-        .toolbar .icon-button { background: var(--raised); }
-        .workspace { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: stretch; height: max(590px, calc(100dvh - 176px)); }
-        .config { background: var(--panel); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
-        .config-tabs { display: flex; gap: 4px; padding: 12px; background: color-mix(in srgb, var(--panel), var(--raised) 45%); }
-        .config-tabs button { flex: 1; color: var(--muted); background: transparent; min-height: 38px; }
-        .config-tabs button:hover { background: var(--input); }
-        .config-tabs button[aria-selected="true"] { background: var(--blue-soft); color: var(--blue-text); }
-        .config-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-        .field-tools { padding: 14px 18px 12px; }
-        .search-box { position: relative; }
-        .search-box > .icon { position: absolute; top: 10px; left: 11px; color: var(--muted); width: 16px; height: 16px; }
-        .search-box input { padding-left: 35px; background: var(--raised); }
-        .section { padding: 18px; }
-        .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
-        .section-heading h3 { font-size: 14px; }
-        .field-grid-head, .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 52px 28px; align-items: center; gap: 5px; }
-        .field-grid-head { color: var(--muted); font-size: 11px; padding: 6px 18px 10px; }
-        .field-grid-head span:not(:first-child) { text-align: center; }
-        #public-fields { overflow: auto; flex: 1; min-height: 0; padding: 0 18px 15px; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
-        .field-group-label { font-size: 11px; color: var(--muted); margin: 20px 0 7px; }
-        .field-group-label:first-child { margin-top: 0; }
-        .field-row { min-height: 42px; border-radius: 6px; }
-        .field-row:hover { background: var(--raised); }
-        .field-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-        .field-name .tag { color: var(--muted); font-size: 10px; margin-left: 6px; }
-        .place-toggle { min-height: 28px; height: 28px; width: 32px; padding: 6px; justify-self: center; background: var(--raised); color: var(--muted); }
-        .place-toggle .icon { width: 14px; height: 14px; }
-        .place-toggle[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue-text); }
-        .place-toggle[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--blue-soft), var(--blue) 26%); }
-        .place-toggle:disabled { background: transparent; opacity: .45; }
-        .field-edit { width: 27px !important; min-height: 27px !important; padding: 5px !important; opacity: .6; }
-        .field-row:hover .field-edit, .field-edit:focus-visible { opacity: 1; }
-        .add-field-row { display: flex; gap: 8px; padding: 14px 18px; background: color-mix(in srgb, var(--panel), var(--raised) 45%); }
-        .add-field { flex: 1; min-height: 34px; }
-        .station-list { display: flex; gap: 8px; flex-wrap: wrap; }
-        .station-chip { background: var(--raised); color: var(--muted); min-width: 104px; justify-content: start; }
-        .station-chip[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue-text); }
-        .station-code { font-family: Consolas, monospace; }
-        #columns-pane .station-section { padding-bottom: 20px; }
-        .metrics-section { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 3px; }
-        #metrics { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
-        .metric-group { background: var(--raised); border-radius: 7px; overflow: hidden; }
-        .metric-group + .metric-group { margin-top: 10px; }
-        .metric-group summary { padding: 12px; display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; list-style: none; }
-        .metric-group summary::-webkit-details-marker { display: none; }
-        .metric-group summary:hover { background: var(--input); }
-        .metric-group summary > .icon { width: 13px; height: 13px; color: var(--muted); }
-        .metric-group[open] summary > .icon { transform: rotate(90deg); }
-        .metric-count { margin-left: auto; font-size: 11px; color: var(--muted); }
-        .metric-children { margin: 0 9px 9px; padding: 7px 10px; background: var(--panel); border-radius: 5px; }
-        .metric-label { display: flex; align-items: center; gap: 9px; min-height: 37px; cursor: pointer; font-size: 12px; }
-        .metric-label .unit { margin-left: auto; color: var(--muted); font-size: 11px; }
-        .metric-label:hover { color: var(--blue-text); }
-        .preview { min-width: 0; background: var(--panel); border-radius: 10px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-        .preview-heading { padding: 24px 25px 20px; }
-        .preview-meta { margin-top: 7px; color: var(--muted); font-size: 12px; }
-        .preview-heading .icon-button { background: var(--raised); color: var(--muted); }
-        .preview-heading .icon-button[aria-expanded="true"] { background: var(--blue-soft); color: var(--blue-text); }
-        .preview-controls { display: flex; gap: 17px; flex-wrap: wrap; padding: 15px 26px; background: var(--raised); align-items: center; }
-        .control-inline { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; white-space: nowrap; }
-        .control-inline select { width: auto; min-height: 30px; padding: 4px 8px; color: var(--text); font-size: 12px; background: var(--panel); }
-        .control-inline input[type="number"] { width: 56px; min-height: 30px; padding: 4px 7px; color: var(--text); background: var(--panel); }
-        .preview-controls .metric-label { min-height: 26px; font-size: 11px; }
-        .report-scroll { overflow: auto; padding: 4px 25px 25px; flex: 1; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
-        .report-section-label { font-size: 11px; color: var(--muted); padding: 5px 0 10px; }
-        .preamble { display: flex; flex-direction: column; gap: 3px; min-width: 430px; margin-bottom: 25px; max-width: 720px; }
-        .info-row { display: grid; grid-template-columns: 20px 116px minmax(150px, 270px) 64px; align-items: center; gap: 10px; min-height: 43px; padding: 4px 8px; border-radius: 6px; }
-        .info-row:hover, .info-row:focus-within { background: var(--raised); }
-        .info-row .info-label { color: var(--muted); font-size: 12px; padding-right: 8px; overflow-wrap: anywhere; }
-        .info-value { font-size: 12px; overflow-wrap: anywhere; }
-        .grip { color: var(--muted); opacity: .45; cursor: grab; display: inline-flex; align-items: center; justify-content: center; }
-        .grip .icon { width: 13px; height: 13px; }
-        .info-row:hover .grip, th:hover .grip { opacity: 1; }
-        .row-actions { display: flex; gap: 5px; }
-        .row-actions button { width: 29px; height: 29px; min-height: 29px; padding: 6px; background: var(--raised); color: var(--muted); }
-        .row-actions button:hover { background: var(--blue-soft); color: var(--blue-text); }
-        .row-actions .remove:hover { background: var(--red-soft); color: var(--red); }
-        .row-actions .icon { width: 15px; height: 15px; }
-        table { border-collapse: separate; border-spacing: 3px 0; width: max-content; min-width: 100%; text-align: left; }
-        #report-table { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--hover) var(--panel); padding-bottom: 6px; }
-        th, td { font-size: 12px; padding: 13px 12px; white-space: nowrap; min-width: 123px; }
-        thead .group-header th { background: var(--raised); border-radius: 5px 5px 0 0; padding: 12px; text-align: left; font-size: 11px; font-weight: 500; color: var(--muted); }
-        thead .group-header th.station-group { background: var(--blue-soft); color: var(--blue-text); cursor: grab; }
-        thead .group-header th.station-group:hover { background: color-mix(in srgb, var(--blue-soft), var(--blue) 15%); }
-        thead .group-header th.station-group:active { cursor: grabbing; }
-        .group-content { display: flex; align-items: center; gap: 8px; }
-        .group-content .grip { color: inherit; opacity: .7; }
-        thead .column-header th { background: var(--input); font-weight: 500; padding-top: 11px; padding-bottom: 11px; }
-        .column-content { display: flex; align-items: center; gap: 9px; }
-        .column-content > .grip { margin-left: -5px; }
-        .column-content button { text-align: left; justify-content: start; white-space: nowrap; font: inherit; min-height: 22px; padding: 0; background: transparent; }
-        .column-content button:hover { background: transparent; color: var(--blue-text); }
-        .column-content .column-rename { width: 23px; min-height: 26px; padding: 5px; background: var(--raised); color: var(--muted); margin-left: auto; }
-        .column-rename .icon { width: 13px; height: 13px; }
-        tbody tr:nth-child(even) td { background: var(--stripe); }
-        tbody td { font-variant-numeric: tabular-nums; font-family: "Cascadia Code", Consolas, "Microsoft YaHei UI", monospace; }
-        .report-empty { padding: 45px 15px; color: var(--muted); text-align: center; font-size: 12px; background: var(--raised); border-radius: 6px; }
-        .info-row.drag-before { box-shadow: 0 -2px var(--blue); }
-        .info-row.drag-after { box-shadow: 0 2px var(--blue); }
-        th.drag-before { box-shadow: inset 3px 0 var(--blue); }
-        th.drag-after { box-shadow: inset -3px 0 var(--blue); }
-        .is-dragging { opacity: .4; }
-        .preview-footer { padding: 12px 26px 18px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; gap: 12px; }
-        .preview-footer .icon { width: 13px; height: 13px; }
-        dialog { border: 0; padding: 0; border-radius: 12px; color: var(--text); background: var(--panel); box-shadow: var(--shadow); max-height: calc(100dvh - 48px); max-width: calc(100vw - 32px); }
-        dialog::backdrop { background: #080b10a8; backdrop-filter: blur(3px); }
-        .dialog-heading { padding: 22px 24px 17px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
-        .dialog-heading h2 { font-size: 18px; }
-        .dialog-body { padding: 0 24px 24px; }
-        .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; background: var(--raised); }
-        .dialog-footer .spacer { flex: 1; }
-        #catalog-dialog { width: 680px; }
-        .catalog-tabs { display: flex; gap: 4px; background: var(--raised); padding: 4px; border-radius: 7px; margin-bottom: 20px; }
-        .catalog-tabs button { flex: 1; background: transparent; color: var(--muted); }
-        .catalog-tabs button[aria-selected="true"] { background: var(--input); color: var(--text); }
-        .catalog-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .catalog-item { padding: 14px; display: flex; gap: 10px; align-items: center; border-radius: 6px; background: var(--raised); cursor: pointer; }
-        .catalog-item:hover { background: var(--input); }
-        .catalog-item:has(input:checked) { background: var(--blue-soft); }
-        .catalog-item:has(input:disabled) { opacity: .55; cursor: default; }
-        .catalog-item .sample { color: var(--muted); font-size: 11px; margin-top: 4px; }
-        .catalog-item .badge { margin-left: auto; font-size: 10px; }
-        .catalog-place { margin-top: 22px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-        .check-label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; }
-        .check-label:has(input:disabled) { opacity: .45; cursor: default; }
-        #field-dialog, #literal-dialog { width: 450px; }
-        .form-field + .form-field { margin-top: 19px; }
-        .form-field > label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
-        .form-field .sample-value { background: var(--raised); padding: 11px 13px; border-radius: 6px; overflow-wrap: anywhere; }
-        .form-error { color: var(--red); font-size: 12px; margin-top: 6px; }
-        .form-places { display: flex; gap: 24px; margin-top: 11px; }
-        #csv-dialog { width: 900px; }
-        #csv-content { white-space: pre; overflow: auto; font: 12px/1.85 Consolas, "Microsoft YaHei UI", monospace; background: var(--raised); padding: 20px; border-radius: 7px; margin: 0; max-height: 58dvh; min-height: 180px; }
-        #toast { position: fixed; right: 27px; top: 67px; padding: 12px 18px; display: flex; align-items: center; gap: 9px; border-radius: 7px; background: var(--green-soft); color: var(--green); box-shadow: var(--shadow); z-index: 30; max-width: calc(100vw - 40px); }
-        @media (min-width: 1660px) { .work { padding: 22px 32px; } .workspace { grid-template-columns: 360px minmax(0, 1fr); gap: 20px; } }
-        @media (max-width: 1190px) { .shell { grid-template-columns: 62px minmax(0, 1fr); } .rail { padding: 24px 8px; } .nav-item { justify-content: center; padding: 11px; } .nav-item span { display: none; } .work { padding: 19px 16px; } .workspace { grid-template-columns: 310px minmax(0, 1fr); gap: 13px; } .preview-heading { padding: 23px 19px 18px; } .report-scroll { padding-left: 17px; padding-right: 17px; } }
-        @media (max-width: 850px) { .shell { grid-template-columns: 1fr; } .rail { display: none; } .appbar { padding: 0 17px; } .appbar-context { display: none; } .workspace { grid-template-columns: 1fr; height: auto; } .config { height: 520px; } .preview { height: 590px; } .model-context { display: none; } }
-        @media (max-width: 560px) { .work { padding: 17px 12px; } .toolbar { gap: 6px; } .toolbar button { padding: 7px 9px; } .appbar .admin-label { display: none; } .preview-heading { padding: 20px 16px 15px; } .preview-controls { padding: 13px 16px; gap: 12px; } .preview-heading h2 { font-size: 18px; } .report-scroll { padding: 5px 14px 20px; } .preamble { min-width: 300px; } .info-row { grid-template-columns: 14px 80px minmax(110px, 1fr) 60px; gap: 5px; padding-left: 0; padding-right: 0; } .row-actions { gap: 3px; } .row-actions button { width: 28px; } .preview-footer { padding: 12px 16px; flex-wrap: wrap; } .catalog-list { grid-template-columns: 1fr; } .catalog-tabs { gap: 0; } .catalog-tabs button { padding: 7px 6px; font-size: 12px; } .dialog-heading { padding: 18px; } .dialog-body { padding: 0 18px 20px; } .dialog-footer { padding: 14px 18px; } }
-        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PSS BAR · CSV 模板工作台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #111517;
+      --panel: #1a2023;
+      --inset: #141a1d;
+      --raised: #232b2f;
+      --line: #313b40;
+      --text: #edf3f3;
+      --muted: #a3b0b2;
+      --subtle: #919fa2;
+      --accent: #92e5c2;
+      --accent-bg: #223b34;
+      --accent-line: #458870;
+      --warn: #f5cd88;
+      --error: #ffaaa7;
+      --font: Inter, "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--text); font: 13px/1.5 var(--font); }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; opacity: .47; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(25px, 3.2vw, 36px); letter-spacing: -.055em; line-height: 1.18; }
+    h2 { font-size: 15px; font-weight: 650; }
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .topbar { border-bottom: 1px solid #262e32; }
+    .top-inner, main { width: min(100%, 1680px); margin: 0 auto; padding-inline: clamp(16px, 3vw, 44px); }
+    .top-inner { height: 57px; display: flex; gap: 18px; align-items: center; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; font-weight: 800; letter-spacing: .07em; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 8px; display: flex; justify-content: center; align-items: end; gap: 2px; padding-bottom: 7px; background: var(--accent); }
+    .brand-mark i { width: 3px; height: 6px; border-radius: 1px; background: #173a2f; }
+    .brand-mark i:nth-child(2) { height: 10px; }
+    .brand-mark i:nth-child(3) { height: 14px; }
+    .path { display: flex; align-items: center; gap: 10px; border-left: 1px solid var(--line); padding-left: 18px; color: var(--muted); white-space: nowrap; }
+    .path b { font-weight: 550; color: #d4dfdf; }
+    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
+    .demo-link { margin-left: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--inset); padding: 5px 10px; display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #cbdad8; }
+    .demo-link:hover { background: var(--accent-bg); }
+    main { padding-top: 29px; padding-bottom: 28px; }
+    .page-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 23px; }
+    .template-name { color: var(--muted); display: inline-flex; align-items: center; gap: 7px; margin-top: 7px; }
+    .template-name input { color: #c4d0d0; padding: 2px 3px; background: transparent; border-color: transparent; width: min(265px, 65vw); }
+    .template-name input:hover, .template-name input:focus { border-color: var(--line); }
+    .head-actions, .row-actions, .inline, .segments { display: flex; align-items: center; gap: 8px; }
+    .head-actions { padding-bottom: 3px; flex-wrap: wrap; }
+    .btn, .icon-btn, .segment { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 7px; background: #20272a; padding: 7px 11px; white-space: nowrap; min-height: 34px; }
+    .btn:not(:disabled):hover, .icon-btn:not(:disabled):hover, .segment:hover { background: #30393d; border-color: #4a585d; }
+    .btn.primary { background: var(--accent); color: #132e25; border-color: var(--accent); font-weight: 750; }
+    .btn.primary:not(:disabled):hover { background: #b2f4d9; border-color: #b2f4d9; }
+    .btn.compact { padding: 5px 9px; min-height: 30px; }
+    .btn.danger:not(:disabled):hover { color: var(--error); border-color: #885350; background: #362423; }
+    .icon-btn { width: 33px; padding: 0; flex: 0 0 auto; }
+    .symbol { font-family: system-ui, sans-serif; font-size: 16px; font-weight: 650; line-height: 1; }
+    .dirty { margin-left: -3px; margin-right: 1px; background: var(--warn); }
+    .workspace { display: grid; grid-template-columns: 258px minmax(0, 1fr) 244px; align-items: start; gap: 15px; }
+    .stack { display: grid; min-width: 0; gap: 15px; }
+    .panel { min-width: 0; background: var(--panel); border: 1px solid #2b353a; border-radius: 12px; box-shadow: 0 8px 24px #080b0c24; }
+    .panel-top { min-height: 57px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .panel-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .panel-title .title-mark { display: block; width: 9px; height: 9px; flex: 0 0 9px; transform: rotate(45deg); background: var(--accent); border-radius: 2px; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .bare { background: transparent; border: 0; color: #b6dbce; padding: 3px 0; white-space: nowrap; text-align: left; }
+    .bare:hover { color: var(--text); }
+    input, select { width: 100%; color: var(--text); min-height: 35px; padding: 7px 9px; border: 1px solid var(--line); background: var(--inset); border-radius: 7px; }
+    input::placeholder { color: var(--subtle); }
+    input[aria-invalid="true"] { border-color: #bd7672; }
+    .field-controls { padding: 0 13px 12px; display: grid; gap: 9px; }
+    .search { position: relative; }
+    .search:before { position: absolute; content: ''; height: 10px; width: 10px; border: 1.5px solid var(--muted); border-radius: 50%; left: 12px; top: 10px; pointer-events: none; }
+    .search:after { position: absolute; content: ''; height: 1.5px; width: 5px; transform: rotate(45deg); left: 21px; top: 21px; background: var(--muted); pointer-events: none; }
+    .search input { padding-left: 33px; }
+    .segments { background: var(--inset); border-radius: 7px; padding: 3px; gap: 2px; }
+    .segment { min-height: 26px; padding: 3px 8px; font-size: 12px; border: 0; background: transparent; color: var(--muted); border-radius: 5px; }
+    .segment[aria-pressed="true"] { background: #2b3b3a; color: #dff7ef; }
+    .field-controls .segment { flex: 1 1 0; }
+    .field-scroll { max-height: 555px; overflow: auto; padding: 0 10px 8px; scrollbar-color: #4b5f62 transparent; }
+    .field-group { border-top: 1px solid #293337; padding: 3px 0; }
+    .group-trigger { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 34px; padding: 5px 7px; border-radius: 6px; background: none; border: 0; font-weight: 650; }
+    .group-trigger:hover, .field-row:hover { background: var(--raised); }
+    .chev { width: 7px; height: 7px; border-right: 1px solid var(--muted); border-bottom: 1px solid var(--muted); transform: rotate(-45deg); margin-inline: 1px 4px; opacity: .85; }
+    .group-trigger[aria-expanded="true"] .chev { transform: rotate(45deg) translateY(-2px); }
+    .group-code { font: 650 11px var(--mono); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: #333c40; color: #d3dfdf; }
+    .color-low { color: #acd4ff; background: #293c54; }
+    .color-normal { color: #a9eed4; background: #294339; }
+    .color-high { color: #e4c5ff; background: #443352; }
+    .group-count { margin-left: auto; font: 11px var(--mono); color: var(--muted); }
+    .field-row { min-height: 29px; display: flex; align-items: center; gap: 6px; margin-left: 17px; border-radius: 5px; padding: 3px 4px 3px 7px; cursor: grab; }
+    .field-row:active { cursor: grabbing; }
+    .field-row .field-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .field-unit { color: var(--muted); font: 10px var(--mono); white-space: nowrap; }
+    .field-row button { opacity: .55; background: #2b3639; border-radius: 4px; width: 21px; height: 21px; padding: 0; border: 0; color: var(--accent); }
+    .field-row:hover button, .field-row button:focus-visible { opacity: 1; }
+    .field-row button:hover { background: var(--accent-bg); }
+    .field-glyph { color: #a4bbb7; font: 11px var(--mono); width: 14px; flex: 0 0 14px; text-align: center; }
+    .field-glyph.condition { color: var(--warn); }
+    .field-foot { border-top: 1px solid #283136; padding: 9px 13px; color: var(--muted); font-size: 11px; }
+    .empty { color: var(--muted); padding: 16px; }
+    .count { font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
+    .file-active { background: var(--accent-bg); border-color: var(--accent-line); color: var(--accent); }
+    .table-wrap { overflow: auto; max-width: 100%; scrollbar-color: #4c5e62 var(--inset); }
+    .table-wrap:focus-visible { outline-offset: -2px; }
+    table { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+    .design-table { border-top: 1px solid #303b40; }
+    .design-table th { position: sticky; left: 0; z-index: 1; padding: 8px 9px; background: #20282b; color: var(--muted); font-size: 11px; width: 53px; min-width: 53px; border-right: 1px solid var(--line); white-space: nowrap; text-align: left; }
+    .design-table td { width: clamp(102px, 8.7vw, 148px); min-width: clamp(102px, 8.7vw, 148px); padding: 0; border-right: 1px solid #2a353a; border-bottom: 1px solid #2a353a; }
+    .design-table td:last-child { border-right: 0; }
+    .design-table tr:last-child td { border-bottom: 0; }
+    .design-table tr:last-child td:first-of-type { border-bottom-left-radius: 0; }
+    .grid-cell { display: block; min-height: 43px; width: 100%; padding: 9px 8px; text-align: left; border: 1px solid transparent; border-radius: 0; background: #182023; overflow: hidden; white-space: nowrap; }
+    .grid-cell.header { background: #242e31; }
+    .grid-cell:hover { background: #2c3a3b; }
+    .grid-cell.chosen { background: #253a35; border-color: var(--accent-line); }
+    .grid-cell.selected { border-color: #78c5a9; box-shadow: inset 0 2px 0 #82dbb9; }
+    .grid-cell.drop-here { background: #315247; border-color: var(--accent); }
+    .grid-cell.invalid { border-color: #b76f6d; }
+    .cell-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .cell-text.bind { color: #c6e4dc; font-size: 11px; }
+    .cell-text.placeholder { color: var(--muted); }
+    .token { color: var(--accent); font-size: .95em; }
+    .under-grid { border-top: 1px solid #2b363a; min-height: 40px; padding: 9px 13px; display: flex; align-items: center; justify-content: space-between; gap: 9px; flex-wrap: wrap; }
+    .under-grid code { color: #b6d6cd; }
+    .preview-head { flex-wrap: wrap; }
+    .preview-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .preview-tools select { width: auto; min-width: 153px; max-width: 100%; padding-block: 4px; min-height: 33px; font-size: 12px; }
+    .run-strip { padding: 11px 13px; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; border-top: 1px solid #303b40; background: #151c1f; }
+    .run-meta { display: flex; align-items: center; gap: 7px; color: #c6d3d4; white-space: nowrap; }
+    .run-meta strong { color: var(--text); font-weight: 650; }
+    .condition-tag { display: inline-flex; align-items: center; gap: 7px; border-radius: 5px; background: #263a35; color: #c0e9dc; padding: 3px 7px; white-space: nowrap; }
+    .condition-tag b { color: var(--accent); font-weight: 650; }
+    .run-strip .time { margin-left: auto; color: var(--muted); white-space: nowrap; font-size: 11px; }
+    .preview-table th, .preview-table td { text-align: left; padding: 10px 10px; white-space: nowrap; border-bottom: 1px solid #293337; }
+    .preview-table thead th { background: #243033; border-top: 1px solid #354146; font: 600 11px var(--mono); color: #dce8e9; }
+    .preview-table th.output-focus { color: #b7f4dc; background: #29403a; box-shadow: inset 0 2px 0 var(--accent-line); }
+    .preview-table td.output-focus { background: #20312f; }
+    .preview-table tbody td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .preview-table tbody tr:nth-child(even) { background: #1e2629; }
+    .preview-table td.empty-cell { color: var(--subtle); }
+    .pass-text { color: #9de4c6; }
+    .fail-text { color: var(--error); }
+    .preview-foot { min-height: 43px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 9px; color: var(--muted); }
+    .preview-foot .warning { color: var(--warn); }
+    .preview-foot .warning.error, .field-error, .dialog-error { color: var(--error); }
+    .csv-source { display: block; margin: 0; padding: 13px 14px; overflow: auto; background: var(--inset); border-top: 1px solid #293337; border-bottom: 1px solid #293337; color: #d8efea; font: 12px/1.6 var(--mono); white-space: pre; max-height: 315px; }
+    .preamble-preview { background: var(--inset); padding: 9px 13px; border-top: 1px solid #323d40; }
+    .preamble-preview dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 0; }
+    .preamble-preview dt { color: var(--muted); }
+    .preamble-preview dd { margin: 0; word-break: break-word; }
+    .inspector-body { padding: 0 13px 13px; display: grid; gap: 12px; }
+    .inspector-body label, .format label { display: grid; gap: 5px; color: #d0dbdb; }
+    .inspector-body input { font-family: var(--mono); }
+    .inspector-body .row-actions { gap: 5px; flex-wrap: wrap; }
+    .header-options { display: grid; gap: 8px; }
+    .header-options .check-option { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .check-option:has(input:disabled) { color: var(--subtle); cursor: default; }
+    .check-option input { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--accent); }
+    .check-option .prefix-value { color: var(--accent); padding: 0 5px; background: var(--accent-bg); border-radius: 4px; }
+    .header-options .joiner-row { display: grid; grid-template-columns: 1fr minmax(0, 105px); align-items: center; }
+    .joiner-row input { min-height: 30px; padding: 4px 7px; }
+    .resolved { display: grid; gap: 3px; background: #21352f; border-radius: 7px; padding: 9px; overflow: hidden; }
+    .resolved .sub { color: #a9cabf; }
+    .resolved output { color: #d6ffed; overflow-wrap: anywhere; font: 650 12px/1.5 var(--mono); }
+    .field-error { font-size: 11px; overflow-wrap: anywhere; }
+    .inspector-actions { margin-top: 1px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .format { display: grid; gap: 9px; padding: 13px; }
+    .format .bare { justify-self: start; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    dialog { width: min(610px, calc(100vw - 32px)); max-height: min(85vh, 720px); padding: 0; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid #435052; border-radius: 13px; box-shadow: 0 20px 90px #0008; }
+    dialog::backdrop { background: #080c0ccb; }
+    .dialog-body { padding: 4px 16px 16px; display: grid; gap: 10px; }
+    .dialog-body .csv-source { border-radius: 7px; border: 1px solid var(--line); max-height: 50vh; }
+    .dialog-check { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; }
+    .dialog-check input { width: 16px; min-height: 0; height: 16px; accent-color: var(--accent); }
+    .edit-preamble { display: grid; gap: 7px; }
+    .preamble-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) 33px; align-items: start; gap: 6px; }
+    .preamble-row .inline-error { grid-column: 2; }
+    .preamble-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+    .preamble-toolbar label { min-width: 0; }
+    .dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 11px 16px; border-top: 1px solid #313b40; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 3; padding: 10px 14px; max-width: calc(100vw - 44px); background: #253b35; color: #e1f8ef; border: 1px solid #528675; border-radius: 8px; box-shadow: 0 8px 22px #0006; }
+    @media (max-width: 1170px) {
+      .workspace { grid-template-columns: 218px minmax(0, 1fr) 204px; gap: 11px; }
+      .stack { gap: 11px; }
+      .panel-top { padding-inline: 12px; }
+      .design-table td { min-width: 99px; }
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 217px minmax(0, 1fr); }
+      .inspector-stack { grid-column: 2; grid-template-columns: minmax(0, 1fr) minmax(140px, .55fr); }
+      .field-scroll { max-height: 480px; }
+    }
+    @media (max-width: 640px) {
+      .top-inner { height: 49px; gap: 10px; }
+      .path { gap: 4px; padding-left: 8px; font-size: 11px; }
+      .path span { display: none; }
+      .top-inner .demo-link { padding-inline: 7px; font-size: 11px; }
+      main { padding-top: 19px; }
+      .page-head { align-items: start; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .workspace > .stack:not(.inspector-stack) { grid-row: 1; }
+      .field-scroll { max-height: 240px; }
+      .inspector-stack { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
+      .field-controls { padding-bottom: 7px; }
+      .preview-tools { width: 100%; }
+      .preview-tools select { flex: 1 1 auto; }
+      .run-strip .time { margin-left: 0; }
+      .preamble-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+      .preamble-toolbar > button:last-child { justify-self: start; }
+    }
+  </style>
 </head>
 <body>
-    <header class="appbar">
-        <div class="row brand"><span class="brandmark" data-icon="layers"></span>PSS BAR<span class="appbar-context">多工位测试系统</span></div>
-        <div class="row"><button id="theme-button" class="ghost icon-button" aria-label="切换为浅色主题" title="切换主题"><span data-icon="sun"></span></button><span class="avatar">管</span><span class="small admin-label">管理员</span></div>
-    </header>
-    <div class="shell">
-        <aside class="rail" aria-label="应用导航">
-            <div class="nav-item"><i data-icon="play"></i><span>测试操作</span></div>
-            <div class="nav-item active" aria-current="page"><i data-icon="sliders"></i><span>测试参数</span></div>
-            <div class="nav-item"><i data-icon="monitor"></i><span>工位配置</span></div>
-            <div class="nav-item"><i data-icon="settings"></i><span>系统配置</span></div>
-            <div class="nav-item"><i data-icon="tool"></i><span>系统校准</span></div>
-            <div class="rail-bottom"><div class="nav-item"><i data-icon="users"></i><span>用户与角色</span></div></div>
-        </aside>
-        <main class="work">
-            <div class="page-heading">
-                <div class="breadcrumb"><span>测试参数</span><i data-icon="chevron-right"></i><span>公共参数</span><i data-icon="chevron-right"></i><strong>模板配置</strong></div>
-                <div class="model-context"><i data-icon="layers"></i><span>当前型号</span><strong>激光芯片 · LD-2026</strong></div>
-            </div>
-            <div class="toolbar">
-                <button id="save-button" class="primary"><i data-icon="save"></i>保存模板</button>
-                <button id="export-button"><i data-icon="download"></i>导出示例 CSV</button>
-                <button id="undo-button" class="icon-button" disabled title="撤销 · Ctrl+Z" aria-label="撤销"><i data-icon="undo"></i></button>
-                <button id="redo-button" class="icon-button" disabled title="重做 · Ctrl+Shift+Z" aria-label="重做"><i data-icon="redo"></i></button>
-            </div>
-            <div class="workspace">
-                <div class="config">
-                    <div id="config-tabs" class="config-tabs" role="tablist" aria-label="模板内容">
-                        <button id="public-tab" role="tab" aria-selected="true" aria-controls="public-pane"><i data-icon="file"></i>公共信息</button>
-                        <button id="columns-tab" role="tab" aria-selected="false" aria-controls="columns-pane" tabindex="-1"><i data-icon="columns"></i>工位与指标</button>
-                    </div>
-                    <section id="public-pane" class="config-pane" role="tabpanel" aria-labelledby="public-tab">
-                        <div class="field-tools"><div class="search-box"><i data-icon="search"></i><input id="field-search" type="search" placeholder="搜索公共字段" aria-label="搜索公共字段"></div></div>
-                        <div class="field-grid-head"><span>字段</span><span>文件开头</span><span>数据列</span><span></span></div>
-                        <div id="public-fields"></div>
-                        <div class="add-field-row"><button id="add-field-button" class="soft add-field"><i data-icon="plus"></i>添加字段</button><button id="literal-button">固定内容</button></div>
-                    </section>
-                    <section id="columns-pane" class="config-pane" role="tabpanel" aria-labelledby="columns-tab" hidden>
-                        <div class="section station-section">
-                            <div class="section-heading"><h3>选择工位</h3></div>
-                            <div id="stations" class="station-list"></div>
-                        </div>
-                        <div class="section metrics-section">
-                            <div class="section-heading"><h3>统一输出指标</h3><button id="expand-metrics" class="ghost icon-button" title="收起全部指标" aria-label="收起全部指标"><i data-icon="collapse"></i></button></div>
-                            <div id="metrics"></div>
-                        </div>
-                    </section>
-                </div>
-                <section class="preview" aria-labelledby="report-title">
-                    <div class="preview-heading"><div class="row between"><h2 id="report-title">多工位测试报告</h2><div class="row"><span class="badge">示例数据</span><button id="format-button" class="icon-button" title="输出格式" aria-label="输出格式" aria-controls="format-controls" aria-expanded="false"><i data-icon="sliders"></i></button></div></div><p id="preview-meta" class="preview-meta" aria-live="polite"></p></div>
-                    <div id="format-controls" class="preview-controls" hidden>
-                        <label class="control-inline">表头名称<select id="naming"><option value="code">工位_导出名</option><option value="label">工位_中文名</option></select></label>
-                        <label class="control-inline">数值格式<select id="decimals"><option value="2">2 位小数</option><option value="3" selected>3 位小数</option><option value="4">4 位小数</option></select></label>
-                        <label class="control-inline">点位起始索引<input id="start-index" type="number" value="0" min="0" max="999" step="1" aria-label="点位起始索引"></label>
-                        <label class="metric-label"><input id="show-conditions" type="checkbox" checked>表头带测试条件</label>
-                        <label class="metric-label"><input id="blank-row" type="checkbox" checked>表头前留空行</label>
-                    </div>
-                    <div class="report-scroll"><div id="preamble-label" class="report-section-label">文件开头</div><div id="preamble" class="preamble"></div><div class="report-section-label">数据列</div><div id="report-table"></div></div>
-                    <div class="preview-footer"><span class="row" title="拖拽工位标题可移动整组数据列；行和列使用左侧六点抓手"><i data-icon="grip"></i>拖拽工位、行或列可调整顺序</span><button id="view-csv-button" class="link small"><i data-icon="code"></i>查看 CSV</button></div>
-                </section>
-            </div>
-        </main>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>PSS BAR</div>
+      <nav class="path" aria-label="当前位置"><span>测试参数</span><span aria-hidden="true">/</span><b>公共参数</b></nav>
+      <button class="demo-link" id="view-data" title="查看和下载本轮模拟数据"><span class="dot" aria-hidden="true"></span>模拟数据</button>
     </div>
-    <dialog id="catalog-dialog" aria-labelledby="catalog-title">
-        <div class="dialog-heading"><h2 id="catalog-title">添加字段</h2><button class="ghost icon-button" data-close="catalog-dialog" aria-label="关闭添加字段"><i data-icon="close"></i></button></div>
-        <div class="dialog-body">
-            <div id="catalog-tabs" class="catalog-tabs" role="tablist" aria-label="字段分类"></div>
-            <div id="catalog-list" class="catalog-list" role="tabpanel" aria-label="可选字段"></div>
-            <div class="catalog-place"><span class="muted small">放在</span><label id="catalog-head-label" class="check-label"><input id="catalog-head" type="checkbox" checked>文件开头</label><label class="check-label"><input id="catalog-data" type="checkbox">数据列</label></div>
-            <p id="catalog-error" class="form-error" hidden></p>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>CSV 模板工作台</h1>
+        <label class="template-name"><span class="symbol" aria-hidden="true">✎</span><span class="sr-only">模板名称</span><input id="template-name" maxlength="80" spellcheck="false"></label>
+      </div>
+      <div class="head-actions">
+        <span class="dot dirty" id="unsaved" title="有尚未保存的更改" hidden></span>
+        <button class="btn" id="save-template">保存模板</button>
+        <button class="btn primary" id="download-csv"><span class="symbol" aria-hidden="true">↓</span>下载 CSV</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <aside class="panel" aria-labelledby="catalog-title">
+        <div class="panel-top"><div class="panel-title"><span class="title-mark" aria-hidden="true"></span><h2 id="catalog-title">字段库</h2></div><span class="count" id="field-count"></span></div>
+        <div class="field-controls">
+          <label class="search"><span class="sr-only">搜索字段</span><input type="search" id="field-search" placeholder="搜索光谱、温度或字段" autocomplete="off"></label>
+          <div class="segments" role="group" aria-label="字段类型">
+            <button class="segment" data-filter="all" aria-pressed="true">全部</button>
+            <button class="segment" data-filter="condition" aria-pressed="false">条件</button>
+            <button class="segment" data-filter="result" aria-pressed="false">结果</button>
+          </div>
         </div>
-        <div class="dialog-footer"><button data-close="catalog-dialog">取消</button><button id="catalog-apply" class="primary">添加字段</button></div>
-    </dialog>
-    <dialog id="field-dialog" aria-labelledby="field-title">
-        <form id="field-form" novalidate>
-            <div class="dialog-heading"><h2 id="field-title">字段设置</h2><button type="button" class="ghost icon-button" data-close="field-dialog" aria-label="关闭字段设置"><i data-icon="close"></i></button></div>
-            <div class="dialog-body">
-                <div class="form-field"><label for="field-label">输出名称</label><input id="field-label" maxlength="60" required><p id="field-error" class="form-error" hidden></p></div>
-                <div id="field-value-group" class="form-field" hidden><label for="field-value">固定内容</label><input id="field-value" maxlength="500"></div>
-                <div id="field-placement" class="form-field"><label>输出位置</label><div class="form-places"><label class="check-label"><input id="field-head" type="checkbox">文件开头</label><label class="check-label"><input id="field-data" type="checkbox">数据列</label></div></div>
-                <div id="field-sample-group" class="form-field"><label>示例值</label><div id="field-sample" class="sample-value"></div></div>
+        <div id="catalog" class="field-scroll"></div>
+        <div class="field-foot">点 ＋ 添加列，也可拖入取值格</div>
+      </aside>
+
+      <div class="stack">
+        <section class="panel" aria-labelledby="design-title">
+          <div class="panel-top">
+            <div class="panel-title"><h2 id="design-title">模板表格</h2><span class="count" id="column-count"></span></div>
+            <div class="row-actions"><button class="btn compact" id="edit-preamble">文件开头</button><button class="btn compact" id="add-column"><span class="symbol" aria-hidden="true">+</span>新增列</button></div>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="模板表格可横向滚动"><table class="design-table" id="template-table" aria-label="模板表格"></table></div>
+          <div class="under-grid"><span class="sub">取值行按每颗 Chip 展开</span><span class="sub" id="formula-hint">测点条件按所选轮次填充</span></div>
+        </section>
+
+        <section class="panel" aria-labelledby="preview-title">
+          <div class="panel-top preview-head">
+            <div class="panel-title"><h2 id="preview-title">导出预览</h2></div>
+            <div class="preview-tools">
+              <label><span class="sr-only">测试轮次</span><select id="round-select"></select></label>
+              <div class="segments" role="group" aria-label="预览方式"><button class="segment" data-view="table" aria-pressed="true">表格</button><button class="segment" data-view="csv" aria-pressed="false">CSV</button></div>
             </div>
-            <div class="dialog-footer"><button id="field-remove" type="button" class="danger">移除字段</button><span class="spacer"></span><button type="button" data-close="field-dialog">取消</button><button type="submit" class="primary">应用</button></div>
-        </form>
-    </dialog>
-    <dialog id="literal-dialog" aria-labelledby="literal-title">
-        <form id="literal-form" novalidate>
-            <div class="dialog-heading"><h2 id="literal-title">添加固定内容</h2><button type="button" class="ghost icon-button" data-close="literal-dialog" aria-label="关闭固定内容"><i data-icon="close"></i></button></div>
-            <div class="dialog-body">
-                <div class="form-field"><label for="literal-label">输出名称</label><input id="literal-label" placeholder="例如：设备编号" maxlength="60" required><p id="literal-error" class="form-error" hidden></p></div>
-                <div class="form-field"><label for="literal-value">固定内容</label><input id="literal-value" placeholder="例如：PSS-01" maxlength="500"></div>
-                <div class="form-field"><label>输出位置</label><div class="form-places"><label class="check-label"><input id="literal-head" type="checkbox" checked>文件开头</label><label class="check-label"><input id="literal-data" type="checkbox">数据列</label></div></div>
+          </div>
+          <div class="run-strip" id="run-strip"></div>
+          <div id="preview-grid">
+            <div id="preamble-preview" class="preamble-preview" hidden></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="CSV 预览可横向滚动"><table class="preview-table" id="preview-table" aria-label="CSV 输出表格"></table></div>
+          </div>
+          <pre class="csv-source" id="csv-source" aria-label="CSV 文本" tabindex="0" hidden></pre>
+          <div class="preview-foot"><span id="output-status" aria-live="polite"></span><button class="bare" id="copy-csv" hidden>复制 CSV</button></div>
+        </section>
+      </div>
+
+      <aside class="stack inspector-stack" aria-label="模板设置">
+        <section class="panel" aria-labelledby="inspector-title">
+          <div class="panel-top"><div class="panel-title"><h2 id="inspector-title">列属性</h2><span class="count" id="column-position"></span></div></div>
+          <p class="empty" id="empty-inspector" hidden>选择表格中的一列</p>
+          <div class="inspector-body" id="inspector-body">
+            <label>基础列名<input id="header-input" aria-describedby="header-error" autocomplete="off" spellcheck="false" maxlength="160"></label>
+            <div class="header-options">
+              <label class="check-option"><input type="checkbox" id="include-station-prefix">带工位前缀 <span class="mono prefix-value" id="station-prefix-value" aria-hidden="true" hidden></span></label>
+              <label class="check-option"><input type="checkbox" id="include-measurement-condition">带测点条件</label>
+              <label>表头顺序<select id="header-order"></select></label>
+              <label class="joiner-row">拼接字符<input id="header-joiner" placeholder="留空直接拼接" aria-describedby="joiner-error" autocomplete="off" spellcheck="false"></label>
+              <div class="field-error" id="joiner-error" hidden></div>
             </div>
-            <div class="dialog-footer"><button type="button" data-close="literal-dialog">取消</button><button type="submit" class="primary">添加</button></div>
-        </form>
-    </dialog>
-    <dialog id="csv-dialog" aria-labelledby="csv-title">
-        <div class="dialog-heading"><h2 id="csv-title">CSV 内容</h2><button class="ghost icon-button" data-close="csv-dialog" aria-label="关闭 CSV 内容"><i data-icon="close"></i></button></div>
-        <div class="dialog-body"><pre id="csv-content" tabindex="0"></pre></div>
-        <div class="dialog-footer"><button data-close="csv-dialog">关闭</button><button id="csv-download" class="primary"><i data-icon="download"></i>导出示例 CSV</button></div>
-    </dialog>
-    <div id="toast" role="status" aria-live="polite" hidden></div>
-    <script>
-    (() => {
-        'use strict';
-        const $ = id => document.getElementById(id);
-        const STORAGE_KEY = 'pss-bar-csv-template-simple';
-        const clone = value => JSON.parse(JSON.stringify(value));
-        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-        const iconPaths = {
-            layers: '<path d="m3 7 9-5 9 5-9 5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
-            play: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/>',
-            sliders: '<path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h3m5 0h10"/><circle cx="10.5" cy="6" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="8.5" cy="18" r="2.5"/>',
-            monitor: '<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4M7 7h10M7 11h6"/>',
-            settings: '<path d="m10 3-.8 3-2.7.7-2.5-1.5-2 3.5L4.2 11v2L2 15.3l2 3.5 2.5-1.5 2.7.7.8 3h4l.8-3 2.7-.7 2.5 1.5 2-3.5-2.2-2.3v-2L22 8.7l-2-3.5-2.5 1.5-2.7-.7-.8-3Z"/><circle cx="12" cy="12" r="3"/>',
-            tool: '<path d="m14 7 3 3 4-4a6 6 0 0 1-8 8l-6 6a2.1 2.1 0 0 1-3-3l6-6a6 6 0 0 1 8-8Z"/>',
-            users: '<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m2-17a3 3 0 0 1 0 6m2 11v-3a6 6 0 0 0-2-4"/>',
-            sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
-            moon: '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',
-            save: '<path d="M4 3h13l4 4v14H3V3Zm3 0v7h10V3M7 21v-7h10v7"/>',
-            download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
-            undo: '<path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12"/>',
-            redo: '<path d="m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12"/>',
-            plus: '<path d="M12 5v14M5 12h14"/>',
-            check: '<path d="m5 12 4 4L19 6"/>',
-            minus: '<path d="M6 12h12"/>',
-            close: '<path d="m6 6 12 12M6 18 18 6"/>',
-            edit: '<path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Z"/>',
-            grip: '<circle cx="8" cy="5" r=".8"/><circle cx="16" cy="5" r=".8"/><circle cx="8" cy="12" r=".8"/><circle cx="16" cy="12" r=".8"/><circle cx="8" cy="19" r=".8"/><circle cx="16" cy="19" r=".8"/>',
-            'chevron-right': '<path d="m9 5 7 7-7 7"/>',
-            trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
-            search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
-            file: '<path d="M14 2H5v20h14V7Zm0 0v5h5M8 12h8m-8 4h6"/>',
-            columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16M3 9h18"/>',
-            expand: '<path d="m7 9 5-5 5 5M7 15l5 5 5-5"/>',
-            collapse: '<path d="m7 4 5 5 5-5M7 20l5-5 5 5"/>',
-            code: '<path d="m8 5-7 7 7 7m8-14 7 7-7 7M14 3l-4 18"/>'
-        };
-        const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name] || iconPaths.plus}</svg>`;
-        document.querySelectorAll('[data-icon]').forEach(element => { element.outerHTML = icon(element.dataset.icon); });
+            <div class="field-error" id="header-error" hidden></div>
+            <div class="resolved"><span class="sub">本轮表头</span><output id="resolved-header"></output></div>
+            <label>绑定字段<select id="binding-select"></select></label>
+            <p class="sub" id="binding-detail" hidden></p>
+            <label id="precision-wrap">小数位<select id="precision-select"></select></label>
+            <div class="inspector-actions">
+              <div class="row-actions"><button class="icon-btn" id="move-left" aria-label="左移一列" title="左移一列">←</button><button class="icon-btn" id="move-right" aria-label="右移一列" title="右移一列">→</button></div>
+              <button class="btn compact danger" id="remove-column">删除列</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel format" aria-labelledby="format-title">
+          <h2 id="format-title">输出格式</h2>
+          <label>CSV 分隔符<select id="delimiter"><option value=",">逗号 (,)</option><option value=";">分号 (;)</option><option value="tab">制表符 (Tab)</option></select></label>
+          <button class="bare sub" id="reset-template">恢复示例模板</button>
+        </section>
+      </aside>
+    </div>
+  </main>
 
-        // 公共字段只在这个目录中声明一次。字段身份用于取值，中文名称只用于显示。
-        // 正式接入时从 CsvFileInfo / CsvChipInfo 的属性标注生成该目录。
-        const fieldCatalog = [
-            { id: 'barId', label: 'Bar 编号', group: 'file', sample: 'BAR001', basic: true },
-            { id: 'batch', label: '批次', group: 'file', sample: 'B20261101', basic: true },
-            { id: 'product', label: '产品型号', group: 'file', sample: 'LD-2026', basic: true },
-            { id: 'wafer', label: '晶圆', group: 'file', sample: 'W001', basic: true },
-            { id: 'tester', label: '测试人员', group: 'file', sample: '张工', basic: true },
-            { id: 'testStart', label: '测试时间', group: 'file', sample: '2026-11-01 09:00:00', basic: true },
-            { id: 'barName', label: 'Bar 名称', group: 'file', sample: 'LD-01' },
-            { id: 'testEnd', label: '测试完成时间', group: 'file', sample: '2026-11-01 09:05:00' },
-            { id: 'exportTime', label: '导出时间', group: 'file', sample: '2026-11-01 09:10:00' },
-            { id: 'chipNumber', label: 'Chip 编号', group: 'chip', sample: '1', basic: true },
-            { id: 'slotNumber', label: '孔位', group: 'chip', sample: '1', basic: true },
-            { id: 'modelName', label: '测试型号', group: 'system', sample: '激光芯片' },
-            { id: 'modelCode', label: '型号编码', group: 'system', sample: 'LD-2026' },
-            { id: 'softwareVersion', label: '软件版本', group: 'system', sample: '1.0.0' }
-        ];
-        const groups = { file: '文件信息', chip: 'Chip 信息', system: '系统信息', literal: '固定内容' };
-        const stationCatalog = [
-            { id: 'normal', code: 'N', name: '常温' },
-            { id: 'high', code: 'H', name: '高温' }
-        ];
-        const metricCatalog = [
-            { id: 'ith', name: 'Ith', label: '阈值电流', unit: 'mA' },
-            { id: 'rank', name: 'Rank', label: '分档结果', unit: '' },
-            { id: 'ngCode', name: 'NgCode', label: '不合格代码', unit: '' },
-            { id: 'wavelength', name: 'WL', label: '中心波长', unit: 'nm', source: 'osa' },
-            { id: 'peakPower', name: 'PeakPower', label: '峰值功率', unit: 'dBm', source: 'osa' },
-            { id: 'smsr', name: 'SmSr', label: '边模抑制比', unit: '', source: 'osa' },
-            { id: 'voltage', name: 'Vf', label: '电压', unit: 'V', source: 'vf' }
-        ];
-        const points = {
-            osa: [{ id: 'osa-a', condition: '100mA' }, { id: 'osa-b', condition: '150mA' }],
-            vf: [{ id: 'vf-a', condition: '10mA' }, { id: 'vf-b', condition: '20mA' }]
-        };
-        const seed = () => ({
-            fields: fieldCatalog.filter(field => field.basic).map(field => ({
-                id: field.id, label: field.label,
-                head: ['barId', 'batch', 'tester', 'testStart'].includes(field.id),
-                data: field.group === 'chip'
-            })),
-            stations: ['normal', 'high'], metrics: ['ith'], decimals: 3, naming: 'code', startIndex: 0,
-            conditions: true, blank: true, headerOrder: [], columnOrder: [], overrides: {}
-        });
+  <dialog id="preamble-dialog" aria-labelledby="preamble-title">
+    <div class="panel-top"><h2 id="preamble-title">文件开头</h2><button class="icon-btn" data-dismiss="preamble-dialog" aria-label="关闭">×</button></div>
+    <div class="dialog-body">
+      <label class="dialog-check"><input id="include-preamble" type="checkbox">导出文件开头</label>
+      <div class="edit-preamble" id="preamble-rows"></div>
+      <div class="preamble-toolbar">
+        <label><span class="sr-only">文件开头可用字段</span><select id="preamble-field"></select></label>
+        <button class="btn compact" id="insert-preamble-field">插入字段</button>
+        <button class="btn compact" id="add-preamble">新增行</button>
+      </div>
+    </div>
+    <div class="dialog-foot"><button class="btn primary" data-dismiss="preamble-dialog">完成</button></div>
+  </dialog>
 
-        // 原型只保存到自己的浏览器键，不读写正式型号配置。
-        function validTemplate(value) {
-            if (!value || !Array.isArray(value.fields) || value.fields.length > 80) return false;
-            const seen = new Set();
-            if (!value.fields.every(field => {
-                if (!field || typeof field.id !== 'string' || seen.has(field.id) || typeof field.label !== 'string' || !field.label.trim() || field.label.length > 60) return false;
-                seen.add(field.id);
-                const source = fieldCatalog.find(item => item.id === field.id);
-                if (!source && !(field.id.startsWith('literal-') && typeof field.text === 'string' && field.text.length <= 500)) return false;
-                return typeof field.head === 'boolean' && typeof field.data === 'boolean' && !(source?.group === 'chip' && field.head);
-            })) return false;
-            return Array.isArray(value.stations) && new Set(value.stations).size === value.stations.length && value.stations.every(id => stationCatalog.some(item => item.id === id))
-                && Array.isArray(value.metrics) && new Set(value.metrics).size === value.metrics.length && value.metrics.every(id => metricCatalog.some(item => item.id === id))
-                && [2, 3, 4].includes(value.decimals) && ['code', 'label'].includes(value.naming)
-                && Number.isInteger(value.startIndex) && value.startIndex >= 0 && value.startIndex <= 999
-                && typeof value.conditions === 'boolean' && typeof value.blank === 'boolean'
-                && ['headerOrder', 'columnOrder'].every(key => Array.isArray(value[key]) && value[key].length < 200 && value[key].every(item => typeof item === 'string'))
-                && value.overrides && typeof value.overrides === 'object' && !Array.isArray(value.overrides)
-                && Object.entries(value.overrides).every(([key, label]) => key.startsWith('metric:') && typeof label === 'string' && label.length > 0 && label.length <= 60);
-        }
-        let state = seed();
-        let theme = 'dark';
-        let loadFailed = false;
-        try {
-            const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-            if (stored?.version === 1 && validTemplate(stored.template)) {
-                state = clone(stored.template);
-                theme = stored.theme === 'light' ? 'light' : 'dark';
-            }
-        } catch { loadFailed = true; }
-        let savedSnapshot;
-        const undo = [], redo = [];
-        let editing = null, catalogTab = 'file', catalogSelected = new Set(), toastTimer, drag = null;
-        const expandedMetrics = new Set(['scalar', 'point']);
+  <dialog id="data-dialog" aria-labelledby="data-title">
+    <div class="panel-top"><h2 id="data-title">本轮模拟数据</h2><button class="icon-btn" data-dismiss="data-dialog" aria-label="关闭">×</button></div>
+    <div class="dialog-body"><p class="sub" id="data-caption"></p><pre id="data-json" class="csv-source" tabindex="0"></pre></div>
+    <div class="dialog-foot"><button class="btn" id="download-data">下载本轮 JSON</button></div>
+  </dialog>
 
-        const definition = field => fieldCatalog.find(item => item.id === field.id);
-        const fieldGroup = field => definition(field)?.group || 'literal';
-        function publicValue(field, chip = 1) {
-            if (field.id === 'chipNumber') return String(chip);
-            if (field.id === 'slotNumber') return '1';
-            return definition(field)?.sample ?? field.text ?? '';
-        }
-        const columnStationId = key => key.startsWith('metric:') ? key.split(':')[1] : null;
-        function columns(applyOrder = true) {
-            const result = state.fields.filter(field => field.data).map(field => ({ key: 'public:' + field.id, label: field.label, group: '公共信息', field }));
-            // 工位顺序沿用已保存列中的稳定身份，新增指标时也保持用户排列。
-            // 包含暂时取消勾选的列，因此切换指标或重新选择工位不会恢复默认顺序。
-            const stationOrder = [...new Set(state.columnOrder.map(columnStationId).filter(Boolean))];
-            const stations = ordered(stationCatalog.filter(item => state.stations.includes(item.id)), stationOrder, item => item.id);
-            for (const station of stations) {
-                for (const metric of metricCatalog.filter(item => state.metrics.includes(item.id))) {
-                    const selections = metric.source ? points[metric.source] : [null];
-                    selections.forEach((point, pointIndex) => {
-                        const key = `metric:${station.id}:${metric.id}:${point?.id || 'scalar'}`;
-                        const name = state.naming === 'code' ? metric.name : metric.label;
-                        const label = [station.code, name + (point ? state.startIndex + pointIndex : ''), point && state.conditions ? point.condition : ''].filter(Boolean).join('_');
-                        result.push({ key, label: Object.hasOwn(state.overrides, key) ? state.overrides[key] : label, group: `${station.code} · ${station.name}`, station, metric, point, pointIndex });
-                    });
-                }
-            }
-            return applyOrder ? ordered(result, state.columnOrder, item => item.key) : result;
-        }
-        function ordered(items, order, key) {
-            const index = new Map(order.map((id, position) => [id, position]));
-            return items.map((item, original) => ({ item, position: index.get(key(item)) ?? order.length + original })).sort((a, b) => a.position - b.position).map(item => item.item);
-        }
-        const headerFields = () => ordered(state.fields.filter(field => field.head), state.headerOrder, item => item.id);
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="panel-top"><h2 id="reset-title">恢复示例模板</h2><button class="icon-btn" data-dismiss="reset-dialog" aria-label="关闭">×</button></div>
+    <div class="dialog-body"><p>确认用内置示例替换当前编辑中的模板？</p></div>
+    <div class="dialog-foot"><button class="btn" data-dismiss="reset-dialog">取消</button><button class="btn primary" id="confirm-reset">恢复</button></div>
+  </dialog>
 
-        // 新选中的列插入默认相邻位置，已存在列保留人工排列；取消勾选后再次选中仍沿用原位置。
-        function mergeOrder(order, defaults, groupOf = null) {
-            const result = [...order];
-            defaults.forEach((key, index) => {
-                if (result.includes(key)) return;
-                // 新指标优先放在所属工位已有列旁，避免插到另一工位暂时隐藏的列之间。
-                const siblings = groupOf ? defaults.filter(item => groupOf(item) === groupOf(key)) : defaults;
-                const siblingIndex = siblings.indexOf(key);
-                const previous = siblings.slice(0, siblingIndex).reverse().find(item => result.includes(item));
-                const following = siblings.slice(siblingIndex + 1).find(item => result.includes(item));
-                const related = groupOf ? result.filter(item => groupOf(item) === groupOf(key)) : [];
-                if (previous) result.splice(result.indexOf(previous) + 1, 0, key);
-                else if (following) result.splice(result.indexOf(following), 0, key);
-                else if (related.length) result.splice(result.indexOf(related.at(-1)) + 1, 0, key);
-                else {
-                    const before = defaults.slice(0, index).reverse().find(item => result.includes(item));
-                    const after = defaults.slice(index + 1).find(item => result.includes(item));
-                    if (before) result.splice(result.indexOf(before) + 1, 0, key);
-                    else if (after) result.splice(result.indexOf(after), 0, key);
-                    else result.push(key);
-                }
-            });
-            return result;
-        }
-        function syncOrder() {
-            state.headerOrder = mergeOrder(state.headerOrder, state.fields.filter(field => field.head).map(field => field.id));
-            const defaultKeys = columns(false).map(column => column.key);
-            state.columnOrder = mergeOrder(state.columnOrder, defaultKeys, key => columnStationId(key) ?? 'public');
-        }
-        syncOrder();
-        savedSnapshot = JSON.stringify(state);
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script>
+const Demo = (() => {
+  const stationGroups = [
+    {id: 'bar', label: 'Bar 信息', code: '', color: 'neutral'},
+    {id: 'chip', label: 'Chip 信息', code: '', color: 'neutral'},
+    {id: 'low', label: '低温', code: 'F', color: 'low'},
+    {id: 'normal', label: '常温', code: 'M', color: 'normal'},
+    {id: 'high', label: '高温', code: 'B', color: 'high'}
+  ];
 
-        function change(action) {
-            const before = JSON.stringify(state);
-            action(); syncOrder();
-            if (before === JSON.stringify(state)) return;
-            undo.push(before); if (undo.length > 60) undo.shift(); redo.length = 0;
-            render();
-        }
-        function renderFields() {
-            const scrollTop = $('public-fields').scrollTop;
-            const query = $('field-search').value.trim().toLocaleLowerCase();
-            $('public-fields').innerHTML = Object.entries(groups).map(([group, title]) => {
-                const fields = state.fields.filter(field => fieldGroup(field) === group && (field.label + ' ' + (definition(field)?.label || '')).toLocaleLowerCase().includes(query));
-                if (!fields.length) return '';
-                return `<div class="field-group-label">${title}</div>` + fields.map(field => {
-                    const chip = group === 'chip';
-                    const toggle = (place, selected, disabled) => `<button class="place-toggle" data-field="${escapeHtml(field.id)}" data-place="${place}" aria-label="${escapeHtml(field.label)}：${place === 'head' ? '文件开头' : '数据列'}" aria-pressed="${selected}" ${disabled ? 'disabled title="Chip 信息仅用于每颗 Chip 的数据列"' : ''}>${icon(selected ? 'check' : 'minus')}</button>`;
-                    return `<div class="field-row"><span class="field-name" title="${escapeHtml(field.label)}">${escapeHtml(field.label)}</span>${toggle('head', field.head, chip)}${toggle('data', field.data, false)}<button class="ghost icon-button field-edit" data-edit="${escapeHtml(field.id)}" aria-label="设置${escapeHtml(field.label)}" title="字段设置">${icon('edit')}</button></div>`;
-                }).join('');
-            }).join('');
-            if (!$('public-fields').children.length) $('public-fields').innerHTML = '<div class="muted small">没有匹配的字段</div>';
-            $('public-fields').scrollTop = scrollTop;
-        }
-        function renderStationsAndMetrics() {
-            $('stations').innerHTML = stationCatalog.map(station => `<button class="station-chip" data-station="${station.id}" aria-pressed="${state.stations.includes(station.id)}">${icon(state.stations.includes(station.id) ? 'check' : 'plus')}<span class="station-code">${station.code}</span>${station.name}</button>`).join('');
-            $('metrics').innerHTML = [false, true].map(point => {
-                const key = point ? 'point' : 'scalar';
-                const metrics = metricCatalog.filter(metric => Boolean(metric.source) === point);
-                const count = metrics.filter(metric => state.metrics.includes(metric.id)).length;
-                return `<details class="metric-group" data-metric-group="${key}" ${expandedMetrics.has(key) ? 'open' : ''}><summary>${icon('chevron-right')}${point ? '测量点结果' : '测试结果'}<span class="metric-count">${count} / ${metrics.length}</span></summary><div class="metric-children">${metrics.map(metric => `<label class="metric-label"><input type="checkbox" data-metric="${metric.id}" ${state.metrics.includes(metric.id) ? 'checked' : ''}>${escapeHtml(metric.label)} <span class="muted">${metric.name}</span><span class="unit">${metric.unit}</span></label>`).join('')}</div></details>`;
-            }).join('');
-            updateExpandButton();
-        }
-        function updateExpandButton() {
-            const allOpen = expandedMetrics.size === 2;
-            $('expand-metrics').innerHTML = icon(allOpen ? 'collapse' : 'expand');
-            $('expand-metrics').title = allOpen ? '收起全部指标' : '展开全部指标';
-            $('expand-metrics').setAttribute('aria-label', $('expand-metrics').title);
-        }
-        function sampleValue(column, chip) {
-            if (column.field) return publicValue(column.field, chip);
-            const high = column.station.id === 'high' ? 1 : 0;
-            const point = column.pointIndex || 0;
-            switch (column.metric.id) {
-                case 'rank': return chip === 3 ? 'B' : 'A';
-                case 'ngCode': return '';
-                case 'ith': return (10 + chip * .13 + high * .28).toFixed(state.decimals);
-                case 'wavelength': return (940 + chip * .12 + high * .42 + point * .17).toFixed(state.decimals);
-                case 'peakPower': return (15 + chip * .11 + high * .16 + point * .25).toFixed(state.decimals);
-                case 'smsr': return (38 + chip * .21 + high * .12 + point * .4).toFixed(state.decimals);
-                case 'voltage': return (1.2 + chip * .013 + high * .021 + point * .15).toFixed(state.decimals);
-                default: return '';
-            }
-        }
-        function renderReport() {
-            const activeColumns = columns();
-            $('preview-meta').textContent = `1 个 Bar  /  3 颗 Chip  /  ${state.stations.length} 个工位  /  ${activeColumns.length} 列`;
-            const heads = headerFields();
-            // 行操作固定跟在值后面；移除只取消文件开头输出，不影响同字段的数据列。
-            $('preamble').innerHTML = heads.map(field => `<div class="info-row" data-header-id="${escapeHtml(field.id)}"><span class="grip" draggable="true" title="拖拽调整行顺序">${icon('grip')}</span><span class="info-label">${escapeHtml(field.label)}</span><span class="info-value">${escapeHtml(publicValue(field))}</span><span class="row-actions"><button data-header-edit="${escapeHtml(field.id)}" aria-label="编辑${escapeHtml(field.label)}" title="编辑">${icon('edit')}</button><button class="remove" data-header-remove="${escapeHtml(field.id)}" aria-label="移除${escapeHtml(field.label)}行" title="从文件开头移除">${icon('trash')}</button></span></div>`).join('');
-            $('preamble').hidden = heads.length === 0;
-            $('preamble-label').hidden = heads.length === 0;
-            $('preamble').style.marginBottom = state.blank ? '25px' : '8px';
-            if (!activeColumns.length) {
-                $('report-table').innerHTML = '<div class="report-empty">选择数据列或输出指标以生成数据表</div>';
-            } else {
-                const spans = [];
-                for (const column of activeColumns) {
-                    const key = column.station?.id ?? 'public';
-                    if (spans.at(-1)?.key === key) spans.at(-1).count++;
-                    else spans.push({ key, group: column.group, station: Boolean(column.station), count: 1 });
-                }
-                $('report-table').innerHTML = `<table aria-label="CSV 示例数据表"><thead><tr class="group-header">${spans.map(span => `<th scope="colgroup" class="${span.station ? 'station-group' : ''}" colspan="${span.count}" ${span.station ? `data-station-group="${escapeHtml(span.key)}" draggable="true" title="拖拽调整工位顺序，整组数据列一起移动"` : ''}><div class="group-content">${span.station ? `<span class="grip">${icon('grip')}</span>` : ''}<span>${escapeHtml(span.group)}</span></div></th>`).join('')}</tr><tr class="column-header">${activeColumns.map(column => `<th scope="col" data-column-key="${escapeHtml(column.key)}"><div class="column-content"><span class="grip" draggable="true" title="拖拽调整列顺序">${icon('grip')}</span><button data-column-edit="${escapeHtml(column.key)}" title="修改表头">${escapeHtml(column.label)}</button><button class="column-rename" data-column-edit="${escapeHtml(column.key)}" aria-label="修改${escapeHtml(column.label)}表头" title="修改表头">${icon('edit')}</button></div></th>`).join('')}</tr></thead><tbody>${[1, 2, 3].map(chip => `<tr>${activeColumns.map(column => `<td>${escapeHtml(sampleValue(column, chip))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-            }
-            for (const id of ['export-button', 'view-csv-button']) $(id).disabled = !activeColumns.length;
-            $('save-button').disabled = !activeColumns.length;
-            $('save-button').title = JSON.stringify(state) === savedSnapshot ? '将模板保存到此浏览器（交互原型）· Ctrl+S' : '有未保存的修改 · Ctrl+S';
-            $('save-button').innerHTML = icon('save') + (JSON.stringify(state) === savedSnapshot ? '保存模板' : '保存模板 ·');
-        }
-        function render() {
-            renderFields(); renderStationsAndMetrics(); renderReport();
-            $('naming').value = state.naming;
-            $('decimals').value = state.decimals;
-            $('start-index').value = state.startIndex;
-            $('show-conditions').checked = state.conditions;
-            $('blank-row').checked = state.blank;
-            $('undo-button').disabled = !undo.length;
-            $('redo-button').disabled = !redo.length;
-        }
-        function toast(message, error = false) {
-            clearTimeout(toastTimer);
-            $('toast').innerHTML = icon(error ? 'close' : 'check') + `<span>${escapeHtml(message)}</span>`;
-            $('toast').style.background = error ? 'var(--red-soft)' : 'var(--green-soft)';
-            $('toast').style.color = error ? 'var(--red)' : 'var(--green)';
-            $('toast').hidden = false;
-            toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
-        }
-        function showError(id, inputId, message) {
-            $(id).textContent = message;
-            $(id).hidden = !message;
-            if (inputId) $(inputId).setAttribute('aria-invalid', String(Boolean(message)));
-        }
-        function setTheme(value) {
-            theme = value;
-            document.documentElement.dataset.theme = theme;
-            $('theme-button').innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
-            $('theme-button').setAttribute('aria-label', `切换为${theme === 'dark' ? '浅色' : '深色'}主题`);
-        }
-        function save() {
-            if (!columns().length) return;
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, theme, template: state }));
-                savedSnapshot = JSON.stringify(state); renderReport();
-                toast('模板已保存到此浏览器');
-            } catch { toast('浏览器无法保存，当前更改仍可继续使用', true); }
-        }
-        function history(direction) {
-            const source = direction === 'undo' ? undo : redo;
-            const target = direction === 'undo' ? redo : undo;
-            if (!source.length) return;
-            target.push(JSON.stringify(state)); state = JSON.parse(source.pop()); render();
-        }
+  const fields = [
+    {id: 'bar.number', label: 'Bar 编号', group: 'bar', kind: 'info'},
+    {id: 'bar.batch', label: '批次', group: 'bar', kind: 'info'},
+    {id: 'bar.operator', label: '测试人员', group: 'bar', kind: 'info'},
+    {id: 'bar.time', label: '测试时间', group: 'bar', kind: 'info'},
+    {id: 'bar.model', label: '型号', group: 'bar', kind: 'info'},
+    {id: 'chip.number', label: 'Chip 编号', group: 'chip', kind: 'info', numeric: true, decimals: 0},
+    {id: 'chip.slot', label: '孔位', group: 'chip', kind: 'info', numeric: true, decimals: 0},
+    {
+      id: 'low.temperature', label: '目标温度', group: 'low', kind: 'condition', unit: '°C', numeric: true,
+      decimals: 0, detail: '低温工位的配置值'
+    },
+    {
+      id: 'low.control', label: '温控模式', group: 'low', kind: 'condition',
+      detail: '低温工位的温控配置'
+    },
+    {
+      id: 'low.livStep', label: 'LIV 扫描步长', group: 'low', kind: 'condition', unit: 'mA', numeric: true,
+      decimals: 1, detail: '低温工位使用的电流步长'
+    },
+    {id: 'low.ith', label: '阈值电流 Ith', group: 'low', kind: 'result', member: 'Ith', unit: 'mA', numeric: true, decimals: 3},
+    {
+      id: 'normal.temperature', label: '目标温度', group: 'normal', kind: 'condition', unit: '°C', numeric: true,
+      decimals: 0, detail: '常温工位的配置值'
+    },
+    {
+      id: 'normal.control', label: '温控模式', group: 'normal', kind: 'condition',
+      detail: '常温工位的温控配置'
+    },
+    {
+      id: 'normal.livStart', label: 'LIV 起始电流', group: 'normal', kind: 'condition', unit: 'mA', numeric: true,
+      decimals: 0, detail: '常温工位 LIV 扫描的配置值'
+    },
+    {
+      id: 'normal.livEnd', label: 'LIV 结束电流', group: 'normal', kind: 'condition', unit: 'mA', numeric: true,
+      decimals: 0, detail: '常温工位 LIV 扫描的配置值'
+    },
+    {
+      id: 'normal.drive0', label: '光谱 0 · 固定电流', group: 'normal', kind: 'condition', unit: 'mA',
+      pointId: 'normal-osa-0', numeric: true, decimals: 0, detail: '整轮共用的工作电流设定'
+    },
+    {
+      id: 'normal.offset1', label: '光谱 1 · Ith 偏移', group: 'normal', kind: 'condition', unit: 'mA',
+      pointId: 'normal-osa-1', numeric: true, decimals: 0, detail: '每颗 Chip 的 Ith 都会加上此偏移'
+    },
+    {id: 'normal.ith', label: '阈值电流 Ith', group: 'normal', kind: 'result', member: 'Ith', unit: 'mA', numeric: true, decimals: 3},
+    {
+      id: 'normal.wl0', label: '光谱 0 · 中心波长', group: 'normal', kind: 'result', unit: 'nm',
+      collection: 'OsaPoints', pointId: 'normal-osa-0', member: 'CenterWavelength', numeric: true, decimals: 3
+    },
+    {
+      id: 'normal.current0', label: '光谱 0 · 实际工作电流', group: 'normal', kind: 'result', unit: 'mA',
+      collection: 'OsaPoints', pointId: 'normal-osa-0', member: 'ActualOperatingCurrent',
+      numeric: true, decimals: 2, detail: '仪器回读值（模拟字段）'
+    },
+    {
+      id: 'normal.wl1', label: '光谱 1 · 中心波长', group: 'normal', kind: 'result', unit: 'nm',
+      collection: 'OsaPoints', pointId: 'normal-osa-1', member: 'CenterWavelength', numeric: true, decimals: 3
+    },
+    {
+      id: 'normal.current1', label: '光谱 1 · 实际工作电流', group: 'normal', kind: 'result', unit: 'mA',
+      collection: 'OsaPoints', pointId: 'normal-osa-1', member: 'ActualOperatingCurrent',
+      numeric: true, decimals: 2, detail: '仪器回读值（模拟字段）'
+    },
+    {
+      id: 'high.temperature', label: '目标温度', group: 'high', kind: 'condition', unit: '°C', numeric: true,
+      decimals: 0, detail: '高温工位的配置值'
+    },
+    {
+      id: 'high.power0', label: '光谱 0 · 目标功率', group: 'high', kind: 'condition', unit: 'mW',
+      pointId: 'high-osa-0', numeric: true, decimals: 0, detail: '整轮共用的目标功率'
+    },
+    {
+      id: 'high.wl0', label: '光谱 0 · 中心波长', group: 'high', kind: 'result', unit: 'nm',
+      collection: 'OsaPoints', pointId: 'high-osa-0', member: 'CenterWavelength', numeric: true, decimals: 3
+    },
+    {
+      id: 'high.current0', label: '光谱 0 · 实际工作电流', group: 'high', kind: 'result', unit: 'mA',
+      collection: 'OsaPoints', pointId: 'high-osa-0', member: 'ActualOperatingCurrent',
+      numeric: true, decimals: 2, detail: '仪器回读值（模拟字段）'
+    },
+    {id: 'high.pass', label: '工位判定', group: 'high', kind: 'result', member: 'Passed', detail: '每颗 Chip 的高温判定'}
+  ];
 
-        // 预览表格和 CSV 共用同一份列定义及取值函数，避免视觉顺序与实际导出不同。
-        function csvText() {
-            const activeColumns = columns();
-            if (!activeColumns.length) return '';
-            const rows = headerFields().map(field => [field.label, publicValue(field)]);
-            if (state.blank) rows.push([]);
-            rows.push(activeColumns.map(column => column.label));
-            [1, 2, 3].forEach(chip => rows.push(activeColumns.map(column => sampleValue(column, chip))));
-            const cell = value => {
-                let text = String(value ?? '');
-                // 文本以公式符号开头时按文本输出，保留正常负数测量值。
-                if (/^[=+@\t\r]/.test(text) || (/^-/.test(text) && !/^-\d+(\.\d+)?$/.test(text))) text = "'" + text;
-                return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-            };
-            return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
-        }
-        function download() {
-            if (!columns().length) return;
-            const url = URL.createObjectURL(new Blob(['\ufeff' + csvText()], { type: 'text/csv;charset=utf-8' }));
-            const anchor = document.createElement('a');
-            anchor.href = url; anchor.download = 'BAR001-示例报告.csv';
-            document.body.appendChild(anchor); anchor.click(); anchor.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-            toast('已导出示例 CSV');
-        }
+  const fieldsById = new Map(fields.map(field => [field.id, field]));
+  const groupsById = new Map(stationGroups.map(group => [group.id, group]));
+  const pointConditions = fields.filter(field => field.kind === 'condition' && field.pointId);
 
-        // 公共字段设置与测量列表头设置共用窗口，身份键始终保持不变。
-        function openField(id, columnKey = null) {
-            const field = state.fields.find(item => item.id === id);
-            const column = columnKey ? columns().find(item => item.key === columnKey) : null;
-            if (!field && !column) return;
-            editing = { id, columnKey, metric: !field };
-            $('field-title').textContent = columnKey ? '修改表头' : '编辑公共信息';
-            $('field-label').value = field ? field.label : column.label;
-            $('field-value').value = field?.text ?? '';
-            $('field-value-group').hidden = Boolean(columnKey) || !field || fieldGroup(field) !== 'literal';
-            $('field-placement').hidden = Boolean(columnKey) || !field;
-            $('field-head').checked = field?.head || false;
-            $('field-data').checked = field?.data || false;
-            $('field-head').disabled = field && fieldGroup(field) === 'chip';
-            $('field-sample').textContent = field ? publicValue(field) : sampleValue(column, 1);
-            $('field-sample-group').hidden = Boolean(columnKey) || Boolean(field && fieldGroup(field) === 'literal');
-            $('field-remove').hidden = Boolean(columnKey) || !field;
-            showError('field-error', 'field-label', '');
-            $('field-dialog').showModal();
-        }
-        function renderCatalog() {
-            $('catalog-tabs').innerHTML = ['file', 'chip', 'system'].map(group => `<button data-catalog-tab="${group}" role="tab" aria-selected="${catalogTab === group}" aria-controls="catalog-list" id="catalog-tab-${group}" tabindex="${catalogTab === group ? 0 : -1}">${groups[group]}</button>`).join('');
-            $('catalog-list').setAttribute('aria-labelledby', 'catalog-tab-' + catalogTab);
-            $('catalog-list').innerHTML = fieldCatalog.filter(field => field.group === catalogTab).map(field => {
-                const exists = state.fields.some(item => item.id === field.id);
-                return `<label class="catalog-item"><input type="checkbox" data-catalog-field="${field.id}" ${exists ? 'disabled checked' : catalogSelected.has(field.id) ? 'checked' : ''}><span><span>${escapeHtml(field.label)}</span><div class="sample">${escapeHtml(field.sample)}</div></span>${exists ? '<span class="badge">已添加</span>' : ''}</label>`;
-            }).join('');
-            const chip = catalogTab === 'chip';
-            $('catalog-head').disabled = chip;
-            if (chip) { $('catalog-head').checked = false; $('catalog-data').checked = true; }
-            $('catalog-apply').textContent = catalogSelected.size ? `添加 ${catalogSelected.size} 个字段` : '添加字段';
-            $('catalog-apply').disabled = catalogSelected.size === 0;
-        }
-        function openCatalog() {
-            catalogTab = 'file'; catalogSelected.clear();
-            $('catalog-head').checked = true; $('catalog-data').checked = false;
-            showError('catalog-error', null, ''); renderCatalog(); $('catalog-dialog').showModal();
-        }
-        // 事件委托避免重绘后丢失按钮事件。外部输入始终经转义或 textContent 输出。
-        $('config-tabs').addEventListener('click', event => {
-            const tab = event.target.closest('[role="tab"]');
-            if (!tab) return;
-            for (const button of $('config-tabs').querySelectorAll('[role="tab"]')) {
-                const active = button === tab;
-                button.setAttribute('aria-selected', String(active));
-                button.tabIndex = active ? 0 : -1;
-                $(button.getAttribute('aria-controls')).hidden = !active;
-            }
-        });
-        $('config-tabs').addEventListener('keydown', event => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            event.preventDefault();
-            const tabs = [...$('config-tabs').querySelectorAll('[role="tab"]')];
-            const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(event.target) + 1) % tabs.length;
-            tabs[index].click(); tabs[index].focus();
-        });
-        $('field-search').addEventListener('input', renderFields);
-        $('format-button').addEventListener('click', () => {
-            $('format-controls').hidden = !$('format-controls').hidden;
-            $('format-button').setAttribute('aria-expanded', String(!$('format-controls').hidden));
-        });
-        $('metrics').addEventListener('toggle', event => {
-            const group = event.target;
-            if (!group.isConnected || !group.matches('[data-metric-group]')) return;
-            if (group.open) expandedMetrics.add(group.dataset.metricGroup);
-            else expandedMetrics.delete(group.dataset.metricGroup);
-            updateExpandButton();
-        }, true);
-        $('expand-metrics').addEventListener('click', () => {
-            const shouldExpand = expandedMetrics.size !== 2;
-            expandedMetrics.clear();
-            if (shouldExpand) { expandedMetrics.add('scalar'); expandedMetrics.add('point'); }
-            renderStationsAndMetrics();
-        });
-        $('public-fields').addEventListener('click', event => {
-            const toggle = event.target.closest('[data-place]');
-            if (toggle && !toggle.disabled) {
-                const id = toggle.dataset.field, place = toggle.dataset.place;
-                change(() => { const field = state.fields.find(item => item.id === id); field[place] = !field[place]; });
-                $('public-fields').querySelector(`[data-field="${CSS.escape(id)}"][data-place="${place}"]`)?.focus();
-            }
-            const edit = event.target.closest('[data-edit]');
-            if (edit) openField(edit.dataset.edit);
-        });
-        $('stations').addEventListener('click', event => {
-            const button = event.target.closest('[data-station]'); if (!button) return;
-            const id = button.dataset.station;
-            change(() => { state.stations = state.stations.includes(id) ? state.stations.filter(item => item !== id) : [...state.stations, id]; });
-            $('stations').querySelector(`[data-station="${id}"]`)?.focus();
-        });
-        $('metrics').addEventListener('change', event => {
-            const id = event.target.dataset.metric; if (!id) return;
-            change(() => { state.metrics = event.target.checked ? [...state.metrics, id] : state.metrics.filter(item => item !== id); });
-            $('metrics').querySelector(`[data-metric="${id}"]`)?.focus();
-        });
-        $('naming').addEventListener('change', event => change(() => { state.naming = event.target.value; }));
-        $('decimals').addEventListener('change', event => change(() => { state.decimals = Number(event.target.value); }));
-        $('start-index').addEventListener('change', event => {
-            if (!event.target.checkValidity() || event.target.value === '') { event.target.value = state.startIndex; return; }
-            change(() => { state.startIndex = Number(event.target.value); });
-        });
-        $('show-conditions').addEventListener('change', event => change(() => { state.conditions = event.target.checked; }));
-        $('blank-row').addEventListener('change', event => change(() => { state.blank = event.target.checked; }));
-        $('add-field-button').addEventListener('click', openCatalog);
-        $('save-button').addEventListener('click', save);
-        $('undo-button').addEventListener('click', () => history('undo'));
-        $('redo-button').addEventListener('click', () => history('redo'));
-        $('export-button').addEventListener('click', download);
-        $('csv-download').addEventListener('click', download);
-        $('view-csv-button').addEventListener('click', () => { $('csv-content').textContent = csvText(); $('csv-dialog').showModal(); });
-        $('theme-button').addEventListener('click', () => {
-            setTheme(theme === 'dark' ? 'light' : 'dark');
-            try {
-                const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-                if (stored?.version === 1) localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, theme }));
-            } catch { /* 主题切换不依赖浏览器存储。 */ }
-        });
-        $('literal-button').addEventListener('click', () => {
-            $('literal-form').reset(); showError('literal-error', 'literal-label', ''); $('literal-dialog').showModal();
-        });
-        $('literal-form').addEventListener('submit', event => {
-            event.preventDefault();
-            const label = $('literal-label').value.trim();
-            if (!label) { showError('literal-error', 'literal-label', '请输入输出名称'); $('literal-label').focus(); return; }
-            if (!$('literal-head').checked && !$('literal-data').checked) { showError('literal-error', null, '请选择至少一个输出位置'); return; }
-            if (state.fields.length >= 80) { showError('literal-error', null, '字段数量已达上限'); return; }
-            change(() => state.fields.push({ id: 'literal-' + crypto.randomUUID(), label, text: $('literal-value').value, head: $('literal-head').checked, data: $('literal-data').checked }));
-            $('literal-dialog').close();
-        });
-        $('field-form').addEventListener('submit', event => {
-            event.preventDefault();
-            const label = $('field-label').value.trim();
-            if (!label) { showError('field-error', 'field-label', '请输入输出名称'); $('field-label').focus(); return; }
-            change(() => {
-                if (editing.metric) state.overrides[editing.columnKey] = label;
-                else {
-                    const field = state.fields.find(item => item.id === editing.id);
-                    field.label = label;
-                    if (!editing.columnKey) {
-                        field.head = $('field-head').checked; field.data = $('field-data').checked;
-                        if (fieldGroup(field) === 'literal') field.text = $('field-value').value;
-                    }
-                }
-            });
-            $('field-dialog').close();
-        });
-        $('field-remove').addEventListener('click', () => {
-            change(() => {
-                const field = state.fields.find(item => item.id === editing.id);
-                if (definition(field)?.basic) { field.head = false; field.data = false; }
-                else {
-                    state.fields = state.fields.filter(item => item.id !== editing.id);
-                    state.headerOrder = state.headerOrder.filter(key => key !== editing.id);
-                    state.columnOrder = state.columnOrder.filter(key => key !== 'public:' + editing.id);
-                }
-            });
-            $('field-dialog').close();
-        });
-        $('catalog-tabs').addEventListener('click', event => {
-            const button = event.target.closest('[data-catalog-tab]'); if (!button) return;
-            catalogTab = button.dataset.catalogTab; catalogSelected.clear();
-            $('catalog-head').checked = catalogTab !== 'chip'; $('catalog-data').checked = catalogTab === 'chip';
-            showError('catalog-error', null, ''); renderCatalog(); $('catalog-tab-' + catalogTab).focus();
-        });
-        $('catalog-tabs').addEventListener('keydown', event => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            event.preventDefault();
-            const tabs = [...$('catalog-tabs').querySelectorAll('[role="tab"]')];
-            let index = tabs.indexOf(event.target);
-            index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-            tabs[index].click();
-        });
-        $('catalog-list').addEventListener('change', event => {
-            const id = event.target.dataset.catalogField; if (!id) return;
-            if (event.target.checked) catalogSelected.add(id); else catalogSelected.delete(id);
-            $('catalog-apply').textContent = catalogSelected.size ? `添加 ${catalogSelected.size} 个字段` : '添加字段';
-            $('catalog-apply').disabled = !catalogSelected.size;
-        });
-        $('catalog-apply').addEventListener('click', () => {
-            if (!catalogSelected.size) return;
-            if (!$('catalog-head').checked && !$('catalog-data').checked) { showError('catalog-error', null, '请选择至少一个输出位置'); return; }
-            if (state.fields.length + catalogSelected.size > 80) { showError('catalog-error', null, '字段数量不能超过 80 个'); return; }
-            change(() => {
-                for (const id of catalogSelected) {
-                    const field = fieldCatalog.find(item => item.id === id);
-                    if (state.fields.some(item => item.id === id)) continue;
-                    state.fields.push({ id, label: field.label, head: field.group !== 'chip' && $('catalog-head').checked, data: $('catalog-data').checked });
-                }
-            });
-            $('catalog-dialog').close();
-        });
-        $('preamble').addEventListener('click', event => {
-            const edit = event.target.closest('[data-header-edit]');
-            if (edit) openField(edit.dataset.headerEdit);
-            const remove = event.target.closest('[data-header-remove]');
-            if (remove) {
-                const field = state.fields.find(item => item.id === remove.dataset.headerRemove);
-                change(() => { field.head = false; });
-                toast(`已移除“${field.label}”行，可撤销恢复`);
-            }
-        });
-        $('report-table').addEventListener('click', event => {
-            const button = event.target.closest('[data-column-edit]'); if (!button) return;
-            const column = columns().find(item => item.key === button.dataset.columnEdit);
-            openField(column.field?.id ?? null, column.key);
-        });
-        for (const dialog of document.querySelectorAll('dialog')) {
-            dialog.addEventListener('click', event => { if (event.target === dialog) { const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close(); } });
-        }
-        document.addEventListener('click', event => { const button = event.target.closest('[data-close]'); if (button) $(button.dataset.close).close(); });
-        document.addEventListener('keydown', event => {
-            if (!(event.ctrlKey || event.metaKey) || document.querySelector('dialog[open]') || event.target.matches('input, textarea, select')) return;
-            if (event.key.toLowerCase() === 's') { event.preventDefault(); save(); }
-            if (event.key.toLowerCase() === 'z') { event.preventDefault(); history(event.shiftKey ? 'redo' : 'undo'); }
-        });
+  function conditionFieldFor(field) {
+    return field && pointConditions.find(condition => condition.group === field.group && condition.pointId === field.pointId);
+  }
 
-        // 整个工位一起移动，组内人工排序和暂时隐藏的指标列也一并保留。
-        // 复用 columnOrder 保存顺序，预览、CSV、撤销重做使用相同数据。
-        function moveStationGroup(sourceId, targetId, after) {
-            const moving = state.columnOrder.filter(key => columnStationId(key) === sourceId);
-            const remaining = state.columnOrder.filter(key => columnStationId(key) !== sourceId);
-            const targets = remaining.map((key, index) => columnStationId(key) === targetId ? index : -1).filter(index => index >= 0);
-            if (!moving.length || !targets.length) return;
-            remaining.splice(after ? targets.at(-1) + 1 : targets[0], 0, ...moving);
-            state.columnOrder = remaining;
-        }
+  function captureStationConfig(drive) {
+    const pointsByStation = {
+      normal: [
+        {PointId: 'normal-osa-0', mode: 'current', value: drive},
+        {PointId: 'normal-osa-1', mode: 'ithOffset', value: 20}
+      ],
+      high: [{PointId: 'high-osa-0', mode: 'power', value: 5}]
+    };
+    return Object.fromEntries(stationGroups.filter(group => group.code)
+      .map(group => [group.id, {name: group.label, prefix: group.code, points: pointsByStation[group.id] ?? []}]));
+  }
 
-        // 拖动只改变身份键的顺序，不改变列的取值绑定。
-        function dragItem(element) {
-            const item = element.closest('[data-header-id], [data-column-key], [data-station-group]');
-            if (!item) return null;
-            const type = item.hasAttribute('data-header-id') ? 'header' : item.hasAttribute('data-station-group') ? 'station' : 'column';
-            return { element: item, type, key: item.dataset.headerId || item.dataset.stationGroup || item.dataset.columnKey };
+  function stationConditions() {
+    return {
+      'low.temperature': -5,
+      'low.control': '温控',
+      'low.livStep': 1,
+      'normal.temperature': 25,
+      'normal.control': '温控',
+      'normal.livStart': 0,
+      'normal.livEnd': 150,
+      'high.temperature': 75
+    };
+  }
+
+  function chip(number, testResults, slot = 1) {
+    return {Chip: {ChipNumber: number, SlotNumber: slot}, TestResults: testResults};
+  }
+
+  function station(stationId, result) {
+    return {StationId: stationId, Result: result};
+  }
+
+  function osaPoint(pointId, wavelength, current) {
+    return {PointId: pointId, CenterWavelength: wavelength, ActualOperatingCurrent: current};
+  }
+
+  const runs = [
+    {
+      id: 's01-100', label: 'S01 · 第 1 轮 · 100 mA', bar: 'S01', batch: 'B20261127', operator: '示例人员',
+      time: '2026-11-27 09:00:00', model: 'DFB-1310', stationIds: ['low', 'normal', 'high'],
+      stationConfig: captureStationConfig(100), conditions: stationConditions(),
+      chips: [
+        chip(1, [
+          station('low', {Ith: 17.225}),
+          station('normal', {Ith: 18, OsaPoints: [
+            // 测点按实际写入顺序存放，导出按 PointId 查找。
+            osaPoint('normal-osa-1', 1309.215, 37.99),
+            osaPoint('normal-osa-0', 1309.824, 99.98)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1311.526, 64.15)], Passed: true})
+        ]),
+        chip(2, [
+          station('low', {Ith: 18.091}),
+          station('normal', {Ith: 21, OsaPoints: [
+            osaPoint('normal-osa-0', 1309.917, 100.02),
+            osaPoint('normal-osa-1', 1309.291, 41.01)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1311.762, 67.91)], Passed: true})
+        ]),
+        chip(3, [
+          station('low', {Ith: 18.748}),
+          station('normal', {Ith: 22.8, OsaPoints: [
+            osaPoint('normal-osa-0', 1310.062, 99.99),
+            osaPoint('normal-osa-1', 1309.381, 42.79)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1312.208, 69.28)], Passed: false})
+        ])
+      ]
+    },
+    {
+      id: 's01-120', label: 'S01 · 第 2 轮 · 120 mA', bar: 'S01', batch: 'B20261127', operator: '示例人员',
+      time: '2026-11-27 10:15:00', model: 'DFB-1310', stationIds: ['low', 'normal', 'high'],
+      stationConfig: captureStationConfig(120), conditions: stationConditions(),
+      chips: [
+        chip(1, [
+          station('low', {Ith: 17.321}),
+          station('normal', {Ith: 18.2, OsaPoints: [
+            osaPoint('normal-osa-0', 1310.105, 120.01),
+            osaPoint('normal-osa-1', 1309.243, 38.19)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1311.570, 64.50)], Passed: true})
+        ]),
+        chip(2, [
+          station('low', {Ith: 18.113}),
+          station('normal', {Ith: 21.1, OsaPoints: [
+            osaPoint('normal-osa-0', 1310.241, 119.98),
+            osaPoint('normal-osa-1', null, 41.10)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1311.807, 68.12)], Passed: true})
+        ]),
+        chip(3, [
+          station('low', {Ith: 18.609}),
+          station('normal', {Ith: 22.4, OsaPoints: [
+            osaPoint('normal-osa-0', 1310.394, 120.03),
+            osaPoint('normal-osa-1', 1309.416, 42.38)
+          ]}),
+          station('high', {OsaPoints: [osaPoint('high-osa-0', 1312.139, 69.45)], Passed: false})
+        ])
+      ]
+    },
+    {
+      id: 's02-normal', label: 'S02 · 独立常温轮次', bar: 'S02', batch: 'B20261127', operator: '示例人员',
+      time: '2026-11-27 11:30:00', model: 'DFB-1310', stationIds: ['normal'],
+      stationConfig: captureStationConfig(120), conditions: stationConditions(),
+      chips: [
+        chip(1, [station('normal', {Ith: 18.4, OsaPoints: [
+          osaPoint('normal-osa-0', 1310.068, 120.02),
+          osaPoint('normal-osa-1', 1309.207, 38.42)
+        ]})], 2),
+        chip(2, [station('normal', {Ith: 21.3, OsaPoints: [
+          osaPoint('normal-osa-0', 1310.219, 119.99),
+          osaPoint('normal-osa-1', 1309.289, 41.29)
+        ]})], 2),
+        chip(3, [station('normal', {Ith: 22.6, OsaPoints: [
+          osaPoint('normal-osa-0', 1310.325, 120.01),
+          osaPoint('normal-osa-1', 1309.397, 42.58)
+        ]})], 2)
+      ]
+    }
+  ];
+
+  function defaults() {
+    return {
+      name: '多工位光谱测试报告',
+      columns: [
+        createColumn('chip', 'chip.number'),
+        createColumn('low-ith', 'low.ith'),
+        createColumn('normal-wl-0', 'normal.wl0'),
+        createColumn('normal-wl-1', 'normal.wl1'),
+        createColumn('high-wl-0', 'high.wl0'),
+        createColumn('high-pass', 'high.pass')
+      ],
+      preamble: [
+        {id: 'bar-number', label: 'Bar 编号', value: '{{bar.number}}'},
+        {id: 'batch', label: '批次', value: '{{bar.batch}}'},
+        {id: 'test-time', label: '测试时间', value: '{{bar.time}}'},
+        {id: 'normal-temperature', label: '常温目标温度', value: '{{normal.temperature}} °C'}
+      ],
+      includePreamble: false,
+      delimiter: ','
+    };
+  }
+
+  function configuredPoint(run, field) {
+    return run.stationConfig[field.group]?.points?.find(point => point.PointId === field.pointId);
+  }
+
+  function conditionLabel(run, fieldId) {
+    const field = fieldsById.get(fieldId);
+    const conditionField = conditionFieldFor(field);
+    if (!conditionField) return '';
+    const point = configuredPoint(run, field);
+    const value = point?.value;
+    if (!Number.isFinite(value)) return '';
+    if (point.mode === 'ithOffset') return 'ITH' + (value >= 0 ? '+' : '') + value + conditionField.unit;
+    return String(value) + conditionField.unit;
+  }
+
+  function stationPrefix(run, fieldId) {
+    return run.stationConfig[fieldsById.get(fieldId)?.group]?.prefix ?? '';
+  }
+
+  function headerCapabilities(fieldId) {
+    const field = fieldsById.get(fieldId);
+    return {prefix: Boolean(groupsById.get(field?.group)?.code), condition: Boolean(conditionFieldFor(field))};
+  }
+
+  function defaultHeader(field) {
+    if (!field) return '新列';
+    if (field.pointId) {
+      const point = field.pointId.split('-').at(-1);
+      if (field.id.includes('.wl')) return 'WL' + point;
+      if (field.id.includes('.current')) return 'I' + point;
+    }
+    if (field.id.endsWith('.ith')) return 'Ith';
+    if (field.id.endsWith('.pass')) return '判定';
+    return field.label + (field.unit ? ` (${field.unit})` : '');
+  }
+
+  const headerOrders = [
+    'prefix name condition', 'prefix condition name',
+    'name prefix condition', 'name condition prefix',
+    'condition prefix name', 'condition name prefix'
+  ];
+
+  function createColumn(id, fieldId = null) {
+    const field = fieldsById.get(fieldId);
+    const capabilities = headerCapabilities(fieldId);
+    return {id, fieldId, header: defaultHeader(field), decimals: field?.decimals ?? null,
+      includeStationPrefix: capabilities.prefix, includeMeasurementCondition: capabilities.condition,
+      headerOrder: headerOrders[0], headerJoiner: '_'};
+  }
+
+  function headerParts(column, run, showConditionToken = false) {
+    const values = {
+      prefix: column.includeStationPrefix ? stationPrefix(run, column.fieldId) : '',
+      name: column.header,
+      condition: column.includeMeasurementCondition
+        ? (showConditionToken ? '{{测点条件}}' : conditionLabel(run, column.fieldId))
+        : ''
+    };
+    return column.headerOrder.split(' ').filter(part => values[part]).map(part => [part, values[part]]);
+  }
+
+  const barKeys = {
+    'bar.number': 'bar',
+    'bar.batch': 'batch',
+    'bar.operator': 'operator',
+    'bar.time': 'time',
+    'bar.model': 'model'
+  };
+
+  function readField(run, record, field) {
+    if (field.kind === 'condition') {
+      if (!run.stationIds.includes(field.group)) return undefined;
+      return field.pointId ? configuredPoint(run, field)?.value : run.conditions[field.id];
+    }
+    if (field.kind === 'result') {
+      const result = record?.TestResults?.find(entry => entry.StationId === field.group)?.Result;
+      const source = field.collection
+        ? result?.[field.collection]?.find(item => item.PointId === field.pointId)
+        : result;
+      return source?.[field.member];
+    }
+    if (field.group === 'bar') return run[barKeys[field.id]];
+    return field.id === 'chip.number' ? record?.Chip.ChipNumber : record?.Chip.SlotNumber;
+  }
+
+  function format(value, decimals) {
+    if (value == null) return '';
+    if (typeof value === 'number') return decimals == null ? String(value) : value.toFixed(decimals);
+    if (typeof value === 'boolean') return value ? '合格' : '不合格';
+    return String(value);
+  }
+
+  function expand(text, resolve, invalid) {
+    const original = String(text ?? '');
+    const tokenPattern = /\{\{([^{}]*)\}\}/g;
+    if (/\{\{|\}\}/.test(original.replace(tokenPattern, ''))) invalid('占位符的括号不完整');
+    return original.replace(tokenPattern, (_, token) => resolve(token.trim()));
+  }
+
+  function render(template, run) {
+    const issues = [];
+    const addIssue = (target, id, message) => {
+      if (issues.some(issue => issue.target === target && issue.id === id && issue.message === message)) return;
+      issues.push({target, id, message});
+    };
+
+    const columns = template.columns.map(column => {
+      const field = fieldsById.get(column.fieldId);
+      if (column.fieldId && !field) addIssue('field', column.id, '绑定字段不存在');
+      const requestedDecimals = column.decimals;
+      const validDecimals = requestedDecimals == null || Number.isInteger(requestedDecimals)
+        && requestedDecimals >= 0 && requestedDecimals <= 12;
+      if (!validDecimals) addIssue('field', column.id, '小数位应为 0 至 12 的整数');
+      const decimals = field?.numeric ? (validDecimals ? requestedDecimals : null) ?? field.decimals : null;
+      const joiner = column.headerJoiner;
+      if ([...joiner].length > 1 || /[\r\n\t]/.test(joiner)) addIssue('joiner', column.id, '请输入一个拼接字符，或留空');
+      if (field && !column.header.trim()) addIssue('header', column.id, '请填写基础列名');
+      const header = headerParts(column, run).map(([, value]) => value).join(joiner);
+      return {header, field, decimals};
+    });
+
+    let missingCount = 0;
+    const rows = run.chips.map(record => columns.map(({field, decimals}) => {
+      if (!field) return '';
+      const value = readField(run, record, field);
+      if (value == null) missingCount++;
+      return format(value, decimals);
+    }));
+
+    const preamble = template.includePreamble ? template.preamble.map(row => {
+      const invalid = message => addIssue('preamble', row.id, message);
+      let missing = false;
+      const value = expand(row.value, token => {
+        const field = fieldsById.get(token);
+        if (!field) {
+          invalid(token ? '文件开头字段不存在：' + token : '文件开头占位符不能为空');
+          return '';
         }
-        document.addEventListener('dragstart', event => {
-            if (!event.target.closest('.grip[draggable="true"], [data-station-group][draggable="true"]')) { event.preventDefault(); return; }
-            drag = dragItem(event.target); if (!drag) return;
-            drag.element.classList.add('is-dragging');
-            event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', drag.key);
-        });
-        const clearDropMarks = () => document.querySelectorAll('.drag-before, .drag-after').forEach(element => element.classList.remove('drag-before', 'drag-after'));
-        function dropAfter(event, target) {
-            const rect = target.element.getBoundingClientRect();
-            return target.type === 'header' ? event.clientY > rect.top + rect.height / 2 : event.clientX > rect.left + rect.width / 2;
+        if (field.group !== 'bar' && field.kind !== 'condition') {
+          invalid('文件开头只能引用 Bar 信息和工位条件');
+          return '';
         }
-        document.addEventListener('dragover', event => {
-            const target = dragItem(event.target);
-            clearDropMarks();
-            if (!drag || !target || target.type !== drag.type || target.key === drag.key) return;
-            event.preventDefault(); event.dataTransfer.dropEffect = 'move';
-            target.element.classList.add(dropAfter(event, target) ? 'drag-after' : 'drag-before');
-        });
-        document.addEventListener('drop', event => {
-            const target = dragItem(event.target);
-            if (!drag || !target || drag.type !== target.type || drag.key === target.key) return;
-            event.preventDefault();
-            const sourceKey = drag.key;
-            const after = dropAfter(event, target);
-            change(() => {
-                if (target.type === 'station') { moveStationGroup(sourceKey, target.key, after); return; }
-                const order = target.type === 'header' ? state.headerOrder : state.columnOrder;
-                const from = order.indexOf(sourceKey);
-                if (from < 0 || !order.includes(target.key)) return;
-                order.splice(from, 1);
-                order.splice(order.indexOf(target.key) + (after ? 1 : 0), 0, sourceKey);
-            });
-            drag = null; clearDropMarks();
-        });
-        document.addEventListener('dragend', () => { drag = null; clearDropMarks(); document.querySelectorAll('.is-dragging').forEach(element => element.classList.remove('is-dragging')); });
-        setTheme(theme); render();
-        if (loadFailed) toast('浏览器存储不可用，更改可在当前页面继续使用', true);
-    })();
-    </script>
+        const fieldValue = readField(run, null, field);
+        if (fieldValue == null) missing = true;
+        return format(fieldValue, field.decimals);
+      }, invalid);
+      return [String(row.label ?? ''), missing ? '' : value];
+    }) : [];
+
+    return {headers: columns.map(column => column.header), rows, preamble, issues, missingCount};
+  }
+
+  function toCsv(report, delimiter = ',') {
+    if (typeof delimiter !== 'string' || [...delimiter].length !== 1 || /["\r\n\0]/.test(delimiter)) {
+      throw new TypeError('分隔符应为单个非引号、非换行字符');
+    }
+    const escape = cell => {
+      const value = String(cell ?? '');
+      return value.includes(delimiter) || /["\r\n]/.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value;
+    };
+    return [...report.preamble, report.headers, ...report.rows]
+      .map(row => row.map(escape).join(delimiter))
+      .join('\r\n') + '\r\n';
+  }
+
+  return {runs, fields, stationGroups, defaults, stationPrefix, conditionLabel, headerCapabilities,
+    defaultHeader, createColumn, headerOrders, headerParts, render, toCsv};
+})();
+(() => {
+  'use strict';
+
+  const get = id => document.getElementById(id);
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]);
+  const expression = input => escape(input).replace(/\{\{[^{}]*\}\}/g, item => `<span class="token">${item}</span>`);
+  const storageKey = 'pss-bar-csv-workbench-v1';
+  const fields = new Map(Demo.fields.map(field => [field.id, field]));
+  const groups = new Map(Demo.stationGroups.map(group => [group.id, group]));
+  const openGroups = new Set(['normal']);
+  const textHeader = get('header-input');
+  const includeStationPrefix = get('include-station-prefix');
+  const includeMeasurementCondition = get('include-measurement-condition');
+  const headerOrder = get('header-order');
+  const partLabels = {prefix: '前缀', name: '列名', condition: '条件'};
+  for (const order of Demo.headerOrders) {
+    headerOrder.add(new Option(order.split(' ').map(part => partLabels[part]).join(' → '), order));
+  }
+  const headerJoiner = get('header-joiner');
+  const bindingSelect = get('binding-select');
+  const precisionSelect = get('precision-select');
+  const catalog = get('catalog');
+  const designTable = get('template-table');
+  const previewTable = get('preview-table');
+  const roundSelect = get('round-select');
+  const csvSource = get('csv-source');
+  const preambleRows = get('preamble-rows');
+  const preambleField = get('preamble-field');
+  const saveButton = get('save-template');
+  const downloadButton = get('download-csv');
+
+  let template = loadTemplate();
+  let lastSaved = JSON.stringify(template);
+  let run = Demo.runs[0];
+  let selectedId = template.columns.find(column => column.fieldId === 'normal.wl0')?.id ?? template.columns[0].id;
+  let selectedSlot = 'header';
+  let previewMode = 'table';
+  let filter = 'all';
+  let report;
+  let csvText;
+  let activePreambleInput = null;
+  let draggedField = null;
+  let toastTimer;
+  let nextId = Date.now();
+
+  function loadTemplate() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && typeof saved.name === 'string' && [',', ';', '\t'].includes(saved.delimiter)
+        && Array.isArray(saved.columns) && saved.columns.length && Array.isArray(saved.preamble)
+        && saved.columns.every(column => column && typeof column.id === 'string' && typeof column.header === 'string')
+        && saved.preamble.every(row => row && typeof row.id === 'string')) {
+        return {...saved, columns: saved.columns.map(loadColumn)};
+      }
+    } catch { /* Local storage may be unavailable to local files. */ }
+    return Demo.defaults();
+  }
+
+  function loadColumn(column) {
+    const order = Demo.headerOrders.includes(column.headerOrder) ? column.headerOrder : Demo.headerOrders[0];
+    if (typeof column.includeStationPrefix === 'boolean' && typeof column.includeMeasurementCondition === 'boolean'
+      && typeof column.headerJoiner === 'string') return {...column, headerOrder: order};
+
+    // Retain edits made in the prototype before the header options were separate fields.
+    const stationCode = Demo.stationPrefix(Demo.runs[0], column.fieldId);
+    const prefixToken = column.header.match(/^\{\{\s*工位前缀\s*\}\}(_?)/);
+    const literalPrefix = Boolean(stationCode && column.header.startsWith(stationCode + '_'));
+    const prefixLength = prefixToken?.[0].length ?? (literalPrefix ? stationCode.length + 1 : 0);
+    const base = column.header.slice(prefixLength);
+    const conditionToken = base.match(/(_?)\{\{\s*测点条件\s*\}\}/);
+    return {...column, header: conditionToken ? base.replace(conditionToken[0], '') : base, headerOrder: order,
+      includeStationPrefix: Boolean(prefixLength), includeMeasurementCondition: Boolean(conditionToken),
+      headerJoiner: literalPrefix || prefixToken?.[1] || conditionToken?.[1] || !(prefixToken || conditionToken) ? '_' : ''};
+  }
+
+  const createId = () => 'new-' + (++nextId);
+  const getSelected = () => template.columns.find(column => column.id === selectedId);
+  const issueFor = (target, id) => report.issues.find(issue => issue.target === target && issue.id === id)?.message ?? '';
+
+  function showToast(message) {
+    const toast = get('toast');
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2700);
+  }
+
+  function fieldOptions(accept, emptyLabel = '') {
+    const empty = emptyLabel ? `<option value="">${escape(emptyLabel)}</option>` : '';
+    return empty + Demo.stationGroups.map(group => {
+      const options = Demo.fields.filter(field => field.group === group.id && accept(field)).map(field =>
+        `<option value="${escape(field.id)}">${escape(field.label)}${field.unit ? ' · ' + escape(field.unit) : ''}</option>`);
+      return options.length ? `<optgroup label="${escape(group.label)}">${options.join('')}</optgroup>` : '';
+    }).join('');
+  }
+
+  function drawCatalog() {
+    const query = get('field-search').value.trim().toLowerCase();
+    let total = 0;
+    const sections = Demo.stationGroups.map(group => {
+      const matches = Demo.fields.filter(field => field.group === group.id && (filter === 'all' || field.kind === filter)
+        && [group.label, field.label, field.id, field.unit, field.detail, field.collection, field.member, Demo.conditionLabel(run, field.id)]
+          .some(value => String(value ?? '').toLowerCase().includes(query)));
+      total += matches.length;
+      if (!matches.length) return '';
+      const expanded = openGroups.has(group.id) || Boolean(query) || filter !== 'all';
+      const code = group.code ? `<span class="group-code color-${group.color}">${escape(group.code)}</span>` : '';
+      const rows = matches.map(field => {
+        const glyph = field.kind === 'result' ? '↗' : field.kind === 'condition' ? '≋' : '◇';
+        const hint = [field.label, field.detail].filter(Boolean).join(' · ');
+        return `<div class="field-row" draggable="true" data-field-row="${escape(field.id)}" title="${escape(hint)}">
+          <span class="field-glyph ${field.kind}" aria-hidden="true">${glyph}</span>
+          <span class="field-label">${escape(field.label)}</span><span class="field-unit">${escape(field.unit)}</span>
+          <button data-add-field="${escape(field.id)}" aria-label="添加${escape(group.label + ' · ' + field.label)}">+</button>
+        </div>`;
+      }).join('');
+      return `<section class="field-group"><button class="group-trigger" data-toggle-group="${group.id}" aria-expanded="${expanded}">
+        <span class="chev" aria-hidden="true"></span>${code}<span>${escape(group.label)}</span><span class="group-count">${matches.length}</span></button>
+        <div ${expanded ? '' : 'hidden'}>${rows}</div></section>`;
+    });
+    get('field-count').textContent = `${total} 个字段`;
+    catalog.innerHTML = total ? sections.join('') : '<p class="empty">未找到匹配的字段</p>';
+  }
+
+  function drawTemplate() {
+    get('column-count').textContent = `${template.columns.length} 列`;
+    const preambleButton = get('edit-preamble');
+    preambleButton.textContent = template.includePreamble ? `文件开头 · ${template.preamble.length} 行` : '文件开头';
+    preambleButton.classList.toggle('file-active', template.includePreamble);
+    get('formula-hint').hidden = template.columns.every(column => !column.includeMeasurementCondition);
+    const tableRow = (slot, text) => `<tr><th scope="row">${text}</th>${template.columns.map(column => {
+      const field = fields.get(column.fieldId);
+      const isHeader = slot === 'header';
+      const parts = isHeader ? Demo.headerParts(column, run, true) : [];
+      const display = isHeader ? parts.map(([, value]) => value).join(column.headerJoiner) : field ? `{{${field.label}}}` : '';
+      const issue = issueFor(slot, column.id) || (isHeader ? issueFor('joiner', column.id) : '');
+      const chosen = column.id === selectedId;
+      const selected = chosen && slot === selectedSlot;
+      const body = isHeader ? parts.map(([part, value]) => part === 'name' ? escape(value) : `<span class="token">${escape(value)}</span>`)
+        .join(escape(column.headerJoiner)) || '填写基础列名' : display ? expression(display) : '选择字段';
+      return `<td><button type="button" data-col-id="${escape(column.id)}" data-slot="${slot}"
+        class="grid-cell ${slot}${chosen ? ' chosen' : ''}${selected ? ' selected' : ''}${issue ? ' invalid' : ''}"
+        aria-pressed="${selected}" title="${escape(issue || display || body)}"><span class="cell-text${slot === 'field' ? ' bind' : ''}${display ? '' : ' placeholder'}">${body}</span></button></td>`;
+    }).join('')}</tr>`;
+    designTable.innerHTML = `<tbody>${tableRow('header', '表头')}${tableRow('field', '取值')}</tbody>`;
+  }
+
+  function drawPreview() {
+    const point = Demo.conditionLabel(run, 'normal.wl0');
+    get('run-strip').innerHTML = `<span class="run-meta"><strong>Bar ${escape(run.bar)}</strong>${run.chips.length} 颗 Chip · ${run.stationIds.length} 个工位</span>
+      <span class="condition-tag">常温光谱 0 <b class="mono">${escape(point)}</b></span><time class="time">${escape(run.time)}</time>`;
+
+    const heading = report.headers.map((header, index) => `<th scope="col"${template.columns[index].id === selectedId ? ' class="output-focus"' : ''}>${escape(header)}</th>`).join('');
+    const rows = report.rows.map(values => `<tr>${values.map((value, index) => {
+      const classes = [];
+      if (template.columns[index].id === selectedId) classes.push('output-focus');
+      if (!value) classes.push('empty-cell');
+      if (value === '合格') classes.push('pass-text');
+      if (value === '不合格') classes.push('fail-text');
+      return `<td class="${classes.join(' ')}"${!value ? ' aria-label="空值"' : ''}>${value ? escape(value) : '—'}</td>`;
+    }).join('')}</tr>`).join('');
+    previewTable.innerHTML = `<thead><tr>${heading}</tr></thead><tbody>${rows}</tbody>`;
+
+    const preamblePreview = get('preamble-preview');
+    preamblePreview.hidden = !report.preamble.length;
+    preamblePreview.innerHTML = `<dl>${report.preamble.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${value ? escape(value) : '—'}</dd>`).join('')}</dl>`;
+
+    const status = get('output-status');
+    const namedHeaders = report.headers.filter(Boolean);
+    const duplicate = new Set(namedHeaders).size !== namedHeaders.length;
+    const checks = [report.missingCount ? `空值 ${report.missingCount} 格` : '', duplicate ? '有同名表头' : ''].filter(Boolean);
+    if (report.issues.length) {
+      status.innerHTML = `<span class="warning error">${escape(report.issues.length)} 处模板错误 · ${escape(report.issues[0].message)}</span>`;
+    } else {
+      status.innerHTML = `${report.rows.length} 行明细${checks.length ? `<span class="warning"> · ${checks.join(' · ')}</span>` : ''}`;
+    }
+    csvSource.textContent = csvText;
+    get('preview-grid').hidden = previewMode !== 'table';
+    csvSource.hidden = previewMode !== 'csv';
+    get('copy-csv').hidden = previewMode !== 'csv';
+  }
+
+  function drawInspector(syncInputs) {
+    const index = template.columns.findIndex(column => column.id === selectedId);
+    const column = template.columns[index];
+    get('column-position').textContent = column ? `${index + 1} / ${template.columns.length}` : '';
+    get('inspector-body').hidden = !column;
+    get('empty-inspector').hidden = Boolean(column);
+    if (!column) return;
+
+    const field = fields.get(column.fieldId);
+    const headerCapabilities = Demo.headerCapabilities(column.fieldId);
+    if (syncInputs) {
+      textHeader.value = column.header;
+      bindingSelect.value = fields.has(column.fieldId) ? column.fieldId : '';
+      precisionSelect.value = column.decimals == null ? '' : String(column.decimals);
+      headerOrder.value = column.headerOrder;
+      headerJoiner.value = column.headerJoiner;
+    }
+    includeStationPrefix.checked = headerCapabilities.prefix && column.includeStationPrefix;
+    includeStationPrefix.disabled = !headerCapabilities.prefix;
+    includeMeasurementCondition.checked = headerCapabilities.condition && column.includeMeasurementCondition;
+    includeMeasurementCondition.disabled = !headerCapabilities.condition;
+    headerOrder.disabled = !(headerCapabilities.prefix || headerCapabilities.condition);
+    headerJoiner.disabled = !(headerCapabilities.prefix || headerCapabilities.condition);
+    const prefix = Demo.stationPrefix(run, column.fieldId);
+    const prefixValue = get('station-prefix-value');
+    prefixValue.textContent = prefix;
+    prefixValue.hidden = !prefix;
+    const joinerError = get('joiner-error');
+    const joinerIssue = issueFor('joiner', column.id);
+    headerJoiner.setAttribute('aria-invalid', Boolean(joinerIssue));
+    joinerError.textContent = joinerIssue;
+    joinerError.hidden = !joinerIssue;
+    const error = issueFor('header', column.id) || issueFor('field', column.id);
+    const headerError = get('header-error');
+    textHeader.setAttribute('aria-invalid', Boolean(error));
+    headerError.textContent = error;
+    headerError.hidden = !error;
+    get('resolved-header').textContent = report.headers[index] || '—';
+    const bindingDetail = get('binding-detail');
+    const pointBinding = field?.collection
+      ? `${field.collection} → PointId=${field.pointId} → ${field.member}`
+      : '';
+    bindingDetail.textContent = [pointBinding, field?.detail].filter(Boolean).join(' · ');
+    bindingDetail.hidden = !bindingDetail.textContent;
+    get('precision-wrap').hidden = !field?.numeric;
+    get('move-left').disabled = index < 1;
+    get('move-right').disabled = index === template.columns.length - 1;
+    get('remove-column').disabled = template.columns.length < 2;
+  }
+
+  function updatePreambleIssues() {
+    for (const row of preambleRows.querySelectorAll('.preamble-row')) {
+      const input = row.querySelector('[data-pre-value]');
+      const error = issueFor('preamble', row.dataset.rowId);
+      const label = row.querySelector('.dialog-error');
+      input.setAttribute('aria-invalid', Boolean(error));
+      label.textContent = error;
+      label.hidden = !error;
+    }
+  }
+
+  function refresh(syncInputs = true) {
+    report = Demo.render(template, run);
+    csvText = Demo.toCsv(report, template.delimiter);
+    drawTemplate();
+    drawPreview();
+    drawInspector(syncInputs);
+    updatePreambleIssues();
+    get('unsaved').hidden = JSON.stringify(template) === lastSaved;
+    saveButton.disabled = Boolean(report.issues.length) || !template.name.trim();
+    downloadButton.disabled = Boolean(report.issues.length);
+    get('copy-csv').disabled = Boolean(report.issues.length);
+  }
+
+  function syncSettings() {
+    get('template-name').value = template.name;
+    get('delimiter').value = template.delimiter === '\t' ? 'tab' : template.delimiter;
+  }
+
+  function revealColumn() {
+    const cell = [...designTable.querySelectorAll('[data-col-id]')]
+      .find(button => button.dataset.colId === selectedId && button.dataset.slot === selectedSlot);
+    if (!cell) return;
+    const parent = designTable.parentElement;
+    const bounds = parent.getBoundingClientRect();
+    const slotBounds = cell.getBoundingClientRect();
+    if (slotBounds.right > bounds.right) parent.scrollLeft += slotBounds.right - bounds.right + 2;
+    if (slotBounds.left < bounds.left + 53) parent.scrollLeft -= bounds.left + 53 - slotBounds.left;
+  }
+
+  function addColumn(fieldId = null) {
+    const field = fields.get(fieldId);
+    selectedId = createId();
+    selectedSlot = field ? 'field' : 'header';
+    template.columns.push(Demo.createColumn(selectedId, fieldId));
+    refresh();
+    revealColumn();
+    if (!field) {
+      textHeader.focus();
+      textHeader.select();
+    } else showToast(`已添加 ${field.label}`);
+  }
+
+  function bindColumn(column, fieldId) {
+    if (column.fieldId === fieldId) return;
+    const field = fields.get(fieldId);
+    if (field && (!column.header.trim() || column.header === Demo.defaultHeader(fields.get(column.fieldId)))) {
+      column.header = Demo.defaultHeader(field);
+    }
+    const previous = Demo.headerCapabilities(column.fieldId);
+    const current = Demo.headerCapabilities(fieldId);
+    column.includeStationPrefix = current.prefix && (!previous.prefix || column.includeStationPrefix);
+    column.includeMeasurementCondition = current.condition && (!previous.condition || column.includeMeasurementCondition);
+    column.fieldId = fieldId;
+    if (!current.prefix && !current.condition && issueFor('joiner', column.id)) column.headerJoiner = '_';
+    column.decimals = field?.decimals ?? null;
+    refresh();
+  }
+
+  function selectCell(cell) {
+    selectedId = cell.dataset.colId;
+    selectedSlot = cell.dataset.slot;
+    for (const button of designTable.querySelectorAll('[data-col-id]')) {
+      const chosen = button.dataset.colId === selectedId;
+      button.classList.toggle('chosen', chosen);
+      button.classList.toggle('selected', button === cell);
+      button.setAttribute('aria-pressed', button === cell);
+    }
+    drawPreview();
+    drawInspector(true);
+  }
+
+  function moveColumn(step) {
+    const index = template.columns.findIndex(column => column.id === selectedId);
+    if (index < 0 || index + step < 0 || index + step >= template.columns.length) return;
+    const [column] = template.columns.splice(index, 1);
+    template.columns.splice(index + step, 0, column);
+    refresh();
+    revealColumn();
+  }
+
+  function drawPreambleEditor() {
+    get('include-preamble').checked = template.includePreamble;
+    preambleRows.innerHTML = template.preamble.map((row, index) => `<div class="preamble-row" data-row-id="${escape(row.id)}">
+      <input aria-label="第 ${index + 1} 行标签" data-pre-label value="${escape(row.label)}" placeholder="标签">
+      <input aria-label="第 ${index + 1} 行内容" data-pre-value value="${escape(row.value)}" placeholder="文本或占位符" spellcheck="false">
+      <button type="button" class="icon-btn" data-remove-preamble aria-label="删除第 ${index + 1} 行">×</button>
+      <span class="sub dialog-error inline-error" hidden></span></div>`).join('');
+    updatePreambleIssues();
+  }
+
+  function addPreamble(label = '', value = '') {
+    const id = createId();
+    template.preamble.push({id, label, value});
+    drawPreambleEditor();
+    refresh();
+    const row = preambleRows.lastElementChild;
+    row.querySelector(value ? '[data-pre-value]' : '[data-pre-label]').focus();
+  }
+
+  function download(fileName, body, type) {
+    const blob = new Blob([body], {type});
+    const anchor = document.createElement('a');
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = fileName;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+  }
+
+  function saveTemplate() {
+    if (saveButton.disabled) return;
+    try {
+      const json = JSON.stringify(template);
+      localStorage.setItem(storageKey, json);
+      lastSaved = json;
+      get('unsaved').hidden = true;
+      showToast('模板已保存在当前浏览器');
+    } catch {
+      download('csv-template.json', JSON.stringify(template, null, 2), 'application/json;charset=utf-8');
+      showToast('浏览器存储不可用，已下载模板 JSON');
+    }
+  }
+
+  function setPreview(mode) {
+    previewMode = mode;
+    document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', button.dataset.view === mode));
+    drawPreview();
+  }
+
+  get('field-search').addEventListener('input', drawCatalog);
+  document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed', item === button));
+    drawCatalog();
+  }));
+  catalog.addEventListener('click', event => {
+    const toggle = event.target.closest('[data-toggle-group]');
+    const add = event.target.closest('[data-add-field]');
+    if (toggle) {
+      const id = toggle.dataset.toggleGroup;
+      const visible = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', !visible);
+      toggle.nextElementSibling.hidden = visible;
+      if (visible) openGroups.delete(id);
+      else openGroups.add(id);
+    } else if (add) addColumn(add.dataset.addField);
+  });
+  catalog.addEventListener('dblclick', event => {
+    const item = event.target.closest('[data-field-row]');
+    if (item && !event.target.closest('button')) addColumn(item.dataset.fieldRow);
+  });
+  catalog.addEventListener('dragstart', event => {
+    const row = event.target.closest('[data-field-row]');
+    if (!row) return;
+    draggedField = row.dataset.fieldRow;
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('text/plain', draggedField);
+  });
+  catalog.addEventListener('dragend', () => {
+    draggedField = null;
+    designTable.querySelectorAll('.drop-here').forEach(cell => cell.classList.remove('drop-here'));
+  });
+  designTable.addEventListener('dragover', event => {
+    const cell = event.target.closest('[data-slot="field"]');
+    if (!draggedField || !cell) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    cell.classList.add('drop-here');
+  });
+  designTable.addEventListener('dragleave', event => {
+    const cell = event.target.closest('[data-slot="field"]');
+    if (cell && !cell.contains(event.relatedTarget)) cell.classList.remove('drop-here');
+  });
+  designTable.addEventListener('drop', event => {
+    const cell = event.target.closest('[data-slot="field"]');
+    if (!cell || !draggedField) return;
+    event.preventDefault();
+    selectedId = cell.dataset.colId;
+    selectedSlot = cell.dataset.slot;
+    const id = draggedField;
+    draggedField = null;
+    cell.classList.remove('drop-here');
+    const column = getSelected();
+    if (column.fieldId === id) refresh();
+    else bindColumn(column, id);
+  });
+  designTable.addEventListener('click', event => {
+    const cell = event.target.closest('[data-col-id]');
+    if (!cell) return;
+    selectCell(cell);
+  });
+  designTable.addEventListener('keydown', event => {
+    if (event.key !== 'F2') return;
+    const cell = event.target.closest('[data-col-id]');
+    if (!cell) return;
+    event.preventDefault();
+    selectCell(cell);
+    if (selectedSlot === 'header') textHeader.focus();
+    else bindingSelect.focus();
+  });
+  designTable.addEventListener('dblclick', event => {
+    const cell = event.target.closest('[data-col-id]');
+    if (!cell) return;
+    if (cell.dataset.slot === 'header') {
+      textHeader.focus();
+      textHeader.select();
+    } else bindingSelect.focus();
+  });
+  get('add-column').addEventListener('click', () => addColumn());
+  textHeader.addEventListener('input', () => {
+    getSelected().header = textHeader.value;
+    refresh(false);
+  });
+  bindingSelect.addEventListener('change', () => bindColumn(getSelected(), bindingSelect.value || null));
+  precisionSelect.addEventListener('change', () => {
+    getSelected().decimals = precisionSelect.value === '' ? null : Number(precisionSelect.value);
+    refresh(false);
+  });
+  includeStationPrefix.addEventListener('change', () => {
+    getSelected().includeStationPrefix = includeStationPrefix.checked;
+    refresh(false);
+  });
+  includeMeasurementCondition.addEventListener('change', () => {
+    getSelected().includeMeasurementCondition = includeMeasurementCondition.checked;
+    refresh(false);
+  });
+  headerOrder.addEventListener('change', () => {
+    getSelected().headerOrder = headerOrder.value;
+    refresh(false);
+  });
+  headerJoiner.addEventListener('input', () => {
+    getSelected().headerJoiner = headerJoiner.value;
+    refresh(false);
+  });
+  get('move-left').addEventListener('click', () => moveColumn(-1));
+  get('move-right').addEventListener('click', () => moveColumn(1));
+  get('remove-column').addEventListener('click', () => {
+    const index = template.columns.findIndex(column => column.id === selectedId);
+    if (template.columns.length < 2 || index < 0) return;
+    template.columns.splice(index, 1);
+    selectedId = template.columns[Math.min(index, template.columns.length - 1)].id;
+    refresh();
+  });
+  get('template-name').addEventListener('input', event => {
+    template.name = event.target.value;
+    refresh(false);
+  });
+  get('delimiter').addEventListener('change', event => {
+    template.delimiter = event.target.value === 'tab' ? '\t' : event.target.value;
+    refresh(false);
+  });
+  saveButton.addEventListener('click', saveTemplate);
+  downloadButton.addEventListener('click', () => {
+    if (report.issues.length) return;
+    download(`${run.id}-测试报告.csv`, '\ufeff' + csvText, 'text/csv;charset=utf-8');
+    showToast('已下载本轮 CSV');
+  });
+  get('copy-csv').addEventListener('click', async () => {
+    if (report.issues.length) return;
+    try {
+      await navigator.clipboard.writeText(csvText);
+      showToast('已复制 CSV');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(csvSource);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      if (document.execCommand('copy')) {
+        selection.removeAllRanges();
+        showToast('已复制 CSV');
+      } else showToast('已选中文本，可按 Ctrl+C 复制');
+    }
+  });
+  document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setPreview(button.dataset.view)));
+  roundSelect.addEventListener('change', () => {
+    run = Demo.runs.find(item => item.id === roundSelect.value) ?? Demo.runs[0];
+    drawCatalog();
+    refresh(false);
+  });
+  get('edit-preamble').addEventListener('click', () => {
+    activePreambleInput = null;
+    drawPreambleEditor();
+    get('preamble-dialog').showModal();
+  });
+  get('include-preamble').addEventListener('change', event => {
+    template.includePreamble = event.target.checked;
+    refresh();
+  });
+  get('add-preamble').addEventListener('click', () => addPreamble());
+  get('insert-preamble-field').addEventListener('click', () => {
+    const field = fields.get(preambleField.value);
+    if (!field) return;
+    const token = `{{${field.id}}}`;
+    if (!activePreambleInput?.isConnected) {
+      addPreamble(field.label, token);
+      return;
+    }
+    const start = activePreambleInput.selectionStart ?? activePreambleInput.value.length;
+    const end = activePreambleInput.selectionEnd ?? start;
+    activePreambleInput.setRangeText(token, start, end, 'end');
+    activePreambleInput.dispatchEvent(new Event('input', {bubbles: true}));
+    activePreambleInput.focus();
+  });
+  preambleRows.addEventListener('focusin', event => {
+    if (event.target.matches('[data-pre-value]')) activePreambleInput = event.target;
+  });
+  preambleRows.addEventListener('input', event => {
+    const element = event.target.closest('.preamble-row');
+    if (!element) return;
+    const row = template.preamble.find(item => item.id === element.dataset.rowId);
+    if (event.target.matches('[data-pre-label]')) row.label = event.target.value;
+    else row.value = event.target.value;
+    refresh(false);
+  });
+  preambleRows.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-preamble]');
+    if (!button) return;
+    const id = button.closest('.preamble-row').dataset.rowId;
+    template.preamble = template.preamble.filter(row => row.id !== id);
+    drawPreambleEditor();
+    refresh();
+  });
+  get('view-data').addEventListener('click', () => {
+    get('data-caption').textContent = `${run.label} · ${run.chips.length} 颗 Chip`;
+    get('data-json').textContent = JSON.stringify(run, null, 2);
+    get('data-dialog').showModal();
+  });
+  get('download-data').addEventListener('click', () => download(`${run.id}-模拟数据.json`, JSON.stringify(run, null, 2), 'application/json;charset=utf-8'));
+  get('reset-template').addEventListener('click', () => get('reset-dialog').showModal());
+  get('confirm-reset').addEventListener('click', () => {
+    template = Demo.defaults();
+    selectedId = 'normal-wl-0';
+    selectedSlot = 'header';
+    syncSettings();
+    get('reset-dialog').close();
+    refresh();
+    showToast('已恢复示例模板');
+  });
+  document.querySelectorAll('[data-dismiss]').forEach(button => button.addEventListener('click', () => get(button.dataset.dismiss).close()));
+  document.addEventListener('keydown', event => {
+    if (event.key.toLowerCase() !== 's' || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    saveTemplate();
+  });
+
+  roundSelect.innerHTML = Demo.runs.map(item => `<option value="${escape(item.id)}">${escape(item.label)}</option>`).join('');
+  bindingSelect.innerHTML = fieldOptions(() => true, '选择字段 / 留空');
+  preambleField.innerHTML = fieldOptions(field => field.group === 'bar' || field.kind === 'condition');
+  precisionSelect.innerHTML = '<option value="">字段默认</option>' + Array.from({length: 13}, (_, index) => `<option value="${index}">${index} 位</option>`).join('');
+  syncSettings();
+  drawCatalog();
+  refresh();
+})();
+
+  </script>
 </body>
 </html>

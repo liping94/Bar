@@ -1,22 +1,7 @@
-using BarChip.Common.Enums;
-using BarChip.Common.Models;
-using BarChip.View.Conditions;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.Uc.UcMetering.ViewModels;
 
-public class BackPowerViewModel : CalcBaseViewModel
+public class BackPowerViewModel(ConditionItem? item) : SinglePointMeteringViewModel(item)
 {
-
-   public BackPowerViewModel(ConditionItem? item) : base(item)
-   {
-      InitializeOptions(
-         [
-         ],
-         [
-            new AddFunItem{Description = Language.LangService.Instance.GetValue("UiAtCurrentMA"),AddMode = FuncAddMode.SpecifiedCur},
-         ]);
-   }
-
-   public override ConditionBaseItem GenerateItem(AddFunItem item) => new SingleConditionWithIth { AddFunItem = item };
-
 }

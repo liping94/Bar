@@ -1,5 +1,7 @@
 # TcpCommunication
 
+在 PSS BAR 中，运动控制连接通过 `IStationDevicesLease.GetMotionController(key)` 暴露为 `ITcpCommunicationClient`。运动指令及请求模型由业务 Action 按协议提供。仪表 TCP 和串口的字节流由[硬件通信基础库](../BarChip.Hardware.Core/README.md)管理。
+
 `TcpCommunication` 是一个面向请求/响应模式的通用 TCP/IP 客户端，目标框架为 `netstandard2.0`。
 
 服务端不需要知道客户端的 `TaskId`。`TaskId` 只由客户端用于暂存本地任务和在其他模块获取结果。

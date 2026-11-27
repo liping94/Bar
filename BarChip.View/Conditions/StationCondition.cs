@@ -70,7 +70,7 @@ public class ProcessCondition
    }
 }
 
-public class StationCondition : BindableBase, Hardware.Abstractions.IStationHardwareBindings, IOperationStationSettings
+public class StationCondition : StationTestSettings, Hardware.Abstractions.IStationHardwareBindings, IOperationStationSettings
 {
    /// <summary>只在运行边界提供显示名称，不写入配置文件。</summary>
    string IOperationStationSettings.StationName
@@ -124,48 +124,8 @@ public class StationCondition : BindableBase, Hardware.Abstractions.IStationHard
    public StationInfo? Info { get; set; }
 
    /// <summary>
-   /// 计量点条件
+   /// 温度显示样式只由界面保存，不参与设备测试参数。
    /// </summary>
-   public Condition? MeteringCondition { get; set; } = new();
+   public TemperatureDisplaySettings TemperatureDisplaySettings { get; set; } = new();
 
-   /// <summary>
-   /// 光谱测试条件
-   /// </summary>
-   [PointSource("osa", nameof(SpectralCondition.ConditionItems))]
-   public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
-
-   /// <summary>
-   /// Vf 电压计算条件，同时作为 vf 结果集合的配置点来源。
-   /// </summary>
-   [PointSource("vf", nameof(ConditionItem.ConditionItems))]
-   public VoltageCondition? VoltageCondition
-   {
-      get;
-      set => SetProperty(ref field, value);
-   }
-
-   /// <summary>
-   /// Liv测试条件
-   /// </summary>
-   public LivCondition? LivCondition { get; set; } = new();
-
-   /// <summary>
-   /// Ea测试条件
-   /// </summary>
-   public EaCondition? EaCondition { get; set; } = new();
-
-   /// <summary>
-   /// 当前工位温度条件；旧文件缺失时使用默认设置。
-   /// </summary>
-   public TemperatureCondition TemperatureCondition { get; set; } = new();
-
-   /// <summary>
-   /// 温度校准配置。
-   /// </summary>
-   public TemperatureCalibrationCondition TemperatureCalibration { get; set; } = new();
-
-   /// <summary>
-   /// 随当前型号和工位保存的系统校准配置。
-   /// </summary>
-   public CalibrationCondition Calibration { get; set; } = new();
 }

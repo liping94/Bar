@@ -79,8 +79,7 @@
                             <TextBox
                                 x:Name="RangeValue"
                                 Text="{Binding Editor.InputValue,UpdateSourceTrigger=PropertyChanged}"
-                                MaxLength="40"
-                                AutomationProperties.Name="{DynamicResource UiRangeMaximum}" />
+                                MaxLength="40" />
                         </StackPanel>
                         <StackPanel
                             Grid.Column="2">
@@ -91,8 +90,7 @@
                                 x:Name="RangeUnit"
                                 ItemsSource="{Binding Editor.Units}"
                                 SelectedItem="{Binding Editor.SelectedUnit}"
-                                DisplayMemberPath="Symbol"
-                                AutomationProperties.Name="{DynamicResource UiUnit}" />
+                                DisplayMemberPath="Symbol" />
                         </StackPanel>
                     </Grid>
                     <TextBlock
@@ -107,8 +105,7 @@
                     Margin="0,16,0,7" />
                 <TextBox
                     Text="{Binding Editor.InputAlias,UpdateSourceTrigger=PropertyChanged}"
-                    MaxLength="40"
-                    AutomationProperties.Name="{DynamicResource UiBinName}" />
+                    MaxLength="40" />
             </StackPanel>
             <StackPanel
                 Visibility="{Binding IsCopy,Converter={StaticResource DialogVisibility}}">
@@ -118,8 +115,7 @@
                 <ComboBox
                     ItemsSource="{Binding Editor.CopySources}"
                     SelectedItem="{Binding Editor.CopySource}"
-                    DisplayMemberPath="Name"
-                    AutomationProperties.Name="{DynamicResource UiSourceDevice}" />
+                    DisplayMemberPath="Name" />
             </StackPanel>
             <TextBlock
                 Text="{loc:Display Messages=True, Value={Binding Error}}"

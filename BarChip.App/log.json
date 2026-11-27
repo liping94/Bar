@@ -18,7 +18,7 @@
       {
         "Name": "File",
         "Args": {
-          // 1. 文件路径格式，.txt 前会自动插入日期
+          // 1. 日期自动插入 .log 扩展名前
           "path": "Logs/AppLog-.log",
 
           // 2. 按天滚动生成新文件
@@ -30,7 +30,7 @@
           // 4. 到达大小限制后，自动创建新文件 (AppLog_001.log, AppLog_002.log...)
           "rollOnFileSizeLimit": true,
 
-          // 5. 日志保留数量限制：保留最近 31 天的文件，旧的自动删除
+          // 5. 最多保留 31 个日志文件，同一天的多个分卷分别计数。
           "retainedFileCountLimit": 31,
 
           // 6. 每条事件独立一行 JSON，完整保留轮次、节点、设备与异常属性。

@@ -48,6 +48,7 @@ namespace BarChip.App
         /// </summary>
         public App()
         {
+            BarChip.Share.Behaviors.ToolTipPolicy.Initialize();
             _hardwareService = new HardwareService(new HardwareRuntimeService(_hardwareDrivers));
             AppContext.Instance.BindHardware(_hardwareService);
             _hardwareService.ConfigurationGuard = new SourceRangeReferenceService(AppContext.Instance).ValidateChangeAsync;
@@ -62,8 +63,12 @@ namespace BarChip.App
             //创建logger
             var configuration = new ConfigurationBuilder().SetBasePath(System.AppContext.BaseDirectory)
                 .AddJsonFile("log.json", false, true).Build();
-            configuration["Serilog:WriteTo:1:Args:path"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Logs", "AppLog-.log");
+            var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Logs");
+            configuration["Serilog:WriteTo:1:Args:path"] = Path.Combine(logDirectory, "AppLog-.log");
+            containerRegistry.RegisterInstance(new LogFileReader(logDirectory));
             Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(configuration).CreateLogger();
+            foreach (var diagnostic in HardwareModelCatalog.BuiltIn.Diagnostics)
+                Log.Warning("硬件型号加载失败 {Diagnostic}", diagnostic);
             //创建ILoggerFactory 并接入Serilog
             var loggerFactory = new LoggerFactory().AddSerilog();
             //注入Logger
@@ -145,6 +150,7 @@ namespace BarChip.App
             moduleCatalog.AddModule<MainNavigationModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<ConditionNavigationModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<SystemNavigationModule>(InitializationMode.OnDemand);
+            moduleCatalog.AddModule<LogQueryModule>(InitializationMode.OnDemand);
             moduleCatalog.AddModule<FlowRuntimeModule>(InitializationMode.OnDemand);
             base.ConfigureModuleCatalog(moduleCatalog);
         }

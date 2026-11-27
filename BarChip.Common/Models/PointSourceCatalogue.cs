@@ -1,19 +1,46 @@
 ﻿using System.Collections;
 using System.Collections.Concurrent;
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using BarChip.Common.Models.Conditions;
+using Validator = System.ComponentModel.DataAnnotations.Validator;
 
 namespace BarChip.Common.Models;
 
 /// <summary>工位配置中的一个来源声明。</summary>
-public sealed record PointSourceDefinition(string Id, PropertyInfo Property, PropertyInfo? ItemsProperty, Type ElementType)
+public sealed record PointSourceDefinition(string Id, PropertyInfo Property, PropertyInfo? ItemsProperty, Type ElementType,
+    DataType? MeteringType = null)
 {
     public string DisplayName => string.Join(" / ", GradeMetadata.Collections(typeof(ResultItem)).Where(c => c.SourceId == Id).Select(c => c.DisplayName));
-    public object? Owner(object station) => ItemsProperty is null ? station : Property.GetValue(station);
+    public object? Owner(object station)
+    {
+        if (ItemsProperty is null) return station;
+        var owner = Property.GetValue(station);
+        return MeteringType is { } type ? ((Condition?)owner)?.Find(type) : owner;
+    }
+
     public IList? Items(object station) => (ItemsProperty is null ? Property.GetValue(station)
-        : Property.GetValue(station) is { } owner ? ItemsProperty.GetValue(owner) : null) as IList;
+        : Owner(station) is { } owner ? ItemsProperty.GetValue(owner) : null) as IList;
 
+    /// <summary>从已深拷贝的工位复制此来源。计量来源只复制对应类别。</summary>
+    public void CopyTo(object detachedStation, object targetStation)
+    {
+        if (MeteringType is not { } type)
+        {
+            Property.SetValue(targetStation, Property.GetValue(detachedStation));
+            return;
+        }
+        if (Owner(detachedStation) is not ConditionItem group) return;
+        var metering = (Condition?)Property.GetValue(targetStation) ?? new Condition();
+        var existing = metering.Find(type);
+        if (ReferenceEquals(group, existing)) return;
 
+        var groups = metering.Items ??= [];
+        if (existing is null)
+            groups.Add(group);
+        else
+            groups[groups.IndexOf(existing)] = group;
+        Property.SetValue(targetStation, metering);
+    }
 }
 
 /// <summary>扫描明确标记的配置属性，不访问设备或任意对象图。</summary>
@@ -27,26 +54,32 @@ public static class PointSourceCatalogue
         var sources = new List<PointSourceDefinition>();
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (property.GetCustomAttribute<PointSourceAttribute>() is not { } attribute) continue;
-            GradeMetadata.ValidateId(attribute.Id);
-            if (property.GetMethod?.IsPublic != true || property.SetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
-                throw new InvalidOperationException($"配置来源 {property.Name} 必须是公共可读写属性。");
-            var itemsProperty = attribute.ItemsProperty is null ? null : property.PropertyType.GetProperty(attribute.ItemsProperty)
-                ?? throw new InvalidOperationException($"来源 {attribute.Id} 找不到集合属性 {attribute.ItemsProperty}。");
-            var itemsType = itemsProperty?.PropertyType ?? property.PropertyType;
-            var element = itemsType.GetInterfaces().Append(itemsType)
-                .FirstOrDefault(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
-            if (!typeof(IList).IsAssignableFrom(itemsType) || element is null || !typeof(PointConditionBase).IsAssignableFrom(element))
-                throw new InvalidOperationException($"来源 {attribute.Id} 必须是实现 IList 的配置点集合，元素继承 PointConditionBase。");
-            if (!typeof(System.Collections.Specialized.INotifyCollectionChanged).IsAssignableFrom(itemsType))
-                throw new InvalidOperationException($"来源 {attribute.Id} 必须使用支持变更通知的集合，例如 ObservableCollection<T>。");
-            if (itemsProperty is not null && (itemsProperty.GetMethod?.IsPublic != true || itemsProperty.SetMethod?.IsPublic != true
-                || !typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(property.PropertyType)))
-                throw new InvalidOperationException($"来源 {attribute.Id} 的配置容器必须通知属性变化，内部集合必须可读写。");
-            if (!typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(type))
-                throw new InvalidOperationException("工位配置必须通知来源属性替换。");
-            if (sources.Any(s => s.Id == attribute.Id)) throw new InvalidOperationException($"配置来源标识重复：{attribute.Id}。");
-            sources.Add(new(attribute.Id, property, itemsProperty, element));
+            // 同一个计量配置属性可按类别登记多个来源，各自只读取对应类别的点。
+            foreach (var attribute in property.GetCustomAttributes<PointSourceAttribute>())
+            {
+                GradeMetadata.ValidateId(attribute.Id);
+                if (property.GetMethod?.IsPublic != true || property.SetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
+                    throw new InvalidOperationException($"配置来源 {property.Name} 必须是公共可读写属性。");
+                if (attribute.MeteringType is not null && property.PropertyType != typeof(Condition))
+                    throw new InvalidOperationException($"来源 {attribute.Id} 的计量类别必须声明在 Condition 属性上。");
+                var ownerType = attribute.MeteringType is null ? property.PropertyType : typeof(ConditionItem);
+                var itemsProperty = attribute.ItemsProperty is null ? null : ownerType.GetProperty(attribute.ItemsProperty)
+                    ?? throw new InvalidOperationException($"来源 {attribute.Id} 找不到集合属性 {attribute.ItemsProperty}。");
+                var itemsType = itemsProperty?.PropertyType ?? property.PropertyType;
+                var element = itemsType.GetInterfaces().Append(itemsType)
+                    .FirstOrDefault(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+                if (!typeof(IList).IsAssignableFrom(itemsType) || element is null || !typeof(PointConditionBase).IsAssignableFrom(element))
+                    throw new InvalidOperationException($"来源 {attribute.Id} 必须是实现 IList 的配置点集合，元素继承 PointConditionBase。");
+                if (!typeof(System.Collections.Specialized.INotifyCollectionChanged).IsAssignableFrom(itemsType))
+                    throw new InvalidOperationException($"来源 {attribute.Id} 必须使用支持变更通知的集合，例如 ObservableCollection<T>。");
+                if (itemsProperty is not null && (itemsProperty.GetMethod?.IsPublic != true || itemsProperty.SetMethod?.IsPublic != true
+                    || !typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(ownerType)))
+                    throw new InvalidOperationException($"来源 {attribute.Id} 的配置容器必须通知属性变化，内部集合必须可读写。");
+                if (!typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(type))
+                    throw new InvalidOperationException("工位配置必须通知来源属性替换。");
+                if (sources.Any(s => s.Id == attribute.Id)) throw new InvalidOperationException($"配置来源标识重复：{attribute.Id}。");
+                sources.Add(new(attribute.Id, property, itemsProperty, element, attribute.MeteringType));
+            }
         }
         foreach (var collection in GradeMetadata.Collections(typeof(ResultItem)))
             if (!sources.Any(s => s.Id == collection.SourceId))
@@ -79,10 +112,18 @@ public static class PointSourceCatalogue
         foreach (var source in Describe(station.GetType())) _ = Points(station, source);
     }
 
-    /// <summary>在运行开始时冻结来源和全部配置属性。</summary>
+    /// <summary>按配置索引生成运行顺序，并在运行开始时冻结来源和全部配置属性。</summary>
     public static PointPlan Capture(object station) => new(Describe(station.GetType()).Select(source =>
-        new PointPlanSource(source.Id, source.DisplayName,
-            Points(station, source).Select((point, index) => new MeasurementPoint(source.Id, index, point)).ToArray())));
+    {
+        var points = Points(station, source);
+        // 计量点的 Index 才是配置的测试顺序，集合可能因加载或编辑而尚未按它排列。
+        // 同索引保持原集合顺序；没有索引约定的来源继续使用集合顺序，不修改原配置。
+        IEnumerable<PointConditionBase> ordered = points.All(point => point is ConditionBaseItem)
+            ? points.Cast<ConditionBaseItem>().OrderBy(point => point.Index)
+            : points;
+        return new PointPlanSource(source.Id, source.DisplayName,
+            ordered.Select((point, position) => new MeasurementPoint(source.Id, position, point)).ToArray());
+    }));
 }
 
 /// <summary>运行点句柄；外部只能取得配置副本，不能修改计划。</summary>
@@ -96,8 +137,10 @@ public sealed class MeasurementPoint
     }
     public string SourceId { get; }
     public Guid PointId { get; }
+    /// <summary>排序后的连续执行位置，从零开始；原配置索引从 Configuration 中读取。</summary>
     public int Position { get; }
     public string Name { get; }
+    /// <summary>读取当前点的完整条件快照，保留实际配置类型、Index 和全部设定值。</summary>
     public T Configuration<T>() where T : PointConditionBase => _condition is T typed
         ? DataSnapshot.Copy(typed) : throw new InvalidOperationException($"配置点类型为 {_condition.GetType().Name}，不能读取为 {typeof(T).Name}。");
 }

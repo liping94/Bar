@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:models="clr-namespace:BarChip.View.Models"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -136,6 +137,7 @@
                     <ListBox
                         x:Name="DeviceList"
                         Grid.Row="1"
+                        behaviors:ListEmptyState.Show="True"
                         ItemsSource="{Binding Devices}"
                         SelectedItem="{Binding CurrentDevice,Mode=TwoWay}"
                         IsEnabled="{Binding CanEditPage}"
@@ -166,8 +168,7 @@
                                             Text="{Binding Draft.Name}"
                                             Foreground="{DynamicResource TextPrimaryBrush}"
                                             FontWeight="SemiBold"
-                                            TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding Draft.Name}" />
+                                            TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
                                     <TextBlock
                                         Text="{Binding TypeName}"
@@ -258,8 +259,7 @@
                                 Text="{Binding Draft.Name}"
                                 FontSize="18"
                                 FontWeight="SemiBold"
-                                TextTrimming="CharacterEllipsis"
-                                ToolTip="{Binding Draft.Name}" />
+                                TextTrimming="CharacterEllipsis" />
                             <TextBlock
                                 Text="{Binding TypeName}"
                                 FontSize="11"
@@ -422,22 +422,14 @@
                                                     Style="{StaticResource HardwareLabel}" />
                                                 <TextBox
                                                     MaxLength="100"
-                                                    Visibility="{Binding IsOtherHardware,Converter={StaticResource HardwareVisibility}}"
+                                                    Visibility="{Binding UsesManualModel,Converter={StaticResource HardwareVisibility}}"
                                                     Text="{Binding Draft.Model,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
                                                 <ComboBox
-                                                    x:Name="SourceModelPicker"
-                                                    ItemsSource="{Binding SourceModels}"
-                                                    SelectedItem="{Binding SelectedSourceModel}"
+                                                    ItemsSource="{Binding Models}"
+                                                    SelectedItem="{Binding SelectedModel}"
                                                     DisplayMemberPath="DisplayName"
                                                     IsEnabled="{Binding CanChooseModel}"
-                                                    Visibility="{Binding IsSourceMeter,Converter={StaticResource HardwareVisibility}}" />
-                                                <TextBlock
-                                                    Text="{Binding ModelStatus}"
-                                                    TextWrapping="Wrap"
-                                                    FontSize="12"
-                                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                                    Margin="0,8,0,0"
-                                                    Visibility="{Binding IsSourceMeter,Converter={StaticResource HardwareVisibility}}" />
+                                                    Visibility="{Binding UsesModelCatalog,Converter={StaticResource HardwareVisibility}}" />
                                             </StackPanel>
                                         </WrapPanel>
                                     </StackPanel>

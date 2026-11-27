@@ -1,4 +1,5 @@
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Uc.UcMetering.ViewModels;
@@ -47,25 +48,33 @@ public partial class MeteringConditionViewModel(AppContext context) : StationPag
       if (station is not null)
       {
          var condition = station.MeteringCondition ??= new Condition();
-         var vfCondition = station.VoltageCondition ??= new VoltageCondition();
          condition.Items ??= [];
          // 逐项登记；中途配置异常时，基类清理页面也能释放已创建类别的订阅。
          AddGroup(new IthMeteringViewModel(condition.GetOrCreateCondition(DataType.Ith, Text("UiIthCalculation"))), "UiThresholdCurrent", "Ith");
          AddGroup(new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Rs, Text("UiRsCalculation"))), "MeteringResistance", "Rs");
+         AddGroup(new SinglePointMeteringViewModel(condition.GetOrCreateCondition(DataType.RsTd, Text("MeteringRsTd"))), "MeteringRsTd", "Rs.Td", pointNamePrefix: "RS_TD");
          AddGroup(new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Io, Text("UiIoCurrentCalculation"))), "MeteringCurrent", "Io");
-         AddGroup(new VoltageMeteringViewModel(vfCondition), "MeteringVoltage", "Vf");
+         AddGroup(new VoltageMeteringViewModel(condition.GetOrCreateCondition(DataType.Vf, Text("UiVfVoltageCalculation"))), "MeteringVoltage", "Vf");
          AddGroup(new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.Se, Text("UiSECalculation"))), "MeteringSlope", "SE");
          AddGroup(new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.PoKink, Text("UiFrontPowerKinkCalculation"))), "MeteringFrontKink", "Po.K");
          AddGroup(new RsMeteringViewModel(condition.GetOrCreateCondition(DataType.BpoKink, Text("UiBackPowerKinkCalculation"))), "MeteringBackKink", "Bp.K");
          AddGroup(new IoMeteringViewModel(condition.GetOrCreateCondition(DataType.Po, Text("UiFrontPowerCalculation"))), "CalFrontPower", "Po");
          AddGroup(new BackPowerViewModel(condition.GetOrCreateCondition(DataType.Bpo, Text("UiBackPowerCalculation"))), "CalBackPower", "Bpo");
+         AddGroup(new SinglePointMeteringViewModel(condition.GetOrCreateCondition(DataType.Wpe, Text("MeteringWpe")), supportsPower: true), "MeteringWpe", "WPE", pointNamePrefix: "WPE");
+         AddGroup(new SinglePointMeteringViewModel(condition.GetOrCreateCondition(DataType.PoBpoPer, Text("MeteringFrontBackPowerRatio"))), "MeteringFrontBackPowerRatio", "Po/Bpo");
          SelectedGroup = Groups.FirstOrDefault(group => group.Condition.Type == previousType) ?? Groups[0];
       }
       RaisePropertyChanged(nameof(HasGroups));
    }
 
-   private void AddGroup(CalcBaseViewModel editor, string titleKey, string symbol)
-      => Groups.Add(new(editor, titleKey, symbol));
+   private void AddGroup(CalcBaseViewModel editor, string titleKey, string symbol, string? pointNamePrefix = null)
+      => Groups.Add(new(editor, titleKey, symbol, pointNamePrefix, NotifyCompensationChanged));
+
+   private void NotifyCompensationChanged()
+   {
+      if (Station is { } station)
+         Context.NotifyStationConfigurationChanged(station.Id);
+   }
 
    private static string Text(string key) => Language.LangService.Instance.GetValue(key);
 

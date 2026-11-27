@@ -11,7 +11,6 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : Share.Local
 {
     private FlowNodeRunState _state = FlowNodeRunState.Pending;
     private TimeSpan _elapsed;
-    private string? _error;
     /// <summary>
     /// 流程节点标识。
     /// </summary>
@@ -25,10 +24,6 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : Share.Local
     /// </summary>
     public FlowNodeRunState State => _state;
     /// <summary>
-    /// 错误信息。
-    /// </summary>
-    public string? Error => _error;
-    /// <summary>
     /// 状态说明文本。
     /// </summary>
     [Language.LocalizedProperty] public string StatusText => $"{StateText(State)}" + (_elapsed > TimeSpan.Zero ? $" · {_elapsed.TotalSeconds:F2}s" : "");
@@ -38,8 +33,8 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : Share.Local
     /// <param name="progress">执行进度。</param>
     internal void Update(FlowNodeRunProgress progress)
     {
-        _state = progress.State; _elapsed = progress.Elapsed; _error = progress.Error;
-        RaisePropertyChanged(nameof(State)); RaisePropertyChanged(nameof(StatusText)); RaisePropertyChanged(nameof(Error));
+        _state = progress.State; _elapsed = progress.Elapsed;
+        RaisePropertyChanged(nameof(State)); RaisePropertyChanged(nameof(StatusText));
     }
     /// <summary>
     /// 将流程状态转换为界面文字。

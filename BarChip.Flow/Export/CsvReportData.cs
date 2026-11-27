@@ -43,8 +43,8 @@ public sealed class CsvReportData
         Rows = rows.AsReadOnly();
     }
 
-    // 公共字段和左侧可选项读取同一份 Common 元数据，新增属性无需维护第二份复制清单。
+    // 公共字段和左侧可选项共用元数据；快照按实际属性路径保存，模板身份独立用于编辑。
     private static IReadOnlyDictionary<string, object?> CaptureFields(object value, bool perChip) =>
         new ReadOnlyDictionary<string, object?>(CsvFieldMetadata.Fields.Where(field => field.PerChip == perChip)
-            .ToDictionary(field => field.Id, field => field.Property.GetValue(value), StringComparer.Ordinal));
+            .ToDictionary(field => field.Path, field => field.Property.GetValue(value), StringComparer.Ordinal));
 }

@@ -1,3 +1,6 @@
+using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
+using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using System.Globalization;
 
@@ -19,15 +22,14 @@ public static class OperationChartIdentity
     public static string Create(string actionId, Guid nodeId, int scanNumber = 1, Guid? pointId = null)
         => $"{actionId}:{nodeId:N}:{scanNumber}" + (pointId.HasValue ? $":{pointId:N}" : "");
 
-    /// <summary>
-    /// 获取动作节点配置的扫描次数。
-    /// </summary>
-    /// <param name="node">流程节点。</param>
-    /// <returns>节点需要执行的扫描次数，至少为 1。</returns>
-    public static int ScanCount(FlowNode node)
+    /// <summary>为 LIV 节点取工位启用的 EA 条件，空集合表示一次常规扫描。</summary>
+    public static LivEaScanCondition[]? LivEaScans(FlowNode node, StationTestSettings? settings)
+        => node.GetActionId() == LivScanAction.ActionId ? settings?.LivCondition?.GetEnabledEaScans() ?? [] : null;
+
+    /// <summary>图表和执行器共用的扫描轮数，至少为 1。</summary>
+    public static int ScanCount(FlowNode node, StationTestSettings? settings)
     {
-        // 统一使用节点的 ActionTimes 约定，光谱和自定义采集与 LIV 共用扫描身份。
-        // 未声明/未配置次数的节点仍只执行一次，显示组不判断业务 Action 名称。
+        if (LivEaScans(node, settings) is { } eaScans) return Math.Max(1, eaScans.Length);
         var text = node.Parameters?.GetValueOrDefault("ActionTimes");
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 5)

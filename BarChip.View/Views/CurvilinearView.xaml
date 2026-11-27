@@ -3,8 +3,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:plots="clr-namespace:BarChip.View.ViewModels.Plots"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -83,8 +86,7 @@
                             Command="{Binding DataContext.DeleteAxisCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}"
                             Style="{StaticResource PlotRowDelete}"
-                            ToolTip="{DynamicResource UiDeleteThisAxisMoveBoundSeriesFirst}"
-                            AutomationProperties.Name="{loc:Format Key=UiDeleteAxis0, Value={Binding DisplayName}}" />
+                            ToolTip="{DynamicResource UiDeleteThisAxisMoveBoundSeriesFirst}" />
                     </Grid>
                 </Border>
             </DataTemplate>
@@ -150,6 +152,27 @@
                             Content="{DynamicResource UiDuplicateType}"
                             Command="{Binding CopyTypeCommand}"
                             MaxWidth="180" />
+                        <Button
+                            x:Name="DeleteTypeButton"
+                            Command="{Binding DeleteTypeCommand}"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Margin="8,0,0,0"
+                            MaxWidth="180"
+                            ToolTip="{DynamicResource UiDeleteType}">
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <Path
+                                    Data="{StaticResource PlotDeleteIcon}"
+                                    Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
+                                    StrokeThickness="1.4"
+                                    Width="14"
+                                    Height="14"
+                                    Stretch="Uniform"
+                                    Margin="0,0,5,0" />
+                                <TextBlock
+                                    Text="{DynamicResource UiDeleteType}" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <StackPanel
                         Grid.Column="2"
@@ -314,30 +337,7 @@
                             VerticalAlignment="Center"
                             MaxWidth="380"
                             Margin="24">
-                            <Border
-                                Background="{DynamicResource AccentSoftBrush}"
-                                CornerRadius="16"
-                                Width="64"
-                                Height="64"
-                                HorizontalAlignment="Center"
-                                Margin="0,0,0,20">
-                                <Path
-                                    Data="M 0,3 L 0,32 L 36,32 M 5,24 L 13,18 L 21,22 L 33,7"
-                                    Stroke="{DynamicResource AccentTextBrush}"
-                                    StrokeThickness="2.5"
-                                    Width="38"
-                                    Height="36"
-                                    Stretch="Uniform" />
-                            </Border>
-                            <TextBlock
-                                FontSize="20"
-                                FontWeight="SemiBold"
-                                HorizontalAlignment="Center">
-                                <TextBlock.Style>
-                                    <StaticResource
-                                        ResourceKey="CurvilinearTypesCountTextBlockStyle" />
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <Image Style="{StaticResource EmptyListIllustration}" />
                             <Button
                                 Content="{DynamicResource UiAddChartType}"
                                 Command="{Binding NewTypeCommand}"
@@ -457,9 +457,25 @@
                                             <Button
                                                 Content="{DynamicResource UiChartProperties}"
                                                 Command="{Binding OpenInspectorCommand}"
-                                                CommandParameter="2"
+                                                CommandParameter="chart"
                                                 Margin="4,0,0,0"
                                                 MaxWidth="180" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            DockPanel.Dock="Right"
+                                            Orientation="Horizontal"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="{Binding SupportsOverlap,Converter={StaticResource PlotVisible}}">
+                                            <shared:LineRadioButton
+                                                Title="{DynamicResource UiSinglePointPreview}"
+                                                Style="{StaticResource SegmentLineRadioButton}"
+                                                IsChecked="{Binding ShowSinglePointPreview,Mode=TwoWay}" />
+                                            <shared:LineRadioButton
+                                                Title="Overlap"
+                                                Style="{StaticResource SegmentLineRadioButton}"
+                                                IsEnabled="{Binding HasOverlapPoints}"
+                                                IsChecked="{Binding ShowOverlapPreview,Mode=TwoWay}" />
                                         </StackPanel>
                                         <TextBlock
                                             Text="{Binding SelectedType.Title}"
@@ -477,6 +493,7 @@
                                         RenderEmpty="True"
                                         Configuration="{Binding PreviewConfiguration}"
                                         Series="{Binding PreviewSeries}"
+                                        OverlapTraces="{Binding PreviewOverlapTraces}"
                                         ViewportRequest="{Binding ViewportRequest}"
                                         Surface="{DynamicResource SurfaceBrush}"
                                         AxisBrush="{DynamicResource TextSecondaryBrush}" />
@@ -545,6 +562,7 @@
                                     <ListBox
                                         Grid.Row="2"
                                         x:Name="SeriesList"
+                                        behaviors:ListEmptyState.Show="True"
                                         ItemsSource="{Binding SelectedType.Series}"
                                         SelectedItem="{Binding SelectedSeries,Mode=TwoWay}"
                                         Style="{StaticResource PlotList}"
@@ -622,14 +640,12 @@
                                                             Content="{StaticResource PlotCopyIcon}"
                                                             Margin="0,0,8,0"
                                                             ToolTip="{DynamicResource UiDuplicateThisSeries}"
-                                                            AutomationProperties.Name="{loc:Format Key=UiDuplicateSeries0, Value={Binding Name}}"
                                                             MaxWidth="180" />
                                                         <Button
                                                             Command="{Binding DataContext.DeleteSeriesCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"
                                                             Style="{StaticResource PlotRowDelete}"
                                                             ToolTip="{DynamicResource UiDeleteThisSeries}"
-                                                            AutomationProperties.Name="{loc:Format Key=UiDeleteSeries0, Value={Binding Name}}"
                                                             MaxWidth="180" />
                                                     </StackPanel>
                                                 </Grid>
@@ -651,16 +667,15 @@
             Command="{Binding CloseInspectorCommand}"
             Background="{DynamicResource AppBackgroundBrush}"
             Opacity=".6"
-            Focusable="False"
-            AutomationProperties.Name="{DynamicResource UiCollapseProperties}" />
+            Focusable="False" />
         <!-- The shadow has no child. Editor text is a sibling and never enters the effect bitmap. -->
         <Grid
             x:Name="InspectorDrawer"
             Grid.Row="1"
             Panel.ZIndex="10"
-            Width="340"
+            Width="340" 
             HorizontalAlignment="Right"
-            Margin="0,0,8,8"
+            Margin="0,0,8,0"
             Visibility="{Binding IsInspectorOpen,Converter={StaticResource PlotVisible}}"
             uc:PlotOverlayFocus.IsActive="{Binding IsInspectorOpen}"
             KeyboardNavigation.TabNavigation="Cycle">
@@ -696,8 +711,7 @@
                         Padding="0"
                         Command="{Binding CloseInspectorCommand}"
                         Style="{StaticResource PlotLink}"
-                        ToolTip="{DynamicResource UiCollapsePropertiesEsc}"
-                        AutomationProperties.Name="{DynamicResource UiCollapseProperties}" />
+                        ToolTip="{DynamicResource UiCollapsePropertiesEsc}" />
                     <TextBlock
                         Text="{DynamicResource UiProperties}"
                         FontSize="15"
@@ -734,8 +748,7 @@
                                 <TextBox
                                     x:Name="AxisTitleFontSizeInput"
                                     Text="{Binding TitleFontSize,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
-                                    ToolTip="{DynamicResource UiAxisTitleFontSizeHint}"
-                                    AutomationProperties.Name="{DynamicResource UiAxisTitleFontSize}" />
+                                    ToolTip="{DynamicResource UiAxisTitleFontSizeHint}" />
                                 <StackPanel>
                                     <StackPanel.Style>
                                         <StaticResource
@@ -767,6 +780,7 @@
                                         Width="32"
                                         Margin="0,0,6,0"
                                         Background="{Binding Color,Converter={StaticResource PlotColor}}"
+                                        behaviors:PopupAnchor.Popup="{Binding ElementName=PlotColorPopup}"
                                         Command="{Binding DataContext.OpenColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="axis"
                                         ToolTip="{DynamicResource UiSelectAxisColor}" />
@@ -904,8 +918,7 @@
                                             ItemsSource="{Binding DataContext.SelectedType.XAxes,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             DisplayMemberPath="DisplayName"
                                             SelectedValuePath="Id"
-                                            SelectedValue="{Binding XAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                            AutomationProperties.Name="{DynamicResource UiSeriesXAxis}" />
+                                            SelectedValue="{Binding XAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel
                                         Grid.Column="2">
@@ -917,8 +930,7 @@
                                             ItemsSource="{Binding DataContext.SelectedType.YAxes,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             DisplayMemberPath="DisplayName"
                                             SelectedValuePath="Id"
-                                            SelectedValue="{Binding YAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                            AutomationProperties.Name="{DynamicResource UiSeriesYAxis}" />
+                                            SelectedValue="{Binding YAxisId,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock
@@ -930,6 +942,7 @@
                                         Width="32"
                                         Margin="0,0,6,0"
                                         Background="{Binding Color,Converter={StaticResource PlotColor}}"
+                                        behaviors:PopupAnchor.Popup="{Binding ElementName=PlotColorPopup}"
                                         Command="{Binding DataContext.OpenColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="series"
                                         ToolTip="{DynamicResource UiSelectLineColor}" />
@@ -1017,8 +1030,7 @@
                                 <TextBox
                                     x:Name="YAxisSpacingInput"
                                     Text="{Binding YAxisSpacing,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"
-                                    ToolTip="{DynamicResource UiYAxisSpacingHint}"
-                                    AutomationProperties.Name="{DynamicResource UiYAxisSpacing}" />
+                                    ToolTip="{DynamicResource UiYAxisSpacingHint}" />
                                 <TextBlock
                                     Text="{DynamicResource UiLegendAndGrid}"
                                     Style="{StaticResource PlotSection}" />
@@ -1061,10 +1073,6 @@
                                     Text="{DynamicResource UiLinkActionKey}"
                                     FontWeight="SemiBold"
                                     Margin="0,10,0,8" />
-                                <TextBlock
-                                    Text="{Binding ActionCatalogSummary}"
-                                    Style="{StaticResource PlotMuted}"
-                                    Margin="0,0,0,10" />
                                 <Button
                                     Content="{DynamicResource UiSelectDiscoveredKey}"
                                     Command="{Binding PickActionsCommand}"
@@ -1086,16 +1094,10 @@
                                                         Style="{StaticResource PlotLink}"
                                                         Command="{Binding DataContext.RemoveActionCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
-                                                        ToolTip="{DynamicResource UiUnlink}"
-                                                        AutomationProperties.Name="{DynamicResource UiUnlinkAction}" />
+                                                        ToolTip="{DynamicResource UiUnlink}" />
                                                     <StackPanel>
                                                         <TextBlock
                                                             Text="{Binding Name}"
-                                                            TextWrapping="Wrap" />
-                                                        <TextBlock
-                                                            Text="{Binding Id}"
-                                                            Style="{StaticResource PlotMuted}"
-                                                            Margin="0,3,0,0"
                                                             TextWrapping="Wrap" />
                                                         <TextBlock
                                                             Text="{loc:Display Messages=True, Value={Binding Status}}"
@@ -1108,16 +1110,177 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock
-                                    Text="{Binding ActionCatalogDiagnostics}"
-                                    Foreground="{DynamicResource DangerBrush}"
-                                    TextWrapping="Wrap" />
-                                <TextBlock
                                     Text="{DynamicResource UiStationComparison}"
                                     Style="{StaticResource PlotSection}" />
                                 <CheckBox
                                     Content="{DynamicResource UiIncludeThisTypeInStationComparisons}"
                                     IsChecked="{Binding SelectedType.ComparisonEnabled,Mode=TwoWay}"
                                     Margin="0,12,0,12" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem
+                        x:Name="OverlapInspectorTabItem"
+                        Header="Overlap"
+                        Visibility="{Binding SupportsOverlap,Converter={StaticResource PlotVisible}}">
+                        <ScrollViewer
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel
+                                IsEnabled="{Binding CanEdit}">
+                                <Border
+                                    Style="{StaticResource PlotOverlapCard}"
+                                    Margin="0,2,0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox
+                                            Content="{DynamicResource UiShowLegend}"
+                                            IsChecked="{Binding SelectedType.ShowOverlapLegend,Mode=TwoWay}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            ItemsSource="{x:Static vm:CurvilinearViewModel.LegendPositions}"
+                                            ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
+                                            SelectedValuePath="Value"
+                                            SelectedValue="{Binding SelectedType.OverlapLegendPosition,Mode=TwoWay}"
+                                            IsEnabled="{Binding SelectedType.ShowOverlapLegend}"
+                                            ToolTip="{DynamicResource UiLegendPosition}" />
+                                    </Grid>
+                                </Border>
+                                <DockPanel
+                                    Margin="0,0,0,4">
+                                    <Button
+                                        DockPanel.Dock="Right"
+                                        Content="{DynamicResource UiOverlapResetAllPoints}"
+                                        Command="{Binding ResetOverlapStylesCommand}"
+                                        IsEnabled="{Binding HasOverlapPointStyles}" />
+                                    <TextBlock
+                                        Text="{DynamicResource UiOverlapPoints}"
+                                        VerticalAlignment="Center"
+                                        FontWeight="SemiBold" />
+                                </DockPanel>
+                                <TextBlock
+                                    Text="{DynamicResource UiNoMeasurementPointsConfigured}"
+                                    Margin="0,4,0,12">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource PlotMuted}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasOverlapPoints}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ListBox
+                                    x:Name="OverlapPointList"
+                                    ItemsSource="{Binding OverlapPoints}"
+                                    SelectedItem="{Binding SelectedOverlapPoint,Mode=TwoWay}"
+                                    Style="{StaticResource PlotList}"
+                                    ItemContainerStyle="{StaticResource PlotSeriesRow}"
+                                    MaxHeight="216"
+                                    Visibility="{Binding HasOverlapPoints,Converter={StaticResource PlotVisible}}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate
+                                            DataType="{x:Type plots:PlotOverlapPointEditorViewModel}">
+                                            <DockPanel>
+                                                <CheckBox
+                                                    DockPanel.Dock="Right"
+                                                    Margin="10,0,4,0"
+                                                    IsChecked="{Binding IsVisible,Mode=TwoWay}"
+                                                    ToolTip="{DynamicResource UiOverlapShowPoint}" />
+                                                <Button
+                                                    DockPanel.Dock="Left"
+                                                    Width="36"
+                                                    Margin="0,0,8,0"
+                                                    Padding="0"
+                                                    behaviors:PopupAnchor.Popup="{Binding ElementName=PlotColorPopup}"
+                                                    Command="{Binding DataContext.OpenOverlapPointColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip="{DynamicResource UiSelectLineColor}">
+                                                    <Border
+                                                        Width="19"
+                                                        Height="4"
+                                                        CornerRadius="2"
+                                                        Background="{Binding Color,Converter={StaticResource PlotColor}}" />
+                                                </Button>
+                                                <TextBlock
+                                                    Text="{Binding Name}"
+                                                    ToolTip="{Binding Name}"
+                                                    VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border
+                                    Style="{StaticResource PlotOverlapCard}"
+                                    Margin="0,4,0,0"
+                                    Visibility="{Binding HasSelectedOverlapPoint,Converter={StaticResource PlotVisible}}">
+                                    <StackPanel
+                                        DataContext="{Binding SelectedOverlapPoint}">
+                                        <DockPanel>
+                                            <Button
+                                                DockPanel.Dock="Right"
+                                                Style="{StaticResource PlotResetAction}"
+                                                Command="{Binding DataContext.ResetOverlapPointStyleCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                IsEnabled="{Binding HasOverrides}"
+                                                ToolTip="{DynamicResource UiOverlapResetPoint}" />
+                                            <Button
+                                                DockPanel.Dock="Right"
+                                                Content="{DynamicResource UiOverlapAutomaticColor}"
+                                                Style="{StaticResource PlotLink}"
+                                                Command="{Binding DataContext.ResetOverlapPointColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                IsEnabled="{Binding HasCustomColor}" />
+                                            <TextBlock
+                                                Text="{Binding Name}"
+                                                ToolTip="{Binding Name}"
+                                                FontWeight="SemiBold"
+                                                VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition />
+                                                <ColumnDefinition
+                                                    Width="10" />
+                                                <ColumnDefinition />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock 
+                                                Text="{DynamicResource UiLineStyle}"
+                                                Style="{StaticResource PlotLabel}" />
+                                            <ComboBox Grid.Row="1" Grid.Column="0"
+                                                ItemsSource="{x:Static plots:PlotOverlapPointEditorViewModel.LineStyles}"
+                                                ItemTemplate="{StaticResource LocalizedNameOptionTemplate}"
+                                                SelectedItem="{Binding LineStyle,Mode=TwoWay}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="2"
+                                                Text="{DynamicResource UiOverlapLineWidth}"
+                                                Style="{StaticResource PlotLabel}" />
+
+                                            <hc:NumericUpDown Grid.Row="1" Grid.Column="2"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Minimum="0.5"
+                                                Maximum="8"
+                                                Increment="0.5"
+                                                DecimalPlaces="2"
+                                                Value="{Binding LineWidth,Mode=TwoWay}"
+                                                IsEnabled="{Binding HasCustomLineWidth}"
+                                                ToolTip="{DynamicResource UiLineWidth058}" />
+                                            <CheckBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right"
+                                                Content="{DynamicResource UiOverlapCustomWidth}"
+                                                IsChecked="{Binding HasCustomLineWidth,Mode=TwoWay}"
+                                                Margin="0,8,0,0" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
@@ -1154,8 +1317,7 @@
                             DockPanel.Dock="Right"
                             Content="×"
                             Command="{Binding CloseActionPickerCommand}"
-                            Style="{StaticResource PlotLink}"
-                            AutomationProperties.Name="{DynamicResource UiCloseSourcePicker}" />
+                            Style="{StaticResource PlotLink}" />
                         <TextBlock
                             Text="{DynamicResource UiSelectDiscoveredActionKey}"
                             FontSize="16"
@@ -1165,7 +1327,6 @@
                         Grid.Row="1"
                         Text="{Binding ActionSearch,UpdateSourceTrigger=PropertyChanged}"
                         ToolTip="{DynamicResource UiSearchNamesOrActionKeys}"
-                        AutomationProperties.Name="{DynamicResource UiSearchActionKeys}"
                         Margin="0,0,0,12" />
                     <ScrollViewer
                         Grid.Row="2"
@@ -1189,11 +1350,6 @@
                                                 <TextBlock
                                                     Text="{Binding Name}"
                                                     TextWrapping="Wrap" />
-                                                <TextBlock
-                                                    Text="{Binding Id}"
-                                                    Style="{StaticResource PlotMuted}"
-                                                    TextWrapping="Wrap"
-                                                    Margin="0,4,0,0" />
                                                 <TextBlock
                                                     Text="{loc:Display Messages=True, Value={Binding Status}}"
                                                     Style="{StaticResource PlotMuted}"
@@ -1379,15 +1535,18 @@
             </Border>
         </Grid>
         <Popup
+            x:Name="PlotColorPopup"
             IsOpen="{Binding IsColorOpen,Mode=TwoWay}"
-            Placement="Center"
-            PlacementTarget="{Binding ElementName=Root}"
+            Placement="Left"
             StaysOpen="False"
             AllowsTransparency="True">
             <Border
-                Background="{DynamicResource PopupBrush}"
+                Style="{StaticResource ScreenColorPickerSurface}"
+                shared:ScreenColorPicker.HideWhileSampling="{Binding IsSampling,ElementName=PlotColorPicker}"
+                Margin="6,0"
                 Padding="8">
-                <hc:ColorPicker
+                <shared:ScreenColorPicker
+                    x:Name="PlotColorPicker"
                     SelectedBrush="{Binding ColorDraft,Converter={StaticResource PlotColor},Mode=TwoWay}">
                     <hc:Interaction.Triggers>
                         <hc:EventTrigger
@@ -1401,7 +1560,7 @@
                                 Command="{Binding CloseDialogsCommand}" />
                         </hc:EventTrigger>
                     </hc:Interaction.Triggers>
-                </hc:ColorPicker>
+                </shared:ScreenColorPicker>
             </Border>
         </Popup>
     </Grid>

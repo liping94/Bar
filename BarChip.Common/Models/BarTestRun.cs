@@ -41,6 +41,7 @@ public class BarTestRun
    public string? Operator { get; set; }
 
    /// <summary>本轮实际开始时间。</summary>
+   [DatabaseIndex]
    public DateTimeOffset? StartedAt { get; set; }
 
    /// <summary>本轮结束或中断的时间。</summary>
@@ -52,11 +53,6 @@ public class BarTestRun
    /// <summary>与 ConfigurationVersion 哈希对应的完整冻结配置。</summary>
    [TextColumn] public string ConfigurationJson { get; set; } = "";
    public int SlotNumber { get; set; }
-   [TextColumn] public string? CsvTemplateJson { get; set; }
-   [TextColumn] public string? CsvFileJson { get; set; }
-   /// <summary>实际执行路线是否到达导出节点；随完成状态一起提交。</summary>
-   public bool ExportRequested { get; set; }
-
 
    /// <summary>本轮必测芯片的身份与位置快照，不随界面列表变化。</summary>
    [JsonColumn]

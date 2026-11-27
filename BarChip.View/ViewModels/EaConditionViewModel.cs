@@ -4,6 +4,7 @@ using System.Windows;
 using BarChip.View.Conditions;
 using Instrument.Models;
 using AppContext = BarChip.View.Store.AppContext;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.ViewModels;
 
@@ -21,6 +22,7 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// 配置参数。
    /// </summary>
    public EaCondition? Parameters => Station?.EaCondition;
+   public EaPointListViewModel? PointList { get; private set => SetProperty(ref field, value); }
    /// <summary>
    /// 是否具有工位。
    /// </summary>
@@ -75,6 +77,11 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
          PropertyChangedEventManager.RemoveHandler(_observed, ParametersChanged, "");
       if (station is not null) station.EaCondition ??= new EaCondition();
       _observed = station?.EaCondition;
+      EaPointListViewModel? pointList = null;
+      if (station is not null && _observed is { } parameters)
+         pointList = new EaPointListViewModel(parameters, () => _context.NotifyStationConfigurationChanged(station.Id),
+            () => ReferenceEquals(PointList, pointList) && ReferenceEquals(Station, station));
+      PointList = pointList;
       if (_observed is not null)
          PropertyChangedEventManager.AddHandler(_observed, ParametersChanged, "");
       RaisePropertyChanged(nameof(Parameters));

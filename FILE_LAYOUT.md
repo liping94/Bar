@@ -1,6 +1,6 @@
 # 目录职责与依赖约定
 
-文件先按依赖和职责选择项目，再在项目中按功能归组。文件名包含 Flow，并不表示它一定属于流程类库：动作执行属于 Flow，WPF 图标解析属于 View，Prism 注册属于宿主组合。
+文件先按依赖和职责选择项目，再在项目中按功能归组。动作执行和图标元数据属于 Flow，WPF 图标转换属于 View，Prism 注册属于宿主组合。
 
 ## 项目边界
 
@@ -10,10 +10,12 @@
 | `BarChip.View` | WPF 页面、ViewModel、编辑模型、配置存储、界面适配与导航注册 | 可以调用业务类库；页面类型不能成为类库的依赖 |
 | `BarChip.Flow` | 动作目录、流程配置、脚本、生产执行、测量组合和报告导出编排 | 不引用 View、WPF、Prism 或语言资源程序集 |
 | `FlowEngine` | 通用顺序执行、上下文、暂停、取消和日志 | 不认识 Bar、Chip、测试条件或 WPF |
-| `BarChip.Common` | 跨模块结果模型、指标元数据、判定规则、配置复制工具 | 不引用 Flow、View 或 WPF |
+| `BarChip.Common` | 共用业务配置、跨模块结果模型、指标元数据、判定规则、配置复制工具 | 不引用 Flow、View 或 WPF |
 | `BarChip.Hardware.Abstractions` | 工位绑定、设备请求、租约及驱动契约 | 不依赖界面配置模型 |
-| `BarChip.Hardware` | 设备连接、注册、占用与租约实现 | 不读取页面状态 |
-| `Instrument` / `Spectrometer` / `TcpCommunication` | 仪器协议、通道能力、光谱数据及通讯传输 | 测试流程组合留给 Flow |
+| `BarChip.Hardware` | 设备连接、型号发现、驱动注册、占用与租约实现 | 不读取页面状态 |
+| `BarChip.Hardware.Core` | 共享型号特性、TCP 和 COM 通信、驱动基类 | 供源表和开关驱动复用 |
+| `BarChip.Switches` | 光开关和电开关接口、型号驱动 | 按型号实现通信协议 |
+| `Instrument` / `Spectrometer` / `TcpCommunication` | 源表协议、通道能力、光谱数据及运动控制通讯 | 测试流程组合留给 Flow |
 | `FileOperation` | JSON、INI 和通用 CSV 模板解析及写入 | 不认识工位、Chip 或页面 |
 | `BarChip.Data.Abstractions` / `BarChip.Data` | 数据访问契约及数据库实现 | UI 通过契约取得服务 |
 | `BarChip.PermissionControl` | 账号、角色、权限、存储及权限专用界面 | 不引用业务 View 项目 |
@@ -28,25 +30,25 @@
 | --- | --- |
 | `Actions` | 可注册业务动作，包括 CSV 和原始数据导出动作 |
 | `Configuration` | `FlowConfiguration`、节点、连线和 `FlowValidator` |
-| `Metadata` | `ActionCatalog`、动作与参数描述 |
+| `Metadata` | `ActionCatalog`、动作与参数描述、`FlowActionIcon` 图标来源和内置路径 |
 | `Runtime` | `FlowRuntimeServices`、`FlowDefinitionBuilder`、运行进度和试运行数据契约 |
 | `Scripting` | Roslyn 编译执行与脚本设备引用分析 |
-| `Operation` | `OperationExecutionService`、轮次计划、ProductionResultStore、持久化汇总与曲线身份 |
+| `Operation` | `OperationExecutionService`、轮次计划、`ProductionResultStore`、实时计算的良率与运行图表身份 |
 | `Measurements` | 通道配置、启动、读取和停止的业务组合 |
 | `Export` | 报告输入、模板提供契约及报告导出服务 |
 | `Examples` | 不参与项目编译的独立示例 |
 
 目录与命名空间对应，例如 `BarChip.Flow.Operation.OperationExecutionService`。动作 Id、节点 Id 和曲线数据键不随文件移动改变。
 
-`IOperationStationSettings` 只要求流程图、工位名称和判定计划。View 的 `StationCondition` 实现此接口，执行器保留实际配置类型，因此 Action 仍可通过上下文读取完整工位配置。其他宿主也可以提供自己的配置类型，无需引用 View；配置仍需遵循 Common 的 `PointSource` 测量来源及集合通知契约。
+`IOperationStationSettings` 只要求流程图、工位名称和判定计划。View 的 `StationCondition` 继承 Common 的 `StationTestSettings` 并实现此接口。界面与 Action 使用同一套业务配置类型；`OperationRunData` 在构造时自动捕获独立的共用配置，Action 和脚本通过 `Context.GetData<OperationRunData>().Settings` 读取完整测试参数。普通字段只在 `Models/Conditions` 声明一次，无需 DTO 映射。上下文仍保留工位及公共配置快照，供宿主扩展使用。测量点配置遵循 Common 的 `PointSource` 来源及集合通知契约。参数字段、运行生命周期和扩展步骤见 [运行参数接入说明](BarChip.Flow/运行参数接入说明.md)。
 
 `ConfigurationSnapshot.Capture` 位于 `BarChip.Common/Serialization`，沿用配置的 JSON 契约和派生类型信息；型号复制和运行准备共用它。结果数据的反射复制仍由 `DataSnapshot` 负责，两者服务于不同的序列化契约。
 
-## View 服务目录
+## View 服务与流程编辑器目录
 
 | 目录与命名空间 | 内容 |
 | --- | --- |
-| `Services/Flow` | `FlowActionIcon`：将动作图标元数据转为 WPF Geometry / ImageSource |
+| `ViewModels/Flow` | 流程编辑器的 ViewModel，含 WPF 图标适配 `FlowActionIconSource` |
 | `Services/Csv` | 模板字段展示、工位目录与当前型号模板存储 |
 | `Services/Devices` | 设备目录、工位设备适配、源表档位同步与温控适配 |
 | `Services/Evaluation` | 工位指标目录、分档和合格配置转换、测量点通知订阅 |
@@ -57,8 +59,6 @@
 | `Services/Navigation` | 权限导航适配 |
 | `Services/Diagnostics` | 首屏加载诊断 |
 | `Profiles` | 导航模块、`FlowRuntimeModule`、`FlowServiceRegistration` 与映射注册 |
-
-`FlowActionIcon` 使用 WPF 和本地化资源，留在 View。`FlowRuntimeServices` 提供与界面无关的流程能力，移入 Flow。原来两种职责混合的 `FlowEditorServices` 已删除。
 
 `FlowServiceRegistration` 只组合 Prism、设备服务、动作工厂及试运行数据工厂。生产和试运行统一通过 `FlowRuntimeModule` 按需注册；Action 保持瞬态，每个节点独立创建。新增动作程序集追加到该模块唯一的注册调用中。
 

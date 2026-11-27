@@ -7,8 +7,8 @@ using FlowEngine;
 
 namespace BarChip.Flow.Runtime;
 
-public sealed class FlowConfigurationException(IReadOnlyList<FlowIssue> issues)
-    : InvalidOperationException(string.Join(Environment.NewLine, issues.Select(i => i.Message)))
+public sealed class FlowConfigurationException(IReadOnlyList<FlowIssue> issues, Exception? innerException = null)
+    : InvalidOperationException(string.Join(Environment.NewLine, issues.Select(i => i.Message)), innerException)
 {
     public IReadOnlyList<FlowIssue> Issues { get; } = issues;
 }
@@ -45,7 +45,7 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                     foreach (var parameter in descriptor.Parameters) parameter.Property.SetValue(inner, parameters[parameter.Key]);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
-                { throw new FlowConfigurationException(new[] { new FlowIssue($"节点“{node.Name}”创建失败：{ex.GetBaseException().Message}", node.Id) }); }
+                { throw new FlowConfigurationException(new[] { new FlowIssue($"无法准备节点“{node.Name}”，请检查配置。", node.Id) }, ex); }
             }
             actions[node.Id] = new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
             metadata[node.Id] = descriptor.Metadata;

@@ -87,7 +87,25 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// <summary>
     /// 当前选中的类型。
     /// </summary>
-    public PlotTypeEditorViewModel? SelectedType { get; set { if (SetProperty(ref field, value)) { SelectedAxis = value?.Axes.FirstOrDefault(); SelectedSeries = value?.Series.FirstOrDefault(); InspectorTab = 0; IsInspectorOpen = false; RefreshActionChoices(); UpdatePreview(); RefreshCommands(); RaisePropertyChanged(nameof(ActionSummary)); } } }
+    public PlotTypeEditorViewModel? SelectedType
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value)) return;
+            SelectedAxis = value?.Axes.FirstOrDefault();
+            SelectedSeries = value?.Series.FirstOrDefault();
+            InspectorTab = 0;
+            IsInspectorOpen = false;
+            IsColorOpen = false;
+            PreviewConfiguration = null;
+            PreviewSeries = [];
+            RefreshActionChoices();
+            UpdatePreview();
+            RefreshCommands();
+            RaisePropertyChanged(nameof(ActionSummary));
+        }
+    }
     /// <summary>
     /// 当前选中的坐标轴。
     /// </summary>
@@ -99,7 +117,16 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// <summary>
     /// 属性检查面板的页签。
     /// </summary>
-    public int InspectorTab { get; set => SetProperty(ref field, value); }
+    public int InspectorTab
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value)) return;
+            IsColorOpen = false;
+            if (value == OverlapInspectorTab) ShowOverlapPreview = true;
+        }
+    }
     /// <summary>
     /// 属性检查面板是否打开。
     /// </summary>
@@ -137,14 +164,6 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// </summary>
     /// <param name="choice">待处理的选择项。</param>
     [RelayCommand] private void RemoveAction(PlotActionChoiceViewModel choice) => choice.IsAssociated = false;
-    /// <summary>
-    /// Action 目录加载情况摘要。
-    /// </summary>
-    [Language.LocalizedProperty] public string ActionCatalogSummary => Language.LangService.Instance.Format("UiFound0ActionKeysSelectAcquisitionSourcesAsNeeded", _actionCatalog.Actions.Count(action => !action.IsBoundary));
-    /// <summary>
-    /// Action 发现过程中的诊断信息。
-    /// </summary>
-    public string ActionCatalogDiagnostics => _actionCatalog is null ? "" : string.Join(Environment.NewLine, _actionCatalog.Diagnostics);
     /// <summary>
     /// Action 配置摘要。
     /// </summary>
@@ -207,7 +226,15 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// <summary>
     /// 是否打开颜色编辑窗口。
     /// </summary>
-    public bool IsColorOpen { get; set => SetProperty(ref field, value); }
+    public bool IsColorOpen
+    {
+        get;
+        set
+        {
+            if (!value) _overlapColorTarget = null;
+            SetProperty(ref field, value);
+        }
+    }
     /// <summary>
     /// 颜色编辑草稿。
     /// </summary>
@@ -275,7 +302,7 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
                 (choice, associated) => SetActionAssociation(choice, associated)));
         }
         foreach (var id in SelectedType.ActionIds.Where(id => actions.All(action => action.Id != id)))
-            ActionChoices.Add(new(id, id, false, true, "", (choice, associated) => SetActionAssociation(choice, associated)));
+            ActionChoices.Add(new(id, Language.LangService.Instance.GetValue("UiMissingAction"), false, true, "", (choice, associated) => SetActionAssociation(choice, associated)));
         ActionChoiceView.Refresh();
         RaisePropertyChanged(nameof(AssociatedActions));
     }
@@ -287,7 +314,7 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     private string ChartKeyName(string key)
     {
         var names = _actionCatalog.Actions.Where(action => action.Id == key).Select(action => action.Name).ToArray();
-        return names.Length == 0 ? key : string.Join(" / ", names);
+        return names.Length == 0 ? Language.LangService.Instance.GetValue("UiMissingAction") : string.Join(" / ", names);
     }
     /// <summary>
     /// 更新曲线类型与 Action 目录键的关联。
@@ -316,14 +343,24 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     {
         RaisePropertyChanged(nameof(Notice));
         RaisePropertyChanged(nameof(AxisBindings));
+        UpdateOverlapSettings();
         if (SelectedType is null)
         {
             PreviewConfiguration = null; PreviewSeries = Array.Empty<OperationCurveSeries>();
+            UpdateOverlapPreview();
             Message = Types.Count == 0 ? Language.LangService.Instance.GetValue("UiNoChartConfigurationYetClickAddChartTypeTo") : Language.LangService.Instance.GetValue("UiSelectAChartTypeOrAdjustTheFilters");
             return;
         }
-        if (SelectedType.Error.Length > 0) { Message = Language.LangService.Instance.GetValue("UiParametersNeedCorrection") + SelectedType.Error + Language.LangService.Instance.GetValue("UiPreviewRetainsTheLastValidSettings"); return; }
-        PreviewConfiguration = SelectedType.Snapshot(); PreviewSeries = SelectedType.PreviewData();
+        if (SelectedType.Error.Length > 0)
+        {
+            UpdateOverlapPreview();
+            Message = Language.LangService.Instance.GetValue("UiParametersNeedCorrection") + SelectedType.Error + Language.LangService.Instance.GetValue("UiPreviewRetainsTheLastValidSettings");
+            return;
+        }
+        var configuration = SelectedType.Snapshot();
+        PreviewConfiguration = configuration;
+        PreviewSeries = PlotTypeEditorViewModel.PreviewData(configuration);
+        UpdateOverlapPreview();
         Message = SelectedType.IsDirty ? Language.LangService.Instance.GetValue("UiPreviewCurrentDraftSaveToUpdateChartsUsingThis") : Language.LangService.Instance.GetValue("UiSavedChartsUseTheseSettingsWithTheirOwnMeasurement");
     }
     /// <summary>
@@ -366,6 +403,7 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
         SaveCommand.NotifyCanExecuteChanged(); NewTypeCommand.NotifyCanExecuteChanged(); CopyTypeCommand.NotifyCanExecuteChanged(); RenameTypeCommand.NotifyCanExecuteChanged(); DiscardCommand.NotifyCanExecuteChanged();
         AddAxisCommand.NotifyCanExecuteChanged(); DeleteAxisCommand.NotifyCanExecuteChanged(); AddSeriesCommand.NotifyCanExecuteChanged(); DeleteSeriesCommand.NotifyCanExecuteChanged(); CopySeriesCommand.NotifyCanExecuteChanged(); ExportCommand.NotifyCanExecuteChanged();
         CopyAxisCommand.NotifyCanExecuteChanged(); ImportCommand.NotifyCanExecuteChanged();
+        DeleteTypeCommand.NotifyCanExecuteChanged();
         OpenInspectorCommand.NotifyCanExecuteChanged();
     }
     /// <summary>
@@ -438,13 +476,13 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// <summary>
     /// 关闭对话框集合。
     /// </summary>
-    [RelayCommand] private void CloseDialogs() { IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; IsActionPickerOpen = false; }
+    [RelayCommand] private void CloseDialogs() { CancelTypeDeletion(); IsTypeDialogOpen = false; IsDeleteAxisOpen = false; IsDiscardOpen = false; IsHelpOpen = false; IsColorOpen = false; IsActionPickerOpen = false; }
     /// <summary>
     /// 关闭浮层。
     /// </summary>
     [RelayCommand] private void CloseOverlays()
     {
-        if (IsActionPickerOpen || IsTypeDialogOpen || IsDeleteAxisOpen || IsDiscardOpen || IsHelpOpen || IsColorOpen) { CloseDialogs(); return; }
+        if (_pendingTypeDeletion is not null || IsActionPickerOpen || IsTypeDialogOpen || IsDeleteAxisOpen || IsDiscardOpen || IsHelpOpen || IsColorOpen) { CloseDialogs(); return; }
         IsInspectorOpen = false;
     }
     /// <summary>
@@ -457,7 +495,8 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// <param name="tab">页签。</param>
     [RelayCommand(CanExecute = nameof(HasType))] private void OpenInspector(string? tab)
     {
-        if (int.TryParse(tab, out var index)) InspectorTab = index;
+        if (tab == "chart") InspectorTab = ShowOverlapPreview ? OverlapInspectorTab : 2;
+        else if (int.TryParse(tab, out var index)) InspectorTab = index;
         IsInspectorOpen = true;
         if (InspectorTab == 3) RefreshActionChoices();
     }
@@ -595,11 +634,29 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     /// 打开颜色。
     /// </summary>
     /// <param name="target">选色目标；axis 表示坐标轴，其余值表示曲线。</param>
-    [RelayCommand] private void OpenColor(string target) { _colorTarget = target; ColorDraft = (target == "axis" ? SelectedAxis?.Color : SelectedSeries?.Color) ?? "#A6AEF5"; IsColorOpen = true; }
+    [RelayCommand]
+    private void OpenColor(string target)
+    {
+        _overlapColorTarget = null;
+        _colorTarget = target;
+        ColorDraft = (target == "axis" ? SelectedAxis?.Color : SelectedSeries?.Color) ?? "#A6AEF5";
+        IsColorOpen = true;
+    }
     /// <summary>
     /// 确认颜色。
     /// </summary>
-    [RelayCommand] private void ConfirmColor() { if (PlotConfigurationRules.ValidColor(ColorDraft)) { if (_colorTarget == "axis" && SelectedAxis is not null) SelectedAxis.Color = ColorDraft; else if (SelectedSeries is not null) SelectedSeries.Color = ColorDraft; } IsColorOpen = false; }
+    [RelayCommand]
+    private void ConfirmColor()
+    {
+        if (!IsColorOpen) return;
+        if (PlotConfigurationRules.ValidColor(ColorDraft))
+        {
+            if (_overlapColorTarget is { } target) ConfirmOverlapPointColor(target.Type, target.PointId);
+            else if (_colorTarget == "axis" && SelectedAxis is not null) SelectedAxis.Color = ColorDraft;
+            else if (SelectedSeries is not null) SelectedSeries.Color = ColorDraft;
+        }
+        IsColorOpen = false;
+    }
     /// <summary>
     /// 发送图表预览的缩放请求。
     /// </summary>

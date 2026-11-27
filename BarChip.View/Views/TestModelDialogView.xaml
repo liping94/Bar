@@ -74,7 +74,6 @@
                         Command="{Binding CloseCommand}"
                         Style="{StaticResource TestModelIconButton}"
                         ToolTip="{DynamicResource DbDisabled}"
-                        AutomationProperties.Name="{DynamicResource UiCloseModelManager}"
                         MaxWidth="180" >
                         <Path
                             Data="{StaticResource TestModelCloseIcon}"
@@ -109,8 +108,7 @@
                                     x:Name="SearchInput"
                                     Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
                                     Style="{StaticResource TestModelInput}"
-                                    Padding="33,4,30,4"
-                                    AutomationProperties.Name="{DynamicResource UiSearchModelNamesOrCodes}" />
+                                    Padding="33,4,30,4" />
                                 <Path
                                     Data="{StaticResource TestModelSearchIcon}"
                                     Style="{StaticResource TestModelIcon}"
@@ -134,8 +132,7 @@
                                     Height="26"
                                     HorizontalAlignment="Right"
                                     Margin="0,0,3,0"
-                                    Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}"
-                                    AutomationProperties.Name="{DynamicResource UiClearSearch}">
+                                    Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}">
                                     <Path
                                         Data="{StaticResource TestModelCloseIcon}"
                                         Style="{StaticResource TestModelButtonIcon}" />
@@ -170,16 +167,12 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 Padding="0"
-                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                AutomationProperties.Name="{DynamicResource UiSavedModels}" />
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
                             <StackPanel
-                                VerticalAlignment="Top"
-                                Margin="0,24,0,0"
+                                VerticalAlignment="Center"
                                 Visibility="{Binding HasNoModels,Converter={StaticResource TestModelVisible}}">
-                                <TextBlock
-                                    Text="{DynamicResource UiNoMatchingModels}"
-                                    Style="{StaticResource TestModelCaption}"
-                                    HorizontalAlignment="Center" />
+                                <Image
+                                    Style="{StaticResource EmptyListIllustration}" />
                                 <Button
                                     Content="{DynamicResource UiClearSearch}"
                                     Command="{Binding ClearSearchCommand}"
@@ -344,8 +337,7 @@
                                                 x:Name="NewNameInput"
                                                 Text="{Binding NewName,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
                                                 Style="{StaticResource TestModelInput}"
-                                                MaxLength="48"
-                                                AutomationProperties.Name="{DynamicResource UiNewModelName}" />
+                                                MaxLength="48" />
                                         </AdornerDecorator>
                                         <TextBlock
                                             DataContext="{Binding ElementName=NewNameInput}"
@@ -369,8 +361,7 @@
                                                 x:Name="NewCodeInput"
                                                 Text="{Binding NewCode,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
                                                 Style="{StaticResource TestModelInput}"
-                                                MaxLength="32"
-                                                AutomationProperties.Name="{DynamicResource UiNewModelCode}" />
+                                                MaxLength="32" />
                                         </AdornerDecorator>
                                         <TextBlock
                                             DataContext="{Binding ElementName=NewCodeInput}"
@@ -434,8 +425,7 @@
                                             ItemsSource="{Binding Models}"
                                             SelectedItem="{Binding SelectedSource}"
                                             DisplayMemberPath="FileName"
-                                            Height="36"
-                                            AutomationProperties.Name="{DynamicResource UiSourceModel}" />
+                                            Height="36" />
                                     </DockPanel>
                                     <DockPanel
                                         Margin="0,0,0,12">
@@ -582,7 +572,6 @@
                                     VerticalAlignment="Center"
                                     ToolTip="{DynamicResource UiDeleteSelectedModelTheActiveModelCannotBeDeleted}"
                                     ToolTipService.ShowOnDisabled="True"
-                                    AutomationProperties.Name="{DynamicResource UiDeleteModel}"
                                     HorizontalAlignment="Left">
                                     <StackPanel
                                         Orientation="Horizontal">

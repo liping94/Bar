@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BarChip · 日志查询</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f1f4f8; --surface: #fff; --section: #f5f7fa; --control: #e9edf3; --hover: #e0e7ef; --line: #e7ebf0;
+      --ink: #222c3b; --muted: #596779; --blue: #2867c7; --accent: #2867c7; --accent-hover: #2057ad; --selection: #eaf2fe;
+      --danger: #ab2942; --danger-bg: #fbeaf0; --warn: #805600; --warn-bg: #fbf0d9; --success: #126b38; --success-bg: #e4f4e9;
+      --shadow: 0 3px 13px #2039520a;
+      --sans: Inter, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+      --mono: 'IBM Plex Mono', Consolas, 'Microsoft YaHei UI', monospace;
+    }
+    :root[data-theme=dark] {
+      color-scheme: dark;
+      --bg: #181818; --surface: #222; --section: #282828; --control: #303030; --hover: #3a3a3a; --line: #363636;
+      --ink: #e8e8ea; --muted: #b5b5bd; --blue: #8cbcf8; --accent: #2f6fc2; --accent-hover: #3576c4; --selection: #25364c;
+      --danger: #ff9cab; --danger-bg: #47262d; --warn: #ffd37a; --warn-bg: #47371d; --success: #83e3a4; --success-bg: #1f392a;
+      --shadow: 0 3px 13px #0002;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; }
+    button:disabled { cursor: default; opacity: .48; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1 { font-size: 22px; line-height: 1.4; letter-spacing: -.025em; }
+    h2 { font-size: 15px; }
+    h3 { font-size: 13px; }
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .topbar { background: var(--surface); box-shadow: var(--shadow); }
+    .top-inner, main { width: min(100% - 64px, 1600px); margin: 0 auto; }
+    .top-inner { min-height: 61px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
+    .brand, .top-actions, .mode-switch, .segments, .panel-actions, .pagination, .filter-top, .source-picker { display: flex; align-items: center; }
+    .brand { flex: 0 0 auto; gap: 10px; font-size: 18px; font-weight: 750; letter-spacing: -.04em; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-content: center; background: var(--accent); border-radius: 7px; }
+    .brand-mark::before { content: ''; width: 14px; height: 13px; border: 2px solid white; border-radius: 2px; box-shadow: inset -4px 0 #ffffff62; }
+    .top-actions { gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .source-label { font-size: 12px; max-width: 160px; text-align: right; }
+    .btn { min-height: 34px; padding: 6px 12px; border-radius: 6px; background: var(--control); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn.primary { color: white; background: var(--accent); }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn.ghost { background: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { background: var(--control); color: var(--ink); }
+    .btn.icon-only { width: 34px; padding-inline: 0; display: inline-grid; place-items: center; font-size: 17px; line-height: 1; }
+    .icon { width: 15px; height: 15px; display: inline-block; position: relative; vertical-align: -3px; margin-right: 5px; }
+    .icon::before, .icon::after { content: ''; position: absolute; }
+    .icon.search::before { top: 1px; left: 1px; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; }
+    .icon.search::after { top: 10px; left: 10px; width: 5px; height: 1.5px; background: currentColor; transform: rotate(45deg); transform-origin: left; }
+    .icon.download::before, .icon.upload::before { inset: 8px 2px 1px; border: 1.5px solid currentColor; border-top: 0; border-radius: 0 0 2px 2px; }
+    .icon.download::after, .icon.upload::after { inset: 2px 5px auto; width: 5px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+    .icon.upload::after { top: 3px; transform: rotate(225deg); }
+    main { padding: 23px 0 25px; }
+    .workspace-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .mode-switch { gap: 3px; padding: 3px; border-radius: 8px; background: var(--control); }
+    .mode-switch .btn { min-height: 30px; background: transparent; color: var(--muted); }
+    .mode-switch .btn[aria-pressed=true] { background: var(--surface); color: var(--blue); box-shadow: var(--shadow); }
+    .filters { background: var(--surface); border-radius: 9px; padding: 13px 15px; box-shadow: var(--shadow); }
+    .filter-top { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; margin-bottom: 11px; }
+    .source-picker { gap: 10px; flex-wrap: wrap; }
+    .field-label { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .segments { gap: 4px; padding: 3px; border-radius: 6px; background: var(--section); flex-wrap: wrap; }
+    .segment { padding: 4px 10px; min-height: 28px; border-radius: 4px; white-space: nowrap; color: var(--muted); background: transparent; font-size: 12px; }
+    .segment:hover { background: var(--control); color: var(--ink); }
+    .segment[aria-pressed=true] { background: var(--selection); color: var(--blue); font-weight: 700; }
+    .filter-fields { display: grid; grid-template-columns: minmax(260px, 1.14fr) minmax(105px, .46fr) minmax(110px, .55fr) minmax(195px, 1.3fr) auto; align-items: end; gap: 12px; }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .dates { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 7px; }
+    input, select { min-width: 0; width: 100%; height: 36px; padding: 5px 8px; border: 0; border-radius: 5px; background: var(--section); }
+    .dates input { font: 12px var(--mono); }
+    .search-wrap { position: relative; }
+    .search-wrap .icon { position: absolute; left: 10px; top: 10px; pointer-events: none; color: var(--muted); }
+    .search-wrap input { padding-left: 32px; }
+    .search-wrap input::placeholder { color: var(--muted); opacity: 1; }
+    .filter-buttons { display: flex; gap: 6px; }
+    .filter-buttons .btn { min-height: 36px; }
+    .field-error, .source-error { color: var(--danger); font-size: 12px; }
+    .field-error { margin-top: 7px; }
+    .source-error { max-width: 260px; }
+    .work-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; min-width: 0; }
+    .work-layout.with-detail { grid-template-columns: minmax(0, 1fr) clamp(320px, 29vw, 430px); }
+    .work-layout.grouped { grid-template-columns: clamp(225px, 22vw, 305px) minmax(0, 1fr); }
+    .work-layout.grouped.with-detail { grid-template-columns: clamp(225px, 22vw, 305px) minmax(0, 1fr) clamp(320px, 29vw, 430px); }
+    .panel { min-width: 0; background: var(--surface); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; align-self: start; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 54px; padding: 9px 15px; }
+    .panel-title { min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .count { white-space: nowrap; background: var(--section); border-radius: 4px; padding: 2px 6px; color: var(--muted); font: 12px/1.5 var(--mono); }
+    .panel-actions { flex: 0 0 auto; gap: 5px; }
+    .panel-actions .btn, .pagination .btn { min-height: 30px; }
+    .table-scroll { overflow: auto; }
+    table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 13px; }
+    .col-time { width: 117px; }
+    .col-level { width: 73px; }
+    .col-station { width: 97px; }
+    .col-run { width: 81px; }
+    th { padding: 8px 10px; background: var(--section); color: var(--muted); text-align: left; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 15px; }
+    th:last-child, td:last-child { padding-right: 15px; }
+    td { height: 47px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+    td small { display: block; font-size: 11px; color: var(--muted); }
+    tr.event-row { cursor: pointer; }
+    tr.event-row:hover td { background: var(--section); }
+    tr.event-row.selected td { background: var(--selection); }
+    tr.event-row.selected td:first-child { box-shadow: inset 3px 0 var(--accent); }
+    .time-cell { color: var(--muted); font: 11px/1.3 var(--mono); }
+    .time-cell time { display: block; color: var(--ink); font-size: 12px; }
+    .cell-title { display: block; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; background: var(--control); color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .badge.error { color: var(--danger); background: var(--danger-bg); }
+    .badge.warning { color: var(--warn); background: var(--warn-bg); }
+    .badge.info { color: var(--blue); background: var(--selection); }
+    .badge.success { color: var(--success); background: var(--success-bg); }
+    .pagination { justify-content: space-between; gap: 6px; padding: 8px 12px 9px 15px; font-size: 12px; min-height: 48px; }
+    .pagination .btn { min-width: 30px; padding: 0 7px; }
+    .pagination .panel-actions { margin-left: auto; }
+    .empty { padding: 37px 16px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+    .list-body { max-height: 530px; overflow: auto; }
+    .list-choice { text-align: left; display: block; width: 100%; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .list-choice:last-child { border-bottom: 0; }
+    .list-choice:hover { background: var(--section); }
+    .list-choice[aria-pressed=true] { background: var(--selection); box-shadow: inset 3px 0 var(--accent); }
+    .list-top, .list-meta { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; }
+    .list-top strong { font-size: 13px; }
+    .list-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .list-meta { margin-top: 7px; }
+    .list-meta time { color: var(--muted); font: 11px var(--mono); white-space: nowrap; }
+    .occurrence-head { display: grid; gap: 5px; padding: 11px 15px; background: var(--section); }
+    .occurrence-head strong { overflow-wrap: anywhere; }
+    .occurrence-head .muted { font-size: 12px; }
+    .run-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .run-meta .mono { min-width: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
+    .stream { display: grid; }
+    .stream-item { display: grid; grid-template-columns: 75px 14px minmax(0, 1fr); gap: 8px; position: relative; align-items: start; width: 100%; min-height: 54px; padding: 8px 12px; background: var(--surface); text-align: left; }
+    .stream-item:hover { background: var(--section); }
+    .stream-item[aria-pressed=true] { background: var(--selection); }
+    .stream-item time { margin-top: 3px; font: 11px/1.4 var(--mono); }
+    .stream-item time small { display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; }
+    .stream-item .dot { z-index: 1; justify-self: center; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--blue); }
+    .stream-item:not(:last-child)::before { content: ''; position: absolute; inset: 16px auto -13px 101px; width: 1px; background: var(--hover); }
+    .stream-item .dot.error { background: var(--danger); }
+    .stream-item .dot.warning { background: var(--warn); }
+    .stream-item .stream-main { min-width: 0; }
+    .stream-item strong { display: block; font-size: 13px; }
+    .stream-item small.stream-meta { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .detail-tabs { display: flex; gap: 6px; padding-inline: 12px; background: var(--section); }
+    .detail-tabs button { min-height: 38px; padding: 0 8px; background: transparent; color: var(--muted); font-size: 12px; }
+    .detail-tabs button:hover { background: var(--control); }
+    .detail-tabs button[aria-pressed=true] { color: var(--blue); box-shadow: inset 0 -2px var(--accent); font-weight: 700; }
+    .detail-content { min-height: 180px; max-height: 560px; overflow: auto; }
+    .detail-block { padding: 12px 15px; }
+    .detail-block + .detail-block { border-top: 1px solid var(--line); }
+    .title-block { background: var(--section); }
+    .event-meta { display: flex; gap: 6px 9px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
+    .event-title { font-size: 16px; line-height: 1.45; margin-top: 7px; overflow-wrap: anywhere; }
+    .facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px 12px; }
+    .facts dt { color: var(--muted); font-size: 11px; }
+    .facts dd { margin-top: 2px; overflow-wrap: anywhere; font-size: 12px; }
+    .facts .wide { grid-column: 1 / -1; }
+    .text-btn { padding: 0; background: transparent; color: var(--blue); font: inherit; text-align: left; overflow-wrap: anywhere; }
+    .text-btn:hover { text-decoration: underline; }
+    .exception-list { display: grid; gap: 4px; margin: 7px 0 0; padding-left: 19px; }
+    .exception-list li { font-size: 12px; overflow-wrap: anywhere; }
+    .exception-list li::marker { color: var(--muted); }
+    pre { margin: 8px 0 0; padding: 9px 10px; border-radius: 5px; background: var(--section); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.6 var(--mono); }
+    details { margin-top: 7px; }
+    summary { color: var(--blue); cursor: pointer; font-size: 12px; }
+    .related-label { padding: 9px 14px; font-size: 12px; color: var(--muted); background: var(--section); }
+    .notice { position: fixed; z-index: 5; bottom: 22px; right: 22px; max-width: min(380px, calc(100% - 44px)); background: var(--ink); color: var(--surface); padding: 10px 15px; border-radius: 6px; box-shadow: var(--shadow); }
+    .veil { display: none; }
+    @media (min-width: 961px) {
+      .work-layout .panel { max-height: var(--available-height, 620px); display: flex; flex-direction: column; }
+      .work-layout :is(.panel-head, .detail-tabs, .occurrence-head, .pagination) { flex-shrink: 0; }
+      .work-layout :is(.table-scroll, .detail-content, .list-body) { min-height: 0; }
+      .table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+    }
+    @media (max-width: 1250px) {
+      .top-inner, main { width: calc(100% - 40px); }
+      .col-station { width: 83px; }
+      .col-run { width: 66px; }
+      td, th { padding-inline: 7px; }
+    }
+    @media (max-width: 1040px) {
+      .filter-fields { grid-template-columns: minmax(250px, 1.4fr) 1fr 1fr; }
+      .keyword { grid-column: span 2; }
+      .filter-buttons { justify-content: end; }
+    }
+    @media (max-width: 960px) {
+      .work-layout.with-detail { grid-template-columns: minmax(0, 1fr); }
+      .work-layout.grouped.with-detail { grid-template-columns: clamp(200px, 28vw, 260px) minmax(0, 1fr); }
+      body:has(.inspector[aria-modal=true]) { overflow: hidden; }
+      .inspector { position: fixed; z-index: 4; top: 0; right: 0; width: min(100%, 425px); height: 100dvh; border-radius: 0; display: flex; flex-direction: column; box-shadow: 0 0 32px #1115; }
+      .inspector .detail-content { flex: 1; max-height: none; }
+      .work-layout.with-detail .veil { display: block; position: fixed; inset: 0; z-index: 3; background: #10182866; }
+    }
+    @media (max-width: 640px) {
+      .top-inner, main { width: calc(100% - 24px); }
+      main { padding-top: 16px; }
+      .workspace-head { align-items: flex-start; flex-direction: column; gap: 9px; margin-bottom: 10px; }
+      .mode-switch { width: 100%; }
+      .mode-switch .btn { flex: 1; padding-inline: 4px; }
+      .top-actions { gap: 5px; }
+      .top-actions .btn { padding-inline: 7px; }
+      .source-label { max-width: 80px; }
+      .filters { padding: 10px; }
+      .filter-top { margin-bottom: 9px; }
+      .filter-fields { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .date-field, .keyword, .filter-buttons { grid-column: 1 / -1; }
+      .filter-buttons .primary { flex: 1; }
+      .work-layout.grouped, .work-layout.grouped.with-detail { grid-template-columns: minmax(0, 1fr); }
+      .group-index .list-body { max-height: 225px; }
+      .panel-head { min-height: 49px; padding-inline: 9px; }
+      .panel-actions .btn { padding-inline: 6px; font-size: 12px; }
+      .col-time { width: 75px; }
+      .col-level { width: 53px; }
+      .col-station, .col-run, .optional-col { display: none; }
+      .table-scroll td, .table-scroll th { padding-inline: 5px; }
+      .table-scroll td:first-child, .table-scroll th:first-child { padding-left: 8px; }
+      .time-cell time { font-size: 10px; }
+      .pagination { padding-inline: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="shellHeader">
+    <div class="top-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>BarChip</div>
+      <div class="top-actions">
+        <span id="sourceLabel" class="source-label muted truncate">演示数据</span>
+        <button id="load" class="btn" type="button"><span class="icon upload" aria-hidden="true"></span>导入日志</button>
+        <input id="files" type="file" accept=".log,.jsonl,.ndjson,.json,.txt" multiple hidden>
+        <button id="demo" class="btn" type="button" hidden>使用演示数据</button>
+        <button id="theme" class="btn icon-only" type="button" title="切换深色主题" aria-label="切换深色主题">◐</button>
+        <span id="sourceError" class="source-error" role="status" hidden></span>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="controls">
+      <div class="workspace-head">
+        <h1>日志查询</h1>
+        <div id="modes" class="mode-switch" role="group" aria-label="布局方案">
+          <button class="btn" type="button" data-mode="a" aria-pressed="true">A · 日志列表</button>
+          <button class="btn" type="button" data-mode="b" aria-pressed="false">B · 异常排查</button>
+          <button class="btn" type="button" data-mode="c" aria-pressed="false">C · 生产追溯</button>
+        </div>
+      </div>
+      <form id="filters" class="filters" novalidate>
+        <div class="filter-top">
+          <div class="source-picker">
+            <span class="field-label">日志来源</span>
+            <div id="scopes" class="segments" role="group" aria-label="日志来源">
+              <button class="segment" type="button" data-scope="all" aria-pressed="true">全部日志</button>
+              <button class="segment" type="button" data-scope="production" aria-pressed="false">生产运行</button>
+              <button class="segment" type="button" data-scope="trial" aria-pressed="false">流程试运行</button>
+              <button class="segment" type="button" data-scope="application" aria-pressed="false">应用与其他</button>
+            </div>
+          </div>
+          <div id="presets" class="segments" role="group" aria-label="快捷日期">
+            <button class="segment" type="button" data-days="1" aria-pressed="true">日志当日</button>
+            <button class="segment" type="button" data-days="7" aria-pressed="false">近 7 天</button>
+            <button class="segment" type="button" data-days="0" aria-pressed="false">全部日期</button>
+          </div>
+        </div>
+        <div class="filter-fields">
+          <div class="field date-field">
+            <span class="field-label">日期范围 <span class="mono">UTC+8</span></span>
+            <div class="dates">
+              <input id="from" type="date" aria-label="开始日期" aria-describedby="dateError">
+              <span class="muted" aria-hidden="true">至</span>
+              <input id="to" type="date" aria-label="结束日期" aria-describedby="dateError">
+            </div>
+            <p id="dateError" class="field-error" role="alert" hidden></p>
+          </div>
+          <label class="field"><span class="field-label">级别</span><select id="level" aria-label="级别"></select></label>
+          <label class="field"><span class="field-label">工位</span><select id="station" aria-label="工位"></select></label>
+          <label class="field keyword"><span class="field-label">关键词</span><span class="search-wrap"><span class="icon search" aria-hidden="true"></span><input id="keyword" type="search" placeholder="消息、异常、设备或轮次 ID"></span></label>
+          <div class="filter-buttons"><button id="resetQuery" class="btn" type="button">重置</button><button class="btn primary" type="submit">查询</button></div>
+        </div>
+      </form>
+    </div>
+    <div class="work-layout" id="workspace">
+      <section id="groupPanel" class="panel group-index" aria-label="分组索引" hidden></section>
+      <section id="results" class="panel" aria-label="查询结果"></section>
+      <div id="veil" class="veil" aria-hidden="true"></div>
+      <aside id="inspector" class="panel inspector" aria-labelledby="detailTitle" hidden>
+        <div class="panel-head">
+          <h2 id="detailTitle">事件详情</h2>
+          <div class="panel-actions">
+            <button id="copy" class="btn" type="button">复制记录</button>
+            <button id="closeDetail" class="btn ghost icon-only" type="button" title="关闭详情" aria-label="关闭详情">×</button>
+          </div>
+        </div>
+        <div id="detailTabs" class="detail-tabs" role="group" aria-label="详情视图">
+          <button type="button" data-tab="detail" aria-pressed="true">详情</button>
+          <button type="button" data-tab="related" aria-pressed="false">关联事件</button>
+          <button type="button" data-tab="raw" aria-pressed="false">原始 JSON</button>
+        </div>
+        <div id="detailContent" class="detail-content"></div>
+      </aside>
+    </div>
+  </main>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const narrow = matchMedia('(max-width: 960px)');
+    const levels = new Map([
+      ['Fatal', ['致命', 'error']], ['Error', ['错误', 'error']], ['Warning', ['警告', 'warning']],
+      ['Information', ['信息', 'info']], ['Debug', ['调试', '']], ['Verbose', ['详细', '']]
+    ]);
+    const scopeNames = { production: '生产运行', trial: '流程试运行', application: '应用与其他' };
+    const stateNames = {
+      Completed: '已完成', Failed: '失败', Cancelled: '已取消', Skipped: '已跳过',
+      Interrupted: '已中断', Running: '运行中', Waiting: '等待中'
+    };
+    const pageSize = 10;
+    const indexPageSize = 50;
+    const eventLimit = 50000;
+    const byteLimit = 24 * 1024 * 1024;
+    const localTime = milliseconds => new Date(milliseconds + 8 * 3600000).toISOString();
+    const cutId = id => id ? id.slice(0, 8) : '—';
+    const text = value => value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    const stations = new Map([
+      ['8b5a72ce-dc4c-471e-81c9-dc26a67c5610', '工位 01'],
+      ['a2df94e1-7c4f-4695-8315-6b1514a15950', '工位 02'],
+      ['c4eb5f09-de2d-4b54-8dab-fd5c76528b27', '工位 03']
+    ]);
+    const nodes = new Map([
+      ['d8d5c7d8-2e40-41a0-b682-b83617ba5ab1', '上料准备'],
+      ['7f48a6bd-132c-4cc7-b94c-88aa48310527', 'LIV 扫描'],
+      ['c092f8b7-cf36-4d85-a567-46aeb930cdf2', '光谱扫描'],
+      ['3439d3ac-3435-4843-bc74-9cc6f892f8cb', '结果判定']
+    ]);
+    const [s1, s2, s3] = stations.keys();
+    const [prep, liv, osa, judge] = nodes.keys();
+    const runInfo = new Map();
+    const spectralDevice = 'e04c7f89-1438-4320-9ab2-4fe005073402';
+    const sourceDevice = '9f32ca0d-d88f-4bde-8aa5-fe2d248e2e77';
+    const trialId = '985a715c-637a-47bb-b286-2d92f10a0e2a';
+    const timeout = '等待光谱仪返回采集结果超时（5000 ms）。';
+    const runTemplate = '轮次 {TestRunId} 工位 {StationId}: {Message}';
+    const trialTemplate = '试运行 {TrialId} 工位 {StationId}: {Message}';
+    const stepTemplate = '轮次 {TestRunId} 工位 {StationId} 节点 {NodeId} 状态 {State} 耗时 {ElapsedMs} 错误 {Error}';
+    const timeoutStack = [
+      'System.InvalidOperationException: 光谱扫描失败。',
+      ' ---> System.TimeoutException: ' + timeout,
+      '   at Instrument.Spectrometer.ReadSpectrumAsync(CancellationToken cancellationToken)',
+      '   --- End of inner exception stack trace ---',
+      '   at BarChip.Flow.Actions.OsaScanAction.ExecuteAsync(FlowContext context)'
+    ].join('\n');
+
+    function sampleData() {
+      const entries = [];
+      const featuredId = 'e815c4a2-5001-48d5-b72e-248183ae5c41';
+      let featuredEventId;
+      function add(day, time, level, template, props = {}, exception = '', thread = 12) {
+        const raw = {
+          Timestamp: `2026-11-${day}T${time}+08:00`, Level: level, MessageTemplate: template,
+          ...(exception ? { Exception: exception } : {}),
+          Properties: { ...props, ThreadId: thread, MachineName: 'BARCHIP-LINE-01' }
+        };
+        const event = normalize(raw, 'demo-' + entries.length, null, true);
+        entries.push(event);
+        if (props.TestRunId === featuredId && level === 'Error' && exception === timeoutStack) featuredEventId = event.id;
+      }
+
+      // 轮次元数据显示可通过 BarTestRun 补充的信息，原始事件仍保留 Serilog 字段。
+      for (const run of [
+        { id: featuredId, no: 'B0248', day: '25', minute: '34', failure: 'timeout', lane: s2 },
+        { id: '9c514fa2-cbc4-4faf-9406-56fce6526d54', no: 'B0249', day: '25', minute: '33', failure: 'csv', lane: s3 },
+        { id: 'a712b905-2913-43ce-891b-c864d292468e', no: 'B0247', day: '25', minute: '25', lane: s1 },
+        { id: 'd230e8b1-1f88-48f2-9f71-39553aa01423', no: 'B0246', day: '25', minute: '18', failure: 'timeout', lane: s2 },
+        { id: 'b3f8d31c-b70b-42ba-9d3f-72c6db9cb0cd', no: 'B0245', day: '25', minute: '12', failure: 'stop', lane: s1 },
+        { id: '6a196f8a-b944-48f5-819c-d047d1d3d669', no: 'B0244', day: '24', minute: '45', failure: 'timeout', lane: s2 },
+        { id: '312c5abf-ff3e-47a4-b26a-186593cf8e12', no: 'B0237', day: '23', minute: '32', lane: s3 },
+        { id: '2e87b828-5c42-4983-b1ef-8b083e9c2ea8', no: 'B0220', day: '17', minute: '11', lane: s1 }
+      ]) {
+        runInfo.set(run.id, {
+          bar: run.no, status: run.failure === 'timeout' ? 'Failed' : run.failure === 'stop' ? 'Interrupted' : 'Completed'
+        });
+        const t = (seconds, offset = 0) => `14:${String(Number(run.minute) + offset).padStart(2, '0')}:${seconds}`;
+        const props = { TestRunId: run.id, StationId: run.lane };
+        const step = (time, node, elapsed, status = 'Completed', error = null, station = run.lane) =>
+          add(run.day, time, 'Information', stepTemplate, { ...props, StationId: station, NodeId: node, State: status, ElapsedMs: elapsed, Error: error });
+        const measurement = { ...props, NodeId: liv, DeviceId: sourceDevice, DeviceKey: 'SourceMeter' };
+        const spectrum = { ...props, NodeId: osa, DeviceId: spectralDevice, DeviceKey: 'Spectrometer' };
+
+        step(t('53.007', -1), prep, 85.7, 'Completed', null, s1);
+        add(run.day, t('02.112'), 'Information', '申请设备 {DeviceId} 绑定 {DeviceKey}', measurement);
+        add(run.day, t('02.328'), 'Information', '已取得设备 {DeviceId} 绑定 {DeviceKey} 等待 {ElapsedMs} ms', { ...measurement, ElapsedMs: 216 });
+        step(t('06.246'), liv, 3918);
+        add(run.day, t('06.811'), 'Information', '申请设备 {DeviceId} 绑定 {DeviceKey}', spectrum);
+        add(run.day, t('06.943'), 'Information', '已取得设备 {DeviceId} 绑定 {DeviceKey} 等待 {ElapsedMs} ms', { ...spectrum, ElapsedMs: 132 });
+        if (run.failure === 'timeout') {
+          step(t('11.963'), osa, 5152.2, 'Failed', timeout);
+          add(run.day, t('11.964'), 'Error', runTemplate, { ...props, Message: '光谱采集流程执行失败。' }, timeoutStack);
+        } else if (run.failure === 'stop') {
+          step(t('10.388'), osa, 3445, 'Cancelled');
+          add(run.day, t('10.396'), 'Warning', runTemplate, { ...props, Message: '流程已终止。' });
+        } else {
+          step(t('11.072'), osa, 4129);
+          step(t('12.155'), judge, 1083);
+        }
+        if (run.failure === 'csv') {
+          add(run.day, t('22.019', 1), 'Error', '轮次 {TestRunId} 导出失败', { TestRunId: run.id },
+            'System.IO.IOException: 目标 CSV 文件正在被另一个进程使用。\n   at FileOperation.Csv.CsvExport.WriteAsync(String path)');
+        }
+      }
+
+      add('25', '14:34:16.728', 'Warning', trialTemplate,
+        { TrialId: trialId, TrialRunId: trialId, StationId: s1, Message: 'LIV 节点发生异常，已进入恢复路线。' },
+        'System.InvalidOperationException: LIV 源表响应格式无效。\n   at FlowEngine.ProcessRunner.RunAsync()');
+      add('25', '14:34:19.109', 'Information', trialTemplate,
+        { TrialId: trialId, TrialRunId: trialId, StationId: s1, Message: '试运行已完成。' });
+      add('25', '14:31:05.512', 'Information', '用户登录 {UserName}', { UserName: 'operator', SourceContext: 'BarChip.View.ViewModels.LoginViewModel' }, '', 1);
+      add('25', '14:20:43.979', 'Error', '应用停止任务时发生异常', { SourceContext: 'BarChip.View.Views.HomePageView' },
+        'System.InvalidOperationException: 停止任务时设备连接已释放。\n   at BarChip.View.Views.HomePageView.OnClosing()');
+      add('25', '14:13:43.929', 'Warning', '设备 {DeviceId} 通信重试', { DeviceId: spectralDevice, DeviceKey: 'Spectrometer', StationId: s3 });
+      return { entries, featuredEventId };
+    }
+
+    function renderTemplate(template, properties) {
+      return template.replace(/\{\{|\}\}|\{[@$]?([^{}:,]+)(?:[, :][^{}]*)?\}/g, (token, name) => {
+        if (token === '{{' || token === '}}') return token[0];
+        return Object.hasOwn(properties, name) ? text(properties[name]) || '—' : token;
+      });
+    }
+
+    function exceptionChain(exception) {
+      return exception.split(/\r?\n/).flatMap(line => {
+        const match = line.trim().replace(/^--->\s*/, '').match(/^([\w.+'<>]+(?:Exception|Error))(?::\s*(.*))?$/);
+        return match ? [{ type: match[1], message: match[2] || '' }] : [];
+      });
+    }
+
+    // 导入保留原行，显示模型只补充可直接从现有字段派生的内容。
+    function normalize(raw, id, origin, demo = false) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      if (typeof raw.Timestamp !== 'string' || typeof raw.Level !== 'string' || typeof raw.MessageTemplate !== 'string') return null;
+      if (!/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw.Timestamp)) return null;
+      const milliseconds = Date.parse(raw.Timestamp);
+      if (!Number.isFinite(milliseconds)) return null;
+      const p = raw.Properties && typeof raw.Properties === 'object' && !Array.isArray(raw.Properties) ? raw.Properties : {};
+      const rendered = text(raw.RenderedMessage) || renderTemplate(raw.MessageTemplate, p);
+      const stamp = localTime(milliseconds);
+      const runId = text(p.TestRunId);
+      const trial = text(p.TrialRunId ?? p.TrialId);
+      const stationId = text(p.StationId);
+      const nodeId = text(p.NodeId);
+      const station = text(p.StationName) || (demo ? stations.get(stationId) : '') || cutId(stationId);
+      const node = text(p.NodeName) || (demo ? nodes.get(nodeId) : '') || cutId(nodeId);
+      const scope = runId ? 'production' : trial ? 'trial' : 'application';
+      const status = text(p.State);
+      const exception = text(raw.Exception);
+      const message = [runTemplate, trialTemplate].includes(raw.MessageTemplate) ? text(p.Message) || rendered : rendered;
+      const errorText = text(p.Error);
+      const chain = exceptionChain(exception);
+      const severity = levels.get(raw.Level) || [raw.Level, ''];
+      const deviceId = text(p.DeviceId);
+      const deviceKey = text(p.DeviceKey);
+      let title = message;
+      if (raw.MessageTemplate === stepTemplate && status) title = `${ node === '—' ? '流程节点' : node } · ${ stateNames[status] ?? status }`;
+      if (raw.MessageTemplate.startsWith('申请设备') && deviceKey) title = '申请设备 · ' + deviceKey;
+      if (raw.MessageTemplate.startsWith('已取得设备') && deviceKey) title = '取得设备 · ' + deviceKey;
+      if (raw.MessageTemplate === '轮次 {TestRunId} 导出失败') title = 'CSV 导出失败';
+      const run = demo ? runInfo.get(runId) : undefined;
+      return {
+        raw, id, origin, milliseconds, day: stamp.slice(0, 10), time: stamp.slice(11, 23), level: raw.Level, severity,
+        stationId, station, nodeId, node, runId, trial, run, scope, status, exception, chain, title, rendered,
+        errorText, deviceId, deviceKey, host: text(p.MachineName), thread: text(p.ThreadId), source: text(p.SourceContext),
+        stepSummary: raw.MessageTemplate === stepTemplate,
+        elapsed: Number.isFinite(p.ElapsedMs) ? p.ElapsedMs : null,
+        isIncident: raw.Level === 'Error' || raw.Level === 'Fatal' || status.toLowerCase() === 'failed' || Boolean(exception),
+        search: [title, rendered, exception, errorText, JSON.stringify(p), station, node, run?.bar, severity[0], scopeNames[scope]].join(' ').toLowerCase()
+      };
+    }
+
+    const sample = sampleData();
+    const state = {
+      events: [], byId: new Map(), byRun: new Map(), filtered: [], groups: [], runs: [],
+      filters: {}, latest: '', mode: 'a', page: 1, indexPage: 1, newest: true, timelineNewest: false,
+      groupKey: '', runKey: '', selectedId: '', detailTab: 'detail', detailOpen: !narrow.matches, detached: false
+    };
+
+    function makeGroups(events, keyFor, firstLabel) {
+      const groups = new Map();
+      for (const event of events) {
+        const key = keyFor(event);
+        if (!groups.has(key)) groups.set(key, { key, label: firstLabel(event), items: [] });
+        groups.get(key).items.push(event);
+      }
+      return [...groups.values()];
+    }
+
+    function incidentTitle(event) {
+      const inner = event.chain.at(-1);
+      return inner?.message || event.errorText || event.title;
+    }
+
+    function incidentKey(event) {
+      // 有结构化失败信息时，按最内层消息归并同来源的节点和异常条目。
+      const signature = incidentTitle(event).trim().replace(/\s+/g, ' ').toLowerCase();
+      return event.scope + '|' + signature;
+    }
+
+    function selectOptions(select, items, empty) {
+      select.replaceChildren(new Option(empty, ''), ...items.map(([key, label]) => new Option(label, key)));
+    }
+
+    function loadData(entries, featuredId = '') {
+      state.events = [...entries].sort((a, b) => b.milliseconds - a.milliseconds);
+      state.byId = new Map(state.events.map(event => [event.id, event]));
+      state.byRun = new Map(makeGroups(state.events.filter(event => event.runId), event => event.runId, event => event.run?.bar || cutId(event.runId)).map(group => [group.key, group]));
+      state.latest = state.events[0]?.day || '';
+      const options = new Map(state.events.map(event => [event.level, event.severity[0]]));
+      selectOptions($('level'), [...options].sort(([a], [b]) => (levelOrder.get(a) ?? 99) - (levelOrder.get(b) ?? 99)), '全部级别');
+      const stationOptions = new Map(state.events.filter(event => event.stationId).map(event => [event.stationId, event.station]));
+      if (state.events.some(event => !event.stationId)) stationOptions.set('@empty', '未记录工位');
+      selectOptions($('station'), [...stationOptions].sort((a, b) => a[1].localeCompare(b[1], 'zh-CN')), '全部工位');
+      state.selectedId = featuredId;
+      state.groupKey = '';
+      state.runKey = state.byId.get(featuredId)?.runId || '';
+      state.detailTab = 'detail';
+      state.detailOpen = !narrow.matches;
+      resetQuery();
+    }
+
+    function dateRange(days) {
+      if (!days || !state.latest) return ['', ''];
+      const start = new Date(Date.parse(state.latest + 'T00:00:00Z') - (days - 1) * 86400000).toISOString().slice(0, 10);
+      return [start, state.latest];
+    }
+
+    function resetQuery() {
+      $('filters').reset();
+      [$('from').value, $('to').value] = dateRange(1);
+      applyQuery('all');
+    }
+
+    function applyQuery(scope = state.filters.scope) {
+      const filter = { from: $('from').value, to: $('to').value, level: $('level').value, station: $('station').value, keyword: $('keyword').value.trim().toLowerCase(), scope };
+      const invalid = filter.from && filter.to && filter.from > filter.to;
+      $('dateError').hidden = !invalid;
+      $('dateError').textContent = invalid ? '开始日期应早于或等于结束日期。' : '';
+      $('from').setAttribute('aria-invalid', Boolean(invalid));
+      $('to').setAttribute('aria-invalid', Boolean(invalid));
+      if (invalid) return false;
+
+      state.filters = filter;
+      state.page = state.indexPage = 1;
+      state.detached = false;
+      state.filtered = state.events.filter(event =>
+        (!filter.from || event.day >= filter.from) &&
+        (!filter.to || event.day <= filter.to) &&
+        (filter.scope === 'all' || filter.scope === event.scope) &&
+        (!filter.level || event.level === filter.level) &&
+        (!filter.station || (event.stationId || '@empty') === filter.station) &&
+        (!filter.keyword || event.search.includes(filter.keyword)));
+      state.groups = makeGroups(state.filtered.filter(event => event.isIncident), incidentKey, incidentTitle);
+      state.runs = makeGroups(state.filtered.filter(event => event.runId), event => event.runId, event => event.run?.bar || cutId(event.runId));
+      render();
+      return true;
+    }
+
+    const levelOrder = new Map([...levels.keys()].map((level, i) => [level, i]));
+    function badge(label, kind = '') {
+      return `<span class="badge ${kind}">${escape(label)}</span>`;
+    }
+
+    function statusStyle(status) {
+      return status === 'Failed' ? 'error' : status === 'Interrupted' || status === 'Cancelled' ? 'warning' : status === 'Completed' ? 'success' : '';
+    }
+
+    function timeTag(event, content = event.time) {
+      return `<time datetime="${escape(event.raw.Timestamp)}">${content}</time>`;
+    }
+
+    function pressed(container, attribute, value) {
+      for (const button of container.querySelectorAll('button[' + attribute + ']'))
+        button.setAttribute('aria-pressed', button.getAttribute(attribute) === value);
+    }
+
+    function heading(title, count, actions = '') {
+      return `<div class="panel-head">
+        <div class="panel-title"><h2>${title}</h2><span class="count">${count}</span></div>
+        <div class="panel-actions">${actions}</div>
+      </div>`;
+    }
+
+    function action(label, command, options = {}) {
+      const { icon, disabled = false, title = '', labelForScreenReader = '', ghost = false } = options;
+      return `<button class="btn${ghost ? ' ghost' : ''}" type="button" data-command="${command}"${disabled ? ' disabled' : ''}
+        ${title ? `title="${escape(title)}"` : ''} ${labelForScreenReader ? `aria-label="${escape(labelForScreenReader)}"` : ''}>
+        ${icon ? `<span class="icon ${icon}" aria-hidden="true"></span>` : ''}${label}</button>`;
+    }
+
+    function empty(message) {
+      return `<p class="empty">${message}</p>`;
+    }
+
+    function logTable(events) {
+      const pages = Math.max(1, Math.ceil(events.length / pageSize));
+      state.page = Math.min(state.page, pages);
+      const start = (state.page - 1) * pageSize;
+      const currentPage = events.slice(start, start + pageSize);
+      const actions = action(state.newest ? '最新在前 ↓' : '最早在前 ↑', 'sort', { disabled: events.length < 2, ghost: true })
+        + action('导出', 'export', { icon: 'download', disabled: !events.length, title: '导出全部命中事件为 CSV' });
+      const head = heading('事件记录', events.length + ' 条', actions);
+      if (!events.length) return head + empty('当前条件下没有日志记录。');
+      return head + `<div class="table-scroll">
+        <table aria-label="筛选后的日志记录">
+          <colgroup><col class="col-time"><col class="col-level"><col class="col-station"><col><col class="col-run"></colgroup>
+          <thead><tr><th scope="col" aria-sort="${state.newest ? 'descending' : 'ascending'}">时间</th><th scope="col">级别</th>
+            <th scope="col" class="optional-col">工位</th><th scope="col">日志内容</th><th scope="col" class="optional-col">轮次</th></tr></thead>
+          <tbody>${currentPage.map(tableRow).join('')}</tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span class="muted mono">${start + 1}–${Math.min(start + pageSize, events.length)} / ${events.length}</span>
+        <div class="panel-actions">
+          ${action('‹', 'prev', { disabled: state.page === 1, labelForScreenReader: '上一页' })}
+          <span class="mono">${state.page} / ${pages}</span>
+          ${action('›', 'next', { disabled: state.page === pages, labelForScreenReader: '下一页' })}
+        </div>
+      </div>`;
+    }
+
+    function tableRow(event) {
+      const selected = state.detailOpen && event.id === state.selectedId;
+      const sub = [scopeNames[event.scope], event.nodeId && !event.stepSummary ? event.node : ''].filter(Boolean).join(' · ');
+      const runText = event.run?.bar || cutId(event.runId || event.trial);
+      return `<tr class="event-row${selected ? ' selected' : ''}" tabindex="0" data-event="${event.id}" aria-selected="${selected}">
+        <td class="time-cell">${timeTag(event)}${event.day}</td>
+        <td>${badge(...event.severity)}</td>
+        <td class="optional-col truncate" title="${escape(event.stationId)}">${escape(event.station)}</td>
+        <td><span class="cell-title truncate" title="${escape(event.title)}">${escape(event.title)}</span><small class="truncate">${escape(sub)}</small></td>
+        <td class="optional-col truncate mono" title="${escape(event.runId || event.trial)}">${escape(runText)}</td>
+      </tr>`;
+    }
+
+    function streamItem(event) {
+      const selected = state.detailOpen && event.id === state.selectedId;
+      const kind = event.status === 'Failed' ? 'error' : event.severity[1];
+      const context = [event.stationId ? event.station : '', state.mode === 'c' ? '' : event.run?.bar,
+        event.nodeId && !event.stepSummary ? event.node : '', event.severity[0]].filter(Boolean).join(' · ');
+      return `<button class="stream-item" type="button" data-event="${event.id}" aria-pressed="${selected}">
+        ${timeTag(event, `<small>${event.day}</small>${event.time}`)}
+        <span class="dot ${kind}" aria-hidden="true"></span>
+        <span class="stream-main"><strong class="truncate" title="${escape(event.title)}">${escape(event.title)}</strong>
+          <small class="stream-meta truncate">${escape(context)}</small></span>
+      </button>`;
+    }
+
+    function indexItem(group, isRun) {
+      const event = group.items[0];
+      const matchingStations = new Set(group.items.filter(item => item.stationId).map(item => item.stationId));
+      const matchingRuns = new Set(group.items.filter(item => item.runId).map(item => item.runId));
+      const severityKind = group.items.some(item => item.severity[1] === 'error' || item.status === 'Failed') ? 'error' : 'warning';
+      const runStatus = event.run?.status;
+      const active = isRun ? group.key === state.runKey : group.key === state.groupKey;
+      const footer = isRun
+        ? `${matchingStations.size} 个工位${runStatus ? ` · ${group.items.length} 条` : ''}`
+        : `${scopeNames[event.scope]}${matchingRuns.size ? ` · ${matchingRuns.size} 个轮次` : ''}`;
+      const count = isRun
+        ? (runStatus ? badge(stateNames[runStatus], statusStyle(runStatus)) : badge(group.items.length + ' 条'))
+        : badge(group.items.length + ' 条', severityKind);
+      return `<button class="list-choice" type="button" data-group="${escape(group.key)}" aria-pressed="${active}">
+        <span class="list-top"><strong class="truncate" title="${escape(group.label)}">${escape(group.label)}</strong>${count}</span>
+        <span class="list-sub">${escape(footer)}</span>
+        <span class="list-meta">${timeTag(event, event.day + ' ' + event.time.slice(0, 8))}</span>
+      </button>`;
+    }
+
+    function groupIndex(groups, isRun) {
+      const title = isRun ? '生产轮次' : '异常分组';
+      const message = isRun ? '当前条件下没有带生产轮次 ID 的事件。' : '当前条件下没有异常记录。';
+      const head = heading(title, groups.length + (isRun ? ' 轮' : ' 组'));
+      if (!groups.length) return head + empty(message);
+      const pages = Math.ceil(groups.length / indexPageSize);
+      state.indexPage = Math.min(state.indexPage, pages);
+      const start = (state.indexPage - 1) * indexPageSize;
+      const pagination = pages > 1
+        ? `<div class="pagination"><span class="mono">${state.indexPage} / ${pages}</span>
+           <div class="panel-actions">${action('‹', 'index-prev', { disabled: state.indexPage === 1, labelForScreenReader: '上一组列表' })}
+           ${action('›', 'index-next', { disabled: state.indexPage === pages, labelForScreenReader: '下一组列表' })}</div></div>` : '';
+      return head + `<div class="list-body">${groups.slice(start, start + indexPageSize).map(group => indexItem(group, isRun)).join('')}</div>${pagination}`;
+    }
+
+    function groupEvents(group, isRun) {
+      const title = isRun ? '轮次时间线' : '异常记录';
+      const exportButton = action('导出', 'export', { icon: 'download', disabled: !group, title: '导出当前分组的全部命中事件为 CSV' });
+      const sort = isRun ? action(state.timelineNewest ? '倒序 ↓' : '正序 ↑', 'timeline-sort', { disabled: !group || group.items.length < 2, ghost: true }) : '';
+      const head = heading(title, (group?.items.length || 0) + ' 条', sort + exportButton);
+      if (!group) return head + empty('选择左侧分组后查看事件。');
+      const items = isRun && !state.timelineNewest ? [...group.items].reverse() : group.items;
+      const summary = isRun
+        ? `<strong>${group.items[0].run?.bar ? escape('Bar ' + group.label) : '生产轮次'}</strong>
+           <span class="mono" title="${escape(group.key)}">${escape(group.key)}</span>`
+        : `<strong>${escape(group.label)}</strong><span class="muted">${scopeNames[group.items[0].scope]}</span>`;
+      const pagination = items.length > 100
+        ? `<div class="pagination"><span class="muted mono">${(state.page - 1) * 100 + 1}–${Math.min(state.page * 100, items.length)} / ${items.length}</span>
+           <div class="panel-actions">${action('‹', 'prev', { disabled: state.page <= 1, labelForScreenReader: '上一页' })}
+           ${action('›', 'next', { disabled: state.page * 100 >= items.length, labelForScreenReader: '下一页' })}</div></div>` : '';
+      return head + `<div class="occurrence-head ${isRun ? 'run-meta' : ''}">${summary}</div>
+        <div class="list-body stream">${items.slice((state.page - 1) * 100, state.page * 100).map(streamItem).join('')}</div>${pagination}`;
+    }
+
+    function lookupRelated(event) {
+      const identity = event.runId || event.trial || event.host;
+      if (!identity) return { label: '', events: [] };
+      const label = event.runId ? '同一生产轮次' : event.trial ? '同一试运行' : '同一主机';
+      const catalog = event.runId ? state.byRun.get(event.runId).items : state.events;
+      const nearby = catalog.filter(other =>
+        other.id !== event.id && Math.abs(other.milliseconds - event.milliseconds) <= 120000
+        && (event.runId || (event.trial ? other.trial === identity : other.host === identity)));
+      const closest = nearby.sort((a, b) => Math.abs(a.milliseconds - event.milliseconds) - Math.abs(b.milliseconds - event.milliseconds)).slice(0, 10);
+      return { label: label + ' · 前后 2 分钟', events: closest.sort((a, b) => a.milliseconds - b.milliseconds) };
+    }
+
+    function fact(label, value, wide = false, mono = false, html = null) {
+      if (!value) return '';
+      return `<div${wide ? ' class="wide"' : ''}><dt>${label}</dt><dd${mono ? ' class="mono"' : ''}>${html ?? escape(value)}</dd></div>`;
+    }
+
+    function logsDetail(event) {
+      if (state.detailTab === 'raw') return `<div class="detail-block"><pre>${escape(JSON.stringify(event.raw, null, 2))}</pre></div>`;
+      if (state.detailTab === 'related') {
+        const nearby = lookupRelated(event);
+        return `${nearby.label ? `<p class="related-label">${nearby.label}</p>` : ''}
+          ${nearby.events.length ? `<div class="stream">${nearby.events.map(streamItem).join('')}</div>` : empty('没有符合关联条件的事件。')}`;
+      }
+      const status = stateNames[event.status] ?? event.status;
+      const runLink = event.runId ? `<button class="text-btn" type="button" data-jump="run" title="查看该生产轮次的时间线">${escape(event.run?.bar ? event.run.bar + ' · ' + cutId(event.runId) : event.runId)} ↗</button>` : null;
+      const fields = [
+        fact('工位', event.stationId ? event.station : '', false, false, event.stationId ? `<span title="${escape(event.stationId)}">${escape(event.station)}</span>` : null),
+        fact('节点', event.nodeId ? event.node : '', false, false, event.nodeId ? `<span title="${escape(event.nodeId)}">${escape(event.node)}</span>` : null),
+        fact('轮次 ID', event.runId, true, true, runLink),
+        fact('试运行 ID', event.trial, true, true),
+        fact('节点状态', status, false, false, status ? badge(status, statusStyle(event.status)) : null),
+        fact('耗时', event.elapsed == null ? '' : event.elapsed.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' ms', false, true),
+        fact('设备绑定', event.deviceKey, false, true),
+        fact('设备 ID', event.deviceId, true, true),
+        fact('主机', event.host, false, true),
+        fact('线程', event.thread, false, true),
+        fact('来源类', event.source, true, true),
+        fact('日志文件', event.origin ? event.origin.name + ' · 第 ' + event.origin.line + ' 行' : '', true)
+      ].join('');
+      return `<div class="detail-block title-block">
+        <div class="event-meta">${badge(...event.severity)}<span>${scopeNames[event.scope]}</span>
+          <span class="mono">${timeTag(event, event.day + ' ' + event.time)}</span></div>
+        <h3 class="event-title">${escape(event.title)}</h3>
+      </div>
+      ${event.exception ? `<section class="detail-block"><h3>异常链</h3>
+        ${event.chain.length ? `<ol class="exception-list">${event.chain.map(item =>
+          `<li><code>${escape(item.type)}</code>${item.message ? ' · ' + escape(item.message) : ''}</li>`).join('')}</ol>` : ''}
+        <details ${event.chain.length ? '' : 'open'}><summary>异常原文与调用栈</summary><pre>${escape(event.exception)}</pre></details></section>` : ''}
+      ${event.errorText ? `<section class="detail-block"><h3>失败信息</h3><pre>${escape(event.errorText)}</pre></section>` : ''}
+      ${fields ? `<div class="detail-block"><dl class="facts">${fields}</dl></div>` : ''}`;
+    }
+
+    function deriveView() {
+      const isRun = state.mode === 'c';
+      const isGrouped = state.mode !== 'a';
+      const groups = isRun ? state.runs : state.groups;
+      const activeKey = isRun ? state.runKey : state.groupKey;
+      const group = isGrouped ? groups.find(item => item.key === activeKey)
+        || groups.find(item => item.items.some(event => event.id === state.selectedId))
+        || groups[0] : undefined;
+      if (isGrouped) {
+        if (isRun) state.runKey = group?.key || '';
+        else state.groupKey = group?.key || '';
+      }
+      const events = isGrouped ? (group?.items || []) : (state.newest ? state.filtered : [...state.filtered].reverse());
+      const candidates = isGrouped ? events : events.slice((state.page - 1) * pageSize, state.page * pageSize);
+      let record = state.detached ? state.byId.get(state.selectedId) : candidates.find(event => event.id === state.selectedId);
+      if (!record) {
+        record = (isRun ? candidates.find(event => event.isIncident && event.severity[1] === 'error') : null) || candidates[0];
+        state.selectedId = record?.id || '';
+        state.detailTab = 'detail';
+      }
+      return { isRun, isGrouped, groups, group, events, record };
+    }
+
+    let currentView;
+    function render() {
+      currentView = deriveView();
+      const { isRun, isGrouped, groups, group, events, record } = currentView;
+      const detail = state.detailOpen && Boolean(record);
+      const focused = document.activeElement;
+      const focusKey = Object.entries(focused?.dataset || {}).find(([key]) => ['group', 'event', 'command'].includes(key));
+      const focusPanel = focused?.closest('#groupPanel, #results');
+      const scrollPanels = [$('groupPanel'), $('results')];
+      const scrollPositions = scrollPanels.map(panel => panel.querySelector('.list-body, .table-scroll')?.scrollTop || 0);
+
+      pressed($('modes'), 'data-mode', state.mode);
+      pressed($('scopes'), 'data-scope', state.filters.scope);
+      for (const button of $('presets').querySelectorAll('[data-days]')) {
+        const [from, to] = dateRange(Number(button.dataset.days));
+        button.setAttribute('aria-pressed', from === state.filters.from && to === state.filters.to);
+      }
+      $('workspace').classList.toggle('grouped', isGrouped);
+      $('workspace').classList.toggle('with-detail', detail);
+      $('groupPanel').hidden = !isGrouped;
+      $('groupPanel').innerHTML = isGrouped ? groupIndex(groups, isRun) : '';
+      $('results').innerHTML = isGrouped ? groupEvents(group, isRun) : logTable(events);
+      $('inspector').hidden = !detail;
+      const modal = detail && narrow.matches;
+      if (modal) {
+        $('inspector').setAttribute('role', 'dialog');
+        $('inspector').setAttribute('aria-modal', 'true');
+      } else {
+        $('inspector').removeAttribute('role');
+        $('inspector').removeAttribute('aria-modal');
+      }
+      for (const el of [$('shellHeader'), $('controls'), $('groupPanel'), $('results')]) el.inert = modal;
+
+      if (detail) renderDetail(record);
+      scrollPanels.forEach((panel, index) => {
+        const list = panel.querySelector('.list-body, .table-scroll');
+        if (list) list.scrollTop = scrollPositions[index];
+      });
+      if (!modal && focusKey && focusPanel) {
+        const [key, value] = focusKey;
+        const target = [...focusPanel.querySelectorAll('[data-' + key + ']')].find(el => el.dataset[key] === value);
+        if (target && !target.disabled) target.focus({ preventScroll: true });
+      }
+    }
+
+    function renderDetail(record) {
+      pressed($('detailTabs'), 'data-tab', state.detailTab);
+      $('detailContent').innerHTML = logsDetail(record);
+      $('detailContent').scrollTop = 0;
+    }
+
+    function measureWorkspace() {
+      const top = $('workspace').getBoundingClientRect().top + window.scrollY;
+      $('workspace').style.setProperty('--available-height', Math.max(280, innerHeight - top - 22) + 'px');
+    }
+
+    let focusReturn = '';
+    let noticeTimer;
+    function notify(message) {
+      clearTimeout(noticeTimer);
+      $('notice').textContent = message;
+      $('notice').hidden = false;
+      noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 2300);
+    }
+
+    function showSourceError(message) {
+      $('sourceError').textContent = message;
+      $('sourceError').hidden = !message;
+    }
+
+    function changeMode(mode) {
+      if (state.mode === mode) return;
+      state.mode = mode;
+      state.page = state.indexPage = 1;
+      state.detached = false;
+      render();
+    }
+
+    function selectEvent(element) {
+      const fromRelated = $('detailContent').contains(element);
+      if (!fromRelated) focusReturn = element.dataset.event;
+      state.selectedId = element.dataset.event;
+      const matchIndex = currentView.events.findIndex(event => event.id === state.selectedId);
+      state.detached = fromRelated && matchIndex === -1;
+      if (fromRelated && state.mode === 'a' && matchIndex >= 0) state.page = Math.floor(matchIndex / pageSize) + 1;
+      state.detailTab = 'detail';
+      state.detailOpen = true;
+      render();
+      if (narrow.matches || fromRelated) $('closeDetail').focus({ preventScroll: true });
+    }
+
+    function closeDetail() {
+      state.detailOpen = false;
+      state.detached = false;
+      render();
+      const target = [...$('results').querySelectorAll('[data-event]')].find(el => el.dataset.event === focusReturn)
+        || $('results').querySelector('[data-event]')
+        || $('modes').querySelector('[aria-pressed=true]');
+      target.focus({ preventScroll: true });
+    }
+
+    function jumpToRun(record) {
+      const catalog = state.byRun.get(record.runId);
+      if (!catalog) return;
+      state.mode = 'c';
+      state.runKey = record.runId;
+      state.detailTab = 'detail';
+      state.detailOpen = !narrow.matches;
+      const from = catalog.items.at(-1).day;
+      const to = catalog.items[0].day;
+      [$('from').value, $('to').value] = [from, to];
+      $('keyword').value = $('level').value = $('station').value = '';
+      applyQuery('production');
+      const index = state.runs.findIndex(group => group.key === record.runId);
+      state.indexPage = Math.floor(index / indexPageSize) + 1;
+      render();
+      const selected = $('groupPanel').querySelector('[aria-pressed=true]');
+      selected?.focus({ preventScroll: true });
+    }
+
+    function exportEvents() {
+      const events = currentView.isRun && !state.timelineNewest ? [...currentView.events].reverse() : currentView.events;
+      if (!events.length) return;
+      const csvCell = value => {
+        const safe = String(value ?? '').replace(/^(\s*[=+\-@]|\t|\r|\n)/, "'$1");
+        return '"' + safe.replaceAll('"', '""') + '"';
+      };
+      const headings = ['Timestamp', 'Level', '来源', '工位', 'StationId', 'TestRunId', 'TrialRunId', 'NodeId', 'State', 'DeviceId', 'DeviceKey', 'ElapsedMs', 'Message', 'Error', 'Exception', '文件', '行号'];
+      const rows = events.map(event => [
+        event.raw.Timestamp, event.level, scopeNames[event.scope], event.stationId ? event.station : '', event.stationId,
+        event.runId, event.trial, event.nodeId, event.status, event.deviceId, event.deviceKey, event.elapsed,
+        event.rendered, event.errorText, event.exception, event.origin?.name, event.origin?.line
+      ]);
+      const csv = '\uFEFF' + [headings, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'BarChip-logs-' + state.mode.toUpperCase() + '-' + state.latest + '.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify('已导出 ' + events.length + ' 条记录');
+    }
+
+    async function copyRecord() {
+      const event = currentView.record;
+      if (!event) return;
+      const value = event.origin?.rawLine || JSON.stringify(event.raw);
+      try {
+        await navigator.clipboard.writeText(value);
+        notify('已复制 JSON 记录');
+      } catch {
+        const clipboard = document.createElement('textarea');
+        clipboard.value = value;
+        clipboard.setAttribute('readonly', '');
+        clipboard.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        $('inspector').append(clipboard);
+        clipboard.select();
+        try {
+          notify(document.execCommand('copy') ? '已复制 JSON 记录' : '复制失败，可在原始 JSON 中手动选取');
+        } catch {
+          notify('复制失败，可在原始 JSON 中手动选取');
+        } finally {
+          clipboard.remove();
+          $('copy').focus();
+        }
+      }
+    }
+
+    async function importFiles(files) {
+      if (!files.length) return;
+      showSourceError('');
+      if (files.reduce((total, file) => total + file.size, 0) > byteLimit) {
+        showSourceError('一次最多导入 24 MiB，请分批选择。');
+        return;
+      }
+      $('load').disabled = true;
+      $('demo').disabled = true;
+      $('sourceLabel').textContent = '正在导入';
+      const entries = [];
+      let skipped = 0;
+      try {
+        for (const file of files) {
+          const lines = (await file.text()).split(/\r?\n/);
+          for (const [index, rawLine] of lines.entries()) {
+            if (index % 1500 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+            if (!rawLine.trim()) continue;
+            let event;
+            try {
+              event = normalize(JSON.parse(rawLine.trim()), 'local-' + entries.length, { name: file.name, line: index + 1, rawLine });
+            } catch {
+              event = null;
+            }
+            if (!event) {
+              skipped++;
+              continue;
+            }
+            if (entries.length >= eventLimit) throw new Error('一次最多导入 50,000 条事件，请减少文件或按天分批。');
+            entries.push(event);
+          }
+        }
+        if (!entries.length) throw new Error('未找到有效的 Serilog 逐行 JSON 记录。');
+        loadData(entries);
+        $('demo').hidden = false;
+        $('sourceLabel').dataset.label = files.length + ' 个本地文件';
+        notify('已导入 ' + entries.length + ' 条记录');
+        if (skipped) showSourceError('已跳过 ' + skipped + ' 行无效记录。');
+      } catch (error) {
+        showSourceError(error?.message || '读取日志文件失败。');
+      } finally {
+        $('sourceLabel').textContent = $('sourceLabel').dataset.label || '演示数据';
+        $('load').disabled = false;
+        $('demo').disabled = false;
+      }
+    }
+
+    $('filters').addEventListener('submit', event => {
+      event.preventDefault();
+      applyQuery();
+    });
+    $('resetQuery').addEventListener('click', resetQuery);
+    $('scopes').addEventListener('click', event => {
+      const button = event.target.closest('[data-scope]');
+      if (button) applyQuery(button.dataset.scope);
+    });
+    $('presets').addEventListener('click', event => {
+      const button = event.target.closest('[data-days]');
+      if (!button) return;
+      [$('from').value, $('to').value] = dateRange(Number(button.dataset.days));
+      applyQuery();
+    });
+    $('modes').addEventListener('click', event => {
+      const button = event.target.closest('[data-mode]');
+      if (button) changeMode(button.dataset.mode);
+    });
+    $('groupPanel').addEventListener('click', event => {
+      const button = event.target.closest('[data-group]');
+      const nav = event.target.closest('[data-command]');
+      if (nav) {
+        state.indexPage += nav.dataset.command === 'index-prev' ? -1 : 1;
+        $('groupPanel').querySelector('.list-body').scrollTop = 0;
+        render();
+        return;
+      }
+      if (!button) return;
+      if (state.mode === 'c') state.runKey = button.dataset.group;
+      else state.groupKey = button.dataset.group;
+      state.detached = false;
+      state.page = 1;
+      if ($('results').querySelector('.list-body')) $('results').querySelector('.list-body').scrollTop = 0;
+      render();
+    });
+    $('results').addEventListener('click', event => {
+      const row = event.target.closest('[data-event]');
+      if (row) {
+        selectEvent(row);
+        return;
+      }
+      const button = event.target.closest('[data-command]');
+      if (!button) return;
+      switch (button.dataset.command) {
+        case 'export': exportEvents(); return;
+        case 'sort': state.newest = !state.newest; state.page = 1; break;
+        case 'timeline-sort': state.timelineNewest = !state.timelineNewest; state.page = 1; break;
+        case 'prev': state.page--; break;
+        case 'next': state.page++; break;
+      }
+      const list = $('results').querySelector('.list-body, .table-scroll');
+      if (list) list.scrollTop = 0;
+      render();
+    });
+    $('results').addEventListener('keydown', event => {
+      if (event.target.matches('tr[data-event]') && ['Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        selectEvent(event.target);
+      }
+    });
+    $('detailTabs').addEventListener('click', event => {
+      const button = event.target.closest('[data-tab]');
+      if (!button || !currentView.record) return;
+      state.detailTab = button.dataset.tab;
+      renderDetail(currentView.record);
+    });
+    $('detailContent').addEventListener('click', event => {
+      const row = event.target.closest('[data-event]');
+      if (row) selectEvent(row);
+      else if (event.target.closest('[data-jump=run]')) jumpToRun(currentView.record);
+    });
+    $('closeDetail').addEventListener('click', closeDetail);
+    $('veil').addEventListener('click', closeDetail);
+    $('copy').addEventListener('click', copyRecord);
+    document.addEventListener('keydown', event => {
+      if ($('inspector').hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDetail();
+      } else if (event.key === 'Tab' && narrow.matches) {
+        const items = [...$('inspector').querySelectorAll('button:not([disabled]), summary')].filter(el => el.getClientRects().length);
+        if (event.shiftKey && document.activeElement === items[0]) {
+          event.preventDefault();
+          items.at(-1).focus();
+        } else if (!event.shiftKey && document.activeElement === items.at(-1)) {
+          event.preventDefault();
+          items[0].focus();
+        }
+      }
+    });
+    narrow.addEventListener('change', () => {
+      render();
+      if (narrow.matches && !$('inspector').hidden) $('closeDetail').focus();
+    });
+    $('theme').addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      $('theme').title = dark ? '切换浅色主题' : '切换深色主题';
+      $('theme').setAttribute('aria-label', $('theme').title);
+      $('theme').textContent = dark ? '☀' : '◐';
+    });
+    $('load').addEventListener('click', () => $('files').click());
+    $('files').addEventListener('change', event => {
+      const files = [...event.target.files];
+      event.target.value = '';
+      importFiles(files);
+    });
+    $('demo').addEventListener('click', () => {
+      delete $('sourceLabel').dataset.label;
+      $('sourceLabel').textContent = '演示数据';
+      $('demo').hidden = true;
+      $('notice').hidden = true;
+      showSourceError('');
+      loadData(sample.entries, sample.featuredEventId);
+      $('load').focus();
+    });
+
+    const layoutObserver = new ResizeObserver(measureWorkspace);
+    layoutObserver.observe($('shellHeader'));
+    layoutObserver.observe($('controls'));
+    window.addEventListener('resize', measureWorkspace);
+    measureWorkspace();
+    loadData(sample.entries, sample.featuredEventId);
+  </script>
+</body>
+</html>

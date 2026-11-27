@@ -3,8 +3,7 @@ using Instrument.Interfaces;
 namespace Instrument.Implements;
 
 /// <summary>PSS13 系列共享入口；具体型号的通道布局和指令须按手册接入。</summary>
-public abstract class PssSourceMeterBase : SourceMeter
+public abstract class PssSourceMeterBase(InstrumentOption options) : SourceMeter(options)
 {
     // 按手册确认后，由具体型号构造实际通道，系列层不固定通道数量。
-    protected PssSourceMeterBase(InstrumentOption options) : base(options) { }
 }

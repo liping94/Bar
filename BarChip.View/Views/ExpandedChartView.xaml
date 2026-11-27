@@ -67,6 +67,7 @@
                     x:Name="ExpandedChartPlot"
                     PrioritizeInitialRender="True"
                     Series="{Binding Series}"
+                    OverlapTraces="{Binding OverlapTraces}"
                     XLabel="{Binding XLabel}"
                     YLabel="{Binding YLabel}"
                     ConfigurationId="{Binding PlotConfigId}"

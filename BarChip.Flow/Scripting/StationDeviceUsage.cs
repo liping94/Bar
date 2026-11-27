@@ -41,6 +41,8 @@ public static class StationDeviceUsage
                 "GetSourceMeter" => StationDeviceKinds.SourceMeter,
                 "GetSpectrometer" => StationDeviceKinds.Spectrometer,
                 "GetMotionController" => StationDeviceKinds.MotionController,
+                "GetOpticalSwitch" => StationDeviceKinds.OpticalSwitch,
+                "GetElectricalSwitch" => StationDeviceKinds.ElectricalSwitch,
                 _ => (StationDeviceKinds)0
             };
             if (kind != 0) requests.Add(new(kind, literal.Token.ValueText.Trim()));

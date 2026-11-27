@@ -1,5 +1,7 @@
 # OperationView 首页
 
+> 早期页面实现和验收记录。当前生产页看[多工位图表监控](../BarChip.View/多工位图表监控说明.md)，数据保存看[生产运行与追溯](../BarChip.Flow/生产运行与追溯.md)。
+
 入口是 `BarChip.View.Views.OperationView`，沿用 Prism 导航、`BindableBase`、CommunityToolkit `[RelayCommand]` 和项目语义画刷。页面不包含演示工位或模拟测量数据。截图中的工位、曲线属于自动化测试夹具。
 
 ## 配置与操作

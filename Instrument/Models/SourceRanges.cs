@@ -174,8 +174,18 @@ public sealed class SourceRangeProfile
     }
 }
 
+/// <summary>按具体源表驱动提供档位定义和版本，供配置和执行阶段共同使用。</summary>
+public sealed record SourceRangeCapabilities(string Version, IReadOnlyList<SourceRangeDefinition> Definitions)
+{
+    private static readonly SourceRangeCapabilities Pending = new("pending", Array.Empty<SourceRangeDefinition>());
+    private static readonly SourceRangeCapabilities Keithley = new(KeithleyCandidateRanges.Version, KeithleyCandidateRanges.All);
+
+    public static SourceRangeCapabilities ForDriver(Type driverType)
+        => driverType == typeof(Implements.Keithley2602B) ? Keithley : Pending;
+}
+
 /// <summary>尚未经过实机映射确认的业务候选量程，不能据此直接输出。</summary>
-internal static class KeithleyCandidateRanges
+public static class KeithleyCandidateRanges
 {
     public const string Version = "keithley-2602b-v1";
     public static IReadOnlyList<SourceRangeDefinition> All { get; } = Build();

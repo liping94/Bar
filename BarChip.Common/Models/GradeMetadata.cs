@@ -24,7 +24,6 @@ public sealed record GradeMember(string MetricId, string DisplayName, string Uni
 {
     public string MemberPath => string.Join(".", Access.Select(p => p.Name));
     public string Label => Unit.Length == 0 ? DisplayName : $"{DisplayName} / {Unit}";
-    public string? ExportName => Access[^1].GetCustomAttribute<ExportNameAttribute>()?.Name;
     public string Key => Collection is null ? MetricId : $"{Collection.Id}/{MetricId}";
 }
 

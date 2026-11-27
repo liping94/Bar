@@ -1,37 +1,8 @@
 # Vf 电压测量点接入说明
 
-计量点条件页现已采用[计量点工作台](计量点工作台说明.md)。下文“电压卡片”对应工作台中的 Vf 类别，条件 DTO、`VoltageMeteringViewModel` 和独立来源保持一致；显示布局以工作台的表格及详情模板为准。
+Vf 是[计量点工作台](计量点工作台说明.md)中的一个计量类别。当前型号按工位保存 `MeteringCondition.Items`，Vf 点位于 `Type == DataType.Vf` 的条目的 `ConditionItems` 中。来源目录使用稳定标识 `vf` 读取这组点，供分档、合格条件、运行点计划和 CSV 使用。
 
-本文以“Vf 电压计算”为完整案例，说明如何把一个新的测量结果集合接入测试条件、参数分档、合格判断、结果快照、存储和 CSV 指标目录。
-
-本文使用当前项目中的名称 `StationCondition.VoltageCondition`。早期讨论中的 `VfCondition` 指的是同一用途的属性，实际接入时统一使用 `VoltageCondition`，不要同时维护两个属性。
-
-核对日期：2026-10-31。本次仅编写说明文档，没有执行文中的业务代码修改。下文的“已存在”表示已经核对到对应代码，不代表已经完成构建、运行或实机验证。
-
-## 一、接入目标与当前进度
-
-完成接入后应满足：
-
-- 测试条件配置几个 Vf 点，参数分档和合格条件就提供几个对应的电压候选项。
-- 指定电流和指定功率两种模式下的 Vf 点都参与展开。
-- 尚未计算结果时，也能提前配置分档和合格规则。
-- 配置点改名、修改参数或调整顺序后，仍通过稳定身份关联结果。
-- 业务算法提交电压后，现有公共机制负责判断、快照和集合存储。
-
-本例接通配置与结果链路。实际电压计算、曲线插值及 Ith 修正算法由业务代码提供。
-
-当前代码的进度如下，手动实现时先核对已有成员，不要重复添加：
-
-| 内容 | 当前状态 | 本文处理方式 |
-| --- | --- | --- |
-| `VfPoint` 结果类型 | 已存在 | 给出完整参考代码及字段含义 |
-| `ResultItem.VfPoints` | 已存在 | 核对集合特性和稳定 Id |
-| `VoltageCondition` 条件类型 | 已存在 | 核对与现有卡片的数据结构一致 |
-| `StationCondition.VoltageCondition` 来源属性 | 已存在，没有默认初始化 | 给出推荐完整写法 |
-| 电压卡片绑定独立条件 | 已存在 | 解释替换位置和旧入口含义 |
-| 显式接收运行点的 `RecordPoint` 重载 | 尚未添加 | 给出待手动添加的代码 |
-| “复制计量条件”包含独立电压条件 | 尚未补充 | 给出待手动修改的位置和代码 |
-| Vf 业务计算与运行验证 | 本例不提供实际算法 | 给出调用方式及验证步骤 |
+实际电压计算、曲线插值及 Ith 修正由业务 Action 实现。本文说明怎样从一次扫描的结果按配置点提交电压。
 
 ## 二、配置点和结果点是什么关系
 
@@ -39,7 +10,7 @@
 
 | 数据 | 保存位置 | 内容 |
 | --- | --- | --- |
-| Vf 配置点 | `StationCondition.VoltageCondition.ConditionItems` | 名称、指定电流或功率、Ith 选项、`PointId` |
+| Vf 配置点 | `StationCondition.MeteringCondition?.Find(DataType.Vf)?.ConditionItems` | 名称、指定电流或功率、Ith 选项、`PointId` |
 | Vf 测量结果 | `ResultItem.VfPoints` | 实际电压、对应配置点的 `PointId` |
 
 两者通过相同的 `PointId` 关联：
@@ -71,71 +42,19 @@ Voltage = 1.85 V
 
 **页面候选数量来自测试条件，实际结果数量来自成功提交的结果。框架不会为了凑齐数量向结果集合填零。**
 
-## 三、“移除混合计量列表中的 Vf 入口”的具体含义
-
-### 1. 原来的配置位置
-
-原来的卡片通过下面的代码获取 Vf 条件：
-
-```csharp
-condition.GetOrCreateCondition(
-    DataType.Vf,
-    BarChip.Language.LangService.Instance
-        .GetValue("UiVfVoltageCalculation"));
-```
-
-`GetOrCreateCondition` 在 `MeteringCondition.Items` 中查找 `Type == DataType.Vf` 的项，不存在时新建。
-
-原结构如下：
+## 三、工位配置结构
 
 ```text
 StationCondition
 └─ MeteringCondition
    └─ Items
-      ├─ ConditionItem：Type = Ith
-      ├─ ConditionItem：Type = Rs
-      ├─ ConditionItem：Type = Po
-      └─ ConditionItem：Type = Vf
+      └─ ConditionItem (Type = Vf)
          └─ ConditionItems
-            ├─ Vf0
-            └─ Vf1
+            ├─ SingleConditionWithIth（指定电流）
+            └─ CustomConditionItem（指定功率）
 ```
 
-### 2. 本例采用的配置位置
-
-Vf 改为保存在明确的工位属性上：
-
-```text
-StationCondition
-├─ MeteringCondition
-│  └─ Items：继续保存其他计量卡片的条件
-└─ VoltageCondition
-   └─ ConditionItems
-      ├─ Vf0
-      └─ Vf1
-```
-
-页面上的电压卡片继续保留，只把它编辑的数据改为 `station.VoltageCondition`。
-
-这样就可以像现有 `SpectralCondition` 一样，直接使用公共属性上的 `PointSource` 声明。当前来源目录不会自动从混合列表里按 `DataType` 筛选某一张卡片。
-
-### 3. 哪些内容需要保留
-
-- 保留电压卡片及原来的 XAML。
-- 保留 `VoltageMeteringViewModel`，继续处理指定电流、指定功率和 Ith 选项。
-- 保留 `DataType.Vf`，用于描述业务类型及生成默认点名。
-- 保留 `GetOrCreateCondition`，其他计量卡片仍然使用它。
-- 电压卡片停止调用 `GetOrCreateCondition(DataType.Vf, ...)`。
-
-### 4. 已保存的旧 Vf 配置
-
-本例按项目约定使用新结构，不增加旧配置迁移或双写逻辑。
-
-可以使用新型号录入 Vf 条件。如果继续使用已有型号，则在关闭程序后，从该型号参数 JSON 的 `MeteringCondition.Items` 中清理原来的 Vf 那一项，再从页面重新录入新的电压条件。
-
-当前 `DataType.Vf` 的枚举数值为 `4`；当前默认序列化为数字时，对应 `Type = 4`。核对类型后只清理 Vf 项，保留其他卡片数据。这个清理会舍弃旧入口中的 Vf 配置，不会把旧点身份或参数复制到新字段。
-
-本次编写文档没有清理任何用户配置文件。
+编辑时通过 `GetOrCreateCondition(DataType.Vf, title)` 获取类别，读取时通过 `MeteringCondition?.Find(DataType.Vf)` 查询。找不到类别时，运行点计划中的 `vf` 来源为空。
 
 ## 四、步骤 1：定义 Vf 结果点
 
@@ -150,18 +69,20 @@ namespace BarChip.Common.Models;
 /// </summary>
 public sealed class VfPoint : ResultPointBase
 {
+    public const string SourceId = "vf";
+
     /// <summary>
     /// 电压，单位为 V；null 表示尚无有效结果。
     /// </summary>
     [Grade("电压", Id = "voltage", Unit = "V")]
-    [ExportName("Vf", Id = "voltage", DisplayName = "电压", Unit = "V")]
+    [CsvTemplateField("Vf", Id = "voltage", DisplayName = "电压", Unit = "V")]
     public double? Voltage { get; set; }
 }
 ```
 
 继承的 `ResultPointBase` 已经提供 `PointId`，不要重复声明，也不要给结果点的身份添加 `Guid.NewGuid()` 初始化。
 
-`Voltage` 使用可空数值类型：`null` 表示缺测，`0` 表示实际得到零。`Grade` 声明可以参与判断的指标，`ExportName` 声明可以在 CSV 模板中选择的字段及默认导出名称。
+`Voltage` 使用可空数值类型：`null` 表示缺测，`0` 表示实际得到零。`Grade` 声明可以参与判断的指标，`CsvTemplateField` 声明可以在 CSV 模板中选择的字段及默认导出名称。
 
 ## 五、步骤 2：在 ResultItem 声明集合
 
@@ -171,7 +92,7 @@ public sealed class VfPoint : ResultPointBase
 /// <summary>
 /// 当前芯片在各个 Vf 配置点上的电压结果。
 /// </summary>
-[Grade("Vf电压", Id = "vf")]
+[Grade("Vf电压", Id = VfPoint.SourceId)]
 [NotMapped, JsonIgnore]
 public List<VfPoint> VfPoints { get; set; } = [];
 ```
@@ -180,130 +101,22 @@ public List<VfPoint> VfPoints { get; set; } = [];
 
 | 声明 | 作用 |
 | --- | --- |
-| 集合的 `Grade.Id = "vf"` | Vf 结果集合的稳定身份 |
+| 集合的 `Grade.Id = VfPoint.SourceId` | Vf 结果集合的稳定身份 |
 | 指标的 `Grade.Id = "voltage"` | 集合内部电压指标的稳定身份 |
 | `NotMapped, JsonIgnore` | 通过现有 `MeasurementData` 保存集合 |
-| `ExportName("Vf")` | 声明可导出字段及默认名称 |
+| `CsvTemplateField("Vf")` | 声明可导出字段及默认名称 |
 
 不要给 `VfPoints` 添加独立的 `JsonColumn`。现有 `MeasurementPayload` 会发现它，并把结果放入固定的 `MeasurementData` JSON 列。
 
 集合 Id、来源 Id 和指标 Id 是不同层次的身份。这里集合和来源都取 `vf`，指标取 `voltage`；名称不必与 C# 属性名相同，但发布并产生数据后应保持稳定。
 
-## 六、步骤 3：定义电压配置容器并声明来源
+## 六、声明 Vf 点来源
 
-### 1. 定义 VoltageCondition
+在 `StationTestSettings.MeteringCondition` 上用 `[PointSource(VfPoint.SourceId, DataType.Vf)]` 将结果集合 `vf` 关联到计量组。来源目录按 `DataType.Vf` 查找对应的 `ConditionItem`，读取其中的 `ConditionItems`。
 
-位置：[BarChip.View/Conditions/VoltageCondition.cs](Conditions/VoltageCondition.cs)。当前已存在：
+## 七、计量点工作台编辑 Vf
 
-```csharp
-using BarChip.View.Enums;
-
-namespace BarChip.View.Conditions;
-
-/// <summary>
-/// Vf 电压计算条件，保存指定电流或指定功率下的配置点。
-/// </summary>
-public sealed class VoltageCondition : ConditionItem
-{
-    /// <summary>
-    /// 初始化电压条件的标题和业务类型。
-    /// </summary>
-    public VoltageCondition()
-    {
-        Title = BarChip.Language.LangService.Instance
-            .GetValue("UiVfVoltageCalculation");
-
-        Type = DataType.Vf;
-    }
-}
-```
-
-`ConditionItem` 已经提供可通知变化的 `ConditionItems` 集合和集合替换通知，不需要再新建第二个点列表。
-
-当前电压卡片创建的配置点类型为：
-
-- 指定电流：`SingleConditionWithIth`。
-- 指定功率：`CustomConditionItem`。
-
-`SingleConditionWithIth` 继承 `CustomConditionItem`，两者最终都继承 `PointConditionBase`，已经具有稳定点身份、名称和属性通知。
-
-### 2. 将配置容器添加到工位
-
-位置：[BarChip.View/Conditions/StationCondition.cs](Conditions/StationCondition.cs)。在 `StationCondition` 类内部声明：
-
-```csharp
-/// <summary>
-/// Vf 电压计算条件，同时作为 vf 结果集合的配置点来源。
-/// </summary>
-[PointSource("vf", nameof(ConditionItem.ConditionItems))]
-public VoltageCondition? VoltageCondition
-{
-    get;
-    set => SetProperty(ref field, value);
-} = new();
-```
-
-当前项目启用了支持 `field` 的预览语法，并且其他条件属性也使用相同写法。你当前已有该属性，但没有最后的 `= new()`；初始化可以让新工位直接拥有空的电压条件容器，卡片中的 `??=` 仍可保留。
-
-如果需要采用普通后备字段写法，可用下面这一个版本替换上面的声明，不要同时添加两个同名属性：
-
-```csharp
-private VoltageCondition? _voltageCondition = new();
-
-/// <summary>
-/// Vf 电压计算条件，同时作为 vf 结果集合的配置点来源。
-/// </summary>
-[PointSource("vf", nameof(ConditionItem.ConditionItems))]
-public VoltageCondition? VoltageCondition
-{
-    get => _voltageCondition;
-    set => SetProperty(ref _voltageCondition, value);
-}
-```
-
-最重要的关联是：
-
-```text
-ResultItem.VfPoints：Grade.Id = vf
-                      ↓ 默认来源也是 vf
-StationCondition.VoltageCondition：PointSource.Id = vf
-                      ↓
-VoltageCondition.ConditionItems
-```
-
-两个 `vf` 必须一致。`SetProperty` 也要保留，以便替换整个配置容器时通知观察器重新订阅。
-
-## 七、步骤 4：让电压卡片编辑独立配置
-
-位置：[BarChip.View/ViewModels/MeteringConditionViewModel.cs](ViewModels/MeteringConditionViewModel.cs)。在 `OnStationChanged` 中准备数据：
-
-```csharp
-var condition = station.MeteringCondition ??= new Condition();
-condition.Items ??= [];
-
-// Vf 卡片与声明式来源编辑同一个配置对象。
-var vfCondition = station.VoltageCondition ??= new VoltageCondition();
-```
-
-在原有 `Cards.AddRange` 的电压卡片位置使用：
-
-```csharp
-new VoltageMeteringViewModel(vfCondition),
-```
-
-替换原来的这一项：
-
-```csharp
-new VoltageMeteringViewModel(
-    condition.GetOrCreateCondition(
-        DataType.Vf,
-        BarChip.Language.LangService.Instance
-            .GetValue("UiVfVoltageCalculation"))),
-```
-
-其他卡片的创建代码保持原有实现。当前代码已经完成这个替换。
-
-原来的电压卡片 XAML 编辑 `Condition.ConditionItems`。新的 `VoltageCondition` 继承 `ConditionItem`，数据接口一致，所以不需要为了这次来源接入再复制一份视图或控件模板。
+`MeteringConditionViewModel` 把当前工位 Vf 类别传给 `VoltageMeteringViewModel`。添加、删除、修改和调整顺序都直接操作该类别的点集合。指定电流点沿用 Ith 选项，指定功率点使用单值条件。
 
 ### 此时先验证页面
 
@@ -329,7 +142,7 @@ ResultItem.VfPoints 上的 Grade
 VfPoint.Voltage 上的 Grade
     提供指标身份 voltage 和单位 V
          +
-VoltageCondition.ConditionItems
+MeteringCondition 中 Vf 类别的 ConditionItems
     提供配置点身份、名称和条件
          ↓
 StationMeasurementCatalogue
@@ -347,7 +160,7 @@ Vf电压
    └─ 电压 / V
 ```
 
-两种模式的配置点都在同一个 `ConditionItems` 中，所以都会展开。候选数量由 `VoltageCondition.ConditionItems` 决定，不读取实际结果集合的长度。
+两种模式的配置点都在 Vf 类别的 `ConditionItems` 中。分档、合格条件和 CSV 的候选数量来自这个集合。
 
 现有 `PointSourceObserver` 负责监听配置集合增删、点属性变化、配置容器和集合替换。配置点和集合需要继续遵循现有通知约定，编辑时不要重建所有点并重新生成身份。
 
@@ -358,48 +171,18 @@ Vf电压
 
 新增配置点只增加候选项，不会自动替用户增加判断行。分档与合格条件各自保存启用状态和规则。
 
-## 九、步骤 5：增加显式指定运行点的写入重载
+## 九、步骤 5：选择按点写入的入口
 
-位置：[BarChip.Flow/Operation/OperationRunData.cs](../BarChip.Flow/Operation/OperationRunData.cs)。当前只有依赖 `CurrentPoint` 的入口：
+执行器为每次 Action 调用设置 `CurrentPoint` 时，使用两参数 `RecordPoint`。
 
 ```csharp
 data.RecordPoint(result => result.OsaPoints, measurement);
 ```
 
-这个入口适合执行器设置当前点并逐点调用 Action 的场景。Vf 通常从一次 LIV 扫描得到的曲线中计算多个结果，因此需要显式接收运行点的重载。
-
-保留原方法，在它附近添加下面的方法。当前文件已有 `System.Linq.Expressions` 和 `BarChip.Common.Models` 引用：
+从一次 LIV 扫描的曲线计算多个结果时，使用三参数 `RecordPoint`，直接传入本次计划中的运行点。两个入口均定义在 [OperationRunData.cs](../BarChip.Flow/Operation/OperationRunData.cs)。
 
 ```csharp
-/// <summary>
-/// 将测量结果写入指定的运行配置点。
-/// 配置点必须属于本次运行计划及目标结果集合的来源。
-/// </summary>
-/// <typeparam name="T">继承 ResultPointBase 的结果点类型。</typeparam>
-/// <param name="collection">结果集合属性选择器。</param>
-/// <param name="point">本次运行计划中的配置点。</param>
-/// <param name="measurement">需要写入的结果对象。</param>
-public void RecordPoint<T>(
-    Expression<Func<ResultItem, List<T>>> collection,
-    MeasurementPoint point,
-    T measurement)
-    where T : ResultPointBase
-{
-    ArgumentNullException.ThrowIfNull(point);
-
-    lock (_curveSync)
-    {
-        EnsureChip();
-
-        // 使用现有写入器校验来源、复制结果并关联点身份。
-        PointResultWriter.Record(
-            Result,
-            PointPlan,
-            collection,
-            point,
-            measurement);
-    }
-}
+data.RecordPoint(result => result.VfPoints, point, measurement);
 ```
 
 现有 `PointResultWriter` 会：
@@ -407,8 +190,9 @@ public void RecordPoint<T>(
 1. 验证配置点来自本次运行计划。
 2. 验证配置点来源与结果集合一致。
 3. 复制结果对象，并填写对应的 `PointId`。
-4. 同点再次写入时替换原结果，不产生重复元素。
-5. 校验数值，拒绝 NaN 和无穷大；可空指标允许使用 null 表示缺测。
+4. 使用当前运行点冻结的 `k` 和 `b` 补偿结果副本中的 `Voltage`。
+5. 校验数值，拒绝 NaN 和无穷大。可空指标允许使用 `null` 表示缺测。
+6. 同点再次写入时替换原结果，保持点身份唯一。
 
 不需要为 Vf 再编写专用写入器。不要通过伪造 `MeasurementPoint` 或临时设置 `CurrentPoint` 来绕过计划校验。
 
@@ -419,7 +203,7 @@ public void RecordPoint<T>(
 读取本次运行的 Vf 点：
 
 ```csharp
-var points = data.PointPlan.Points("vf");
+var points = data.PointPlan.Points(VfPoint.SourceId);
 ```
 
 读取其中一个点的配置副本：
@@ -460,12 +244,12 @@ private static void RecordVfResults(
     ArgumentNullException.ThrowIfNull(data);
     ArgumentNullException.ThrowIfNull(calculateVoltage);
 
-    foreach (var point in data.PointPlan.Points("vf"))
+    foreach (var point in data.PointPlan.Points(VfPoint.SourceId))
     {
         // 得到独立配置副本，保留实际条件类型和点身份。
         var condition = point.Configuration<CustomConditionItem>();
 
-        // 由业务算法计算指定条件下的电压。
+        // 由业务算法计算指定条件下的原始电压，写入器应用点位补偿。
         var voltage = calculateVoltage(condition);
 
         // PointId 由写入器从 point 复制，不在结果对象中生成。
@@ -480,7 +264,7 @@ private static void RecordVfResults(
 }
 ```
 
-这个方法需要先完成上一节的三参数 `RecordPoint` 重载。调用时机是当前 Chip 已开始、需要的 LIV 数据和算法输入已准备好之后、执行结果判断之前。
+调用时机是当前 Chip 已开始、需要的 LIV 数据和算法输入已准备好之后、执行结果判断之前。
 
 该方法逐点提交；计算中途抛出异常时，之前成功提交的点可能已经存在。生产执行仍应按现有异常处理停止或报告失败，不能把部分结果当成所有点都已完成。
 
@@ -490,7 +274,7 @@ private static void RecordVfResults(
 
 ```csharp
 var data = context.GetData<OperationRunData>();
-var points = data.PointPlan.Points("vf");
+var points = data.PointPlan.Points(VfPoint.SourceId);
 
 if (points.Count != 2)
 {
@@ -528,9 +312,9 @@ RecordVfResults(
 逐点计算并提交电压
 ```
 
-此时 LIV Action 保持原有执行方式，不需要添加 `PointSource = "vf"`。添加该声明会让执行器针对每个 Vf 点重新调用整个 LIV Action。
+此时 LIV Action 保持原有执行方式，不需要添加 `PointSource = VfPoint.SourceId`。添加该声明会让执行器针对每个 Vf 点重新调用整个 LIV Action。
 
-如果以后新增独立的、每次只处理一个配置点的电压 Action，则可以声明 `PointSource = "vf"`，由执行器逐点调用。在该动作中使用原有两参数 `RecordPoint` 即可；不要再手动循环一遍所有点。
+如果以后新增独立的、每次只处理一个配置点的电压 Action，则可以声明 `PointSource = VfPoint.SourceId`，由执行器逐点调用。在该动作中使用原有两参数 `RecordPoint` 即可；不要再手动循环一遍所有点。
 
 当前 `LivScanAction` 只生成演示曲线，并未完成这里的 Vf 业务算法。提交曲线与提交 `VfPoints` 是两个不同步骤。
 
@@ -541,7 +325,7 @@ RecordVfResults(
 ```csharp
 var target = new GradeMetricTarget(
     MetricId: "voltage",
-    CollectionId: "vf",
+    CollectionId: VfPoint.SourceId,
     PointId: configuredPointId);
 ```
 
@@ -585,47 +369,9 @@ data.RecordEvaluation(qualification, grades);
 
 不需要为 Vf 在分档或合格服务中增加专用取值分支。
 
-## 十二、步骤 7：补齐型号复制
+## 十二、型号复制
 
-位置：[BarChip.View/Store/TestModelStore.cs](Store/TestModelStore.cs)。Vf 从混合计量列表独立出来后，需要让“复制计量条件”包含新的工位属性。
-
-### 1. 修改 CopyCondition
-
-找到：
-
-```csharp
-if (modules.HasFlag(ModelCopyModule.Metering))
-    station.MeteringCondition = old.MeteringCondition;
-```
-
-替换成：
-
-```csharp
-if (modules.HasFlag(ModelCopyModule.Metering))
-{
-    station.MeteringCondition = old.MeteringCondition;
-    station.VoltageCondition = old.VoltageCondition;
-}
-```
-
-这个方法前面已经通过 `ConfigurationSnapshot.Capture` 得到独立的配置快照，这里沿用现有复制方式。
-
-### 2. 修改可复制模块判断
-
-在 `AvailableModules` 中，把计量条件判断改为：
-
-```csharp
-if (condition.StationConditions.Any(
-        station => station.MeteringCondition is not null
-                   || station.VoltageCondition is not null))
-{
-    modules |= ModelCopyModule.Metering;
-}
-```
-
-原有 `ModelCopyModule.Measurements` 会扫描 `PointSource`，不需要为 Vf 增加来源枚举。复制分档、合格条件或相关模板时，现有测量来源依赖可以携带电压配置。
-
-当前复制逻辑保留测量点 `PointId`，同时为新型号工位生成新工位身份。保留点身份能让复制过去的规则继续对应相同配置点，不要只给条件点随机换身份而不处理规则。
+复制“计量条件”时，Vf 随 `MeteringCondition` 一起复制。复制“测量点条件”或依赖它的判断规则与 CSV 模板时，点来源目录从计量条件中复制 `DataType.Vf` 的类别并保留 `PointId`。同时选择两项时，同一类别只进入目标工位一次。
 
 ## 十三、快照、存储和 CSV
 
@@ -658,11 +404,11 @@ var snapshot = data.Result.Snapshot();
 
 ### 3. CSV
 
-模板通过 `ResultExportMetadata` 发现带 `ExportName` 的字段，从该特性取得字段 Id `voltage`、说明“电压”、单位 `V` 和默认导出名称 `Vf`。集合 `vf` 只用于定位测量点，不作为表头前缀；例如第一个点输出 `N_Vf0_条件`。仅有 `Grade` 的属性不成为导出选项；只有 `ExportName` 的字符串或日期属性也能导出。
+模板通过 `ResultExportMetadata` 发现带 `CsvTemplateField` 的字段，从该特性取得字段 Id `voltage`、说明“电压”、单位 `V` 和默认导出名称 `Vf`。集合 `vf` 只用于定位测量点，不作为表头前缀；例如第一个点输出 `N_Vf0_条件`。仅有 `Grade` 的属性不成为导出选项；只有 `CsvTemplateField` 的字符串或日期属性也能导出。
 
 之后需要在模板页面选择相应指标和点位并保存模板。指标自动进入目录，不代表已保存模板会自动增加输出列。
 
-生产流程 CSV 节点已套用启动时冻结的型号模板。新增 Grade 集合不会自动添加 ExportName，也不改变结果列表固定格式的导出；接入前应核对 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md) 中的生产接入边界。
+生产 CSV 使用任务启动时冻结的型号模板和测点配置。给 Vf 结果增加 CSV 字段时，在属性上标注 `[CsvTemplateField]`，并在测量代码给它赋值。详见 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 
 ## 十四、步骤 8：按顺序验证
 
@@ -705,13 +451,13 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 
 ### 1. 只有 Vf电压分组，没有配置点
 
-检查 `station.VoltageCondition?.ConditionItems.Count`。确认电压卡片编辑的是该集合，而不是旧的 `MeteringCondition.Items` 中的 Vf 项。
+检查 `station.MeteringCondition?.Find(DataType.Vf)?.ConditionItems.Count`，确认计量点工作台的 Vf 类别含有所需的点。
 
 来源为空或点集合为空时，没有点候选是正常现象。默认初始化条件容器不会自动创建测试点。
 
 ### 2. 提示结果集合缺少配置来源
 
-检查集合的 `Grade.Id = "vf"` 与配置属性的 `PointSource("vf", ...)` 是否一致。来源特性应放在 `StationCondition` 的公共可读写属性上。
+检查集合的 `Grade.Id = VfPoint.SourceId` 与 `StationTestSettings.MeteringCondition` 上的 `PointSource(VfPoint.SourceId, DataType.Vf)` 是否一致。
 
 ### 3. 页面可以选择，判断时没有结果
 
@@ -737,7 +483,7 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 
 ### 8. 只复制计量条件后 Vf 丢失
 
-检查 CopyCondition 的 Metering 分支是否包含 `station.VoltageCondition = old.VoltageCondition`。新增独立存储属性后，仅复制原 MeteringCondition 不会自动包含它。
+检查源型号的 `MeteringCondition.Items` 是否保存了 Vf 类别。它随计量条件整组复制。
 
 ## 十六、维护和后续扩展
 
@@ -764,7 +510,6 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 
 ### 3. 文档维护约定
 
-- 当前专题统一使用 `VoltageCondition` 属性名；修改命名时同步修改示例和调用位置。
 - 集合身份 `vf` 与指标身份 `voltage` 保持稳定。
 - 新增配置来源时，确认配置通知、型号复制及运行计划都使用同一份数据。
 - 验证完成后再更新验证记录，不把示例或待实施步骤写成已完成功能。

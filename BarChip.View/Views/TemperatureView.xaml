@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
-    xmlns:conditions="clr-namespace:BarChip.View.Conditions"
+    xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.TemperatureView"
@@ -67,7 +67,6 @@
                                 x:Name="TemperatureMode"
                                 Grid.Column="1"
                                 Height="32"
-                                AutomationProperties.Name="{DynamicResource UiTemperatureMode}"
                                 SelectedValuePath="Tag"
                                 SelectedValue="{Binding Parameters.Mode,Mode=TwoWay}">
                                 <ComboBoxItem
@@ -95,7 +94,6 @@
                                 x:Name="TargetTemperature"
                                 Grid.Column="1"
                                 Style="{StaticResource TemperatureNumber}"
-                                AutomationProperties.Name="{DynamicResource UiTargetTemperatureC}"
                                 Text="{Binding TargetTemperature,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="2"
@@ -125,7 +123,6 @@
                                 Grid.Column="1"
                                 Style="{StaticResource TemperatureNumber}"
                                 TextAlignment="Center"
-                                AutomationProperties.Name="{DynamicResource UiLowerToleranceC}"
                                 Text="{Binding LowerTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="2"
@@ -137,7 +134,6 @@
                                 Grid.Column="3"
                                 Style="{StaticResource TemperatureNumber}"
                                 TextAlignment="Center"
-                                AutomationProperties.Name="{DynamicResource UiUpperToleranceC}"
                                 Text="{Binding UpperTolerance,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Grid.Column="4"
@@ -165,7 +161,6 @@
                                 Padding="5"
                                 Style="{StaticResource ButtonDefault}"
                                 Command="{Binding OpenColorPickerCommand}"
-                                AutomationProperties.Name="{DynamicResource UiTemperatureColor}"
                                 ToolTip="{DynamicResource UiSelectTheHomePageTemperatureColor}">
                                 <Border
                                     Background="{Binding DisplayBrush}"
@@ -194,8 +189,7 @@
                                     HorizontalAlignment="Right"
                                     FontFamily="Consolas"
                                     FontSize="22"
-                                    Foreground="{Binding PreviewBrush}"
-                                    AutomationProperties.Name="{DynamicResource UiTemperatureColorPreviewAt250C}">
+                                    Foreground="{Binding PreviewBrush}">
                                     <Run
                                         Text="25.0" />
                                     <Run
@@ -240,7 +234,8 @@
             StaysOpen="False"
             AllowsTransparency="True">
             <Border
-                Background="{DynamicResource PopupBrush}"
+                Style="{StaticResource ScreenColorPickerSurface}"
+                uc:ScreenColorPicker.HideWhileSampling="{Binding IsSampling,ElementName=TemperatureColorPicker}"
                 CornerRadius="8"
                 Padding="12">
                 <Border.InputBindings>
@@ -248,7 +243,8 @@
                         Key="Escape"
                         Command="{Binding CancelColorCommand}" />
                 </Border.InputBindings>
-                <hc:ColorPicker
+                <uc:ScreenColorPicker
+                    x:Name="TemperatureColorPicker"
                     SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
                     <hc:Interaction.Triggers>
                         <hc:EventTrigger
@@ -262,7 +258,7 @@
                                 Command="{Binding CancelColorCommand}" />
                         </hc:EventTrigger>
                     </hc:Interaction.Triggers>
-                </hc:ColorPicker>
+                </uc:ScreenColorPicker>
             </Border>
         </Popup>
     </Grid>

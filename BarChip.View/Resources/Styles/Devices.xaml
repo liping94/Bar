@@ -18,6 +18,7 @@
     <Geometry x:Key="DeviceMotionIcon">M10,1 V19 M1,10 H19 M6,5 L10,1 L14,5 M15,6 L19,10 L15,14 M6,15 L10,19 L14,15 M5,6 L1,10 L5,14</Geometry>
     <Geometry x:Key="DeviceSourceIcon">M11,1 L3,10 H9 L7,19 L17,7 H11 Z</Geometry>
     <Geometry x:Key="DeviceSpectrumIcon">M1,11 H4 L7,3 L10,17 L13,8 L16,11 H19</Geometry>
+    <Geometry x:Key="DeviceSwitchIcon">M1,10 H8 M8,10 L15,3 H19 M8,10 L15,17 H19</Geometry>
     <Style x:Key="DeviceKindIcon" TargetType="Path" BasedOn="{StaticResource DeviceIcon}">
         <Setter Property="Data" Value="{StaticResource DeviceSourceIcon}"/>
         <Style.Triggers>
@@ -26,6 +27,16 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding}" Value="{x:Static models:HardwareKind.MotionController}">
                 <Setter Property="Data" Value="{StaticResource DeviceMotionIcon}"/>
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding}"
+                Value="{x:Static models:HardwareKind.OpticalSwitch}">
+                <Setter Property="Data" Value="{StaticResource DeviceSwitchIcon}" />
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding}"
+                Value="{x:Static models:HardwareKind.ElectricalSwitch}">
+                <Setter Property="Data" Value="{StaticResource DeviceSwitchIcon}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -372,7 +383,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
                     <StackPanel>
-                        <ToggleButton x:Name="BatchHeader" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}" AutomationProperties.Name="{Binding Header,RelativeSource={RelativeSource TemplatedParent}}">
+                        <ToggleButton x:Name="BatchHeader" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
                             <ToggleButton.Style>
                                 <Style TargetType="ToggleButton">
                                     <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>

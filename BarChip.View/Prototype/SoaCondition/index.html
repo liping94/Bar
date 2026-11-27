@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOA 测试条件 · BarChip</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.45 "Microsoft YaHei UI", Inter, system-ui, sans-serif;
+      --page: #191a1d;
+      --surface: #232529;
+      --rail: #202226;
+      --header: #2b2e33;
+      --input: #303339;
+      --hover: #3c4149;
+      --text: #eef0f3;
+      --muted: #adb5c1;
+      --accent: #91bfff;
+      --primary: #2f6fc2;
+      --primary-hover: #3b7bce;
+      --selection: #263b55;
+      --selection-text: #e0edff;
+      --preview: #1e2a3b;
+      --plot-line: #86b9ff;
+      --plot-grid: #39495e;
+      --plot-fill: #4c93ee32;
+      --danger: #ff9299;
+      --warning: #fbbf24;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --page: #eef1f5;
+      --surface: #fff;
+      --rail: #f7f8fa;
+      --header: #edf0f5;
+      --input: #edf0f4;
+      --hover: #e0e6ef;
+      --text: #242c36;
+      --muted: #586779;
+      --accent: #265ea7;
+      --primary: #2867bc;
+      --primary-hover: #2057a2;
+      --selection: #e3edfb;
+      --selection-text: #204e89;
+      --preview: #edf4ff;
+      --plot-line: #286bc5;
+      --plot-grid: #cddcee;
+      --plot-fill: #5288d62a;
+      --danger: #b52e40;
+      --warning: #805600;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--text); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 20px; font-weight: 650; }
+    h2 { font-size: 16px; font-weight: 650; }
+    h3 { font-size: 13px; font-weight: 600; }
+    button, input, select { font: inherit; }
+    button, input[type="number"], select {
+      min-height: 32px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--input);
+      color: var(--text);
+    }
+    button { padding: 5px 12px; cursor: pointer; }
+    button:hover, select:hover { background: var(--hover); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    fieldset:disabled { opacity: .48; }
+    :disabled { cursor: default !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .shell {
+      display: grid;
+      grid-template: auto 1fr / 168px minmax(0, 1fr);
+      gap: 12px 16px;
+      width: min(100%, 1540px);
+      min-height: 100vh;
+      margin-inline: auto;
+      padding: 12px 20px 24px;
+    }
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+    }
+    .actions { display: flex; gap: 8px; }
+    .actions button { min-height: 34px; font-size: 13px; }
+    .primary { min-width: 104px; background: var(--primary); color: #fff; font-weight: 600; }
+    .primary:hover { background: var(--primary-hover); }
+    .stations, .panel, .tabs { border-radius: 8px; background: var(--surface); }
+    .stations { padding: 13px 10px; background: var(--rail); }
+    .station-heading { margin: 1px 6px 10px; color: var(--muted); font-size: 13px; }
+    .station-list { display: grid; gap: 4px; }
+    .station {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 38px;
+      background: transparent;
+      text-align: start;
+      white-space: nowrap;
+    }
+    .station[aria-pressed="true"] { background: var(--selection); color: var(--selection-text); font-weight: 600; }
+    .station[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--selection), var(--accent) 10%); }
+    .station[aria-pressed="true"]::before {
+      content: "";
+      position: absolute;
+      inset: 9px auto 9px 0;
+      width: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .station-icon {
+      flex: 0 0 13px;
+      height: 11px;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      box-shadow: inset 0 -3px 0 -2px currentColor;
+      opacity: .75;
+    }
+    .dirty-mark { margin-inline-start: auto; color: var(--warning); font-weight: 700; }
+    main { min-width: 0; }
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .tabs span {
+      display: flex;
+      align-items: center;
+      min-height: 34px;
+      padding-inline: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .tabs .current-tab {
+      background: var(--selection);
+      color: var(--selection-text);
+      border-radius: 5px;
+      box-shadow: inset 0 -2px var(--accent);
+      font-weight: 650;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    .panel { min-width: 0; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 52px;
+      padding: 8px 16px;
+    }
+    .scan-panel {
+      grid-column: 1 / -1;
+      container: scan / inline-size;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface), var(--accent) 4%), var(--surface) 134px);
+    }
+    .scan-panel > .panel-head { padding-inline: 18px; }
+    .scan-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+      align-items: stretch;
+      gap: 18px;
+      padding: 0 14px 14px 18px;
+    }
+    .scan-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: 16px;
+      padding-block: 5px 2px;
+    }
+    .scan-group { min-width: 0; }
+    .scan-group > h3 { margin-bottom: 7px; color: var(--accent); }
+    .field-rows { display: grid; gap: 6px; min-width: 0; }
+    .field { display: grid; gap: 4px; min-width: 0; }
+    .scan-fields .field {
+      grid-template-columns: 76px minmax(0, 1fr) 22px;
+      gap: 0 6px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .scan-fields .field > label { font-size: 12px; }
+    .scan-fields .field > select, .scan-fields .field > .error { grid-column: 2 / -1; }
+    .scan-fields .error { margin-top: 3px; }
+    input[type="number"], select { width: 100%; }
+    select { padding: 4px 8px; }
+    input[type="number"] {
+      appearance: textfield;
+      padding: 4px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+    .unit { color: var(--muted); font-size: 11px; }
+    input[type="number"]:hover, input[type="number"]:focus { background: var(--hover); }
+    .error { color: var(--danger); font-size: 12px; overflow-wrap: anywhere; }
+    [aria-invalid="true"] { box-shadow: inset 0 -2px var(--danger); }
+    .switch {
+      display: inline-flex;
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .switch input {
+      appearance: none;
+      position: relative;
+      width: 34px;
+      height: 19px;
+      margin: 0;
+      border-radius: 10px;
+      background: var(--hover);
+      cursor: pointer;
+    }
+    .switch input::after {
+      content: "";
+      position: absolute;
+      inset: 3px auto 3px 3px;
+      width: 13px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .switch input:checked { background: var(--primary); }
+    .switch input:checked::after { transform: translateX(15px); background: #fff; }
+    .switch:hover input:not(:checked) { background: color-mix(in srgb, var(--hover), var(--muted) 15%); }
+    .switch:hover input:checked { background: var(--primary-hover); }
+    .preview {
+      display: grid;
+      grid-template-rows: auto minmax(152px, 1fr) 26px;
+      min-width: 0;
+      min-height: 249px;
+      padding: 12px 14px 9px;
+      border-radius: 7px;
+      background: radial-gradient(ellipse at 72% 5%, color-mix(in srgb, var(--preview), var(--accent) 8%), transparent 75%), var(--preview);
+    }
+    .preview-head, .preview-footer { display: flex; align-items: center; gap: 8px; }
+    .preview-head { justify-content: space-between; flex-wrap: wrap; }
+    .preview-head h3 { color: var(--selection-text); }
+    .preview-metric { display: flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: 11px; }
+    .preview-count { color: var(--text); font: 650 23px/1.1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    .plot { position: relative; min-width: 0; }
+    .plot canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .plot-message {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    .preview-footer { min-height: 26px; color: var(--muted); font-size: 12px; }
+    .timing-preview { width: 50px; height: 16px; flex: 0 0 50px; }
+    .calculations {
+      container: calculations / inline-size;
+      --calc-columns: minmax(110px, 1.05fr) minmax(97px, .92fr) minmax(62px, .63fr) minmax(134px, 1.38fr);
+    }
+    .calc-columns, .calculation {
+      display: grid;
+      grid-template-columns: var(--calc-columns);
+      gap: 8px;
+      padding-inline: 12px;
+    }
+    .list-inset {
+      margin-inline: 12px;
+      margin-bottom: 10px;
+      background: color-mix(in srgb, var(--surface), var(--rail) 65%);
+      border-radius: 6px;
+      overflow: clip;
+    }
+    .calc-columns, .point-table thead th {
+      background: var(--header);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .calc-columns { padding-block: 6px; }
+    .calc-columns span:last-child { grid-column: 3 / -1; }
+    .calculation { align-items: start; padding-block: 10px; font-size: 13px; }
+    .calculation:nth-child(even), .point-table tbody tr:nth-child(even) { background: var(--surface); }
+    .calculation h3 { padding-block: 7px 3px; }
+    .range {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 21px;
+      gap: 4px;
+      align-items: start;
+    }
+    .range-separator, .range-unit { color: var(--muted); padding-top: 7px; }
+    .range-unit { font-size: 11px; }
+    .point-list { max-height: 238px; overflow: auto; scroll-padding-top: 30px; }
+    .point-table { width: 100%; table-layout: fixed; border-spacing: 0; }
+    .point-table th, .point-table td { padding: 5px 12px; text-align: start; }
+    .point-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding-block: 6px;
+    }
+    .point-table tbody th, .point-table tbody td { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; vertical-align: top; }
+    .point-table tbody th { font-weight: 500; }
+    .point-table tbody th[scope="row"] { padding-block-start: 10px; }
+    .point-table tbody tr:focus-within { background: color-mix(in srgb, var(--surface), var(--selection) 55%); }
+    .point-table th:last-child, .point-table td:last-child { width: 51px; text-align: end; }
+    .point-table thead th:nth-child(2) { width: 41%; }
+    .point-table .field { max-width: 128px; }
+    .point-table input[type="number"] { min-height: 29px; }
+    .delete-point {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      min-height: 28px;
+      padding: 0;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--input), transparent 32%);
+    }
+    .delete-point:hover, .delete-point:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--surface), var(--danger) 16%); }
+    .trash-icon {
+      position: relative;
+      width: 9px;
+      height: 10px;
+      margin-top: 4px;
+      border: 1.5px solid currentColor;
+      border-radius: 0 0 2px 2px;
+    }
+    .trash-icon::before, .trash-icon::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 1.5px;
+      border-radius: 1px;
+      background: currentColor;
+    }
+    .trash-icon::before { width: 13px; top: -3.5px; }
+    .trash-icon::after { width: 5px; top: -5.5px; }
+    .add-point { min-height: 29px; padding-inline: 8px 10px; background: var(--selection); color: var(--selection-text); font-size: 12px; }
+    .add-point:hover { background: color-mix(in srgb, var(--selection), var(--accent) 19%); }
+    .empty-row td:last-child { width: auto; padding-block: 12px; color: var(--muted); text-align: center; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      inset-inline-end: 20px;
+      z-index: 2;
+      max-width: calc(100% - 40px);
+      padding: 10px 14px;
+      border-radius: 6px;
+      background: var(--header);
+      box-shadow: 0 6px 24px #0004;
+    }
+    @media (max-width: 1120px) {
+      .shell { grid-template-columns: 142px minmax(0, 1fr); padding-inline: 14px; gap: 10px 12px; }
+    }
+    @media (max-width: 1010px) {
+      .shell { grid-template: auto auto 1fr / minmax(0, 1fr); }
+      .topbar { grid-column: auto; }
+      .stations { display: flex; align-items: center; gap: 10px; padding: 5px 8px; }
+      .station-heading { margin: 0 2px; }
+      .station-list { display: flex; flex-wrap: wrap; }
+      .station { width: auto; min-height: 32px; }
+    }
+    @media (max-width: 780px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @container scan (max-width: 752px) {
+      .scan-body { grid-template-columns: minmax(0, 1fr); }
+      .preview { min-height: 231px; }
+    }
+    @container scan (max-width: 455px) {
+      .scan-body { padding-inline: 12px; gap: 14px; }
+      .scan-panel > .panel-head { padding-inline: 14px; }
+      .scan-fields { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+    }
+    @container calculations (max-width: 465px) {
+      .calc-columns { display: none; }
+      .calculation { grid-template-columns: minmax(80px, 1fr) minmax(57px, .65fr) minmax(0, 1.6fr); gap: 5px 7px; }
+      .calculation h3 { grid-column: 1 / -1; padding: 0; }
+    }
+    @container calculations (max-width: 368px) {
+      .calculation { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+      .range { grid-column: 1 / -1; }
+    }
+    @media (max-width: 550px) {
+      .shell { padding: 8px 9px 14px; }
+      .tabs span:not(.current-tab) { display: none; }
+      .point-table th, .point-table td { padding-inline: 8px; }
+      .point-table th:last-child, .point-table td:last-child { width: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <h1>测试参数</h1>
+      <div class="actions">
+        <button type="button" id="theme">浅色主题</button>
+        <button type="submit" class="primary" form="soa-form" aria-keyshortcuts="Control+S" title="保存全部（Ctrl+S）">保存全部</button>
+      </div>
+    </header>
+
+    <aside class="stations" aria-labelledby="station-heading">
+      <h2 class="station-heading" id="station-heading">工位</h2>
+      <div class="station-list">
+        <button class="station" type="button" data-station="left" aria-pressed="true"><span class="station-icon" aria-hidden="true"></span>左载台<span class="dirty-mark" aria-hidden="true" hidden>*</span></button>
+        <button class="station" type="button" data-station="right" aria-pressed="false"><span class="station-icon" aria-hidden="true"></span>右载台<span class="dirty-mark" aria-hidden="true" hidden>*</span></button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="tabs" role="group" aria-label="测试参数页签">
+        <span>测试条件</span>
+        <span>计量点条件</span>
+        <span>光谱测试条件</span>
+        <span>EA 测试条件</span>
+        <span class="current-tab" aria-current="page">SOA 测试条件</span>
+        <span>IRVR 测试条件</span>
+        <span>温度条件</span>
+        <span>合格条件</span>
+        <span>参数分档规格</span>
+        <span>曲线坐标</span>
+      </div>
+
+      <form class="workspace" id="soa-form" novalidate>
+        <section class="panel scan-panel" aria-labelledby="scan-heading">
+          <header class="panel-head">
+            <h2 id="scan-heading">SOA 扫描</h2>
+            <label class="switch"><input type="checkbox" name="scan-enabled" role="switch">启用扫描</label>
+          </header>
+          <div class="scan-body">
+            <fieldset class="scan-fields" data-when="scan-enabled:true">
+              <legend class="sr-only">扫描参数</legend>
+              <div class="scan-group">
+                <h3>扫描电流</h3>
+                <div class="field-rows" id="scan-current"></div>
+              </div>
+              <div class="scan-group">
+                <h3>扫描时序</h3>
+                <div class="field-rows">
+                  <div id="scan-mode-field"></div>
+                  <div id="continuous-timing" data-when="scan-mode:continuous"></div>
+                  <div class="field-rows" id="pulse-timing" data-when="scan-mode:pulse"></div>
+                </div>
+              </div>
+              <div class="scan-group">
+                <h3>LD 电源</h3>
+                <div class="field-rows" id="ld-fields"></div>
+              </div>
+              <div class="scan-group">
+                <h3>EA 偏置</h3>
+                <div class="field-rows" id="ea-fields"></div>
+              </div>
+            </fieldset>
+            <section class="preview" aria-labelledby="preview-heading">
+              <header class="preview-head">
+                <h3 id="preview-heading">扫描预览</h3>
+                <p class="preview-metric">预计点数 <output class="preview-count" id="preview-count">–</output></p>
+              </header>
+              <div class="plot" id="scan-plot">
+                <canvas id="scan-trace" role="img" aria-label="扫描电流阶梯"></canvas>
+                <p class="plot-message" id="preview-message" hidden></p>
+              </div>
+              <div class="preview-footer" id="preview-footer">
+                <canvas class="timing-preview" id="timing-trace" aria-hidden="true"></canvas>
+                <span id="preview-timing"></span>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="calculation-heading">
+          <header class="panel-head"><h2 id="calculation-heading">计算条件</h2></header>
+          <div class="calculations list-inset">
+            <div class="calc-columns" aria-hidden="true"><span>项目</span><span>算法</span><span>计算区间</span></div>
+            <div id="calculations"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="points-heading">
+          <header class="panel-head">
+            <h2 id="points-heading">定点测试</h2>
+            <button class="add-point" id="add-point" type="button">＋ 添加定点</button>
+          </header>
+          <div class="point-list list-inset">
+            <table class="point-table" aria-labelledby="points-heading">
+              <thead>
+                <tr>
+                  <th scope="col">输出项</th>
+                  <th scope="col">指定电流 <span class="unit">(mA)</span></th>
+                  <th scope="col"><span class="sr-only">操作</span></th>
+                </tr>
+              </thead>
+              <tbody id="point-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+  <template id="empty-points"><tr class="empty-row"><td colspan="3">暂无定点</td></tr></template>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>
+    const form = document.getElementById('soa-form');
+    const byId = id => document.getElementById(id);
+    const stations = { left: '左载台', right: '右载台' };
+    const calculations = [
+      { id: 'lipo', title: 'LiPo 功率线性度', algorithms: [['ln', 'Ln 算法'], ['se-ratio', 'Se2/Se1']], start: '5' },
+      { id: 'kink', title: '前光 Kink 拐点', algorithms: [['polynomial', '多阶拟合法'], ['derivative', '微分法']], start: '5' },
+      { id: 'rs', title: 'Rs 电阻', algorithms: [['two-point', '两点法'], ['linear', '线性拟合法']], start: '20' }
+    ];
+    function numberField(id, label, unit, { accessibleLabel = label, compact = false, min, positive = false } = {}) {
+      return `<div class="field">
+        <label for="${id}"${compact ? ' class="sr-only"' : ''}>${accessibleLabel}</label>
+        <input type="number" id="${id}" name="${id}" step="any" required
+          ${min !== undefined ? `min="${min}"` : ''} ${positive ? 'data-positive' : ''}
+          aria-describedby="${unit ? `${id}-unit ` : ''}${id}-error">
+        ${unit ? `<span class="unit" id="${id}-unit">${unit}</span>` : ''}
+        <span class="error" id="${id}-error" hidden></span>
+      </div>`;
+    }
+
+    function selectField(name, label, options, compact = false) {
+      return `<div class="field">
+        <label for="${name}"${compact ? ' class="sr-only"' : ''}>${label}</label>
+        <select id="${name}" name="${name}">
+          ${options.map(([value, title]) => `<option value="${value}">${title}</option>`).join('')}
+        </select>
+      </div>`;
+    }
+
+    function rangeFields(calculation, basis, unit, label) {
+      const id = `${calculation.id}-${basis}`;
+      const endField = (key, end) => numberField(`${id}-${key}`, end, '', {
+        accessibleLabel: `${calculation.title} ${label}${end}（${unit}）`, compact: true, min: 0
+      });
+      return `<div class="range" data-when="${calculation.id}-basis:${basis}">
+        ${endField('start', '下限')}
+        <span class="range-separator" aria-hidden="true">–</span>
+        ${endField('end', '上限')}
+        <span class="range-unit" aria-hidden="true">${unit}</span>
+      </div>`;
+    }
+
+    function calculationRow(calculation) {
+      const { id, title, algorithms } = calculation;
+      return `<section class="calculation" aria-labelledby="${id}-heading">
+        <h3 id="${id}-heading">${title}</h3>
+        ${selectField(`${id}-algorithm`, `${title}算法`, algorithms, true)}
+        ${selectField(`${id}-basis`, `${title}区间依据`, [['current', '电流'], ['power', '功率']], true)}
+        ${rangeFields(calculation, 'current', 'mA', '电流区间')}
+        ${rangeFields(calculation, 'power', 'mW', '功率区间')}
+      </section>`;
+    }
+
+    const nonnegative = { min: 0 };
+    const positive = { positive: true };
+    byId('scan-current').innerHTML =
+      numberField('scan-start', '起始电流', 'mA', nonnegative) +
+      numberField('scan-end', '终止电流', 'mA', nonnegative) +
+      numberField('scan-step', '电流步长', 'mA', positive);
+    byId('scan-mode-field').innerHTML = selectField('scan-mode', '扫描模式', [['continuous', '连续扫描'], ['pulse', '脉冲扫描']]);
+    byId('continuous-timing').innerHTML = numberField('continuous-period', '连续扫描周期', 'μs', positive);
+    byId('pulse-timing').innerHTML = numberField('pulse-width', '脉冲宽度', 'μs', positive) + numberField('pulse-period', '脉冲周期', 'μs', positive);
+    byId('ld-fields').innerHTML = numberField('ld-current', 'LD 电流', 'mA', nonnegative) +
+      selectField('current-range', '电流源量程', [['100mA', '100 mA'], ['1A', '1 A']]);
+    byId('ea-fields').innerHTML = selectField('ea-mode', 'EA 状态', [['floating', '悬空测试'], ['biased', '非悬空测试']]) +
+      `<div data-when="ea-mode:biased">${numberField('ea-voltage', 'EA 电压', 'V')}</div>`;
+    byId('calculations').innerHTML = calculations.map(calculationRow).join('');
+
+    const stationButtons = [...document.querySelectorAll('[data-station]')];
+    const conditionalRegions = [...form.querySelectorAll('[data-when]')];
+    const pointRows = byId('point-rows');
+    const addPointButton = byId('add-point');
+
+    function conditionMatches(region, draft) {
+      const [key, value] = region.dataset.when.split(':');
+      return String(draft[key]) === value;
+    }
+
+    const numericFields = [...form.querySelectorAll('input[type="number"]')].map(input => ({
+      key: input.name,
+      rules: { min: input.min === '' ? undefined : Number(input.min), positive: input.hasAttribute('data-positive') },
+      regions: conditionalRegions.filter(region => region.contains(input))
+    }));
+
+    function sample(station) {
+      const draft = {
+        'scan-enabled': true, 'scan-start': '0', 'scan-step': '1', 'scan-end': station === 'left' ? '80' : '100',
+        'scan-mode': 'continuous', 'continuous-period': '2000', 'pulse-width': '200', 'pulse-period': '2000',
+        'ld-current': '0', 'current-range': '100mA', 'ea-mode': 'biased', 'ea-voltage': '20',
+        points: [1, 2, 3, 4].map(index => ({ index, current: '20' })), nextPointIndex: 5
+      };
+      for (const { id, algorithms, start } of calculations) {
+        draft[`${id}-algorithm`] = algorithms[0][0];
+        draft[`${id}-basis`] = 'current';
+        draft[`${id}-current-start`] = start;
+        draft[`${id}-current-end`] = '80';
+        draft[`${id}-power-start`] = '2.00';
+        draft[`${id}-power-end`] = '10.00';
+      }
+      return draft;
+    }
+
+    const storageKey = 'barchip-soa-condition-prototype-v2';
+    let selectedStation = 'left';
+    let saveAttempted = false;
+    let toastTimer;
+
+    function loadSaved() {
+      let stored;
+      try {
+        localStorage.removeItem('barchip-soa-condition-prototype-v1');
+        stored = JSON.parse(localStorage.getItem(storageKey));
+      }
+      catch { /* 浏览器可能禁用文件页面的存储。 */ }
+      const initial = {};
+      for (const station of Object.keys(stations)) {
+        const draft = sample(station);
+        const storedDraft = stored?.[station];
+        for (const [key, initialValue] of Object.entries(draft)) {
+          const control = form.elements.namedItem(key);
+          const value = storedDraft?.[key];
+          if (!control || typeof value !== typeof initialValue) continue;
+          if (control instanceof HTMLSelectElement && ![...control.options].some(option => option.value === value)) continue;
+          if (control instanceof HTMLInputElement && control.type === 'number') {
+            control.value = value;
+            if (control.value !== value) continue;
+          }
+          draft[key] = value;
+        }
+        const points = storedDraft?.points;
+        const nextIndex = storedDraft?.nextPointIndex;
+        if (Array.isArray(points) && Number.isSafeInteger(nextIndex) && nextIndex > 0) {
+          const validPoints = points.every(point => point && Number.isSafeInteger(point.index) &&
+            point.index > 0 && point.index < nextIndex && Number.isFinite(point.current) && point.current >= 0);
+          if (validPoints && new Set(points.map(point => point.index)).size === points.length) {
+            draft.points = points.map(({ index, current }) => ({ index, current: String(current) }));
+            draft.nextPointIndex = nextIndex;
+          }
+        }
+        initial[station] = draft;
+      }
+      return initial;
+    }
+
+    let saved = loadSaved();
+    const drafts = structuredClone(saved);
+
+    function refreshStations() {
+      for (const button of stationButtons) {
+        const key = button.dataset.station;
+        const dirty = JSON.stringify(drafts[key]) !== JSON.stringify(saved[key]);
+        button.setAttribute('aria-pressed', String(key === selectedStation));
+        button.setAttribute('aria-label', dirty ? `${stations[key]}，有未保存的修改` : stations[key]);
+        button.querySelector('.dirty-mark').hidden = !dirty;
+      }
+    }
+
+    function refreshRegions(draft) {
+      for (const region of conditionalRegions) {
+        const active = conditionMatches(region, draft);
+        if (region instanceof HTMLFieldSetElement) region.disabled = !active;
+        else region.hidden = !active;
+      }
+    }
+
+    function numberError(value, { min, positive }) {
+      const number = Number(value);
+      if (value === '' || !Number.isFinite(number)) return '请输入有效数值';
+      if (positive && number <= 0) return '须大于 0';
+      if (min !== undefined && number < min) return `须大于或等于 ${min}`;
+      return '';
+    }
+
+    function errorsFor(draft) {
+      const errors = {};
+      for (const { key, rules, regions } of numericFields) {
+        if (!regions.every(region => conditionMatches(region, draft))) continue;
+        const message = numberError(draft[key], rules);
+        if (message) errors[key] = message;
+      }
+
+      // 区间比较只在对应条件生效且两端均为有效数值时进行。
+      function checkOrder(start, end, message, allowEqual = false) {
+        if (errors[start] || errors[end]) return;
+        const delta = Number(draft[end]) - Number(draft[start]);
+        if (delta < 0 || (!allowEqual && delta === 0)) errors[end] = message;
+      }
+
+      if (draft['scan-enabled']) {
+        checkOrder('scan-start', 'scan-end', '须大于起始电流');
+        if (draft['scan-mode'] === 'pulse') checkOrder('pulse-width', 'pulse-period', '不得小于脉冲宽度', true);
+      }
+      for (const { id } of calculations) {
+        const range = `${id}-${draft[`${id}-basis`]}`;
+        checkOrder(`${range}-start`, `${range}-end`, '上限须大于下限');
+      }
+      for (const { index, current } of draft.points) {
+        const message = numberError(current, nonnegative);
+        if (message) errors[`point-${index}`] = message;
+      }
+      return errors;
+    }
+
+    const scanTrace = byId('scan-trace');
+    const timingTrace = byId('timing-trace');
+    const formatCount = new Intl.NumberFormat('zh-CN');
+    const decimal = new Intl.NumberFormat('zh-CN', { maximumSignificantDigits: 7 });
+    const scientific = new Intl.NumberFormat('zh-CN', { notation: 'scientific', maximumSignificantDigits: 7 });
+    function formatNumber(number) {
+      const magnitude = Math.abs(number);
+      return (magnitude >= 1e7 || (magnitude > 0 && magnitude < .001) ? scientific : decimal).format(number);
+    }
+
+    function canvasFrame(canvas) {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return null;
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+      const style = getComputedStyle(canvas);
+      const color = name => style.getPropertyValue(name).trim();
+      ctx.font = '11px "Microsoft YaHei UI", system-ui, sans-serif';
+      return { ctx, width, height, color };
+    }
+
+    function drawScan(start, end, step, count) {
+      const frame = canvasFrame(scanTrace);
+      if (!frame) return;
+      const { ctx, width, height, color } = frame;
+      const ticks = Array.from({ length: 5 }, (_, i) => start + (end - start) * (i / 4));
+      const labels = ticks.map(formatNumber);
+      const left = Math.max(29, ...labels.map(label => ctx.measureText(label).width + 9));
+      const right = width - 9;
+      const top = 29;
+      const bottom = height - 27;
+      const x = index => left + (right - left) * (index / Math.max(1, count - 1));
+      const y = ratio => bottom - (bottom - top) * ratio;
+
+      ctx.fillStyle = color('--muted');
+      ctx.textAlign = 'left';
+      ctx.fillText('电流 (mA)', 0, 16);
+      ctx.textAlign = 'center';
+      ctx.fillText('扫描点', (left + right) / 2, bottom + 19);
+      ctx.textAlign = 'left';
+      ctx.fillText('1', left, bottom + 19);
+      if (count > 1) {
+        ctx.textAlign = 'right';
+        ctx.fillText(formatCount.format(count), right, bottom + 19, (right - left) * .36);
+      }
+      ctx.strokeStyle = color('--plot-grid');
+      ctx.beginPath();
+      labels.forEach((label, i) => {
+        const tickY = Math.round(y(i / 4)) + .5;
+        ctx.textAlign = 'right';
+        ctx.fillText(label, left - 8, tickY + 4);
+        ctx.moveTo(left, tickY);
+        ctx.lineTo(right, tickY);
+      });
+      for (let division = 0; division <= 4; division++) {
+        const tickX = Math.round(left + (right - left) * (division / 4)) + .5;
+        ctx.moveTo(tickX, top);
+        ctx.lineTo(tickX, bottom);
+      }
+      ctx.stroke();
+
+      // 点数很大时仅绘制代表性阶梯，起点和最后一个采样点使用实际配置值。
+      const intervals = Math.min(count - 1, 16);
+      const coordinates = [[left, bottom]];
+      for (let i = 1; i <= intervals; i++) {
+        const index = Math.round((count - 1) * (i / intervals));
+        const nextX = x(index);
+        const nextY = y(Math.min(1, (index * step) / (end - start)));
+        coordinates.push([nextX, coordinates.at(-1)[1]], [nextX, nextY]);
+      }
+      const line = new Path2D();
+      coordinates.forEach(([px, py], index) => {
+        if (index === 0) line.moveTo(px, py);
+        else line.lineTo(px, py);
+      });
+      const [lastX, lastY] = coordinates.at(-1);
+      const fill = new Path2D(line);
+      fill.lineTo(lastX, bottom);
+      fill.lineTo(left, bottom);
+      fill.closePath();
+      ctx.fillStyle = color('--plot-fill');
+      ctx.fill(fill);
+      ctx.strokeStyle = color('--plot-line');
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.8;
+      ctx.stroke(line);
+      ctx.fillStyle = color('--plot-line');
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawTiming(duty) {
+      const frame = canvasFrame(timingTrace);
+      if (!frame) return;
+      const { ctx, width, color } = frame;
+      ctx.beginPath();
+      if (duty === 1) {
+        ctx.moveTo(1, 8);
+        ctx.lineTo(width - 1, 8);
+      } else {
+        const period = (width - 2) / 2;
+        ctx.moveTo(1, 4);
+        for (let index = 0; index < 2; index++) {
+          const start = 1 + index * period;
+          ctx.lineTo(start, 4);
+          ctx.lineTo(start + period * duty, 4);
+          ctx.lineTo(start + period * duty, 12);
+          ctx.lineTo(start + period, 12);
+        }
+      }
+      ctx.strokeStyle = color('--plot-line');
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    function refreshPreview(draft, errors) {
+      const enabled = draft['scan-enabled'];
+      const [start, end, step] = ['scan-start', 'scan-end', 'scan-step'].map(key => Number(draft[key]));
+      const validCurrent = !errors['scan-start'] && !errors['scan-end'] && !errors['scan-step'];
+      const intervals = (end - start) / step;
+      // 容忍浮点除法略低于整数的情况，例如 0.3 / 0.1。
+      const rounded = Math.round(intervals);
+      const wholeSteps = Math.abs(intervals - rounded) <= Math.min(1e-7, intervals * Number.EPSILON * 4)
+        ? rounded : Math.floor(intervals);
+      const count = wholeSteps + 1;
+      const canDraw = enabled && validCurrent && Number.isSafeInteger(count);
+      const message = byId('preview-message');
+      scanTrace.hidden = !canDraw;
+      message.hidden = canDraw;
+      byId('preview-count').textContent = canDraw ? formatCount.format(count) : '–';
+      if (canDraw) {
+        scanTrace.setAttribute('aria-label', `扫描电流从 ${formatNumber(start)} mA 开始，步长 ${formatNumber(step)} mA，预计 ${formatCount.format(count)} 点`);
+        drawScan(start, end, step, count);
+      } else {
+        message.textContent = !enabled ? '扫描已停用' : validCurrent ? '点数超出预览范围' : '等待有效的扫描电流';
+      }
+
+      const pulse = draft['scan-mode'] === 'pulse';
+      const validTiming = pulse ? !errors['pulse-width'] && !errors['pulse-period'] : !errors['continuous-period'];
+      byId('preview-footer').hidden = !enabled || !validTiming;
+      if (!enabled || !validTiming) return;
+      const duty = pulse ? Number(draft['pulse-width']) / Number(draft['pulse-period']) : 1;
+      byId('preview-timing').textContent = pulse
+        ? `脉冲占空比 ${formatNumber(duty * 100)}%`
+        : `连续扫描 · 周期 ${formatNumber(Number(draft['continuous-period']))} μs`;
+      drawTiming(duty);
+    }
+
+    function showErrors(errors, reveal = false) {
+      for (const input of form.querySelectorAll('input[type="number"]')) {
+        const error = byId(`${input.id}-error`);
+        const message = (reveal || !error.hidden) ? errors[input.name] : undefined;
+        error.textContent = message ?? '';
+        error.hidden = !message;
+        if (message) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+    }
+
+    function pointOutputs(index) {
+      return `Po${index} / Vf${index} / Im${index}`;
+    }
+
+    function createPointRow({ index, current }) {
+      const row = document.createElement('tr');
+      const outputs = pointOutputs(index);
+      row.dataset.index = index;
+      row.innerHTML = `
+        <th scope="row">${outputs}</th>
+        <td>${numberField(`point-${index}`, '指定电流', '', {
+          ...nonnegative, compact: true, accessibleLabel: `${outputs} 的指定电流（mA）`
+        })}</td>
+        <td><button type="button" class="delete-point" title="删除定点" aria-label="删除 ${outputs}">
+          <span class="trash-icon" aria-hidden="true"></span>
+        </button></td>`;
+      row.querySelector('input').value = current;
+      return row;
+    }
+
+    function showEmptyPoints() {
+      pointRows.replaceChildren(byId('empty-points').content.cloneNode(true));
+    }
+
+    function renderPoints() {
+      const { points } = drafts[selectedStation];
+      if (points.length) pointRows.replaceChildren(...points.map(createPointRow));
+      else showEmptyPoints();
+    }
+
+    addPointButton.addEventListener('click', () => {
+      const draft = drafts[selectedStation];
+      if (!draft.points.length) pointRows.replaceChildren();
+      // 编号随定点保存。删除一行后，剩余输出仍使用各自原来的编号。
+      const point = { index: draft.nextPointIndex++, current: '' };
+      draft.points.push(point);
+      const row = createPointRow(point);
+      pointRows.append(row);
+      row.querySelector('input').focus();
+      refreshStations();
+    });
+
+    pointRows.addEventListener('click', ({ target }) => {
+      const button = target.closest('.delete-point');
+      if (!button) return;
+      const row = button.closest('tr');
+      const { points } = drafts[selectedStation];
+      const position = points.findIndex(point => point.index === Number(row.dataset.index));
+      const point = points[position];
+      if (!point) return;
+      if (!window.confirm(`删除定点 ${pointOutputs(point.index)}？`)) return;
+      points.splice(position, 1);
+      row.remove();
+      if (!points.length) showEmptyPoints();
+      refreshStations();
+      const next = points[position] ?? points.at(-1);
+      (next ? byId(`point-${next.index}`) : addPointButton).focus();
+    });
+
+    function showStation(key) {
+      selectedStation = key;
+      const draft = drafts[key];
+      for (const [name, value] of Object.entries(draft)) {
+        const control = form.elements.namedItem(name);
+        if (!control) continue;
+        if (control.type === 'checkbox') control.checked = value;
+        else control.value = value;
+      }
+      refreshRegions(draft);
+      renderPoints();
+      showErrors({});
+      const errors = errorsFor(draft);
+      if (saveAttempted) showErrors(errors, true);
+      refreshPreview(draft, errors);
+      pointRows.closest('.point-list').scrollTop = 0;
+      refreshStations();
+    }
+
+    function announce(message) {
+      const toast = byId('toast');
+      clearTimeout(toastTimer);
+      toast.hidden = false;
+      toast.textContent = message;
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 3600);
+    }
+
+    for (const button of stationButtons) {
+      button.addEventListener('click', () => showStation(button.dataset.station));
+    }
+
+    form.addEventListener('input', ({ target }) => {
+      const draft = drafts[selectedStation];
+      const pointRow = target.closest('#point-rows tr');
+      if (pointRow) {
+        const point = draft.points.find(item => item.index === Number(pointRow.dataset.index));
+        if (point) point.current = target.value;
+      } else {
+        draft[target.name] = target.type === 'checkbox' ? target.checked : target.value;
+      }
+      if (target instanceof HTMLSelectElement || target.type === 'checkbox') refreshRegions(draft);
+      const errors = errorsFor(draft);
+      showErrors(errors, saveAttempted);
+      if (target.closest('.scan-panel')) refreshPreview(draft, errors);
+      refreshStations();
+    });
+
+    form.addEventListener('focusout', ({ target }) => {
+      if (target.type !== 'number') return;
+      const errors = errorsFor(drafts[selectedStation]);
+      const error = byId(`${target.id}-error`);
+      if (errors[target.name]) error.hidden = false;
+      showErrors(errors, saveAttempted);
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      clearTimeout(toastTimer);
+      byId('toast').hidden = true;
+      saveAttempted = true;
+      const validationOrder = [selectedStation, ...Object.keys(stations).filter(key => key !== selectedStation)];
+      for (const station of validationOrder) {
+        const errors = errorsFor(drafts[station]);
+        if (Object.keys(errors).length) {
+          showStation(station);
+          form.querySelector('[aria-invalid="true"]').focus();
+          return;
+        }
+      }
+      try {
+        const stored = Object.fromEntries(Object.entries(drafts).map(([station, draft]) => [station, {
+          ...draft, points: draft.points.map(({ index, current }) => ({ index, current: Number(current) }))
+        }]));
+        localStorage.setItem(storageKey, JSON.stringify(stored));
+        saved = structuredClone(drafts);
+        saveAttempted = false;
+        refreshStations();
+        announce('已保存到当前浏览器');
+      } catch {
+        announce('浏览器存储不可用，修改暂留在本页');
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    byId('theme').addEventListener('click', ({ currentTarget }) => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      currentTarget.textContent = next === 'dark' ? '浅色主题' : '深色主题';
+      const draft = drafts[selectedStation];
+      refreshPreview(draft, errorsFor(draft));
+    });
+
+    showStation(selectedStation);
+    new ResizeObserver(() => {
+      const draft = drafts[selectedStation];
+      refreshPreview(draft, errorsFor(draft));
+    }).observe(byId('scan-plot'));
+  </script>
+</body>
+</html>

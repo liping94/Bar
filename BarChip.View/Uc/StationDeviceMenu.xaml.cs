@@ -1,4 +1,4 @@
-using System.Collections;
+using BarChip.View.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -7,49 +7,37 @@ using System.Windows.Threading;
 
 namespace BarChip.View.Uc;
 
-/// <summary>工位设备的单击选择菜单；设备变更通过调用方命令处理。</summary>
+/// <summary>在添加按钮旁承载设备候选，管理浮层的定位、键盘焦点及关闭。</summary>
 public partial class StationDeviceMenu : UserControl
 {
     private ScrollViewer? _scrollViewer;
-    public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource), typeof(IEnumerable), typeof(StationDeviceMenu));
-    public static readonly DependencyProperty SelectDeviceCommandProperty = DependencyProperty.Register(nameof(SelectDeviceCommand), typeof(ICommand), typeof(StationDeviceMenu));
+    public static readonly DependencyProperty CandidatesProperty = DependencyProperty.Register(nameof(Candidates), typeof(StationDeviceCandidatesViewModel), typeof(StationDeviceMenu));
+    public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(nameof(IsOpen), typeof(bool), typeof(StationDeviceMenu));
     public static readonly DependencyProperty HeaderProperty = DependencyProperty.Register(nameof(Header), typeof(string), typeof(StationDeviceMenu), new PropertyMetadata(""));
-    public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(Geometry), typeof(StationDeviceMenu));
 
-    public IEnumerable? ItemsSource { get => (IEnumerable?)GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
-    public ICommand? SelectDeviceCommand { get => (ICommand?)GetValue(SelectDeviceCommandProperty); set => SetValue(SelectDeviceCommandProperty, value); }
+    public StationDeviceCandidatesViewModel? Candidates { get => (StationDeviceCandidatesViewModel?)GetValue(CandidatesProperty); set => SetValue(CandidatesProperty, value); }
+    public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
     public string Header { get => (string)GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-    public Geometry? Icon { get => (Geometry?)GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
-    public StationDeviceMenu()
-    {
-        SetResourceReference(HeaderProperty, "UiAddDevice");
-        InitializeComponent();
-    }
-
-    private void DeviceClicked(object sender, RoutedEventArgs e)
-    {
-        var device = ((FrameworkElement)sender).DataContext;
-        if (SelectDeviceCommand?.CanExecute(device) != true) return;
-        SelectDeviceCommand.Execute(device);
-        CloseMenu();
-    }
+    public StationDeviceMenu() => InitializeComponent();
 
     private void PopupOpened(object sender, EventArgs e) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
     {
         if (DevicePopup.IsOpen) PopupSurface.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }));
 
+    private void PopupClosed(object sender, EventArgs e)
+    {
+        if (IsEnabled && IsVisible && (PopupSurface.IsKeyboardFocusWithin || Keyboard.FocusedElement is null))
+            MenuToggle.Focus();
+    }
+
     private void MenuKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || !DevicePopup.IsOpen) return;
-        CloseMenu(); e.Handled = true;
-    }
-
-    private void CloseMenu()
-    {
-        MenuToggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, false);
+        DismissMenu();
         MenuToggle.Focus();
+        e.Handled = true;
     }
 
     private void MenuLoaded(object sender, RoutedEventArgs e)
@@ -65,10 +53,11 @@ public partial class StationDeviceMenu : UserControl
 
     private void ParentScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (e.VerticalChange != 0 || e.HorizontalChange != 0) DismissMenu();
+        if (ReferenceEquals(e.OriginalSource, _scrollViewer) && (e.VerticalChange != 0 || e.HorizontalChange != 0))
+            DismissMenu();
     }
 
-    private void DismissMenu() => DevicePopup.SetCurrentValue(System.Windows.Controls.Primitives.Popup.IsOpenProperty, false);
+    private void DismissMenu() => SetCurrentValue(IsOpenProperty, false);
 
     private void MenuUnloaded(object sender, RoutedEventArgs e)
     {

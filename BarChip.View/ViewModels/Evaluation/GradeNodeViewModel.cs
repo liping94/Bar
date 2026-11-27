@@ -60,9 +60,9 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     /// </summary>
     public ObservableCollection<GradeNodeViewModel> Children { get; } = new();
     /// <summary>
-    /// 是否展开。
+    /// 分组默认折叠，用户点击后切换展开状态。
     /// </summary>
-    public bool IsExpanded { get; set => SetProperty(ref field, value); } = true;
+    public bool IsExpanded { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 展开或折叠箭头。
     /// </summary>

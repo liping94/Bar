@@ -2,6 +2,7 @@ using BarChip.View.Services.Diagnostics;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -92,6 +93,7 @@ namespace BarChip.View.Views
          DetachChartPage();
          _chartPage = DataContext as OperationViewModel;
          if (_chartPage is null) return;
+         if (!_chartPage.IsStationChartFocused) OperationLayout.SetStationChartItemSize(this, Size.Empty);
          _chartPage.PropertyChanged += OnChartPageChanged;
          SynchronizeChartDialog();
       }
@@ -113,8 +115,25 @@ namespace BarChip.View.Views
       private void OnChartPageChanged(object? sender, PropertyChangedEventArgs e)
       {
          if (e.PropertyName == nameof(OperationViewModel.ExpandedChart)) SynchronizeChartDialog();
-         if (e.PropertyName is nameof(OperationViewModel.StationGroupColumnCount)
-             or nameof(OperationViewModel.ChartStationCount) or nameof(OperationViewModel.FocusedChartStation)) UpdateChartColumns();
+         if (e.PropertyName == nameof(OperationViewModel.FocusedChartStation)) CaptureStationChartItemSize();
+         if (e.PropertyName is nameof(OperationViewModel.ChartStationCount)
+             or nameof(OperationViewModel.FocusedChartStation)) UpdateChartColumns();
+      }
+      /// <summary>
+      /// 工位集合重排前记住当前图表块的实际尺寸，展开只增加排列空间，不拉伸图表。
+      /// </summary>
+      private void CaptureStationChartItemSize()
+      {
+         var station = _chartPage?.FocusedChartStation;
+         var size = station is null ? Size.Empty : FindStationChartPanel(StationChartList, station)?.MeasuredItemSize ?? Size.Empty;
+         OperationLayout.SetStationChartItemSize(this, size);
+      }
+      private static OperationChartPanel? FindStationChartPanel(DependencyObject root, OperationStationViewModel station)
+      {
+         if (root is OperationChartPanel panel && ReferenceEquals(panel.DataContext, station)) return panel;
+         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+            if (FindStationChartPanel(VisualTreeHelper.GetChild(root, index), station) is { } match) return match;
+         return null;
       }
       /// <summary>
       /// 同步展开的图表弹窗。
@@ -170,8 +189,26 @@ namespace BarChip.View.Views
       /// <param name="e">事件参数。</param>
       private void OnChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
       private void OnStationChartListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateChartColumns();
+      /// <summary>拖动只修改覆盖层内部的记录高度，不再改动图表所在的父 Grid 行。</summary>
+      private void OnDockResizeDragDelta(object sender, DragDeltaEventArgs e) => ResizeDock(-e.VerticalChange);
+
+      private void OnDockResizeKeyDown(object sender, KeyEventArgs e)
+      {
+         if (e.Key is not (Key.Up or Key.Down)) return;
+         ResizeDock(e.Key == Key.Up ? 8 : -8);
+         e.Handled = true;
+      }
+
+      private void ResizeDock(double change)
+      {
+         if (DataContext is not OperationViewModel page || !page.IsDockExpanded
+             || page.IsDockMaximized || page.IsMagazineExpanded) return;
+         var maximum = Math.Max(38, WorkArea.ActualHeight - DockSplitter.ActualHeight);
+         var height = Math.Clamp(DockPanel.ActualHeight + change, 38, maximum);
+         page.DockHeight = new GridLength(height);
+      }
       /// <summary>
-      /// 更新图表分栏数。
+      /// 更新图表分栏和工位卡片高度，绘图区高度由工位内的实际滚动视口分配。
       /// </summary>
       private void UpdateChartColumns()
       {
@@ -191,24 +228,11 @@ namespace BarChip.View.Views
                // 多轴图先保证绘图宽度，再换行；不能因为节点多就把图高压缩到不可读。
                var minimumWidth = 350 + Math.Max(0, yAxes - 1) * 24;
                stationPage.StationChartColumnCount = Math.Clamp((int)(availableWidth / minimumWidth), 1, 4);
-               var chartWidth = availableWidth / stationPage.VisibleStationColumnCount / stationPage.StationGroupColumnCount - 60;
-               var dataWidth = Math.Max(200, chartWidth - 90 - yAxes * 34);
-               var stations = stationPage.FocusedChartStation is { } selected ? new[] { selected }
-                  : stationPage.Stations.Where(s => s.ChartGroups.Count > 0).ToArray();
-               var groupRows = stations.Select(s => s.ChartGroups.Chunk(stationPage.StationGroupColumnCount)
-                  // 标题、点位选择和工具栏固定单行，所有组使用相同的标题高度。
-                  .Select(_ => 47d).ToArray()).ToArray();
                var stationRows = stationPage.IsStationChartFocused ? 1 : (int)Math.Ceiling((double)stationPage.ChartStationCount / stationPage.VisibleStationColumnCount);
                var availableHeight = Math.Max(1, StationChartList.ActualHeight - 8);
                // 工位卡片有独立滚动区。节点再多也不把下一行工位推到所有节点之后。
                var panelHeight = Math.Max(310, Math.Floor(availableHeight / Math.Clamp(stationRows, 1, 2)));
                OperationLayout.SetStationPanelHeight(this, panelHeight);
-               var bodyHeight = panelHeight - 42;
-               var twoRowsOverhead = groupRows.Select(rows => rows.Take(2).Sum()).DefaultIfEmpty(94).Max();
-               var visibleRows = groupRows.Any(rows => rows.Length > 1) && bodyHeight >= 440 + twoRowsOverhead ? 2 : 1;
-               var overhead = groupRows.Select(rows => rows.Take(visibleRows).Sum()).DefaultIfEmpty(47).Max();
-               var fittedHeight = (bodyHeight - overhead) / visibleRows;
-               OperationLayout.SetChartPlotHeight(this, Math.Round(Math.Clamp(Math.Min(dataWidth * .62 + 58, fittedHeight), 220, 320)));
             }
          }
          finally { _updatingChartLayout = false; }

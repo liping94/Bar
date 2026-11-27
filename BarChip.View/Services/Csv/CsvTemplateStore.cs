@@ -58,17 +58,22 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
             if (!File.Exists(FilePath)) return (CsvTemplateDefinition.Create(catalog), false);
             var document = await ReadTemplateDocumentAsync();
             if (document is null) return (CsvTemplateDefinition.Create(catalog), false);
-            var designer = document.GetValue("Designer", StringComparison.OrdinalIgnoreCase) as JObject;
-            if (designer?.Value<string>("kind") != "bar-csv-resultitem-template"
-                || designer["version"]?.Type != JTokenType.Integer || designer.Value<int>("version") != CsvTemplateDefinition.CurrentVersion)
+            if (!IsCurrentDocument(document))
             {
-                // 旧模板只清除自身片段，不删除整个测试计划及其它模块。
+                // 更新时重新检查版本，避免覆盖刚在另一处保存的新模板。
                 if (TestPlanFile.IsPlanPath(FilePath))
-                    await TestPlanFile.UpdateAsync(FilePath, plan => plan["CsvTemplate"] = null);
-                else File.Delete(FilePath);
-                return (CsvTemplateDefinition.Create(catalog), false);
+                {
+                    await ClearObsoletePlanTemplateAsync(FilePath);
+                    document = await ReadTemplateDocumentAsync();
+                }
+                else
+                {
+                    File.Delete(FilePath);
+                    document = null;
+                }
             }
-            return (CsvTemplateDefinition.Parse(designer), true);
+            return document is null ? (CsvTemplateDefinition.Create(catalog), false)
+                : (CsvTemplateDefinition.Parse((JObject)document.GetValue("Designer", StringComparison.OrdinalIgnoreCase)!), true);
         }
         finally { _gate.Release(); }
     }
@@ -81,7 +86,7 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
         {
             if (!File.Exists(FilePath)) return null;
             var document = await ReadTemplateDocumentAsync(cancellationToken);
-            return document is null ? null : CsvDocumentJson.Deserialize(document.ToString());
+            return IsCurrentDocument(document) ? CsvDocumentJson.Deserialize(document!.ToString()) : null;
         }
         finally { _gate.Release(); }
     }
@@ -96,12 +101,15 @@ public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.IC
             ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiTemplateMustContainMeasurementCollectionDefinitions"))).Compile();
         await WriteAsync(template);
     }
-    /// <summary>复制保留已保存的列；只校验定义结构，不裁剪历史字段。</summary>
-    internal async Task SaveCopyAsync(CsvDocumentTemplate template)
+    internal static bool IsCurrentDocument(JObject? template) =>
+        template?.GetValue("Designer", StringComparison.OrdinalIgnoreCase) is JObject designer
+        && CsvTemplateDefinition.IsCurrent(designer);
+
+    internal static Task ClearObsoletePlanTemplateAsync(string path) => TestPlanFile.UpdateAsync(path, plan =>
     {
-        CsvTemplateDefinition.Parse(template.Designer ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("CsvCurrentTemplateRequired")));
-        await WriteAsync(template);
-    }
+        if (plan["CsvTemplate"] is JObject previous && !IsCurrentDocument(previous))
+            plan["CsvTemplate"] = JValue.CreateNull();
+    });
     private async Task WriteAsync(CsvDocumentTemplate template)
     {
         CsvExport.ValidateDocumentTemplate(template);

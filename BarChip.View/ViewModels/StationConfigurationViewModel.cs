@@ -62,6 +62,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
          if (SetProperty(ref _tab, value))
          {
             Editor?.CancelColorCommand.Execute(null);
+            Editor?.DismissDevicePicker();
             NavigateTab();
          }
       }
@@ -82,7 +83,13 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    }
 
    [RelayCommand]
-   private void Unloaded() { Editor?.CancelColorCommand.Execute(null); _active = false; DeactivateFlow(); }
+   private void Unloaded()
+   {
+      Editor?.CancelColorCommand.Execute(null);
+      Editor?.DismissDevicePicker();
+      _active = false;
+      DeactivateFlow();
+   }
 
    [RelayCommand]
    private void SelectTab(string? tab)

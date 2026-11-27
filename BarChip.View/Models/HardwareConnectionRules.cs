@@ -1,10 +1,10 @@
 using Instrument.Interfaces;
-using Instrument.Metadata;
+using BarChip.Hardware;
 
 namespace BarChip.View.Models;
 
 /// <summary>
-/// 页面候选、保存和连接共用的接口规则。源表接口统一读取型号声明。
+/// 页面候选、保存和连接共用的接口规则。自动发现的设备读取型号声明。
 /// </summary>
 public static class HardwareConnectionRules
 {
@@ -16,9 +16,9 @@ public static class HardwareConnectionRules
     /// <summary>获得当前设备的可选连接方式，不修改它已经保存的选择。</summary>
     public static IReadOnlyList<HardwareConnectionMode> GetSupportedModes(HardwareInfo info)
     {
-        if (info.Kind == HardwareKind.SourceMeter)
+        if (info.Kind.UsesModelCatalog())
         {
-            var descriptor = InstrumentModelCatalog.BuiltIn.Find(info.ModelId);
+            var descriptor = HardwareModelCatalog.BuiltIn.Find(info.ModelId, info.Kind.ToStationKind());
             if (descriptor?.SupportedConnectionModes is { Count: > 0 } modes)
                 return Array.AsReadOnly(modes.Select(ToHardwareMode).ToArray());
             return Array.Empty<HardwareConnectionMode>();
@@ -32,9 +32,14 @@ public static class HardwareConnectionRules
     }
 
     /// <summary>页面草稿和连接工厂使用同一判断，避免只限制界面。</summary>
-    public static string Validate(HardwareInfo info) => GetSupportedModes(info).Contains(info.ConnectionMode)
-        ? ""
-        : Language.LangService.Instance.Format("UiConnection0IsUnsupportedByThisDeviceModelOr", Title(info.ConnectionMode));
+    public static string Validate(HardwareInfo info)
+    {
+        if (info.Kind.UsesModelCatalog() && HardwareModelCatalog.BuiltIn.Find(info.ModelId, info.Kind.ToStationKind()) is null)
+            return Language.LangService.Instance.GetValue("UiChooseRegisteredHardwareModel");
+        return GetSupportedModes(info).Contains(info.ConnectionMode)
+            ? ""
+            : Language.LangService.Instance.Format("UiConnection0IsUnsupportedByThisDeviceModelOr", Title(info.ConnectionMode));
+    }
 
     /// <summary>获取连接方式标题。</summary>
     public static string Title(HardwareConnectionMode mode) => mode switch

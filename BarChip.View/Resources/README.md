@@ -14,6 +14,8 @@
 
 `Views` 和 `Uc` 下的页面不定义 Style，也不存放独立资源字典。页面保留布局、绑定、事件，以及确实依赖该页面事件或名称作用域的数据模板。
 
+无障碍名称优先使用控件自身的文字。输入框或列表已有可见标签时，使用 `AutomationProperties.LabeledBy` 引用它。图标或符号按钮、共用标题下需要分别识别的日期输入框，按需设置 `AutomationProperties.Name`。
+
 普通按钮复用 `ButtonSecondary`，主按钮复用 `ButtonAccent`；文字复用 `TextPrimary`、`TextBody`、`TextEllipsis`。所有复选框继承 `CheckBoxDefault`，业务变体只调整尺寸和间距，不复制模板。只有 `IsChecked` 控制勾选填色；鼠标点击不会留下焦点文字色或底色，Tab 键导航通过 `FocusVisualStyle` 显示独立提示。
 
 字段验证复用 `BarChip.Share/Styles/Validation.xaml`：`RequiredFieldMark` 标记必填，`InlineValidationErrorTemplate` 在控件下方显示 `INotifyDataErrorInfo` 错误，`InlineValidationSpacer` 预留对应的换行高度。数据库页面已以 `[Required]` 和 `[CustomValidation]` 接入文本框、下拉框、密码控件和类型选择列表；不要另加页面级红框或用总错误标签代替字段原因。
@@ -26,7 +28,17 @@
 
 新增样式优先继承已有资源，把新定义加入相应业务目录。流程编辑器的拖拽事件保留在页面控件上，不放进资源字典的 `EventSetter`。
 
+工位配置的设备分类、表头和设备行尺寸在 `Templates/StationInlineEditor.xaml` 中维护。设备行复用 `DeviceKindIcon` 和 `DeviceVisuals.xaml` 中的型号、端点图标，使用主题画刷突出设备图标与流程标识。型号和端点为空时隐藏对应的图标和文字。表头与设备行共用 `StationDeviceActionsWidth`，调整 `Styles/StationDeviceActions.xaml` 中的行内按钮尺寸时应一起检查操作列宽度。
+
 样式修改后构建应用，在开发环境中打开相关页面，检查资源加载及深浅主题下复选框的勾选、取消、悬停、焦点、三态和禁用状态。
+
+生产页芯片条的具名样式位于 `Styles/OperationChips.xaml`，由全局 `Styles.xaml` 加载。`Uc/OperationChipStrip` 按完整可用宽度计算分页容量，单行 `UniformGrid` 在按钮宽度限制内等分当前组，并靠左排列。调整按钮外边距时，同步更新控件中的槽宽。Chip 按钮背景绑定共享未测、NG、Pass 配色，文字自动对比；悬停使用半透明叠层，选中使用底部标记，均不能覆盖结果色。料盒单元复用 `Styles/Operation.xaml` 中的选中及悬停底色，指定范围的错误提示使用 `OperationSlotSelectionErrorStyle` 显示在字段旁。
+
+料盒模式复用 `OperationMagazineMode`，继承 HandyControl 的 `RadioButtonSameAsButtonBaseStyle` 交互状态，替换其自带的粗选中描边模板，使用主题底色呈现“全部 / 指定 / 框选”分段按钮。三个按钮放在同一个父容器内自动互斥，不设置跨模板共享的 `GroupName`；模式与清空共用一行。“全部”同时承担全选，范围输入由 `OperationSpecifiedSlotInput` 仅在指定模式显示，输入后实时生效。文字和字符串模板不再自动生成 ToolTip；图标、错误及补充详情仍可显式提供，禁止重复标签正文。
+
+Chip 配色设置支持“恢复默认”。默认未测项及其色块通过样式触发器使用 `ControlBrush` / `TextPrimaryBrush` 动态资源；自定义时才使用持久化的 RGB 配色。不能把恢复时读取的某个主题画刷永久缓存到按钮，否则切换主题后未测项不会更新。
+
+生产页记录抽屉使用 `OperationDockOverlayStyle`、`OperationDockOverlaySpacerRowStyle` 和 `OperationDockResizeThumb`。记录高度只参与浮层内部布局，不能重新绑定到工作区图表行，也不能恢复 `GridSplitter.PreviousAndNext`。最大化只改变覆盖层跨度；浮层空白区域不设置透明背景，以便鼠标命中底下图表。
 
 型号管理的具名样式位于 `Styles/TestModels.xaml`，只读摘要与复制选项位于 `Templates/TestModels.xaml`。折叠分组和创建方式选择器的 `ContentPresenter` 显式传递 `Foreground`，分组文字绑定 `TextPrimaryBrush`，避免深色主题出现黑字。工作台底部的短时成功提示复用 `Styles/Operation.xaml` 中的 `OperationToastSurface`，计时由 ViewModel 管理，不在样式中加入循环动画。
 
@@ -34,3 +46,7 @@
 ## 页面排版与设计时绑定
 
 Views 下的 XAML 按元素和属性分行，并声明 d:DataContext、mc:Ignorable。设计时使用实际 ViewModel 类型与 IsDesignTimeCreatable=False，避免设计器执行依赖硬件或文件的业务构造函数；通用对话框宿主使用 Models/DialogHostDesignModel。资源字典负责样式预览，设计时数据上下文负责绑定类型提示。项目机制见 [综合技术说明](../../PROJECT_GUIDE.md)。
+
+光谱页使用 `SpectralConditionViewModel` 提供设计时绑定类型。运行时，页面从该 ViewModel 的 `Parameters` 读取工位参数，从 `SpectralMetering` 加载测试点编辑器。
+
+`Properties/DesignTimeResources.xaml` 为设计器加载共享样式和默认中文语言字典，运行时的语言切换仍由应用初始化负责。带权限的页面由 `PermissionGate` 统一识别设计模式，预览时不安装隐藏样式、不订阅登录会话。

@@ -21,7 +21,9 @@
                             CornerRadius="{DynamicResource DialogRadius}"
                             Margin="{DynamicResource DialogMargin}"
                             Background="{TemplateBinding Background}"/>
-                        <ContentPresenter x:Name="Presenter" Margin="{DynamicResource DialogMargin}"/>
+                        <AdornerDecorator>
+                            <ContentPresenter x:Name="Presenter" Margin="{DynamicResource DialogMargin}" />
+                        </AdornerDecorator>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <DataTrigger

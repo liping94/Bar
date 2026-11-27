@@ -6,7 +6,6 @@
     <Style x:Key="TextLayout" TargetType="TextBlock">
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         <Setter Property="TextWrapping" Value="NoWrap"/>
-        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
     </Style>
     <Style x:Key="TextPrimary" TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -23,8 +22,7 @@
             Text="{Binding}"
             Style="{StaticResource TextLayout}"
             TextTrimming="CharacterEllipsis"
-            TextWrapping="NoWrap"
-            ToolTip="{Binding}" />
+            TextWrapping="NoWrap" />
     </DataTemplate>
     <!-- 仅供固定选项使用，SelectedItem/SelectedValue 始终保留原值。 -->
     <DataTemplate x:Key="LocalizedOptionTemplate">

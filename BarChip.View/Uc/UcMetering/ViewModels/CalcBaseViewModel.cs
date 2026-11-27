@@ -1,4 +1,5 @@
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;

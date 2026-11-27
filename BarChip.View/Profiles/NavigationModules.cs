@@ -14,6 +14,7 @@ public static class PrismModuleNames
    public const string MainNavigationModule = nameof(MainNavigationModule);
    public const string ConditionNavigationModule = nameof(ConditionNavigationModule);
    public const string SystemNavigationModule = nameof(SystemNavigationModule);
+   public const string LogQueryModule = nameof(LogQueryModule);
    public const string FlowRuntimeModule = nameof(FlowRuntimeModule);
 }
 
@@ -121,13 +122,14 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<TestConditionView>();
       containerRegistry.RegisterForNavigation<MeteringConditionView>();
       containerRegistry.RegisterForNavigation<EaConditionView>();
+      containerRegistry.RegisterForNavigation<SoaConditionView>();
+      containerRegistry.RegisterForNavigation<IrVrConditionView>();
       containerRegistry.RegisterForNavigation<ClassificationView>();
       containerRegistry.RegisterForNavigation<SpectralConditionView>();
       containerRegistry.RegisterForNavigation<TemperatureView>();
       containerRegistry.RegisterForNavigation<QualificationView>();
       containerRegistry.RegisterForNavigation<CurvilinearView>();
       containerRegistry.RegisterForNavigation<CsvTemplateDesignerView>();
-      containerRegistry.RegisterForNavigation<CommonParamView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
       containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }

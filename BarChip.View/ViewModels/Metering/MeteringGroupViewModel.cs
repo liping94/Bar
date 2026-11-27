@@ -1,4 +1,5 @@
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.Language;
 using BarChip.Share.Localization;
 using BarChip.View.Conditions;
@@ -14,13 +15,19 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
 {
    private readonly CalcBaseViewModel _editor;
    private readonly string _titleKey;
+   private readonly string _pointNamePrefix;
+   private readonly Action? _pointChanged;
    private ObservableCollection<ConditionBaseItem> _items;
    private bool _disposed;
 
-   public MeteringGroupViewModel(CalcBaseViewModel editor, string titleKey, string symbol)
+   public MeteringGroupViewModel(CalcBaseViewModel editor, string titleKey, string symbol,
+      string? pointNamePrefix = null, Action? pointChanged = null, bool usesFixedIndexes = false)
    {
       _editor = editor;
       _titleKey = titleKey;
+      _pointNamePrefix = pointNamePrefix ?? editor.Condition.Type.ToString();
+      _pointChanged = pointChanged;
+      UsesFixedIndexes = usesFixedIndexes;
       Symbol = symbol;
       _items = Condition.ConditionItems;
       LoadPoints();
@@ -35,9 +42,10 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
    public ObservableCollection<AddFunItem> Modes => _editor.AddFunItems;
    public ObservableCollection<FuncItem> Algorithms => _editor.FuncItems;
    public bool HasAlgorithm => _editor.HasFunction;
+   public bool UsesFixedIndexes { get; }
    public int Count => Points.Count;
    public int LastIndex => Math.Max(0, Count - 1);
-   public bool IsEmpty => Count == 0;
+   internal void NotifyPointChanged() => _pointChanged?.Invoke();
    [LocalizedProperty] public string AlgorithmText => LangService.Instance.TranslateDisplay(Condition.Func?.Description ?? "—");
 
    public FuncItem? SelectedAlgorithm
@@ -57,15 +65,53 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
    {
       if (_disposed || !Modes.Contains(mode))
          return;
+      InsertPoint(CreatePoint(mode));
+   }
+
+   // 新增光谱点先编辑独立的配置对象，确认时才改变工位集合。
+   internal MeteringPointViewModel CreatePointDraft(AddFunItem mode) =>
+      new(this, CreatePoint(mode), isDraft: true);
+
+   internal void CommitPointDraft(MeteringPointViewModel draft)
+   {
+      if (!_disposed && draft.IsDraft && draft.Group == this && !_items.Contains(draft.Model))
+         InsertPoint(draft.Model);
+   }
+
+   private ConditionBaseItem CreatePoint(AddFunItem mode)
+   {
       var point = _editor.GenerateItem(mode);
       var names = _items.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
       var suffix = 0;
-      while (names.Contains($"{Condition.Type}{suffix}"))
+      while (names.Contains($"{_pointNamePrefix}{suffix}"))
          suffix++;
-      point.Name = $"{Condition.Type}{suffix}";
-      point.Index = _items.Count;
-      _items.Add(point);
-      SelectedPoint = Points[^1];
+      point.Name = $"{_pointNamePrefix}{suffix}";
+      point.Index = UsesFixedIndexes ? NextFixedIndex() : _items.Count;
+      return point;
+   }
+
+   private void InsertPoint(ConditionBaseItem point)
+   {
+      var position = _items.Count;
+      if (UsesFixedIndexes)
+      {
+         RemovePointsAtIndex(point, point.Index);
+         position = _items.Count(item => item.Index < point.Index);
+      }
+      _items.Insert(position, point);
+      SelectedPoint = Points[position];
+   }
+
+   private int NextFixedIndex()
+   {
+      var last = Math.Max(-1, _items.Select(item => item.Index).DefaultIfEmpty(-1).Max());
+      if (last < int.MaxValue)
+         return last + 1;
+      var used = _items.Select(item => item.Index).ToHashSet();
+      var index = 0;
+      while (used.Contains(index))
+         index++;
+      return index;
    }
 
    public void Remove(MeteringPointViewModel point)
@@ -85,17 +131,61 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
       SelectedPoint = point;
    }
 
+   internal void ChangeIndex(MeteringPointViewModel row, int index)
+   {
+      if (!UsesFixedIndexes)
+      {
+         Move(row, index);
+         return;
+      }
+      if (_disposed || row.Index == index || (!row.IsDraft && !Points.Contains(row)))
+         return;
+      if (index < 0)
+         throw new ArgumentOutOfRangeException(nameof(index), LangService.Instance.GetValue("SpectralIndexInvalid"));
+
+      var point = row.Model;
+      if (row.IsDraft)
+      {
+         point.Index = index;
+         return;
+      }
+
+      // 已保存的点改索引时立即替换占用点；新增草稿只在确认时替换。
+      RemovePointsAtIndex(point, index);
+      var position = _items.Count(item => item != point && item.Index < index);
+      point.Index = index;
+      var current = _items.IndexOf(point);
+      if (current != position)
+         _items.Move(current, position);
+      SelectedPoint = row;
+   }
+
+   private void RemovePointsAtIndex(ConditionBaseItem point, int index)
+   {
+      foreach (var occupied in _items.Where(item => item != point && item.Index == index).ToArray())
+         _items.Remove(occupied);
+   }
+
    /// <summary>切换条件类型时保留身份和名称，只替换原来支持的条件 DTO。</summary>
    internal void ChangeMode(MeteringPointViewModel row, AddFunItem mode)
    {
-      if (_disposed || !Points.Contains(row) || !Modes.Contains(mode) || row.Model.AddFunItem?.AddMode == mode.AddMode)
+      if (_disposed || (!row.IsDraft && !Points.Contains(row)) || !Modes.Contains(mode) || row.Model.AddFunItem?.AddMode == mode.AddMode)
          return;
       var old = row.Model;
+      // 两种光谱取点条件共用同一个 DTO，切换时保留点上的覆盖值和补偿。
+      if (old is SpectralPointCondition)
+      {
+         old.AddFunItem = mode;
+         return;
+      }
+
       var replacement = _editor.GenerateItem(mode);
       replacement.PointId = old.PointId;
       replacement.Name = old.Name;
       replacement.Index = old.Index;
       replacement.ShowIndex = old.ShowIndex;
+      // 补偿属于点的输出，改变输入条件类型时随稳定点身份保留。
+      replacement.Compensation = old.Compensation;
       var start = old is SimpleConditionItem range ? range.Start : (old as CustomConditionItem)?.Value;
       if (replacement is SimpleConditionItem newRange)
       {
@@ -113,12 +203,15 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
          if (single is SingleConditionWithIth withIth && old is SingleConditionWithIth oldWithIth)
             withIth.IthEnable = oldWithIth.IthEnable;
       }
-      _items[_items.IndexOf(old)] = replacement;
+      if (row.IsDraft)
+         row.ReplaceModel(replacement);
+      else
+         _items[_items.IndexOf(old)] = replacement;
    }
 
    private void LoadPoints()
    {
-      // 既有 Index 是本类别内的零起始顺序；集合与索引保持一致，不依赖表头排序。
+      // 保存集合与表格使用同一索引顺序；光谱固定索引可以留空号。
       var ordered = _items.OrderBy(point => point.Index).ToArray();
       for (var index = 0; index < ordered.Length; index++)
       {
@@ -169,12 +262,12 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
    {
       for (var index = 0; index < Points.Count; index++)
       {
-         Points[index].Model.Index = index;
+         if (!UsesFixedIndexes)
+            Points[index].Model.Index = index;
          Points[index].RefreshOrder();
       }
       RaisePropertyChanged(nameof(Count));
       RaisePropertyChanged(nameof(LastIndex));
-      RaisePropertyChanged(nameof(IsEmpty));
    }
 
    private void OnConditionChanged(object? sender, PropertyChangedEventArgs e)

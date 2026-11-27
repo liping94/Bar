@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EA 测试条件 · BarChip</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.5 Inter, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      --page: #181a1e; --header: #202329; --surface: #22252b; --field: #2d3139;
+      --hover: #343a44; --line: #343941; --text: #e9ecf2; --muted: #abb4c2;
+      --blue: #a9cbff; --primary: #2c5b99; --primary-hover: #386db3; --selected: #28394f;
+      --green: #9bdac1; --purple: #d6c3ff; --warning: #f4ca89; --danger: #ffafaa;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--page); color: var(--text); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 23px; letter-spacing: .02em; }
+    h2 { font-size: 15px; }
+    input, button, select { font: inherit; }
+    button, input, select { min-height: 34px; border: 0; border-radius: 5px; color: var(--text); background: var(--field); }
+    button { padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+    button:hover, select:hover { background: var(--hover); }
+    button:disabled { opacity: .5; cursor: default; }
+    button.primary { background: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.quiet { color: var(--muted); background: transparent; }
+    button.quiet:hover { color: var(--text); background: var(--field); }
+    button.danger { color: var(--danger); }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    input, select { width: 100%; padding: 4px 9px; }
+    input[aria-invalid="true"], select[aria-invalid="true"] { box-shadow: inset 0 -2px var(--danger); }
+    input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: #79abed; }
+    .shell { width: min(100%, 1600px); margin-inline: auto; }
+    .page-header { background: var(--header); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 18px 24px; }
+    .toolbar, .panel-head, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { display: flex; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; }
+    .toolbar select { width: auto; min-width: 104px; }
+    .workspace { display: grid; grid-template: "scan points" / 236px minmax(0, 1fr); gap: 14px; padding: 18px 24px; align-items: start; }
+    .rail, .workbench { display: grid; gap: 14px; min-width: 0; align-items: start; }
+    .rail { grid-area: scan; }
+    .workbench { grid-area: points; grid-template: "groups list details" / 180px minmax(0, 1fr) auto; gap: 8px; }
+    .panel { min-width: 0; background: var(--surface); border-radius: 9px; }
+    .panel-head { justify-content: space-between; min-height: 53px; padding: 8px 13px; }
+    .point-groups { grid-area: groups; align-self: stretch; display: grid; align-content: start; gap: 4px; padding: 8px 6px; background: var(--header); }
+    .point-groups button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px; align-items: center; min-height: 44px; background: transparent; text-align: start; }
+    .point-groups button:hover { background: var(--field); }
+    .point-groups button[aria-pressed="true"] { color: var(--blue); background: var(--selected); }
+    .group-count, .group-symbol { color: var(--muted); font-size: 12px; }
+    .point-list { grid-area: list; }
+    .point-list .panel-head { min-height: 62px; }
+    .point-details { grid-area: details; width: 280px; }
+    .add-tool { position: relative; }
+    .add-choices { position: absolute; z-index: 3; top: calc(100% + 6px); inset-inline-end: 0; display: grid; gap: 4px; max-height: 280px; overflow: auto; width: 244px; padding: 6px; border-radius: 6px; background: var(--header); box-shadow: 0 8px 20px #0006; }
+    .add-choices button { text-align: start; white-space: normal; }
+    .toggle { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .scan-body, .editor-body { padding: 0 13px 13px; }
+    .scan-body { display: grid; gap: 7px; }
+    .scan-body input, .scan-body select { min-height: 29px; }
+    .scan-body input:disabled, .scan-body select:disabled { opacity: .5; }
+    .scan-field { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px; align-items: center; }
+    .scan-field > label { font-size: 12px; }
+    .unit-input { position: relative; }
+    .unit-input input { padding-inline-end: 38px; }
+    .unit-input span { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font: 11px Consolas, monospace; pointer-events: none; }
+    .unit-input input::-webkit-inner-spin-button { appearance: none; }
+    .field-error { display: block; color: var(--danger); font-size: 12px; }
+    .plot-wrap { padding: 0 12px 12px; }
+    #curve { display: block; width: 100%; height: 156px; }
+    #curve-note { min-height: 18px; font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow: auto; max-height: 610px; border-radius: 0 0 9px 9px; }
+    table { width: 100%; min-width: 550px; border-collapse: separate; border-spacing: 0; text-align: start; font-size: 13px; }
+    th { position: sticky; top: 0; z-index: 1; height: 38px; background: #292e36; color: var(--muted); text-align: start; font-size: 12px; font-weight: 500; }
+    td, th { padding: 7px 10px; }
+    td { height: 52px; }
+    th:first-child, td:first-child { padding-inline-start: 13px; }
+    td:last-child, th:last-child { padding-inline-end: 13px; }
+    tbody tr { --row-background: var(--surface); background: var(--row-background); }
+    tbody tr[data-id] { cursor: pointer; }
+    tbody tr:nth-child(even) { --row-background: #25282f; }
+    tbody tr:hover { --row-background: #292e36; }
+    tbody tr[data-current="true"] { --row-background: var(--selected); }
+    tbody tr[data-current="true"] td:first-child { box-shadow: inset 3px 0 var(--blue); }
+    .row-name { padding: 0; min-height: 25px; background: transparent; color: var(--text); font-weight: 650; text-align: start; overflow-wrap: anywhere; white-space: normal; }
+    .row-name:hover { background: transparent; color: var(--blue); }
+    .row-name[aria-current="true"] { color: var(--blue); }
+    .row-order { width: 58px; white-space: nowrap; }
+    .actions-column { position: sticky; inset-inline-end: 0; width: 112px; white-space: nowrap; }
+    th.actions-column { z-index: 2; }
+    td.actions-column { background: var(--row-background); }
+    .row-actions { display: flex; align-items: center; gap: 3px; }
+    .row-actions button { display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; font: 16px/1 system-ui, sans-serif; }
+    .trash-icon { position: relative; width: 8px; height: 9px; margin-top: 4px; border: 1.5px solid currentColor; border-radius: 0 0 2px 2px; }
+    .trash-icon::before, .trash-icon::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); background: currentColor; border-radius: 1px; }
+    .trash-icon::before { width: 12px; height: 1.5px; top: -3.5px; }
+    .trash-icon::after { width: 4px; height: 1.5px; top: -5.5px; }
+    .mono { font-family: "IBM Plex Mono", Consolas, "Microsoft YaHei UI", monospace; font-variant-numeric: tabular-nums; }
+    .measurement { white-space: nowrap; }
+    .display-unit { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .category-fixed { color: var(--green); }
+    .category-curve { color: var(--blue); }
+    .category-calc { color: var(--purple); }
+    .cell-state { color: var(--warning); font-size: 12px; }
+    .empty { padding: 24px 13px; color: var(--muted); }
+    .editor-body { display: grid; gap: 10px; }
+    #point-fields { display: grid; gap: 9px; }
+    .editor-field { display: grid; gap: 4px; min-width: 0; }
+    .editor-field label { color: var(--muted); font-size: 12px; }
+    .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .readout { min-height: 47px; padding: 7px 9px; background: #1c2026; border-radius: 5px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .readout strong { color: var(--text); font-size: 14px; font-weight: 600; }
+    .readout .cell-state { color: var(--warning); }
+    .editor-body .actions { padding: 0; }
+    .actions .primary { margin-inline-start: auto; }
+    .editor-tools { padding: 8px 13px; border-top: 1px solid var(--line); }
+    .editor-tools button { min-height: 30px; padding: 4px 6px; }
+    .notice { padding: 0 13px 8px; color: var(--danger); font-size: 12px; }
+    #export-message { padding: 6px 24px; color: var(--warning); }
+    @media (max-width: 1370px) {
+      .workspace { grid-template: "points" "scan" / minmax(0, 1fr); }
+      .rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1060px) {
+      .workbench { grid-template: "groups groups" "list details" / minmax(0, 1fr) auto; }
+      .point-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .workbench { grid-template: "groups" "list" "details" / minmax(0, 1fr); }
+      .point-details { width: auto; }
+      .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 690px) {
+      .workspace { padding: 12px; }
+      .topbar { padding: 12px; }
+      .point-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rail { grid-template-columns: minmax(0, 1fr); }
+      .table-wrap { max-height: 440px; }
+    }
+    @media (pointer: coarse) {
+      button, input, select, .row-actions button { min-height: 40px; }
+      .row-actions button { width: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="topbar shell">
+      <h1>EA 测试条件</h1>
+      <div class="toolbar">
+        <label for="station">工位 <select id="station"></select></label>
+        <button id="export" type="button">导出配置 JSON</button>
+      </div>
+    </div>
+  </header>
+  <p id="export-message" class="shell" role="status" hidden></p>
+  <main class="workspace shell">
+    <section class="workbench" aria-label="点位工作区">
+      <nav class="panel point-groups" id="point-groups" aria-label="点位分类"></nav>
+      <section class="panel point-list" aria-labelledby="points-title">
+        <header class="panel-head">
+          <h2 id="points-title"></h2>
+          <div class="add-tool" id="add-tool">
+            <button class="primary" id="add" type="button" aria-expanded="false" aria-controls="add-choices">＋ 添加</button>
+            <div class="add-choices" id="add-choices" role="group" aria-label="点位类型" hidden></div>
+          </div>
+        </header>
+        <p class="notice" id="action-error" role="alert" hidden></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="row-order" scope="col">索引</th><th scope="col">名称</th><th scope="col">条件</th><th scope="col">数值 / 引用</th><th scope="col">模拟结果</th><th class="actions-column" scope="col">操作</th></tr></thead>
+            <tbody id="points"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel point-details" id="point-details" aria-labelledby="editor-title">
+        <header class="panel-head">
+          <h2 id="editor-title">点位编辑</h2>
+          <label class="toggle"><input type="checkbox" id="point-enabled">启用</label>
+        </header>
+        <form class="editor-body" id="editor" novalidate>
+          <div class="editor-field">
+            <label for="point-name">名称</label>
+            <input id="point-name" autocomplete="off" maxlength="40">
+            <span class="field-error" id="point-name-error" hidden></span>
+          </div>
+          <div class="editor-field" id="point-index-field">
+            <label for="point-index">索引</label>
+            <input class="mono" id="point-index" type="number" inputmode="numeric" min="0" step="1"
+              aria-describedby="point-index-error" title="输入目标索引，回车或离开后移动点位">
+            <span class="field-error" id="point-index-error" aria-live="polite" hidden></span>
+          </div>
+          <div class="editor-field">
+            <label for="point-kind">类型</label>
+            <select id="point-kind"></select>
+          </div>
+          <div id="point-fields"></div>
+          <output id="point-result" class="readout" aria-live="polite"></output>
+          <p class="field-error" id="point-error" role="alert" hidden></p>
+          <div class="actions">
+            <button class="quiet" type="button" id="cancel">撤销编辑</button>
+            <button class="primary" type="submit" id="apply">应用</button>
+          </div>
+        </form>
+        <div class="actions editor-tools" id="editor-tools">
+          <button type="button" class="quiet" id="duplicate">复制</button>
+        </div>
+      </section>
+    </section>
+
+    <aside class="rail" aria-label="扫描与采集条件">
+      <section class="panel" aria-labelledby="scan-title">
+        <header class="panel-head">
+          <h2 id="scan-title">EA 扫描</h2>
+          <label class="toggle"><input type="checkbox" id="scan-enabled">启用</label>
+        </header>
+        <div id="scan-fields" class="scan-body"></div>
+      </section>
+      <section class="panel" aria-labelledby="acq-title">
+        <header class="panel-head"><h2 id="acq-title">共用采集条件</h2></header>
+        <div id="acq-fields" class="scan-body"></div>
+      </section>
+      <section class="panel" aria-labelledby="curve-title">
+        <header class="panel-head"><h2 id="curve-title">模拟前光功率曲线</h2></header>
+        <div class="plot-wrap">
+          <canvas id="curve" role="img" aria-label="模拟 EA 电压与前光功率曲线"></canvas>
+          <p id="curve-note" aria-live="polite"></p>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <script>
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const finite = Number.isFinite;
+    const number = value => value === '' ? null : Number(value);
+    const format = value => finite(value) ? Number(value.toPrecision(6)).toString() : '—';
+    const copy = value => structuredClone(value);
+    const choose = (value, label) => [value, label];
+    const numeric = (key, label, unit) => ({ key, label, unit, input: 'number' });
+    const choice = (key, label, options) => ({ key, label, options, input: 'select' });
+    const reference = (key, label) => ({ key, label, input: 'reference' });
+    const voltage = numeric('voltage', '指定 EA 电压', 'V');
+    const crossing = choice('crossing', '反查交点', [choose('first', '按扫描顺序取第一个'), choose('last', '按扫描顺序取最后一个'), choose('unique', '必须只有一个交点')]);
+    const delta = numeric('delta', '两侧偏移 ΔV', 'V');
+    const groups = {
+      all: { label: '全部点位', symbol: 'EA' },
+      fixed: { label: '实测定点', symbol: 'V' },
+      curve: { label: '曲线取值', symbol: '↗' },
+      calc: { label: '计算', symbol: 'ƒx' }
+    };
+    const types = {
+      po: { label: '指定电压取前光功率', prefix: 'EaPo', unit: 'mW', category: 'fixed', fields: [voltage], defaults: { voltage: -2 }, channel: 'front' },
+      ipd: { label: '指定电压取 PD 电流', prefix: 'EaIpd', unit: 'mA', category: 'fixed', fields: [voltage], defaults: { voltage: -1 }, channel: 'pd', note: '原型使用背光 PD 电流通道，正式通道待确认。' },
+      cur: { label: '指定电压取 EA 电流', prefix: 'EaCur', unit: 'mA', category: 'fixed', fields: [voltage], defaults: { voltage: -2 }, channel: 'ea' },
+      vm: { label: '指定功率反查电压', prefix: 'EaVm', unit: 'V', category: 'curve', fields: [numeric('target', '目标功率', 'mW'), crossing], defaults: { target: .65, crossing: 'first' } },
+      vx: { label: '指定相对衰减反查电压', prefix: 'EaVx', unit: 'V', category: 'curve', fields: [reference('ref', '基准功率点'), numeric('target', '目标相对衰减', 'dB'), crossing], defaults: { ref: '', target: 6, crossing: 'first' }, note: '演示约定为相对衰减 10 × log₁₀(P基准 / P)。' },
+      er: { label: '两点消光比', prefix: 'EaEr', unit: 'dB', category: 'calc', fields: [reference('high', '高电压功率点 · 分子'), reference('low', '低电压功率点 · 分母')], defaults: { high: '', low: '' }, note: '10 × log₁₀(P高电压 / P低电压)' },
+      pg: { label: '扣除杂光后的功率', prefix: 'EaPg', unit: 'mW', category: 'calc', fields: [reference('signal', '信号功率点'), reference('dark', '杂光功率点')], defaults: { signal: '', dark: '' }, note: 'P信号 − P杂光' },
+      rs: { label: '指定电压的 EA 串联电阻', prefix: 'EaRs', unit: 'Ω', category: 'calc', fields: [voltage], defaults: { voltage: -2 }, pending: true },
+      dex: { label: '指定电压的 EA 效率', prefix: 'EaDex', unit: 'W/V', category: 'calc', fields: [voltage], defaults: { voltage: -2 }, pending: true },
+      dem: { label: '效率最大点及两侧功率', prefix: 'Dem', unit: 'mW/V', category: 'curve', fields: [numeric('min', '搜索电压下限', 'V'), numeric('max', '搜索电压上限', 'V'), delta], defaults: { min: -4, max: -.5, delta: .2 }, note: '演示以 |dP/dV| 取峰，EaP1/EaP0 分别取 V峰＋ΔV、V峰−ΔV。' }
+    };
+
+    const scanFields = [
+      choice('mode', '扫描模式', [choose('continuous', '连续'), choose('pulse', '脉冲')]),
+      numeric('start', '起始电压', 'V'), numeric('step', '步进电压', 'V'), numeric('end', '终止电压', 'V'),
+      { ...numeric('continuousPeriod', '连续扫描周期', 'μs'), mode: 'continuous' },
+      { ...numeric('pulseWidth', '脉冲宽度', 'μs'), mode: 'pulse' },
+      { ...numeric('pulsePeriod', '脉冲周期', 'μs'), mode: 'pulse' }
+    ];
+    const ranges = labels => labels.map(label => choose(label, label));
+    const acquisitionFields = [
+      numeric('ldCurrent', 'LD 电流', 'mA'), numeric('delay', '采样延时', 'μs'), numeric('integration', '积分时间', 'μs'),
+      choice('frontRange', '前光档位', ranges(['自动', '10 μA', '100 μA'])),
+      choice('backRange', '背光档位', ranges(['自动', '10 μA', '100 μA'])),
+      choice('currentRange', 'EA 电流档位', ranges(['自动', '10 mA', '100 mA']))
+    ];
+    const stations = [{ id: 'low', label: '低温工位', offset: 0 }, { id: 'normal', label: '常温工位', offset: 1 }, { id: 'high', label: '高温工位', offset: 2 }].map(station => ({
+      ...station,
+      scan: { enabled: true, mode: 'continuous', start: 0, step: -.05, end: -5, continuousPeriod: 1000, pulseWidth: 200, pulsePeriod: 2000 },
+      acquisition: { ldCurrent: 50, delay: 500, integration: 200, frontRange: '10 μA', backRange: '100 μA', currentRange: '100 mA' },
+      points: seedPoints(station.id, station.offset)
+    }));
+
+    function seedPoints(stationId, offset) {
+      const make = (key, name, kind, params) => ({ pointId: `${stationId}-${key}`, name, kind, enabled: !types[kind].pending, params: { ...types[kind].defaults, ...params } });
+      return [
+        make('ref', 'EaPo0', 'po', { voltage: 0 }),
+        make('signal', 'EaPo1', 'po', { voltage: -2 - offset * .2 }),
+        make('dark', 'EaPos', 'po', { voltage: -5 }),
+        make('pd', 'EaIpd1', 'ipd', { voltage: -1.5 }),
+        make('current', 'EaCur', 'cur', { voltage: -2.5 }),
+        make('vm', 'EaVm1', 'vm'),
+        make('vx', 'EaVx1', 'vx', { ref: `${stationId}-ref` }),
+        make('er', 'EaEr1', 'er', { high: `${stationId}-ref`, low: `${stationId}-signal` }),
+        make('pg', 'EaPg1', 'pg', { signal: `${stationId}-signal`, dark: `${stationId}-dark` }),
+        make('rs', 'EaRs', 'rs'), make('dex', 'EaDex1', 'dex'), make('dem', 'Dem / EaP1 / EaP0', 'dem')
+      ];
+    }
+
+    let station = stations[0];
+    let selectedId = station.points[1].pointId;
+    let draft = copy(station.points[1]);
+    let activeFilter = 'all';
+    let run;
+    let plotted = [];
+    let sequence = 0;
+
+    function category(point) {
+      return types[point.kind].category;
+    }
+
+    function acqIssue(settings) {
+      if (!finite(settings.ldCurrent) || settings.ldCurrent < 0) return { key: 'ldCurrent', message: 'LD 电流必须是非负数。' };
+      if (!finite(settings.delay) || settings.delay < 0) return { key: 'delay', message: '采样延时必须是非负数。' };
+      if (!finite(settings.integration) || settings.integration <= 0) return { key: 'integration', message: '积分时间必须大于 0。' };
+      return null;
+    }
+
+    function scanIssue(scan) {
+      if (!scan.enabled) return null;
+      for (const key of ['start', 'step', 'end']) {
+        if (!finite(scan[key])) return { key, message: '请输入有效电压。' };
+      }
+      if (scan.start === scan.end) return { key: 'end', message: '终止电压须与起始电压不同。' };
+      const steps = (scan.end - scan.start) / scan.step;
+      if (scan.step === 0 || steps < 1) return { key: 'step', message: '步进须朝向终点，且至少能采两点。' };
+      if (!finite(steps) || Math.floor(steps + 1e-9) >= 2001) return { key: 'step', message: '本原型每次最多预览 2,001 个扫描样本。' };
+      const timeFields = scan.mode === 'continuous' ? ['continuousPeriod'] : ['pulseWidth', 'pulsePeriod'];
+      for (const key of timeFields) {
+        if (!finite(scan[key]) || scan[key] <= 0) return { key, message: '时间必须大于 0。' };
+      }
+      if (scan.mode === 'pulse' && scan.pulseWidth >= scan.pulsePeriod) return { key: 'pulseWidth', message: '脉宽须小于脉冲周期。' };
+      return null;
+    }
+
+    function sampleAt(volts) {
+      // 固定模拟曲线用于比较配置效果，EA 偏置改变透过功率。附加局部起伏用于演示多交点。
+      const intensity = station.acquisition.ldCurrent / 50;
+      const transition = 1.72 + station.offset * .16;
+      const front = .039 + intensity * (1.26 / (1 + Math.exp(-2.7 * (volts + transition))) + .11 * Math.exp(-((volts + 3.8) ** 2) / .026));
+      return { volts, front, pd: .04 + .24 * front, ea: -.005 * (Math.exp(Math.min(12, Math.abs(volts) * .88)) - 1) };
+    }
+
+    function makeRun() {
+      const config = station.scan;
+      const samplingError = acqIssue(station.acquisition);
+      const sweepError = scanIssue(config);
+      let message = '';
+      let curve = [];
+      if (!config.enabled) message = '扫描已关闭';
+      else if (samplingError || sweepError) message = '扫描条件无效';
+      else {
+        const steps = Math.floor((config.end - config.start) / config.step + 1e-9);
+        curve = Array.from({ length: steps + 1 }, (_, index) => {
+          const volts = config.start + index * config.step;
+          const overshot = (volts - config.end) * Math.sign(config.step) > 0;
+          return sampleAt(overshot ? config.end : volts);
+        });
+      }
+      const ascending = curve[0]?.volts > curve.at(-1)?.volts ? [...curve].reverse() : curve;
+      return { curve, ascending, message, samplingError, sweepError };
+    }
+
+    function interpolateFront(samples, volts) {
+      if (volts < samples[0].volts || volts > samples.at(-1).volts) throw Error('超出已采样的电压范围');
+      const index = samples.findIndex(sample => sample.volts >= volts);
+      const right = samples[index];
+      if (right.volts === volts) return right.front;
+      const left = samples[index - 1];
+      return left.front + (right.front - left.front) * (volts - left.volts) / (right.volts - left.volts);
+    }
+
+    function crossings(samples, target) {
+      const positions = [];
+      for (let index = 0; index < samples.length; index++) {
+        const current = samples[index];
+        const next = samples[index + 1];
+        if (Math.abs(current.front - target) < 1e-10) positions.push(current.volts);
+        else if (next && (target - current.front) * (target - next.front) < -1e-20) {
+          positions.push(current.volts + (target - current.front) * (next.volts - current.volts) / (next.front - current.front));
+        }
+      }
+      return positions;
+    }
+
+    function validatePoint(point, points) {
+      const recipe = types[point.kind];
+      const params = point.params;
+      if (!point.name.trim()) return { key: 'name', message: '请输入点位名称。' };
+      if (points.some(other => other.pointId !== point.pointId && other.name.toLowerCase() === point.name.trim().toLowerCase()))
+        return { key: 'name', message: '同一工位的点位名称已存在。' };
+      for (const field of recipe.fields) {
+        if (field.input === 'number' && !finite(params[field.key])) return { key: field.key, message: '请输入有效数值。' };
+        if (field.input === 'select' && !field.options.some(([value]) => value === params[field.key])) return { key: field.key, message: '请选择有效选项。' };
+        if (field.input === 'reference' && !points.some(other => other.pointId === params[field.key] && other.pointId !== point.pointId && other.kind === 'po'))
+          return { key: field.key, message: '请选择一个前光功率点位。' };
+      }
+      if (point.kind === 'vm' && params.target <= 0) return { key: 'target', message: '目标功率须大于 0。' };
+      if (point.kind === 'vx' && params.target < 0) return { key: 'target', message: '相对衰减须大于或等于 0。' };
+      if (point.kind === 'er' && params.high === params.low) return { key: 'low', message: '请选择不同的两个功率点。' };
+      if (point.kind === 'pg' && params.signal === params.dark) return { key: 'dark', message: '请选择不同的信号与杂光点。' };
+      if (point.kind === 'dem' && params.min >= params.max) return { key: 'max', message: '上限须高于下限。' };
+      if (point.kind === 'dem' && params.delta <= 0) return { key: 'delta', message: '偏移 ΔV 须大于 0。' };
+      return null;
+    }
+
+    const value = (number, unit, name = '') => ({ number, unit, name });
+
+    function preview(points) {
+      const results = new Map();
+      const pointsById = new Map(points.map(point => [point.pointId, point]));
+      const active = new Set();
+      function evaluate(point) {
+        if (results.has(point.pointId)) return results.get(point.pointId);
+        if (active.has(point.pointId)) return { error: '存在循环引用' };
+        active.add(point.pointId);
+        let result;
+        try {
+          if (!point.enabled) throw Error('已停用');
+          const issue = validatePoint(point, points);
+          if (issue) throw Error(issue.message);
+          if (category(point) === 'curve' && run.message) throw Error(run.message);
+          result = calculate(point, id => {
+            const upstream = pointsById.get(id);
+            const measurement = evaluate(upstream);
+            if (measurement.error) throw Error(`${upstream.name}：${measurement.error}`);
+            return measurement.values[0].number;
+          });
+          if (result.values.some(output => !finite(output.number))) throw Error('计算结果无效');
+        } catch (error) {
+          result = { error: error.message };
+        }
+        active.delete(point.pointId);
+        results.set(point.pointId, result);
+        return result;
+      }
+      points.forEach(evaluate);
+      return results;
+    }
+
+    function calculate(point, read) {
+      const { kind, params: p } = point;
+      const recipe = types[kind];
+      const curve = run.ascending;
+      const frontAt = volts => interpolateFront(curve, volts);
+      if (recipe.channel) {
+        if (run.samplingError) throw Error('共用采集条件无效');
+        const measured = sampleAt(p.voltage)[recipe.channel];
+        return { values: [value(measured, recipe.unit)] };
+      }
+      if (kind === 'vm' || kind === 'vx') {
+        const target = kind === 'vm' ? p.target : read(p.ref) / 10 ** (p.target / 10);
+        if (!(target > 0)) throw Error('无法得到有效的目标功率');
+        const matches = crossings(run.curve, target);
+        if (!matches.length) throw Error('曲线没有交点');
+        if (p.crossing === 'unique' && matches.length !== 1) throw Error(`存在 ${matches.length} 个交点`);
+        const volts = p.crossing === 'last' ? matches.at(-1) : matches[0];
+        return { values: [value(volts, 'V')], marks: [volts], detail: `${matches.length} 个交点` };
+      }
+      if (kind === 'er') {
+        const high = read(p.high);
+        const low = read(p.low);
+        if (!(high > 0 && low > 0)) throw Error('消光比要求两路功率均大于 0');
+        return { values: [value(10 * Math.log10(high / low), 'dB')] };
+      }
+      if (kind === 'pg') return { values: [value(read(p.signal) - read(p.dark), 'mW')] };
+      if (recipe.pending) throw Error('待接入');
+      if (p.min < curve[0].volts || p.max > curve.at(-1).volts) throw Error('搜索区间超出扫描范围');
+      // 演示定义。以中心差分比较区间内的采样位置，两侧功率用线性插值。
+      const eligible = curve.filter(sample => sample.volts >= p.min && sample.volts <= p.max &&
+        sample.volts - p.delta >= curve[0].volts && sample.volts + p.delta <= curve.at(-1).volts);
+      if (!eligible.length) throw Error('区间内没有可用的中心差分位置');
+      let best;
+      for (const sample of eligible) {
+        const high = frontAt(sample.volts + p.delta);
+        const low = frontAt(sample.volts - p.delta);
+        const slope = Math.abs(high - low) / (2 * p.delta);
+        if (!best || slope > best.slope) best = { volts: sample.volts, slope, high, low };
+      }
+      return { values: [value(best.slope, 'mW/V', 'Dem'), value(best.volts, 'V', '峰值电压'), value(best.high, 'mW', 'EaP1'), value(best.low, 'mW', 'EaP0')], marks: [best.volts - p.delta, best.volts, best.volts + p.delta] };
+    }
+
+    function inputHtml(field, current, prefix, disabled = false) {
+      const id = `${prefix}-${field.key}`;
+      const common = `id="${id}" data-field="${field.key}"${disabled ? ' disabled' : ''}`;
+      if (field.input !== 'number') {
+        const options = field.input === 'reference' ? [['', '请选择功率点'], ...station.points.filter(point => point.kind === 'po' && point.pointId !== draft.pointId)
+          .map(point => [point.pointId, `${point.name}${point.enabled ? '' : ' · 已停用'}`])] : field.options;
+        return `<select ${common}>${options.map(([value, label]) => `<option value="${esc(value)}"${current === value ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+      }
+      return `<div class="unit-input"><input ${common} type="number" step="any" value="${esc(current)}" aria-describedby="${id}-unit"><span id="${id}-unit">${field.unit}</span></div>`;
+    }
+
+    function renderSetup() {
+      $('scan-enabled').checked = station.scan.enabled;
+      for (const [prefix, fields, config] of [['scan', scanFields, station.scan], ['acq', acquisitionFields, station.acquisition]]) {
+        $(`${prefix}-fields`).innerHTML = fields.map(field => `<div class="scan-field">
+          <label for="${prefix}-${field.key}">${field.label}</label>
+          ${inputHtml(field, config[field.key], prefix, prefix === 'scan' && (!config.enabled || !!field.mode && field.mode !== config.mode))}
+        </div><p id="${prefix}-${field.key}-error" class="field-error" aria-live="polite" hidden></p>`).join('');
+      }
+    }
+
+    function setIssue(id, message) {
+      const error = $(`${id}-error`);
+      const input = $(id);
+      if (!error || !input) return;
+      error.textContent = message;
+      error.hidden = !message;
+      input.setAttribute('aria-invalid', String(!!message));
+      const units = $(`${id}-unit`)?.id;
+      if (message || units) input.setAttribute('aria-describedby', [units, message && error.id].filter(Boolean).join(' '));
+      else input.removeAttribute('aria-describedby');
+    }
+
+    function syncSetupIssues() {
+      scanFields.forEach(field => setIssue(`scan-${field.key}`, run.sweepError?.key === field.key ? run.sweepError.message : ''));
+      acquisitionFields.forEach(field => setIssue(`acq-${field.key}`, run.samplingError?.key === field.key ? run.samplingError.message : ''));
+    }
+
+    function pointName(id) { return station.points.find(point => point.pointId === id)?.name ?? '未选功率点'; }
+
+    function describe(point) {
+      const p = point.params;
+      if (point.kind === 'vm') return `${format(p.target)} mW`;
+      if (point.kind === 'vx') return `${format(p.target)} dB · ${pointName(p.ref)}`;
+      if (point.kind === 'er') return `${pointName(p.high)} / ${pointName(p.low)}`;
+      if (point.kind === 'pg') return `${pointName(p.signal)} − ${pointName(p.dark)}`;
+      if (point.kind === 'dem') return `${format(p.min)} 至 ${format(p.max)} V · Δ ${format(p.delta)} V`;
+      return `${format(p.voltage)} V`;
+    }
+
+    function displayValue(output) {
+      return `<span class="measurement"><span class="mono">${format(output.number)}</span> <span class="display-unit">${esc(output.unit)}</span></span>`;
+    }
+
+    function isVisiblePoint(point) { return activeFilter === 'all' || category(point) === activeFilter; }
+
+    function renderGroups() {
+      const counts = { all: station.points.length, fixed: 0, curve: 0, calc: 0 };
+      for (const point of station.points) counts[category(point)]++;
+      for (const button of $('point-groups').children) {
+        const { filter } = button.dataset;
+        button.setAttribute('aria-pressed', String(filter === activeFilter));
+        button.querySelector('.group-count').textContent = counts[filter];
+      }
+      $('points-title').textContent = groups[activeFilter].label;
+    }
+
+    function renderList() {
+      const results = preview(station.points);
+      const rows = station.points.map((point, index) => ({ point, index })).filter(({ point }) => isVisiblePoint(point));
+      renderGroups();
+      showMessage('action-error');
+      $('points').innerHTML = rows.length ? rows.map(({ point, index }, position) => {
+        const result = results.get(point.pointId);
+        const recipe = types[point.kind];
+        const group = category(point);
+        const current = point.pointId === selectedId;
+        return `<tr data-id="${point.pointId}" data-current="${current}">
+          <td class="row-order mono">${index}</td>
+          <td><button type="button" class="row-name"${current ? ' aria-current="true"' : ''}>${esc(point.name)}</button></td>
+          <td class="category-${group}">${esc(recipe.label)}${recipe.pending ? ' · 待接入' : ''}</td>
+          <td class="mono">${esc(describe(point))}</td>
+          <td>${recipe.pending ? '—' : result.error ? `<span class="cell-state">${esc(result.error)}</span>` : displayValue(result.values[0])}</td>
+          <td class="actions-column"><div class="row-actions">
+            <button type="button" data-row-action="up" aria-label="上移 ${esc(point.name)}" title="上移"${position === 0 ? ' disabled' : ''}><span aria-hidden="true">↑</span></button>
+            <button type="button" data-row-action="down" aria-label="下移 ${esc(point.name)}" title="下移"${position === rows.length - 1 ? ' disabled' : ''}><span aria-hidden="true">↓</span></button>
+            <button type="button" class="danger" data-row-action="remove" aria-label="删除 ${esc(point.name)}" title="删除"><span class="trash-icon" aria-hidden="true"></span></button>
+          </div></td>
+        </tr>`;
+      }).join('') : '<tr><td class="empty" colspan="6">暂无点位</td></tr>';
+    }
+
+    function showMessage(id, message = '') {
+      const element = $(id);
+      element.textContent = message;
+      element.hidden = !message;
+    }
+
+    function lookup(id = selectedId) { return station.points.find(point => point.pointId === id); }
+
+    function pointRow(id) { return $('points').querySelector(`[data-id="${CSS.escape(id)}"]`); }
+
+    function syncIndex() {
+      const point = lookup();
+      $('point-index-field').hidden = !point;
+      if (!point) return;
+      const input = $('point-index');
+      input.max = station.points.length - 1;
+      input.value = station.points.indexOf(point);
+      setIssue(input.id, '');
+    }
+
+    function movePoint(point, target) {
+      const current = station.points.indexOf(point);
+      if (current === target) return;
+      station.points.splice(current, 1);
+      station.points.splice(target, 0, point);
+
+      if (selectedId !== point.pointId) {
+        selectPoint(point.pointId);
+        return;
+      }
+
+      // 保留选中点位的编辑草稿和焦点，只移动行并更新列表顺序和详情索引。
+      const visible = station.points.filter(isVisiblePoint);
+      const position = visible.indexOf(point);
+      const row = pointRow(point.pointId);
+      const next = visible[position + 1];
+      const nextRow = next ? pointRow(next.pointId) : null;
+      if (row.nextElementSibling !== nextRow) $('points').insertBefore(row, nextRow);
+      visible.forEach((item, index) => {
+        const element = pointRow(item.pointId);
+        element.cells[0].textContent = station.points.indexOf(item);
+        element.querySelector('[data-row-action="up"]').disabled = index === 0;
+        element.querySelector('[data-row-action="down"]').disabled = index === visible.length - 1;
+      });
+      syncIndex();
+      showMessage('action-error');
+    }
+
+    function commitIndex() {
+      const input = $('point-index');
+      const point = lookup();
+      if (!point) return true;
+      const target = input.valueAsNumber;
+      const last = station.points.length - 1;
+      if (!Number.isInteger(target) || target < 0 || target > last) {
+        setIssue(input.id, `请输入 0–${last} 的整数`);
+        return false;
+      }
+      setIssue(input.id, '');
+      input.value = target;
+      movePoint(point, target);
+      return true;
+    }
+
+    function dirty() { return !!draft && JSON.stringify(draft) !== JSON.stringify(lookup(draft.pointId)); }
+
+    function canSwitch() { return !dirty() || window.confirm('放弃尚未应用的点位修改？'); }
+
+    function renderDraftPreview() {
+      if (!draft) return;
+      const recipe = types[draft.kind];
+      if (recipe.pending) {
+        $('point-result').textContent = '— · 待接入';
+        plotted = [];
+        drawCurve();
+        return;
+      }
+      const points = station.points.filter(point => point.pointId !== draft.pointId).concat(draft);
+      const result = preview(points).get(draft.pointId);
+      const status = result.error ? `<span class="cell-state">${esc(result.error)}</span>` : result.values.map(output =>
+        `${output.name ? `${esc(output.name)} ` : ''}<strong>${displayValue(output)}</strong>`).join(' · ');
+      const notes = [recipe.note, result.detail].filter(Boolean).join(' · ');
+      $('point-result').innerHTML = `${status}${notes ? `<br>${esc(notes)}` : ''}`;
+      plotted = result.marks ?? [];
+      drawCurve();
+    }
+
+    function renderEditor() {
+      $('point-details').hidden = !draft;
+      $('editor-tools').hidden = !lookup();
+      showMessage('point-error');
+      if (!draft) { plotted = []; drawCurve(); return; }
+      syncIndex();
+      setIssue('point-name', '');
+      $('point-enabled').checked = draft.enabled;
+      $('point-enabled').disabled = !!types[draft.kind].pending;
+      $('point-name').value = draft.name;
+      $('point-kind').value = draft.kind;
+      const fields = types[draft.kind].fields;
+      const markup = field => `<div class="editor-field">
+        <label for="point-${field.key}">${field.label}</label>${inputHtml(field, draft.params[field.key], 'point')}
+        <span id="point-${field.key}-error" class="field-error" hidden></span></div>`;
+      $('point-fields').innerHTML = draft.kind === 'dem' ? `<div class="field-pair">${fields.slice(0, 2).map(markup).join('')}</div>${markup(fields[2])}` : fields.map(markup).join('');
+      $('apply').textContent = lookup() ? '应用' : '添加';
+      renderDraftPreview();
+    }
+
+    function selectPoint(id) {
+      selectedId = id;
+      draft = copy(lookup());
+      renderList();
+      renderEditor();
+    }
+
+    function newId() {
+      sequence++;
+      return globalThis.crypto?.randomUUID?.() ?? `${station.id}-${Date.now()}-${sequence}`;
+    }
+
+    function nextName(kind, base = types[kind].prefix) {
+      let index = 1;
+      while (station.points.some(point => point.name === `${base}${index}`)) index++;
+      return `${base}${index}`;
+    }
+
+    function beginPoint(point) {
+      selectedId = null;
+      draft = point;
+      renderList();
+      renderEditor();
+      $('point-name').focus();
+      $('point-name').select();
+    }
+
+    function setAddChoicesOpen(open) {
+      $('add').setAttribute('aria-expanded', String(open));
+      $('add-choices').hidden = !open;
+      if (!open) return;
+      const options = Object.entries(types).filter(([, type]) => activeFilter === 'all' || type.category === activeFilter);
+      $('add-choices').innerHTML = options.map(([kind, type]) =>
+        `<button type="button" data-kind="${kind}">${type.prefix} · ${esc(type.label)}</button>`).join('');
+      $('add-choices').firstElementChild.focus();
+    }
+
+    function references(point, id) {
+      return types[point.kind].fields.some(field => field.input === 'reference' && point.params[field.key] === id);
+    }
+
+    function dependents(id) { return station.points.filter(point => references(point, id)); }
+
+    function removePoint(point) {
+      const dependentPoints = dependents(point.pointId);
+      const referencedBy = dependentPoints.map(item => item.name);
+      if (dirty() && references(draft, point.pointId) && !dependentPoints.some(item => item.pointId === draft.pointId))
+        referencedBy.push(`${draft.name.trim() || '未命名点位'}（正在编辑）`);
+      if (referencedBy.length) {
+        showMessage('action-error', `${point.name} 被 ${referencedBy.join('、')} 引用，请先修改引用。`);
+        return;
+      }
+      if (!window.confirm(`删除 ${point.name}？`)) return;
+      const visible = station.points.filter(isVisiblePoint);
+      const position = visible.indexOf(point);
+      const neighbor = visible[position + 1] ?? visible[position - 1];
+      station.points.splice(station.points.indexOf(point), 1);
+      if (selectedId === point.pointId) selectPoint(neighbor?.pointId ?? null);
+      else {
+        // 同步引用下拉框的候选项，保留其他点位尚未应用的内容。
+        renderList();
+        renderEditor();
+      }
+      (neighbor ? pointRow(neighbor.pointId)?.querySelector('.row-name') : $('add'))?.focus();
+    }
+
+    function refreshResults() {
+      run = makeRun();
+      syncSetupIssues();
+      renderList();
+      renderDraftPreview();
+      if (!draft) drawCurve();
+    }
+
+    function drawCurve() {
+      const canvas = $('curve');
+      const ratio = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h || !run) return;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      $('curve-note').textContent = run.message || (plotted.length ? `取值位置 ${plotted.map(format).join(' / ')} V` : `${run.curve.length} 个模拟采样点`);
+      if (!run.curve.length) {
+        ctx.fillStyle = '#abb4c2';
+        ctx.textAlign = 'center';
+        ctx.font = '12px "Microsoft YaHei UI", sans-serif';
+        ctx.fillText(run.message, w / 2, h / 2);
+        return;
+      }
+      const curve = run.ascending;
+      const left = 31, right = w - 17, top = 18, bottom = h - 29;
+      const minimum = curve[0].volts, maximum = curve.at(-1).volts;
+      const powerMaximum = Math.max(1, Math.ceil(Math.max(...curve.map(sample => sample.front))));
+      const x = volts => left + (volts - minimum) * (right - left) / (maximum - minimum);
+      const y = power => bottom - power * (bottom - top) / powerMaximum;
+      ctx.font = '11px Consolas, monospace';
+      ctx.fillStyle = '#abb4c2';
+      ctx.strokeStyle = '#3b414b';
+      ctx.textAlign = 'end';
+      ctx.fillText('mW', left, 11);
+      for (let index = 0; index <= 4; index++) {
+        const power = index * powerMaximum / 4;
+        ctx.beginPath(); ctx.moveTo(left, y(power)); ctx.lineTo(right, y(power)); ctx.stroke();
+        ctx.fillText(format(power), left - 5, y(power) + 4);
+      }
+      ctx.textAlign = 'center';
+      for (let index = 0; index <= 3; index++) {
+        const volts = minimum + index * (maximum - minimum) / 3;
+        ctx.fillText(Number(volts.toFixed(2)).toString(), x(volts), bottom + 16);
+      }
+      ctx.textAlign = 'end';
+      ctx.fillText('V', w - 1, h - 1);
+      ctx.strokeStyle = '#9bc4ff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      curve.forEach((sample, index) => index ? ctx.lineTo(x(sample.volts), y(sample.front)) : ctx.moveTo(x(sample.volts), y(sample.front)));
+      ctx.stroke();
+      ctx.fillStyle = '#f4ca89';
+      for (const volts of plotted) {
+        ctx.beginPath(); ctx.arc(x(volts), y(interpolateFront(curve, volts)), 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    for (const [id, key] of [['scan-fields', 'scan'], ['acq-fields', 'acquisition']]) {
+      $(id).addEventListener('change', event => {
+        const input = event.target;
+        if (!input.dataset.field) return;
+        station[key][input.dataset.field] = input.type === 'number' ? number(input.value) : input.value;
+        if (input.dataset.field === 'mode') renderSetup();
+        refreshResults();
+      });
+    }
+    $('scan-enabled').addEventListener('change', event => {
+      station.scan.enabled = event.target.checked;
+      renderSetup();
+      refreshResults();
+    });
+    $('station').addEventListener('change', event => {
+      if (!canSwitch()) { event.target.value = station.id; return; }
+      station = stations.find(item => item.id === event.target.value);
+      activeFilter = 'all';
+      setAddChoicesOpen(false);
+      run = makeRun();
+      renderSetup();
+      syncSetupIssues();
+      showMessage('export-message');
+      selectPoint(station.points[0]?.pointId ?? null);
+    });
+    $('point-groups').addEventListener('click', event => {
+      const filter = event.target.closest('[data-filter]')?.dataset.filter;
+      if (!filter || filter === activeFilter) return;
+      const current = lookup();
+      const keepSelection = current && (filter === 'all' || category(current) === filter);
+      if (!keepSelection && !canSwitch()) return;
+      activeFilter = filter;
+      if (keepSelection) renderList();
+      else selectPoint(station.points.find(isVisiblePoint)?.pointId ?? null);
+    });
+    $('points').addEventListener('click', event => {
+      const id = event.target.closest('tr[data-id]')?.dataset.id;
+      if (!id) return;
+      const action = event.target.closest('[data-row-action]');
+      if (action) {
+        const point = lookup(id);
+        if (action.dataset.rowAction === 'remove') { removePoint(point); return; }
+        const visible = station.points.filter(isVisiblePoint);
+        const direction = action.dataset.rowAction;
+        const offset = direction === 'up' ? -1 : 1;
+        const neighbor = visible[visible.indexOf(point) + offset];
+        if (!neighbor || (id !== selectedId && !canSwitch())) return;
+        movePoint(point, station.points.indexOf(neighbor));
+        const row = pointRow(id);
+        const button = row.querySelector(`[data-row-action="${direction}"]`);
+        (button.disabled ? row.querySelector('.row-name') : button).focus({ preventScroll: true });
+        return;
+      }
+      if (id === selectedId || !canSwitch()) return;
+      selectPoint(id);
+      if (matchMedia('(max-width: 900px)').matches) $('point-name').focus();
+      else pointRow(id).querySelector('.row-name').focus({ preventScroll: true });
+    });
+    $('point-index').addEventListener('input', () => setIssue('point-index', ''));
+    $('point-index').addEventListener('change', commitIndex);
+    $('point-index').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        commitIndex();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        syncIndex();
+      }
+    });
+    $('add').addEventListener('click', () => setAddChoicesOpen($('add-choices').hidden));
+    $('add-choices').addEventListener('click', event => {
+      const kind = event.target.closest('[data-kind]')?.dataset.kind;
+      if (!kind) return;
+      setAddChoicesOpen(false);
+      $('add').focus({ preventScroll: true });
+      if (!canSwitch()) return;
+      beginPoint({ pointId: newId(), name: nextName(kind), kind, enabled: !types[kind].pending, params: copy(types[kind].defaults) });
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('#add-tool') && !$('add-choices').hidden) setAddChoicesOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || $('add-choices').hidden) return;
+      setAddChoicesOpen(false);
+      if ($('add-tool').contains(event.target)) $('add').focus();
+    });
+    $('duplicate').addEventListener('click', () => {
+      if (!canSwitch()) return;
+      const point = copy(lookup());
+      beginPoint({ ...point, pointId: newId(), name: nextName(point.kind, `${point.name.slice(0, 34)}_副本`) });
+    });
+    $('point-name').addEventListener('input', event => { draft.name = event.target.value; setIssue('point-name', ''); renderDraftPreview(); });
+    $('point-enabled').addEventListener('change', event => { draft.enabled = event.target.checked; renderDraftPreview(); });
+    $('point-kind').addEventListener('change', event => {
+      const previous = draft.params;
+      draft.kind = event.target.value;
+      if (types[draft.kind].pending) draft.enabled = false;
+      draft.params = { ...types[draft.kind].defaults };
+      for (const key of Object.keys(draft.params)) if (key in previous && ['voltage', 'crossing'].includes(key)) draft.params[key] = previous[key];
+      renderEditor();
+    });
+    $('point-fields').addEventListener('input', event => {
+      const input = event.target;
+      if (!input.dataset.field) return;
+      draft.params[input.dataset.field] = input.type === 'number' ? number(input.value) : input.value;
+      setIssue(input.id, '');
+      renderDraftPreview();
+    });
+    $('editor').addEventListener('submit', event => {
+      event.preventDefault();
+      showMessage('point-error');
+      if (!commitIndex()) { $('point-index').focus(); return; }
+      const issue = validatePoint(draft, station.points);
+      if (issue) {
+        const id = `point-${issue.key}`;
+        setIssue(id, issue.message);
+        $(id)?.focus();
+        return;
+      }
+      const current = lookup();
+      if (current?.kind === 'po' && draft.kind !== 'po' && dependents(current.pointId).length) {
+        showMessage('point-error', `此功率点被 ${dependents(current.pointId).map(point => point.name).join('、')} 引用。请先修改引用。`);
+        return;
+      }
+      const applied = { ...copy(draft), name: draft.name.trim(), enabled: !types[draft.kind].pending && draft.enabled };
+      if (current) station.points[station.points.indexOf(current)] = applied;
+      else station.points.push(applied);
+      if (activeFilter !== 'all' && activeFilter !== category(applied)) activeFilter = 'all';
+      selectPoint(applied.pointId);
+    });
+    $('cancel').addEventListener('click', () => selectPoint(selectedId ?? station.points.find(isVisiblePoint)?.pointId ?? null));
+    $('export').addEventListener('click', () => {
+      if (dirty()) { showMessage('export-message', '请先应用或撤销当前点位的修改。'); return; }
+      if (run.sweepError || run.samplingError) { showMessage('export-message', '请先修正采集或扫描参数。'); return; }
+      const points = station.points.map((point, index) => ({ ...point, index }));
+      const config = { schemaVersion: 1, prototype: 'ea-points', stationId: station.id, scan: station.scan, acquisition: station.acquisition, points };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ea-points-${station.id}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showMessage('export-message');
+    });
+
+    $('station').innerHTML = stations.map(item => `<option value="${item.id}">${item.label}</option>`).join('');
+    $('point-groups').innerHTML = Object.entries(groups).map(([filter, group]) => `<button type="button" data-filter="${filter}">
+      <span class="group-symbol mono" aria-hidden="true">${group.symbol}</span><span>${group.label}</span><span class="group-count mono"></span>
+    </button>`).join('');
+    $('point-kind').innerHTML = Object.entries(types).map(([key, type]) => `<option value="${key}">${type.label}</option>`).join('');
+    renderSetup();
+    refreshResults();
+    renderEditor();
+    new ResizeObserver(drawCurve).observe($('curve'));
+  </script>
+</body>
+</html>

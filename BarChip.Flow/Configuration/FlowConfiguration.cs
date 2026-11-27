@@ -11,6 +11,11 @@ public enum FlowExecutionMode { BuiltIn, Script }
 /// </summary>
 public sealed class FlowNode
 {
+    /// <summary>
+    /// 节点默认及最小高度，为五行端口各预留 20 像素，保证底部异常出口完整显示。
+    /// </summary>
+    public const double MinimumHeight = 100;
+
     /// <summary>统一禁用语义，未配置时沿用启用默认值。</summary>
     public bool IsEnabled() => !bool.TryParse(Parameters?.GetValueOrDefault(nameof(BaseAction.Enable)), out var enabled) || enabled;
     /// <summary>
@@ -42,9 +47,9 @@ public sealed class FlowNode
     /// </summary>
     public double Width { get; set; } = 192;
     /// <summary>
-    /// 高度。
+    /// 高度，默认采用可完整显示端口的最小高度。
     /// </summary>
-    public double Height { get; set; } = 76;
+    public double Height { get; set; } = MinimumHeight;
     /// <summary>
     /// 节点执行原生 Action 或 C# 脚本的方式。
     /// </summary>

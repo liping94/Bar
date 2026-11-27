@@ -1,5 +1,7 @@
 using BarChip.Common.Serialization;
+using BarChip.Common.Models;
 using BarChip.Flow.Configuration;
+using BarChip.Flow.Operation;
 using BarChip.Flow.Runtime;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
@@ -7,6 +9,8 @@ using System.Diagnostics;
 using System.Windows.Threading;
 using BarChip.PermissionControl;
 using BarChip.View.ViewModels.Flow;
+using BarChip.View.Services.Operation;
+using BarChip.View.Services.Plots;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
 
@@ -171,6 +175,7 @@ public sealed partial class FlowConfigurationViewModel
         {
             // 在 UI 线程捕获未保存配置。整个执行链只持有这份独立快照。
             var snapshot = ConfigurationSnapshot.Capture(station);
+            var plotTypes = _context.GetPlotTypes(station.Id).GetAll();
             var common = _context.Condition is { } condition ? ConfigurationSnapshot.Capture(condition) : null;
             var trialStations = common?.StationConditions.AsEnumerable() ?? new[] { snapshot };
             _trialSession = new FlowSignalSession(trialStations.Select(s => new FlowStationConfiguration(s.Id,
@@ -183,9 +188,40 @@ public sealed partial class FlowConfigurationViewModel
             var scope = _trialSession.CreateScope(station.Id);
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
                 Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
-            var definition = await Task.Run(() => Services.Builder.BuildStation(
-                snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(), RunStationName,
-                Services.CreateAction, snapshot, mailbox, cancellation.Token, scope), cancellation.Token);
+            // 默认试运行使用一颗独立样片及完整运行参数，复用生产的逐点和扫描上下文。
+            // 明确注册的业务数据工厂仍然优先，保留宿主自定义的 Action 数据契约。
+            var runData = await Task.Run(() => Services.CreateRunData(() => new OperationRunData(
+                snapshot.Id, trialId, "trial", 1, 1, PointSourceCatalogue.Capture(snapshot),
+                snapshot) { StationName = RunStationName }), cancellation.Token);
+            Func<Task<(FlowExecutionState State, string? EndReason, Exception? Error)>> execute;
+            if (runData is OperationRunData operationData)
+            {
+                var runner = await Task.Run(() => new OperationExecutionService(Services).CreateTrialRunner(
+                    snapshot, (object?)common ?? new object(), mailbox, mailbox,
+                    new TrialMeasurements(), cancellation.Token, scope), cancellation.Token);
+                operationData.ChartImageExporter ??= new OperationChartImageExporter(plotTypes);
+                if (operationData.ChartImageTargets.Count == 0)
+                    operationData.ChartImageTargets = OperationChartInstances.CreateTargets(snapshot, plotTypes, Services.Catalog);
+                execute = async () =>
+                {
+                    var result = await runner.RunAsync(operationData, cancellation.Token).ConfigureAwait(false);
+                    return (result.State, result.EndReason, result.Error);
+                };
+            }
+            else
+            {
+                var definition = await Task.Run(() => Services.Builder.BuildStation(
+                    snapshot.FlowConfiguration ?? FlowConfiguration.CreateEmpty(), RunStationName,
+                    Services.CreateAction, snapshot, mailbox, cancellation.Token, scope), cancellation.Token);
+                var process = new ProcessDefinition(Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
+                if (common is not null) process.WithCommonSettings(common);
+                var runner = new ProcessRunner<object>(process, mailbox);
+                execute = async () =>
+                {
+                    var result = await runner.RunAsync(runData, cancellation.Token).ConfigureAwait(false);
+                    return (result.State, result.EndReason, result.Error);
+                };
+            }
             cancellation.Token.ThrowIfCancellationRequested();
             var graph = snapshot.FlowConfiguration!;
             // 分支未选中的节点也列出，并在结束后标记未执行，不能再按单链预先推测路线。
@@ -199,21 +235,19 @@ public sealed partial class FlowConfigurationViewModel
                 }
             }
             RunSummary = Language.LangService.Instance.GetValue("UiTrialRunning");
-            var process = new ProcessDefinition(Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
-            if (common is not null) process.WithCommonSettings(common);
-            var result = await Task.Run(() => new ProcessRunner<object>(process, mailbox)
-                .RunAsync(Services.CreateRunData(), cancellation.Token), cancellation.Token);
+            var result = await Task.Run(execute, cancellation.Token);
             Drain();
             RunSummary = result.State switch
             {
                 FlowExecutionState.Completed => Language.LangService.Instance.Format("UiTrialCompleted0F2S", watch.Elapsed.TotalSeconds),
                 FlowExecutionState.EndedEarly => $"试运行提前结束：{result.EndReason}",
                 FlowExecutionState.Cancelled => Language.LangService.Instance.Format("UiTrialStopped0F2S", watch.Elapsed.TotalSeconds),
-                _ => Language.LangService.Instance.Format("UiTrialRunFailed0", result.Error?.GetBaseException().Message)
+                _ => Language.LangService.Instance.GetValue("UiTrialRunFailed")
             };
         }
         catch (FlowConfigurationException ex)
         {
+            if (ex.InnerException is { } cause) Serilog.Log.Error(cause, "准备试运行失败");
             if (SameStation() && revision == _revision)
                 foreach (var issue in ex.Issues) Issues.Add(issue);
             RunSummary = Language.LangService.Instance.Format("UiCannotRunTrial0ConfigurationIssuesFound", ex.Issues.Count);
@@ -223,8 +257,8 @@ public sealed partial class FlowConfigurationViewModel
         { RunSummary = Language.LangService.Instance.GetValue("UiTrialRunStopped"); }
         catch (Exception ex)
         {
-            RunSummary = Language.LangService.Instance.Format("UiTrialRunFailed0", ex.GetBaseException().Message);
-            AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, RunSummary, ex));
+            RunSummary = Language.LangService.Instance.GetValue("UiTrialRunFailed");
+            Serilog.Log.Error(ex, "{Message}", RunSummary);
         }
         finally
         {
@@ -247,8 +281,7 @@ public sealed partial class FlowConfigurationViewModel
     private void AddRunLog(FlowLogEntry entry)
     {
         while (RunLogs.Count >= 500) RunLogs.RemoveAt(0);
-        RunLogs.Add(new(entry.Timestamp, entry.Level.ToString(), entry.Message,
-            entry.Exception?.ToString()));
+        RunLogs.Add(new(entry.Timestamp, entry.Level.ToString(), entry.Message));
     }
 
     /// <summary>以拓扑顺序展示全部分支；同级节点保留配置顺序，结束节点自然排在最后。</summary>
@@ -265,6 +298,12 @@ public sealed partial class FlowConfigurationViewModel
                 if (--indegree[edge.TargetId] == 0) pending.Enqueue(indexed[edge.TargetId].node, indexed[edge.TargetId].index);
         }
     }
+    /// <summary>试运行只保留当前数据，不提交数据库、生产统计或 CSV 报告。</summary>
+    private sealed class TrialMeasurements : IProgress<OperationChipMeasurement>
+    {
+        public void Report(OperationChipMeasurement value) { }
+    }
+
     private sealed class RunMailbox(Guid stationId, Guid trialId) : IFlowLogger, IProgress<FlowNodeRunProgress>
     {
         /// <summary>

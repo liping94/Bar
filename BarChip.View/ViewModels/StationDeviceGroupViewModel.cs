@@ -25,7 +25,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     /// <summary>
     /// 标题。
     /// </summary>
-    public string Title => Kind.Title();
+    [Language.LocalizedProperty] public string Title => Kind.Title();
     /// <summary>
     /// 摘要信息。
     /// </summary>
@@ -36,7 +36,17 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     public ObservableCollection<StationDeviceChoiceViewModel> Choices { get; } = new();
     /// <summary>当前工位尚未使用的同类设备，点击即可添加。</summary>
     public ObservableCollection<HardwareReferenceViewModel> AvailableDevices { get; } = new();
-    public IRelayCommand<HardwareReferenceViewModel> AddDeviceCommand { get; }
+    public StationDeviceCandidatesViewModel AddCandidates { get; }
+
+    public bool IsAddingDevice
+    {
+        get;
+        set
+        {
+            if (value && !field) AddCandidates.SearchText = "";
+            SetProperty(ref field, value);
+        }
+    }
     /// <summary>
     /// 绑定集合。
     /// </summary>
@@ -51,12 +61,14 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     public StationDeviceGroupViewModel(StationInfoViewModel owner, HardwareService hardware, HardwareKind kind, IEnumerable<StationDeviceBinding> bindings)
     {
         Owner = owner; _hardware = hardware; Kind = kind;
-        AddDeviceCommand = new RelayCommand<HardwareReferenceViewModel>(device =>
+        AddCandidates = new(AvailableDevices, new RelayCommand<HardwareReferenceViewModel>(device =>
         {
             var choice = Choices.FirstOrDefault(candidate => candidate.Device.Id == device?.Id);
-            if (choice is not null) Toggle(choice, true);
-        });
-        DeviceKind = kind switch { HardwareKind.SourceMeter => StationDeviceKinds.SourceMeter, HardwareKind.Spectrometer => StationDeviceKinds.Spectrometer, _ => StationDeviceKinds.MotionController };
+            if (choice is null || choice.IsSelected) return;
+            Toggle(choice, true);
+            IsAddingDevice = false;
+        }));
+        DeviceKind = kind.ToStationKind();
         foreach (var binding in bindings.Where(b => b.Kind == DeviceKind)) Bindings.Add(new(this, binding, hardware));
         CollectionChangedEventManager.AddHandler(hardware.Devices, CatalogChanged);
         RefreshChoices();
@@ -86,8 +98,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     {
         var available = Choices.Where(choice => !choice.IsSelected).Select(choice => choice.Device).ToArray();
         foreach (var device in AvailableDevices.Except(available).ToArray()) AvailableDevices.Remove(device);
-        foreach (var device in available) if (!AvailableDevices.Contains(device)) AvailableDevices.Add(device);
-        foreach (var row in Bindings) row.RefreshAvailableDevices(available);
+        foreach (var device in available.Except(AvailableDevices).ToArray()) AvailableDevices.Add(device);
     }
     /// <summary>
     /// 切换当前选项的状态。
@@ -98,7 +109,15 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     {
         if (!selected) { var row = Bindings.FirstOrDefault(b => b.DeviceId == choice.Device.Id); if (row is not null) Remove(row); return; }
         if (choice.Device.Id is not { } id || Owner.AllBindings.Any(b => b.DeviceId == id)) return;
-        var prefix = Kind switch { HardwareKind.SourceMeter => "smu", HardwareKind.Spectrometer => "osa", _ => "motion" };
+        var prefix = Kind switch
+        {
+            HardwareKind.SourceMeter => "smu",
+            HardwareKind.Spectrometer => "osa",
+            HardwareKind.MotionController => "motion",
+            HardwareKind.OpticalSwitch => "opticalSwitch",
+            HardwareKind.ElectricalSwitch => "electricalSwitch",
+            _ => throw new InvalidOperationException("未知设备类别。")
+        };
         var index = 1; while (Owner.AllBindings.Any(b => b.Key.Trim() == prefix + index)) index++;
         var alias = choice.Device.Name; var suffix = 2;
         while (Owner.AllBindings.Any(b => b.Alias.Trim().Equals(alias, StringComparison.OrdinalIgnoreCase))) alias = choice.Device.Name + " " + suffix++;
@@ -127,5 +146,10 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     /// <summary>
     /// 释放当前实例使用的资源。
     /// </summary>
-    public void Dispose() { CollectionChangedEventManager.RemoveHandler(_hardware.Devices, CatalogChanged); foreach (var row in Bindings) row.Dispose(); }
+    public void Dispose()
+    {
+        CollectionChangedEventManager.RemoveHandler(_hardware.Devices, CatalogChanged);
+        AddCandidates.Dispose();
+        foreach (var row in Bindings) row.Dispose();
+    }
 }

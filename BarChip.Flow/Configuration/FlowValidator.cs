@@ -35,7 +35,8 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
     public IReadOnlyList<FlowIssue> Validate(FlowConfiguration configuration, bool checkScripts = true,
         CancellationToken cancellationToken = default)
     {
-        var issues = catalog.Diagnostics.Select(message => new FlowIssue(message)).ToList();
+        var issues = new List<FlowIssue>();
+        if (catalog.Diagnostics.Count > 0) issues.Add(new(ActionCatalog.LoadErrorMessage));
         if (configuration.Nodes is null || configuration.Connections is null
             || configuration.Nodes.Any(n => n is null) || configuration.Connections.Any(e => e is null))
         { issues.Add(new("流程节点或连线集合包含空值。")); return issues; }
@@ -65,7 +66,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
                 issues.Add(new("节点输入连线不完整。", node.Id));
             var descriptor = catalog.Find(node.GetActionId());
             if (descriptor is null)
-            { issues.Add(new($"找不到 Action：{node.GetActionId()}。", node.Id)); continue; }
+            { issues.Add(new($"节点“{node.Name}”的动作不可用，请重新选择。", node.Id)); continue; }
             var condition = node.Kind == FlowNodeKind.Action && descriptor.Metadata.IsCondition;
             if (node.Kind != FlowNodeKind.Action && (descriptor.Metadata.IsCondition
                 || node.GetActionId() is Actions.WaitSignalAction.Id or Actions.PublishSignalAction.Id))

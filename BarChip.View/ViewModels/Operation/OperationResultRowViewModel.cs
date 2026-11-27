@@ -1,60 +1,115 @@
-using BarChip.Flow.Operation;
+using System.Collections;
+using System.Globalization;
 using BarChip.Common.Models;
+using BarChip.Flow.Operation;
 using BarChip.View.Enums;
 
 namespace BarChip.View.ViewModels.Operation;
 
-/// <summary>
-/// 生产页展示和导出使用的测量结果行。
-/// </summary>
-/// <param name="Time">当前记录的时间。</param>
-/// <param name="StationId">工位的稳定标识。</param>
-/// <param name="StationName">工位名称。</param>
-/// <param name="Bar">Bar 记录。</param>
-/// <param name="ChipNumber">芯片编号。</param>
-/// <param name="Mode">执行或显示模式。</param>
-/// <param name="Product">产品信息。</param>
-/// <param name="Batch">生产批次。</param>
-/// <param name="Wafer">晶圆信息。</param>
-/// <param name="Measurement">测量结果。</param>
-/// <param name="Charts">图表集合。</param>
-public sealed record OperationResultRowViewModel(DateTimeOffset Time, Guid StationId, string StationName,
-   OperationBarViewModel Bar, int ChipNumber, OperationMode Mode, string Product, string Batch, string Wafer,
-   OperationChipMeasurement Measurement, IReadOnlyList<OperationChartViewModel> Charts)
+/// <summary>结果表的一列；身份来自结果元数据和实际测量点，不依赖图表配置。</summary>
+public sealed record OperationResultColumn(string Key, string MetricName, string Unit, string? PointName)
 {
-   /// <summary>
-   /// Bar 名称。
-   /// </summary>
-   public string BarName { get; } = Bar.Name;
-   /// <summary>
-   /// 料盒槽位。
-   /// </summary>
-   public string Slot => $"{Bar.Box} / {Bar.SlotLabel}";
-   /// <summary>
-   /// 测试判定。
-   /// </summary>
-   public string Verdict => Measurement.Passed is true ? "OK" : Measurement.Passed is false ? "NG" : "未判定";
-   /// <summary>
-   /// 功率。
-   /// </summary>
-   public string Power => Measurement.Power?.ToString("F3") ?? "—";
-   /// <summary>
-   /// 电压。
-   /// </summary>
-   public string Voltage => Measurement.Voltage?.ToString("F3") ?? "—";
-   /// <summary>
-   /// 波长。
-   /// </summary>
-   public string Wavelength => Measurement.Wavelength?.ToString("F2") ?? "—";
-   /// <summary>
-   /// 参数分档结果集合。
-   /// </summary>
-   public IReadOnlyList<GradeResultViewModel> GradeResults { get; } = Measurement.Grades.Select(g => new GradeResultViewModel(g)).ToArray();
-   /// <summary>
-   /// 参数分档结果摘要。
-   /// </summary>
-   [Language.LocalizedProperty] public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",
-      GradeResults.GroupBy(g => g.Result.Status).Select(group => group.Key switch
+   public string Header
+   {
+      get
+      {
+         var metric = Language.LangService.Instance.TranslateDisplay(MetricName);
+         var label = PointName is null ? metric : $"{PointName} · {metric}";
+         return Unit.Length == 0 ? label : $"{label} / {Unit}";
+      }
+   }
+}
+
+/// <summary>
+/// 一颗 Chip 在一个工位的结果行。只保留完成时的结果快照和身份，不持有料盒、图表或曲线。
+/// </summary>
+public sealed class OperationResultRowViewModel
+{
+   public OperationResultRowViewModel(OperationStationViewModel station, OperationBarViewModel bar,
+      OperationChipMeasurement measurement)
+   {
+      // Capture 已冻结 Result；下一颗测试会创建新对象，因此这里无需再复制测量子集合。
+      Result = measurement.Result;
+      Time = Result.TestTime ?? DateTimeOffset.Now;
+      StationId = station.Id;
+      StationName = station.Name;
+      BarId = bar.Id;
+      BarName = bar.Name;
+      Box = bar.Box;
+      SlotNumber = bar.SlotNumber;
+      ChipNumber = measurement.ChipNumber;
+      Mode = bar.Mode;
+      Passed = measurement.Passed;
+      Grades = measurement.Grades;
+      Qualification = measurement.Qualification;
+      GradeResults = Grades.Select(grade => new GradeResultViewModel(grade)).ToArray();
+
+      var pointNames = PointSourceCatalogue.Describe(station.Model.GetType())
+         .SelectMany(source => PointSourceCatalogue.Points(station.Model, source))
+         .GroupBy(point => point.PointId).ToDictionary(group => group.Key, group => group.First().Name);
+      var columns = new List<OperationResultColumn>();
+      foreach (var member in ResultExportMetadata.Describe(typeof(ResultItem)))
+      {
+         if (member.Collection is not { } collection)
+         {
+            // 没有采集的标量不创建占位列，避免固定 Po/Vf/波长掩盖真实结果结构。
+            var value = GradeMetadata.Read(Result, member.Access);
+            if (value is not null) AddValue(member.Key, member, null, value);
+            continue;
+         }
+
+         var points = (collection.Read(Result) as IEnumerable)?.Cast<ResultPointBase>().ToArray() ?? [];
+         for (var i = 0; i < points.Length; i++)
+         {
+            var point = points[i];
+            var name = point is WavelengthDifferenceResult difference
+               ? difference.RuleName : pointNames.GetValueOrDefault(point.PointId);
+            if (string.IsNullOrWhiteSpace(name)) name = $"{collection.DisplayName} {i + 1}";
+            AddValue($"{collection.Id}/{point.PointId:N}/{member.MetricId}", member, name,
+               GradeMetadata.Read(point, member.Access));
+         }
+      }
+      Columns = columns;
+
+      void AddValue(string key, ResultExportMember member, string? pointName, object? value)
+      {
+         columns.Add(new(key, member.DisplayName, member.Unit, pointName));
+         _values[key] = value;
+      }
+   }
+
+   private readonly Dictionary<string, object?> _values = new();
+   public DateTimeOffset Time { get; }
+   public Guid StationId { get; }
+   public string StationName { get; }
+   public Guid BarId { get; }
+   public string BarName { get; }
+   public string Box { get; }
+   public int SlotNumber { get; }
+   public int ChipNumber { get; }
+   public OperationMode Mode { get; }
+   public bool? Passed { get; }
+   public ResultItem Result { get; }
+   public string Product => Result.ProductNo ?? "";
+   public string Batch => Result.LotNo ?? "";
+   public string Wafer => Result.WaferNo ?? "";
+   public string Slot => $"{Box} / {SlotNumber:00}";
+   public string Verdict => Passed is true ? "OK" : Passed is false ? "NG" : "未判定";
+   public IReadOnlyList<GradeMatchResult> Grades { get; }
+   public QualificationEvaluationResult? Qualification { get; }
+   public IReadOnlyList<GradeResultViewModel> GradeResults { get; }
+   public IReadOnlyList<OperationResultColumn> Columns { get; }
+
+   /// <summary>缺少某个测量点的 Chip 显示空值，不读取曲线或其它 Chip 的数据。</summary>
+   public string this[string key] => _values.TryGetValue(key, out var value) && value is not null
+      ? value is IFormattable formatted ? formatted.ToString(null, CultureInfo.CurrentCulture) : value.ToString() ?? "—"
+      : "—";
+
+   internal object? Value(string key) => _values.GetValueOrDefault(key);
+
+   [Language.LocalizedProperty]
+   public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",
+      GradeResults.GroupBy(grade => grade.Result.Status).Select(group => group.Key switch
       {
          GradeMatchStatus.Matched => Language.LangService.Instance.Format("Ui0BinnedItems", group.Count()),
          GradeMatchStatus.NG => Language.LangService.Instance.Format("Ui0NGItems", group.Count()),

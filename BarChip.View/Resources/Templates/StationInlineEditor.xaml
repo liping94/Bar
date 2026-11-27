@@ -5,7 +5,9 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:views="clr-namespace:BarChip.View.Views"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:converters="clr-namespace:BarChip.View.Converters"
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
     mc:Ignorable="d">
     <ResourceDictionary.MergedDictionaries>
@@ -14,6 +16,10 @@
     </ResourceDictionary.MergedDictionaries>
     <BooleanToVisibilityConverter
         x:Key="StationEditorVisible" />
+    <converters:NonEmptyTextVisibilityConverter
+        x:Key="StationDeviceTextVisible" />
+    <!-- 表头和设备行共用操作列宽度，调整按钮尺寸时同步留足空间。 -->
+    <GridLength x:Key="StationDeviceActionsWidth">136</GridLength>
     <Style
         x:Key="StationInlineLink"
         TargetType="Button"
@@ -45,187 +51,390 @@
             Property="Padding"
             Value="10,6" />
     </Style>
-    <DataTemplate
-        x:Key="StationBoundDevice">
+    <Style
+        x:Key="StationDeviceCategoryItem"
+        TargetType="ListBoxItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,5" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="5"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="StationDeviceCategory">
+        <Grid d:DataContext="{d:DesignInstance Type=vm:StationDeviceGroupViewModel, IsDesignTimeCreatable=False}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Path
+                DataContext="{Binding Kind}"
+                Style="{StaticResource DeviceKindIcon}"
+                Stroke="{DynamicResource AccentTextBrush}"
+                Width="20"
+                Height="20"
+                Margin="0,0,10,0" />
+            <TextBlock
+                Grid.Column="1"
+                Text="{Binding Title}"
+                ToolTip="{Binding Title}"
+                TextTrimming="CharacterEllipsis"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Grid.Column="2"
+                Text="{Binding Bindings.Count, Mode=OneWay}"
+                Foreground="{DynamicResource TextSecondaryBrush}"
+                FontSize="13"
+                VerticalAlignment="Center"
+                Margin="6,0,0,0" />
+        </Grid>
+    </DataTemplate>
+
+    <Style
+        x:Key="StationDeviceColumnTitle"
+        TargetType="TextBlock"
+        BasedOn="{StaticResource TextLayout}">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style
+        x:Key="StationDeviceDetailIcon"
+        TargetType="Path"
+        BasedOn="{StaticResource DeviceIcon}">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <Style
+        x:Key="StationDeviceIdentifierText"
+        TargetType="TextBlock"
+        BasedOn="{StaticResource TextLayout}">
+        <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <DataTemplate x:Key="StationBoundDevice">
         <Border
-            Style="{StaticResource StationDeviceSurface}"
-            Margin="0,12,0,0"
+            Background="{DynamicResource SurfaceAltBrush}"
+            CornerRadius="5"
+            Padding="14,8"
+            Margin="0,0,0,4"
+            IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:StationConfigurationView}}"
             d:DataContext="{d:DesignInstance Type=vm:StationDeviceBindingViewModel, IsDesignTimeCreatable=False}">
             <StackPanel>
-                <ContentControl
-                    Content="{Binding Picker.Selected}"
-                    ContentTemplate="{StaticResource StationDeviceSummary}"
-                    HorizontalContentAlignment="Stretch" />
-                <Grid
-                    Margin="0,12,-4,-4">
+                <Grid MinHeight="48">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="*" />
-                        <ColumnDefinition
-                            Width="Auto" />
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="{StaticResource StationDeviceActionsWidth}" />
                     </Grid.ColumnDefinitions>
                     <Grid
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center"
-                        ToolTip="{DynamicResource StationDeviceAlias}">
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="Auto" />
-                            <ColumnDefinition
-                                Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Path
-                            Data="{StaticResource DeviceAliasIcon}"
-                            Style="{StaticResource DeviceIcon}"
-                            Width="13"
-                            Height="13"
-                            Margin="0,0,8,0" />
-                        <TextBlock
+                        <Border
+                            Width="40"
+                            Height="40"
+                            Margin="0,0,10,0"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            CornerRadius="7"
+                            VerticalAlignment="Center">
+                            <Path
+                                DataContext="{Binding Picker.Selected.Kind}"
+                                Style="{StaticResource DeviceKindIcon}"
+                                Stroke="{DynamicResource AccentTextBrush}"
+                                Width="21"
+                                Height="21"
+                                HorizontalAlignment="Center" />
+                        </Border>
+                        <StackPanel
                             Grid.Column="1"
-                            Text="{Binding Alias}"
-                            ToolTip="{Binding Alias}"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            FontSize="11"
-                            TextTrimming="CharacterEllipsis" />
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                Text="{Binding Picker.Selected.Name}"
+                                ToolTip="{Binding Picker.Selected.Detail}"
+                                Style="{StaticResource TextPrimary}"
+                                FontSize="16"
+                                FontWeight="SemiBold" />
+                            <Border
+                                HorizontalAlignment="Left"
+                                Margin="0,3,0,0"
+                                Padding="6,1"
+                                Background="{DynamicResource ControlBrush}"
+                                CornerRadius="4"
+                                ToolTip="{DynamicResource UiFlowKey}"
+                                Visibility="{Binding Key, Converter={StaticResource StationDeviceTextVisible}}">
+                                <TextBlock
+                                    Text="{Binding Key}"
+                                    Style="{StaticResource StationDeviceIdentifierText}"
+                                    Foreground="{DynamicResource AccentTextBrush}" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
+                    <!-- 隐藏缺失字段的整行，让图标始终与实际信息成对出现。 -->
                     <StackPanel
                         Grid.Column="1"
-                        Orientation="Horizontal">
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center">
+                        <Grid
+                            Margin="0,0,0,4"
+                            Visibility="{Binding Picker.Selected.Model, Converter={StaticResource StationDeviceTextVisible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Path
+                                Data="{StaticResource DeviceModelIcon}"
+                                Style="{StaticResource StationDeviceDetailIcon}"
+                                Stroke="{DynamicResource AccentTextBrush}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{Binding Picker.Selected.Model}"
+                                ToolTip="{Binding Picker.Selected.Model}"
+                                Style="{StaticResource TextBody}"
+                                FontSize="15"
+                                FontWeight="SemiBold" />
+                        </Grid>
+                        <Grid Visibility="{Binding Picker.Selected.Endpoint, Converter={StaticResource StationDeviceTextVisible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Path
+                                Data="{StaticResource DeviceEndpointIcon}"
+                                Style="{StaticResource StationDeviceDetailIcon}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{Binding Picker.Selected.Endpoint}"
+                                ToolTip="{Binding Picker.Selected.Endpoint}"
+                                Style="{StaticResource StationDeviceIdentifierText}" />
+                        </Grid>
+                    </StackPanel>
+                    <ContentControl
+                        Grid.Column="2"
+                        DataContext="{Binding Picker.Selected}"
+                        Style="{StaticResource StationHardwareStatus}"
+                        FontSize="13"
+                        HorizontalAlignment="Left"
+                        Focusable="False" />
+                    <StackPanel
+                        Grid.Column="3"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
                         <ToggleButton
-                            x:Name="DeviceDetailsToggle"
+                            x:Name="EditDetails"
+                            IsChecked="{Binding IsEditingDetails, Mode=TwoWay}"
                             Style="{StaticResource StationIconToggle}"
-                            ToolTip="{DynamicResource UiEditStationDeviceNameAndFlowKey}"
-                            AutomationProperties.Name="{DynamicResource UiDeviceSettings}"
-                            MaxWidth="180" >
+                            ToolTip="{DynamicResource UiEditStationDeviceNameAndFlowKey}">
                             <Path
                                 Data="{StaticResource DeviceSettingsIcon}"
-                                Style="{StaticResource DeviceIcon}"
-                                Stroke="{Binding Foreground,ElementName=DeviceDetailsToggle}" />
+                                Style="{StaticResource StationDeviceActionIcon}"
+                                Stroke="{Binding Foreground, ElementName=EditDetails}" />
                         </ToggleButton>
-                        <uc:StationDeviceMenu
-                            ItemsSource="{Binding AvailableDevices}"
-                            SelectDeviceCommand="{Binding ReplaceDeviceCommand}"
-                            Header="{DynamicResource UiReplaceDevice}"
-                            Icon="{StaticResource DeviceRefreshIcon}"
-                            Margin="4,0" />
+                        <ToggleButton
+                            x:Name="ReplaceDevice"
+                            IsChecked="{Binding IsReplacing, Mode=TwoWay}"
+                            Style="{StaticResource StationIconToggle}"
+                            ToolTip="{DynamicResource UiReplaceWithTheSameDeviceTypeAndKeepThe}"
+                            Margin="6,0">
+                            <Path
+                                Data="{StaticResource DeviceRefreshIcon}"
+                                Style="{StaticResource StationDeviceActionIcon}"
+                                Stroke="{Binding Foreground, ElementName=ReplaceDevice}" />
+                        </ToggleButton>
                         <Button
                             Command="{Binding RemoveCommand}"
                             Style="{StaticResource StationIconButton}"
-                            ToolTip="{DynamicResource UiRemoveDevice}"
-                            AutomationProperties.Name="{DynamicResource UiRemoveDevice}"
-                            MaxWidth="180" >
+                            ToolTip="{DynamicResource UiRemoveDevice}">
                             <Path
                                 Data="{StaticResource DeviceDeleteIcon}"
-                                Style="{StaticResource DeviceIcon}"
-                                Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" />
+                                Style="{StaticResource StationDeviceActionIcon}"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Button>
                     </StackPanel>
                 </Grid>
-                <StackPanel
-                    Margin="0,16,0,0"
-                    Visibility="{Binding IsChecked,ElementName=DeviceDetailsToggle,Converter={StaticResource StationEditorVisible}}">
-                    <TextBlock
-                        Text="{DynamicResource StationDeviceAlias}"
-                        Style="{StaticResource StationFieldLabel}" />
-                    <TextBox
-                        Text="{Binding Alias,UpdateSourceTrigger=PropertyChanged}"
-                        Style="{StaticResource StationInlineInput}"
-                        MaxLength="40"
-                        AutomationProperties.Name="{DynamicResource StationDeviceAlias}" />
-                    <TextBlock
-                        Text="{DynamicResource UiFlowKey}"
-                        Style="{StaticResource StationFieldLabel}"
-                        Margin="0,12,0,8" />
-                    <TextBox
-                        Text="{Binding Key,UpdateSourceTrigger=PropertyChanged}"
-                        Style="{StaticResource StationInlineInput}"
-                        MaxLength="64"
-                        AutomationProperties.Name="{DynamicResource UiFlowKey}"
-                        ToolTip="{DynamicResource UiFlowsUseThisKeyToAccessTheDeviceIt}" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
-    </DataTemplate>
-    <DataTemplate
-        x:Key="StationInlineDeviceGroup">
-        <Border
-            Background="{DynamicResource SurfaceBrush}"
-            CornerRadius="8"
-            Padding="16"
-            Margin="0,0,12,12"
-            VerticalAlignment="Top"
-            d:DataContext="{d:DesignInstance Type=vm:StationDeviceGroupViewModel, IsDesignTimeCreatable=False}">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="Auto" />
-                        <ColumnDefinition
-                            Width="*" />
-                        <ColumnDefinition
-                            Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Border
-                        Background="{DynamicResource AccentSoftBrush}"
-                        CornerRadius="6"
-                        Width="34"
-                        Height="34"
-                        Margin="0,0,10,0">
-                        <Path
-                            DataContext="{Binding Kind}"
-                            Style="{StaticResource DeviceKindIcon}"
-                            Stroke="{DynamicResource AccentTextBrush}" />
-                    </Border>
-                    <StackPanel
-                        Grid.Column="1"
-                        VerticalAlignment="Center">
-                        <TextBlock
-                            Text="{Binding Title}"
-                            Foreground="{DynamicResource TextPrimaryBrush}"
-                            FontSize="14"
-                            FontWeight="SemiBold" />
-                        <TextBlock
-                            Text="{loc:Format Key=Ui0Devices, Value={Binding Bindings.Count}}"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            FontSize="11"
-                            Margin="0,4,0,0" />
-                    </StackPanel>
-                    <uc:StationDeviceMenu
-                        Grid.Column="2"
-                        ItemsSource="{Binding AvailableDevices}"
-                        SelectDeviceCommand="{Binding AddDeviceCommand}"
-                        Header="{loc:Format Key=UiAdd0, Value={Binding Title}}"
-                        Icon="{StaticResource DeviceAddIcon}"
-                        VerticalAlignment="Center" />
-                </Grid>
-                <TextBlock
-                    Text="{DynamicResource UiNoDevicesAdded}"
-                    Foreground="{DynamicResource TextSecondaryBrush}"
-                    FontSize="12"
-                    Margin="0,28,0,20"
-                    HorizontalAlignment="Center">
-                    <TextBlock.Style>
-                        <Style BasedOn="{StaticResource TextLayout}"
-                            TargetType="TextBlock">
-                            <Setter
-                                Property="Visibility"
-                                Value="Collapsed" />
+
+                <Border
+                    Background="{DynamicResource SurfaceBrush}"
+                    CornerRadius="5"
+                    Padding="10"
+                    Margin="0,7,0,0"
+                    Visibility="{Binding IsEditingDetails, Converter={StaticResource StationEditorVisible}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock
+                                Text="{DynamicResource StationDeviceAlias}"
+                                Style="{StaticResource StationFieldLabel}" />
+                            <TextBox
+                                Text="{Binding Alias, UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource StationInlineInput}"
+                                MaxLength="40" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock
+                                Text="{DynamicResource UiFlowKey}"
+                                Style="{StaticResource StationFieldLabel}" />
+                            <TextBox
+                                Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                Style="{StaticResource StationInlineInput}"
+                                ToolTip="{DynamicResource UiFlowsUseThisKeyToAccessTheDeviceIt}"
+                                MaxLength="64" />
+                        </StackPanel>
+                        <ContentControl
+                            Grid.Row="1"
+                            Grid.ColumnSpan="2"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource StationSwitchRouteEditor}"
+                            HorizontalContentAlignment="Stretch"
+                            Focusable="False" />
+                    </Grid>
+                </Border>
+
+                <ContentControl
+                    ContentTemplate="{StaticResource StationDeviceCandidates}"
+                    HorizontalContentAlignment="Stretch"
+                    Focusable="False"
+                    Margin="0,8,0,2">
+                    <ContentControl.Style>
+                        <Style TargetType="ContentControl">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger
-                                    Binding="{Binding Bindings.Count}"
-                                    Value="0">
-                                    <Setter
-                                        Property="Visibility"
-                                        Value="Visible" />
+                                <DataTrigger Binding="{Binding IsReplacing}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="Content" Value="{Binding ReplacementCandidates}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <ItemsControl
-                    ItemsSource="{Binding Bindings}"
-                    ItemTemplate="{StaticResource StationBoundDevice}" />
+                    </ContentControl.Style>
+                </ContentControl>
             </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="StationSelectedDeviceGroup">
+        <Border
+            Background="{DynamicResource SurfaceBrush}"
+            CornerRadius="8"
+            d:DataContext="{d:DesignInstance Type=vm:StationDeviceGroupViewModel, IsDesignTimeCreatable=False}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="14,12">
+                    <uc:StationDeviceMenu
+                        DockPanel.Dock="Right"
+                        Candidates="{Binding AddCandidates}"
+                        IsOpen="{Binding IsAddingDevice, Mode=TwoWay}"
+                        IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:StationConfigurationView}}"
+                        Header="{loc:Format Key=UiAdd0, Value={Binding Title}}" />
+                    <TextBlock
+                        Text="{Binding Title}"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <Grid
+                    Grid.Row="1"
+                    MinHeight="42"
+                    Background="{DynamicResource SurfaceElevatedBrush}"
+                    Visibility="{Binding HasItems, ElementName=BoundDevices, Converter={StaticResource StationEditorVisible}}">
+                    <Grid Margin="14,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="5*" />
+                            <ColumnDefinition Width="5*" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="{StaticResource StationDeviceActionsWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource UiDeviceName}"
+                            Style="{StaticResource StationDeviceColumnTitle}"
+                            Margin="0,0,8,0" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{DynamicResource UiStationDeviceModelAndAddress}"
+                            Style="{StaticResource StationDeviceColumnTitle}"
+                            Margin="0,0,8,0" />
+                        <TextBlock
+                            Grid.Column="2"
+                            Text="{DynamicResource UiStationDeviceConnectionStatus}"
+                            Style="{StaticResource StationDeviceColumnTitle}" />
+                        <TextBlock
+                            Grid.Column="3"
+                            Text="{DynamicResource UiActions}"
+                            Style="{StaticResource StationDeviceColumnTitle}"
+                            HorizontalAlignment="Center" />
+                    </Grid>
+                </Grid>
+                <ListBox
+                    x:Name="BoundDevices"
+                    Grid.Row="2"
+                    ItemsSource="{Binding Bindings}"
+                    ItemTemplate="{StaticResource StationBoundDevice}"
+                    Style="{StaticResource StationDeviceList}"
+                    MaxHeight="530"
+                    IsTabStop="False"
+                    Margin="0,0,0,3" />
+                <Image
+                    Grid.Row="2"
+                    Margin="12">
+                    <Image.Style>
+                        <Style
+                            TargetType="Image"
+                            BasedOn="{StaticResource EmptyListIllustration}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=BoundDevices}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Image.Style>
+                </Image>
+            </Grid>
         </Border>
     </DataTemplate>
 </ResourceDictionary>

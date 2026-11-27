@@ -357,9 +357,31 @@ public class AppContext
         if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         foreach (var station in Condition!.StationConditions)
         {
+            if (station.LivCondition?.GetEaScanValidationError() is { } livError)
+            {
+                var language = BarChip.Language.LangService.Instance;
+                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
+                throw new InvalidOperationException($"{stationName} · {language.GetValue(livError)}");
+            }
+            station.EaCondition?.ValidatePoints();
+            station.SpectralCondition?.ValidateWavelengthDifferenceRules();
+            var soaError = station.SoaCondition is { } soa ? soa.GetValidationError() : "SoaInvalidScan";
+            if (soaError is not null)
+            {
+                var language = BarChip.Language.LangService.Instance;
+                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
+                throw new InvalidOperationException($"{stationName} · {language.GetValue(soaError)}");
+            }
+            if (station.IrVrCondition.GetValidationError() is { } irVrError)
+            {
+                var language = BarChip.Language.LangService.Instance;
+                var message = language.GetValue($"IrVr{irVrError}");
+                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
+                throw new InvalidOperationException($"{stationName} · {message}");
+            }
             if (!(station.TemperatureCalibration ??= new()).IsValid)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureCalibrationSettingsAreInvalid", station.Info?.Description));
-            var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError();
+            var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError(station.TemperatureDisplaySettings ??= new());
             if (temperatureError is not null)
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
             var errors = ClassificationService.Validate(station);

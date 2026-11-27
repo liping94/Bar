@@ -8,7 +8,8 @@ using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Tools.Extension;
-using Instrument.Metadata;
+using BarChip.Hardware;
+using BarChip.Hardware.Abstractions;
 using Instrument.Models;
 using Instrument.Units;
 using Prism.Mvvm;
@@ -85,7 +86,9 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// <summary>
     /// 当前可选的设备档位定义。
     /// </summary>
-    public IReadOnlyList<SourceRangeDefinition> AvailableDefinitions => Model?.Ranges.Where(r => r.Role == SelectedRole.Role).ToArray() ?? Array.Empty<SourceRangeDefinition>();
+    public IReadOnlyList<SourceRangeDefinition> AvailableDefinitions => Model is { } model
+        ? SourceRangeCapabilities.ForDriver(model.DriverType).Definitions.Where(r => r.Role == SelectedRole.Role).ToArray()
+        : Array.Empty<SourceRangeDefinition>();
     /// <summary>
     /// 是否具有配置定义集合。
     /// </summary>
@@ -109,7 +112,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// <summary>
     /// 型号或编辑模型。
     /// </summary>
-    private InstrumentModelDescriptor? Model => Resolve(_owner.Draft);
+    private HardwareModelDescriptor? Model => Resolve(_owner.Draft);
     /// <summary>
     /// 设备型号标识。
     /// </summary>
@@ -119,7 +122,7 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// </summary>
     /// <param name="info">描述信息。</param>
     /// <returns>匹配的设备型号描述；未找到时为 null。</returns>
-    internal static InstrumentModelDescriptor? Resolve(HardwareInfo info) => InstrumentModelCatalog.BuiltIn.Find(info.ModelId);
+    internal static HardwareModelDescriptor? Resolve(HardwareInfo info) => HardwareModelCatalog.BuiltIn.Find(info.ModelId, StationDeviceKinds.SourceMeter);
     /// <summary>
     /// 条目集合。
     /// </summary>
@@ -160,10 +163,11 @@ public sealed partial class SourceMeterRangesViewModel : BindableBase, IDisposab
     /// </summary>
     internal void Commit()
     {
-        if (_loading || !CanEdit || Model is null) return;
+        if (_loading || !CanEdit || Model is not { } model) return;
+        var capabilities = SourceRangeCapabilities.ForDriver(model.DriverType);
         var entries = Entries.Where(e => e.Role != SelectedRole.Role).Concat(Rows.Select(r => r.Entry)).ToList();
         _loading = true;
-        try { _owner.Draft.SourceRanges = new() { ModelId = Model.Id, CapabilityVersion = Model.CapabilityVersion, Revision = _owner.Draft.SourceRanges?.Revision ?? 0, Entries = entries }; }
+        try { _owner.Draft.SourceRanges = new() { ModelId = model.Id, CapabilityVersion = capabilities.Version, Revision = _owner.Draft.SourceRanges?.Revision ?? 0, Entries = entries }; }
         finally { _loading = false; }
     }
     /// <summary>

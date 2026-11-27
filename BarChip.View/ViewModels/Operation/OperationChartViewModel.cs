@@ -60,10 +60,13 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    public Guid? PointId { get; init; }
    public string PointName { get; init; } = "";
    public int PointPosition { get; init; }
+   public bool IsSpectrum { get; init; }
+   public bool IsOverlap => OverlapTraces is not null;
    /// <summary>
    /// 当前扫描次数，从 1 开始。
    /// </summary>
    public int ScanNumber { get; init; } = 1;
+   public string? ScanConditionLabel { get; init; }
    /// <summary>最近实际采集顺序，用于各节点组独立跟随。</summary>
    public long AcquisitionOrder { get; internal set; }
    public OperationChartState AcquisitionState
@@ -122,6 +125,18 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// 曲线系列配置集合。
    /// </summary>
    public IReadOnlyList<OperationCurveSeries> Series { get; set { if (SetProperty(ref field, value)) { RaisePropertyChanged(nameof(HasData)); RaisePropertyChanged(nameof(EmptyMessage)); RaisePropertyChanged(nameof(StatusText)); RaisePropertyChanged(nameof(AttentionMessage)); } } } = Array.Empty<OperationCurveSeries>();
+   public IReadOnlyList<OperationOverlapTrace>? OverlapTraces
+   {
+      get;
+      internal set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RaisePropertyChanged(nameof(HasData));
+         RaisePropertyChanged(nameof(EmptyMessage));
+         RaisePropertyChanged(nameof(StatusText));
+         RaisePropertyChanged(nameof(AttentionMessage));
+      }
+   }
    /// <summary>
    /// 当前测量是否完成。
    /// </summary>
@@ -139,7 +154,8 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <summary>
    /// 是否具有运行数据。
    /// </summary>
-   public bool HasData => Series.Any(s => s.X.Length > 0 && s.X.Length == s.Y.Length);
+   public bool HasData => (OverlapTraces?.Select(trace => trace.Curve) ?? Series)
+      .Any(s => s.X.Length > 0 && s.X.Length == s.Y.Length);
    /// <summary>
    /// 复制当前选中项的数据。
    /// </summary>
@@ -147,6 +163,7 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
    { Series = Series, PlotTypes = PlotTypes, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
      NodeName = NodeName, PointId = PointId, PointName = PointName, PointPosition = PointPosition,
+     IsSpectrum = IsSpectrum, OverlapTraces = OverlapTraces, ScanConditionLabel = ScanConditionLabel,
      AcquisitionState = AcquisitionState, AcquisitionOrder = AcquisitionOrder, AcquisitionError = AcquisitionError,
      StationName = StationName, StationLabelColor = StationLabelColor,
      ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };

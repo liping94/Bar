@@ -7,12 +7,12 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 | 目录 | 主要内容 |
 | --- | --- |
 | `Views` / `ViewModels` | 页面、交互及编辑状态；子 ViewModel 按功能分组 |
-| `Conditions` | 型号、工位及各类测试条件 |
+| `Conditions` | 测试计划、工位、生产设置和显示设置，测试条件业务模型来自 Common |
 | `Models` | 曲线类型、CSV 模板、硬件数据、只读选项和预览记录 |
 | `Enums` | 页面状态、显示范围及交互模式枚举 |
 | `Validation` | 数据注解的通用字段校验和本地化提示入口 |
 | `Utils` | 集合通知等界面工具 |
-| `Services` | 按 Flow、Csv、Devices、Evaluation、Operation、Plots、Stations、Appearance、Navigation、Diagnostics 归组的界面服务 |
+| `Services` | Csv、Devices、Evaluation、Operation、Plots、Stations、Appearance、Navigation、Diagnostics 等宿主适配 |
 | `Store` | `AppContext`、测试计划及草稿协调 |
 | `Profiles` / `Settings` | 模块导航注册与菜单定义 |
 | `Uc` | ScottPlot 渲染、矩阵、计量卡片和交互行为 |
@@ -25,13 +25,13 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 曲线由 `PlotTypeConfiguration` 描述，`StationPlotConfigurationStore` 按工位持久化，`OperationChartInstances` 结合流程来源创建实例，`OperationPlot` 与 `ConfiguredPlotRenderer` 渲染。Action 来源键、运行图表键、Series 数据键分别承担不同的匹配职责。
 
-生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
+生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。测试记录按单颗 Chip / 工位显示实际测量指标，只操作结果表，不联动图表；历史查询入口已移除。工位卡片底部不显示整根进度和孔位 / Chip 数量说明，右侧料盒支持收起以释放横向空间。料盒默认全部选择，“指定”和“框选”开关互斥：指定按输入范围生效，框选才允许点选、拖选，取消开关恢复全选。单元只显示槽号、Bar 编号和选中底色。Chip 选择使用与“工位 / 曲线对比”同排的芯片条，按当前组数量和可用空间调整按钮宽度，支持分组和编号定位；浮层设置入口提供未测、NG、Pass 背景色并保存为全局显示偏好，实际测试判定更新时同步变色。其它任务运行时已完成单元仍可重选，排队及执行中单元单独锁定。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
 
-流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。View 只在 `Services/Flow/FlowActionIcon` 中解析 WPF 图标，并在 `Profiles/FlowServiceRegistration` 中组合 Prism 依赖。CSV 模板页面使用原生 WPF，`CsvTemplateDefinition.Compile` 将分组规则展开为通用文件模板。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
+流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。Flow 的 `Metadata/FlowActionIcon` 提供图标来源，View 的 `ViewModels/Flow/FlowActionIconSource` 将其转换为 WPF 图标。`Profiles/FlowServiceRegistration` 负责组合 Prism 依赖。「测试参数 → 模板配置」打开原生 WPF 工作台，`CsvTemplateDefinition.Compile` 将逐列绑定、表头规则和文件开头编译为通用文件模板。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
 
 Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CSV 数据导出”。搜索同时匹配名称、用法、Action Id、C# 类名及当前语言的文案，输入 `CSV`、`builtin.csv-export` 或 `CsvExportAction` 均可定位此动作。修改动作目录后需重新构建并启动应用，目录在流程模块加载时创建。
 
-生产自动 CSV 通过实际路线经过的“CSV 数据导出”节点启用。启动时捕获公共参数，Bar 完整成功后读取已保存模板、组装已有 Chip 记录并导出一次；提前结束、停止、失败以及未选分支不导出。独立任务只使用自己的工位结果。输出使用“文档\PSS BAR\Reports”。字段来源见 [模板字段与数据填充](模板字段与数据填充说明.md)。
+生产任务启动时冻结已保存模板、公共参数和参与工位的条件。实际经过「CSV 数据导出」节点且整根 Bar 完成后，使用本次 Chip 记录导出一次。独立任务只使用本次工位的结果。输出使用「文档\PSS BAR\Reports」。字段来源见 [模板字段与数据填充](模板字段与数据填充说明.md)。
 
 流程画布以位置、符号、颜色及线型区分出口：右侧蓝色继续路线、底部红色 ! 点线；条件出口为右上绿色 ✓ 实线、右下橙色 ✕ 虚线。不常驻显示正常／异常文字，悬停查看用途。选中及改接保留出口语义，输入支持多线汇合。开始和结束每根 Bar 各一次，所有中间节点按每颗 Chip 执行，不提供执行阶段选择。信号目标下拉框来自当前型号的等待节点，不另设信号配置页面。`OperationViewModel.Coordination.cs` 持有同一料盒的信号会话并处理组内联动取消，下次正常“开始”自动恢复已停止的失效协作组。试运行会话独立，面板支持手动发送测试信号；“提前结束”独立显示并保留部分记录。配置和维护说明见 [工位协作与分支流程](../BarChip.Flow/工位协作与分支流程.md)。
 
@@ -39,7 +39,31 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 `AppContext` 协调型号切换、统一保存及草稿恢复。设备目录变化通过 `SourceRangeSynchronizationService` 同步所有工位的档位引用，即使对应条件页面尚未打开也会同步。
 
-光谱点位的默认名称为 `Osa0`、`Osa1` 等，由通用计量编辑器根据条件类型和序号生成。`SpectralMeteringViewModel` 初始化时固定使用 `DataType.Osa`，避免旧配置中保存的枚举数字因枚举顺序变化被读成 `Vf`。已有点位名称和 `PointId` 保持原样，名称仍可在页面中编辑；维护时不要通过调整枚举顺序修正单个页面的名称。
+测试条件页的 LD 预览显示当前工位草稿中的电流扫描与时序波形。`TestConditionView.xaml` 用 `Popup` 在 LD 卡片下方显示预览，浮层宽度随卡片变化，打开时不参与参数区布局。点击参数输入框时浮层保持打开，再次点击预览按钮可收起。页面隐藏时暂时隐藏浮层，返回时恢复按钮选中的预览状态。窗口移动和页面滚动时，由视图代码重新定位浮层。维护波形内容时修改 `LivParameterPreview`。
+
+「测试条件」页的独立卡片「EA 偏置条件」最多配置五行。每个启用行使用一组 EA 条件执行完整的 LIV 扫描，按表格顺序运行并共用 LD 扫描参数。固定偏置要求有效的电压值，允许 `0 V`。切换到悬空或停用行会保留已填电压。没有启用行时执行一轮常规 LIV。
+
+EA 偏置列表只读。单击数据行或选中后按 Enter 打开编辑弹窗，「添加扫描」复用同一表单。编辑独立草稿，确认后写入当前工位。取消、按 Esc、点击弹窗外部或离开页面时丢弃草稿。行内上移、下移和删除按钮各自执行对应操作。
+
+`TestConditionViewModel` 编辑当前工位的 `LivCondition.EaScans`，列表顺序随工位保存和复制。保存和运行快照都检查启用偏置行的电压，字段错误在对应输入框旁显示。运行页沿用扫描序号切换图表，并在图表标题中显示当前轮次的 EA 条件。维护轮数时同步检查 `LivCondition.MaxEaScans` 和中英文资源。
+
+光谱测试点按索引平铺在同一张表中，显示名称、条件、带单位及 Ith 的取值和补偿参数。每行可直接删除。点击数据单元格或新增按钮，在点击处下方打开原生 `Popup`。也可在表格按 Enter 编辑选中的行，点浮层外或按 Esc 收起。新增点初始为指定电流，在详情中可以切换为指定功率。详情复用计量点模板，修改立即写入当前工位。补偿系数 `k` 与偏移 `b` 保存在各点的 `ConditionBaseItem.Compensation`，默认值为 `1` 和 `0`。
+
+光谱点使用 `SpectralPointCondition`，继承通用单值点。点的中心波长、Span 范围和 EA 电压各自保存启用状态与数值，关闭后仍保留输入。模板定义在 `Resources/Templates/Metering.xaml`。两种取点条件复用同一个光谱点对象，切换时保留这三个字段、点 ID 和补偿。光谱数值控件和型号 JSON 使用同一组无单位后缀的属性名，例如 `CenterWavelength`、`Span`、`PulseWidth` 和 `EaVoltage`。单位通过中英文标签显示。新字段目前随工位配置保存，接入实际采集时由光谱 Action 读取当前点配置。
+
+光谱使用可留空号的固定索引。输入索引后按 Enter 或离开字段生效，目标索引已占用时，原占用点从配置集合移除，正在编辑的点保留 `PointId`、名称和补偿并占用该索引。添加通常取当前最大索引加一。默认名称为 `Osa0`、`Osa1` 等，由通用计量编辑器选择未占用的名称，和索引分别维护。切换指定电流或指定功率沿用计量点的类型转换，新条件保留同一个点的公共属性。
+
+点击「添加」打开光谱点草稿，点击「确定」后才写入当前工位的测试点集合，并处理重复索引。取消、按 Esc、点击弹窗外部或离开页面会丢弃草稿。单击任意数据行或在选中行后按 Enter 可以打开详情，已有点仍直接编辑。行点击在 `DataGrid` 处理完冒泡的 `MouseUp` 并释放鼠标后打开弹窗，以便弹窗捕获外部点击。新增和详情复用 `MeteringPointEditorFields`，光谱弹窗按内容高度展开。
+
+光谱页面按光谱仪工作参数、OSA 加电时序条件、测试点条件排列。工作参数可设置测试开关、DFB 或 FP 分析模式、中心波长，以及分别启用 Span、RES、谱宽衰减和 MASK。加电时序支持连续和脉冲模式，时间以微秒保存。关闭可选项或切换时序模式时，输入值仍随配置保存，重新启用即可继续使用。
+
+`StationCondition.SpectralCondition` 统一保存工作参数、加电时序和测试点。`SpectralConditionViewModel.Parameters` 直接提供当前工位的光谱条件，`SpectralMetering` 通过共享 `MeteringGroupViewModel` 编辑该条件的测试点。保存通过当前型号的工位配置完成，运行时通过 `StationTestSettings.Capture()` 取得快照，Action 从 `data.Settings.SpectralCondition` 读取参数。扩展光谱仪工作参数时在 `SpectralCondition` 添加属性，在页面的 `Parameters` 下添加绑定，并更新中英文资源。光谱结果量包含中心波长、峰值功率与边模抑制比，各指标如何使用点级补偿由结果写入逻辑定义。
+
+新工位的 SOA 定点、光谱测试点和波长差规则从空列表开始。第一个 SOA 定点由「添加定点」创建，输出编号为 `Po1 / Vf1 / Im1`。SOA 和 IRVR 定点、光谱测试点和波长差规则的表格高度均为 230 DIP，超出后在表内滚动。已有工位按保存的配置加载。空表格复用共享空态插图。
+
+「波长差规则」随当前工位的光谱条件保存，可添加多条。被减点和减数点的选项来自当前工位的 `SpectralMetering.Points`，界面显示测试点名称，配置保存 `PointId`。测试点改名或更改索引后，规则仍引用原点位。点击删除按钮移除被引用的点前会确认。引用的点被移除后，启用规则需要补选点位才能保存或运行。规则名称须在工位内唯一，比较时忽略大小写和首尾空格。
+
+页面编辑条件。运行时由流程中的「波长差计算」填充当前 Chip 的 `ResultItem.WavelengthDifferences`，后续 Action 可通过 `GetWavelengthDifference` 取值。该集合当前未启用结果目录声明。维护规则字段时同步检查 `WavelengthDifferenceRule`、`WavelengthDifferenceRuleViewModel` 和中英文资源。取值示例见[流程说明](../BarChip.Flow/README.md#波长差计算)。
 
 分档页的通知分为测量点来源和档位配置：`PointSourceObserver` 监听配置点集合及其属性；`ClassificationViewModel.OnConfigurationChanged` 监听档位名称、颜色，通过 `Edited()` 重新校验并发布工位配置变更。重构测量点监听时应保留档位订阅，切换工位时成对解绑，避免校验提示不更新或旧工位触发刷新。
 
@@ -48,6 +72,8 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 ## 国际化与长文本
 
 首页、测试参数、工位、硬件、流程、图表、CSV、账号和权限界面统一沿用 `BarChip.Language` 的中英文资源。静态文案使用 `DynamicResource`，绑定格式使用 `loc:Format`，固定选项使用 `loc:Display` 或共享选项模板。详细维护规则见 [Language 说明](../BarChip.Language/README.md)。
+
+硬件、校准、流程、曲线和判定页面只展示操作所需的信息。驱动实现情况、程序集加载和原始异常等技术细节保存在代码、维护文档或应用日志文件中。配置校验应说明受影响的对象和处理办法，模拟采集应明确标识。
 
 切换语言时，标注的计算属性、图形说明和固定选项立即刷新。菜单、筛选、图表模式和权限判断仍使用稳定键或原始值。CSV 编辑器只刷新显示集合，不走模板修改命令；保留自定义表头、用户名称、选中项和撤销记录。预览中的导出内容仍体现实际模板，不作为普通界面文案翻译。
 
@@ -59,16 +85,21 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 ## 专题文档与验证
 
+- [字段接入实例](../PROJECT_GUIDE.md#10-新增字段与测量点)对应结果属性在模板、分档和合格性判断的实际目录入口。
+- [日志查询使用说明](日志查询使用说明.md)介绍独立主导航、权限配置、异常排查、生产追溯、导入及 CSV 导出。
 - [计量点工作台](计量点工作台说明.md)：分类、无分页表格与详情编辑，行内增删改名、零起始索引和顺序维护。
+- [IRVR 测试条件](IRVR测试条件说明.md)说明双扫描配置、定点列表和型号保存。
+- [SOA 测试条件](SOA测试条件说明.md)说明扫描预览、行内编辑、工位保存和量程来源。
 - [ViewModel 目录整理](ViewModel目录整理说明.md)：职责判断、类型去向、命名及 XAML 引用维护。
 - [测试计划配置](测试型号配置说明.md)：单文件计划存储、文件名列表、按需读取、复制依赖及切换成功提示；[HTML 原型](Prototype/TestModels/README.md) 保留为设计参考。
+- [EA 动态测点原型](Prototype/EaPoints/README.md) 演示可扩展定点、曲线查值、计算依赖和结果预览。
 - [综合技术说明](../PROJECT_GUIDE.md)：曲线、流程、模板、档位、快照和稳定标识。
 - [新增图表类型](新增图表类型接入说明.md)、[硬件配置](硬件配置说明.md)、[系统校准](系统校准页面说明.md)。
 - [数据库配置](数据库配置说明.md)：连接列表与四库添加、必填星号和数据注解 ErrorTemplate、JSON 导入、原子保存备份及权限规则。
 - [合格与分档接入](合格条件与分档Action接入说明.md)、[指标来源扩展](分档扩展与集合来源接入说明.md)。
 - [测量集合声明式接入方案](测量集合声明式接入方案.md)：已实现的来源发现、通用写入、判断、CSV 和固定载荷存储机制。
 - [CSV 文件模板](../FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
-- [模板字段与数据填充](模板字段与数据填充说明.md)：原生 WPF 双页签工作区、同行操作、行/列及工位整组拖拽、统一指标与格式、字段声明和赋值、工位/测量点匹配及版本 5 模板维护；交互与已确认的 [HTML 原型](Prototype/CsvTemplate/README.md) 对应。
+- [模板字段与数据填充](模板字段与数据填充说明.md)介绍三栏工作台、字段拖放、逐列取值和表头配置、模拟预览及版本 7 模板维护。[HTML 原型](Prototype/CsvTemplate/README.md)可直接打开对照。
 
 从根目录执行 `dotnet build BarChip.View/BarChip.View.csproj`；界面修改后在开发环境中人工检查绑定、交互、主题和语言。脚本网页改动才需要进入 `FlowEditorWeb` 执行 `npm ci`、`npm run build`。
 
@@ -81,3 +112,11 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 所有 Growl 通知和确认固定使用 `HomePage` Token。主窗口的统一宿主位于 `DialogContainer` 外层，确保用户与角色等弹窗打开时仍可点击提示；页面不再注册独立宿主。登录阶段由登录窗口承载同一 Token，`BarChip.Share.Uc.GrowlHost` 在 Loaded / Unloaded 时交接注册，主窗口隐藏时不抢占登录提示。
 
 数据库重新读取、导入覆盖草稿、删除连接和撤销修改统一调用 `PermissionConfirmation.ConfirmAsync`。等待期间禁止编辑，取消时保留输入；离页或账号变化时取消待确认操作并关闭添加对话框。确认帮助类仅移除当前提示，不能用 `Growl.Clear("HomePage")` 清空其它通知或确认。原生文件选择器继续用于选择 JSON 文件。
+
+## EA 测点条件
+
+EA 条件页按工位管理扫描、共用采集条件和测点。左列上下排列 EA 扫描条件和共用采集条件，字段行使用统一间距，高度不足时滚动左列。类型筛选和「添加」位于测点列表顶部。选中测点时，独立的属性栏在表格右侧，顶边与列表卡片对齐。选定测点类型后直接添加。详情编辑同步进入当前工位配置，字段有误时统一保存会拦截。点击页面右上角「保存全部」写入配置。选中点后在详情修改索引可直接移动，行末提供删除和按当前分类相邻可见点移动的操作。索引从 0 开始，代表工位全表顺序。
+
+`EaCondition.Points` 保存有序的 `EaPointCondition`。定点只配置电压，反查允许选择扫描首个、末个或唯一交点，新增反查点默认要求唯一。消光比、扣除杂光和相对衰减通过稳定的 `PointId` 引用前光功率点。改名和排序保留身份，被引用的功率点须先解除引用才可删除或更换类型。分类筛选无结果时显示共享空态插图。引用字段无候选项时提示在实测定点中添加前光功率点。
+
+点位类型和编辑字段在 `ViewModels/EaPointEditor.cs`，列表命令在 `ViewModels/EaPointListViewModel.cs`，界面复用计量点表格和行操作样式。EaRs、EaDex 可保存电压并显示「待接入」，配置模型始终将两类点保存为停用。接入实测时先确认公式、采样条件和结果单位，再登记测量结果及分档来源。当前 `builtin.ea` 仍是待实现的采集入口。

@@ -7,9 +7,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:views="clr-namespace:BarChip.View.Views"
-    xmlns:conditions="clr-namespace:BarChip.View.Conditions"
+    xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     x:Class="BarChip.View.Views.CalibrationView"
     d:DataContext="{d:DesignInstance Type=vm:CalibrationViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
@@ -125,8 +126,7 @@
                                 IsEnabled="{Binding HasSelection}"
                                 Style="{StaticResource ButtonDefault}"
                                 Margin="8,0,0,0"
-                                ToolTip="{DynamicResource CalToggleWorkbench}"
-                                AutomationProperties.Name="{DynamicResource CalToggleWorkbench}">
+                                ToolTip="{DynamicResource CalToggleWorkbench}">
                                 <Path
                                     Data="M 1,1 L 17,1 17,15 1,15 Z M 11,1 L 11,15"
                                     Stroke="{DynamicResource TextSecondaryBrush}"
@@ -185,8 +185,7 @@
                                     <TextBox
                                         x:Name="StationSearch"
                                         Padding="9,5"
-                                        Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                        AutomationProperties.Name="{DynamicResource CalSearch}" />
+                                        Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock
                                         Text="{DynamicResource CalSearch}"
                                         Margin="9,0"
@@ -208,6 +207,7 @@
                         <DataGrid
                             x:Name="StationGrid"
                             Grid.Row="1"
+                            behaviors:ListEmptyState.Show="False"
                             ItemsSource="{Binding StationsView}"
                             SelectedItem="{Binding SelectedStation,Mode=TwoWay}"
                             AutoGenerateColumns="False"
@@ -263,7 +263,6 @@
                                                 <TextBlock
                                                     Text="{Binding Name}"
                                                     TextTrimming="CharacterEllipsis"
-                                                    ToolTip="{Binding Name}"
                                                     FontWeight="Medium" />
                                                 <Ellipse
                                                     Grid.Column="1"
@@ -370,29 +369,15 @@
                                 <StaticResource
                                     ResourceKey="CalibrationHasVisibleStationsStackPanelStyle" />
                             </StackPanel.Style>
-                            <TextBlock
-                                Text="{DynamicResource CalNoMatches}"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                HorizontalAlignment="Center" />
+                            <Image
+                                Style="{StaticResource EmptyListIllustration}" />
                             <Button
                                 Content="{DynamicResource CalClearSearch}"
                                 Command="{Binding ClearSearchCommand}"
+                                Visibility="{Binding HasStations,Converter={StaticResource CalVisible}}"
                                 Style="{StaticResource ButtonSecondary}"
                                 Margin="0,12,0,0" />
                         </StackPanel>
-                        <Border
-                            Grid.Row="1"
-                            Background="{DynamicResource SurfaceBrush}">
-                            <Border.Style>
-                                <StaticResource
-                                    ResourceKey="CalibrationHasStationsBorderStyle" />
-                            </Border.Style>
-                            <TextBlock
-                                Text="{DynamicResource CalNoStations}"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center" />
-                        </Border>
                     </Grid>
                 </Border>
                 <Border
@@ -416,8 +401,7 @@
                                 DockPanel.Dock="Right"
                                 Style="{StaticResource ButtonDefault}"
                                 Command="{Binding ToggleWorkbenchCommand}"
-                                ToolTip="{DynamicResource CalCloseWorkbench}"
-                                AutomationProperties.Name="{DynamicResource CalCloseWorkbench}">
+                                ToolTip="{DynamicResource CalCloseWorkbench}">
                                 <Path
                                     Data="M 1,1 L 11,11 M 1,11 L 11,1"
                                     Stroke="{DynamicResource TextSecondaryBrush}"
@@ -468,8 +452,7 @@
                                             x:Name="ChargeMode"
                                             Height="32"
                                             SelectedValuePath="Tag"
-                                            SelectedValue="{Binding SelectedStation.Mode,Mode=TwoWay}"
-                                            AutomationProperties.Name="{DynamicResource CalMode}">
+                                            SelectedValue="{Binding SelectedStation.Mode,Mode=TwoWay}">
                                             <ComboBoxItem
                                                 Content="{DynamicResource CalContinuous}"
                                                 Tag="{x:Static conditions:CalibrationMode.Continuous}" />
@@ -487,8 +470,7 @@
                                         <ComboBox
                                             Height="32"
                                             SelectedValuePath="Tag"
-                                            SelectedValue="{Binding SelectedStation.Coupling,Mode=TwoWay}"
-                                            AutomationProperties.Name="{DynamicResource CalCoupling}">
+                                            SelectedValue="{Binding SelectedStation.Coupling,Mode=TwoWay}">
                                             <ComboBoxItem
                                                 Content="{DynamicResource CalSphere}"
                                                 Tag="{x:Static conditions:CalibrationCoupling.IntegratingSphere}" />
@@ -541,8 +523,7 @@
                                             Station="{Binding SelectedStation}"
                                             Revision="{Binding SelectedStation.ChartRevision}"
                                             Label="{DynamicResource CalTiming}"
-                                            EmptyText="{DynamicResource CalInvalidNumber}"
-                                            AutomationProperties.Name="{DynamicResource CalTiming}" />
+                                            EmptyText="{DynamicResource CalInvalidNumber}" />
                                     </StackPanel>
                                 </Border>
                                 <StackPanel
@@ -707,8 +688,7 @@
                                             Station="{Binding SelectedStation}"
                                             Revision="{Binding SelectedStation.ChartRevision}"
                                             Label="{DynamicResource CalRelativeDeviation}"
-                                            EmptyText="{DynamicResource CalNoReadings}"
-                                            AutomationProperties.Name="{DynamicResource CalRelativeDeviation}" />
+                                            EmptyText="{DynamicResource CalNoReadings}" />
                                     </StackPanel>
                                 </Border>
                                 <TextBlock
@@ -756,8 +736,7 @@
                 <TextBlock
                     x:Name="CalibrationMessage"
                     uc:ResourceText.Key="{Binding MessageKey}"
-                    TextWrapping="Wrap"
-                    ToolTip="{loc:Display Messages=True, Value={Binding ErrorDetail}}">
+                    TextWrapping="Wrap">
                     <TextBlock.Style>
                         <StaticResource
                             ResourceKey="CalibrationCalibrationMessageTextBlockStyle" />

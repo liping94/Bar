@@ -3,3 +3,7 @@ GetPrivateProfileString
 WritePrivateProfileString
 ShowWindowAsync
 SetForegroundWindow
+GetCursorPos
+GetDC
+GetPixel
+ReleaseDC

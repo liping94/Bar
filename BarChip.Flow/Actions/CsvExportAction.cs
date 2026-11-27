@@ -14,7 +14,7 @@ public sealed class CsvExportAction(Export.ICsvReportExporter exporter) : BaseAc
    {
       cancellationToken.ThrowIfCancellationRequested();
       if (!Enable) return;
-      // 编辑器默认使用 FlowDebugData；没有生产物料时给出明确入口提示。
+      // 只有生产收尾阶段会提供完整模板和报告；自定义宿主直接调用时同样检查。
       if (context.GetData<object>() is not OperationRunData { CsvTemplate: { } template, CsvReport: { } report })
          throw new InvalidOperationException("数据导出需要任务完成后的模板和结果，请从生产页面启动测试。");
       var path = await exporter.ExportAsync(template, report, cancellationToken).ConfigureAwait(false);

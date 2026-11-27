@@ -1,3 +1,4 @@
+using BarChip.Switches.Interfaces;
 using FlowEngine;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
@@ -10,7 +11,9 @@ public enum StationDeviceKinds
 {
     SourceMeter = 1,
     Spectrometer = 2,
-    MotionController = 4
+    MotionController = 4,
+    OpticalSwitch = 8,
+    ElectricalSwitch = 16
 }
 
 /// <summary>
@@ -74,6 +77,12 @@ public interface IStationDevicesLease : IDisposable
     /// <param name="key">用于查找或绑定的键。</param>
     /// <returns>运动控制通信客户端。</returns>
     ITcpCommunicationClient GetMotionController(string key);
+
+    /// <summary>获取已按指定 Key 申请的光开关。</summary>
+    IOpticalSwitch GetOpticalSwitch(string key);
+
+    /// <summary>获取已按指定 Key 申请的电开关。</summary>
+    IElectricalSwitch GetElectricalSwitch(string key);
    /// <summary>
    /// 源表对象
    /// </summary>

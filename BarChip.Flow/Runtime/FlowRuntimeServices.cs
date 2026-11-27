@@ -13,7 +13,7 @@ namespace BarChip.Flow.Runtime;
 /// <param name="actionFactory">为每个节点创建独立动作的工厂。</param>
 /// <param name="runDataFactory">为每次试运行创建业务数据的工厂。</param>
 public sealed class FlowRuntimeServices(ActionCatalog catalog, CSharpScriptService scripts,
-    Func<Type, IFlowAction> actionFactory, Func<object>? runDataFactory = null)
+    Func<Type, IFlowAction> actionFactory, Func<object?>? runDataFactory = null)
 {
     /// <summary>可用动作及其参数元数据。</summary>
     public ActionCatalog Catalog { get; } = catalog;
@@ -34,6 +34,7 @@ public sealed class FlowRuntimeServices(ActionCatalog catalog, CSharpScriptServi
     /// <summary>为当前节点创建独立动作，不缓存带参数的动作实例。</summary>
     public IFlowAction CreateAction(Type type) => _actionFactory(type);
 
-    /// <summary>为本次试运行创建独立数据；默认使用调试字典。</summary>
-    public object CreateRunData() => runDataFactory?.Invoke() ?? new FlowDebugData();
+    /// <summary>自定义工厂优先；宿主可为本次试运行提供带参数快照的默认数据。</summary>
+    public object CreateRunData(Func<object>? fallbackFactory = null)
+        => runDataFactory?.Invoke() ?? fallbackFactory?.Invoke() ?? new FlowDebugData();
 }

@@ -215,7 +215,6 @@
                                                 Grid.Column="0"
                                                 x:Name="Title"
                                                 TextTrimming="CharacterEllipsis"
-                                                ToolTip="{Binding Info.Description}"
                                                 VerticalAlignment="Center"
                                                 HorizontalAlignment="Left"
                                                 Foreground="{Binding Info.LabelColor}"
@@ -234,7 +233,7 @@
                                                     </Image.Style>
                                                 </Image>
                                             </Button>
-                                            <Button Margin="5,0,0,0" ToolTip="{DynamicResource UiDeleteStation}" AutomationProperties.Name="{DynamicResource UiDeleteStation}" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="26" Width="26" Padding="5" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
+                                            <Button Margin="5,0,0,0" ToolTip="{DynamicResource UiDeleteStation}" ToolTipService.InitialShowDelay="0" Grid.Column="2" Height="26" Width="26" Padding="5" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}" Command="{Binding RelativeSource={RelativeSource AncestorType=ListBox},Path=DataContext.DeleteStationCommand}" CommandParameter="{Binding .}">
                                                 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}"><Setter Property="Background" Value="Transparent" /><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding DataContext.ShowStationDelete,RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style>
                                                 <Path Data="M2,5 H18 M7,5 V2 H13 V5 M4,5 L5,18 H15 L16,5 M8,8 V15 M12,8 V15" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Stretch="Uniform" />
                                             </Button>

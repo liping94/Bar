@@ -125,6 +125,31 @@ public sealed class PlotTypeConfigurationService(string storageKey)
     }
 
     /// <summary>
+    /// 删除当前工位中指定修订号的曲线类型，保存成功后通知图表刷新。
+    /// </summary>
+    /// <param name="configId">待删除曲线类型的稳定配置标识。</param>
+    /// <param name="revision">编辑器读取到的已保存修订号。</param>
+    /// <returns>表示异步操作完成的任务。</returns>
+    public async Task DeleteAsync(string configId, long revision)
+    {
+        await InitializeAsync();
+        await _gate.WaitAsync();
+        try
+        {
+            var previous = _types.FirstOrDefault(type => string.Equals(type.ConfigId, configId, StringComparison.OrdinalIgnoreCase));
+            if (previous is null || previous.Revision != revision || previous.ConfigId != configId)
+                throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiThisTypeWasModifiedReloadSavedSettingsBeforeEditing"));
+
+            // 轴、Series 和来源关联都属于类型；只移除此类型，写入失败时继续保留当前内存快照。
+            var next = _types.Where(type => type.ConfigId != configId).ToArray();
+            await WriteAsync(next, Language.LangService.Instance.GetValue("UiDeleteChartTypeFailed"));
+            _types = next;
+        }
+        finally { _gate.Release(); }
+        Notify(new(configId, revision, true));
+    }
+
+    /// <summary>
     /// 验证并导入曲线类型库。
     /// </summary>
     /// <param name="library">配置库。</param>

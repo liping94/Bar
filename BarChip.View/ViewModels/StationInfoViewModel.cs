@@ -39,6 +39,22 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// 分组集合。
    /// </summary>
    public ObservableCollection<StationDeviceGroupViewModel> Groups { get; } = new();
+   /// <summary>优先显示已有绑定的类别，之后保留当前工位的类别选择。</summary>
+   public StationDeviceGroupViewModel? SelectedDeviceGroup
+   {
+      get;
+      set
+      {
+         if (ReferenceEquals(field, value)) return;
+         DismissDevicePicker();
+         SetProperty(ref field, value);
+      }
+   }
+
+   internal void DismissDevicePicker()
+   {
+      if (SelectedDeviceGroup is { } selected) selected.IsAddingDevice = false;
+   }
    /// <summary>
    /// 全部设备绑定。
    /// </summary>
@@ -128,8 +144,9 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Result = new StationInfoBase { Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index, LabelColor = draft.LabelColor, DeviceBindings = draft.DeviceBindings.ToList() };
       _references = references ?? (_ => Array.Empty<string>());
       Groups.Clear();
-      foreach (var kind in new[] { HardwareKind.SourceMeter, HardwareKind.Spectrometer, HardwareKind.MotionController })
+      foreach (var kind in Enum.GetValues<HardwareKind>())
          Groups.Add(new(this, hardware, kind, Result.DeviceBindings));
+      SelectedDeviceGroup = Groups.FirstOrDefault(group => group.Bindings.Count > 0) ?? Groups.FirstOrDefault();
       Result.PropertyChanged += InputChanged;
       foreach (var group in Groups)
       {
@@ -141,7 +158,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
 
    private void InputChanged(object? sender, PropertyChangedEventArgs e)
    {
-      if (e.PropertyName is nameof(StationDeviceBindingViewModel.IsReplacing)) return;
+      if (e.PropertyName is nameof(StationDeviceBindingViewModel.IsReplacing) or nameof(StationDeviceBindingViewModel.IsEditingDetails)) return;
       if (ReferenceEquals(sender, Result) && e.PropertyName == nameof(StationInfoBase.LabelColor)) RefreshLabelColor();
       Changed?.Invoke(this, EventArgs.Empty);
    }
@@ -221,6 +238,8 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       }
       try
       {
+         var routeError = AllBindings.Select(row => row.RouteError).FirstOrDefault(error => error.Length != 0);
+         if (routeError is not null) throw new ArgumentException(routeError);
          var bindings = AllBindings.Select(b => b.ToBinding()).ToList();
          StationDeviceKeys.Validate(bindings);
          if (Result.DeviceBindings.Any(b => !StationDeviceKeys.IsDeviceKind(b.Kind))) throw new ArgumentException(Language.LangService.Instance.GetValue("UiConfigurationContainsAnUnknownDeviceTypeRepairItBefore"));
@@ -245,6 +264,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public void Dispose()
    {
       CancelColor();
+      DismissDevicePicker();
       if (Result is not null) Result.PropertyChanged -= InputChanged;
       foreach (var group in Groups)
       {

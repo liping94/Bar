@@ -15,9 +15,12 @@ flowchart TB
     View --> Hardware[BarChip.Hardware 连接与设备占用]
     Flow --> Contracts[BarChip.Hardware.Abstractions 设备契约]
     Hardware --> Contracts
-    Hardware --> Instrument[Instrument 仪表与档位]
-    Hardware --> Spectrum[Spectrometer 光谱接口]
-    Hardware --> Tcp[TcpCommunication 请求与响应]
+    Contracts --> Instrument[Instrument 仪表与档位]
+    Contracts --> Spectrum[Spectrometer 光谱接口]
+    Contracts --> Switches[BarChip.Switches 开关接口]
+    Contracts --> Tcp[TcpCommunication 运动控制请求与响应]
+    Instrument --> HardwareCore[BarChip.Hardware.Core 仪表通信基础]
+    Switches --> HardwareCore
     View --> Common[BarChip.Common 结果与判定模型]
     Flow --> Common
     View --> File[FileOperation 参数与CSV文件]
@@ -27,7 +30,7 @@ flowchart TB
 
 图示为主要职责关系，完整编译依赖以各 `.csproj` 的 `ProjectReference` 为准。`WinApi` 保存 Windows API 生成配置。
 
-生产逐颗执行由 `BarChip.Flow.Operation.OperationExecutionService` 承担，通过 `IOperationStationSettings` 消费宿主配置；View 的 `StationCondition` 实现该契约。`FlowRuntimeServices` 位于 Flow 的 `Runtime` 目录，Prism 注册位于 View 的 `Profiles`，WPF 图标位于 View 的 `Services/Flow`。各目录的职责与后续文件放置规则见 [目录职责与依赖约定](FILE_LAYOUT.md)。
+生产逐颗执行由 `BarChip.Flow.Operation.OperationExecutionService` 承担，通过 `IOperationStationSettings` 消费宿主配置。View 的 `StationCondition` 实现该契约。Flow 在 `Metadata/FlowActionIcon.cs` 提供图标数据，View 在 `ViewModels/Flow/FlowActionIconSource.cs` 负责 WPF 转换。`FlowRuntimeServices` 位于 Flow 的 `Runtime`，Prism 注册位于 View 的 `Profiles`。各目录的职责见[目录职责与依赖约定](FILE_LAYOUT.md)。
 
 ## 一次生产运行的数据流
 
@@ -43,7 +46,7 @@ flowchart LR
     Data --> Curves[曲线更新快照]
     Data --> Results[芯片结果快照]
     Curves --> UI[生产页图表与对比]
-    Results --> Stats[SQLite 轮次存储、统计和历史查询]
+    Results --> Stats[SQLite 轮次、逐工位结果与良率]
 ```
 
 流程图支持条件、异常分支和汇合，执行时选择一条路线；画布位置不决定顺序。禁用节点统一跳过。暂停与停止由动作协作响应。设备租约在使用结束时释放，不依赖结束节点必然执行。
@@ -71,17 +74,17 @@ Action 目录键匹配图表类型，`SourceKey` 匹配曲线通道，运行图�
 
 ```mermaid
 flowchart LR
-    Editor[WPF 分组编辑器] --> Definition[CsvTemplateDefinition]
-    Definition --> Compile[Compile 展开规则]
+    Editor[WPF CSV 模板工作台] --> Definition[CsvTemplateDefinition]
+    Definition --> Compile[Compile 解析字段与表头]
     Compile --> Template[CsvDocumentTemplate]
     Template --> Render[统一模板解析器]
     Public[公共对象与Chip行快照] --> Render
-    Test[按工位和测量点匹配结果] --> Render
+    Test[工位条件与测量点结果] --> Render
     Render --> Preview[完整文件预览]
     Render --> Export[CSV 原子写入]
 ```
 
-模板保存来源关联和稳定键。预览与导出共用取值、格式及转义逻辑。生产任务启动时冻结型号模板，整根 Bar 完整成功后从数据库读取本轮结果导出；导出失败可在历史页独立重试。结果列表也保留固定格式导出入口。
+模板保存每列的字段身份和表头规则。预览与导出共用取值、格式及转义逻辑。生产任务启动时按冻结的工位参数生成表头，整根 Bar 完整成功后使用本轮 Chip 结果导出。结果列表也保留固定格式导出入口。
 
 ## 配置和数据边界
 
@@ -93,6 +96,7 @@ flowchart LR
 | 设备连接和使用锁 | 硬件运行时，不放入 JSON 配置 |
 | 运行日志、节点状态、曲线视口 | 当前运行或控件实例 |
 | 用户、角色和权限 | LiteDB 权限库 |
-| 测量结果持久化 | Flow 的 ProductionResultStore 逐颗事务提交到 SQLite，曲线单独保存 |
+| 测量结果持久化 | `ProductionResultStore` 保存 `BarTestRuns` 和 `TestResult`，后者每颗 Chip 每个工位分别提交 |
+| 原始曲线 | `OperationRunData` 保存当前 Chip 的曲线，View 消费运行快照，图片按业务流程或界面导出 |
 
 配置复制时重建稳定身份并重映射引用，编辑草稿与运行快照分离。新增能力应进入对应模块，避免把图表渲染、协议访问或数据库连接逻辑直接写进页面。

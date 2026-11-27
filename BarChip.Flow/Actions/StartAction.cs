@@ -1,8 +1,9 @@
+using BarChip.Flow.Metadata;
 using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "开始", Display = "流程开始时执行初始化和准备处理。", SupportsScript = true, IconGeometry = "M4,2 L16,9 4,16 Z")]
+[FlowAction(Id, "开始", Display = "流程开始时执行初始化和准备处理。", SupportsScript = true, IconGeometry = FlowActionIcon.StartGeometry)]
 public sealed class StartAction : BaseAction
 {
     public const string Id = "builtin.start";

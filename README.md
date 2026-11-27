@@ -27,6 +27,8 @@ SDK 与语言版本分别固定在 `global.json`、`Directory.Build.props`，包
 | [FlowEngine](FlowEngine/README.md) | 顺序执行、运行上下文、暂停、停止和日志 |
 | [BarChip.Hardware.Abstractions](BarChip.Hardware.Abstractions/README.md) | 工位设备绑定、设备租约和驱动契约 |
 | [BarChip.Hardware](BarChip.Hardware/README.md) | 设备连接、驱动工厂、占用与租约释放 |
+| [BarChip.Hardware.Core](BarChip.Hardware.Core/README.md) | TCP、串口通信和仪表驱动基类 |
+| [BarChip.Switches](BarChip.Switches/开关设备接入与使用.md) | 光开关、电开关接口和型号接入 |
 | [Instrument](Instrument/README.md) | 源表、万用表、TCP/VISA、档位能力和单位 |
 | [Spectrometer](Spectrometer/README.md) | 光谱仪接口、原始数据及计算结果 |
 | [TcpCommunication](TcpCommunication/README.md) | 有序请求队列、长度前缀 JSON 帧与取消重连 |
@@ -46,9 +48,9 @@ SDK 与语言版本分别固定在 `global.json`、`Directory.Build.props`，包
 
 权限库使用 LiteDB；空库的管理员账号为 `admin`，首次启动设置管理员密码，或读取 `PSS_BAR_ADMIN_PASSWORD`（至少 8 字符），无固定默认密码。`ApplicationPermissions` 注册业务权限目录，`PermissionSession` 为菜单、导航及命令提供统一鉴权。
 
-本地参数默认保存到 `%LOCALAPPDATA%/Pss/Storage`。型号索引与各型号的参数、工位曲线、CSV 模板位于 `TestModels` 下；`Theme` 独立保存界面偏好。准确文件结构见 [综合说明](PROJECT_GUIDE.md#4-型号工位与草稿为什么能够隔离)。
+本地参数默认保存到 `%LOCALAPPDATA%/Pss/Storage`。`TestPlans` 保存计划 JSON 和当前计划选择，每个计划文件包含测试参数、工位曲线及 CSV 模板。文件结构见[测试计划说明](BarChip.View/测试型号配置说明.md)。
 
-生产结果逐颗自动提交到 SQLite，原始曲线单独保存。历史页按轮次查询与重试 CSV，良率采用最新完整轮次。执行和维护约定见 [生产运行与追溯](BarChip.Flow/生产运行与追溯.md)。
+生产结果按 Chip 和工位逐条提交到 SQLite。轮次计划保存在 `BarTestRuns`，测量结果保存在 `TestResult`，良率采用最新完整轮次。执行和维护约定见 [生产运行与追溯](BarChip.Flow/生产运行与追溯.md)。
 
 ## 构建与验证
 
@@ -63,13 +65,17 @@ dotnet build .\BarChip.sln --no-restore
 dotnet build .\BarChip.sln --artifacts-path "$env:TEMP\BarChip-verify"
 ```
 
-解决方案仅保留 17 个应用和业务类库项目。独立自动化测试项目、测试源码、测试专用程序集访问配置及旧验证入口已移除，修改结构体或业务接口时无需同步维护测试工程。
+解决方案包含 19 个应用和业务类库项目。扩展验证使用仓库外临时程序或流程试运行。
 
 日常修改后构建解决方案；涉及界面、配置和导出行为时，按对应模块文档在开发环境中检查。回归使用仓库外临时验证程序，完成后清理，不新增测试项目。业务中的芯片测试、测试计划、流程试运行等功能继续保留。
 
 如需修改 Monaco 网页资源，在 `BarChip.View/FlowEditorWeb` 执行 `npm ci`、`npm run build`。普通 XAML、C# 和 Markdown 修改不需要重建前端资源。
 
 ## 开发约定与专题入口
+
+- [新增字段、测量点和报告绑定](PROJECT_GUIDE.md#10-新增字段与测量点)
+- [新增 Action、配置曲线和批量写入](PROJECT_GUIDE.md#11-新增-action-并接入曲线)
+- [Action 的参数、设备、脚本和图片接口](PROJECT_GUIDE.md#12-action-读取参数申请设备和保存图片)
 
 视图按元素与属性分行，使用四空格缩进。每个业务页面设置指向实际 ViewModel 的 `d:DataContext`，并显式设置 `IsDesignTimeCreatable=False`；设计器需要的绑定类型不应触发真实设备或文件初始化。通用对话框宿主使用 `Models/DialogHostDesignModel`。
 

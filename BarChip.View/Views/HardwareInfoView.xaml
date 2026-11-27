@@ -95,27 +95,15 @@
                         MaxLength="60"
                         Text="{Binding Result.Name,UpdateSourceTrigger=PropertyChanged}" />
                     <StackPanel
-                        Visibility="{Binding Result.IsSourceMeter,Converter={StaticResource CreationVisibility}}"
+                        Visibility="{Binding Result.UsesModelCatalog,Converter={StaticResource CreationVisibility}}"
                         Margin="0,18,0,0">
                         <TextBlock
-                            Text="{DynamicResource UiSourceMeterModel}"
+                            Text="{DynamicResource StationDeviceModel}"
                             Style="{StaticResource HardwareLabel}" />
                         <ComboBox
-                            ItemsSource="{Binding Result.SourceModels}"
+                            ItemsSource="{Binding Result.Models}"
                             SelectedItem="{Binding Result.SelectedModel}"
                             DisplayMemberPath="DisplayName" />
-                        <TextBlock
-                            Text="{loc:Display Value={Binding Result.SelectedModel.Description}}"
-                            TextWrapping="Wrap"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            FontSize="12"
-                            Margin="0,9,0,0" />
-                        <TextBlock
-                            Text="{DynamicResource UiConfigureCommunicationAndTheFourRangeTypesAfterCreation}"
-                            TextWrapping="Wrap"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            FontSize="12"
-                            Margin="0,8,0,0" />
                     </StackPanel>
                 </StackPanel>
             </Border>

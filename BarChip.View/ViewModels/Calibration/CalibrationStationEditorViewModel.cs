@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using BarChip.View.Conditions;
 using Prism.Mvvm;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.ViewModels.Calibration;
 

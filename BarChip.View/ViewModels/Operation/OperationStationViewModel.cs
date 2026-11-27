@@ -90,22 +90,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// 当前执行步骤。
    /// </summary>
    public string CurrentStep { get; internal set => SetProperty(ref field, value); } = "";
-   /// <summary>
-   /// Bar 记录文本。
-   /// </summary>
-   public string BarText { get; internal set => SetProperty(ref field, value); } = "—";
-   /// <summary>
-   /// 芯片编号。
-   /// </summary>
-   public int ChipNumber { get; internal set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(Progress)); } }
-   /// <summary>
-   /// 芯片数量。
-   /// </summary>
-   public int ChipCount { get; internal set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(Progress)); } }
-   /// <summary>
-   /// 执行进度。
-   /// </summary>
-   public double Progress => ChipCount == 0 ? 0 : (double)ChipNumber / ChipCount * 100;
+   /// <summary>当前运行最后完成的 Chip，用于区分实时采集和已提交结果。</summary>
+   internal int LastCompletedChipNumber { get; set; }
    /// <summary>
    /// 待处理内容数量。
    /// </summary>
@@ -132,6 +118,10 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    public ObservableCollection<OperationChartViewModel> Charts { get; } = new();
    /// <summary>同一节点的扫描、点位共用一个绘图区；各工位独立维护选择和跟随。</summary>
    public ObservableCollection<OperationChartGroupViewModel> ChartGroups { get; } = new();
+   public OperationChartLaneViewModel OtherCharts { get; } = new();
+   public OperationChartLaneViewModel SpectrumCharts { get; } = new();
+   /// <summary>当前预览的实物 Bar 身份，与 Chip 编号共同防止详情显示其它对象的曲线。</summary>
+   internal Guid PreviewBarId { get; set; }
    public int PreviewChipNumber { get; private set => SetProperty(ref field, value); }
 
    internal void ResetChartPreview()
@@ -178,6 +168,12 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
             ? OperationChartState.Completed : OperationChartState.Skipped, 0));
       ApplyChartPreview(new(measurement.ChipNumber, measurement.Curves) { ChartProgress = progress });
    }
+
+   internal void SetChartConfigurationSnapshot(bool capture)
+   {
+      foreach (var chart in Charts) chart.HistoricalConfiguration = capture ? chart.ConfigurationSnapshot?.Snapshot() : null;
+      foreach (var group in ChartGroups) group.SyncOverlapAppearance();
+   }
    /// <summary>
    /// 起始值命令。
    /// </summary>
@@ -207,7 +203,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// </summary>
    public void Synchronize()
    {
-      Temperature.Synchronize(Model.TemperatureCondition ??= new());
+      Temperature.Synchronize(Model.TemperatureCondition ??= new(), Model.TemperatureDisplaySettings ??= new());
       RaisePropertyChanged(nameof(Name)); RaisePropertyChanged(nameof(Number));
       RaisePropertyChanged(nameof(LabelColor));
       var definitions = OperationChartInstances.Create(Model, PlotTypes.GetAll(), PlotTypes.ActionCatalog, PlotTypes);
@@ -219,6 +215,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
          if (previous.TryGetValue(chart.Key, out var existing))
          {
             if (existing.Title == chart.Title && existing.StationName == chart.StationName && existing.Subtitle == chart.Subtitle
+                && existing.IsSpectrum == chart.IsSpectrum && existing.PointPosition == chart.PointPosition
+                && existing.PointName == chart.PointName && existing.NodeName == chart.NodeName && existing.ScanConditionLabel == chart.ScanConditionLabel
                 && existing.XLabel == chart.XLabel && existing.YLabel == chart.YLabel)
             {
                existing.PlotConfigId = chart.PlotConfigId;
@@ -249,6 +247,9 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
             nextGroups.Add(new(instances, chart => _owner.ExpandChartCommand.Execute(chart)));
       }
       ReplaceIfChanged(ChartGroups, nextGroups);
+      foreach (var group in ChartGroups) group.SyncOverlapAppearance();
+      OtherCharts.UpdateGroups(nextGroups.Where(group => !group.IsSpectrum).ToArray());
+      SpectrumCharts.UpdateGroups(nextGroups.Where(group => group.IsSpectrum).ToArray());
    }
    /// <summary>参数回写但图表身份未变化时，不清空集合，避免单元调试触发整组控件卸载重建。</summary>
    private static void ReplaceIfChanged<T>(ObservableCollection<T> target, IReadOnlyList<T> next)

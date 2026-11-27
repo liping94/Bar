@@ -25,11 +25,29 @@ public sealed class OperationPlot : ContentControl
    private PlotViewportState? _renderedViewportState;
    private bool _restoreViewport;
    private PlotTypeConfigurationService? _subscribedStore;
+   private PlotTypeConfigurationService? _initializedStore;
+   private Window? _ownerWindow;
+   private UserControl? _retentionHost;
+   private bool _windowClosed;
    private PlotTypeDefinition? _resolvedConfiguration;
    private bool _configurationLoaded;
    private string _resolvedId = "";
    private int _bindingVersion;
    private ConfiguredPlotRenderer? _renderer;
+   private PlotFrame? _renderedFrame;
+
+   // 数据绑定可能已经切换到下一颗 Chip，导出仍应使用最近一次成功绘制的数据和样式。
+   private readonly record struct PlotFrame(
+      PlotTypeDefinition? Configuration,
+      IReadOnlyList<OperationCurveSeries> Series,
+      IReadOnlyList<OperationOverlapTrace>? Overlap,
+      string XLabel,
+      string YLabel,
+      ScottPlot.Color Surface,
+      ScottPlot.Color Foreground,
+      ScottPlot.Color Line,
+      bool ShowHeading);
+
    public static readonly DependencyProperty ConfigurationProperty=DependencyProperty.Register(nameof(Configuration),typeof(PlotTypeDefinition),typeof(OperationPlot),new PropertyMetadata(null,DataChanged));
    public static readonly DependencyProperty ConfigurationIdProperty=DependencyProperty.Register(nameof(ConfigurationId),typeof(string),typeof(OperationPlot),new PropertyMetadata("",ConfigurationBindingChanged));
    public static readonly DependencyProperty ConfigurationServiceProperty=DependencyProperty.Register(nameof(ConfigurationService),typeof(PlotTypeConfigurationService),typeof(OperationPlot),new PropertyMetadata(null,ConfigurationBindingChanged));
@@ -52,9 +70,15 @@ public sealed class OperationPlot : ContentControl
    public static readonly DependencyProperty PrioritizeInitialRenderProperty = DependencyProperty.Register(
       nameof(PrioritizeInitialRender), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
    /// <summary>
-   /// 弹窗首帧在 Loaded 阶段准备；后续数据更新仍合并到后台队列。
+   /// 弹窗首帧和生产页恢复在 Loaded 阶段准备；后续数据更新仍合并到后台队列。
    /// </summary>
    public bool PrioritizeInitialRender { get => (bool)GetValue(PrioritizeInitialRenderProperty); set => SetValue(PrioritizeInitialRenderProperty, value); }
+   public static readonly DependencyProperty RetainPlotOnUnloadProperty = DependencyProperty.Register(
+      nameof(RetainPlotOnUnload), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
+   /// <summary>
+   /// 缓存页面临时卸载时保留已绘制表面，返回菜单时直接复用；弹窗仍按默认方式释放。
+   /// </summary>
+   public bool RetainPlotOnUnload { get => (bool)GetValue(RetainPlotOnUnloadProperty); set => SetValue(RetainPlotOnUnloadProperty, value); }
    public static readonly DependencyProperty RequireControlForZoomProperty = DependencyProperty.Register(nameof(RequireControlForZoom), typeof(bool), typeof(OperationPlot), new PropertyMetadata(false));
    /// <summary>
    /// 是否需要按住 Ctrl 才允许滚轮缩放。
@@ -230,17 +254,22 @@ public sealed class OperationPlot : ContentControl
    /// <param name="e">事件参数。</param>
    private void OnLoaded(object sender, RoutedEventArgs e)
    {
+      _windowClosed = false;
       BindConfiguration();
+      ObserveOwnerWindow();
       DetachViewport();
+      _retentionHost = null;
       for (DependencyObject? ancestor = VisualTreeHelper.GetParent(this); ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
       {
+         // 最外层页面仍在显示时卸载的是虚拟化条目，整页导航卸载才保留表面。
+         if (ancestor is UserControl page) _retentionHost = page;
          if (ancestor is ScrollContentPresenter presenter) _viewports.Add(presenter);
          if (ancestor is ScrollViewer scroller) _scrollers.Add(scroller);
       }
       foreach (var scroller in _scrollers) scroller.ScrollChanged += OnScroll;
       Schedule(true);
-      // 新弹窗的内容尚未创建，不能让其首帧等待低优先级刷新队列。
-      if (PrioritizeInitialRender && _plot is null) RenderPending();
+      // 弹窗首帧和缓存页面恢复都在显示前准备好，避免等待后台队列期间出现空白或旧数据。
+      if (PrioritizeInitialRender) RenderPending();
    }
    /// <summary>
    /// 在控件卸载时断开数据和界面事件。
@@ -253,7 +282,32 @@ public sealed class OperationPlot : ContentControl
       _subscribedStore=null;
       _bindingVersion++;
       _pending?.Abort(); _pending = null;
-      DetachViewport(); Release();
+      DetachViewport();
+      if (RetainPlotOnUnload && _retentionHost?.IsLoaded != true) SaveViewport();
+      else Release();
+      _retentionHost = null;
+   }
+   /// <summary>窗口关闭时释放缓存表面；弱事件不会使已移除的图表一直被主窗口持有。</summary>
+   private void ObserveOwnerWindow()
+   {
+      var window = RetainPlotOnUnload ? Window.GetWindow(this) : null;
+      if (ReferenceEquals(window, _ownerWindow)) return;
+      if (_ownerWindow is not null) WeakEventManager<Window, EventArgs>.RemoveHandler(_ownerWindow, nameof(Window.Closed), OnOwnerWindowClosed);
+      _ownerWindow = window;
+      if (window is not null) WeakEventManager<Window, EventArgs>.AddHandler(window, nameof(Window.Closed), OnOwnerWindowClosed);
+   }
+   private void OnOwnerWindowClosed(object? sender, EventArgs e)
+   {
+      if (!ReferenceEquals(sender, _ownerWindow)) return;
+      _windowClosed = true;
+      _bindingVersion++;
+      _pending?.Abort(); _pending = null;
+      if (_subscribedStore is not null) _subscribedStore.Changed -= StoreChanged;
+      _subscribedStore = null;
+      DetachViewport();
+      Release();
+      if (_ownerWindow is not null) WeakEventManager<Window, EventArgs>.RemoveHandler(_ownerWindow, nameof(Window.Closed), OnOwnerWindowClosed);
+      _ownerWindow = null;
    }
    /// <summary>
    /// 取消订阅图表视口。
@@ -290,6 +344,7 @@ public sealed class OperationPlot : ContentControl
       _plot.Plot.Dispose();
       _plot = null; LiveCount--;
       _renderer=null;
+      _renderedFrame = null;
       _userViewport = false;
       _renderedViewportState = null;
    }
@@ -297,12 +352,15 @@ public sealed class OperationPlot : ContentControl
    private IEnumerable<KeyValuePair<string, ScottPlot.IAxis>> ViewportAxes()
    {
       if (_renderer is not null) return _renderer.Axes;
-      if (_plot is null) return [];
-      return new Dictionary<string, ScottPlot.IAxis>
-      {
-         ["x"] = _plot.Plot.Axes.Bottom, ["y"] = _plot.Plot.Axes.Left, ["right"] = _plot.Plot.Axes.Right
-      };
+      return _plot is null ? [] : BasicViewportAxes(_plot.Plot);
    }
+
+   private static IReadOnlyDictionary<string, ScottPlot.IAxis> BasicViewportAxes(ScottPlot.Plot plot) =>
+      new Dictionary<string, ScottPlot.IAxis>
+      {
+         ["x"] = plot.Axes.Bottom, ["y"] = plot.Axes.Left, ["right"] = plot.Axes.Right
+      };
+
    private void SaveViewport()
    {
       if (!_userViewport || _renderedViewportState is null) return;
@@ -340,21 +398,38 @@ public sealed class OperationPlot : ContentControl
    private async void BindConfiguration()
    {
       if(_subscribedStore is not null)_subscribedStore.Changed-=StoreChanged;
-      _subscribedStore=null;_resolvedConfiguration=null;_configurationLoaded=false;ErrorText="";
+      _subscribedStore=null;
+      if (!ReferenceEquals(ConfigurationService, _initializedStore)) _resolvedConfiguration = null;
+      _configurationLoaded=false;ErrorText="";
       var version = ++_bindingVersion;
       if(!IsLoaded)return;
       var store=ConfigurationService;
       _resolvedId = ConfigurationId;
-      if(store is null||ConfigurationId.Length == 0){if(Configuration is null&&ConfigurationId.Length>0)ErrorText=BarChip.Language.LangService.Instance.GetValue("UiNoChartLibraryProvided");Schedule(true);return;}
+      if(store is null||ConfigurationId.Length == 0){_resolvedConfiguration=null;if(Configuration is null&&ConfigurationId.Length>0)ErrorText=BarChip.Language.LangService.Instance.GetValue("UiNoChartLibraryProvided");Schedule(true);return;}
       _subscribedStore=store;store.Changed+=StoreChanged;
       try
       {
-         await store.InitializeAsync();
+         // 同一个服务已初始化后，菜单返回只需读取当前内存快照；不能再等待正在保存配置的锁。
+         if (!ReferenceEquals(store, _initializedStore))
+         {
+            // 切换到其它型号或服务时清理旧图；同一服务的菜单恢复不经过此等待。
+            Schedule(true);
+            await store.InitializeAsync();
+         }
          if(!IsLoaded||version!=_bindingVersion)return;
+         _initializedStore = store;
          _configurationLoaded=true;ResolveConfiguration();
          UpdateConfigurationStatus();Schedule(true);
       }
-      catch(Exception ex){if(IsLoaded&&version==_bindingVersion){ErrorText=ex.GetBaseException().Message;Release();}}
+      catch (Exception ex)
+      {
+         if (IsLoaded && version == _bindingVersion)
+         {
+            Serilog.Log.Warning(ex, "加载曲线设置失败");
+            ErrorText = BarChip.Language.LangService.Instance.GetValue("UiChartSettingsLoadFailed");
+            Release();
+         }
+      }
    }
    /// <summary>
    /// 在持久化数据变化后刷新关联状态。
@@ -375,7 +450,19 @@ public sealed class OperationPlot : ContentControl
    private void ResolveConfiguration()
    {
       _resolvedId = ConfigurationId;
-      _resolvedConfiguration = _subscribedStore?.Find(_resolvedId);
+      var next = _subscribedStore?.Find(_resolvedId);
+      if (_resolvedConfiguration is { } previous && next is not null
+         && previous == (next with
+         {
+            Axes = previous.Axes, Series = previous.Series, ActionIds = previous.ActionIds,
+            OverlapPointStyles = previous.OverlapPointStyles
+         })
+         && previous.Axes.SequenceEqual(next.Axes) && previous.Series.SequenceEqual(next.Series)
+         && previous.ActionIds.SequenceEqual(next.ActionIds)
+         && previous.OverlapPointStyles.Count == next.OverlapPointStyles.Count
+         && previous.OverlapPointStyles.All(entry => next.OverlapPointStyles.GetValueOrDefault(entry.Key) == entry.Value)) return;
+      // 配置值完全相同则复用旧快照，返回菜单时不重复创建多轴布局。
+      _resolvedConfiguration = next;
    }
    /// <summary>
    /// 更新配置有效状态。
@@ -400,6 +487,8 @@ public sealed class OperationPlot : ContentControl
 
    public static readonly DependencyProperty SeriesProperty = DependencyProperty.Register(nameof(Series),
       typeof(IReadOnlyList<OperationCurveSeries>), typeof(OperationPlot), new PropertyMetadata(null, DataChanged));
+   public static readonly DependencyProperty OverlapTracesProperty = DependencyProperty.Register(nameof(OverlapTraces),
+      typeof(IReadOnlyList<OperationOverlapTrace>), typeof(OperationPlot), new PropertyMetadata(null, DataChanged));
    public static readonly DependencyProperty XLabelProperty = DependencyProperty.Register(nameof(XLabel), typeof(string), typeof(OperationPlot), new PropertyMetadata("", DataChanged));
    public static readonly DependencyProperty YLabelProperty = DependencyProperty.Register(nameof(YLabel), typeof(string), typeof(OperationPlot), new PropertyMetadata("", DataChanged));
    public static readonly DependencyProperty SurfaceProperty = DependencyProperty.Register(nameof(Surface), typeof(Brush), typeof(OperationPlot), new PropertyMetadata(Brushes.Transparent, ThemeChanged));
@@ -409,6 +498,11 @@ public sealed class OperationPlot : ContentControl
    /// 曲线系列配置集合。
    /// </summary>
    public IReadOnlyList<OperationCurveSeries>? Series { get => (IReadOnlyList<OperationCurveSeries>?)GetValue(SeriesProperty); set => SetValue(SeriesProperty, value); }
+   public IReadOnlyList<OperationOverlapTrace>? OverlapTraces
+   {
+      get => (IReadOnlyList<OperationOverlapTrace>?)GetValue(OverlapTracesProperty);
+      set => SetValue(OverlapTracesProperty, value);
+   }
    /// <summary>
    /// 横坐标标签。
    /// </summary>
@@ -441,7 +535,7 @@ public sealed class OperationPlot : ContentControl
    private static void DataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
    {
       var control = (OperationPlot)d;
-      if (e.Property != SeriesProperty) control._userViewport = false;
+      if (e.Property != SeriesProperty && e.Property != OverlapTracesProperty) control._userViewport = false;
       control.Schedule(!control._userViewport);
    }
    /// <summary>
@@ -457,7 +551,7 @@ public sealed class OperationPlot : ContentControl
    private void Schedule(bool autoscale)
    {
       _autoscale |= autoscale;
-      if (!IsLoaded || _pending is { Status: DispatcherOperationStatus.Pending }) return;
+      if (_windowClosed || !IsLoaded || _pending is { Status: DispatcherOperationStatus.Pending }) return;
       // 配置异步完成或首次尺寸稍后就绪时，也优先完成放大图的首次绘制。
       var priority = PrioritizeInitialRender && _plot is null ? DispatcherPriority.Loaded : DispatcherPriority.Background;
       _pending = Dispatcher.BeginInvoke(priority, new Action(RenderPending));
@@ -469,7 +563,10 @@ public sealed class OperationPlot : ContentControl
    {
       if (_pending is { Status: DispatcherOperationStatus.Pending }) _pending.Abort();
       _pending = null;
-      if (!InViewport() || (!RenderEmpty && Series?.Count is not > 0)) { Release(); return; }
+      if (_windowClosed) return;
+      // 菜单切换或重新布局不是滚出视口；保留上一帧，尺寸恢复后再更新。
+      if (RetainPlotOnUnload && (!IsLoaded || !IsVisible || ActualWidth <= 0 || ActualHeight <= 0)) return;
+      if (!InViewport() || (!RenderEmpty && (OverlapTraces?.Count ?? Series?.Count ?? 0) == 0)) { Release(); return; }
       if(Configuration is null&&ConfigurationId.Length>0&&_resolvedConfiguration is null
          && !(_configurationLoaded&&(_resolvedId.Length==0||UseBasicStyleWhenMissingConfiguration))){Release();return;}
       if(Configuration is null&&_resolvedConfiguration is null&&_renderer is not null)
@@ -484,7 +581,9 @@ public sealed class OperationPlot : ContentControl
       var scale = _autoscale || _plot is null; _autoscale = false;
       if (_plot is null)
       {
-         _plot = new WpfPlot(); Content = _plot; CreatedCount++; LiveCount++;
+         _plot = new WpfPlot();
+         OperationPlotImageExport.Attach(_plot, CreateImageExportPlot);
+         Content = _plot; CreatedCount++; LiveCount++;
          _renderedViewportState = ViewportState;
          _restoreViewport = true;
       }
@@ -504,42 +603,94 @@ public sealed class OperationPlot : ContentControl
    private void Draw(bool autoscale)
    {
       if (_plot is null) return;
-      var plot = _plot.Plot;
-      if((Configuration??_resolvedConfiguration) is { } configuration)
+      var configuration = Configuration ?? _resolvedConfiguration;
+      if (configuration is not null)
       {
-         if(PlotConfigurationRules.Validate(configuration) is { } error){ErrorText=error;return;}
-         _renderer??=new ConfiguredPlotRenderer();
-         _renderer.Draw(plot,configuration,Series??Array.Empty<OperationCurveSeries>(),Color(Surface),Color(AxisBrush),autoscale,ShowConfigurationHeading);
-         RestoreViewport();
-         ErrorText=_renderer.MissingSources;_plot.Refresh();DrawCount++;OperationStartupMetrics.Mark("first-plot-drawn");return;
+         if (PlotConfigurationRules.Validate(configuration) is { } error)
+         {
+            ErrorText = error;
+            return;
+         }
+         _renderer ??= new ConfiguredPlotRenderer();
       }
-      plot.Clear();
-      plot.FigureBackground.Color = Color(Surface);
-      plot.DataBackground.Color = Color(Surface);
-      plot.Axes.Color(Color(AxisBrush));
-      plot.Grid.MajorLineColor = Color(AxisBrush).WithAlpha(.12);
-      plot.XLabel(XLabel); plot.YLabel(YLabel);
-      plot.Axes.Bottom.Label.FontSize = plot.Axes.Left.Label.FontSize = plot.Axes.Right.Label.FontSize = 12;
-      plot.Axes.Right.Label.Text = Series?.Any(s => s.RightAxis) == true ? "V" : "";
-      plot.Legend.FontName = "Microsoft YaHei";
-      plot.Legend.BackgroundColor = Color(Surface);
-      plot.Legend.FontColor = Color(AxisBrush);
-      plot.Legend.OutlineColor = ScottPlot.Colors.Transparent;
-      plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
-      if (Series?.Count > 1) plot.ShowLegend(); else plot.HideLegend();
-      foreach (var series in Series ?? Array.Empty<OperationCurveSeries>())
-      {
-         if (series.X.Length == 0 || series.X.Length != series.Y.Length) continue;
-         var line = plot.Add.Scatter(series.X, series.Y);
-         line.MarkerSize = 0; line.LineWidth = 1.6f;
-         line.Color = series.RightAxis ? ScottPlot.Color.FromHex("69C7AD") : Color(LineBrush);
-         line.LegendText = series.Name;
-         if (series.RightAxis) line.Axes.YAxis = plot.Axes.Right;
-      }
-      if (autoscale && Series?.Count > 0) plot.Axes.AutoScale();
+      var frame = new PlotFrame(configuration, Series ?? Array.Empty<OperationCurveSeries>(), OverlapTraces,
+         XLabel, YLabel, Color(Surface), Color(AxisBrush), Color(LineBrush), ShowConfigurationHeading);
+      DrawFrame(_plot.Plot, frame, _renderer, autoscale);
       RestoreViewport();
+      if (_renderer is not null) ErrorText = _renderer.MissingSources;
+      _renderedFrame = frame;
       _plot.Refresh();
       DrawCount++;
       OperationStartupMetrics.Mark("first-plot-drawn");
+   }
+
+   /// <summary>按最近绘制的数据和当前坐标范围创建独立导出图，调用方负责释放。</summary>
+   internal ScottPlot.Plot CreateImageExportPlot()
+   {
+      if (_plot is null || _renderedFrame is not { } frame)
+         throw new InvalidOperationException("No rendered chart is available to export.");
+
+      var export = new ScottPlot.Plot();
+      try
+      {
+         var renderer = frame.Configuration is null ? null : new ConfiguredPlotRenderer();
+         DrawFrame(export, frame, renderer, autoscale: false);
+         var exportAxes = renderer?.Axes ?? BasicViewportAxes(export);
+         foreach (var (id, liveAxis) in ViewportAxes())
+         {
+            if (!exportAxes.TryGetValue(id, out var exportAxis)) continue;
+            exportAxis.IsVisible = liveAxis.IsVisible;
+            if (double.IsFinite(liveAxis.Min) && double.IsFinite(liveAxis.Max) && liveAxis.Max > liveAxis.Min)
+               exportAxis.Range.Set(liveAxis.Min, liveAxis.Max);
+         }
+         renderer?.ConstrainRanges();
+         return export;
+      }
+      catch
+      {
+         export.Dispose();
+         throw;
+      }
+   }
+
+   /// <summary>页面和离屏导出共用同一套坐标轴、曲线与样式绘制。</summary>
+   private static void DrawFrame(ScottPlot.Plot plot, PlotFrame frame, ConfiguredPlotRenderer? renderer, bool autoscale)
+   {
+      if (frame.Configuration is { } configuration && renderer is not null)
+      {
+         renderer.Draw(plot, configuration, frame.Series, frame.Surface, frame.Foreground,
+            autoscale, frame.ShowHeading, frame.Overlap);
+         return;
+      }
+
+      plot.Clear();
+      plot.FigureBackground.Color = frame.Surface;
+      plot.DataBackground.Color = frame.Surface;
+      plot.Axes.Color(frame.Foreground);
+      plot.Grid.MajorLineColor = frame.Foreground.WithAlpha(.12);
+      plot.XLabel(frame.XLabel); plot.YLabel(frame.YLabel);
+      plot.Axes.Bottom.Label.FontSize = plot.Axes.Left.Label.FontSize = plot.Axes.Right.Label.FontSize = 12;
+      plot.Axes.Right.Label.Text = frame.Series.Any(s => s.RightAxis) ? "V" : "";
+      plot.Legend.FontName = "Microsoft YaHei";
+      plot.Legend.BackgroundColor = frame.Surface;
+      plot.Legend.FontColor = frame.Foreground;
+      plot.Legend.OutlineColor = ScottPlot.Colors.Transparent;
+      plot.Legend.ShadowColor = ScottPlot.Colors.Transparent;
+      var traces = frame.Overlap ?? frame.Series
+         .Select(series => new OperationOverlapTrace(-1, series.Name, series)).ToArray();
+      if (frame.Overlap is not null) plot.ShowLegend(ScottPlot.Alignment.LowerRight);
+      else if (traces.Count > 1) plot.ShowLegend(); else plot.HideLegend();
+      foreach (var trace in traces)
+      {
+         var series = trace.Curve;
+         if (series.X.Length == 0 || series.X.Length != series.Y.Length) continue;
+         var line = plot.Add.Scatter(series.X, series.Y);
+         line.MarkerSize = 0; line.LineWidth = 1.6f;
+         line.Color = frame.Overlap is not null ? PlotOverlapColors.Resolve(trace.PointPosition)
+            : series.RightAxis ? ScottPlot.Color.FromHex("69C7AD") : frame.Line;
+         line.LegendText = trace.PointName;
+         if (series.RightAxis) line.Axes.YAxis = plot.Axes.Right;
+      }
+      if (autoscale && traces.Count > 0) plot.Axes.AutoScale();
    }
 }

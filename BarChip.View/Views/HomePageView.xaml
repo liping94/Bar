@@ -17,8 +17,8 @@
     x:Class="BarChip.View.Views.HomePageView"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:HomePageViewModel, IsDesignTimeCreatable=False}"
-    Height="680"
-    Width="1200"
+    Height="900"
+    Width="1600"
     WindowState="Maximized"
     hc:WindowAttach.IsDragElement="True"
     MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea},Path=Height}"
@@ -140,8 +140,7 @@
                             Padding="10,2"
                             Width="Auto"
                             Style="{StaticResource ToggleDefault}"
-                            ToolTip="{DynamicResource ThemeSwitch}"
-                            AutomationProperties.Name="{DynamicResource ThemeSwitch}">
+                            ToolTip="{DynamicResource ThemeSwitch}">
                             <Image
                                 Height="25"
                                 Width="25">

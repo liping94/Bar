@@ -56,10 +56,6 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     public string MessageKey { get; private set => SetProperty(ref field, value); } = "";
     /// <summary>
-    /// 错误详细信息。
-    /// </summary>
-    public string ErrorDetail { get; private set => SetProperty(ref field, value); } = "";
-    /// <summary>
     /// 是否具有工位集合。
     /// </summary>
     public bool HasStations => Stations.Count != 0;
@@ -267,8 +263,8 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
                 AcceptReading(row, reading);
                 if (expectedOutput.HasValue && reading.OutputEnabled != expectedOutput.Value)
                     throw new InvalidDataException(Language.LangService.Instance.GetValue("UiDeviceOutputStateDidNotChangeAsInstructed"));
-                if (announce && ReferenceEquals(row, SelectedStation)) { ErrorDetail = ""; MessageKey = MatchesSaved(row) ? "TcReadComplete" : "TcSetpointMismatch"; }
-                else if (ReferenceEquals(row, SelectedStation) && MessageKey == "TcReadFailed") { ErrorDetail = ""; MessageKey = ""; }
+                if (announce && ReferenceEquals(row, SelectedStation)) { MessageKey = MatchesSaved(row) ? "TcReadComplete" : "TcSetpointMismatch"; }
+                else if (ReferenceEquals(row, SelectedStation) && MessageKey == "TcReadFailed") { MessageKey = ""; }
             }
         }
         catch (Exception ex)
@@ -276,7 +272,8 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
             if (IsCurrent(row, generation, device))
             {
                 row.Reading = null; row.ReadAt = null;
-                if (ReferenceEquals(row, SelectedStation)) { ErrorDetail = ex.Message; MessageKey = failureKey; }
+                Serilog.Log.Warning(ex, "工位 {Station} 的温控操作失败", row.Name);
+                if (ReferenceEquals(row, SelectedStation)) MessageKey = failureKey;
             }
         }
         finally { row.IsBusy = false; Refresh(); }
@@ -354,12 +351,12 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
             foreach (var pair in values) pair.Key.Station.TemperatureCalibration = pair.Value!;
             if (!await _context.SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveTemperatureCalibrationSettings"));
             foreach (var row in rows) { row.Accept(); _context.NotifyStationConfigurationChanged(row.Id); }
-            ErrorDetail = "";
         }
         catch (Exception ex)
         {
             foreach (var pair in originals) pair.Key.Station.TemperatureCalibration = pair.Value;
-            MessageKey = "TcSaveFailed"; ErrorDetail = ex.Message; throw;
+            Serilog.Log.Error(ex, "保存温度校准参数失败");
+            MessageKey = "TcSaveFailed"; throw;
         }
         finally { _saving = false; Refresh(); }
     }

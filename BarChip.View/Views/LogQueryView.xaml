@@ -1,0 +1,821 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.LogQueryView"
+    d:DataContext="{d:DesignInstance Type=vm:LogQueryViewModel, IsDesignTimeCreatable=False}"
+    d:DesignWidth="1280"
+    d:DesignHeight="720"
+    mc:Ignorable="d"
+    security:PermissionGate.Code="Diagnostics.LogQuery"
+    Background="{DynamicResource AppBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/LogQuery.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <security:SelectedViewConverter
+                x:Key="LogSelectedMode" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="F5"
+            Command="{Binding QueryCommand}" />
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseDetailCommand}" />
+    </UserControl.InputBindings>
+    <hc:Interaction.Triggers>
+        <hc:EventTrigger
+            EventName="Loaded">
+            <hc:EventToCommand
+                Command="{Binding LoadedCommand}" />
+        </hc:EventTrigger>
+        <hc:EventTrigger
+            EventName="Unloaded">
+            <hc:EventToCommand
+                Command="{Binding UnloadedCommand}" />
+        </hc:EventTrigger>
+    </hc:Interaction.Triggers>
+    <Grid
+        Margin="14,10,14,12">
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+           
+            <RowDefinition
+                Height="*" />
+        </Grid.RowDefinitions>
+        <Border
+            Style="{StaticResource LogPanel}"
+            Margin="0,0,0,8">
+            <StackPanel>
+                <Grid
+                    Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="*" />
+                        <ColumnDefinition
+                            Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel>
+                        <RadioButton
+                            Content="{DynamicResource LogModeList}"
+                            Style="{StaticResource SettingsTab}"
+                            GroupName="LogMode"
+                            Command="{Binding SwitchModeCommand}"
+                            CommandParameter="List"
+                            IsChecked="{Binding Mode, Converter={StaticResource LogSelectedMode}, ConverterParameter=List, Mode=OneWay}" />
+                        <RadioButton
+                            Content="{DynamicResource LogModeIncidents}"
+                            Style="{StaticResource SettingsTab}"
+                            GroupName="LogMode"
+                            Command="{Binding SwitchModeCommand}"
+                            CommandParameter="Incidents"
+                            IsChecked="{Binding Mode, Converter={StaticResource LogSelectedMode}, ConverterParameter=Incidents, Mode=OneWay}" />
+                        <RadioButton
+                            Content="{DynamicResource LogModeRuns}"
+                            Style="{StaticResource SettingsTab}"
+                            GroupName="LogMode"
+                            Command="{Binding SwitchModeCommand}"
+                            CommandParameter="Runs"
+                            IsChecked="{Binding Mode, Converter={StaticResource LogSelectedMode}, ConverterParameter=Runs, Mode=OneWay}" />
+                    </WrapPanel>
+                    <WrapPanel
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            Text="{Binding InputSource}"
+                            Style="{StaticResource LogMuted}"
+                            Visibility="{Binding IsImported, Converter={StaticResource LogVisible}}"
+                            VerticalAlignment="Center"
+                            Margin="0,0,8,0" />
+                        <Button
+                            Content="{DynamicResource LogImport}"
+                            Style="{StaticResource ButtonSecondary}"
+                            Command="{Binding ImportCommand}"
+                            Margin="0,0,6,0" />
+                        <Button
+                            Content="{DynamicResource LogUseLocal}"
+                            Style="{StaticResource ButtonSecondary}"
+                            Command="{Binding UseLocalCommand}"
+                            Margin="0"
+                            Visibility="{Binding IsImported, Converter={StaticResource LogVisible}}" />
+                    </WrapPanel>
+                </Grid>
+                <WrapPanel
+                    Margin="0,0,0,7">
+                    <Button
+                        Content="{DynamicResource LogToday}"
+                        Style="{StaticResource ButtonSecondary}"
+                        Command="{Binding RangeCommand}"
+                        Margin="0,0,6,0"
+                        CommandParameter="1" />
+                    <Button
+                        Content="{DynamicResource LogWeek}"
+                        Style="{StaticResource ButtonSecondary}"
+                        Command="{Binding RangeCommand}"
+                        Margin="0,0,6,0"
+                        CommandParameter="7" />
+                    <Button
+                        Content="{DynamicResource LogAllDates}"
+                        Style="{StaticResource ButtonSecondary}"
+                        Command="{Binding RangeCommand}"
+                        Margin="0,0,6,0"
+                        CommandParameter="0" />
+                </WrapPanel>
+                <WrapPanel>
+                    <StackPanel
+                        Width="250"
+                        Margin="0,0,9,4">
+                        <TextBlock
+                            Text="{DynamicResource LogDateRange}"
+                            Style="{StaticResource LogMuted}"
+                            Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition
+                                    Width="*" />
+                                <ColumnDefinition
+                                    Width="Auto" />
+                                <ColumnDefinition
+                                    Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <hc:DatePicker
+                                SelectedDate="{Binding From, Mode=TwoWay}"
+                                Style="{StaticResource LogDate}"
+                                AutomationProperties.Name="{DynamicResource LogFrom}" />
+                            <TextBlock
+                                Text="–"
+                                Style="{StaticResource LogMuted}"
+                                Grid.Column="1"
+                                Margin="5,0"
+                                VerticalAlignment="Center" />
+                            <hc:DatePicker
+                                Grid.Column="2"
+                                SelectedDate="{Binding To, Mode=TwoWay}"
+                                Style="{StaticResource LogDate}"
+                                AutomationProperties.Name="{DynamicResource LogTo}" />
+                        </Grid>
+                        <TextBlock
+                            Text="{DynamicResource LogInvalidDates}"
+                            Style="{StaticResource LogMuted}"
+                            Foreground="{DynamicResource DangerBrush}"
+                            Visibility="{Binding InvalidDates, Converter={StaticResource LogVisible}}"
+                            TextWrapping="Wrap"
+                            Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel
+                        Width="128"
+                        Margin="0,0,9,4">
+                        <TextBlock
+                            Text="{DynamicResource UiSource}"
+                            Style="{StaticResource LogMuted}"
+                            Margin="0,0,0,4" />
+                        <ComboBox
+                            ItemsSource="{Binding Scopes}"
+                            SelectedValue="{Binding Scope}"
+                            SelectedValuePath="Key"
+                            DisplayMemberPath="Text" />
+                    </StackPanel>
+                    <StackPanel
+                        Width="100"
+                        Margin="0,0,9,4">
+                        <TextBlock
+                            Text="{DynamicResource LogLevel}"
+                            Style="{StaticResource LogMuted}"
+                            Margin="0,0,0,4" />
+                        <ComboBox
+                            ItemsSource="{Binding Levels}"
+                            SelectedValue="{Binding Level}"
+                            SelectedValuePath="Key"
+                            DisplayMemberPath="Text" />
+                    </StackPanel>
+                    <StackPanel
+                        Width="124"
+                        Margin="0,0,9,4">
+                        <TextBlock
+                            Text="{DynamicResource LogStation}"
+                            Style="{StaticResource LogMuted}"
+                            Margin="0,0,0,4" />
+                        <ComboBox
+                            ItemsSource="{Binding Stations}"
+                            SelectedValue="{Binding Station}"
+                            SelectedValuePath="Key"
+                            DisplayMemberPath="Text" />
+                    </StackPanel>
+                    <StackPanel
+                        Width="205"
+                        Margin="0,0,9,4">
+                        <TextBlock
+                            x:Name="KeywordLabel"
+                            Text="{DynamicResource LogKeyword}"
+                            Style="{StaticResource LogMuted}"
+                            Margin="0,0,0,4" />
+                        <TextBox
+                            Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}"
+                            Height="35"
+                            ToolTip="{DynamicResource LogSearchHint}"
+                            AutomationProperties.LabeledBy="{Binding ElementName=KeywordLabel}">
+                            <TextBox.InputBindings>
+                                <KeyBinding
+                                    Key="Enter"
+                                    Command="{Binding QueryCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </StackPanel>
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Margin="0,18,0,4"
+                        VerticalAlignment="Top">
+                        <Button
+                            Content="{DynamicResource LogReset}"
+                            Style="{StaticResource ButtonSecondary}"
+                            Command="{Binding ResetCommand}"
+                            Margin="0,0,6,0" />
+                        <Button
+                            Content="{DynamicResource LogSearch}"
+                            Style="{StaticResource ButtonAccent}"
+                            Command="{Binding QueryCommand}"
+                            Margin="0,0,6,0" />
+                        <Button
+                            Content="{DynamicResource LogCancel}"
+                            Style="{StaticResource ButtonSecondary}"
+                            Command="{Binding CancelQueryCommand}"
+                            Margin="0,0,6,0"
+                            Visibility="{Binding IsBusy, Converter={StaticResource LogVisible}}" />
+                    </StackPanel>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+      
+        <Grid
+            Grid.Row="1"
+            x:Name="Workspace">
+            <Grid.RowDefinitions>
+                <RowDefinition
+                    Height="*" />
+                <RowDefinition
+                    Height="0"
+                    x:Name="StackedDetailRow" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="Auto" />
+                <ColumnDefinition
+                    Width="*" />
+                <ColumnDefinition
+                    Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border
+                x:Name="GroupPanel"
+                Width="225"
+                Margin="0,0,9,0"
+                Style="{StaticResource LogPanel}"
+                Visibility="{Binding IsGrouped, Converter={StaticResource LogVisible}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        x:Name="IndexHeading"
+                        Text="{Binding IndexTitle}"
+                        Style="{StaticResource LogHeading}"
+                        Margin="0,0,0,8" />
+                    <ListBox
+                        Grid.Row="1"
+                        Style="{StaticResource LogList}"
+                        behaviors:ListEmptyState.Show="{Binding ShowEmpty}"
+                        ItemsSource="{Binding Groups}"
+                        SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                        AutomationProperties.LabeledBy="{Binding ElementName=IndexHeading}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid
+                                    Margin="0,4">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition
+                                            Height="Auto" />
+                                        <RowDefinition
+                                            Height="Auto" />
+                                        <RowDefinition
+                                            Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Text="{Binding Title}"
+                                        ToolTip="{Binding RunId}"
+                                        FontWeight="SemiBold" />
+                                    <TextBlock
+                                        Text="{loc:Format Key=LogCountFormat, Value={Binding Count}}"
+                                        Style="{StaticResource LogMuted}"
+                                        Grid.Column="1"
+                                        Margin="6,0,0,0" />
+                                    <TextBlock
+                                        Text="{loc:Display Value={Binding Subline}}"
+                                        Style="{StaticResource LogMuted}"
+                                        Visibility="{Binding Subline, Converter={StaticResource LogNonEmptyText}}"
+                                        Grid.Row="1"
+                                        Grid.ColumnSpan="2" />
+                                    <TextBlock
+                                        Text="{Binding Last, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}"
+                                        Style="{StaticResource LogMuted}"
+                                        Grid.Row="2"
+                                        Grid.ColumnSpan="2"
+                                        Margin="0,3,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+            <Border
+                Grid.Column="1"
+                Style="{StaticResource LogPanel}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                        <RowDefinition
+                            Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel
+                        LastChildFill="True"
+                        Margin="0,0,0,7">
+                        <StackPanel
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal">
+                            <Button
+                                Content="{Binding OrderText}"
+                                Style="{StaticResource ButtonSecondary}"
+                                Command="{Binding SortCommand}"
+                                Margin="0,0,6,0"
+                                IsEnabled="{Binding CanSort}" />
+                            <Button
+                                Content="{DynamicResource UiExport}"
+                                Style="{StaticResource ButtonSecondary}"
+                                Command="{Binding ExportCommand}"
+                                Margin="0"
+                                IsEnabled="{Binding CanExport}" />
+                        </StackPanel>
+                        <WrapPanel
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                x:Name="ResultsHeading"
+                                Text="{Binding ResultsTitle}"
+                                Style="{StaticResource LogHeading}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{Binding ResultCount}"
+                                Style="{StaticResource LogMuted}"
+                                VerticalAlignment="Center" />
+                        </WrapPanel>
+                    </DockPanel>
+                    <StackPanel
+                        Grid.Row="1"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource LogVisible}}"
+                        Margin="0,0,0,6">
+                        <TextBlock
+                            Text="{Binding SelectedGroup.Title}"
+                            Style="{StaticResource LogHeading}" />
+                        <TextBlock
+                            Text="{Binding GroupStatus}"
+                            Style="{StaticResource LogMuted}"
+                            Visibility="{Binding GroupStatus, Converter={StaticResource LogNonEmptyText}}" />
+                    </StackPanel>
+                    <Grid
+                        Grid.Row="2">
+                        <DataGrid
+                            behaviors:ListEmptyState.Show="False"
+                            ItemsSource="{Binding Rows}"
+                            SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            IsReadOnly="True"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            CanUserSortColumns="False"
+                            CanUserReorderColumns="False"
+                            SelectionMode="Single"
+                            SelectionUnit="FullRow"
+                            HeadersVisibility="Column"
+                            RowStyle="{StaticResource LogGridRow}"
+                            CellStyle="{StaticResource LogGridCell}"
+                            RowHeight="45"
+                            MinColumnWidth="38"
+                            EnableRowVirtualization="True"
+                            EnableColumnVirtualization="True">
+                            <DataGrid.Style>
+                                <Style
+                                    TargetType="DataGrid"
+                                    BasedOn="{StaticResource {x:Type DataGrid}}">
+                                    <Style.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding IsGrouped}"
+                                            Value="True">
+                                            <Setter
+                                                Property="Visibility"
+                                                Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.Style>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource UiTime}"
+                                    Width="107">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Text="{Binding When, StringFormat={}{0:HH:mm:ss.fff}}"
+                                                    FontFamily="Consolas"
+                                                    FontSize="12" />
+                                                <TextBlock
+                                                    Text="{Binding When, StringFormat={}{0:yyyy-MM-dd}}"
+                                                    Style="{StaticResource LogMuted}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource LogLevel}"
+                                    Width="76">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Text="{Binding Level}"
+                                                Style="{StaticResource LogLevelText}"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource LogStation}"
+                                    Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Text="{Binding Station}"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource LogMessage}"
+                                    Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    Text="{Binding Message}"
+                                                    FontWeight="SemiBold" />
+                                                <TextBlock
+                                                    Text="{Binding Scope}"
+                                                    Style="{StaticResource LogMuted}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Header="{DynamicResource LogRun}"
+                                    Width="88">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Text="{Binding RunLabel}"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center"
+                                                ToolTip="{Binding Identity}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <ListBox
+                            Style="{StaticResource LogList}"
+                            Visibility="{Binding IsGrouped, Converter={StaticResource LogVisible}}"
+                            ItemsSource="{Binding Rows}"
+                            SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            ItemTemplate="{StaticResource LogTimelineItem}"
+                            AutomationProperties.LabeledBy="{Binding ElementName=ResultsHeading}" />
+                        <Image
+                            Style="{StaticResource EmptyListIllustration}"
+                            Visibility="{Binding ShowEmpty, Converter={StaticResource LogVisible}}" />
+                    </Grid>
+                    <DockPanel
+                        Grid.Row="3"
+                        LastChildFill="False"
+                        Visibility="{Binding HasRows, Converter={StaticResource LogVisible}}"
+                        Margin="0,7,0,0">
+                        <StackPanel
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal">
+                            <Button
+                                Content="‹"
+                                Style="{StaticResource ButtonSecondary}"
+                                Command="{Binding PreviousCommand}"
+                                Margin="0,0,6,0"
+                                ToolTip="{DynamicResource LogPrevious}"
+                                AutomationProperties.Name="{DynamicResource LogPrevious}"
+                                IsEnabled="{Binding CanGoBack}" />
+                            <TextBlock
+                                Text="{Binding PageText}"
+                                Style="{StaticResource LogMuted}"
+                                VerticalAlignment="Center"
+                                Margin="2,0,8,0" />
+                            <Button
+                                Content="›"
+                                Style="{StaticResource ButtonSecondary}"
+                                Command="{Binding NextCommand}"
+                                Margin="0"
+                                ToolTip="{DynamicResource LogNext}"
+                                AutomationProperties.Name="{DynamicResource LogNext}"
+                                IsEnabled="{Binding CanGoForward}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </Border>
+            <Border
+                Grid.Column="2"
+                x:Name="DetailPanel"
+                Width="350"
+                Margin="9,0,0,0"
+                Style="{StaticResource LogPanel}"
+                Visibility="{Binding ShowDetails, Converter={StaticResource LogVisible}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto" />
+                        <RowDefinition
+                            Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel
+                        LastChildFill="True"
+                        Margin="0,0,0,7">
+                        <StackPanel
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal">
+                            <Button
+                                Content="×"
+                                Style="{StaticResource ButtonSecondary}"
+                                Command="{Binding CloseDetailCommand}"
+                                Margin="0"
+                                ToolTip="{DynamicResource LogCloseDetails}"
+                                AutomationProperties.Name="{DynamicResource LogCloseDetails}"
+                                Padding="7,0" />
+                        </StackPanel>
+                        <TextBlock
+                            Text="{DynamicResource LogDetails}"
+                            Style="{StaticResource LogHeading}"
+                            VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TabControl
+                        Grid.Row="1"
+                        SelectedIndex="{Binding DetailTab, Mode=TwoWay}"
+                        BorderThickness="0"
+                        Background="{DynamicResource SurfaceBrush}">
+                        <TabItem
+                            Header="{DynamicResource LogDetailTab}">
+                            <ScrollViewer
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel
+                                    Margin="2,7,7,0">
+                                    <Border
+                                        Background="{DynamicResource SectionBrush}"
+                                        CornerRadius="5"
+                                        Padding="8"
+                                        Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <WrapPanel>
+                                                <TextBlock
+                                                    Text="{Binding DetailRow.Level}"
+                                                    Style="{StaticResource LogMuted}"
+                                                    Margin="0,0,7,0" />
+                                                <TextBlock
+                                                    Text="{Binding DetailRow.Scope}"
+                                                    Style="{StaticResource LogMuted}"
+                                                    Margin="0,0,7,0" />
+                                                <TextBlock
+                                                    Text="{Binding DetailRow.When, StringFormat={}{0:yyyy-MM-dd HH:mm:ss.fff}}"
+                                                    Style="{StaticResource LogMuted}" />
+                                            </WrapPanel>
+                                            <TextBlock
+                                                Text="{Binding DetailRow.Message}"
+                                                Style="{StaticResource LogHeading}"
+                                                TextWrapping="Wrap"
+                                                Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel
+                                        Visibility="{Binding DetailRow.RunId, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                        <TextBlock
+                                            Text="{DynamicResource LogProductionRun}"
+                                            Style="{StaticResource LogMuted}"
+                                            Margin="0,0,0,4" />
+                                        <Button
+                                            Content="{Binding DetailRow.RunLabel}"
+                                            Style="{StaticResource ButtonSecondary}"
+                                            Command="{Binding OpenRunCommand}"
+                                            Margin="0,0,0,8"
+                                            ToolTip="{Binding DetailRow.OpenRunHint}"
+                                            MaxWidth="Infinity"
+                                            HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Margin="0,0,8,9"
+                                        Visibility="{Binding DetailRow.TrialId, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                        <TextBlock
+                                            Text="{DynamicResource LogTrialId}"
+                                            Style="{StaticResource LogMuted}"
+                                            Margin="0,0,0,4" />
+                                        <TextBlock
+                                            Text="{Binding DetailRow.TrialId, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="*" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel
+                                            Grid.Column="0"
+                                            Margin="0,0,8,9"
+                                            Visibility="{Binding DetailRow.Station, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                            <TextBlock
+                                                Text="{DynamicResource LogStation}"
+                                                Style="{StaticResource LogMuted}"
+                                                Margin="0,0,0,4" />
+                                            <TextBlock
+                                                Text="{Binding DetailRow.Station, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Margin="0,0,8,9"
+                                            Visibility="{Binding DetailRow.State, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                            <TextBlock
+                                                Text="{DynamicResource LogState}"
+                                                Style="{StaticResource LogMuted}"
+                                                Margin="0,0,0,4" />
+                                            <TextBlock
+                                                Text="{Binding DetailRow.State, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel
+                                        Grid.Column="0"
+                                        Margin="0,0,8,9"
+                                        Visibility="{Binding DetailRow.Node, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                        <TextBlock
+                                            Text="{DynamicResource LogNode}"
+                                            Style="{StaticResource LogMuted}"
+                                            Margin="0,0,0,4" />
+                                        <TextBlock
+                                            Text="{Binding DetailRow.Node, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="*" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel
+                                            Grid.Column="0"
+                                            Margin="0,0,8,9"
+                                            Visibility="{Binding DetailRow.DeviceKey, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                            <TextBlock
+                                                Text="{DynamicResource LogDeviceKey}"
+                                                Style="{StaticResource LogMuted}"
+                                                Margin="0,0,0,4" />
+                                            <TextBlock
+                                                Text="{Binding DetailRow.DeviceKey, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Margin="0,0,8,9"
+                                            Visibility="{Binding DetailRow.Elapsed, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                            <TextBlock
+                                                Text="{DynamicResource LogElapsed}"
+                                                Style="{StaticResource LogMuted}"
+                                                Margin="0,0,0,4" />
+                                            <TextBlock
+                                                Text="{Binding DetailRow.Elapsed, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition
+                                                Width="*" />
+                                            <ColumnDefinition
+                                                Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel
+                                            Grid.Column="0"
+                                            Margin="0,0,8,9"
+                                            Visibility="{Binding DetailRow.Host, Converter={StaticResource LogNonEmptyText}, FallbackValue=Collapsed}">
+                                            <TextBlock
+                                                Text="{DynamicResource LogHost}"
+                                                Style="{StaticResource LogMuted}"
+                                                Margin="0,0,0,4" />
+                                            <TextBlock
+                                                Text="{Binding DetailRow.Host, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem
+                            Header="{DynamicResource LogRelated}">
+                            <Grid
+                                Margin="3,6">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition
+                                        Height="Auto" />
+                                    <RowDefinition
+                                        Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock
+                                    Text="{Binding RelatedTitle}"
+                                    Style="{StaticResource LogMuted}"
+                                    TextWrapping="Wrap"
+                                    Margin="0,0,0,8" />
+                                <ProgressBar
+                                    Grid.Row="1"
+                                    Height="2"
+                                    IsIndeterminate="True"
+                                    Visibility="{Binding RelatedBusy, Converter={StaticResource LogVisible}}"
+                                    Margin="0,0,0,4" />
+                                <ScrollViewer
+                                    Grid.Row="2"
+                                    VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl
+                                        ItemsSource="{Binding Related}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button
+                                                    Style="{StaticResource LogRelatedButton}"
+                                                    Content="{Binding .}"
+                                                    ContentTemplate="{StaticResource LogTimelineItem}"
+                                                    Command="{Binding DataContext.OpenRelatedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding .}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <Image
+                                    Grid.Row="2"
+                                    Style="{StaticResource EmptyListIllustration}"
+                                    Visibility="{Binding ShowRelatedEmpty, Converter={StaticResource LogVisible}}" />
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
+        </Grid>
+        <ProgressBar
+            Grid.Row="1"
+            Height="3" VerticalAlignment="Top"
+            Margin="0,2,0,0"
+            IsIndeterminate="True"
+            Visibility="{Binding IsBusy, Converter={StaticResource LogVisible}}" />
+    </Grid>
+</UserControl>

@@ -8,7 +8,14 @@ namespace BarChip.Hardware.Abstractions;
 /// <param name="Alias">用户自定义别名。</param>
 /// <param name="Kind">种类。</param>
 /// <param name="DeviceId">设备配置标识。</param>
-public sealed record StationDeviceBinding(Guid Id, string Key, string Alias, StationDeviceKinds Kind, Guid DeviceId);
+public sealed record StationDeviceBinding(Guid Id, string Key, string Alias, StationDeviceKinds Kind, Guid DeviceId)
+{
+    /// <summary>此工位使用的固定光路端口，留空时由调用者提供。</summary>
+    public int? OpticalPort { get; init; }
+
+    /// <summary>此工位使用的固定电路回路，留空时由调用者提供。</summary>
+    public string? ElectricalRoute { get; init; }
+}
 
 /// <summary>
 /// 一次租用中的设备需求；同类设备可通过不同 Key 同时申请。
@@ -35,7 +42,8 @@ public static class StationDeviceKeys
     /// <param name="kind">种类。</param>
     /// <returns>绑定是否属于指定设备类型的判断结果。</returns>
     public static bool IsDeviceKind(StationDeviceKinds kind) => kind is StationDeviceKinds.SourceMeter
-        or StationDeviceKinds.Spectrometer or StationDeviceKinds.MotionController;
+        or StationDeviceKinds.Spectrometer or StationDeviceKinds.MotionController
+        or StationDeviceKinds.OpticalSwitch or StationDeviceKinds.ElectricalSwitch;
 
     /// <summary>
     /// 补齐缺省字段并规范化配置结构。
@@ -66,6 +74,11 @@ public static class StationDeviceKeys
             if (!keys.Add(key)) throw new ArgumentException($"工位设备 Key“{key}”重复（区分大小写）。");
             if (binding.Id == Guid.Empty || !ids.Add(binding.Id)) throw new ArgumentException($"Key“{key}”的记录 ID 为空或重复。");
             if (!IsDeviceKind(binding.Kind)) throw new ArgumentException($"Key“{key}”的设备类型无效。");
+            if (binding.OpticalPort is { } port && (binding.Kind != StationDeviceKinds.OpticalSwitch || port < 0))
+                throw new ArgumentException($"Key“{key}”的光开关端口无效。");
+            if (binding.ElectricalRoute is { } route && (binding.Kind != StationDeviceKinds.ElectricalSwitch
+                || string.IsNullOrWhiteSpace(route) || route.Length > 64 || route.Any(char.IsControl)))
+                throw new ArgumentException($"Key“{key}”的电开关回路无效。");
             if (binding.DeviceId == Guid.Empty || !devices.Add(binding.DeviceId))
                 throw new ArgumentException($"Key“{key}”的实际设备为空或在本工位重复配置。");
         }

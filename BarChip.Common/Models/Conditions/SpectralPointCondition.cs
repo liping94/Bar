@@ -1,0 +1,21 @@
+using BarChip.Common.Enums;
+using Newtonsoft.Json;
+
+namespace BarChip.Common.Models.Conditions;
+
+/// <summary>光谱测量点。工作参数覆盖值属于当前点，关闭开关时保留输入。</summary>
+public sealed class SpectralPointCondition : CustomConditionItem
+{
+   public bool IthEnable { get; set => Set(ref field, value); }
+   public bool UseCenterWavelength { get; set => Set(ref field, value); }
+   public double CenterWavelength { get; set => Set(ref field, value); } = 1310;
+   public bool UseSpan { get; set => Set(ref field, value); }
+   public double Span { get; set => Set(ref field, value); } = 10;
+   public bool UseEaVoltage { get; set => Set(ref field, value); }
+   public double EaVoltage { get; set => Set(ref field, value); }
+
+   [JsonIgnore]
+   public bool UsesIth => IthEnable && AddFunItem?.AddMode == FuncAddMode.SpecifiedCur;
+
+   protected override bool UsesIthOffset => UsesIth;
+}

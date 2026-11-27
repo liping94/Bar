@@ -12,8 +12,8 @@ public static class ApplicationPermissions
    public const string Operation = "Test.Operation", Parameters = "Test.Parameters", Settings = "System.Settings",
       Calibration = "System.Calibration", Accounts = "Security.Permissions",
       Users = Accounts + ".Users", Roles = Accounts + ".Roles",
-      StationParameters = Parameters + ".Station", CommonParameters = Parameters + ".Common",
-      StationConfiguration = "Test.StationConfiguration";
+      StationParameters = Parameters + ".Station", TemplateCsv = Parameters + ".TemplateCsv",
+      StationConfiguration = "Test.StationConfiguration", LogQuery = "Diagnostics.LogQuery";
 
    /// <summary>
    /// 页面。
@@ -37,7 +37,7 @@ public static class ApplicationPermissions
    public static IReadOnlyList<Group> Groups { get; } = new[]
    {
       new Group(Operation, BarChip.Language.LangService.Instance.GetValue("HpOperation"), "OperationView", new[] {
-         new Page(Operation + ".Stations", BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", "Bar / Chip"),
+         new Page(Operation + ".Stations", BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", BarChip.Language.LangService.Instance.GetValue("UiChipPicker")),
          new Page(Operation + ".Comparison", BarChip.Language.LangService.Instance.GetValue("UiChartComparison")), new Page(Operation + ".Results", BarChip.Language.LangService.Instance.GetValue("UiTestRecords")),
          new Page(Operation + ".Logs", BarChip.Language.LangService.Instance.GetValue("UiLog")), new Page(Operation + ".Magazine", BarChip.Language.LangService.Instance.GetValue("UiMagazine")) }),
       new Group(Parameters, BarChip.Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
@@ -45,16 +45,19 @@ public static class ApplicationPermissions
          new Page(Parameters + ".Metering", BarChip.Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
          new Page(Parameters + ".Spectral", BarChip.Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
          new Page(Parameters + ".Ea", BarChip.Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),
+         new Page(Parameters + ".Soa", BarChip.Language.LangService.Instance.GetValue("TsvMenuSoa"), "SoaConditionView"),
+         new Page(Parameters + ".IrVr", BarChip.Language.LangService.Instance.GetValue("TsvMenuIrVr"), "IrVrConditionView"),
          new Page(Parameters + ".Temperature", BarChip.Language.LangService.Instance.GetValue("TsvMenuTemperature"), "TemperatureView"),
          new Page(Parameters + ".Qualification", BarChip.Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
          new Page(Parameters + ".Classification", BarChip.Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
          new Page(Parameters + ".Curves", BarChip.Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
          new Page(Parameters + ".Flow", BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView"),
-         new Page(Parameters + ".TemplateCsv", BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
+         new Page(TemplateCsv, BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
       new Group(Settings, BarChip.Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
          new Page(Settings + ".Hardware", BarChip.Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", BarChip.Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
          new Page(Settings + ".Storage", BarChip.Language.LangService.Instance.GetValue("UiDataStorage"), Available:false), new Page(Settings + ".Factory", BarChip.Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
       new Group(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
+      new Group(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView", new[] { new Page(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView") }),
       new Group(Accounts, BarChip.Language.LangService.Instance.GetValue("HpMenuPolicy"), "PermissionManagementView", new[] { new Page(Users,BarChip.Language.LangService.Instance.GetValue("UiUsers")), new Page(Roles,BarChip.Language.LangService.Instance.GetValue("UiRoles")) })
    };
    /// <summary>
@@ -68,7 +71,7 @@ public static class ApplicationPermissions
    /// <returns>页面对应的权限编码；未登记页面时为 null。</returns>
    public static string? ForView(string view) => view switch
    {
-      "ConditionBaseView" => StationParameters, "CommonParamView" => CommonParameters,
+      "ConditionBaseView" => StationParameters,
       "StationConfigurationView" => StationConfiguration,
       _ => Groups.FirstOrDefault(g => g.View == view)?.Code ?? Pages.FirstOrDefault(p => p.View == view)?.Code
    };
@@ -81,7 +84,7 @@ public static class ApplicationPermissions
    {
       // 工位结构页沿用当前工位参数的叶子权限目录。
       StationConfiguration => Leaves(StationParameters),
-      StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != Parameters + ".TemplateCsv"), CommonParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code == Parameters + ".TemplateCsv"),
+      StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != TemplateCsv),
       _ => Groups.FirstOrDefault(g => g.Code == code)?.Pages ?? Pages.Where(p => p.Code == code)
    };
 

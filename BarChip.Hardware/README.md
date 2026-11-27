@@ -2,11 +2,11 @@
 
 面向 `net6.0` 的硬件运行时，管理设备连接、驱动创建、独占使用和资源释放。
 
-`HardwareDriverRegistry.CreateBuiltIn()` 读取 `InstrumentModelCatalog.BuiltIn` 的特性扫描结果，自动为所有实现 `ISourceMeter` 的型号登记驱动工厂，包含 Keithley 2602B 和 PSS 13041 / 13042 / 13043。光谱仪等其它设备继续通过专用入口登记工厂。`HardwareRuntimeService` 保存连接和设备占用状态，验证工位请求后申请设备使用权，返回实现 `IStationDevicesLease` 的租约。借用接口限制动作对共享连接生命周期的直接控制。
+`HardwareDriverRegistry.CreateBuiltIn()` 读取 `HardwareModelCatalog.BuiltIn` 的特性扫描结果，自动注册源表、光开关和电开关驱动工厂。现有源表包含 Keithley 2602B 和 PSS 13041 / 13042 / 13043。光谱仪等其它设备继续通过专用入口登记工厂。`HardwareRuntimeService` 保存连接和设备占用状态，验证工位请求后申请设备使用权，返回实现 `IStationDevicesLease` 的租约。借用接口限制动作对共享连接生命周期的直接控制。
 
-新增内置源表时，在 `Instrument` 程序集中为具体驱动标注 `[InstrumentModel]`、声明连接方式，实现 `ISourceMeter`（通常继承 `SourceMeter`），并提供 `public 驱动类名(InstrumentOption options)` 构造函数即可，无需修改注册表或 Prism 注册代码。扫描时校验构造约定，错误进入型号目录的 `Diagnostics`，该型号不会进入目录。注册时只编译创建委托；首次申请设备时才执行构造函数，并按连接缓存驱动，构造函数不得打开连接或执行设备命令。
+新增内置源表时，在 `Instrument` 程序集中为具体驱动标注 `[HardwareModel]`、声明连接方式，实现 `ISourceMeter`（通常继承 `SourceMeter`），并提供 `public 驱动类名(InstrumentOption options)` 构造函数即可，无需修改注册表或 Prism 注册代码。扫描时校验构造约定，错误进入型号目录的 `Diagnostics`，该型号不会进入目录。注册时只编译创建委托；首次申请设备时才执行构造函数，并按连接缓存驱动，构造函数不得打开连接或执行设备命令。
 
-扩展程序集使用 `drivers.RegisterSourceMeters(InstrumentModelCatalog.Discover(typeof(MySourceMeter).Assembly))` 一次注册扫描到的源表。只扫描明确提供的程序集；使用同一目录填充扩展宿主的型号选择，不扫描所有已加载程序集。型号按稳定 ID 匹配，忽略首尾空白和大小写，重复注册会报错。未实现 `ISourceMeter` 的仪器（例如 DMM）不会注册为源表。
+扩展程序集使用 `drivers.RegisterModels(HardwareModelCatalog.Discover(typeof(MySourceMeter).Assembly))` 一次注册扫描到的源表。只扫描明确提供的程序集；使用同一目录填充扩展宿主的型号选择，不扫描所有已加载程序集。型号按稳定 ID 匹配，忽略首尾空白和大小写，重复注册会报错。未实现 `ISourceMeter` 的仪器（例如 DMM）不会注册为源表。
 
 具体驱动在构造函数中直接创建通道，传入父仪器、通道名称和协议地址，`ChannelCount` 就是实际创建的通道数。模式和参数限制由具体通道在 `Configure` 时直接校验；无需规格对象、静态 `Model` 或额外提供器。通道运行状态及访问检查集中在 `SourceMeter`，固定直流通道可以并存，脉冲与扫描保持整机独占。
 
@@ -22,6 +22,8 @@
 
 租约仍以整台设备为单位。通道配置统一使用 `SmuConfiguration`，按 `Configure → Start → ReadResult → Stop` 执行，停止输出和结果消费应在归还租约前完成。扫描和脉冲占用仪器共享触发资源，公开原始命令也受运行占用保护。`IsOutputOffConfirmed=false` 表示不能确认已关闭输出，断线不能替代设备确认。业务层可使用 `SourceMeterMeasurements.Measure` 组合测量及清理，详见 [Instrument](../Instrument/README.md)。
 
-界面配置及档位引用检查在 `BarChip.View/Services/Devices/HardwareService.cs` 和相关同步服务中；接口契约见 [硬件抽象](../BarChip.Hardware.Abstractions/README.md)，业务链路见 [综合说明](../PROJECT_GUIDE.md)。
+界面配置及档位引用检查在 `BarChip.View/Services/Devices/HardwareService.cs` 和相关同步服务中。接口见[硬件抽象](../BarChip.Hardware.Abstractions/README.md)，通信基类见[硬件基础层](../BarChip.Hardware.Core/README.md)，业务调用见[Action 设备接入](../PROJECT_GUIDE.md#122-从工位取得真实仪表)。
 
 构建：`dotnet build BarChip.Hardware/BarChip.Hardware.csproj`，并通过 `dotnet build BarChip.App/BarChip.App.csproj` 检查应用接入。自动注册回归使用仓库外临时程序，验证后删除；覆盖内置型号映射、扩展程序集发现、缺失或错误构造函数的诊断、注册不创建实例、同型号多设备连接隔离、同连接复用和重连重建、取消与构造失败、借用连接的释放，并用本机 TCP 回环检查 PSS 指令发送和响应返回。实机指令仍须根据设备手册另行验收。
+
+开关设备的型号、TCP/COM 配置、工位回路及流程调用见[开关设备接入与使用](../BarChip.Switches/开关设备接入与使用.md)。

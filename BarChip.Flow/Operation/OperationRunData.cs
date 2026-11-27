@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using BarChip.Common.Models;
 using System.Text.RegularExpressions;
 
@@ -106,8 +106,9 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
 /// <param name="slotNumber">料盒槽位号。</param>
 /// <param name="chipCount">芯片数量。</param>
 /// <param name="pointPlan">冻结的测量点计划。</param>
+/// <param name="settings">当前工位本次运行的完整测试参数。</param>
 public sealed class OperationRunData(Guid stationId, Guid barId, string barName, int slotNumber,
-   int chipCount, PointPlan pointPlan)
+   int chipCount, PointPlan pointPlan, StationTestSettings settings)
 {
    public Guid TestRunId { get; init; } = Guid.NewGuid();
    public string StationName { get; init; } = "";
@@ -115,6 +116,10 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public string? Product { get; init; }
    public string? Batch { get; init; }
    public string? Wafer { get; init; }
+   /// <summary>本次运行使用的离屏图表导出器，由宿主在启动前设置。</summary>
+   public IOperationChartImageExporter? ChartImageExporter { get; set; }
+   /// <summary>由宿主在启动前提供的本工位图表实例快照。</summary>
+   public IReadOnlyList<OperationChartTarget> ChartImageTargets { get; set; } = [];
    /// <summary>本次任务读取的模板，在 CSV 收尾动作执行前传入。</summary>
    public FileOperation.Csv.CsvDocumentTemplate? CsvTemplate { get; set; }
    /// <summary>由本次任务已完成的 Chip 记录组装的完整报告，只供收尾动作使用。</summary>
@@ -189,6 +194,17 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// 本次运行的全部测量点计划。
    /// </summary>
    public PointPlan PointPlan { get; } = pointPlan ?? throw new ArgumentNullException(nameof(pointPlan));
+   /// <summary>
+   /// 本次运行独立的配置快照。Action 按只读约定使用，计算结果写入 Result。
+   /// </summary>
+   public StationTestSettings Settings { get; } = CaptureSettings(settings);
+
+   // 在运行数据边界统一深复制，界面和不同 Bar 之间不会共用可变配置实例。
+   private static StationTestSettings CaptureSettings(StationTestSettings settings)
+   {
+      ArgumentNullException.ThrowIfNull(settings);
+      return settings.Capture();
+   }
    /// <summary>
    /// 芯片编号。
    /// </summary>
@@ -299,6 +315,97 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <param name="channels">共用横坐标的数值通道集合。</param>
    public void RecordCurrentCurves(double[] x, IReadOnlyList<OperationCurveChannel> channels)
       => RecordCurves(CurrentChartKey, CreateSharedXSeries(x, channels));
+
+   /// <summary>把当前 Chip 已提交的曲线保存为图片，返回实际文件的绝对路径。</summary>
+   /// <param name="path">输出路径。省略扩展名时按格式补齐。</param>
+   /// <param name="width">图片宽度，单位为像素。</param>
+   /// <param name="height">图片高度，单位为像素。</param>
+   /// <param name="format">图片格式，支持 jpg、jpeg、png、bmp、webp、svg。</param>
+   /// <param name="chartKey">运行图表键，省略时使用当前节点、扫描轮次和测量点。</param>
+   public string SaveChartImage(string path, int width = 500, int height = 300, string format = "jpg",
+      string? chartKey = null)
+      => SaveChartImageCore(path, width, height, format, chartKey);
+
+   /// <summary>按名称导出当前 Chip 的一张已采集图表。</summary>
+   /// <param name="path">图片输出路径。</param>
+   /// <param name="chartName">曲线类型名称、采集节点名称或生产图表的完整标题。</param>
+   /// <param name="width">图片宽度，单位为像素。</param>
+   /// <param name="height">图片高度，单位为像素。</param>
+   /// <param name="format">图片格式，默认 jpg。</param>
+   /// <param name="nodeName">筛选流程编辑器中采集节点的名称。</param>
+   /// <param name="scanNumber">筛选扫描轮次，从 1 开始。</param>
+   /// <param name="pointName">筛选工位配置的测量点名称。</param>
+   public string SaveChartImage(string path, string chartName, int width = 500, int height = 300,
+      string format = "jpg", string? nodeName = null, int? scanNumber = null, string? pointName = null)
+   {
+      if (string.IsNullOrWhiteSpace(chartName)) throw new ArgumentException("图表名称不能为空。", nameof(chartName));
+      if (scanNumber is <= 0) throw new ArgumentOutOfRangeException(nameof(scanNumber), "扫描轮次从 1 开始。");
+
+      // 先在工位图表配置中唯一定位，避免因另一张同名图尚未采集而选错图。
+      var matches = ChartImageTargets.Where(target =>
+         (MatchesName(target.ChartTypeName, chartName) || MatchesName(target.NodeName, chartName)
+            || MatchesName(target.Title, chartName))
+         && (nodeName is null || MatchesName(target.NodeName, nodeName))
+         && (scanNumber is null || target.ScanNumber == scanNumber)
+         && (pointName is null || MatchesName(target.PointName, pointName))).ToArray();
+      if (matches.Length == 0)
+         throw new InvalidOperationException($"本次工位运行中找不到符合指定名称、节点、轮次和点位的图表“{chartName}”。");
+      if (matches.Length > 1)
+      {
+         var choices = string.Join("、", matches.Take(5).Select(target => target.PointName is null
+            ? $"{target.NodeName}（第 {target.ScanNumber} 轮）"
+            : $"{target.NodeName}（第 {target.ScanNumber} 轮，{target.PointName}）"));
+         throw new InvalidOperationException($"图表“{chartName}”匹配到 {matches.Length} 张图（{choices}），请指定唯一的节点名称、扫描轮次或测量点名称。");
+      }
+
+      var selected = matches[0];
+      return SaveChartImageCore(path, width, height, format, selected.Key, selected.Title);
+   }
+
+   private static bool MatchesName(string? actual, string expected)
+      => string.Equals(actual?.Trim(), expected.Trim(), StringComparison.OrdinalIgnoreCase);
+
+   private string SaveChartImageCore(string path, int width, int height, string format, string? chartKey,
+      string? chartTitle = null)
+   {
+      if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("图片路径不能为空。", nameof(path));
+      if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width), "图片宽度必须大于零。");
+      if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height), "图片高度必须大于零。");
+      var imageFormat = NormalizeImageFormat(format);
+      if (imageFormat is not ("jpg" or "png" or "bmp" or "webp" or "svg"))
+         throw new ArgumentException("图片格式必须为 jpg、jpeg、png、bmp、webp 或 svg。", nameof(format));
+
+      var fullPath = Path.GetFullPath(path);
+      if (string.IsNullOrEmpty(Path.GetFileName(fullPath)))
+         throw new ArgumentException("图片路径必须包含文件名。", nameof(path));
+      var extension = Path.GetExtension(fullPath);
+      if (extension.Length == 0) fullPath = Path.ChangeExtension(fullPath, imageFormat);
+      else if (NormalizeImageFormat(extension) != imageFormat)
+         throw new ArgumentException("图片扩展名必须与指定的格式一致。", nameof(path));
+
+      var exporter = ChartImageExporter ?? throw new InvalidOperationException("当前运行未配置图表图片导出服务。");
+      var key = chartKey ?? CurrentChartKey;
+      ValidateKeys(key);
+      OperationCurveSeries[] curves;
+      lock (_curveSync)
+      {
+         EnsureChip();
+         if (!_curves.TryGetValue(key, out var series))
+            throw new InvalidOperationException($"当前 Chip 的图表“{chartTitle ?? key}”尚未提交曲线数据。");
+         curves = series.Select(s => s.Snapshot()).ToArray();
+      }
+
+      // 只在锁内复制数据，绘图和文件写入不占用采集锁。
+      exporter.Save(key, curves, fullPath, width, height, imageFormat);
+      return fullPath;
+   }
+
+   private static string NormalizeImageFormat(string? format)
+   {
+      var normalized = format?.Trim().TrimStart('.').ToLowerInvariant() ?? "";
+      return normalized == "jpeg" ? "jpg" : normalized;
+   }
+
    /// <summary>
    /// 向当前运行图表的指定数据通道追加一个采样点。
    /// </summary>
@@ -358,13 +465,26 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
 
    /// <summary>
    /// 按当前运行点写入完整结果 DTO。校验来源和身份，复制全部数据，重复测量替换同一配置点。
+   /// 支持结果补偿的 DTO 应传入原始测量值。
    /// </summary>
    public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, T measurement) where T : ResultPointBase
+      => RecordPointCore(collection, measurement, null);
+
+   /// <summary>按指定运行点写入结果，适用于一次扫描计算多个点或多个计量类别；支持补偿的 DTO 应传入原始值。</summary>
+   public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, MeasurementPoint point,
+      T measurement) where T : ResultPointBase
+   {
+      ArgumentNullException.ThrowIfNull(point);
+      RecordPointCore(collection, measurement, point);
+   }
+
+   private void RecordPointCore<T>(Expression<Func<ResultItem, List<T>>> collection, T measurement,
+      MeasurementPoint? point) where T : ResultPointBase
    {
       lock (_curveSync)
       {
          EnsureChip();
-         var point = CurrentPoint ?? throw new InvalidOperationException("当前动作没有测量点上下文。");
+         point ??= CurrentPoint ?? throw new InvalidOperationException("当前动作没有测量点上下文。");
          PointResultWriter.Record(Result, PointPlan, collection, point, measurement);
       }
    }
@@ -699,6 +819,10 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       {
          Result.TestTime = DateTimeOffset.Now;
          Result.Passed = Passed;
+         // 使用结果字段保存本次分档摘要，逐项明细供运行界面显示。
+         if (Result.Rank is null && Grades.Count > 0)
+            Result.Rank = string.Join("；", Grades.Select(grade =>
+               $"{grade.DisplayName}={grade.Grade?.Name ?? grade.Status.ToString()}"));
          return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength)
          {
             Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification,

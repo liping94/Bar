@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using BarChip.View.Conditions;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.Uc;
 

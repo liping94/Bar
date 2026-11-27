@@ -63,11 +63,8 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
    /// <summary>
    /// 可选硬件种类。
    /// </summary>
-   public static IReadOnlyList<HardwareChoice<HardwareKind>> HardwareKinds { get; } = new[]
-   {
-      new HardwareChoice<HardwareKind>(HardwareKind.SourceMeter, Language.LangService.Instance.GetValue("UiSourceMeter")), new(HardwareKind.Spectrometer, Language.LangService.Instance.GetValue("UiSpectrometer")),
-      new(HardwareKind.MotionController, Language.LangService.Instance.GetValue("UiMotionControl"))
-   };
+   public static IReadOnlyList<HardwareChoice<HardwareKind>> HardwareKinds => Enum.GetValues<HardwareKind>()
+      .Select(kind => new HardwareChoice<HardwareKind>(kind, kind.Title())).ToArray();
 
    /// <summary>
    /// 当前设备配置。
@@ -161,7 +158,8 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
       catch (Exception ex)
       {
          InitializationFailed = true;
-         ShowMessage(Language.LangService.Instance.Format("UiFailedToLoadHardwareSettings0", Language.LangService.Instance.TranslateMessage(ex.Message)), true);
+         Serilog.Log.Error(ex, "加载硬件配置失败");
+         ShowMessage(Language.LangService.Instance.GetValue("UiFailedToLoadHardwareSettings"), true);
       }
       finally { IsBusy = false; }
    }
@@ -182,7 +180,7 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
       if (info is not null && CanAdd)
       {
          var item = AddDevice(info.Kind, info.Name);
-         if (info.SelectedModel is { } model) item.SelectedSourceModel = model;
+         if (info.SelectedModel is { } model) item.SelectedModel = model;
       }
    }
 
@@ -347,7 +345,11 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
          await hardware.ConnectAsync(item.Id);
          if (item.Runtime.Status == HardwareConnectionStatus.Failed) ShowMessage(item.Runtime.Message, true);
       }
-      catch (Exception ex) { ShowMessage(Language.LangService.Instance.Format("UiConnectionOperationFailed0", Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
+      catch (Exception ex)
+      {
+         Serilog.Log.Warning(ex, "设备连接操作失败");
+         ShowMessage(Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished"), true);
+      }
    }
 
    /// <summary>
@@ -362,7 +364,11 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
          SerialPorts.Clear();
          foreach (var port in ports) SerialPorts.Add(port);
       }
-      catch (Exception ex) { ShowMessage(Language.LangService.Instance.Format("UiCannotEnumerateSerialPortsEnterAPortManually0", Language.LangService.Instance.TranslateMessage(ex.Message)), true); }
+      catch (Exception ex)
+      {
+         Serilog.Log.Warning(ex, "读取串口列表失败");
+         ShowMessage(Language.LangService.Instance.GetValue("UiCannotListSerialPorts"), true);
+      }
    }
 
    /// <summary>

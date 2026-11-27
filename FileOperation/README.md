@@ -11,6 +11,6 @@ CSV 有两套明确的入口：
 | `ICsvExport` / `CsvProfile` | 普通或多工位聚合记录的列配置，保留原有追加写入规则 |
 | `ICsvDocumentExport` / `CsvDocumentTemplate` | 文件说明区、空行及数据列组成的完整报告，预览与导出共用解析器 |
 
-文件模块不依赖 WPF，也不查找全局业务对象。模板来源对象由调用方提供；字段发现与型号编辑属于视图层。
+文件模块接收调用方提供的模板、文件信息及数据行。`BarChip.Common` 声明字段特性，`BarChip.View` 构建可选字段和编辑定义，`BarChip.Flow/Export` 将实测数据转换为通用 CSV 输入。扩展报告列见[模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
 
 使用示例见 [CSV 导出](Csv/README.md)、[CSV 文件模板](Csv/DOCUMENT_TEMPLATE.md)。整体原理见 [综合说明](../PROJECT_GUIDE.md)。构建：`dotnet build FileOperation/FileOperation.csproj`；修改导出逻辑后检查生成文件的表头、格式和转义。

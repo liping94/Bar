@@ -3,7 +3,7 @@ using Instrument.Interfaces;
 namespace Instrument.Implements;
 
 /// <summary>管理驱动创建的实际通道及其运行占用。</summary>
-public abstract class SourceMeter : InstrumentBase, ISourceMeter
+public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(options), ISourceMeter
 {
     private readonly Dictionary<string, ISmuChannel> _channels = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<ISmuChannel> _runningChannels = new(ReferenceEqualityComparer.Instance);
@@ -11,11 +11,9 @@ public abstract class SourceMeter : InstrumentBase, ISourceMeter
     public int ChannelCount { get { lock (SessionSync) return _channels.Count; } }
     internal object ChannelSync => SessionSync;
 
-    protected SourceMeter(InstrumentOption options) : base(options) { }
-
     public IReadOnlyCollection<ISmuChannel> Channels
     {
-        get { lock (SessionSync) return Array.AsReadOnly(_channels.Values.ToArray()); }
+        get { lock (SessionSync) return Array.AsReadOnly([.. _channels.Values]); }
     }
 
     public ISmuChannel Channel(string name)

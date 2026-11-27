@@ -349,11 +349,9 @@ public partial class HomePageViewModel(
       if (_navigationTarget == menu.ViewName) return;
       _navigationTarget = menu.ViewName;
 
-      // 菜单配置中的 ViewName 只是 Prism 导航名，例如 OperationView。
-      // 这些导航名是在 MainNavigationModule.RegisterTypes 里注册的；
-      // 因此导航前先加载 MainNavigationModule，保证 RequestNavigate 能解析到对应 View。
-      // OnDemandModuleLoader 会自动去重，多次菜单切换不会重复初始化模块。
-      moduleLoader.Load(PrismModuleNames.MainNavigationModule);
+      // 日志查询有独立的按需模块，主导航在发起请求前先加载目标注册。
+      moduleLoader.Load(menu.ViewName == nameof(LogQueryView)
+         ? PrismModuleNames.LogQueryModule : PrismModuleNames.MainNavigationModule);
       if (manager.Regions.ContainsRegionWithName(RegionConstant.MainRegion))
       {
          var navigation = manager.Regions[RegionConstant.MainRegion].NavigationService;

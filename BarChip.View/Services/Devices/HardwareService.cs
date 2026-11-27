@@ -89,10 +89,6 @@ public sealed class HardwareRuntime : BindableBase
    /// </summary>
    public bool IsInUse { get; internal set => SetProperty(ref field, value); }
    /// <summary>
-   /// 驱动状态说明。
-   /// </summary>
-   public string DriverMessage { get; internal set => SetProperty(ref field, value); } = "";
-   /// <summary>
    /// 取消状态。
    /// </summary>
    internal CancellationTokenSource? Cancellation { get; set; }
@@ -177,14 +173,7 @@ public sealed class HardwareService : IDisposable
    /// <param name="info">描述信息。</param>
    /// <returns>供驱动层使用的设备描述。</returns>
    internal static HardwareDevice Describe(HardwareInfo info) => new(info.Id,
-      info.Kind switch
-      {
-         HardwareKind.SourceMeter => StationDeviceKinds.SourceMeter,
-         HardwareKind.Spectrometer => StationDeviceKinds.Spectrometer,
-         HardwareKind.MotionController => StationDeviceKinds.MotionController,
-         _ => throw new ArgumentException(Language.LangService.Instance.GetValue("UiUnknownDeviceType"))
-      },
-      info.Name, info.Kind == HardwareKind.SourceMeter ? info.ModelId : info.Model);
+      info.Kind.ToStationKind(), info.Name, info.Kind.UsesModelCatalog() ? info.ModelId : info.Model);
 
    /// <summary>
    /// 在通信连接变化后更新关联状态。
@@ -208,8 +197,10 @@ public sealed class HardwareService : IDisposable
             HardwareConnectionState.Failed => HardwareConnectionStatus.Failed,
             _ => HardwareConnectionStatus.Disconnected
          };
+         if (state == HardwareConnectionState.Failed && args.Error is { } error)
+            Serilog.Log.Warning(error, "设备连接中断");
          runtime.Message = state == HardwareConnectionState.Failed
-            ? args.Error?.Message ?? Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished") : "";
+            ? Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished") : "";
       }
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
@@ -276,8 +267,8 @@ public sealed class HardwareService : IDisposable
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiHardwareConfigurationContainsAnUnknownDeviceOrConnectionType"));
          if (info.Lan is null || info.Serial is null || info.Gpib is null || info.Vxi is null)
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiHardwareConnectionParametersAreMissingConfigureTheDeviceAgain"));
-         if (info.Kind == HardwareKind.SourceMeter && Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(info.ModelId) is null)
-            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiSourceMeterConfigurationRequiresAValidModelIDConfigure"));
+         if (info.Kind.UsesModelCatalog() && HardwareModelCatalog.BuiltIn.Find(info.ModelId, info.Kind.ToStationKind()) is null)
+            throw new InvalidDataException(Language.LangService.Instance.Format("UiHardwareModelUnavailableForDevice", info.Name, info.ModelId));
          if (info.SourceRanges is { } profile)
          {
             var error = profile.Validate();
@@ -310,9 +301,10 @@ public sealed class HardwareService : IDisposable
          if (GetRuntime(draft.Id).IsLocked)
             throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiDisconnectTheDeviceBeforeSavingSettings"));
          var previous = _devices.SingleOrDefault(d => d.Id == draft.Id);
-         var descriptor = draft.Kind == HardwareKind.SourceMeter
-            ? Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(draft.ModelId) : null;
-         var previousId = previous is null ? null : Instrument.Metadata.InstrumentModelCatalog.BuiltIn.Find(previous.ModelId)?.Id;
+         var descriptor = draft.Kind.UsesModelCatalog()
+            ? HardwareModelCatalog.BuiltIn.Find(draft.ModelId, draft.Kind.ToStationKind()) : null;
+         var previousId = previous is not null && previous.Kind.UsesModelCatalog()
+            ? HardwareModelCatalog.BuiltIn.Find(previous.ModelId, previous.Kind.ToStationKind())?.Id : null;
          if (previousId is not null && previousId != descriptor?.Id) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiAnExistingDeviceSModelCannotChangeCreateA"));
          if (previous?.SourceRanges is { } oldProfile && draft.SourceRanges is { } updated)
             foreach (var old in oldProfile.Entries)
@@ -416,7 +408,6 @@ public sealed class HardwareService : IDisposable
             }
             catch { client.Dispose(); throw; }
             runtime.Status = HardwareConnectionStatus.Connected;
-            runtime.DriverMessage = "";
             return;
          }
          // Open 是同步驱动调用。取消后等待驱动返回并释放，防止迟到的成功连接泄漏或重复占用端口。
@@ -442,8 +433,6 @@ public sealed class HardwareService : IDisposable
          try { DeviceRuntime.Attach(Describe(configuration), connection, HardwareConnectionRules.ToInstrumentMode(configuration.ConnectionMode)); }
          catch { connection.Dispose(); throw; }
          runtime.Status = HardwareConnectionStatus.Connected;
-         runtime.DriverMessage = DeviceRuntime.SupportsDriver(Describe(configuration))
-            ? Language.LangService.Instance.GetValue("UiMeasurementDriverRegisteredAnInstanceIsCreatedWhenUsed") : Language.LangService.Instance.Format("UiCommunicationConnectedModel0HasNoMeasurementDriverRegistered", configuration.Model);
       }
       catch (OperationCanceledException)
       {
@@ -452,8 +441,9 @@ public sealed class HardwareService : IDisposable
       catch (Exception ex)
       {
          runtime.Status = HardwareConnectionStatus.Failed;
-         runtime.Message = ex is DllNotFoundException or FileNotFoundException or TypeInitializationException
-            ? Language.LangService.Instance.Format("UiCommunicationDriverUnavailableCheckTheVISARuntime0", Language.LangService.Instance.TranslateMessage(ex.Message)) : Language.LangService.Instance.TranslateMessage(ex.Message);
+         Serilog.Log.Warning(ex, "设备 {DeviceName} 连接失败", configuration.Name);
+         runtime.Message = Language.LangService.Instance.GetValue(ex is DllNotFoundException or FileNotFoundException or TypeInitializationException
+            ? "UiCommunicationDriverUnavailableCheckTheVISARuntime" : "UiCommunicationSessionCouldNotBeEstablished");
       }
       finally
       {
@@ -492,13 +482,13 @@ public sealed class HardwareService : IDisposable
       {
          await disconnect;
          runtime.Message = "";
-         runtime.DriverMessage = "";
          runtime.Status = HardwareConnectionStatus.Disconnected;
       }
       catch (Exception ex)
       {
          runtime.Status = HardwareConnectionStatus.Failed;
-         runtime.Message = Language.LangService.Instance.Format("UiFailedToCloseConnection0", Language.LangService.Instance.TranslateMessage(ex.Message));
+         Serilog.Log.Warning(ex, "关闭设备连接失败");
+         runtime.Message = Language.LangService.Instance.GetValue("UiFailedToCloseConnection");
       }
    }
 

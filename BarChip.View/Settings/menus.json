@@ -33,6 +33,13 @@
     "image": "Calibration",
     "checkImage": "CheckCalibration",
     "viewName": "CalibrationView"
+  },
+  {
+    "code": "Diagnostics.LogQuery",
+    "title": "UiLogQuery",
+    "image": "LogQuery",
+    "checkImage": "CheckLogQuery",
+    "viewName": "LogQueryView"
   }
   //{
   //  "code": "",

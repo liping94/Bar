@@ -54,6 +54,7 @@
     <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
     <!-- 弹出层背景：语言、用户菜单等 Popup/下拉面板。 -->
     <Color x:Key="ThemePopupColor">#252525</Color>
+    <Thickness x:Key="ToolTipBorderThickness">0</Thickness>
     <!-- 阴影颜色：窗口、弹窗、菜单、面板阴影。 -->
     <Color x:Key="ThemeShadowColor">#000000</Color>
     <!-- 错误/危险色：校验错误、危险状态、删除类状态。 -->

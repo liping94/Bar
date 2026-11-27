@@ -1,7 +1,9 @@
 using System.Globalization;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
+using BarChip.View.Models;
 using Prism.Mvvm;
+using BarChip.Common.Models.Conditions;
 
 namespace BarChip.View.ViewModels.Calibration;
 
@@ -32,6 +34,8 @@ public sealed class TemperatureCalibrationEditorViewModel : BindableBase
     /// 名称。
     /// </summary>
     public string Name => Station.Info?.Description ?? "";
+    /// <summary>从工位配置读取名称标签颜色。</summary>
+    public string LabelColor => Station.Info?.LabelColor ?? StationLabelColors.ForIndex(0);
     /// <summary>
     /// 工作状态。
     /// </summary>
@@ -119,7 +123,7 @@ public sealed class TemperatureCalibrationEditorViewModel : BindableBase
     /// </summary>
     internal void Refresh()
     {
-        foreach (var name in new[] { nameof(Name), nameof(IsDirty), nameof(SavedWorkingText), nameof(SavedOffsetText), nameof(EffectiveText),
+        foreach (var name in new[] { nameof(Name), nameof(LabelColor), nameof(IsDirty), nameof(SavedWorkingText), nameof(SavedOffsetText), nameof(EffectiveText),
             nameof(Formula), nameof(CurrentText), nameof(ReadbackText), nameof(ReadTimeText), nameof(StatusKey) }) RaisePropertyChanged(name);
     }
     /// <summary>

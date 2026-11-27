@@ -30,31 +30,28 @@ public partial class OperationViewModel
    public bool IsStationChartFocused => FocusedChartStation is not null;
    public int ChartStationCount => Stations.Count(s => s.ChartGroups.Count > 0);
    public int VisibleStationColumnCount => FocusedChartStation is null ? Math.Max(1, Math.Min(StationChartColumnCount, ChartStationCount)) : 1;
-   public int StationGroupColumnCount => FocusedChartStation is not null || ChartStationCount == 1 ? Math.Min(3, StationChartColumnCount) : 1;
    [RelayCommand]
-   private void FocusStationChart(OperationStationViewModel? station)
+   private void ToggleStationChartFocus(OperationStationViewModel? station)
    {
-      if (station is { ChartGroups.Count: > 0 } && Stations.Contains(station)) FocusedChartStation = station;
+      if (station is { ChartGroups.Count: > 0 } && Stations.Contains(station))
+         FocusedChartStation = ReferenceEquals(FocusedChartStation, station) ? null : station;
    }
-   [RelayCommand]
-   private void ShowAllStationCharts() => FocusedChartStation = null;
    private void RebuildStationChartRows()
    {
       if (FocusedChartStation is not null && (!Stations.Contains(FocusedChartStation) || FocusedChartStation.ChartGroups.Count == 0)) FocusedChartStation = null;
       // 空工位保留在顶部运行卡片中，图表区只给真正配置了图表的工位分配空间。
       var visible = FocusedChartStation is { } focused ? new[] { focused } : Stations.Where(s => s.ChartGroups.Count > 0).ToArray();
       var rows = visible.Chunk(VisibleStationColumnCount).Select(s => new OperationStationChartRowViewModel(s)).ToArray();
-      if (StationChartRows.Count != rows.Length || !StationChartRows.Zip(rows).All(p => p.First.Stations.SequenceEqual(p.Second.Stations)))
+      if (StationChartRows.Count != rows.Length || !StationChartRows.Zip(rows).All(p => p.First.Stations.SequenceEqual(p.Second.Stations)
+         && p.First.HasOtherCharts == p.Second.HasOtherCharts && p.First.HasSpectrumCharts == p.Second.HasSpectrumCharts))
          StationChartRows.Replace(rows);
       // 数据刷新时布局不变就不发送尺寸通知，避免连续采样触发整页重新布局。
       if (_reportedStationColumns != VisibleStationColumnCount)
       { _reportedStationColumns = VisibleStationColumnCount; RaisePropertyChanged(nameof(VisibleStationColumnCount)); }
       if (_reportedStationCount != ChartStationCount)
       { _reportedStationCount = ChartStationCount; RaisePropertyChanged(nameof(ChartStationCount)); }
-      if (_reportedGroupColumns != StationGroupColumnCount)
-      { _reportedGroupColumns = StationGroupColumnCount; RaisePropertyChanged(nameof(StationGroupColumnCount)); }
    }
-   private int _reportedStationColumns, _reportedStationCount, _reportedGroupColumns;
+   private int _reportedStationColumns, _reportedStationCount;
    /// <summary>
    /// 图表分栏数。
    /// </summary>
@@ -101,8 +98,11 @@ public partial class OperationViewModel
    [RelayCommand]
    private void ExpandChart(OperationChartViewModel? chart)
    {
-      if (chart is not null && Charts.Contains(chart)) ExpandedChart = chart;
+      if (chart is not null && CanExpandChart(chart)) ExpandedChart = chart;
    }
+   private bool CanExpandChart(OperationChartViewModel chart) => Charts.Contains(chart)
+      || (DetailTab == 0 && Stations.Any(station => station.ChartGroups.Any(group =>
+         group.ContainsOverlap(chart) && Charts.Contains(group.Charts[0]))));
    /// <summary>
    /// 关闭图表。
    /// </summary>

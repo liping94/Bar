@@ -61,7 +61,9 @@ internal sealed class ConfiguredPlotRenderer
     /// <param name="foreground">文字或线条前景色。</param>
     /// <param name="resetRanges">是否重新计算坐标范围。</param>
     /// <param name="showHeading">是否显示配置标题。</param>
-    internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data, Color surface, Color foreground, bool resetRanges, bool showHeading)
+    /// <param name="overlap">叠加图的点位曲线，为 null 时绘制单点图。</param>
+    internal void Draw(Plot plot, PlotTypeDefinition configuration, IReadOnlyList<OperationCurveSeries> data,
+        Color surface, Color foreground, bool resetRanges, bool showHeading, IReadOnlyList<OperationOverlapTrace>? overlap = null)
     {
         var previous = _axes.ToDictionary(p => p.Key, p => (p.Value.Min, p.Value.Max));
         var configure = !ReferenceEquals(_configuration, configuration) || _surface != surface
@@ -116,30 +118,46 @@ internal sealed class ConfiguredPlotRenderer
         }
         // 流式刷新只更新曲线，保留轴、面板与布局，避免每批数据重新测量多根轴。
         plot.Clear();
-        var keyedData = data.Where(series => !string.IsNullOrWhiteSpace(series.SourceKey)).ToArray();
-        var duplicateKeys = keyedData.GroupBy(series => series.SourceKey!, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
-        var sources = keyedData.Where(series => !duplicateKeys.Contains(series.SourceKey) && series.X is { Length: > 0 } && series.Y is not null && series.X.Length == series.Y.Length && series.X.All(double.IsFinite) && series.Y.All(double.IsFinite))
-            .GroupBy(series => series.SourceKey!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        var missing = configuration.Series.Where(s => s.Visible && !sources.ContainsKey(s.SourceKey)).Select(s => s.SourceKey).Distinct().ToArray();
+        // 隐藏点位同时退出绘图、自动缩放和图例，原始采集数据保持完整。
+        var traces = overlap is null
+            ? data.Select(series => new OperationOverlapTrace(-1, series.Name, series)).ToArray()
+            : overlap.Where(trace => configuration.OverlapPointStyles.GetValueOrDefault(trace.PointId)?.IsVisible != false).ToArray();
+        var keyed = traces.Where(trace => !string.IsNullOrWhiteSpace(trace.Curve.SourceKey)).ToArray();
+        // 重叠图的不同点可以提交同一数据键，每个点内部仍执行原有的重复键校验。
+        var pointSources = keyed.GroupBy(trace => (trace.PointPosition, SourceKey: trace.Curve.SourceKey!)).ToArray();
+        var duplicateKeys = pointSources.Where(group => group.Count() > 1).Select(group => group.Key.SourceKey).Distinct().ToArray();
+        var sources = pointSources.Where(group => group.Count() == 1).Select(group => group.First())
+            .Where(trace => IsValid(trace.Curve)).ToLookup(trace => trace.Curve.SourceKey!, StringComparer.Ordinal);
+        var visibleSeries = configuration.Series.Where(series => series.Visible).ToArray();
+        var missing = visibleSeries.Where(series => !sources.Contains(series.SourceKey)).Select(series => series.SourceKey).Distinct().ToArray();
         var issues = new List<string>();
         if (duplicateKeys.Length > 0) issues.Add(Language.LangService.Instance.GetValue("UiDuplicateDataKeys") + string.Join("、", duplicateKeys));
-        if (data.Count > keyedData.Length) issues.Add(Language.LangService.Instance.GetValue("UiChartDataIsMissingSourceKey"));
-        foreach (var source in keyedData)
+        if (traces.Length > keyed.Length) issues.Add(Language.LangService.Instance.GetValue("UiChartDataIsMissingSourceKey"));
+        foreach (var trace in keyed)
         {
+            var source = trace.Curve;
             if (source.X is null || source.Y is null || source.X.Length != source.Y.Length)
                 issues.Add(Language.LangService.Instance.Format("UiXYLengthMismatchForDataKey0", source.SourceKey));
             else if (source.X.Length == 0) issues.Add(Language.LangService.Instance.Format("UiDataKey0IsEmpty", source.SourceKey));
             else if (!source.X.All(double.IsFinite) || !source.Y.All(double.IsFinite))
                 issues.Add(Language.LangService.Instance.Format("UiDataKey0ContainsNonFiniteValues", source.SourceKey));
         }
-        if (missing.Length > 0 && data.Count > 0) issues.Add(Language.LangService.Instance.GetValue("UiMissingValidData") + string.Join("、", missing));
+        if (missing.Length > 0 && traces.Length > 0) issues.Add(Language.LangService.Instance.GetValue("UiMissingValidData") + string.Join("、", missing));
         MissingSources = string.Join("；", issues);
-        foreach (var s in configuration.Series.Where(s => s.Visible))
+        foreach (var s in visibleSeries)
+        foreach (var trace in sources[s.SourceKey])
         {
-            if (!sources.TryGetValue(s.SourceKey, out var source) || !_axes.TryGetValue(s.XAxisId, out var x) || !_axes.TryGetValue(s.YAxisId, out var y)) continue;
+            if (!_axes.TryGetValue(s.XAxisId, out var x) || !_axes.TryGetValue(s.YAxisId, out var y)) continue;
+            var source = trace.Curve;
+            var pointStyle = overlap is null ? null : configuration.OverlapPointStyles.GetValueOrDefault(trace.PointId);
             var scatter = plot.Add.Scatter(source.X, source.Y); scatter.Axes.XAxis = (IXAxis)x; scatter.Axes.YAxis = (IYAxis)y;
-            scatter.LegendText = s.Name; scatter.Color = Color.FromHex(s.Color).WithAlpha(s.Opacity); scatter.LineWidth = (float)s.Width;
-            scatter.LinePattern = s.LineStyle switch { PlotLineStyle.Dash => LinePattern.Dashed, PlotLineStyle.Dot => LinePattern.Dotted, PlotLineStyle.DashDot => new LinePattern([6, 3, 1, 3], 0, "DashDot"), _ => LinePattern.Solid };
+            scatter.LegendText = overlap is null ? s.Name
+                : visibleSeries.Length == 1 ? trace.PointName : $"{trace.PointName} · {s.Name}";
+            scatter.Color = (overlap is null ? Color.FromHex(s.Color)
+                : PlotOverlapColors.Resolve(trace.PointPosition, pointStyle?.Color))
+                .WithAlpha(s.Opacity);
+            scatter.LineWidth = (float)(pointStyle?.LineWidth ?? s.Width);
+            scatter.LinePattern = (pointStyle?.LineStyle ?? s.LineStyle) switch { PlotLineStyle.Dash => LinePattern.Dashed, PlotLineStyle.Dot => LinePattern.Dotted, PlotLineStyle.DashDot => new LinePattern([6, 3, 1, 3], 0, "DashDot"), _ => LinePattern.Solid };
             scatter.MarkerSize = s.Marker == PlotMarker.None ? 0 : 5;
             scatter.MarkerShape = s.Marker switch { PlotMarker.Square => MarkerShape.FilledSquare, PlotMarker.Diamond => MarkerShape.FilledDiamond, _ => MarkerShape.FilledCircle };
         }
@@ -150,8 +168,9 @@ internal sealed class ConfiguredPlotRenderer
             var min = definition.Minimum; var max = definition.Maximum;
             if (definition.AutoRange)
             {
-                var values = configuration.Series.Where(s => s.Visible && (definition.Direction == PlotAxisDirection.X ? s.XAxisId : s.YAxisId) == definition.Id && sources.ContainsKey(s.SourceKey))
-                    .Select(s=>s.SourceKey).Distinct().SelectMany(key => definition.Direction == PlotAxisDirection.X ? sources[key].X : sources[key].Y);
+                var values = visibleSeries.Where(s => (definition.Direction == PlotAxisDirection.X ? s.XAxisId : s.YAxisId) == definition.Id)
+                    .Select(s => s.SourceKey).Distinct().SelectMany(key => sources[key])
+                    .SelectMany(trace => definition.Direction == PlotAxisDirection.X ? trace.Curve.X : trace.Curve.Y);
                 var dataMin=double.PositiveInfinity;var dataMax=double.NegativeInfinity;
                 foreach(var value in values){dataMin=Math.Min(dataMin,value);dataMax=Math.Max(dataMax,value);}
                 if (double.IsFinite(dataMin)) { min = dataMin; max = dataMax; var padding = Math.Max((max - min) * .05, Math.Max(Math.Abs(min), 1) * 1e-6); min -= padding; max += padding; }
@@ -172,9 +191,24 @@ internal sealed class ConfiguredPlotRenderer
             }
             plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
             plot.Legend.ShadowColor = Colors.Transparent;
-            if (configuration.ShowLegend) plot.ShowLegend(configuration.LegendPosition switch { PlotLegendPosition.TopRight => Alignment.UpperRight, PlotLegendPosition.BottomLeft => Alignment.LowerLeft, PlotLegendPosition.BottomRight => Alignment.LowerRight, _ => Alignment.UpperLeft }); else plot.HideLegend();
         }
+        var showLegend = overlap is null ? configuration.ShowLegend : configuration.ShowOverlapLegend;
+        var legendPosition = overlap is null ? configuration.LegendPosition : configuration.OverlapLegendPosition;
+        if (showLegend)
+        {
+            plot.ShowLegend(legendPosition switch
+            {
+                PlotLegendPosition.TopRight => Alignment.UpperRight,
+                PlotLegendPosition.BottomLeft => Alignment.LowerLeft,
+                PlotLegendPosition.BottomRight => Alignment.LowerRight,
+                _ => Alignment.UpperLeft
+            });
+        }
+        else plot.HideLegend();
     }
+
+    private static bool IsValid(OperationCurveSeries series) => series.X is { Length: > 0 }
+        && series.Y is not null && series.X.Length == series.Y.Length && series.X.All(double.IsFinite) && series.Y.All(double.IsFinite);
     /// <summary>只在配置切换或退出配置模式时移除附加轴，常规采样刷新不重建布局。</summary>
     internal void Reset(Plot plot)
     {

@@ -1,3 +1,4 @@
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
 using AppContext = BarChip.View.Store.AppContext;
