@@ -3,7 +3,7 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "结束", Display = "流程正常走到结束节点时执行结果整理等收尾处理。", SupportsScript = true, IconGeometry = FlowActionIcon.EndGeometry)]
+[FlowAction(Id, "结束", Scope = FlowActionScope.Shared, Display = "流程正常走到结束节点时执行结果整理等收尾处理。", SupportsScript = true, IconGeometry = FlowActionIcon.EndGeometry)]
 public sealed class EndAction : BaseAction
 {
     public const string Id = "builtin.end";

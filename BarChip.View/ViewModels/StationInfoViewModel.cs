@@ -1,5 +1,5 @@
 using BarChip.View.Services.Devices;
-
+using BarChip.Flow.Runtime;
 using BarChip.View.Models;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
@@ -7,6 +7,7 @@ using Prism.Mvvm;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Media;
 using BarChip.Hardware.Abstractions;
 
@@ -67,6 +68,15 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public event EventHandler? Changed;
 
    private StationInfoBase? _colorTarget;
+   public bool CanChangeParticipation => !RunCoordinator.Shared.HasActiveRuns;
+
+   private void RunActivityChanged(object? sender, EventArgs args)
+   {
+      var dispatcher = Application.Current?.Dispatcher;
+      if (dispatcher is not null && !dispatcher.CheckAccess())
+         dispatcher.BeginInvoke(new Action(() => RaisePropertyChanged(nameof(CanChangeParticipation))));
+      else RaisePropertyChanged(nameof(CanChangeParticipation));
+   }
    /// <summary>预设色选中项；自定义色不属于调色板时，不让列表的空选择覆盖配置。</summary>
    public string? SelectedPresetColor
    {
@@ -141,7 +151,13 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public void Initialize(StationInfoBase draft, HardwareService hardware, Func<string, IReadOnlyList<string>>? references = null)
    {
       Dispose();
-      Result = new StationInfoBase { Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index, LabelColor = draft.LabelColor, DeviceBindings = draft.DeviceBindings.ToList() };
+      Result = new StationInfoBase
+      {
+         Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index,
+         LabelColor = draft.LabelColor, IsEnabled = draft.IsEnabled, DeviceBindings = draft.DeviceBindings.ToList()
+      };
+      WeakEventManager<RunCoordinator, EventArgs>.AddHandler(
+         RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
       _references = references ?? (_ => Array.Empty<string>());
       Groups.Clear();
       foreach (var kind in Enum.GetValues<HardwareKind>())
@@ -175,6 +191,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       Description = Result?.Description, Prefix = Result?.Prefix, Index = Result?.Index ?? 0,
       LabelColor = Result?.LabelColor ?? StationLabelColors.ForIndex(0),
+      IsEnabled = Result?.IsEnabled ?? true,
       DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
          .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList()
    };
@@ -183,6 +200,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       Result!.Description = info.Description; Result.Prefix = info.Prefix;
       Result.LabelColor = info.LabelColor;
+      Result.IsEnabled = info.IsEnabled;
       Result.DeviceBindings = info.DeviceBindings.ToList();
       foreach (var row in AllBindings)
       {
@@ -251,7 +269,11 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
             if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
                throw new ArgumentException(Language.LangService.Instance.Format("UiKey0IsUsedBy1UpdateTheCalling", row.OriginalKey, string.Join("、", used)));
          }
-         info = new() { Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index, LabelColor = Result.LabelColor, DeviceBindings = bindings };
+         info = new()
+         {
+            Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index,
+            LabelColor = Result.LabelColor, IsEnabled = Result.IsEnabled, DeviceBindings = bindings
+         };
       }
       catch (ArgumentException ex) { ErrorMessage = ex.Message; return false; }
       ErrorMessage = "";
@@ -265,6 +287,8 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       CancelColor();
       DismissDevicePicker();
+      WeakEventManager<RunCoordinator, EventArgs>.RemoveHandler(
+         RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
       if (Result is not null) Result.PropertyChanged -= InputChanged;
       foreach (var group in Groups)
       {

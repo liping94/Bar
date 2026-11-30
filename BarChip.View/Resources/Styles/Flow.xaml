@@ -254,6 +254,13 @@
             <DataTrigger Binding="{Binding RunState}" Value="Completed">
                 <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
             </DataTrigger>
+            <DataTrigger
+                Binding="{Binding RunState}"
+                Value="ConditionNotMet">
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource WarningBrush}" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding RunState}" Value="Failed">
                 <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
             </DataTrigger>

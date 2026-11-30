@@ -33,7 +33,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
     }
 
     public IReadOnlyList<FlowIssue> Validate(FlowConfiguration configuration, bool checkScripts = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, FlowActionScope actionScope = FlowActionScope.Station)
     {
         var issues = new List<FlowIssue>();
         if (catalog.Diagnostics.Count > 0) issues.Add(new(ActionCatalog.LoadErrorMessage));
@@ -67,6 +67,8 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
             var descriptor = catalog.Find(node.GetActionId());
             if (descriptor is null)
             { issues.Add(new($"节点“{node.Name}”的动作不可用，请重新选择。", node.Id)); continue; }
+            if (!descriptor.SupportsScope(actionScope))
+                issues.Add(new($"节点“{node.Name}”的动作不适用于当前流程。", node.Id));
             var condition = node.Kind == FlowNodeKind.Action && descriptor.Metadata.IsCondition;
             if (node.Kind != FlowNodeKind.Action && (descriptor.Metadata.IsCondition
                 || node.GetActionId() is Actions.WaitSignalAction.Id or Actions.PublishSignalAction.Id))

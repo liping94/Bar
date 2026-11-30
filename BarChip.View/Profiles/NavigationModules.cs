@@ -61,6 +61,9 @@ public class MainNavigationModule : IModule
       containerRegistry.RegisterSingleton<IOperationExecutionFactory, OperationExecutionFactory>();
       containerRegistry.RegisterForNavigation<TestSettingView>();
       containerRegistry.RegisterSingleton<ViewModels.TestSettingViewModel>();
+      containerRegistry.RegisterForNavigation<PlanConfigurationView, ViewModels.PlanConfigurationViewModel>();
+      containerRegistry.RegisterForNavigation<CsvTemplateDesignerView>();
+      containerRegistry.RegisterForNavigation<ProductionPreflightView, ViewModels.ProductionPreflightViewModel>();
       containerRegistry.RegisterForNavigation<StationConfigurationView>();
       containerRegistry.RegisterSingleton<StationSelectionStore>();
       containerRegistry.RegisterForNavigation<SystemSettingView>();
@@ -129,7 +132,6 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<TemperatureView>();
       containerRegistry.RegisterForNavigation<QualificationView>();
       containerRegistry.RegisterForNavigation<CurvilinearView>();
-      containerRegistry.RegisterForNavigation<CsvTemplateDesignerView>();
       containerRegistry.RegisterForNavigation<ConditionBaseView>();
       containerRegistry.RegisterForNavigation<FlowConfigurationView>();
    }

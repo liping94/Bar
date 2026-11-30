@@ -18,10 +18,10 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
 {
     public FlowExecutionPlan BuildPlan(FlowConfiguration configuration, Func<Type, IFlowAction> actionFactory,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default,
-        FlowRunScope? scope = null)
+        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station)
     {
         var snapshot = configuration.Clone();
-        var issues = new FlowValidator(catalog, scripts).Validate(snapshot, true, cancellationToken);
+        var issues = new FlowValidator(catalog, scripts).Validate(snapshot, true, cancellationToken, actionScope);
         if (issues.Count > 0) throw new FlowConfigurationException(issues);
         var actions = new Dictionary<Guid, IFlowAction>();
         var metadata = new Dictionary<Guid, FlowActionAttribute>();
@@ -50,15 +50,15 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
             actions[node.Id] = new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
             metadata[node.Id] = descriptor.Metadata;
         }
-        return new(snapshot, actions, metadata, scope, progress);
+        return new(snapshot, actions, metadata, scope, progress, actionScope);
     }
 
     public StationDefinition BuildStation(FlowConfiguration configuration, string stationName,
         Func<Type, IFlowAction> actionFactory, object? stationSettings = null,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default,
-        FlowRunScope? scope = null)
+        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station)
     {
-        var plan = BuildPlan(configuration, actionFactory, progress, cancellationToken, scope);
+        var plan = BuildPlan(configuration, actionFactory, progress, cancellationToken, scope, actionScope);
         var station = new StationDefinition(stationName);
         if (stationSettings is not null) station.WithSettings(stationSettings);
         return station.Add(plan.CreateGraphAction()).WithCompletion(plan.CreateCompletionAction());
@@ -86,12 +86,17 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                     await scripts.ExecuteAsync(node.Script, context, parameters, cancellationToken).ConfigureAwait(false);
                 else await inner!.ExecuteAsync(context, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                Report(FlowNodeRunState.Completed);
+                Report(context.SelectedOutput == FlowOutput.ConditionNotMet
+                    ? FlowNodeRunState.ConditionNotMet : FlowNodeRunState.Completed);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             { Report(FlowNodeRunState.Cancelled); throw; }
             catch (Exception ex)
-            { Report(FlowNodeRunState.Failed, ex.GetBaseException().Message); throw; }
+            {
+                Report(FlowNodeRunState.Failed, ex.GetBaseException().Message);
+                if (context is FlowNodeExecutionContext nodeContext) nodeContext.ReportedFailure = ex;
+                throw;
+            }
         }
     }
 }

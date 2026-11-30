@@ -32,11 +32,13 @@ namespace BarChip.View.ViewModels;
 /// <param name="moduleLoader">按需模块加载器。</param>
 /// <param name="context">应用型号与测试参数上下文。</param>
 /// <param name="themeService">主题切换服务。</param>
+/// <param name="languagePreference">界面语言偏好服务。</param>
 public partial class HomePageViewModel(
     IRegionManager manager,
     OnDemandModuleLoader moduleLoader,
     AppContext context,
-    ThemeService themeService) : BindableBase
+    ThemeService themeService,
+    LanguagePreferenceService languagePreference) : BindableBase
 {
    private Task? _initialization;
    private string? _navigationTarget;
@@ -182,23 +184,22 @@ public partial class HomePageViewModel(
    }
 
    /// <summary>
-   /// 切换当前界面语言。
+   /// 切换当前界面语言并保存用户偏好。
    /// </summary>
    /// <param name="language">界面语言。</param>
    [RelayCommand]
-   private void LanguageSwitch(LanguageInfo? language)
+   private async Task LanguageSwitchAsync(LanguageInfo? language)
    {
-      if (null == language)
+      if (language is null)
          return;
       LanguageOpen = false;
-      context.Language = language;
-      LangService.Instance.SwitchLang(language.Code);
-      // Growl.Success(new GrowlInfo
-      // {
-      //     Message = LangService.Instance.GetValue("LanguageSwitchTip"), ShowCloseButton = false, ShowDateTime = true,
-      //     WaitTime = 3, Token = "HomePage"
-      // });
-      // await context.SaveLanguageAsync();
+      if (!await languagePreference.SetLanguageAsync(language.Code))
+      {
+         HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         {
+            Message = LangService.Instance.GetValue("LanguageSaveFailed"), Token = "HomePage"
+         });
+      }
    }
 
    /// <summary>

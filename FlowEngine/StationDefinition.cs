@@ -80,25 +80,4 @@ public sealed class StationDefinition
         _actions.Add(action);
         return this;
     }
-
-    /// <summary>
-    /// 添加多个 Action，并返回当前工位对象。
-    /// </summary>
-    /// <param name="actions">要添加的 Action 集合。</param>
-    /// <returns>当前工位定义。</returns>
-    public StationDefinition AddRange(IEnumerable<IFlowAction> actions)
-    {
-        if (actions == null)
-        {
-            throw new ArgumentNullException(nameof(actions));
-        }
-
-        foreach (var action in actions)
-        {
-            Add(action);
-        }
-
-        return this;
-    }
-
 }

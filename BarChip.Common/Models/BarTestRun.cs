@@ -50,6 +50,8 @@ public class BarTestRun
    /// <summary>Running、Completed、Interrupted、Failed。</summary>
    public string State { get; set; } = "Running";
    public bool Simulation { get; set; }
+   /// <summary>记录启动时的运行模式，单工位依次运行仍属于整线轮次。</summary>
+   public bool? Independent { get; set; }
    /// <summary>与 ConfigurationVersion 哈希对应的完整冻结配置。</summary>
    [TextColumn] public string ConfigurationJson { get; set; } = "";
    public int SlotNumber { get; set; }

@@ -11,11 +11,21 @@ public readonly record struct FlowSignalAddress(Guid StationId, string Name)
 
     public static FlowSignalAddress Parse(string value)
     {
+        if (TryParse(value, out var address)) return address;
+        throw new InvalidOperationException("请选择有效的目标工位信号。");
+    }
+
+    public static bool TryParse(string? value, out FlowSignalAddress address)
+    {
         var separator = value?.IndexOf('/') ?? -1;
-        if (separator <= 0 || !Guid.TryParse(value![..separator], out var stationId)
-            || stationId == Guid.Empty || string.IsNullOrWhiteSpace(value[(separator + 1)..]))
-            throw new InvalidOperationException("请选择有效的目标工位信号。");
-        return new(stationId, value[(separator + 1)..].Trim());
+        if (separator > 0 && Guid.TryParse(value![..separator], out var stationId)
+            && stationId != Guid.Empty && !string.IsNullOrWhiteSpace(value[(separator + 1)..]))
+        {
+            address = new(stationId, value[(separator + 1)..].Trim());
+            return true;
+        }
+        address = default;
+        return false;
     }
 }
 

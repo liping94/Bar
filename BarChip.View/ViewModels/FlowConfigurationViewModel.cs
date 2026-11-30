@@ -13,13 +13,17 @@ using BarChip.View.Enums;
 using BarChip.View.Models;
 using BarChip.View.ViewModels.Flow;
 using CommunityToolkit.Mvvm.Input;
+using BarChip.PermissionControl;
+using FlowEngine;
+using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public sealed partial class FlowConfigurationViewModel : StationPageViewModel
+public partial class FlowConfigurationViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
+    private readonly FlowActionScope _actionScope;
     private readonly HardwareService? _hardware;
     private StationInfo? _deviceInfo;
     /// <summary>
@@ -121,9 +125,14 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <param name="services">业务服务集合。</param>
     /// <param name="theme">主题。</param>
     /// <param name="hardware">硬件访问服务。</param>
-    public FlowConfigurationViewModel(AppContext context, FlowRuntimeServices services, ThemeService? theme = null, HardwareService? hardware = null) : base(context)
+    public FlowConfigurationViewModel(AppContext context, FlowRuntimeServices services, ThemeService? theme = null, HardwareService? hardware = null)
+        : this(context, services, theme, hardware, FlowActionScope.Station) { }
+
+    protected FlowConfigurationViewModel(AppContext context, FlowRuntimeServices services, ThemeService? theme,
+        HardwareService? hardware, FlowActionScope actionScope) : base(context)
     {
         _context = context; Services = services; Theme = theme ?? new ThemeService(); _hardware = hardware;
+        _actionScope = actionScope;
         ConnectCommand = new RelayCommand<object?>(pair =>
         {
             if (pair is ValueTuple<object, object> connection
@@ -145,6 +154,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         SelectActionCommand = new RelayCommand<FlowActionLibraryItemViewModel>(item => SelectedAction = item);
         ValidateCommand = new AsyncRelayCommand(ValidateAsync);
         InitializeRunCommands();
+        WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
         RefreshActions();
     }
     /// <summary>
@@ -231,7 +241,14 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <summary>
     /// 是否具有工位。
     /// </summary>
-    public bool HasStation => Station is not null;
+    public bool HasConfiguration => _configuration is not null;
+    public long ConfigurationVersion => _configurationVersion;
+    protected long EditRevision => _revision;
+    public bool IsPreflight => _actionScope == FlowActionScope.Preflight;
+    public string PermissionCode => IsPreflight ? ApplicationPermissions.ProductionPreflight : ApplicationPermissions.StationFlow;
+    [Language.LocalizedProperty]
+    public string TrialRunToolTip => Language.LangService.Instance.GetValue(
+        IsPreflight ? "UiTrialRunPreflight" : "UiTrialRunThisStationRealHardware");
     /// <summary>
     /// 画布视口位置。
     /// </summary>
@@ -265,7 +282,7 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         var search = Search.Trim();
         Actions.Clear();
         // 名称来自特性，与 C# 类名不同；同时匹配稳定 Id、类名及界面当前语言的文案。
-        foreach (var descriptor in Services.Catalog.Actions.Where(a => !a.IsBoundary && (search.Length == 0
+        foreach (var descriptor in Services.Catalog.Actions.Where(a => !a.IsBoundary && a.SupportsScope(_actionScope) && (search.Length == 0
                      || a.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                      || a.Display.Contains(search, StringComparison.OrdinalIgnoreCase)
                      || a.Id.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -283,19 +300,40 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         if (_deviceInfo is not null) PropertyChangedEventManager.RemoveHandler(_deviceInfo, DeviceInfoChanged, "");
         _deviceInfo = station?.Info;
         if (_deviceInfo is not null) PropertyChangedEventManager.AddHandler(_deviceInfo, DeviceInfoChanged, "");
+        LoadConfiguration(station is not null ? station.FlowConfiguration ??= FlowConfiguration.CreateEmpty() : null);
+    }
+
+    public override void OnNavigatedTo(NavigationContext navigationContext)
+    {
+        if (IsPreflight) LoadCurrentPreflight();
+        else base.OnNavigatedTo(navigationContext);
+    }
+
+    protected void LoadCurrentPreflight()
+    {
+        var graph = _context.Condition?.PreflightFlow;
+        if (!ReferenceEquals(graph, _configuration)) LoadConfiguration(graph);
+        else RunCommand.NotifyCanExecuteChanged();
+    }
+
+    public override void OnNavigatedFrom(NavigationContext navigationContext) => StopRun();
+
+    private void LoadConfiguration(FlowConfiguration? configuration)
+    {
         StopRun();
-        _stationEpoch++;
+        _configurationVersion++;
+        RaisePropertyChanged(nameof(ConfigurationVersion));
+        RaisePropertyChanged(nameof(CanLocateRunSteps));
         IsRunPanelOpen = false;
         _validation?.Cancel();
         _revision++;
-        _configuration = null;
+        _configuration = configuration;
         SelectedNode = null; SelectedConnection = null; Nodes.Clear(); Connections.Clear(); Issues.Clear();
-        if (station is not null)
+        if (_configuration is not null)
         {
-            _configuration = station.FlowConfiguration ??= FlowConfiguration.CreateEmpty();
             _configuration.Nodes ??= new(); _configuration.Connections ??= new();
             foreach (var node in _configuration.Nodes.Where(n => n is not null))
-                Nodes.Add(new(node, Services.Catalog.Find(node.GetActionId()), Changed, Services.Catalog));
+                Nodes.Add(new(node, Services.Catalog.Find(node.GetActionId()), Changed, Services.Catalog, _actionScope));
             foreach (var edge in _configuration.Connections.Where(e => e is not null))
             {
                 var source = Nodes.FirstOrDefault(n => n.Model.Id == edge.SourceId);
@@ -306,9 +344,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
             RefreshSignalChoices();
             if (Services.Catalog.Diagnostics.Count > 0) Issues.Add(new(ActionCatalog.LoadErrorMessage));
         }
-        RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasStation));
+        RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasConfiguration));
         RunCommand.NotifyCanExecuteChanged();
-        Status = station is null ? Language.LangService.Instance.GetValue("UiSelectAStation") : "";
+        Status = configuration is null && !IsPreflight ? Language.LangService.Instance.GetValue("UiSelectAStation") : "";
         RefreshDeviceUses();
     }
     /// <summary>
@@ -340,6 +378,8 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         RefreshSignalChoices();
         _revision++;
         if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
+        else if (IsPreflight && ReferenceEquals(_configuration, _context.Condition?.PreflightFlow))
+            _context.NotifyPreflightConfigurationChanged();
         Issues.Clear();
         Status = "";
     }
@@ -351,9 +391,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <returns>创建的流程节点；无法添加时为 null。</returns>
     public FlowNodeViewModel? AddAction(FlowActionDescriptor descriptor, Point location)
     {
-        if (_configuration is null || IsPanTool || descriptor.IsBoundary) return null;
+        if (_configuration is null || IsPanTool || descriptor.IsBoundary || !descriptor.SupportsScope(_actionScope)) return null;
         var model = descriptor.CreateNode(location.X, location.Y);
-        var node = new FlowNodeViewModel(model, descriptor, Changed);
+        var node = new FlowNodeViewModel(model, descriptor, Changed, Services.Catalog, _actionScope);
         _configuration.Nodes.Add(model); Nodes.Add(node); SelectedNode = node; Changed();
         return node;
     }
@@ -410,6 +450,12 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         }
     }
 
+    private void OnStationParticipationChanged(object? sender, EventArgs e)
+    {
+        RefreshSignalChoices();
+        RunCommand.NotifyCanExecuteChanged();
+    }
+
     private void RefreshSignalChoices()
     {
         foreach (var parameter in Nodes.SelectMany(n => n.Parameters).Where(p => p.Descriptor.Metadata.OptionsSource == "flow.signals"))
@@ -422,7 +468,9 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     private IReadOnlyList<KeyValuePair<string, string>> BuildSignalChoices()
     {
         var result = new List<KeyValuePair<string, string>>();
-        foreach (var station in _context.Condition?.StationConditions ?? new())
+        var stations = _context.EnabledStations;
+        if (Station is { } current && !_context.IsStationEnabled(current)) stations = stations.Append(current);
+        foreach (var station in stations)
         foreach (var node in station.FlowConfiguration?.Nodes ?? new())
         {
             if (node.GetActionId() != WaitSignalAction.Id) continue;
@@ -457,13 +505,13 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
     /// <summary>
     /// 应用节点使用的 C# 脚本文本。
     /// </summary>
-    /// <param name="stationId">工位的稳定标识。</param>
+    /// <param name="configurationVersion">打开脚本时的画布版本。</param>
     /// <param name="nodeId">流程节点标识。</param>
     /// <param name="source">数据来源。</param>
     /// <returns>应用节点使用的 C# 脚本文本是否成功。</returns>
-    public bool ApplyScript(Guid stationId, Guid nodeId, string source)
+    public bool ApplyScript(long configurationVersion, Guid nodeId, string source)
     {
-        if (Station?.Id != stationId) return false;
+        if (!HasConfiguration || ConfigurationVersion != configurationVersion) return false;
         var node = Nodes.FirstOrDefault(n => n.Model.Id == nodeId && n.SupportsScript);
         if (node is null) return false;
         node.Script = source; return true;
@@ -481,13 +529,20 @@ public sealed partial class FlowConfigurationViewModel : StationPageViewModel
         _validation = cancellation; IsValidating = true;
         try
         {
-            var issues = await Task.Run(() => Services.Validator.Validate(snapshot, true, cancellation.Token), cancellation.Token);
-            if (_revision != revision) return;
-            Issues.Clear(); foreach (var issue in issues) Issues.Add(issue);
-            Status = issues.Count == 0 ? Language.LangService.Instance.GetValue("UiValidationPassedTheFlowIsReadyToRun") : Language.LangService.Instance.Format("Ui0IssuesFoundClickAnIssueToLocateIts", issues.Count);
+            var issues = await Task.Run(() => Services.Validator.Validate(snapshot, true, cancellation.Token, _actionScope), cancellation.Token);
+            ReportValidationIssues(revision, issues);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (_revision == revision) Status = Language.LangService.Instance.Format("UiValidationFailed0", Language.LangService.Instance.TranslateMessage(ex.Message)); }
         finally { IsValidating = false; if (_validation == cancellation) _validation = null; }
+    }
+
+    protected void ReportValidationIssues(long revision, IReadOnlyList<FlowIssue> issues)
+    {
+        if (_revision != revision) return;
+        Issues.Clear();
+        foreach (var issue in issues) Issues.Add(issue);
+        Status = issues.Count == 0 ? Language.LangService.Instance.GetValue("UiValidationPassedTheFlowIsReadyToRun")
+            : Language.LangService.Instance.Format("Ui0IssuesFoundClickAnIssueToLocateIts", issues.Count);
     }
 }

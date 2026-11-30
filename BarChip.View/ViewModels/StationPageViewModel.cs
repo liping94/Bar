@@ -15,6 +15,7 @@ public abstract class StationPageViewModel : BarChip.Share.Localization.Localize
 {
    protected AppContext Context { get; }
    private StationCondition? _station;
+   private bool _configurationEntry;
 
    /// <summary>
    /// 工位。
@@ -35,6 +36,10 @@ public abstract class StationPageViewModel : BarChip.Share.Localization.Localize
       // 包含已导航离开的页面；弱事件不会让配置根对象长期持有页面。
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
+      WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), (_, _) =>
+      {
+         if (!_configurationEntry && Station is { } station && !context.IsStationEnabled(station)) ClearStation(station.Id);
+      });
       WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(
          context, nameof(context.ActiveModelChanged), (_, _) =>
          {
@@ -66,11 +71,12 @@ public abstract class StationPageViewModel : BarChip.Share.Localization.Localize
    /// 接收导航参数并刷新当前页面的数据。
    /// </summary>
    /// <param name="navigationContext">导航上下文。</param>
-   public void OnNavigatedTo(NavigationContext navigationContext)
+   public virtual void OnNavigatedTo(NavigationContext navigationContext)
    {
       try
       {
          var station = StationNavigation.Resolve(Context, navigationContext.Parameters);
+         _configurationEntry = StationNavigation.IsConfigurationEntry(navigationContext.Parameters);
          Station = station;
          OnStationChanged(station);
       }

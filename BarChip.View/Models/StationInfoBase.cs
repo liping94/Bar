@@ -8,6 +8,8 @@ namespace BarChip.View.Models;
 public class StationInfoBase : BindableBase
 {
    public string? Description { get; set => SetProperty(ref field, value); }
+   /// <summary>工位是否参与当前型号的生产和日常操作。</summary>
+   public bool IsEnabled { get; set => SetProperty(ref field, value); } = true;
    public string? Prefix { get; set => SetProperty(ref field, value); }
    public int Index
    {

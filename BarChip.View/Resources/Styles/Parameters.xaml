@@ -242,7 +242,22 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{loc:Format Key=UiPrefix0, Value={Binding Info.Prefix}}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Info.Prefix}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
+                                                <TextBlock
+                                                    TextTrimming="CharacterEllipsis"
+                                                    ToolTip="{Binding Info.Prefix}"
+                                                    FontSize="11"
+                                                    Foreground="{TemplateBinding Foreground}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
+                                                            <Setter Property="Text" Value="{loc:Format Key=UiPrefix0, Value={Binding Info.Prefix}}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Info.IsEnabled}" Value="False">
+                                                                    <Setter Property="Text" Value="{DynamicResource UiStationDisabled}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                                 <TextBlock Grid.Column="1" Text="{loc:Format Key=UiIndex0, Value={Binding Info.Index}}" FontSize="11" Foreground="{TemplateBinding Foreground}"/>
                                             </Grid>
                                         </Grid>

@@ -21,7 +21,8 @@ public sealed partial class ProductionResultStore
                 OrderBy = run => run.StartedAt!
             }, run =>
             {
-                var scopeId = run.ExpectedStations.Count == 1 ? run.ExpectedStations[0].StationId : Guid.Empty;
+                var scopeId = run.ExpectedStations.Count == 1 && run.Independent != false
+                    ? run.ExpectedStations[0].StationId : Guid.Empty;
                 var key = (run.BarId, scopeId);
                 var completed = run.State == "Completed";
                 if (!latest.TryGetValue(key, out var previous) || completed || !previous.Completed)

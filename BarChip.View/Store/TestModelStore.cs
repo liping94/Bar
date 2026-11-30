@@ -196,14 +196,35 @@ public sealed class TestModelStore(string? root = null)
     }
 
     /// <summary>片段更新保留其它模块在同一计划中保存的内容。</summary>
-    public async Task SaveConditionAsync(Guid id, ProcessCondition condition)
+    public Task SaveConditionAsync(Guid id, ProcessCondition condition, bool preservePreflight = false)
     {
-        var snapshot = JToken.Parse(JsonConvert.SerializeObject(condition, JsonSettings));
+        var snapshot = JObject.FromObject(condition, JsonSerializer.Create(JsonSettings));
+        return UpdateConditionAsync(id, document =>
+        {
+            if (preservePreflight && document["Condition"]?[nameof(ProcessCondition.PreflightFlow)] is { Type: JTokenType.Object } saved)
+                snapshot[nameof(ProcessCondition.PreflightFlow)] = saved.DeepClone();
+            document["Condition"] = snapshot;
+        });
+    }
+
+    internal Task SavePreflightAsync(Guid id, FlowConfiguration graph)
+    {
+        var snapshot = JObject.FromObject(graph, JsonSerializer.Create(JsonSettings));
+        return UpdateConditionAsync(id, document =>
+        {
+            if (document["Condition"] is not JObject condition)
+                throw new InvalidDataException("测试计划缺少参数配置。");
+            condition[nameof(ProcessCondition.PreflightFlow)] = snapshot;
+        });
+    }
+
+    private async Task UpdateConditionAsync(Guid id, Action<JObject> update)
+    {
         await _gate.WaitAsync();
         try
         {
             await EnsureCatalogUnlockedAsync();
-            await TestPlanFile.UpdateAsync(PlanPath(FindPlan(id)), document => document["Condition"] = snapshot);
+            await TestPlanFile.UpdateAsync(PlanPath(FindPlan(id)), update);
         }
         finally { _gate.Release(); }
     }
@@ -370,6 +391,7 @@ public sealed class TestModelStore(string? root = null)
             target.OperationCondition.SlotsPerColumn = run.SlotsPerColumn;
             target.OperationCondition.MagazineTypes = run.MagazineTypes;
             target.OperationCondition.SelectedMagazineTypeId = run.SelectedMagazineTypeId;
+            target.PreflightFlow = detached.PreflightFlow;
         }
         if (!modules.HasFlag(ModelCopyModule.Stations)) return target;
         foreach (var old in detached.StationConditions)
@@ -378,6 +400,7 @@ public sealed class TestModelStore(string? root = null)
             {
                 Id = Guid.NewGuid(),
                 Info = new StationInfo { Description = old.Info?.Description, Prefix = old.Info?.Prefix, Index = old.Info?.Index ?? 0,
+                    IsEnabled = old.Info?.IsEnabled ?? true,
                     LabelColor = old.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
                     DeviceBindings = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.DeviceBindings.ToList() ?? new() : new() }
             };

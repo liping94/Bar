@@ -23,7 +23,6 @@
     hc:WindowAttach.IsDragElement="True"
     MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea},Path=Height}"
     WindowStartupLocation="CenterScreen"
-    hc:Dialog.Token="HomePage"
     Title="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
     Style="{StaticResource ShadowWindow}"
     Background="{DynamicResource AppBackgroundBrush}">
@@ -44,7 +43,9 @@
             Source="/BarChip.View;component/Resources/Scopes/HomePage.xaml" />
     </Window.Resources>
     <Grid>
-        <hc:DialogContainer>
+        <!-- 将遮罩和禁用状态限制在主内容区，外层 Growl 仍能接收点击。 -->
+        <hc:DialogContainer
+            hc:Dialog.Token="HomePage">
             <Grid
                 Background="{DynamicResource AppBackgroundBrush}">
                 <Grid.RowDefinitions>
@@ -547,7 +548,6 @@
                 </TextBlock>
             </Grid>
         </hc:DialogContainer>
-        <!-- 提示宿主放在对话框装饰层之外，弹窗打开后仍可显示和操作确认提示。 -->
         <StackPanel
             Panel.ZIndex="100"
             VerticalAlignment="Center"

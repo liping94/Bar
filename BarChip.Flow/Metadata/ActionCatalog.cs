@@ -149,6 +149,7 @@ public sealed class FlowActionDescriptor
     /// 是否为开始或结束节点。
     /// </summary>
     public bool IsBoundary => ActionType == typeof(StartAction) || ActionType == typeof(EndAction);
+    public bool SupportsScope(FlowActionScope scope) => (Metadata.Scope & scope) == scope;
     /// <summary>
     /// 配置参数。
     /// </summary>

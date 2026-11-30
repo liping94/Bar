@@ -13,7 +13,9 @@ public static class ApplicationPermissions
       Calibration = "System.Calibration", Accounts = "Security.Permissions",
       Users = Accounts + ".Users", Roles = Accounts + ".Roles",
       StationParameters = Parameters + ".Station", TemplateCsv = Parameters + ".TemplateCsv",
-      StationConfiguration = "Test.StationConfiguration", LogQuery = "Diagnostics.LogQuery";
+      StationFlow = Parameters + ".Flow", ProductionPreflight = Parameters + ".Preflight",
+      PlanConfiguration = "Test.PlanConfiguration", StationConfiguration = "Test.StationConfiguration",
+      LogQuery = "Diagnostics.LogQuery";
 
    /// <summary>
    /// 页面。
@@ -51,7 +53,9 @@ public static class ApplicationPermissions
          new Page(Parameters + ".Qualification", BarChip.Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
          new Page(Parameters + ".Classification", BarChip.Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
          new Page(Parameters + ".Curves", BarChip.Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
-         new Page(Parameters + ".Flow", BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView"),
+         new Page(StationFlow, BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView") }),
+      new Group(PlanConfiguration, BarChip.Language.LangService.Instance.GetValue("HpPlanConfiguration"), "PlanConfigurationView", new[] {
+         new Page(ProductionPreflight, BarChip.Language.LangService.Instance.GetValue("TsvMenuPreflight"), "ProductionPreflightView"),
          new Page(TemplateCsv, BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
       new Group(Settings, BarChip.Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
          new Page(Settings + ".Hardware", BarChip.Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", BarChip.Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
@@ -84,7 +88,7 @@ public static class ApplicationPermissions
    {
       // 工位结构页沿用当前工位参数的叶子权限目录。
       StationConfiguration => Leaves(StationParameters),
-      StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != TemplateCsv),
+      StationParameters => Groups.First(g => g.Code == Parameters).Pages,
       _ => Groups.FirstOrDefault(g => g.Code == code)?.Pages ?? Pages.Where(p => p.Code == code)
    };
 
@@ -102,16 +106,17 @@ public static class ApplicationPermissions
             parent = new ModuleDefinition("builtin:" + group.Code, group.Code, group.Name, ModuleType.Page, NavigationTarget: group.View);
             store.UpsertModule(parent); existing.Add(parent.Code, parent);
          }
-         foreach (var page in group.Pages.Where(p => p.Code != group.Code))
+         foreach (var (page, index) in group.Pages.Select((page, index) => (page, index)).Where(item => item.page.Code != group.Code))
          {
             if (existing.TryGetValue(page.Code, out var current))
             {
-               if (current.Id == "builtin:" + page.Code && (current.Name != page.Name || current.SortOrder != Array.IndexOf(group.Pages.ToArray(), page)))
-                  store.UpsertModule(current with { Name = page.Name, SortOrder = Array.IndexOf(group.Pages.ToArray(), page) });
+               // 菜单调整时移动内置权限节点，继续使用相同的 ID 和直接授权规则。
+               if (current.Id == "builtin:" + page.Code && (current.ParentId != parent.Id || current.Name != page.Name || current.SortOrder != index))
+                  store.UpsertModule(current with { ParentId = parent.Id, Name = page.Name, SortOrder = index });
                continue;
             }
             var module = new ModuleDefinition("builtin:" + page.Code, page.Code, page.Name, ModuleType.Page,
-               parent.Id, page.View, SortOrder: Array.IndexOf(group.Pages.ToArray(), page), IsEnabled: page.Available);
+               parent.Id, page.View, SortOrder: index, IsEnabled: page.Available);
             store.UpsertModule(module); existing.Add(module.Code, module);
          }
       }

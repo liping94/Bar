@@ -159,7 +159,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 ## 8. CSV 模板配置的实现原理
 
-从「测试参数 → 模板配置」打开原生 WPF 工作台。界面按 [CSV 模板原型](BarChip.View/Prototype/CsvTemplate/index.html) 布局。
+从「计划配置 → CSV 模板」打开原生 WPF 工作台。界面按 [CSV 模板原型](BarChip.View/Prototype/CsvTemplate/index.html) 布局。
 
 ### 8.1 编辑规则与输出模板分离
 

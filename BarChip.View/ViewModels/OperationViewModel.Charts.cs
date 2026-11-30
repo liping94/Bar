@@ -17,6 +17,7 @@ public partial class OperationViewModel
          RebuildStationChartRows();
       }
    } = 2;
+   public double StationChartMinimumWidth { get; private set => SetProperty(ref field, value); } = 350;
    public OperationStationViewModel? FocusedChartStation
    {
       get;
@@ -24,18 +25,37 @@ public partial class OperationViewModel
       {
          if (!SetProperty(ref field, value)) return;
          RaisePropertyChanged(nameof(IsStationChartFocused));
+         UpdateStationChartMinimumWidth();
          RebuildStationChartRows();
       }
    }
    public bool IsStationChartFocused => FocusedChartStation is not null;
    public int ChartStationCount => Stations.Count(s => s.ChartGroups.Count > 0);
-   public int VisibleStationColumnCount => FocusedChartStation is null ? Math.Max(1, Math.Min(StationChartColumnCount, ChartStationCount)) : 1;
+   public int VisibleStationColumnCount
+   {
+      get
+      {
+         if (FocusedChartStation is not null) return 1;
+         // 四个工位放不下整排时，优先组成两排等宽卡片。
+         if (ChartStationCount == 4 && StationChartColumnCount == 3) return 2;
+         return Math.Max(1, Math.Min(StationChartColumnCount, ChartStationCount));
+      }
+   }
    [RelayCommand]
    private void ToggleStationChartFocus(OperationStationViewModel? station)
    {
       if (station is { ChartGroups.Count: > 0 } && Stations.Contains(station))
          FocusedChartStation = ReferenceEquals(FocusedChartStation, station) ? null : station;
    }
+   private void UpdateStationChartMinimumWidth()
+   {
+      IEnumerable<OperationStationViewModel> stations = FocusedChartStation is { } focused ? new[] { focused } : Stations;
+      var yAxes = stations.SelectMany(station => station.Charts)
+         .Select(chart => chart.ConfigurationSnapshot?.Axes.Count(axis => axis.Visible
+            && axis.Direction == Models.PlotAxisDirection.Y) ?? 1).DefaultIfEmpty(1).Max();
+      StationChartMinimumWidth = 350 + Math.Max(0, yAxes - 1) * 24;
+   }
+
    private void RebuildStationChartRows()
    {
       if (FocusedChartStation is not null && (!Stations.Contains(FocusedChartStation) || FocusedChartStation.ChartGroups.Count == 0)) FocusedChartStation = null;

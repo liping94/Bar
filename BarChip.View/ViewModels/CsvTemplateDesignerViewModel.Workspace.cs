@@ -104,7 +104,7 @@ public partial class CsvTemplateDesignerViewModel
     private void RefreshFieldChoices()
     {
         _fields = _definition.GetFields().ToDictionary(field => field.Key, StringComparer.Ordinal);
-        var fields = _fields.Values.Select(ToWorkspaceField).ToArray();
+        var fields = _fields.Values.Where(field => _catalog.IsStationAvailable(field.StationId)).Select(ToWorkspaceField).ToArray();
         var previousPreamble = SelectedPreambleField?.Id;
         _refreshingFieldChoices = true;
         try
@@ -149,8 +149,9 @@ public partial class CsvTemplateDesignerViewModel
     {
         var query = SearchText.Trim();
         var filtering = query.Length > 0 || SelectedFieldFilter != "all";
-        var firstStation = _fields.Values.FirstOrDefault(field => field.StationId is not null)?.GroupKey;
-        var visible = _fields.Values.GroupBy(field => field.GroupKey)
+        var available = _fields.Values.Where(field => _catalog.IsStationAvailable(field.StationId)).ToArray();
+        var firstStation = available.FirstOrDefault(field => field.StationId is not null)?.GroupKey;
+        var visible = available.GroupBy(field => field.GroupKey)
             .Select(group =>
             {
                 var fields = group.Select(field =>

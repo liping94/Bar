@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>总流程控制 · PSS BAR</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 13px/1.5 "Microsoft YaHei UI", Inter, "Segoe UI", sans-serif;
+      --app: #181818;
+      --chrome: #141414;
+      --surface: #222222;
+      --control: #303030;
+      --hover: #3a3a3a;
+      --selected: #25364c;
+      --accent: #2f6fc2;
+      --ink: #e8e8ea;
+      --muted: #b5b5b9;
+      --accent-text: #8cbcf8;
+      --line: #a3a9b2;
+      --grid: #363636;
+      --success: #4ade80;
+      --warn: #fbbf24;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--app); color: var(--ink); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 15px; font-weight: 650; }
+    h2 { font-size: 15px; }
+    button, select, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; min-width: 0; border: 0; background: var(--control); border-radius: 5px; }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { cursor: default; opacity: .42; }
+    button[aria-pressed="true"]:not(.port) { background: var(--selected); color: var(--accent-text); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+    button.primary { background: var(--accent); color: white; min-height: 34px; padding: 0 16px; }
+    button.primary:hover:not(:disabled) { background: #3576c4; }
+    .plain { width: 30px; height: 30px; padding: 0; background: transparent; display: grid; place-items: center; }
+    .plain canvas { pointer-events: none; }
+    input:not([type=checkbox]), select, textarea { width: 100%; height: 33px; border: 0; border-radius: 4px; padding: 0 8px; background: var(--control); }
+    input[type=checkbox] { accent-color: var(--accent); }
+    small, .muted { color: var(--muted); }
+    .mono { font-family: "IBM Plex Mono", Consolas, monospace; }
+    .icon { display: inline-block; width: 17px; height: 17px; vertical-align: middle; flex: none; color: inherit; }
+    .appbar { height: 40px; background: var(--chrome); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 13px; }
+    .brand { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .brand-mark { display: grid; place-items: center; width: 21px; height: 21px; color: #c7e0ff; background: #25466e; border-radius: 4px; }
+    .plan { font-size: 12px; color: var(--muted); }
+    .plan strong { color: var(--ink); margin-left: 7px; }
+    .shell { display: grid; grid-template-columns: 146px minmax(0, 1fr); min-height: calc(100dvh - 40px); }
+    .nav { padding: 9px 7px; background: var(--chrome); }
+    .nav button { display: flex; align-items: center; gap: 9px; width: 100%; margin-bottom: 5px; min-height: 37px; padding: 0 9px; background: transparent; text-align: left; }
+    .nav button[aria-current="page"] { background: var(--selected); color: #deeafb; }
+    .workspace { min-width: 0; padding: 12px 20px 14px; }
+    .heading { min-height: 37px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .heading .tab { background: var(--selected); color: #deeafb; padding: 7px 13px; border-radius: 5px; }
+    .heading-controls { display: flex; gap: 9px; align-items: center; }
+    #dirty { color: var(--warn); }
+    .editor { position: relative; min-width: 0; height: calc(100dvh - 124px); min-height: 420px; display: flex; flex-direction: column; }
+    .canvas-frame { position: relative; background: var(--surface); border-radius: 8px; overflow: hidden; min-height: 245px; flex: 1; }
+    .viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; background-image: radial-gradient(circle, var(--grid) 0.68px, transparent 0.85px); background-size: 24px 24px; }
+    .viewport.pan { cursor: grab; }
+    .viewport.pan:active { cursor: grabbing; }
+    .viewport.wiring { cursor: crosshair; }
+    .wires { width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none; }
+    .node-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+    .node { position: absolute; touch-action: none; user-select: none; }
+    .node-body { position: absolute; inset: 9px; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px; align-items: center; padding: 12px; background: var(--control); border-radius: 8px; cursor: move; outline-offset: 2px; }
+    .node-body:hover { background: #373737; }
+    .node.selected .node-body { background: var(--selected); }
+    .node.selected .node-body::before { content: ""; position: absolute; inset: 9px auto 9px 0; width: 3px; border-radius: 2px; background: var(--accent-text); }
+    .node-body .icon { width: 20px; height: 20px; }
+    .node-name, .node-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .node-name { font-size: 13px; font-weight: 650; }
+    .node-subtitle { font-size: 11px; margin-top: 4px; color: var(--muted); }
+    [data-tone=running] { color: var(--accent-text); }
+    [data-tone=pass] { color: var(--success); }
+    [data-tone=condition], [data-tone=stop] { color: var(--warn); }
+    [data-tone=fail] { color: var(--danger); }
+    .port { position: absolute; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; background: transparent !important; transform: translate(-50%, -50%); cursor: crosshair; z-index: 1; padding: 0; }
+    .port:hover { filter: brightness(1.3); }
+    .port[data-port=input] { left: 9px; top: 50%; }
+    .port[data-port=success], .port[data-port=condition] { left: calc(100% - 9px); }
+    .port[data-port=success] { top: 50%; color: var(--accent-text); }
+    .port[data-port=success].positive { top: 30%; color: var(--success); }
+    .port[data-port=condition] { top: 70%; color: var(--warn); }
+    .port[data-port=error] { left: 50%; top: calc(100% - 8px); color: var(--danger); }
+    .port::before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+    .port[data-port=input]::before { background: var(--surface); border: 1.5px solid var(--line); }
+    .port[data-port=input].connected::before { background: var(--line); }
+    .port[data-port=success]:not(.positive)::before { width: 9px; border-radius: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+    .port[data-port=error]::before { width: 6px; height: 6px; border-radius: 1px; transform: rotate(45deg); }
+    .port.armed::before { outline: 2px solid white; outline-offset: 3px; }
+    .resize { display: none; width: 15px; height: 15px; position: absolute; right: 4px; bottom: 3px; cursor: nwse-resize; background: transparent; padding: 0; }
+    .resize::after { content: ""; width: 6px; height: 6px; display: block; margin: auto; border-right: 1px solid var(--accent-text); border-bottom: 1px solid var(--accent-text); }
+    .node.selected .resize { display: block; }
+    .floating { background: var(--app); border-radius: 8px; box-shadow: 0 3px 16px #0007; }
+    .drawer { position: absolute; z-index: 2; top: 12px; bottom: 64px; display: flex; flex-direction: column; min-width: 0; }
+    .drawer.left { left: 12px; width: 220px; padding: 10px 12px; }
+    .drawer.right { right: 12px; width: 280px; padding: 12px 16px; overflow: auto; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex: none; }
+    .drawer.left .drawer-head h2 { margin-left: 2px; color: var(--muted); font-size: 11px; }
+    .action-list { display: grid; gap: 6px; align-content: start; min-height: 0; margin-top: 10px; overflow: auto; }
+    .action { min-height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 9px; text-align: left; }
+    .usage { margin-top: auto; padding: 8px 9px; background: var(--surface); border-radius: 5px; }
+    .usage small { display: block; margin-top: 4px; }
+    .properties { display: grid; gap: 13px; padding-bottom: 4px; }
+    .properties label { display: grid; gap: 5px; }
+    .properties .check { display: flex; align-items: center; gap: 7px; }
+    .properties button { width: 100%; min-height: 32px; }
+    .properties .field-error { font-size: 11px; color: var(--danger); }
+    .toolbar { position: absolute; z-index: 3; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 2px; padding: 6px; }
+    .toolbar .plain.run { color: var(--success); }
+    .toolbar .plain.stop { color: var(--danger); }
+    .zoom { min-width: 39px; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums; }
+    .runpanel { margin-top: 9px; min-height: 155px; max-height: 206px; height: 180px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: 9px 12px; background: var(--surface); border-radius: 8px; }
+    .run-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .run-head .inline { display: flex; align-items: center; gap: 8px; }
+    .run-head select { min-width: 145px; height: 28px; }
+    .run-summary { min-height: 22px; }
+    .run-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 9px; min-height: 0; }
+    .steps, .logs { margin: 0; padding: 4px 6px; overflow: auto; background: var(--app); border-radius: 5px; }
+    .steps button { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; text-align: left; min-height: 24px; background: transparent; padding: 2px 4px; }
+    .steps small { white-space: nowrap; }
+    .logs { font: 11px/1.55 Consolas, "Microsoft YaHei UI", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .issues { display: flex; flex-wrap: wrap; gap: 4px; max-height: 70px; overflow: auto; padding-top: 5px; }
+    .issues button { padding: 3px 6px; color: var(--warn); text-align: left; }
+    .operation { background: var(--surface); border-radius: 8px; padding: 12px; }
+    .operation-controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+    .operation-controls label { display: grid; gap: 4px; }
+    .operation-controls button { min-height: 33px; padding: 0 10px; }
+    .jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 10px; margin-top: 12px; }
+    .job { padding: 11px; background: var(--app); border-radius: 6px; }
+    .job header { display: flex; justify-content: space-between; align-items: center; gap: 9px; margin-bottom: 7px; }
+    .job li { margin-bottom: 3px; overflow-wrap: anywhere; }
+    .job ul { list-style: none; margin: 0; padding: 0; }
+    dialog { width: min(720px, calc(100% - 22px)); max-height: calc(100% - 28px); padding: 14px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); box-shadow: 0 10px 60px #0009; }
+    dialog::backdrop { background: #0009; }
+    dialog p { margin: 6px 0 10px; color: var(--muted); }
+    dialog textarea { display: block; min-height: 225px; max-height: min(54vh, 550px); resize: vertical; padding: 10px; line-height: 1.6; tab-size: 4; }
+    dialog footer { display: flex; gap: 8px; justify-content: end; margin-top: 10px; }
+    dialog footer button { min-height: 33px; padding: 0 12px; }
+    #notice { position: fixed; z-index: 4; right: 16px; bottom: 16px; width: max-content; max-width: calc(100% - 32px); padding: 9px 13px; border-radius: 5px; background: var(--selected); color: #deeafb; box-shadow: 0 3px 18px #0008; }
+    @media (max-width: 880px) {
+      .shell { grid-template-columns: 105px minmax(0, 1fr); }
+      .workspace { padding-inline: 10px; }
+      .drawer.left { width: 170px; }
+      .drawer.right { width: 230px; }
+    }
+    @media (max-width: 630px) {
+      .shell { display: block; }
+      .nav { display: flex; padding: 2px 8px; gap: 4px; }
+      .nav button { width: auto; margin: 0; }
+      .workspace { padding: 7px; }
+      .editor { height: calc(100dvh - 143px); min-height: 485px; }
+      .drawer.left, .drawer.right { width: min(220px, 61vw); }
+      .toolbar { width: min(365px, calc(100% - 16px)); flex-wrap: wrap; bottom: 8px; gap: 0; padding: 3px; }
+      .toolbar .plain { width: 26px; height: 29px; }
+      .drawer { bottom: 82px; }
+      .run-body { grid-template-columns: 110px minmax(0, 1fr); }
+      .run-head select { min-width: 0; }
+      .plan span { display: none; }
+    }
+    .handle-layer { position: absolute; inset: 0; pointer-events: none; }
+    .reconnect { position: absolute; transform: translate(-50%, -50%); width: 11px; height: 11px; pointer-events: auto; background: var(--accent-text); border: 2px solid var(--surface); border-radius: 50%; padding: 0; cursor: crosshair; }
+    .reconnect:hover:not(:disabled) { background: white; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">▥</span>PSS BAR</div>
+    <div class="plan"><span>当前测试计划</span><strong>标准 Bar 测试</strong></div>
+  </header>
+  <div class="shell">
+    <nav class="nav" aria-label="主导航">
+      <button type="button" data-page="operation"><canvas class="icon" data-icon="run" aria-hidden="true"></canvas>测试操作</button>
+      <button type="button" data-page="editor" aria-current="page"><canvas class="icon" data-icon="properties" aria-hidden="true"></canvas>测试参数</button>
+    </nav>
+
+    <main class="workspace">
+      <section id="editor-page" aria-labelledby="editor-title">
+        <header class="heading">
+          <h1 class="tab" id="editor-title">总流程控制</h1>
+          <div class="heading-controls"><small id="dirty" hidden>未保存</small><button id="save" class="primary" type="button">保存全部</button></div>
+        </header>
+        <div class="editor">
+          <div class="canvas-frame" id="frame">
+            <div class="viewport" id="viewport" aria-label="流程画布" tabindex="0">
+              <canvas class="wires" id="wires" aria-hidden="true"></canvas>
+              <div class="node-layer" id="nodes"></div>
+              <div class="handle-layer" id="handles">
+                <button class="reconnect" data-reconnect="source" type="button" title="拖动更换起点" aria-label="拖动更换起点" hidden></button>
+                <button class="reconnect" data-reconnect="target" type="button" title="拖动更换终点" aria-label="拖动更换终点" hidden></button>
+              </div>
+            </div>
+            <aside class="drawer left floating" id="library" aria-labelledby="library-title">
+              <header class="drawer-head"><h2 id="library-title">动作库</h2><button class="plain" data-command="library" type="button" title="收起动作库" aria-label="收起动作库"></button></header>
+              <input id="search" placeholder="搜索名称和用途" aria-label="搜索名称和用途" type="search">
+              <div class="action-list" id="actions"></div>
+              <div class="usage"><strong>用途</strong><small id="usage">选择动作查看用途，拖到画布添加。</small></div>
+            </aside>
+            <aside class="drawer right floating" id="inspector" aria-labelledby="inspector-title" hidden>
+              <header class="drawer-head"><h2 id="inspector-title">节点属性</h2><button class="plain" data-command="properties" type="button" title="收起节点属性" aria-label="收起节点属性"></button></header>
+              <div class="properties" id="fields"></div>
+            </aside>
+            <div class="toolbar floating" id="toolbar" role="group" aria-label="流程编辑工具"></div>
+          </div>
+          <section class="runpanel" id="run-panel" aria-labelledby="run-title" hidden>
+            <header class="run-head">
+              <h2 id="run-title">试运行</h2>
+              <div class="inline">
+                <select id="trial-scene" aria-label="模拟场景"></select>
+                <button class="plain" data-command="logs" type="button" title="收起试运行日志" aria-label="收起试运行日志"></button>
+              </div>
+            </header>
+            <p class="run-summary" id="run-summary" role="status">尚未试运行。</p>
+            <div class="run-body"><div class="steps" id="steps"></div><pre class="logs" id="logs"></pre></div>
+          </section>
+          <div class="issues" id="issues" hidden></div>
+        </div>
+      </section>
+
+      <section id="operation-page" aria-labelledby="operation-title" hidden>
+        <header class="heading"><h1 id="operation-title">测试操作</h1><button class="primary" type="button" data-page="editor">总流程控制</button></header>
+        <div class="operation">
+          <div class="operation-controls">
+            <label>运行模式<select id="mode"><option value="line">整线依次</option><option value="independent">工位独立</option></select></label>
+            <label id="scope-row" hidden>启动范围<select id="scope"><option value="all">全部工位</option><option value="s1">工位 01</option><option value="s2">工位 02</option></select></label>
+            <label>模拟场景<select id="production-scene"></select></label>
+            <button id="start" type="button" class="primary">模拟开始</button>
+            <button id="cancel" data-command="stop" type="button" disabled>停止</button>
+          </div>
+          <p id="production-summary" class="run-summary" role="status"></p>
+          <div class="jobs" id="jobs"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="script-dialog" aria-labelledby="script-title">
+    <h2 id="script-title">编辑 C# 脚本</h2>
+    <p>HTML 保存脚本草稿。C# 编译与运行由 WPF 项目的脚本服务负责。</p>
+    <textarea id="script-text" class="mono" aria-label="C# 脚本" spellcheck="false"></textarea>
+    <footer><button type="button" id="script-cancel">取消</button><button type="button" id="script-apply" class="primary">应用脚本</button></footer>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const viewport = byId('viewport');
+    const wireCanvas = byId('wires');
+    const wireContext = wireCanvas.getContext('2d');
+    const nodeLayer = byId('nodes');
+    const key = 'bar.preflight.flow-graph.demo.v1';
+    const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const icon = name => `<canvas class="icon" data-icon="${name}" aria-hidden="true"></canvas>`;
+    const geometry = {
+      library: 'M2 2H8V8H2ZM12 2H18V8H12ZM2 12H8V18H2ZM12 12H18V18H12Z',
+      select: 'M3 1L17 11 10 12 7 18Z',
+      pan: 'M5 10V5Q5 3 7 4V9 2Q9 0 10 2V9 3Q12 1 13 3V10 5Q15 3 16 5V13Q16 19 10 19Q7 19 5 16L1 11Q0 9 2 9L5 12',
+      validate: 'M2 10L7 15 18 4', run: 'M4 2L18 10 4 18Z', stop: 'M3 3H17V17H3Z',
+      logs: 'M2 3H18V17H2ZM5 7H15M5 10H15M5 13H11',
+      delete: 'M2 4H18M7 4V1H13V4M4 4L5 18H15L16 4M8 7V15M12 7V15',
+      minus: 'M3 10H17', plus: 'M3 10H17M10 3V17',
+      reset: 'M3 8A7 7 0 1 1 4 15M3 2V8H9',
+      fit: 'M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13M6 6H14V14H6Z',
+      properties: 'M2 4H18M2 10H18M2 16H18M6 1V7M14 7V13M8 13V19',
+      close: 'M4 4L16 16M16 4L4 16',
+      hardware: 'M4 7H16V13H4ZM1 10H4M16 10H19M8 7V3M12 7V3M8 13V17M12 13V17',
+      temperature: 'M8 4A2 2 0 0 1 12 4V12A4 4 0 1 1 8 12ZM10 7V15',
+      fixture: 'M3 3H17V17H3ZM3 10H17M10 3V17',
+      log: 'M4 2H13L17 6V18H4ZM13 2V6H17M7 10H14M7 14H14',
+      block: 'M6 2H14L18 6V14L14 18H6L2 14V6ZM6 6L14 14M14 6L6 14'
+    };
+    const paths = Object.fromEntries(Object.entries(geometry).map(([name, path]) => [name, new Path2D(path)]));
+
+    function paintIcons(root) {
+      for (const image of root.querySelectorAll('canvas[data-icon]')) {
+        const ratio = devicePixelRatio;
+        const name = image.dataset.icon;
+        image.width = image.height = Math.ceil(20 * ratio);
+        const c = image.getContext('2d');
+        c.scale(ratio, ratio);
+        c.fillStyle = c.strokeStyle = getComputedStyle(image).color;
+        c.lineWidth = 1.45;
+        c.lineCap = c.lineJoin = 'round';
+        if (['library', 'select', 'run', 'stop'].includes(name)) c.fill(paths[name]);
+        else c.stroke(paths[name]);
+      }
+    }
+
+    const tools = [
+      ['library', '动作库'], ['select', '指针 · 选择与编辑'], ['pan', '平移画布'],
+      ['validate', '校验流程'], ['run', '试运行'], ['stop', '停止试运行'],
+      ['logs', '试运行状态和日志'], ['delete', '删除所选节点或连线'],
+      ['minus', '缩小'], ['zoom', ''], ['plus', '放大'], ['reset', '重置视图'], ['fit', '适应全部节点'], ['properties', '节点属性']
+    ];
+    const stations = [
+      { id: 's1', name: '工位 01', actual: 25.2, min: 24, max: 26, device: '源表 · smu_a' },
+      { id: 's2', name: '工位 02', actual: 45.4, min: 43, max: 47, device: '光谱仪 · osa_a' }
+    ];
+    const scenarios = [
+      ['temperature', '工位 02 温度超限'], ['device', '工位 02 设备离线'], ['error', '设备读取异常'],
+      ['fixture', '工位 02 夹具 B 未到位'], ['ready', '全部正常']
+    ];
+    const options = (items, current) => items.map(([value, label]) => `<option value="${esc(value)}" ${String(value) === String(current) ? 'selected' : ''}>${esc(label)}</option>`).join('');
+    const pass = detail => ({ port: 'success', detail });
+    const fail = detail => ({ port: 'condition', detail });
+    const end = detail => ({ port: 'stop', detail });
+
+    // Demo Action descriptors follow the project's metadata and output-port model.
+    const catalog = new Map();
+    function registerAction(action) {
+      if (catalog.has(action.id)) throw new Error(`重复的 ActionId · ${action.id}`);
+      catalog.set(action.id, action);
+    }
+    registerAction({ id: 'builtin.start', label: '开始', kind: 'Start', icon: 'run', description: '启动时执行初始化和准备处理。', fields: [], run: () => pass('已取得本次启动快照') });
+    registerAction({ id: 'builtin.end', label: '结束', kind: 'End', icon: 'stop', description: '正常到达结束时执行收尾处理。', fields: [], run: () => pass('结束 Action 已执行') });
+    registerAction({
+      id: 'preflight.hardware', label: '硬件连接', condition: true, icon: 'hardware', description: '检查参与工位所需设备的连接状态。',
+      fields: [{ id: 'Scope', label: '检查范围', value: 'required', choices: [['required', '流程所需设备'], ['bound', '工位全部绑定设备']] }],
+      run(ctx, params) {
+        if (ctx.scene === 'error') throw new Error('连接状态读取失败');
+        if (ctx.scene === 'device' && ctx.stations.some(station => station.id === 's2')) return fail('工位 02 光谱仪 · osa_a 离线');
+        return pass(ctx.stations.map(station => `${station.name} ${params.Scope === 'required' ? station.device + ' 已连接' : '绑定设备均已连接'}`).join('，'));
+      }
+    });
+    registerAction({
+      id: 'preflight.temperature', label: '温度检查', condition: true, icon: 'temperature', description: '读取温度并与工位温度条件的允许范围比较。',
+      fields: [{ id: 'Probe', label: '采样来源', value: 'controller', choices: [['controller', '工位温控器'], ['stage', '载台探头']] }],
+      run(ctx, params) {
+        const readings = ctx.stations.map(station => {
+          const actual = (ctx.scene === 'temperature' && station.id === 's2' ? 49.2 : station.actual) + (params.Probe === 'stage' ? 0.1 : 0);
+          return { ...station, actual, text: `${station.name} 实测 ${actual.toFixed(1)} °C，允许 ${station.min.toFixed(1)}–${station.max.toFixed(1)} °C` };
+        });
+        const outside = readings.find(reading => reading.actual < reading.min || reading.actual > reading.max);
+        return outside ? fail(outside.text) : pass(readings.map(reading => reading.text).join(' · '));
+      }
+    });
+    registerAction({
+      id: 'custom.fixture-ready', label: '夹具到位', condition: true, icon: 'fixture', description: '自定义 Action 示例。检查指定通道的夹具，可多次添加。',
+      fields: [{ id: 'Channel', label: '夹具通道', value: 'A', choices: [['A', '夹具 A'], ['B', '夹具 B']] }],
+      run(ctx, params) {
+        const station = ctx.stations.find(station => !ctx.readFixture(station.id, params.Channel));
+        return station ? fail(`${station.name} 夹具 ${params.Channel} 未到位`) : pass(`夹具 ${params.Channel} 到位`);
+      }
+    });
+    registerAction({
+      id: 'preflight.log', label: '记录日志', icon: 'log', description: '写入启动日志。可以绑定到开始或结束节点。',
+      fields: [{ id: 'Message', label: '消息', value: '启动预检', required: true }],
+      run: (_ctx, params) => pass(params.Message)
+    });
+    registerAction({
+      id: 'preflight.block', label: '阻止启动', icon: 'block', description: '结束本次预检并记录拦截原因。',
+      fields: [{ id: 'Reason', label: '拦截原因', value: '启动预检未通过', required: true }],
+      run: (ctx, params) => end(ctx.lastFailure || params.Reason)
+    });
+
+    function defaults(actionId) {
+      return { Enable: true, ...Object.fromEntries(catalog.get(actionId).fields.map(field => [field.id, field.value])) };
+    }
+
+    function node(actionId, x, y, id = crypto.randomUUID()) {
+      const descriptor = catalog.get(actionId);
+      return { id, kind: descriptor.kind ?? 'Action', actionId, name: descriptor.label, x, y, width: 192, height: 100, mode: 'BuiltIn', script: '', parameters: defaults(actionId) };
+    }
+
+    const link = (source, port, target) => ({ source, port, target });
+
+    function makeGraph() {
+      return {
+        nodes: [
+          node('builtin.start', 0, 0, 'start'), node('preflight.hardware', 218, 0, 'hardware'),
+          node('preflight.temperature', 436, 0, 'temperature'), node('preflight.block', 661, 184, 'reject'),
+          node('builtin.end', 883, 0, 'end')
+        ],
+        connections: [
+          link('start', 'success', 'hardware'), link('hardware', 'success', 'temperature'),
+          link('temperature', 'success', 'end'), link('hardware', 'condition', 'reject'),
+          link('temperature', 'condition', 'reject'), link('reject', 'success', 'end')
+        ]
+      };
+    }
+
+    function load() {
+      try {
+        const graph = JSON.parse(localStorage.getItem(key));
+        if (Array.isArray(graph?.nodes) && graph.nodes.length && Array.isArray(graph.connections)) return graph;
+      } catch { /* File URLs can run with local storage disabled. */ }
+      return makeGraph();
+    }
+
+    let saved = load();
+    let graph = structuredClone(saved);
+    const view = { x: 0, y: 0, z: 1 };
+    let selection = null;
+    let selectedWire = null;
+    let pending = null;
+    let gesture = null;
+    let hand = false;
+    let libraryAction = null;
+    let scriptNode = null;
+    let runtime = null;
+    let trialSummary = null;
+    let productionSummary = null;
+    let validation = [];
+    let noticeTimer;
+
+    const get = (id, source = graph) => source.nodes.find(item => item.id === id);
+    const ports = item => item.kind === 'End' ? [] : item.kind === 'Start' ? ['success']
+      : catalog.get(item.actionId)?.condition ? ['success', 'condition', 'error'] : ['success', 'error'];
+    const portName = output => ({ input: '输入', success: '成功 / 满足', condition: '条件不满足', error: '异常' })[output];
+    const isCondition = item => item.kind === 'Action' && catalog.get(item.actionId)?.condition;
+    const activeView = () => !byId('editor-page').hidden;
+    const dirty = () => JSON.stringify(graph) !== JSON.stringify(saved);
+    const isRunning = () => runtime !== null;
+    const tone = state => state === '执行中' ? 'running' : state === '通过' ? 'pass' : state === '不满足' ? 'condition' : state === '拦截' ? 'fail' : state === '已取消' ? 'stop' : '';
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function notify(message) {
+      const banner = byId('notice');
+      banner.textContent = message;
+      banner.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => { banner.hidden = true; }, 3500);
+    }
+
+    function walk(origin, connections, reverse = false) {
+      const seen = new Set(), remaining = [origin];
+      while (remaining.length) {
+        const id = remaining.pop();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        for (const edge of connections) {
+          if ((reverse ? edge.target : edge.source) === id) remaining.push(reverse ? edge.source : edge.target);
+        }
+      }
+      return seen;
+    }
+
+    function connectionError(plan, source, output, target, replacing = null) {
+      const from = get(source, plan), to = get(target, plan);
+      if (!from || !to || !ports(from).includes(output) || to.kind === 'Start') return '请选择有效的输出和输入端口。';
+      if (source === target) return '不能连接节点自身。';
+      const remaining = plan.connections.filter(edge => edge !== replacing);
+      if (remaining.some(edge => edge.source === source && edge.port === output)) return '该出口已有连线。';
+      if (walk(target, remaining).has(source)) return '连接会形成循环。';
+      return '';
+    }
+
+    function validate(plan) {
+      const issues = [];
+      const start = plan.nodes.filter(item => item.kind === 'Start');
+      const finish = plan.nodes.filter(item => item.kind === 'End');
+      if (start.length !== 1 || finish.length !== 1) issues.push({ message: '流程需要一个开始节点和一个结束节点。' });
+      for (const edge of plan.connections) {
+        const message = connectionError(plan, edge.source, edge.port, edge.target, edge);
+        if (message) issues.push({ id: edge.source, message });
+      }
+      const fromStart = start.length === 1 ? walk(start[0].id, plan.connections) : null;
+      const toEnd = finish.length === 1 ? walk(finish[0].id, plan.connections, true) : null;
+      for (const item of plan.nodes) {
+        const report = message => issues.push({ id: item.id, message: `${item.name || '未命名节点'} · ${message}` });
+        const descriptor = catalog.get(item.actionId);
+        if (!descriptor) { report('Action 未注册。'); continue; }
+        if (!item.name.trim()) report('请输入名称。');
+        if (item.kind !== 'End' && !plan.connections.some(edge => edge.source === item.id && edge.port === 'success')) report('请连接成功出口。');
+        if (isCondition(item) && !plan.connections.some(edge => edge.source === item.id && edge.port === 'condition')) report('请连接条件不满足出口。');
+        if (fromStart && !fromStart.has(item.id)) report('节点无法从开始到达。');
+        if (toEnd && !toEnd.has(item.id)) report('节点没有通往结束的路线。');
+        if (item.parameters.Enable === false) continue;
+        if (item.mode === 'Script') {
+          if (!item.script.trim()) report('C# 脚本为空。');
+          continue;
+        }
+        for (const field of descriptor.fields) {
+          const value = item.parameters[field.id];
+          if (field.required && !String(value ?? '').trim()) report(`${field.label}不能为空。`);
+          if (field.choices && !field.choices.some(([option]) => option === value)) report(`请选择有效的${field.label}。`);
+        }
+      }
+      return issues;
+    }
+
+
+    function anchor(item, output) {
+      if (output === 'input') return { x: item.x + 9, y: item.y + item.height * .5 };
+      if (output === 'error') return { x: item.x + item.width * .5, y: item.y + item.height - 8 };
+      const ratio = output === 'condition' ? .7 : isCondition(item) ? .3 : .5;
+      return { x: item.x + item.width - 9, y: item.y + item.height * ratio };
+    }
+
+    const locate = ({ x, y }) => ({ x: x * view.z + view.x, y: y * view.z + view.y });
+    const inGraph = ({ x, y }) => ({ x: (x - view.x) / view.z, y: (y - view.y) / view.z });
+    const point = event => {
+      const bounds = viewport.getBoundingClientRect();
+      return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    };
+
+    function curve(a, b, output) {
+      const path = new Path2D();
+      const bend = Math.max(24, Math.min(150, Math.abs(b.x - a.x) * .51 + Math.abs(b.y - a.y) * .22));
+      path.moveTo(a.x, a.y);
+      if (output === 'error') path.bezierCurveTo(a.x, a.y + bend, b.x - bend, b.y, b.x, b.y);
+      else path.bezierCurveTo(a.x + bend, a.y, b.x - bend, b.y, b.x, b.y);
+      return path;
+    }
+
+    function drawWires() {
+      const width = viewport.clientWidth, height = viewport.clientHeight;
+      if (!width || !height) return;
+      const ratio = devicePixelRatio;
+      const c = wireContext;
+      if (wireCanvas.width !== Math.round(width * ratio) || wireCanvas.height !== Math.round(height * ratio)) {
+        wireCanvas.width = Math.round(width * ratio);
+        wireCanvas.height = Math.round(height * ratio);
+      }
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.clearRect(0, 0, width, height);
+      c.lineCap = 'round';
+      function stroke(from, output, a, b, selected = false, moving = false, taken = false) {
+        const path = curve(a, b, output);
+        const color = output === 'error' ? '--danger' : output === 'condition' ? '--warn'
+          : isCondition(from) ? '--success' : moving ? '--accent-text' : '--line';
+        c.strokeStyle = css(color);
+        c.lineWidth = selected ? 3.4 : taken ? 2.8 : 1.65;
+        c.setLineDash(output === 'condition' ? [7, 5] : output === 'error' ? [1, 5] : []);
+        c.stroke(path);
+        c.setLineDash([]);
+        if (moving) return;
+        c.fillStyle = c.strokeStyle;
+        c.beginPath();
+        c.moveTo(b.x, b.y);
+        c.lineTo(b.x - 8, b.y - 3.7);
+        c.lineTo(b.x - 8, b.y + 3.7);
+        c.closePath();
+        c.fill();
+      }
+
+      for (const edge of graph.connections) {
+        const from = get(edge.source), to = get(edge.target);
+        if (!from || !to) continue;
+
+        const reconnecting = gesture?.kind === 'reconnect' && selectedWire === edge;
+        const source = reconnecting && gesture.end === 'source' ? gesture.cursor : locate(anchor(from, edge.port));
+        const target = reconnecting && gesture.end === 'target' ? gesture.cursor : locate(anchor(to, 'input'));
+        stroke(from, edge.port, source, target, selectedWire === edge, reconnecting, trialSummary?.path.has(edgeKey(edge)));
+      }
+      if (pending?.cursor) {
+        const from = get(pending.source);
+        if (from) stroke(from, pending.port, locate(anchor(from, pending.port)), pending.cursor, false, true);
+      }
+      viewport.classList.toggle('wiring', Boolean(pending) || gesture?.kind === 'reconnect');
+      for (const handle of byId('handles').children) {
+        const source = handle.dataset.reconnect === 'source';
+        const item = selectedWire ? get(source ? selectedWire.source : selectedWire.target) : null;
+        handle.hidden = !item || gesture?.kind === 'reconnect';
+        if (!item || handle.hidden) continue;
+        const at = locate(anchor(item, source ? selectedWire.port : 'input'));
+        handle.style.left = at.x + 'px';
+        handle.style.top = at.y + 'px';
+      }
+    }
+
+    function hitWire(at) {
+      wireContext.save();
+      wireContext.setTransform(1, 0, 0, 1, 0, 0);
+      wireContext.lineWidth = 13;
+      const hit = [...graph.connections].reverse().find(edge => {
+        const from = get(edge.source), to = get(edge.target);
+        return from && to && wireContext.isPointInStroke(curve(locate(anchor(from, edge.port)), locate(anchor(to, 'input')), edge.port), at.x, at.y);
+      });
+      wireContext.restore();
+      return hit;
+    }
+
+    function paintViewport() {
+      nodeLayer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+      viewport.style.backgroundSize = `${24 * view.z}px ${24 * view.z}px`;
+      viewport.style.backgroundPosition = `${view.x}px ${view.y}px`;
+      viewport.classList.toggle('pan', hand);
+      byId('zoom-value').textContent = `${Math.round(view.z * 100)}%`;
+      drawWires();
+    }
+
+    function zoomAt(factor, at = { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 }) {
+      const base = inGraph(at);
+      view.z = Math.min(3, Math.max(.15, view.z * factor));
+      view.x = at.x - base.x * view.z;
+      view.y = at.y - base.y * view.z;
+      paintViewport();
+    }
+
+    function fit() {
+      if (!viewport.clientWidth || !graph.nodes.length) return;
+      const left = byId('library').hidden ? 26 : byId('library').offsetWidth + 30;
+      const right = byId('inspector').hidden ? 26 : byId('inspector').offsetWidth + 30;
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight - 65;
+      const usable = Math.max(120, width - left - right);
+      const minX = Math.min(...graph.nodes.map(item => item.x));
+      const minY = Math.min(...graph.nodes.map(item => item.y));
+      const worldWidth = Math.max(...graph.nodes.map(item => item.x + item.width)) - minX;
+      const worldHeight = Math.max(...graph.nodes.map(item => item.y + item.height)) - minY;
+      view.z = Math.max(.15, Math.min(1.18, usable / worldWidth, height / worldHeight));
+      view.x = Math.min(left, width * .46) + (Math.max(usable, worldWidth * view.z) - worldWidth * view.z) / 2 - minX * view.z;
+      view.y = Math.max(30, (height - worldHeight * view.z) / 2) - minY * view.z;
+      paintViewport();
+    }
+
+    const toolButton = (id, title) => `<button type="button" class="plain ${id}" data-tool="${id}" title="${title}" aria-label="${title}">${icon(id)}</button>`;
+    byId('toolbar').innerHTML = tools.map(([id, title]) => id === 'zoom'
+      ? '<output class="zoom" id="zoom-value">100%</output>' : toolButton(id, title)).join('');
+    for (const button of document.querySelectorAll('.drawer-head button, .run-head button')) button.innerHTML = icon('close');
+
+    function renderTools() {
+      const states = {
+        library: !byId('library').hidden, properties: !byId('inspector').hidden,
+        pan: hand, select: !hand, logs: !byId('run-panel').hidden
+      };
+      for (const button of byId('toolbar').querySelectorAll('button')) {
+        const tool = button.dataset.tool;
+        if (Object.hasOwn(states, tool)) button.setAttribute('aria-pressed', String(states[tool]));
+        button.disabled = tool === 'run' && isRunning() || tool === 'stop' && !isRunning()
+          || tool === 'properties' && (!selection || hand) || tool === 'delete' && !selectedWire && get(selection)?.kind !== 'Action';
+      }
+      byId('dirty').hidden = !dirty();
+    }
+
+    function renderLibrary() {
+      const query = byId('search').value.trim().toLowerCase();
+      byId('actions').innerHTML = [...catalog.values()].filter(action => !action.kind &&
+        (`${action.label} ${action.description} ${action.id}`).toLowerCase().includes(query))
+        .map(action => `<button type="button" class="action" data-action="${esc(action.id)}" draggable="true"
+          aria-pressed="${libraryAction === action.id}" title="拖入画布 · ${esc(action.label)}">${icon(action.icon)}${esc(action.label)}</button>`).join('')
+        || '<p class="muted">无匹配动作</p>';
+      byId('usage').textContent = catalog.get(libraryAction)?.description ?? '选择动作查看用途，拖到画布添加。';
+      paintIcons(byId('actions'));
+    }
+
+
+    function nodeCaption(item, action, step) {
+      if (!action) return 'Action 未注册';
+      if (step) return step.state;
+      if (item.parameters.Enable === false) return '已禁用';
+      if (item.mode === 'Script') return 'C# 脚本';
+      return item.kind !== 'Action' ? action.label + (action.kind ? '处理' : '') : '内置逻辑';
+    }
+
+    function renderNodeStates() {
+      for (const article of nodeLayer.children) {
+        const item = get(article.dataset.node);
+        const subtitle = article.querySelector('.node-subtitle');
+        const step = trialSummary?.steps.get(item.id);
+        subtitle.textContent = nodeCaption(item, catalog.get(item.actionId), step);
+        subtitle.dataset.tone = tone(step?.state);
+      }
+      drawWires();
+    }
+
+    function renderNodes() {
+      nodeLayer.innerHTML = graph.nodes.map(item => {
+        const action = catalog.get(item.actionId);
+        const step = trialSummary?.steps.get(item.id);
+        const caption = nodeCaption(item, action, step);
+        const port = output => {
+          const connected = graph.connections.some(edge => output === 'input' ? edge.target === item.id : edge.source === item.id && edge.port === output);
+          const armed = pending?.source === item.id && pending.port === output;
+          const label = `${item.name} · ${portName(output)}`;
+          return `<button class="port ${connected ? 'connected' : ''} ${armed ? 'armed' : ''} ${output === 'success' && isCondition(item) ? 'positive' : ''}"
+            type="button" data-port="${output}" aria-label="${esc(label)}" title="${esc(label)}"></button>`;
+        };
+        const selected = item.id === selection;
+        return `<article class="node ${selected ? 'selected' : ''}" data-node="${esc(item.id)}"
+          style="left:${item.x}px;top:${item.y}px;width:${item.width}px;height:${item.height}px">
+          <div class="node-body" data-node-body role="button" tabindex="0" aria-label="${esc(item.name)}">
+            ${icon(action?.icon ?? 'block')}<div><span class="node-name">${esc(item.name || action?.label || '未命名节点')}</span>
+              <span class="node-subtitle" data-tone="${tone(step?.state)}">${esc(caption)}</span></div>
+          </div>
+          ${item.kind !== 'Start' ? port('input') : ''}${ports(item).map(port).join('')}
+          <button class="resize" type="button" title="调整节点大小" aria-label="调整节点大小"></button>
+        </article>`;
+      }).join('');
+      paintIcons(nodeLayer);
+      drawWires();
+    }
+
+    function renderInspector() {
+      const item = get(selection);
+      if (!item) { byId('inspector').hidden = true; return; }
+      const action = catalog.get(item.actionId);
+      let boundary = '';
+      if (item.kind !== 'Action') {
+        const candidates = [...catalog.values()].filter(descriptor => descriptor.kind === item.kind || !descriptor.kind && !descriptor.condition);
+        boundary = `<label>处理 Action<select data-property="actionId">${options(candidates.map(a => [a.id, a.label]), item.actionId)}</select></label>`;
+      }
+      const fields = action?.fields.map(field => {
+        const value = item.parameters[field.id] ?? '';
+        const control = field.choices ? `<select data-param="${field.id}">${options(field.choices, value)}</select>`
+          : `<input data-param="${field.id}" ${field.required ? 'required' : ''} value="${esc(value)}">`;
+        return `<label>${esc(field.label)}${control}</label>`;
+      }).join('') ?? '';
+      byId('fields').innerHTML = `<label>名称<input data-property="name" value="${esc(item.name)}" required></label>
+        <p class="muted">${esc(action?.description ?? 'Action 未注册')}</p>
+        ${boundary}<label class="check"><input data-param="Enable" type="checkbox" ${item.parameters.Enable !== false ? 'checked' : ''}>启用</label>
+        ${fields}<label>执行方式<select data-property="mode">${options([['BuiltIn', '内置逻辑'], ['Script', 'C# 脚本']], item.mode)}</select></label>
+        <button type="button" id="edit-script">编辑 C# 脚本</button>`;
+    }
+
+    function renderIssues() {
+      byId('issues').innerHTML = validation.map((issue, i) => `<button type="button" data-issue="${i}">${esc(issue.message)}</button>`).join('');
+      byId('issues').hidden = validation.length === 0 || !activeView();
+    }
+
+    function graphChanged(redraw = true) {
+      validation = [];
+      renderIssues();
+      renderTools();
+      if (redraw) renderNodes();
+    }
+
+    function selectNode(id, open = true) {
+      selection = id;
+      selectedWire = null;
+      byId('inspector').hidden = !open || !id;
+      if (id && open && matchMedia('(max-width: 630px)').matches) byId('library').hidden = true;
+      renderInspector();
+      renderTools();
+      renderNodes();
+    }
+
+    function centerNode(id) {
+      if (!get(id)) return;
+      selectNode(id);
+      const item = get(id);
+      const left = byId('library').hidden ? 0 : byId('library').offsetWidth + 16;
+      const right = byId('inspector').hidden ? 0 : byId('inspector').offsetWidth + 16;
+      view.x = (left + viewport.clientWidth - right) * .5 - (item.x + item.width * .5) * view.z;
+      view.y = viewport.clientHeight * .47 - (item.y + item.height * .5) * view.z;
+      paintViewport();
+    }
+
+    function add(actionId, pos) {
+      if (!catalog.has(actionId) || catalog.get(actionId).kind || hand) return;
+      const item = node(actionId, Math.round(pos.x / 10) * 10, Math.round(pos.y / 10) * 10);
+      graph.nodes.push(item);
+      selectNode(item.id);
+      graphChanged(false);
+    }
+
+    function addAtCenter(actionId) {
+      const pos = inGraph({ x: viewport.clientWidth * .5, y: viewport.clientHeight * .52 });
+      add(actionId, { x: pos.x - 96, y: pos.y - 50 });
+    }
+
+    function removeSelected() {
+      pending = null;
+      if (selectedWire) graph.connections = graph.connections.filter(edge => edge !== selectedWire);
+      else if (get(selection)?.kind === 'Action') {
+        graph.nodes = graph.nodes.filter(item => item.id !== selection);
+        graph.connections = graph.connections.filter(edge => edge.source !== selection && edge.target !== selection);
+      } else return;
+      selectNode(null);
+      graphChanged(false);
+    }
+
+    function arm(port, cursor = null) {
+      const source = port.closest('.node').dataset.node;
+      pending = { source, port: port.dataset.port, cursor };
+    }
+
+    function connect(target) {
+      if (!pending) { notify('先选择输出端口。'); return; }
+      const id = target.closest('.node').dataset.node;
+      const { source, port } = pending;
+      const old = graph.connections.find(edge => edge.source === source && edge.port === port);
+      const message = connectionError(graph, source, port, id, old);
+      pending = null;
+      if (message) { notify(message); renderNodes(); return; }
+      if (old) old.target = id;
+      else graph.connections.push(link(source, port, id));
+      selectedWire = null;
+      graphChanged();
+    }
+
+    const findPort = target => target?.closest('.port');
+    viewport.addEventListener('pointerdown', event => {
+      if (event.button !== 0 && event.button !== 1) return;
+      const start = point(event);
+      if (hand || event.button === 1) {
+        gesture = { kind: 'pan', start, x: view.x, y: view.y };
+      } else if (event.target.closest('[data-reconnect]') && selectedWire) {
+        gesture = { kind: 'reconnect', end: event.target.dataset.reconnect, cursor: start };
+        drawWires();
+      } else if (handlePortPointer(event.target, start)) {
+        event.preventDefault();
+        viewport.setPointerCapture(event.pointerId);
+        return;
+      } else if (event.target.closest('.node')) {
+        const id = event.target.closest('.node').dataset.node;
+        const item = get(id);
+        const resizing = event.target.closest('.resize');
+        pending = null;
+        selectNode(id);
+        gesture = { kind: resizing ? 'resize' : 'node', id, start, x: item.x, y: item.y, w: item.width, h: item.height };
+      } else {
+        pending = null;
+        selectNode(null);
+        selectedWire = hitWire(start);
+        renderTools();
+        drawWires();
+        viewport.focus({ preventScroll: true });
+        return;
+      }
+      event.preventDefault();
+      viewport.setPointerCapture(event.pointerId);
+    });
+
+    function handlePortPointer(target, start) {
+      const port = findPort(target);
+      if (!port) return false;
+      if (port.dataset.port === 'input') {
+        connect(port);
+        drawWires();
+      } else {
+        const id = port.closest('.node').dataset.node;
+        if (port.dataset.port === pending?.port && id === pending.source) pending = null;
+        else arm(port, start);
+        gesture = { kind: 'wire', start };
+        renderNodes();
+      }
+      return true;
+    }
+
+    viewport.addEventListener('pointermove', event => {
+      const p = point(event);
+      if (gesture?.kind === 'reconnect') {
+        gesture.cursor = p;
+        drawWires();
+        return;
+      }
+      if (pending) pending.cursor = p;
+      if (!gesture || gesture.kind === 'wire') { if (pending) drawWires(); return; }
+      const dx = p.x - gesture.start.x, dy = p.y - gesture.start.y;
+      if (gesture.kind === 'pan') {
+        view.x = gesture.x + dx;
+        view.y = gesture.y + dy;
+        paintViewport();
+        return;
+      }
+      const item = get(gesture.id);
+      if (gesture.kind === 'resize') {
+        item.width = Math.max(138, Math.round(gesture.w + dx / view.z));
+        item.height = Math.max(100, Math.round(gesture.h + dy / view.z));
+      } else {
+        item.x = Math.round(gesture.x + dx / view.z);
+        item.y = Math.round(gesture.y + dy / view.z);
+      }
+      gesture.changed = true;
+      const article = [...nodeLayer.children].find(node => node.dataset.node === gesture.id);
+      Object.assign(article.style, {
+        left: item.x + 'px', top: item.y + 'px', width: item.width + 'px', height: item.height + 'px'
+      });
+      drawWires();
+    });
+
+    viewport.addEventListener('pointerup', event => {
+      if (gesture?.kind === 'wire' && pending) {
+        const port = findPort(document.elementFromPoint(event.clientX, event.clientY));
+        if (port?.dataset.port === 'input') connect(port);
+      }
+      if (gesture?.kind === 'reconnect') {
+        const port = findPort(document.elementFromPoint(event.clientX, event.clientY));
+        const isSource = gesture.end === 'source';
+        if (port && isSource === (port.dataset.port !== 'input')) {
+          const id = port.closest('.node').dataset.node;
+          const source = isSource ? id : selectedWire.source;
+          const output = isSource ? port.dataset.port : selectedWire.port;
+          const target = isSource ? selectedWire.target : id;
+          const message = connectionError(graph, source, output, target, selectedWire);
+          if (message) notify(message);
+          else {
+            Object.assign(selectedWire, link(source, output, target));
+            graphChanged();
+          }
+        }
+      }
+      if (gesture?.changed) graphChanged(false);
+      gesture = null;
+      drawWires();
+    });
+    viewport.addEventListener('pointercancel', () => { gesture = null; pending = null; renderNodes(); });
+    viewport.addEventListener('contextmenu', event => {
+      const port = findPort(event.target);
+      const edge = port ? null : event.target.closest('[data-reconnect]') ? selectedWire : hitWire(point(event));
+      if (!port && !edge) return;
+      event.preventDefault();
+      if (port) {
+        const id = port.closest('.node').dataset.node;
+        graph.connections = graph.connections.filter(item => port.dataset.port === 'input'
+          ? item.target !== id : item.source !== id || item.port !== port.dataset.port);
+      } else graph.connections = graph.connections.filter(item => item !== edge);
+      pending = null;
+      selectedWire = null;
+      graphChanged();
+    });
+    viewport.addEventListener('wheel', event => {
+      event.preventDefault();
+      zoomAt(event.deltaY < 0 ? 1.1 : 1 / 1.1, point(event));
+    }, { passive: false });
+
+    byId('actions').addEventListener('dragstart', event => {
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action) event.dataTransfer.setData('application/x-bar-action', action);
+    });
+    viewport.addEventListener('dragover', event => {
+      if (!hand && event.dataTransfer.types.includes('application/x-bar-action')) event.preventDefault();
+    });
+    viewport.addEventListener('drop', event => {
+      event.preventDefault();
+      const id = event.dataTransfer.getData('application/x-bar-action');
+      const pos = inGraph(point(event));
+      add(id, { x: pos.x - 96, y: pos.y - 50 });
+    });
+
+
+    function publishValidation(plan) {
+      validation = validate(plan);
+      renderIssues();
+      return validation;
+    }
+
+    function saveGraph() {
+      if (publishValidation(graph).length) {
+        notify('请修正流程校验结果后保存。');
+        return;
+      }
+      try {
+        localStorage.setItem(key, JSON.stringify(graph));
+        saved = structuredClone(graph);
+        renderTools();
+        notify('已保存总流程。');
+      } catch {
+        notify('当前浏览器无法写入本地存储，保存失败。');
+      }
+    }
+
+    function switchPage(page) {
+      byId('editor-page').hidden = page !== 'editor';
+      byId('operation-page').hidden = page !== 'operation';
+      for (const button of document.querySelectorAll('.nav button')) {
+        if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      }
+      if (page === 'editor') requestAnimationFrame(paintViewport);
+      else renderProduction();
+    }
+
+    function toggleDrawer(id) {
+      const drawer = byId(id);
+      if (id === 'inspector' && (!selection || hand)) return;
+      drawer.hidden = !drawer.hidden;
+      if (!drawer.hidden && matchMedia('(max-width: 630px)').matches) {
+        byId(id === 'library' ? 'inspector' : 'library').hidden = true;
+      }
+      renderTools();
+    }
+
+    function stopRun() {
+      runtime?.abort();
+    }
+
+    function useTool(tool) {
+      switch (tool) {
+        case 'library': toggleDrawer('library'); break;
+        case 'properties': toggleDrawer('inspector'); break;
+        case 'select':
+        case 'pan':
+          hand = tool === 'pan' && !hand;
+          pending = null;
+          if (hand) selectNode(null);
+          paintViewport();
+          renderTools();
+          break;
+        case 'validate': {
+          const errors = publishValidation(graph);
+          notify(errors.length ? `发现 ${errors.length} 项流程问题。` : '流程校验通过。');
+          break;
+        }
+        case 'run': void runTrial(); break;
+        case 'stop': stopRun(); break;
+        case 'logs':
+          byId('run-panel').hidden = !byId('run-panel').hidden;
+          renderTools();
+          break;
+        case 'delete': removeSelected(); break;
+        case 'minus': zoomAt(1 / 1.2); break;
+        case 'plus': zoomAt(1.2); break;
+        case 'reset': Object.assign(view, { x: 0, y: 0, z: 1 }); paintViewport(); break;
+        case 'fit': fit(); break;
+      }
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) {
+        const body = event.target.closest('[data-node-body]');
+        if (body && event.detail === 0) selectNode(body.closest('.node').dataset.node);
+        return;
+      }
+      const { page, tool, command, issue, step } = button.dataset;
+      if (page) switchPage(page);
+      if (tool || command) useTool(tool || command);
+      if (issue !== undefined) centerNode(validation[Number(issue)]?.id);
+      if (step) centerNode(step);
+    });
+    byId('save').addEventListener('click', saveGraph);
+    byId('search').addEventListener('input', renderLibrary);
+    byId('actions').addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      libraryAction = button.dataset.action;
+      for (const item of byId('actions').querySelectorAll('[data-action]')) {
+        item.setAttribute('aria-pressed', String(item === button));
+      }
+      byId('usage').textContent = catalog.get(libraryAction).description;
+      if (event.detail === 0) addAtCenter(libraryAction);
+    });
+    byId('actions').addEventListener('dblclick', event => {
+      const id = event.target.closest('[data-action]')?.dataset.action;
+      if (id) addAtCenter(id);
+    });
+
+    const fields = byId('fields');
+    fields.addEventListener('input', event => {
+      const item = get(selection);
+      if (!item || !event.target.matches('input:not([type=checkbox])')) return;
+      const { param, property } = event.target.dataset;
+      if (param) item.parameters[param] = event.target.value;
+      if (property === 'name') item.name = event.target.value;
+      graphChanged();
+    });
+    fields.addEventListener('change', event => {
+      const item = get(selection);
+      if (!item || !event.target.matches('select, input[type=checkbox]')) return;
+      const { param, property } = event.target.dataset;
+      const value = event.target.value;
+      if (param) item.parameters[param] = param === 'Enable' ? event.target.checked : value;
+      if (property === 'mode') item.mode = value;
+      if (property === 'actionId') {
+        item.actionId = value;
+        item.parameters = { ...defaults(value), Enable: item.parameters.Enable };
+        renderInspector();
+      }
+      graphChanged();
+    });
+    fields.addEventListener('click', event => {
+      if (event.target.closest('#edit-script')) {
+        scriptNode = get(selection);
+        byId('script-text').value = scriptNode.script;
+        byId('script-dialog').showModal();
+      }
+    });
+    byId('script-cancel').addEventListener('click', () => byId('script-dialog').close());
+    byId('script-apply').addEventListener('click', () => {
+      if (scriptNode) {
+        scriptNode.script = byId('script-text').value;
+        scriptNode.mode = 'Script';
+        renderInspector();
+        graphChanged();
+      }
+      byId('script-dialog').close();
+    });
+    byId('script-dialog').addEventListener('close', () => { scriptNode = null; });
+
+    document.addEventListener('keydown', event => {
+      if (!activeView() || byId('script-dialog').open) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveGraph();
+        return;
+      }
+      if (event.target.closest('input, textarea, select')) return;
+      if (event.key === 'Delete') removeSelected();
+      if (event.key === 'Escape') {
+        pending = null;
+        if (gesture?.kind === 'reconnect') gesture = null;
+        byId('inspector').hidden = true;
+        renderTools();
+        renderNodes();
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        const body = event.target.closest('[data-node-body]');
+        const port = findPort(event.target);
+        if (body) {
+          event.preventDefault();
+          selectNode(body.closest('.node').dataset.node);
+        } else if (port) {
+          event.preventDefault();
+          handlePortPointer(port, locate(anchor(get(port.closest('.node').dataset.node), port.dataset.port)));
+          gesture = null;
+          const article = [...nodeLayer.children].find(item => item.dataset.node === port.closest('.node').dataset.node);
+          article?.querySelector(`[data-port="${port.dataset.port}"]`)?.focus();
+        }
+      }
+    });
+
+    const logLine = (text, at = new Date()) => `[${at.toLocaleTimeString('zh-CN', { hour12: false })}] ${text}`;
+
+    function createReport(name) {
+      return { name, state: '执行中', detail: '', steps: new Map(), logs: [], path: new Set() };
+    }
+
+    function edgeKey(edge) {
+      return JSON.stringify([edge.source, edge.port, edge.target]);
+    }
+
+    function setStep(report, node, state, detail, changed) {
+      report.steps.set(node.id, { state, name: node.name, detail });
+      if (detail) report.logs.push(logLine(`${node.name} · ${detail}`));
+      changed();
+    }
+
+    function finishReport(report, state, detail, changed) {
+      report.state = state;
+      report.detail = detail;
+      report.logs.push(logLine(detail));
+      changed();
+    }
+
+    function pauseDemo(signal) {
+      signal.throwIfAborted();
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', abort);
+          resolve();
+        }, 280);
+        function abort() {
+          clearTimeout(timer);
+          reject(signal.reason);
+        }
+        signal.addEventListener('abort', abort, { once: true });
+      });
+    }
+
+    // Every route is selected by the Action result. A failure remains recorded for this startup attempt.
+    async function execute(plan, report, participants, scene, signal, changed) {
+      const errors = validate(plan);
+      if (errors.length) {
+        for (const issue of errors) report.logs.push(logLine(issue.message));
+        finishReport(report, '拦截', '总流程配置未通过校验。', changed);
+        return;
+      }
+      const outgoing = new Map(plan.connections.map(edge => [JSON.stringify([edge.source, edge.port]), edge]));
+      const ctx = {
+        stations: participants, scene, signal, lastFailure: '',
+        readFixture: (id, channel) => scene !== 'fixture' || id !== 's2' || channel !== 'B'
+      };
+      let current = plan.nodes.find(item => item.kind === 'Start');
+      try {
+        while (current) {
+          signal.throwIfAborted();
+          let result;
+          if (current.parameters.Enable === false) {
+            result = pass('已跳过停用节点');
+            setStep(report, current, '已跳过', result.detail, changed);
+          } else {
+            setStep(report, current, '执行中', '', changed);
+            await pauseDemo(signal);
+            if (current.mode === 'Script') {
+              const message = 'HTML 无法执行 C# 脚本，请在 WPF 项目运行。';
+              setStep(report, current, '拦截', message, changed);
+              finishReport(report, '拦截', message, changed);
+              return;
+            }
+            try {
+              result = await catalog.get(current.actionId).run(ctx, current.parameters);
+              signal.throwIfAborted();
+              if (!result || !['success', 'condition', 'stop'].includes(result.port)
+                || result.port === 'condition' && !isCondition(current)) {
+                throw new Error('Action 返回了无效的出口。');
+              }
+            } catch (error) {
+              signal.throwIfAborted();
+              result = { port: 'error', detail: error.message || String(error) };
+            }
+            const state = result.port === 'success' ? '通过' : result.port === 'condition' ? '不满足' : '拦截';
+            setStep(report, current, state, result.detail, changed);
+          }
+          if (result.port === 'stop') {
+            finishReport(report, '拦截', result.detail, changed);
+            return;
+          }
+          if (result.port !== 'success') ctx.lastFailure ||= `${current.name} · ${result.detail}`;
+          if (current.kind === 'End') {
+            finishReport(report, ctx.lastFailure ? '拦截' : '通过',
+              ctx.lastFailure || '启动预检通过，可以进入正式工位流程。', changed);
+            return;
+          }
+          const edge = outgoing.get(JSON.stringify([current.id, result.port]));
+          if (!edge) {
+            finishReport(report, '拦截', `${current.name} · ${portName(result.port)}出口未连接 · ${result.detail}`, changed);
+            return;
+          }
+          report.path.add(edgeKey(edge));
+          current = get(edge.target, plan);
+        }
+      } catch (error) {
+        const cancelled = signal.aborted;
+        const message = cancelled ? '已取消本次启动预检。' : (error.message || String(error));
+        if (current) setStep(report, current, cancelled ? '已取消' : '拦截', message, changed);
+        finishReport(report, cancelled ? '已取消' : '拦截', message, changed);
+      }
+    }
+
+    function renderTrial() {
+      const report = trialSummary;
+      const summary = byId('run-summary');
+      summary.textContent = report ? (report.detail ? `${report.state} · ${report.detail}` : report.state) : '尚未试运行。';
+      summary.dataset.tone = tone(report?.state);
+      byId('steps').innerHTML = report ? [...report.steps].map(([id, step]) =>
+        `<button type="button" data-step="${esc(id)}" title="${esc(step.detail)}"><span>${esc(step.name)}</span><small data-tone="${tone(step.state)}">${esc(step.state)}</small></button>`).join('') : '';
+      const logs = byId('logs');
+      logs.textContent = report?.logs.join('\n') ?? '';
+      logs.scrollTop = logs.scrollHeight;
+      renderNodeStates();
+    }
+
+    async function runTrial() {
+      if (isRunning()) return;
+      const plan = structuredClone(graph);
+      trialSummary = createReport('图试运行');
+      byId('run-panel').hidden = false;
+      if (publishValidation(plan).length) {
+        trialSummary.state = '拦截';
+        trialSummary.detail = '请修正流程校验结果。';
+        renderTools();
+        renderTrial();
+        return;
+      }
+      runtime = new AbortController();
+      renderTools();
+      try {
+        await execute(plan, trialSummary, stations, byId('trial-scene').value, runtime.signal, renderTrial);
+      } finally {
+        runtime = null;
+        renderTools();
+        renderProductionControls();
+      }
+    }
+
+    function renderProductionControls() {
+      byId('scope-row').hidden = byId('mode').value !== 'independent';
+      for (const id of ['start', 'mode', 'scope', 'production-scene']) byId(id).disabled = isRunning();
+      byId('cancel').disabled = !isRunning();
+    }
+
+    function renderProduction() {
+      renderProductionControls();
+      const aggregate = byId('production-summary');
+      if (!productionSummary) {
+        aggregate.textContent = dirty() ? '当前画布有未保存的更改，模拟启动使用已保存总流程。' : '';
+        return;
+      }
+      const passed = productionSummary.filter(report => report.state === '通过').length;
+      aggregate.textContent = isRunning() ? '正在执行启动预检…' : `${passed} / ${productionSummary.length} 个任务允许进入正式工位流程${dirty() ? ' · 已使用保存版本' : ''}`;
+      byId('jobs').innerHTML = productionSummary.map(report =>
+        `<article class="job"><header><strong>${esc(report.name)}</strong><span data-tone="${tone(report.state)}">${esc(report.state)}</span></header>
+          ${report.detail ? `<p>${esc(report.detail)}</p>` : ''}
+          <ul>${[...report.steps.values()].map(step =>
+            `<li><small data-tone="${tone(step.state)}">${esc(step.state)}</small>　${esc(step.name)}${step.detail ? ' · ' + esc(step.detail) : ''}</li>`).join('')}</ul>
+        </article>`).join('');
+    }
+
+    async function startProduction() {
+      if (isRunning()) return;
+      const plan = structuredClone(saved);
+      const scene = byId('production-scene').value;
+      const independent = byId('mode').value === 'independent';
+      const scope = byId('scope').value;
+      const participants = independent && scope !== 'all' ? stations.filter(station => station.id === scope) : stations;
+      const groups = independent ? participants.map(station => [station]) : [participants];
+      productionSummary = groups.map(group => createReport(independent ? group[0].name : '整线任务'));
+      runtime = new AbortController();
+      renderTools();
+      renderProduction();
+      try {
+        await Promise.all(groups.map((group, i) => execute(plan, productionSummary[i], group, scene, runtime.signal, renderProduction)));
+      } finally {
+        runtime = null;
+        renderTools();
+        renderProduction();
+      }
+    }
+
+    byId('start').addEventListener('click', startProduction);
+    byId('mode').addEventListener('change', renderProductionControls);
+    for (const id of ['trial-scene', 'production-scene']) byId(id).innerHTML = options(scenarios, 'temperature');
+    renderLibrary();
+    renderTools();
+    renderNodes();
+    renderProductionControls();
+    paintIcons(document);
+    const observer = new ResizeObserver(entries => {
+      if (entries[0].contentRect.width > 0) paintViewport();
+    });
+    observer.observe(viewport);
+    requestAnimationFrame(fit);
+
+  </script>
+</body>
+</html>

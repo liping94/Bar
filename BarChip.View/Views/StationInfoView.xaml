@@ -103,6 +103,8 @@
                                 Height="14" />
                             <RowDefinition
                                 Height="Auto" />
+                            <RowDefinition
+                                Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition
@@ -147,13 +149,29 @@
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             VerticalAlignment="Top"
                             Margin="0,6,0,0" />
-                        <ContentControl
+                        <StackPanel
                             Grid.Row="6"
-                            Grid.Column="1"
-                            Content="{Binding}"
-                            ContentTemplate="{StaticResource StationLabelColorEditor}"
-                            HorizontalContentAlignment="Stretch"
-                            Focusable="False" />
+                            Grid.Column="1">
+                            <ContentControl
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource StationLabelColorEditor}"
+                                HorizontalContentAlignment="Stretch"
+                                Focusable="False" />
+                            <TextBlock
+                                Text="{Binding Result.Description}"
+                                Foreground="{Binding LabelColorPreviewBrush}"
+                                FontWeight="SemiBold"
+                                Margin="0,8,0,0"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <CheckBox
+                            Grid.Row="7"
+                            Grid.ColumnSpan="2"
+                            Content="{DynamicResource UiEnableStation}"
+                            IsChecked="{Binding Result.IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding CanChangeParticipation}"
+                            Style="{StaticResource CheckBoxDefault}"
+                            Margin="0,14,0,0" />
                     </Grid>
                 </Border>
                 <Border

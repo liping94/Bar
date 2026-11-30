@@ -2,9 +2,13 @@
 
 ## 类库目录与宿主边界
 
+本类库依赖 [FlowEngine](../FlowEngine/README.md)。`FlowEngine` 提供 Action 接口、运行上下文、工位顺序执行和暂停／停止控制。`BarChip.Flow` 在此基础上校验和编排流程图，处理出口选路、逐颗 Chip 执行和生产业务。
+
 流程配置位于 `Configuration`，动作目录位于 `Metadata`，脚本位于 `Scripting`，构建与共享运行服务位于 `Runtime`，生产执行及运行数据位于 `Operation`；命名空间与目录一致。`Actions`、`Measurements`、`Export` 分别承载业务动作、仪器测量组合和报告导出。
 
 `Runtime/FlowRuntimeServices` 由生产和试运行共用。`Operation/OperationExecutionService` 通过 `IOperationStationSettings` 读取工位流程与判定计划。图标定义位于 `Metadata/FlowActionIcon.cs`，WPF 适配位于 `BarChip.View/ViewModels/Flow/FlowActionIconSource.cs`，Prism 组合入口位于 `BarChip.View/Profiles/FlowServiceRegistration.cs`。
+
+总流程和工位流程使用 [IStationRuntimeSettings](Runtime/IStationRuntimeSettings.cs) 读取工位快照中的工位身份、设备绑定和温度条件。工位流程的 `IOperationStationSettings` 继承这个接口。
 
 第一次扩展可从[完整 Action 示例](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)开始，结合[运行参数接入](运行参数接入说明.md)、[工位协作与分支](工位协作与分支流程.md)和[生产运行与追溯](生产运行与追溯.md)阅读。
 
@@ -29,6 +33,8 @@
 
 开始、结束有各自的默认 Action 类：[StartAction.cs](Actions/StartAction.cs) 和 [EndAction.cs](Actions/EndAction.cs)。直接在各自的 `ExecuteAsync` 中编写初始化、结果整理等业务处理；可像普通 Action 一样通过构造函数注入服务、用 `[FlowParameter]` 声明参数。这两个类目前保留空实现，避免擅自执行设备操作。它们随流程自动提供，不在 Action 库中重复添加。
 
+`[FlowAction]` 的 `Scope` 控制动作可在哪张图编排，默认 `Station`（工位流程），可设为 `Preflight`（启动预检）或 `Shared`（两张图）。[启动预检说明](../BarChip.View/总流程控制说明.md)包含失败分支、共享动作和 Action 内部调用的示例。
+
 选中“开始”或“结束”，可修改名称，在属性栏的“处理 Action”中改选已注册的自定义 Action 并填写参数，或将执行方式切换为“C# 脚本”后点击“编辑 C# 脚本…”。脚本可直接访问 `Context`、工位设备服务和 `CancellationToken`，通过 `Parameters` 读取所选 Action 的参数，并替代该 Action 执行。
 
 执行顺序为 **开始处理一次 → 每颗 Chip 按所选出口遍历中间节点 → 结束处理一次**。信号和条件节点同样按每颗 Chip 执行，无执行阶段配置。正常到达结束和 `Context.EndFlow(reason)` 主动提前结束均执行结束处理一次；未处理失败、手动停止时跳过。结束处理自身失败则本次流程失败。设备资源应在对应动作的 `using` / `finally` 内释放。
@@ -51,6 +57,8 @@ CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口。导出�
 
 节点和底部停靠面板显示待执行、等待信号、执行中、已完成、失败、已停止、未执行状态。面板按拓扑顺序列出全部分支，包括开始、结束节点；点击条目可定位，同名节点通过 ID 区分。未选路线标记未执行。试运行面板保留最近 500 条操作消息，异常详情记录在应用日志文件。收起面板后试运行继续执行。状态和日志不保存到工位文件。
 
+动作出错时，`ConfiguredAction` 上报一条带动作耗时的 `Failed`。`FlowExecutionPlan` 处理同一个异常时沿已有异常出口选路，逐点回调或出口校验自身出错时由执行计划补报 `Failed`，耗时从本次节点执行开始计算。独立的结束处理也通过 `ConfiguredAction` 上报自身失败。
+
 停止、切换／删除当前工位、离开页面都会请求协作取消。当前操作真正退出前仍显示“正在停止”，不能再次启动；`using` 释放设备使用权后才能被其他流程使用。不响应令牌的脚本、同步设备 I/O 无法被强制终止。历史日志保留运行时工位名称，旧运行的回调不会更新新工位的节点。
 
 默认业务数据是每次独立创建的 `OperationRunData`，带一颗试运行 Chip 和独立配置快照 `Settings`。`CreateTrialRunner` 复用生产的逐颗、扫描及测量点执行器，Action 可直接读取当前点条件和前序计算结果；试运行跳过自动分档／合格计划校验及最终判定，显式配置的判定节点仍按流程执行。记录不提交数据库或生产统计；经过内置 CSV 节点时记录跳过日志，不调用报告导出器。
@@ -65,7 +73,7 @@ data.Result.Ith = 30d;
 
 `Context.GetStationSettings<StationCondition>()` 和 `Context.GetCommonSettings<ProcessCondition>()` 仍提供独立的宿主配置快照；Flow 内的 Action 使用 Common 共用配置模型，普通属性只声明一次；不要为读取配置添加 View 引用。各组参数、当前点匹配和维护步骤见 [运行参数接入说明](运行参数接入说明.md)。
 
-如果 Action 继承 `FlowAction<YourData>` 或调用 `GetData<YourData>()`，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据。明确注册的工厂优先：返回 `OperationRunData` 时使用逐颗执行器；其他类型保留通用图执行，不建立生产 Chip／逐点上下文：
+如果图节点要通过 `context.GetData<YourData>()` 读取自定义试运行数据，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据。工厂优先于宿主提供的默认数据。返回 `OperationRunData` 时使用逐颗执行器，返回其他类型时使用通用图执行。
 
 ```csharp
 public sealed class YourData { public string SampleId { get; set; } = ""; }
@@ -102,7 +110,7 @@ await exporter.ExportAsync(data.CsvTemplate!, data.CsvReport!, cancellationToken
 
 App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocumentExport → CsvExport`、`ICsvReportExporter → CsvReportExporter` 注册为单例。服务只保存服务依赖；模板和报告数据由当前任务传入。Action 按节点独立创建。
 
-生产启动时捕获人员、产品、批次、晶圆及型号信息。测试继续写入 `bar.Chips.Records`。图遍历经过启用的 CSV 节点时记录 `DeferredCsvNodeId`，逐颗遍历时不立即导出；当前 Bar 的测试和结束动作完整成功后，读取已保存模板并组装一次 `CsvReportData`，再运行 CSV 收尾节点。模板和报告保存在当前 `OperationRunData` 中。
+生产启动时捕获人员、产品、批次、晶圆及型号信息，并冻结报表模板。图遍历经过启用的 CSV 节点时用 `DeferredCsvNodeId` 记录导出请求。当前 Bar 的测试和结束动作完整成功后，`OperationViewModel.ExportRoundAsync` 读取本轮已提交的工位结果，组装 `CsvReportData`，由报告导出器生成一次 CSV。[生产导出入口](../BarChip.View/ViewModels/OperationViewModel.Csv.cs)
 
 依次模式包含本任务各工位结果；独立模式只导出当前任务的工位结果，不等待其他任务或借用旧记录。模板中未参与工位的列留空。多个启用的 CSV 节点只选择实际经过的首个；未选分支中的节点不导出。提前结束、停止、测试失败或结束动作失败时不执行 CSV 收尾。
 
@@ -111,12 +119,12 @@ App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocument
 
 需要访问工位选择的源表或光谱仪时，参阅 [工位设备与流程开发指南](../docs/工位设备与流程开发指南.md)。其中包含公共接口、项目依赖、Prism 注入、工位快照、双设备独占申请、脚本用法和可编译示例。
 
-1. 在业务类库添加具体类，实现 `IFlowAction` 或继承 `FlowAction<TData>`，引用 `FlowEngine`。
+1. 在业务类库添加具体类，引用 `FlowEngine` 并实现 `IFlowAction.ExecuteAsync(IProcessContext, CancellationToken)`。通过 `context.GetData<T>()` 读取业务数据。图执行传入 `FlowNodeExecutionContext`，`FlowAction<TData>` 适用于直接接收 `ProcessContext<TData>` 的顺序 Runner。
 2. 在类上标记 `[FlowAction]`，在需要编辑的公开属性上标记 `[FlowParameter]`。
 3. 在 `FlowRuntimeModule.RegisterTypes` 中已有的 `FlowServiceRegistration.Register` 调用中追加 `typeof(你的Action).Assembly`，不要额外调用一次 Register 覆盖现有目录。
 4. 重新编译启动，在 Action 库搜索、拖入、连线并校验，最后点击原有“保存”按钮。
 
-下面是可以直接复制的完整例子，源文件为 [RepeatLogAction.cs](Examples/RepeatLogAction.cs)。该源文件由自动化测试直接编译并执行，文档目录不自动注册成生产内置 Action。
+下面的完整例子可复制到已登记的业务程序集。源文件见 [RepeatLogAction.cs](Examples/RepeatLogAction.cs)。
 
 ```csharp
 using System;

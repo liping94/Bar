@@ -18,7 +18,7 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAware, IModelDraft, IModelDraftCheckpoint
+public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAware, IPlanConfigurationDraft, IModelDraftCheckpoint
 {
     private const string PermissionCode = "Test.Parameters.TemplateCsv";
     private readonly AppContext _context;
@@ -42,6 +42,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
             nameof(PermissionSession.Changed), AccessChanged);
         WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
             nameof(context.StationConfigurationChanged), ConfigurationChanged);
+        WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), ParticipationChanged);
         WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(context,
             nameof(context.StationRemoved), StationRemoved);
         WeakEventManager<LangService, EventArgs>.AddHandler(LangService.Instance,
@@ -87,6 +88,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     private void AccessChanged(object? sender, EventArgs e) => NotifyState();
     private void LanguageChanged(object? sender, EventArgs e) => RefreshSources();
     private void ConfigurationChanged(object? sender, StationConfigurationChangedEventArgs e) => SourcesChanged();
+    private void ParticipationChanged(object? sender, EventArgs e) => SourcesChanged();
     private void StationRemoved(object? sender, StationRemovedEventArgs e) => SourcesChanged();
 
     private void SourcesChanged()
@@ -129,7 +131,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         try
         {
             await _context.InitParam;
-            _catalog = new CsvTemplateCatalog(_context.Condition);
+            _catalog = new CsvTemplateCatalog(_context.Condition, _context.EnabledStations);
             var loaded = await _context.CsvTemplates.LoadForEditingAsync(_catalog);
             _definition = loaded.Definition;
             _definition.CaptureSources(_catalog);
@@ -167,7 +169,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
             return;
         try
         {
-            _catalog = new CsvTemplateCatalog(_context.Condition);
+            _catalog = new CsvTemplateCatalog(_context.Condition, _context.EnabledStations);
             _definition.CaptureSources(_catalog);
             RefreshPreviewSource();
             RefreshEditor();
@@ -369,7 +371,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     {
         var state = (Checkpoint)checkpoint;
         _initialized = state.Initialized;
-        _catalog = new CsvTemplateCatalog(_context.Condition);
+        _catalog = new CsvTemplateCatalog(_context.Condition, _context.EnabledStations);
         RestoreDefinition(state.Json);
         _saved = state.Saved;
         _undo.Clear();

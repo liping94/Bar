@@ -1,7 +1,8 @@
 namespace FlowEngine;
 
 /// <summary>
-/// 强类型流程 Action 的基类。 Action 可以从强类型上下文读取输入，并把结果写回同一个业务数据对象。
+/// 由 <see cref="ProcessRunner{TData}" /> 直接执行的强类型 Action 基类。
+/// 包装执行上下文的宿主可实现 <see cref="IFlowAction" />，通过 <see cref="IProcessContext.GetData{TData}" /> 获取业务数据。
 /// </summary>
 /// <typeparam name="TData">Action 所使用的业务数据类型。</typeparam>
 public abstract class FlowAction<TData> : IFlowAction

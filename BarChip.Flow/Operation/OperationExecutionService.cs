@@ -2,6 +2,7 @@ using BarChip.Flow.Configuration;
 using BarChip.Common.Models;
 using BarChip.Common.Serialization;
 using BarChip.Flow.Runtime;
+using BarChip.Flow.Preflight;
 using FlowEngine;
 
 namespace BarChip.Flow.Operation;
@@ -9,6 +10,14 @@ namespace BarChip.Flow.Operation;
 /// <summary>开始处理后，每颗 Chip 按出口遍历流程；结束处理由引擎单独执行。</summary>
 public sealed class OperationExecutionService(FlowRuntimeServices services)
 {
+    /// <summary>创建保存图的生产预检运行器，确认图内节点可用于正式运行。</summary>
+    public ProcessRunner<ProductionPreflightData> CreatePreflightRunner(FlowConfiguration graph, string name,
+        object common, IFlowLogger logger, CancellationToken cancellationToken)
+    {
+        var issues = ProductionPreflight.FindUnavailableActions(services, graph).ToArray();
+        if (issues.Length > 0) throw new FlowConfigurationException(issues);
+        return ProductionPreflight.CreateRunner(services, graph, name, common, null, logger, cancellationToken);
+    }
     public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default)
         where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken);
 
@@ -88,21 +97,6 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         var station = new StationDefinition(snapshot.StationName).WithSettings(snapshot)
             .Add(new ProductionGraphAction(plan, measurements, grading, qualification, commit, trial))
             .WithCompletion(plan.CreateCompletionAction());
-        return new(new ProcessDefinition(station.Name).WithCommonSettings(common).Add(station), logger);
-    }
-
-    /// <summary>CSV 仍在整根 Bar 全部成功后由生产入口单独调用一次。</summary>
-    public ProcessRunner<OperationRunData> CreateCsvRunner<TStation>(TStation snapshot, FlowNode node, object common,
-        IProgress<FlowNodeRunProgress> progress, IFlowLogger logger, CancellationToken cancellationToken)
-        where TStation : class, IOperationStationSettings
-    {
-        var graph = FlowConfiguration.CreateEmpty();
-        var start = graph.Nodes[0]; var end = graph.Nodes[1];
-        var export = node.Clone(); graph.Nodes.Insert(1, export);
-        graph.Connections.Add(new() { SourceId = start.Id, TargetId = export.Id });
-        graph.Connections.Add(new() { SourceId = export.Id, TargetId = end.Id });
-        var plan = services.Builder.BuildPlan(graph, services.CreateAction, progress, cancellationToken);
-        var station = new StationDefinition(snapshot.StationName).WithSettings(snapshot).Add(plan.Actions[export.Id]);
         return new(new ProcessDefinition(station.Name).WithCommonSettings(common).Add(station), logger);
     }
 

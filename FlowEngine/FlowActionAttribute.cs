@@ -8,6 +8,8 @@
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class FlowActionAttribute(string id, string name) : Attribute
 {
+    /// <summary>可编排的流程范围，现有工位 Action 默认属于工位流程。</summary>
+    public FlowActionScope Scope { get; set; } = FlowActionScope.Station;
     /// <summary>动作接入状态，生产运行只接受 Production。</summary>
     public FlowActionAvailability Availability { get; set; } = FlowActionAvailability.Production;
     /// <summary>
@@ -89,3 +91,7 @@ public sealed class FlowParameterAttribute(string title) : Attribute
 
 /// <summary>动作的生产可用状态。</summary>
 public enum FlowActionAvailability { Production, Demonstration, Unimplemented }
+
+/// <summary>声明 Action 支持的运行上下文和动作库。</summary>
+[Flags]
+public enum FlowActionScope { Station = 1, Preflight = 2, Shared = Station | Preflight }

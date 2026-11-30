@@ -24,6 +24,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    private Guid? _stationId;
    private bool _active;
    private bool _pendingNavigation;
+   private bool _configurationEntry;
    private ConditionPageItem? _currentPage;
    private string? _navigationError;
 
@@ -104,6 +105,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       try
       {
          _stationId = StationNavigation.Resolve(_context, navigationContext.Parameters).Id;
+         _configurationEntry = StationNavigation.IsConfigurationEntry(navigationContext.Parameters);
          _active = true;
          NavigationError = null;
          RefreshPages();
@@ -175,7 +177,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
          NavigationError = result.Result == true ? null : Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? Language.LangService.Instance.GetValue("UiCannotOpenTheStationPage"));
          if (result.Result != true)
             ClearVisiblePage();
-      }, StationNavigation.For(id));
+      }, StationNavigation.For(id, _configurationEntry));
    }
 
    /// <summary>

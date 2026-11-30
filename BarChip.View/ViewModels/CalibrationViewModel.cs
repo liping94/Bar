@@ -22,6 +22,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     private readonly AppContext _context;
     private readonly Dispatcher _dispatcher;
     private ObservableCollection<StationCondition>? _source;
+    private readonly Dictionary<StationCondition, CalibrationStationEditorViewModel> _stationEditors = new();
     private CalibrationStationEditorViewModel? _selected;
     private string _search = "", _messageKey = "";
     private bool _busy, _deviationFirst, _benchOpen = true, _synchronizing, _initialized;
@@ -43,6 +44,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         _context = context; _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         StationsView = new ListCollectionView(Stations) { Filter = Match };
         context.RegisterModelDraft(this);
+        WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), ParticipationChanged);
         WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context, nameof(context.ActiveModelChanged), ModelChanged);
         WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
     }
@@ -163,7 +165,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// <summary>
     /// 是否存在未保存修改。
     /// </summary>
-    public bool HasUnsavedChanges => Stations.Any(s => s.IsDirty);
+    public bool HasUnsavedChanges => _stationEditors.Values.Any(s => s.IsDirty);
     /// <summary>
     /// 是否允许保存。
     /// </summary>
@@ -207,7 +209,8 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         if (!ReferenceEquals(source, _source))
         {
             if (_source is not null) CollectionChangedEventManager.RemoveHandler(_source, StationsChanged);
-            foreach (var item in Stations) item.Dispose();
+            foreach (var item in _stationEditors.Values) item.Dispose();
+            _stationEditors.Clear();
             Stations.Clear(); SelectedStation = null; _source = source;
             if (_source is not null) CollectionChangedEventManager.AddHandler(_source, StationsChanged);
         }
@@ -231,13 +234,21 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         var selectedId = SelectedStation?.Id; _synchronizing = true;
         try
         {
-            var desired = _source?.ToArray() ?? Array.Empty<StationCondition>();
-            foreach (var stale in Stations.Where(row => !desired.Contains(row.Station)).ToArray()) { stale.Dispose(); Stations.Remove(stale); }
+            // 隐藏工位时保留草稿，删除或切换型号时才释放编辑器。
+            foreach (var removed in _stationEditors.Keys.Where(station => _source?.Contains(station) != true).ToArray())
+            {
+                _stationEditors[removed].Dispose();
+                _stationEditors.Remove(removed);
+            }
+            var desired = _context.EnabledStations.ToArray();
+            foreach (var stale in Stations.Where(row => !desired.Contains(row.Station)).ToArray()) Stations.Remove(stale);
             for (var i = 0; i < desired.Length; i++)
             {
-                var item = Stations.FirstOrDefault(row => ReferenceEquals(row.Station, desired[i]));
-                if (item is null) Stations.Insert(i, new(desired[i], EditorChanged));
-                else if (Stations.IndexOf(item) != i) Stations.Move(Stations.IndexOf(item), i);
+                if (!_stationEditors.TryGetValue(desired[i], out var item))
+                    _stationEditors.Add(desired[i], item = new(desired[i], EditorChanged));
+                var previousIndex = Stations.IndexOf(item);
+                if (previousIndex < 0) Stations.Insert(i, item);
+                else if (previousIndex != i) Stations.Move(previousIndex, i);
             }
             SelectedStation = Stations.FirstOrDefault(s => s.Id == selectedId) ?? Stations.FirstOrDefault();
         }
@@ -249,6 +260,8 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
+    private void ParticipationChanged(object? sender, EventArgs e) => SynchronizeStations();
+
     private void ModelChanged(object? sender, ActiveModelChangedEventArgs e) => AttachSource();
     /// <summary>
     /// 判断条目是否符合当前搜索和筛选条件。
@@ -366,7 +379,7 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
     /// 保存当前作用域内尚未提交的编辑草稿。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
-    public Task SavePendingAsync() => SaveEditorsAsync(Stations.Where(s => s.IsDirty).ToArray());
+    public Task SavePendingAsync() => SaveEditorsAsync(_stationEditors.Values.Where(s => s.IsDirty).ToArray());
     /// <summary>
     /// 保存编辑器集合。
     /// </summary>
@@ -380,7 +393,8 @@ public partial class CalibrationViewModel : BindableBase, IModelDraft
         foreach (var editor in editors)
         {
             if (editor.Validate() is not { } error) continue;
-            SelectedStation = editor; IsWorkbenchOpen = true; ShowMessage(error, true);
+            if (Stations.Contains(editor)) { SelectedStation = editor; IsWorkbenchOpen = true; }
+            ShowMessage(error, true);
             throw new InvalidOperationException(error);
         }
         IsBusy = true;

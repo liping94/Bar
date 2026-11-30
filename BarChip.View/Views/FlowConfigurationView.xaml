@@ -12,7 +12,7 @@
     x:Class="BarChip.View.Views.FlowConfigurationView"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:FlowConfigurationViewModel, IsDesignTimeCreatable=False}"
-    security:PermissionGate.Code="Test.Parameters.Flow"
+    security:PermissionGate.Code="{Binding PermissionCode}"
     PreviewKeyDown="ViewKeyDown"
     xmlns:flowVm="clr-namespace:BarChip.View.ViewModels.Flow">
     <UserControl.Resources>
@@ -278,7 +278,7 @@
                     <n:NodifyEditor
                         x:Name="Editor"
                         Grid.RowSpan="2"
-                        IsEnabled="{Binding HasStation}"
+                        IsEnabled="{Binding HasConfiguration}"
                         ItemsSource="{Binding Nodes}"
                         Connections="{Binding Connections}"
                         SelectedItem="{Binding SelectedNode,Mode=TwoWay}"
@@ -433,7 +433,7 @@
                                 Content="{StaticResource ToolRun}"
                                 Style="{StaticResource FlowToolButton}"
                                 Foreground="{DynamicResource SuccessBrush}"
-                                ToolTip="{DynamicResource UiTrialRunThisStationRealHardware}"
+                                ToolTip="{Binding TrialRunToolTip}"
                                 Command="{Binding RunCommand}"
                                 MaxWidth="180" />
                             <Button

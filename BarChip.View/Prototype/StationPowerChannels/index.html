@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工位通道分配 · PSS BAR</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.55 "Inter", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      color: #edf0f6;
+      background: #17191d;
+      --appbar: #202329;
+      --panel: #22262d;
+      --well: #292e37;
+      --field: #303642;
+      --hover: #3a4352;
+      --muted: #aeb8c8;
+      --blue: #a4cbff;
+      --selected: #283b57;
+      --primary: #326cc3;
+      --primary-hover: #3b7bd7;
+      --teal: #99ddcb;
+      --error: #ffb8a8;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, h2, h3, p, ul { margin: 0; }
+    button, select, input { font: inherit; color: inherit; }
+    button, select, input[type="text"] { border: 0; border-radius: 7px; }
+    button, select, input[type="checkbox"] { cursor: pointer; }
+    button:disabled, select:disabled { cursor: default; color: var(--muted); opacity: .62; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    h1 { font-size: clamp(23px, 3vw, 29px); letter-spacing: -.025em; }
+    h2 { font-size: 17px; font-weight: 650; }
+    h3 { font-size: 14px; font-weight: 650; }
+    small, .muted { color: var(--muted); }
+    .mono { font-family: "IBM Plex Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .error { color: var(--error); font-size: 12px; }
+    .appbar { background: var(--appbar); }
+    .appbar-inner {
+      max-width: 1320px; margin: auto; padding: 9px 26px; min-height: 60px;
+      display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: .06em; white-space: nowrap; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); display: grid; place-items: center; }
+    .brand-mark::before { content: ""; width: 13px; height: 3px; background: #fff; transform: skewY(-25deg); box-shadow: 0 5px #9ccaff; }
+    .nav, .actions, .tabs, .row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav { gap: 4px; }
+    .app-actions { margin-left: auto; }
+    .demo-label { font-size: 12px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
+    .button, .nav-button, .tab {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 0 13px; gap: 6px; background: var(--field); white-space: nowrap;
+    }
+    .button:hover:not(:disabled), .nav-button:hover, .tab:hover { background: var(--hover); }
+    .quiet, .nav-button, .tab { background: var(--well); }
+    .nav-button, .tab { color: var(--muted); }
+    .nav-button[aria-current="page"], .tab[aria-pressed="true"] { color: var(--blue); background: var(--selected); font-weight: 650; }
+    .primary { background: var(--primary); color: #fff; font-weight: 650; }
+    .primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .text-button { background: var(--well); color: var(--blue); min-height: 32px; padding: 0 10px; }
+    .text-button.danger { color: var(--error); }
+    .shell {
+      width: min(1320px, 100%); margin: auto; padding: 28px 26px 46px;
+      display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start;
+    }
+    .sidebar { background: var(--appbar); border-radius: var(--radius); padding: 14px 10px 10px; }
+    .sidebar h2 { margin: 0 9px 12px; font-size: 13px; color: var(--muted); }
+    .side-list { display: grid; gap: 5px; }
+    .side-item {
+      width: 100%; min-width: 0; padding: 12px 10px; text-align: left;
+      display: grid; grid-template-columns: 8px minmax(0, 1fr); align-items: start; gap: 11px;
+      background: var(--well);
+    }
+    .side-item:hover { background: var(--hover); }
+    .side-item[aria-current="true"] { background: var(--selected); }
+    .side-item strong, .side-item small { display: block; overflow-wrap: anywhere; }
+    .side-item small { margin-top: 3px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); margin-top: 7px; }
+    .dot.teal { background: var(--teal); }
+    .workspace, .ranges { display: grid; gap: 16px; min-width: 0; }
+    .heading, .panel-head, .source-line {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+    }
+    .heading { min-height: 44px; }
+    .heading h1 { min-width: 0; overflow-wrap: anywhere; }
+    .panel { background: var(--panel); border-radius: var(--radius); padding: 18px; min-width: 0; }
+    .panel-head { margin-bottom: 14px; }
+    .route-grid { display: grid; gap: 7px; }
+    .route-row, .route-head {
+      display: grid; grid-template-columns: 125px minmax(0, 1.25fr) minmax(0, 1fr) minmax(88px, max-content);
+      gap: 12px; align-items: start; padding: 12px;
+    }
+    .route-head { padding-block: 0 3px; color: var(--muted); font-size: 12px; }
+    .route-row, .device-row, .source-line, .range-group { background: var(--well); border-radius: 8px; }
+    .role, .device, .route-row > .row-actions { min-width: 0; display: flex; align-items: center; gap: 9px; }
+    .role, .route-row > .row-actions { min-height: 38px; }
+    .role-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border-radius: 6px; background: #304763; color: #c3ddff; font-weight: 650; white-space: nowrap; }
+    .role-chip.ea { background: #284943; color: #ade7d9; }
+    .role-chip.measure { background: #354251; color: #deebf9; }
+    .field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+    select, input[type="text"] { width: 100%; min-width: 0; min-height: 38px; background: var(--field); padding: 6px 10px; }
+    select { padding-right: 34px; }
+    select:hover:not(:disabled) { background: var(--hover); }
+    .field-label { font-size: 13px; font-weight: 600; }
+    .mobile-label { display: none; }
+    .device-list { display: grid; gap: 6px; }
+    .device-row, .device-head {
+      display: grid; grid-template-columns: minmax(116px, 1.2fr) minmax(58px, .6fr) minmax(64px, .65fr) 110px;
+      align-items: center; gap: 10px; padding: 10px 12px;
+    }
+    .device-head { padding-top: 0; padding-bottom: 3px; font-size: 12px; color: var(--muted); }
+    .device-icon { flex: none; width: 30px; height: 28px; border-radius: 6px; display: grid; place-items: center; background: #334157; color: var(--blue); }
+    .device-icon::before { content: "∿"; font-size: 23px; line-height: 1; }
+    .device strong, .device small { display: block; }
+    .device strong, .device small, .source-path { overflow-wrap: anywhere; }
+    .empty { color: var(--muted); padding: 10px 0; }
+    .source-line { padding: 9px 11px; margin-bottom: 12px; }
+    .source-path { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .path-separator { color: var(--muted); }
+    .condition-fields, .hardware-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .condition-enable { margin-bottom: 12px; }
+    .condition-actions { margin-top: 16px; }
+    .condition-actions { justify-content: flex-end; }
+    .channel-list { display: flex; gap: 8px; flex-wrap: wrap; list-style: none; padding: 0; }
+    .channel-item { display: flex; gap: 7px; align-items: baseline; background: var(--well); border-radius: 6px; padding: 6px 12px; }
+    .range-group { padding: 13px; display: grid; gap: 10px; align-content: start; }
+    .range-options { list-style: none; padding: 0; display: grid; gap: 3px; }
+    .check { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+    .range-options .check { padding-inline: 5px; border-radius: 5px; }
+    .range-options .check:hover { background: var(--field); }
+    input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #78aaff; }
+    .hardware-default { margin-top: 4px; }
+    .hardware-default .field-label { color: var(--muted); }
+    .toast {
+      position: fixed; right: 22px; bottom: 20px; max-width: min(420px, calc(100% - 44px));
+      padding: 12px 16px; background: #31425b; color: #edf5ff; border-radius: 8px; box-shadow: 0 8px 28px #0005;
+    }
+    dialog { width: min(450px, calc(100% - 32px)); padding: 20px; border: 0; border-radius: 12px; background: var(--panel); color: inherit; }
+    dialog::backdrop { background: #0e1119b0; }
+    dialog .actions { justify-content: flex-end; margin-top: 16px; }
+    .picker-list { display: grid; gap: 7px; margin-top: 14px; }
+    .picker-item { background: var(--well); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; }
+    .picker-item:hover { background: var(--hover); }
+    .dialog-copy { margin-top: 12px; }
+    .dialog-fields { display: grid; gap: 12px; margin-top: 14px; }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 170px minmax(0, 1fr); padding-inline: 16px; gap: 16px; }
+      .appbar-inner { padding-inline: 16px; gap: 12px; }
+      .route-row, .route-head { grid-template-columns: 95px minmax(0, 1fr) minmax(0, 1fr); }
+      .route-row > .row-actions { grid-column: 2 / -1; min-height: 0; }
+      .route-head > :last-child { display: none; }
+    }
+    @media (max-width: 700px) {
+      .shell { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; }
+      .sidebar { padding-top: 10px; }
+      .sidebar h2 { margin-bottom: 6px; }
+      .side-list { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+      .panel { padding: 13px; }
+    }
+    @media (max-width: 500px) {
+      .appbar-inner { gap: 8px; }
+      .app-actions { margin-left: 0; }
+      .brand { width: 100%; }
+      .nav-button, .button, .tab { padding-inline: 9px; }
+      .route-head, .device-head { display: none; }
+      .route-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .route-row > .role, .route-row > .row-actions { grid-column: 1 / -1; }
+      .mobile-label { display: block; color: var(--muted); font-size: 12px; }
+      .device-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .device-row > .row-actions { grid-column: 1 / -1; }
+      .condition-fields, .hardware-groups { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="appbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>PSS BAR</div>
+      <nav class="nav" aria-label="配置页面" id="navigation">
+        <button class="nav-button" data-page="hardware" id="nav-hardware">硬件配置</button>
+        <button class="nav-button" data-page="station" id="nav-station">工位配置</button>
+        <button class="nav-button" data-page="test" id="nav-test">测试参数</button>
+      </nav>
+      <div class="actions app-actions">
+        <span class="demo-label">离线演示</span>
+        <button class="button quiet" id="reset" data-action="reset">恢复示例</button>
+        <button class="button primary" id="save" data-action="save">保存配置</button>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-labelledby="sidebar-title">
+      <h2 id="sidebar-title">工位</h2>
+      <div class="side-list" id="side-list"></div>
+    </aside>
+    <main class="workspace" id="workspace" aria-labelledby="page-title"></main>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-body"></div>
+    <form method="dialog" class="actions" id="dialog-actions"></form>
+  </dialog>
+
+  <script>
+    const roles = {
+      ld: { label: 'LD 输出', io: 'output', condition: 'liv' },
+      ea: { label: 'EA 输出', io: 'output', condition: 'ea' },
+      front: { label: '前光测量', io: 'measure' },
+      back: { label: '背光测量', io: 'measure' },
+      divergence: { label: '发散角测量', io: 'measure' },
+      soa: { label: 'SOA 输出', io: 'output', condition: 'soa' }
+    };
+    const ioLabels = { output: '输出', measure: '测量' };
+    const quantities = {
+      current: { label: '电流档位', values: {
+        '1a': '1 A', '500ma': '500 mA', '100ma': '100 mA', '20ma': '20 mA', '10ma': '10 mA',
+        '5ma': '5 mA', '500ua': '500 μA', '50ua': '50 μA'
+      } },
+      voltage: { label: '电压档位', values: { '20v': '20 V', '10v': '10 V', '2v': '2 V' } }
+    };
+    const field = (group, id = group, label = quantities[group].label) => ({ group, id, label });
+    const conditions = {
+      liv: { label: 'LIV', role: 'ld', fields: [field('current'), field('voltage')] },
+      soa: { label: 'SOA', role: 'soa', fields: [field('current')] },
+      irvr: { label: 'Ir / Vr', role: 'ld', fields: [
+        field('current', 'irCurrent', 'Ir 电流档位'), field('current', 'vrCurrent', 'Vr 电流档位'),
+        field('voltage', 'voltage', 'Vr 电压档位')
+      ] },
+      ea: { label: 'EA', role: 'ea', fields: [field('current')] }
+    };
+    const channel = (number, io = 'output') => ({ label: `CH ${number}`, io });
+    const meterModels = {
+      multi: {
+        label: '六通道演示型号',
+        channels: { '1': channel(1), '2': channel(2, 'measure'), '3': channel(3), '4': channel(4, 'measure'), '5': channel(5, 'measure'), '6': channel(6) },
+        ranges: { current: ['1a', '100ma', '20ma'], voltage: ['20v', '2v'] }
+      },
+      dual: {
+        label: '双通道演示型号', channels: { a: channel(1), b: channel(2) },
+        ranges: { current: ['1a', '100ma', '20ma'], voltage: ['20v', '2v'] }
+      },
+      high: {
+        label: '单通道演示型号 A', channels: { a: channel(1) },
+        ranges: { current: ['500ma', '100ma', '10ma'], voltage: ['10v', '2v'] }
+      },
+      low: {
+        label: '单通道演示型号 B', channels: { a: channel(1) },
+        ranges: { current: ['5ma', '500ua', '50ua'], voltage: ['2v'] }
+      }
+    };
+    const stationLabels = { left: '左台', right: '右台' };
+    const storageKey = 'pss-bar-station-power-channels-v4';
+    const initialUi = { page: 'station', station: 'left', device: 'meter1', condition: 'liv' };
+    const ui = { ...initialUi };
+    const workspace = document.querySelector('#workspace');
+    const navigation = document.querySelector('#navigation');
+    const sideList = document.querySelector('#side-list');
+    const dialog = document.querySelector('#dialog');
+    const dialogActions = document.querySelector('#dialog-actions');
+    let toastTimer;
+    let dialogReturnFocus;
+
+    function createMeter(name, modelId) {
+      const profiles = Object.fromEntries(Object.entries(meterModels[modelId].ranges).map(([group, ids]) =>
+        [group, { enabledIds: [...ids], defaultId: ids[0] }]));
+      return { name, modelId, profiles };
+    }
+
+    function createExample() {
+      const devices = {
+        meter1: createMeter('源表 01', 'multi'),
+        meter2: createMeter('源表 02', 'high'),
+        meter3: createMeter('源表 03', 'low'),
+        meter4: createMeter('源表 04', 'multi'),
+        meter5: createMeter('源表 05', 'dual')
+      };
+      const route = (bindingId, channelId) => ({ bindingId, channelId });
+      const stations = {
+        left: {
+          bindings: [{ id: 'b1', key: 'smu1', deviceId: 'meter1' }],
+          routes: { ld: route('b1', '1'), ea: route('b1', '3'), front: route('b1', '4'), back: route('b1', '2'), divergence: route('b1', '5'), soa: route('b1', '6') }
+        },
+        right: {
+          bindings: [{ id: 'b1', key: 'smu1', deviceId: 'meter2' }, { id: 'b2', key: 'smu2', deviceId: 'meter3' }, { id: 'b3', key: 'smu3', deviceId: 'meter4' }],
+          routes: { ld: route('b1', 'a'), ea: route('b2', 'a'), front: route('b3', '2'), back: route('b3', '4'), divergence: route('b3', '5'), soa: route('b3', '6') }
+        }
+      };
+      for (const station of Object.values(stations)) {
+        station.eaEnabled = true;
+        station.ranges = {};
+        for (const [id, condition] of Object.entries(conditions)) {
+          const binding = station.bindings.find(item => item.id === station.routes[condition.role].bindingId);
+          station.ranges[id] = Object.fromEntries(condition.fields.map(({ group, id: fieldId }) =>
+            [fieldId, devices[binding.deviceId].profiles[group].defaultId]));
+        }
+      }
+      return { devices, stations };
+    }
+
+    function loadState() {
+      try {
+        localStorage.removeItem('pss-bar-station-power-channels-v1');
+        localStorage.removeItem('pss-bar-station-power-channels-v2');
+        localStorage.removeItem('pss-bar-station-power-channels-v3');
+        const saved = localStorage.getItem(storageKey);
+        const state = saved && JSON.parse(saved);
+        if (state?.devices && state.stations) return state;
+      } catch {
+        // 浏览器禁用本地存储时，页面仍可直接用示例操作。
+      }
+      return createExample();
+    }
+
+    let draft = loadState();
+    const stationNow = () => draft.stations[ui.station];
+    const modelFor = deviceId => meterModels[draft.devices[deviceId]?.modelId];
+
+    // 工位用途可先选设备再选通道。档位由设备提供，通道用于运行时选择实际接口。
+    function resolve(station, role) {
+      const route = station.routes[role];
+      const binding = station.bindings.find(item => item.id === route?.bindingId);
+      return binding ? { ...binding, channel: modelFor(binding.deviceId).channels[route.channelId] } : null;
+    }
+
+    function profileFor(source, group) {
+      return draft.devices[source?.deviceId]?.profiles[group];
+    }
+
+    function compatibleChannels(deviceId, role) {
+      return Object.entries(modelFor(deviceId)?.channels ?? {}).filter(([, spec]) => spec.io === roles[role].io);
+    }
+
+    function usesChannel(station, role, bindingId, channelId) {
+      return Object.entries(station.routes).some(([other, route]) =>
+        other !== role && route?.bindingId === bindingId && route?.channelId === channelId);
+    }
+
+    function updateRoute(station, role, nextRoute) {
+      const previousDeviceId = resolve(station, role)?.deviceId;
+      station.routes[role] = nextRoute;
+      if (previousDeviceId !== resolve(station, role)?.deviceId) clearRoleRanges(station, role);
+    }
+
+    function clearRoleRanges(station, role) {
+      for (const [id, condition] of Object.entries(conditions)) {
+        if (condition.role === role) station.ranges[id] = {};
+      }
+    }
+
+    function reconcileRanges() {
+      for (const station of Object.values(draft.stations)) {
+        for (const [id, condition] of Object.entries(conditions)) {
+          const source = resolve(station, condition.role);
+          for (const { group, id: fieldId } of condition.fields) {
+            const profile = profileFor(source, group);
+            if (!profile?.enabledIds.includes(station.ranges[id][fieldId])) delete station.ranges[id][fieldId];
+          }
+        }
+      }
+    }
+
+    function fillDefaults(station, id) {
+      const condition = conditions[id];
+      const source = resolve(station, condition.role);
+      for (const { group, id: fieldId } of condition.fields) {
+        const defaultId = profileFor(source, group)?.defaultId;
+        if (!station.ranges[id][fieldId] && defaultId) station.ranges[id][fieldId] = defaultId;
+      }
+    }
+
+    function topology(station) {
+      const ld = resolve(station, 'ld');
+      const ea = resolve(station, 'ea');
+      if (!station.eaEnabled) return ld?.channel ? '仅 LD 加电' : '待分配 LD 通道';
+      if (!ld?.channel || !ea?.channel) return '待分配加电通道';
+      return ld.deviceId === ea.deviceId ? 'LD / EA 同设备' : 'LD / EA 分设备';
+    }
+
+    const html = value => value.replace(/[&<>"']/g, character => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]
+    ));
+    const option = (id, label, selected, disabled = false) =>
+      `<option value="${id}"${id === selected ? ' selected' : ''}${disabled ? ' disabled' : ''}>${html(label)}</option>`;
+    const roleChip = role => `<span class="role-chip ${role} ${roles[role].io}">${roles[role].label}</span>`;
+    const deviceLabel = device => `<span class="device"><span class="device-icon" aria-hidden="true"></span>
+      <span><strong>${html(device.name)}</strong><small>${meterModels[device.modelId].label}</small></span></span>`;
+    const heading = (title, secondary = '') => `<div class="heading"><h1 id="page-title" tabindex="-1">${html(title)}</h1>${secondary}</div>`;
+
+    function renderSidebar() {
+      const hardwarePage = ui.page === 'hardware';
+      document.querySelector('#sidebar-title').textContent = hardwarePage ? '源表' : '工位';
+      sideList.innerHTML = hardwarePage
+        ? Object.entries(draft.devices).map(([id, device]) => sideItem('device', id, device.name, meterModels[device.modelId].label, ui.device)).join('')
+        : Object.entries(stationLabels).map(([id, name]) => sideItem('station', id, name, topology(draft.stations[id]), ui.station)).join('');
+    }
+
+    function routeRequired(station, role) {
+      return role !== 'divergence' && (role !== 'ea' || station.eaEnabled);
+    }
+
+    function sideItem(kind, id, name, detail, selected) {
+      return `<button id="side-${id}" class="side-item" data-${kind}="${id}" aria-current="${id === selected}">
+        <span class="dot${id === 'right' || id === 'meter4' ? ' teal' : ''}" aria-hidden="true"></span>
+        <span><strong>${html(name)}</strong><small>${html(detail)}</small></span></button>`;
+    }
+
+    function renderRoute(station, role) {
+      const route = station.routes[role];
+      const binding = station.bindings.find(item => item.id === route?.bindingId);
+      const { label, condition } = roles[role];
+      const channelEntries = compatibleChannels(binding?.deviceId, role);
+      const hasAvailable = channelEntries.some(([id]) => !usesChannel(station, role, route.bindingId, id));
+      const required = routeRequired(station, role);
+      const deviceOptions = station.bindings.filter(item => compatibleChannels(item.deviceId, role).length)
+        .map(item => option(item.id, draft.devices[item.deviceId].name, binding?.id)).join('');
+      const message = !binding ? (required ? (deviceOptions ? '请选择源表。' : '请先绑定支持此用途的源表。') : '')
+        : !route.channelId ? (hasAvailable ? '请选择通道。' : '该源表的可用通道已分配。') : '';
+      const channelOptions = channelEntries.map(([id, spec]) => {
+        const used = usesChannel(station, role, route.bindingId, id);
+        return option(id, `${spec.label}${used ? '（已分配）' : ''}`, route.channelId, used);
+      }).join('');
+      return `<div class="route-row">
+        <div class="role">${roleChip(role)}</div>
+        <label class="field"><span class="mobile-label">源表</span>
+          <select id="${role}-device" data-route-device="${role}" aria-label="${label}源表"
+            ${!binding && message ? `aria-invalid="true" aria-describedby="${role}-route-error"` : ''}>
+            ${option('', '未分配', binding?.id ?? '')}${deviceOptions}
+          </select>${!binding && message ? `<span class="error" id="${role}-route-error">${message}</span>` : ''}
+        </label>
+        <label class="field"><span class="mobile-label">通道</span>
+          <select id="${role}-channel" data-route-channel="${role}" aria-label="${label}通道"
+            ${binding ? '' : 'disabled'} ${binding && message ? `aria-invalid="true" aria-describedby="${role}-route-error"` : ''}>
+            ${option('', binding ? '请选择通道' : '请先选源表', route?.channelId ?? '')}${channelOptions}
+          </select>${binding && message ? `<span class="error" id="${role}-route-error">${message}</span>` : ''}
+        </label>
+        ${condition ? `<div class="row-actions"><button class="button text-button" data-test-for="${role}" id="test-for-${role}" aria-label="查看${label}档位">查看档位 <span aria-hidden="true">↗</span></button></div>` : ''}
+      </div>`;
+    }
+
+    function renderStation() {
+      const station = stationNow();
+      const deviceRows = station.bindings.map(binding => {
+        const device = draft.devices[binding.deviceId];
+        const count = Object.keys(modelFor(binding.deviceId).channels).length;
+        return `<div class="device-row">
+          ${deviceLabel(device)}<span class="mono muted">${binding.key}</span><span class="muted">${count} 个通道</span>
+          <div class="row-actions"><button class="button text-button" data-replace="${binding.id}" id="replace-${binding.id}" aria-label="替换${html(device.name)}">替换</button>
+          <button class="button text-button danger" data-remove="${binding.id}" id="remove-${binding.id}" aria-label="移出${html(device.name)}">移除</button></div>
+        </div>`;
+      }).join('');
+      return `${heading(stationLabels[ui.station])}
+        <section class="panel" aria-labelledby="routes-title">
+          <div class="panel-head"><h2 id="routes-title">输入 / 输出通道</h2></div>
+          <div class="route-grid">
+            <div class="route-head" aria-hidden="true"><span>输入输出项</span><span>源表</span><span>通道</span><span>测试参数</span></div>
+            ${Object.keys(roles).map(role => renderRoute(station, role)).join('')}
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="devices-title">
+          <div class="panel-head"><h2 id="devices-title">已绑定源表</h2><button id="add-device" class="button" data-action="add">＋ 绑定源表</button></div>
+          ${deviceRows ? `<div class="device-list"><div class="device-head" aria-hidden="true"><span>设备</span><span>流程标识</span><span>通道数</span><span>操作</span></div>${deviceRows}</div>`
+            : '<p class="empty">尚未绑定源表。</p>'}
+        </section>`;
+    }
+
+    function renderHardware() {
+      const device = draft.devices[ui.device];
+      const model = modelFor(ui.device);
+      const channels = Object.values(model.channels).map(({ label, io }) =>
+        `<li class="channel-item"><span class="mono">${label}</span><small>${ioLabels[io]}</small></li>`).join('');
+      const groups = Object.entries(model.ranges).map(([group, supportedIds]) => {
+        const quantity = quantities[group];
+        const profile = device.profiles[group];
+        const error = profile.enabledIds.length > 0 && !profile.defaultId;
+        return `<section class="range-group" aria-labelledby="h-${group}">
+          <h3 id="h-${group}">${quantity.label}</h3>
+          <ul class="range-options">${supportedIds.map(id => `<li><label class="check">
+            <input type="checkbox" id="enable-${group}-${id}" data-enabled="${group}" value="${id}" ${profile.enabledIds.includes(id) ? 'checked' : ''}>
+            <span class="mono">${quantity.values[id]}</span></label></li>`).join('')}</ul>
+          <label class="field hardware-default"><span class="field-label">默认档</span>
+            <select id="default-${group}" data-default="${group}" aria-label="${quantity.label}默认档" ${error ? `aria-invalid="true" aria-describedby="default-${group}-error"` : ''}
+              ${profile.enabledIds.length ? '' : 'disabled'}>
+              ${option('', profile.enabledIds.length ? '请选择默认档' : '无已启用档位', profile.defaultId ?? '', true)}
+              ${supportedIds.filter(id => profile.enabledIds.includes(id)).map(id => option(id, quantity.values[id], profile.defaultId)).join('')}
+            </select>${error ? `<span class="error" id="default-${group}-error">请选择一个默认档。</span>` : ''}
+          </label>
+        </section>`;
+      }).join('');
+      return `${heading(device.name, `<div class="actions">
+          <button class="button" id="rename-meter" data-action="rename-meter">修改名称</button>
+          <button class="button primary" id="new-meter" data-action="new-meter">＋ 添加源表</button>
+        </div>`)}
+        <section class="panel" aria-labelledby="hardware-channels-title">
+          <div class="panel-head"><h2 id="hardware-channels-title">通道</h2><span class="muted">${model.label}</span></div>
+          <ul class="channel-list">${channels}</ul>
+        </section>
+        <section class="panel" aria-labelledby="hardware-title">
+          <div class="panel-head"><h2 id="hardware-title">源表档位</h2></div>
+          <div class="hardware-groups">${groups}</div>
+        </section>`;
+    }
+
+    function renderTest() {
+      const station = stationNow();
+      const { label: conditionLabel, role, fields: conditionFields } = conditions[ui.condition];
+      const source = resolve(station, role);
+      const isEa = role === 'ea';
+      const isEnabled = !isEa || station.eaEnabled;
+      const tabs = Object.entries(conditions).map(([id, item]) =>
+        `<button class="tab" id="condition-${id}" aria-pressed="${ui.condition === id}" data-condition="${id}">${item.label}</button>`).join('');
+      const canFill = isEnabled && conditionFields.some(({ group, id }) =>
+        !station.ranges[ui.condition][id] && profileFor(source, group)?.defaultId);
+      const fields = conditionFields.map(({ group, id: fieldId, label }) => {
+        const profile = profileFor(source, group);
+        const value = station.ranges[ui.condition][fieldId];
+        const enabledIds = profile?.enabledIds ?? [];
+        const message = isEnabled && source && !value ? (enabledIds.length ? '请选择档位。' : '该源表未启用此类档位。') : '';
+        const options = enabledIds.map(id => option(id, quantities[group].values[id], value)).join('');
+        const placeholder = source ? (enabledIds.length ? '请选择档位' : '无可用档位') : '未分配源表';
+        return `<label class="field"><span class="field-label">${label}</span>
+          <select id="range-${fieldId}" data-range="${fieldId}" ${isEnabled && enabledIds.length ? '' : 'disabled'}
+            ${message ? `aria-invalid="true" aria-describedby="range-${fieldId}-error"` : ''}>
+            ${option('', placeholder, value ?? '', true)}${options}
+          </select>${message ? `<span class="error" id="range-${fieldId}-error" tabindex="-1">${message}</span>` : ''}
+        </label>`;
+      }).join('');
+      return `${heading(stationLabels[ui.station], '<button class="button" id="check-test" data-action="check">检查测试配置</button>')}
+        <nav class="tabs" aria-label="测试条件">${tabs}</nav>
+        <section class="panel" aria-label="${conditionLabel} 档位">
+          ${isEa ? `<label class="check condition-enable"><input type="checkbox" id="enable-ea" ${station.eaEnabled ? 'checked' : ''}>启用 EA 测试</label>` : ''}
+          <div class="source-line">
+            <div class="source-path">${roleChip(role)}<span class="path-separator" aria-hidden="true">›</span>
+              ${source ? `<strong>${html(draft.devices[source.deviceId].name)}</strong><span class="path-separator" aria-hidden="true">/</span>
+                ${source.channel ? `<strong class="mono">${source.channel.label}</strong>` : '<span class="error">未选通道</span>'}`
+                : '<span class="error">未分配源表</span>'}
+            </div>
+            <div class="row-actions">
+              <button data-edit-route="${role}" class="button text-button" id="edit-route-${role}">调整通道 <span aria-hidden="true">↗</span></button>
+              ${source ? `<button data-open-hardware="${role}" class="button text-button" id="open-hardware-${role}">源表档位 <span aria-hidden="true">↗</span></button>` : ''}
+            </div>
+          </div>
+          <div class="condition-fields">${fields}</div>
+          <div class="actions condition-actions"><button class="button" data-action="fill" id="fill-defaults" ${canFill ? '' : 'disabled'}>填入默认档</button></div>
+        </section>`;
+    }
+
+    function render(focusId) {
+      const previousFocus = focusId ?? document.activeElement?.id;
+      navigation.querySelectorAll('[data-page]').forEach(button => {
+        if (button.dataset.page === ui.page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      renderSidebar();
+      workspace.innerHTML = { station: renderStation, test: renderTest, hardware: renderHardware }[ui.page]();
+      if (previousFocus) document.getElementById(previousFocus)?.focus({ preventScroll: !focusId });
+    }
+
+    function goTo(page, focusId = 'page-title') {
+      ui.page = page;
+      render(focusId);
+    }
+
+    function notify(message) {
+      const toast = document.querySelector('#toast');
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.hidden = false;
+      toastTimer = setTimeout(hideToast, 3600);
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimer);
+      document.querySelector('#toast').hidden = true;
+    }
+
+    function showDialog(title, body, actions = '<button class="button" value="cancel">关闭</button>') {
+      dialogReturnFocus = document.activeElement?.id;
+      document.querySelector('#dialog-title').textContent = title;
+      document.querySelector('#dialog-body').innerHTML = body;
+      dialogActions.innerHTML = actions;
+      dialog.showModal();
+    }
+
+    function openMeterEditor(mode) {
+      const current = mode === 'rename' ? draft.devices[ui.device] : null;
+      const models = Object.entries(meterModels).map(([id, model]) => option(id, model.label, 'multi')).join('');
+      showDialog(current ? '修改源表名称' : '添加源表', `<div class="dialog-fields">
+        <label class="field"><span class="field-label">源表名称</span>
+          <input id="meter-name" name="meterName" form="dialog-actions" type="text" maxlength="60" required autofocus
+            aria-describedby="meter-name-error" value="${html(current?.name ?? '')}">
+          <span class="error" id="meter-name-error" hidden></span>
+        </label>
+        ${current ? '' : `<label class="field"><span class="field-label">型号</span>
+          <select name="modelId" form="dialog-actions">${models}</select></label>`}
+      </div>`, `<button class="button" type="button" data-action="cancel-dialog">取消</button>
+      <button class="button primary" type="submit" id="confirm-meter" data-meter-editor="${mode}">确定</button>`);
+    }
+
+    function openPicker(replaceId) {
+      const station = stationNow();
+      const used = replaceId ? Object.keys(roles).filter(role => station.routes[role]?.bindingId === replaceId) : [];
+      const choices = Object.entries(draft.devices).filter(([id]) => !station.bindings.some(item => item.deviceId === id)
+        && used.every(role => compatibleChannels(id, role).length));
+      const list = choices.map(([id, device]) => `<button class="picker-item" data-pick="${id}" data-replace-binding="${replaceId ?? ''}">
+        ${deviceLabel(device)}</button>`).join('');
+      const note = used.length ? `<p class="dialog-copy muted">替换后请重新选择通道和档位。</p>` : '';
+      showDialog(replaceId ? '替换源表' : '绑定源表', `${note}${list ? `<div class="picker-list">${list}</div>` : '<p class="empty">没有可选源表。</p>'}`);
+    }
+
+    function bindDevice(deviceId, replaceId) {
+      const station = stationNow();
+      hideToast();
+      if (replaceId) {
+        const binding = station.bindings.find(item => item.id === replaceId);
+        for (const role of Object.keys(roles)) {
+          if (station.routes[role]?.bindingId !== replaceId) continue;
+          station.routes[role].channelId = null;
+          clearRoleRanges(station, role);
+        }
+        binding.deviceId = deviceId;
+      } else {
+        let index = 1;
+        while (station.bindings.some(item => item.key === `smu${index}`)) index++;
+        station.bindings.push({ id: crypto.randomUUID(), key: `smu${index}`, deviceId });
+      }
+      dialog.close();
+      render(dialogReturnFocus);
+    }
+
+    function removeDevice(bindingId) {
+      const station = stationNow();
+      hideToast();
+      for (const role of Object.keys(roles)) {
+        if (station.routes[role]?.bindingId === bindingId) updateRoute(station, role, null);
+      }
+      station.bindings = station.bindings.filter(item => item.id !== bindingId);
+      dialog.close();
+      render('add-device');
+    }
+
+    function save() {
+      for (const [deviceId, { profiles }] of Object.entries(draft.devices)) {
+        const missingDefault = Object.entries(profiles).find(([, profile]) => profile.enabledIds.length && !profile.defaultId);
+        if (missingDefault) {
+          ui.device = deviceId;
+          goTo('hardware', `default-${missingDefault[0]}`);
+          return;
+        }
+      }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(draft));
+        notify('配置已保存。');
+      } catch {
+        notify('浏览器未提供本地存储，配置保留在当前页面。');
+      }
+    }
+
+    function checkTest() {
+      const station = stationNow();
+      for (const role of Object.keys(roles)) {
+        if (role === 'ea' && !station.eaEnabled) continue;
+        const source = resolve(station, role);
+        if (!source?.channel && (source || routeRequired(station, role))) {
+          goTo('station', `${role}-${source ? 'channel' : 'device'}`);
+          return;
+        }
+      }
+      for (const [id, condition] of Object.entries(conditions)) {
+        if (id === 'ea' && !station.eaEnabled) continue;
+        const source = resolve(station, condition.role);
+        for (const { group, id: fieldId } of condition.fields) {
+          const profile = profileFor(source, group);
+          if (!profile?.enabledIds.includes(station.ranges[id][fieldId])) {
+            ui.condition = id;
+            const field = `range-${fieldId}`;
+            goTo('test', profile?.enabledIds.length ? field : `${field}-error`);
+            return;
+          }
+        }
+      }
+      notify(`${stationLabels[ui.station]}的测试配置检查通过。`);
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const data = button.dataset;
+      const station = stationNow();
+      if (data.page) goTo(data.page);
+      if (data.station) { ui.station = data.station; hideToast(); render(); }
+      if (data.device) { ui.device = data.device; render(); }
+      if (data.condition) { ui.condition = data.condition; render(); }
+      if (data.testFor) { ui.condition = roles[data.testFor].condition; goTo('test'); }
+      if (data.editRoute) goTo('station', `${data.editRoute}-device`);
+      if (data.openHardware) {
+        ui.device = resolve(station, data.openHardware).deviceId;
+        goTo('hardware');
+      }
+      if (data.replace) openPicker(data.replace);
+      if (data.pick) bindDevice(data.pick, data.replaceBinding);
+      if (data.remove) {
+        const binding = station.bindings.find(item => item.id === data.remove);
+        const used = Object.keys(roles).filter(role => station.routes[role]?.bindingId === binding.id);
+        const message = used.length ? `移除后将清除 ${used.map(role => roles[role].label).join('、')} 的绑定，并清除受影响的测试档位。` : '从当前工位移出这台源表。';
+        showDialog(`移出${draft.devices[binding.deviceId].name}？`, `<p class="dialog-copy muted">${message}</p>`,
+          `<button class="button" value="cancel">取消</button><button type="button" class="button primary" data-confirm-remove="${binding.id}">移出</button>`);
+      }
+      if (data.confirmRemove) removeDevice(data.confirmRemove);
+      switch (data.action) {
+        case 'add': openPicker(); break;
+        case 'new-meter': openMeterEditor('add'); break;
+        case 'rename-meter': openMeterEditor('rename'); break;
+        case 'cancel-dialog': dialog.close(); break;
+        case 'save': save(); break;
+        case 'check': checkTest(); break;
+        case 'fill': hideToast(); fillDefaults(station, ui.condition); render(`condition-${ui.condition}`); break;
+        case 'reset': showDialog('恢复示例？', '<p class="dialog-copy muted">当前修改和浏览器中保存的演示配置将恢复为初始示例。</p>',
+          '<button class="button" value="cancel">取消</button><button type="button" class="button primary" data-action="confirm-reset">恢复示例</button>'); break;
+        case 'confirm-reset': {
+          draft = createExample();
+          try { localStorage.removeItem(storageKey); } catch { /* 存储不可用时仅重置当前页面。 */ }
+          Object.assign(ui, initialUi);
+          dialog.close();
+          goTo('station');
+          notify('已恢复示例。');
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (dialog.contains(input)) return;
+      const data = input.dataset;
+      const station = stationNow();
+      hideToast();
+      if (data.routeDevice) {
+        const binding = station.bindings.find(item => item.id === input.value);
+        const channels = compatibleChannels(binding?.deviceId, data.routeDevice);
+        const onlyChannel = channels.length === 1 ? channels[0][0] : null;
+        const channelId = onlyChannel && !usesChannel(station, data.routeDevice, binding.id, onlyChannel) ? onlyChannel : null;
+        updateRoute(station, data.routeDevice, binding ? { bindingId: binding.id, channelId } : null);
+      }
+      if (data.routeChannel) {
+        const route = station.routes[data.routeChannel];
+        if (route && !usesChannel(station, data.routeChannel, route.bindingId, input.value)) {
+          updateRoute(station, data.routeChannel, { ...route, channelId: input.value || null });
+        }
+      }
+      if (data.range) station.ranges[ui.condition][data.range] = input.value;
+      if (input.id === 'enable-ea') station.eaEnabled = input.checked;
+      if (data.enabled || data.default) {
+        const profile = draft.devices[ui.device].profiles[data.enabled ?? data.default];
+        if (data.default) profile.defaultId = input.value;
+        if (data.enabled) {
+          const supportedIds = modelFor(ui.device).ranges[data.enabled];
+          profile.enabledIds = supportedIds.filter(id => id === input.value ? input.checked : profile.enabledIds.includes(id));
+          if (!profile.enabledIds.includes(profile.defaultId)) profile.defaultId = null;
+          reconcileRanges();
+        }
+      }
+      render();
+    });
+
+    dialogActions.addEventListener('submit', event => {
+      const mode = event.submitter?.dataset.meterEditor;
+      if (!mode) return;
+      event.preventDefault();
+      const input = document.querySelector('#meter-name');
+      const name = input.value.trim();
+      const existingId = mode === 'rename' ? ui.device : null;
+      const duplicate = Object.entries(draft.devices).some(([id, device]) => id !== existingId
+        && device.name.toLowerCase() === name.toLowerCase());
+      if (!name || duplicate) {
+        const error = document.querySelector('#meter-name-error');
+        error.textContent = duplicate ? '该源表名称已存在。' : '请输入源表名称。';
+        error.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+      if (existingId) {
+        draft.devices[existingId].name = name;
+      } else {
+        const modelId = new FormData(dialogActions).get('modelId');
+        ui.device = crypto.randomUUID();
+        draft.devices[ui.device] = createMeter(name, modelId);
+      }
+      hideToast();
+      dialog.close();
+      render('page-title');
+    });
+
+    dialog.addEventListener('input', event => {
+      if (event.target.id !== 'meter-name') return;
+      document.querySelector('#meter-name-error').hidden = true;
+      event.target.removeAttribute('aria-invalid');
+    });
+
+    dialog.addEventListener('close', () => {
+      if (document.activeElement === document.body) document.getElementById(dialogReturnFocus)?.focus();
+    });
+    render();
+  </script>
+</body>
+</html>

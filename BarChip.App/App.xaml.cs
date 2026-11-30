@@ -40,6 +40,7 @@ namespace BarChip.App
         private DatabaseServiceFactory? _databaseFactory;
         private bool _bootstrapCancelled;
         private readonly ThemeService _themeService = new();
+        private readonly LanguagePreferenceService _languagePreference = new();
         private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
         private readonly HardwareService _hardwareService;
 
@@ -91,6 +92,7 @@ namespace BarChip.App
             containerRegistry.RegisterInstance(databaseOptions);
             containerRegistry.RegisterInstance<IDatabaseServiceFactory>(_databaseFactory);
             containerRegistry.RegisterInstance(_themeService);
+            containerRegistry.RegisterInstance(_languagePreference);
             containerRegistry.RegisterInstance(_hardwareService);
             containerRegistry.RegisterInstance(_hardwareDrivers);
             containerRegistry.RegisterInstance<IHardwareDriverFactory>(_hardwareDrivers);
@@ -185,10 +187,15 @@ namespace BarChip.App
         protected override async void OnStartup(StartupEventArgs e)
         {
            //RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-            LangService.Instance.AutoSetLanguage();
-            // 在 Prism 创建主窗口和登录弹窗之前恢复外观，避免先显示默认主题。
+            // 在 Prism 创建主窗口和登录弹窗之前恢复语言和主题。
             try
             {
+                var savedLanguage = await _languagePreference.LoadAsync();
+                if (savedLanguage is null)
+                    LangService.Instance.AutoSetLanguage();
+                else
+                    LangService.Instance.SwitchLang(savedLanguage);
+
                 await _themeService.InitializeAsync();
                 base.OnStartup(e);
             }

@@ -1,9 +1,11 @@
 using BarChip.View.Services.Csv;
+using BarChip.Flow.Configuration;
+using BarChip.Flow.Runtime;
+using BarChip.Common.Serialization;
 using BarChip.View.Services.Devices;
 using BarChip.View.Services.Evaluation;
 using BarChip.View.Services.Plots;
 using FileOperation;
-using BarChip.Language.Models;
 using BarChip.View.Conditions;
 using System.IO;
 using Newtonsoft.Json;
@@ -23,7 +25,10 @@ public class AppContext
     private readonly string _parameterPath;
     private readonly Func<Task<ProcessCondition>>? _parameterLoader;
     private readonly List<WeakReference<IModelDraft>> _drafts = new();
+    private readonly SemaphoreSlim _conditionSaveGate = new(1, 1);
     private string _savedCondition = "";
+    private HashSet<Guid> _enabledStationIds = [];
+    private FlowConfiguration? _savedPreflightFlow;
     private StationPlotConfigurationStore? _stationPlots;
     private Dictionary<Guid, PlotTypeConfigurationService> _plotServices = new();
     private readonly string _plotStorageKey;
@@ -32,6 +37,23 @@ public class AppContext
     /// 参数是否已加载。
     /// </summary>
     internal bool ParametersLoaded { get; private set; }
+
+    /// <summary>正式运行和日常页面都使用最后一次保存的启用状态。</summary>
+    public IEnumerable<StationCondition> EnabledStations => Condition?.StationConditions.Where(IsStationEnabled) ?? [];
+    internal bool IsStationEnabled(StationCondition station) => _enabledStationIds.Contains(station.Id);
+    internal bool IsSavingStationParticipation { get; private set; }
+
+    internal ProcessCondition CaptureRuntimeCondition()
+    {
+        var snapshot = ConfigurationSnapshot.Capture(Condition!);
+        foreach (var station in snapshot.StationConditions)
+            if (station.Info is { } info) info.IsEnabled = IsStationEnabled(station);
+        return snapshot;
+    }
+
+    private static HashSet<Guid> GetEnabledStationIds(ProcessCondition condition)
+        => condition.EnabledStations.Select(station => station.Id).ToHashSet();
+
     /// <summary>
     /// 是否正在同步源表档位引用。
     /// </summary>
@@ -143,12 +165,6 @@ public class AppContext
     public ProcessCondition? Condition { get; set; }
 
     /// <summary>
-    /// 当前系统语言
-    /// </summary>
-    public LanguageInfo? Language { get; set; }
-
-
-    /// <summary>
     /// 初始化参数
     /// </summary>
     public Task InitParam
@@ -199,6 +215,8 @@ public class AppContext
             _stationPlots = plots;
         }
         _savedCondition = Fingerprint(condition);
+        _enabledStationIds = GetEnabledStationIds(condition);
+        _savedPreflightFlow = condition.PreflightFlow.Clone();
         ParametersLoaded = true;
         if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         ParametersInitialized?.Invoke(this, EventArgs.Empty);
@@ -209,12 +227,16 @@ public class AppContext
     public event EventHandler<StationRemovedEventArgs>? StationRemoved;
 
     public event EventHandler<StationConfigurationChangedEventArgs>? StationConfigurationChanged;
+    public event EventHandler<EventArgs>? PreflightConfigurationChanged;
+    public event EventHandler<EventArgs>? StationParticipationChanged;
     public event EventHandler<ActiveModelChangedEventArgs>? ActiveModelChanged;
 
     /// <summary>
     /// 测试条件是否存在未保存修改。
     /// </summary>
     public bool HasUnsavedCondition => Condition is not null && Fingerprint(Condition) != _savedCondition;
+    internal bool HasUnsavedPreflight => Condition is { } condition && _savedPreflightFlow is { } saved
+        && JsonConvert.SerializeObject(condition.PreflightFlow) != JsonConvert.SerializeObject(saved);
     /// <summary>
     /// 当前型号是否存在未保存修改。
     /// </summary>
@@ -257,9 +279,10 @@ public class AppContext
     /// 保存当前型号各页面尚未提交的草稿。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
-    public async Task SavePendingModelDraftsAsync()
+    public async Task SavePendingModelDraftsAsync(bool includePlanConfiguration = true)
     {
-        foreach (var draft in LiveDrafts().Where(draft => draft.HasUnsavedChanges)) await draft.SavePendingAsync();
+        foreach (var draft in LiveDrafts().Where(draft => includePlanConfiguration || draft is not IPlanConfigurationDraft))
+            if (draft.HasUnsavedChanges) await draft.SavePendingAsync();
     }
 
     /// <summary>
@@ -275,6 +298,8 @@ public class AppContext
         var previousCondition = Condition;
         var previousGeneration = ModelGeneration;
         var previousSavedCondition = _savedCondition;
+        var previousEnabledStations = _enabledStationIds;
+        var previousPreflightFlow = _savedPreflightFlow;
         var previousPlots = _stationPlots;
         var previousServices = _plotServices;
         var checkpoints = LiveDrafts().OfType<IModelDraftCheckpoint>().Select(d => (Draft: d, State: d.CaptureDraft())).ToArray();
@@ -289,6 +314,8 @@ public class AppContext
             Condition = target.Condition;
             ActiveModel = target.Info;
             _savedCondition = Fingerprint(target.Condition);
+            _enabledStationIds = GetEnabledStationIds(target.Condition);
+            _savedPreflightFlow = target.Condition.PreflightFlow.Clone();
             ModelGeneration++;
             if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
             foreach (var draft in LiveDrafts()) await draft.ReloadForModelAsync();
@@ -304,6 +331,8 @@ public class AppContext
             ActiveModel = previous.Info;
             ModelGeneration = previousGeneration;
             _savedCondition = previousSavedCondition;
+            _enabledStationIds = previousEnabledStations;
+            _savedPreflightFlow = previousPreflightFlow;
             foreach (var checkpoint in checkpoints) checkpoint.Draft.RestoreDraft(checkpoint.State);
             throw;
         }
@@ -314,8 +343,46 @@ public class AppContext
     /// </summary>
     /// <param name="condition">测试条件。</param>
     /// <returns>用于比较配置内容是否相同的指纹文本。</returns>
-    private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(condition,
+    private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(
+        new { condition.OperationCondition, condition.StationConditions },
         BarChip.Common.Serialization.ConfigurationJson.CreateSettings());
+
+    internal void NotifyPreflightConfigurationChanged()
+        => PreflightConfigurationChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>生产运行使用最近一次成功保存的预检图。</summary>
+    internal FlowConfiguration CaptureSavedPreflight()
+        => (_savedPreflightFlow ?? throw new InvalidOperationException("总流程配置尚未加载。")).Clone();
+
+    /// <summary>仅提交校验过的预检快照，成功后更新正式启动使用的版本。</summary>
+    internal async Task SavePreflightAsync(ProcessCondition owner, FlowConfiguration snapshot)
+    {
+        await _conditionSaveGate.WaitAsync();
+        try
+        {
+            if (!ReferenceEquals(Condition, owner))
+                throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiPreflightPlanChanged"));
+
+            if (Models is not null && ActiveModel is { } model)
+                await Models.SavePreflightAsync(model.Id, snapshot);
+            else
+            {
+                var settings = BarChip.Common.Serialization.ConfigurationJson.CreateSettings();
+                // 独立参数文件也只提交本次预检修改，其余配置取上一次保存的内容。
+                var saved = JsonConvert.DeserializeObject<ProcessCondition>(_savedCondition, settings)!;
+                saved.PreflightFlow = snapshot;
+                if (!await LocalStorage.Instance.WriteAsync(_parameterPath, saved))
+                    throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn"));
+            }
+
+            if (ReferenceEquals(Condition, owner))
+            {
+                _savedPreflightFlow = snapshot;
+                NotifyPreflightConfigurationChanged();
+            }
+        }
+        finally { _conditionSaveGate.Release(); }
+    }
 
     /// <summary>
     /// 通知更新工位配置变更。
@@ -353,9 +420,18 @@ public class AppContext
     public async Task<bool> SaveAsync()
     {
         await InitParam;
+        await _conditionSaveGate.WaitAsync();
+        try { return await SaveStationConditionsAsync(); }
+        finally { _conditionSaveGate.Release(); }
+    }
+
+    private async Task<bool> SaveStationConditionsAsync()
+    {
+        var condition = Condition!;
         PrepareConditionDrafts();
         if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
-        foreach (var station in Condition!.StationConditions)
+        if (!ReferenceEquals(Condition, condition)) return false;
+        foreach (var station in condition.EnabledStations)
         {
             if (station.LivCondition?.GetEaScanValidationError() is { } livError)
             {
@@ -392,12 +468,33 @@ public class AppContext
                 throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
         }
         // 指纹必须对应实际写入的快照，等待磁盘期间的新编辑仍保持未保存。
-        var snapshot = BarChip.Common.Serialization.ConfigurationSnapshot.Capture(Condition!);
+        var snapshot = BarChip.Common.Serialization.ConfigurationSnapshot.Capture(condition);
+        snapshot.PreflightFlow = CaptureSavedPreflight();
         var fingerprint = Fingerprint(snapshot);
         var modelId = ActiveModel?.Id;
-        var saved = Models is not null && modelId is not null
-            ? await SaveModelConditionAsync(modelId.Value, snapshot) : await LocalStorage.Instance.WriteAsync(_parameterPath, snapshot);
-        if (saved && ActiveModel?.Id == modelId) _savedCondition = fingerprint;
+        var enabled = GetEnabledStationIds(snapshot);
+        var participationChanged = !_enabledStationIds.SetEquals(enabled);
+        if (participationChanged && RunCoordinator.Shared.HasActiveRuns)
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStopRunsToChangeStationParticipation"));
+
+        IsSavingStationParticipation = participationChanged;
+        bool saved;
+        try
+        {
+            saved = Models is not null && modelId is not null
+                ? await SaveModelConditionAsync(modelId.Value, snapshot) : await LocalStorage.Instance.WriteAsync(_parameterPath, snapshot);
+        }
+        finally { IsSavingStationParticipation = false; }
+
+        if (saved && ReferenceEquals(Condition, condition))
+        {
+            _savedCondition = fingerprint;
+            if (participationChanged)
+            {
+                _enabledStationIds = enabled;
+                StationParticipationChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
         return saved;
     }
 
@@ -413,35 +510,18 @@ public class AppContext
     /// <returns>保存型号条件配置是否成功。</returns>
     private async Task<bool> SaveModelConditionAsync(Guid modelId, ProcessCondition snapshot)
     {
-        try { await Models!.SaveConditionAsync(modelId, snapshot); return true; }
+        try { await Models!.SaveConditionAsync(modelId, snapshot, preservePreflight: true); return true; }
         catch (IOException) { return false; }
     }
-
-    // /// <summary>
-    // /// 初始化语言
-    // /// </summary>
-    // public async Task InitLanguage()
-    // {
-    //     Language = await LocalStorage.Instance.GetAsync("Language",
-    //         () => LanguageConst.Instance.LanguageInfos?.FirstOrDefault());
-    //     LangService.Instance.SwitchLang(Language?.Code);
-    //     await SaveLanguageAsync();
-    // }
-    //
-    // /// <summary>
-    // /// 保存语言选择
-    // /// </summary>
-    // /// <returns></returns>
-    // public async Task<bool> SaveLanguageAsync()
-    // {
-    //     return await LocalStorage.Instance.WriteAsync("Language", Language);
-    // }
 }
 
 public interface IConditionDraft : IModelDraft
 {
     void PrepareSave();
 }
+
+/// <summary>由计划配置编辑器单独提交，切换计划时参与统一的草稿处理。</summary>
+public interface IPlanConfigurationDraft : IModelDraft { }
 
 public interface IModelDraft
 {

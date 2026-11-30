@@ -27,7 +27,9 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。测试记录按单颗 Chip / 工位显示实际测量指标，只操作结果表，不联动图表；历史查询入口已移除。工位卡片底部不显示整根进度和孔位 / Chip 数量说明，右侧料盒支持收起以释放横向空间。料盒默认全部选择，“指定”和“框选”开关互斥：指定按输入范围生效，框选才允许点选、拖选，取消开关恢复全选。单元只显示槽号、Bar 编号和选中底色。Chip 选择使用与“工位 / 曲线对比”同排的芯片条，按当前组数量和可用空间调整按钮宽度，支持分组和编号定位；浮层设置入口提供未测、NG、Pass 背景色并保存为全局显示偏好，实际测试判定更新时同步变色。其它任务运行时已完成单元仍可重选，排队及执行中单元单独锁定。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
 
-流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。Flow 的 `Metadata/FlowActionIcon` 提供图标来源，View 的 `ViewModels/Flow/FlowActionIconSource` 将其转换为 WPF 图标。`Profiles/FlowServiceRegistration` 负责组合 Prism 依赖。「测试参数 → 模板配置」打开原生 WPF 工作台，`CsvTemplateDefinition.Compile` 将逐列绑定、表头规则和文件开头编译为通用文件模板。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
+流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。Flow 的 `Metadata/FlowActionIcon` 提供图标来源，View 的 `ViewModels/Flow/FlowActionIconSource` 将其转换为 WPF 图标。`Profiles/FlowServiceRegistration` 负责组合 Prism 依赖。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
+
+「计划配置」通过 `PlanConfigurationRegion` 承载启动预检和 CSV 模板。新增计划级编辑器时，在 `PlanConfigurationView`、导航模块及 `ApplicationPermissions` 中登记入口，以 `IPlanConfigurationDraft` 参与切换计划时的草稿处理，并用 `TestPlanFile.UpdateAsync` 提交对应的计划片段。CSV 编辑器通过 `CsvTemplateDefinition.Compile` 将逐列绑定、表头规则和文件开头编译为通用文件模板。
 
 Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CSV 数据导出”。搜索同时匹配名称、用法、Action Id、C# 类名及当前语言的文案，输入 `CSV`、`builtin.csv-export` 或 `CsvExportAction` 均可定位此动作。修改动作目录后需重新构建并启动应用，目录在流程模块加载时创建。
 
@@ -92,6 +94,7 @@ EA 偏置列表只读。单击数据行或选中后按 Enter 打开编辑弹窗�
 - [SOA 测试条件](SOA测试条件说明.md)说明扫描预览、行内编辑、工位保存和量程来源。
 - [ViewModel 目录整理](ViewModel目录整理说明.md)：职责判断、类型去向、命名及 XAML 引用维护。
 - [测试计划配置](测试型号配置说明.md)：单文件计划存储、文件名列表、按需读取、复制依赖及切换成功提示；[HTML 原型](Prototype/TestModels/README.md) 保留为设计参考。
+- [启动预检与 Action 开发](总流程控制说明.md)说明保存、预检执行及 Action 开发。[HTML 原型](Prototype/ProductionPreflight/README.md)可离线演练连线。
 - [EA 动态测点原型](Prototype/EaPoints/README.md) 演示可扩展定点、曲线查值、计算依赖和结果预览。
 - [综合技术说明](../PROJECT_GUIDE.md)：曲线、流程、模板、档位、快照和稳定标识。
 - [新增图表类型](新增图表类型接入说明.md)、[硬件配置](硬件配置说明.md)、[系统校准](系统校准页面说明.md)。

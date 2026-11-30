@@ -133,12 +133,6 @@
                     </StackPanel>
                 </Button>
             </WrapPanel>
-            <TextBlock
-                Text="{Binding Result.Description}"
-                Foreground="{Binding LabelColorPreviewBrush}"
-                FontWeight="SemiBold"
-                Margin="0,8,0,0"
-                TextTrimming="CharacterEllipsis" />
             <Popup
                 x:Name="StationColorPopup"
                 IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"

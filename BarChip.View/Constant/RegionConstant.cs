@@ -10,5 +10,7 @@ public class RegionConstant
 
    public const string TestSettingContentRegion = "TestSettingContentRegion";
 
+   public const string PlanConfigurationRegion = "PlanConfigurationRegion";
+
    public const string StationConfigurationRegion = "StationConfigurationRegion";
 }

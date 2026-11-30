@@ -139,7 +139,8 @@ public partial class CurvilinearViewModel
         if (state.StationId is { } id)
         {
             var navigation = new Prism.Regions.NavigationContext(null!, new Uri("CurvilinearView", UriKind.Relative));
-            navigation.Parameters.Add(Constant.StationNavigation.StationId, id);
+            foreach (var pair in Constant.StationNavigation.For(id, fromConfiguration: true))
+                navigation.Parameters.Add(pair.Key, pair.Value);
             OnNavigatedTo(navigation);
         }
     }

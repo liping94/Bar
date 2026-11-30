@@ -20,7 +20,7 @@ public partial class FlowConfigurationView : UserControl
     private FlowConnectionViewModel? _rewiring;
     private Thumb? _connectionThumb;
     private bool _rewiringSource;
-    private Guid? _rewiringStation;
+    private long? _rewiringConfigurationVersion;
     private Point _rewiringPoint;
     private bool _handPanning;
     private Point _panPoint;
@@ -59,9 +59,9 @@ public partial class FlowConfigurationView : UserControl
     /// <param name="e">事件参数。</param>
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(FlowConfigurationViewModel.Tool) or nameof(FlowConfigurationViewModel.Station))
+        if (e.PropertyName is nameof(FlowConfigurationViewModel.Tool) or nameof(FlowConfigurationViewModel.ConfigurationVersion))
             CancelEditorInteraction();
-        if (_rewiring is not null && (Model?.Station?.Id != _rewiringStation || Model.SelectedConnection != _rewiring))
+        if (_rewiring is not null && Model?.SelectedConnection != _rewiring)
             CancelConnectionDrag();
     }
     /// <summary>
@@ -102,7 +102,7 @@ public partial class FlowConfigurationView : UserControl
     /// <returns>开始使用手形工具平移画布是否成功。</returns>
     internal bool BeginHandPan(Point position)
     {
-        if (Model is not { IsPanTool: true, HasStation: true } || !IsCanvasPointExposed(position)) return false;
+        if (Model is not { IsPanTool: true, HasConfiguration: true } || !IsCanvasPointExposed(position)) return false;
         EndHandPan();
         PanSurface.Focus();
         if (!PanSurface.CaptureMouse()) return false;
@@ -206,9 +206,9 @@ public partial class FlowConfigurationView : UserControl
     internal bool BeginConnectionDrag(FlowConnectionViewModel connection, bool sourceEnd)
     {
         CancelConnectionDrag();
-        if (Model is not { Station: { } station, IsSelectTool: true } model || !model.Connections.Contains(connection)) return false;
+        if (Model is not { HasConfiguration: true, IsSelectTool: true } model || !model.Connections.Contains(connection)) return false;
         model.SelectedConnection = connection;
-        _rewiring = connection; _rewiringSource = sourceEnd; _rewiringStation = station.Id;
+        _rewiring = connection; _rewiringSource = sourceEnd; _rewiringConfigurationVersion = model.ConfigurationVersion;
         _rewiringPoint = sourceEnd ? connection.SourceAnchor : connection.TargetAnchor;
         IsConnecting = true;
         Editor.UpdateLayout();
@@ -260,11 +260,11 @@ public partial class FlowConfigurationView : UserControl
     {
         var connection = _rewiring;
         var sourceEnd = _rewiringSource;
-        var stationId = _rewiringStation;
+        var version = _rewiringConfigurationVersion;
         var port = canceled ? null : PortAt(editorPosition, sourceEnd);
         CancelConnectionDrag();
-        if (canceled || connection is null || Model?.Station?.Id != stationId) return false;
-        return Model.Reconnect(connection, sourceEnd, port);
+        return !canceled && connection is not null && Model is { } model && model.ConfigurationVersion == version
+            && model.Reconnect(connection, sourceEnd, port);
     }
     /// <summary>
     /// 查找鼠标位置下的流程端口。
@@ -294,7 +294,7 @@ public partial class FlowConfigurationView : UserControl
     internal void CancelConnectionDrag()
     {
         var connection = _rewiring; var thumb = _connectionThumb;
-        _rewiring = null; _connectionThumb = null; _rewiringStation = null;
+        _rewiring = null; _connectionThumb = null; _rewiringConfigurationVersion = null;
         connection?.ClearPreview();
         if (connection is not null) IsConnecting = false;
         if (thumb?.IsDragging == true) thumb.CancelDrag();
@@ -507,11 +507,11 @@ public partial class FlowConfigurationView : UserControl
     /// <param name="e">事件参数。</param>
     private async void EditScriptClick(object sender, RoutedEventArgs e)
     {
-        if (Model is not { Station: { } station, SelectedNode: { SupportsScript: true } node } model) return;
-        var stationId = station.Id;
+        if (Model is not { HasConfiguration: true, SelectedNode: { SupportsScript: true } node } model) return;
+        var version = model.ConfigurationVersion;
         var nodeId = node.Model.Id;
         using var editor = new FlowScriptEditorView(model.Services.Scripts, model.Theme, node.Script, node.Description, BarChip.Language.LangService.Instance.Format("UiCScript0", node.Name));
         var result = await HandyControl.Controls.Dialog.Show(editor, "HomePage").GetResultAsync<string?>();
-        if (result is not null) model.ApplyScript(stationId, nodeId, result);
+        if (result is not null) model.ApplyScript(version, nodeId, result);
     }
 }

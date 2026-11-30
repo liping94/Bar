@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using BarChip.Flow.Configuration;
+using BarChip.Flow.Preflight;
 using FlowEngine;
 
 namespace BarChip.Flow.Runtime;
@@ -16,6 +18,7 @@ public sealed class FlowNodeExecutionContext(IProcessContext source, IFlowAction
 {
     public Guid NodeId { get; } = nodeId;
     public FlowRunScope? Scope { get; } = scope;
+    internal Exception? ReportedFailure { get; set; }
     public ProcessDefinition Process => source.Process;
     public StationDefinition Station => source.Station;
     public IFlowAction Action => action;
@@ -48,12 +51,15 @@ public sealed class FlowExecutionPlan
     private readonly Dictionary<(Guid, FlowOutput), Guid> _next;
     private readonly FlowRunScope? _scope;
     private readonly IProgress<FlowNodeRunProgress>? _progress;
+    private readonly FlowActionScope _actionScope;
     private readonly FlowGraphState _completionState = new();
 
     internal FlowExecutionPlan(FlowConfiguration graph, Dictionary<Guid, IFlowAction> actions,
-        Dictionary<Guid, FlowActionAttribute> metadata, FlowRunScope? scope, IProgress<FlowNodeRunProgress>? progress)
+        Dictionary<Guid, FlowActionAttribute> metadata, FlowRunScope? scope, IProgress<FlowNodeRunProgress>? progress,
+        FlowActionScope actionScope)
     {
         Nodes = graph.Nodes.ToDictionary(n => n.Id); Actions = actions; Metadata = metadata; _scope = scope; _progress = progress;
+        _actionScope = actionScope;
         StartId = graph.Nodes.Single(n => n.Kind == FlowNodeKind.Start).Id;
         EndId = graph.Nodes.Single(n => n.Kind == FlowNodeKind.End).Id;
         _next = graph.Connections.ToDictionary(e => (e.SourceId, e.SourceOutput), e => e.TargetId);
@@ -81,6 +87,7 @@ public sealed class FlowExecutionPlan
         var action = Actions[id];
         var context = new FlowNodeExecutionContext(source, action, _scope?.ForNode(), state,
             signal => _progress?.Report(new(id, $"等待：{signal}", FlowNodeRunState.Waiting, TimeSpan.Zero)), id);
+        var startedAt = Stopwatch.GetTimestamp();
         FlowOutput output;
         try
         {
@@ -95,7 +102,12 @@ public sealed class FlowExecutionPlan
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            _progress?.Report(new(id, Nodes[id].Name, FlowNodeRunState.Failed, TimeSpan.Zero, ex.GetBaseException().Message));
+            // 动作已记录的同一异常直接用于选路。回调或出口检查抛出的异常由执行计划记录。
+            if (_progress is { } progress && !ReferenceEquals(context.ReportedFailure, ex))
+            {
+                var elapsed = TimeSpan.FromSeconds((Stopwatch.GetTimestamp() - startedAt) / (double)Stopwatch.Frequency);
+                progress.Report(new(id, Nodes[id].Name, FlowNodeRunState.Failed, elapsed, ex.GetBaseException().Message));
+            }
             if (!_next.ContainsKey((id, FlowOutput.Error))) throw;
             state.LastError = ex;
             _completionState.LastError = ex;
@@ -117,15 +129,23 @@ public sealed class FlowExecutionPlan
         public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
         {
             var state = new FlowGraphState();
-            var normal = plan.NormalPath(plan.StartId);
+            var preflight = plan._actionScope == FlowActionScope.Preflight;
+            var normal = preflight ? null : plan.NormalPath(plan.StartId);
+            string? failure = null;
             var id = plan.StartId;
             while (id != plan.EndId && !context.IsEndRequested)
             {
-                if (normal.Contains(id)) state.OnAlternativePath = false;
-                id = await plan.ExecuteNodeAsync(id, context, state, cancellationToken).ConfigureAwait(false);
+                if (normal?.Contains(id) == true) state.OnAlternativePath = false;
+                var current = id;
+                id = await plan.ExecuteNodeAsync(current, context, state, cancellationToken).ConfigureAwait(false);
+                // 总流程失败后仍可沿连线执行收尾。后续汇合到成功路径也不会放行。
+                if (preflight && state.OnAlternativePath && failure is null)
+                    failure = state.LastError?.GetBaseException().Message
+                        ?? context.GetData<ProductionPreflightData>().ConditionFailure
+                        ?? $"节点“{plan.Nodes[current].Name}”条件不满足。";
             }
             if (state.OnAlternativePath && !context.IsEndRequested)
-                context.EndFlow(state.LastError is null ? "条件分支结束本轮流程。" : "异常处理路线结束本轮流程。");
+                context.EndFlow(failure ?? (state.LastError is null ? "条件分支结束本轮流程。" : "异常处理路线结束本轮流程。"));
         }
     }
 

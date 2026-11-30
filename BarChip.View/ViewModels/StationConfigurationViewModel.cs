@@ -104,7 +104,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    {
       if (CurrentStation is not { } station || !PermissionSession.Current.CanNavigate(nameof(TestSettingView))) return;
       if (!ApplyCurrentDraft()) { CurrentTab = "Basic"; return; }
-      _manager.RequestNavigate(RegionConstant.MainRegion, nameof(TestSettingView), StationNavigation.For(station.Id));
+      _manager.RequestNavigate(RegionConstant.MainRegion, nameof(TestSettingView), StationNavigation.For(station.Id, fromConfiguration: true));
    }
 
    [RelayCommand]
@@ -154,7 +154,7 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
          if (result.Result == true) return;
          NavigationError = Language.LangService.Instance.Format("UiFailedToLoadFlowConfiguration0", result.Error?.Message);
          DeactivateFlow();
-      }, StationNavigation.For(CurrentStation.Id));
+      }, StationNavigation.For(CurrentStation.Id, fromConfiguration: true));
    }
 
    private void DeactivateFlow()

@@ -125,7 +125,8 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
     /// <param name="descriptor">类型或设备的元数据描述。</param>
     /// <param name="changed">状态变化后的回调。</param>
     /// <param name="catalog">动作或配置目录。</param>
-    public FlowNodeViewModel(FlowNode model, FlowActionDescriptor? descriptor, Action changed, ActionCatalog? catalog = null)
+    public FlowNodeViewModel(FlowNode model, FlowActionDescriptor? descriptor, Action changed, ActionCatalog? catalog = null,
+        FlowActionScope actionScope = FlowActionScope.Station)
     {
         Model = model; Descriptor = descriptor; _changed = changed; _catalog = catalog;
         Model.Parameters ??= new();
@@ -136,11 +137,12 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
             ?? Array.Empty<FlowParameterViewModel>();
         var options = new List<KeyValuePair<string, string>>();
         var defaultId = model.Kind == FlowNodeKind.Start ? StartAction.Id : EndAction.Id;
-        if (catalog is not null) options.AddRange(catalog.Actions.Where(a => (!a.IsBoundary || a.Id == defaultId)
+        if (catalog is not null) options.AddRange(catalog.Actions.Where(a => a.SupportsScope(actionScope) && (!a.IsBoundary || a.Id == defaultId)
                 && !a.Metadata.IsCondition && a.ActionType != typeof(WaitSignalAction) && a.ActionType != typeof(PublishSignalAction))
             .Select(a => new KeyValuePair<string, string>(a.Id, a.Name)));
         if (IsBoundary && options.All(o => o.Key != model.GetActionId()))
-            options.Add(new(model.GetActionId(), descriptor?.Name ?? Language.LangService.Instance.Format("UiNotFound0", model.GetActionId())));
+            options.Add(new(model.GetActionId(), descriptor?.SupportsScope(actionScope) == true
+                ? descriptor.Name : Language.LangService.Instance.Format("UiNotFound0", model.GetActionId())));
         BoundaryActions = options;
     }
     /// <summary>

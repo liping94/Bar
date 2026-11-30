@@ -1,5 +1,7 @@
 using BarChip.Flow.Configuration;
 using BarChip.Flow.Operation;
+using BarChip.Flow.Preflight;
+using BarChip.Flow.Runtime;
 using BarChip.View.Services.Evaluation;
 using BarChip.Common.Models;
 using BarChip.View.Models;
@@ -25,6 +27,10 @@ public class ConditionBase : BindableBase
 
 public class ProcessCondition
 {
+   /// <summary>启动预检图随当前测试计划保存一次。</summary>
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public FlowConfiguration PreflightFlow { get; set; } = ProductionPreflight.CreateDefault();
+
    /// <summary>
    /// 生产运行条件。
    /// </summary>
@@ -36,6 +42,9 @@ public class ProcessCondition
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public ObservableCollection<StationCondition> StationConditions { get; set; } = new();
 
+   [JsonIgnore]
+   public IEnumerable<StationCondition> EnabledStations => StationConditions.Where(station => station.Info?.IsEnabled == true);
+
    // 在读取文件后验证配置，保留具体错误，避免回退为空参数。
    /// <summary>
    /// 规范化工位集合。
@@ -43,6 +52,7 @@ public class ProcessCondition
    public void NormalizeStations()
    {
       OperationCondition ??= new();
+      PreflightFlow ??= ProductionPreflight.CreateDefault();
       OperationCondition.NormalizeMagazines();
       StationConditions ??= new();
       var ids = new HashSet<Guid>();
@@ -70,10 +80,10 @@ public class ProcessCondition
    }
 }
 
-public class StationCondition : StationTestSettings, Hardware.Abstractions.IStationHardwareBindings, IOperationStationSettings
+public class StationCondition : StationTestSettings, IOperationStationSettings
 {
    /// <summary>只在运行边界提供显示名称，不写入配置文件。</summary>
-   string IOperationStationSettings.StationName
+   string IStationRuntimeSettings.StationName
       => Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", Id);
 
    /// <summary>

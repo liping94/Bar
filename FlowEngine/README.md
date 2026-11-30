@@ -52,9 +52,11 @@ public sealed class MyStationSettings
 - 通道、端口、工位地址、当前工位超时等固定参数放入工位级配置。
 - 每件物料可能不同的参数放入 `TData`，不要放入流程定义。
 
-## 2. 实现 Action
+## 2. 实现直接交给 Runner 的 Action
 
-建议继承 `FlowAction<TData>`。Action 构造函数只注入它自身依赖的设备服务；运行时需要的数据、公共配置和工位配置都从上下文读取。
+通过 `StationDefinition.Add(action)` 直接交给 `ProcessRunner<TData>` 执行时，可以继承 `FlowAction<TData>`。该基类接收 Runner 创建的 `ProcessContext<TData>`。BarChip 的流程图会包装上下文，图节点请直接实现 `IFlowAction` 并调用 `context.GetData<TData>()`。图节点的注册和自定义试运行数据示例见 [BarChip.Flow](../BarChip.Flow/README.md#注册与编写)。
+
+Action 构造函数只注入它自身依赖的设备服务。运行时需要的数据、公共配置和工位配置都从上下文读取。
 
 ```csharp
 public interface ILivTester
@@ -200,11 +202,11 @@ await context.WaitIfPausedAsync(cancellationToken);
 
 停止会取消 Action 收到的 `CancellationToken`。Action 应继续将此令牌传递给设备调用、网络请求和 `Task.Delay` 等异步操作。
 
-## 6. 日志与普通 IFlowAction
+## 6. 日志与 IFlowAction
 
 Action 可通过 `context.Log(...)` 写入流程日志。创建 `ProcessRunner<TData>` 时可传入 `IFlowLogger` 实现接收日志。
 
-不继承 `FlowAction<TData>` 时，也可以直接实现 `IFlowAction`，再通过泛型方法获取业务数据：
+直接实现 `IFlowAction` 可用于顺序执行和图节点。通过 `IProcessContext` 获取业务数据和配置。
 
 ```csharp
 public sealed class CustomAction : IFlowAction

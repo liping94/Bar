@@ -60,16 +60,23 @@ public sealed class CsvTemplateCatalog
     /// 初始化 CsvTemplateCatalog 实例。
     /// </summary>
     /// <param name="condition">测试条件。</param>
-    public CsvTemplateCatalog(ProcessCondition? condition) : this(condition, 0) { }
+    public CsvTemplateCatalog(ProcessCondition? condition, IEnumerable<StationCondition>? enabledStations = null)
+        : this(condition, 0, (enabledStations ?? condition?.EnabledStations ?? []).Select(station => station.Id).ToHashSet()) { }
 
-    private CsvTemplateCatalog(ProcessCondition? condition, int sampleRound)
+    private readonly IReadOnlySet<Guid> _enabled;
+    internal bool IsStationAvailable(string? id) => id is null || Guid.TryParse(id, out var key) && _enabled.Contains(key);
+
+    private CsvTemplateCatalog(ProcessCondition? condition, int sampleRound, IReadOnlySet<Guid> enabled)
     {
         _condition = condition;
+        _enabled = enabled;
         var configured = condition?.StationConditions.ToArray() ?? [];
-        var fixedPoint = configured.SelectMany(s => s.SpectralCondition?.ConditionItems.OfType<SpectralPointCondition>() ?? [])
+        var firstEnabled = configured.FirstOrDefault(station => enabled.Contains(station.Id))?.Id;
+        var fixedPoint = configured.Where(station => enabled.Contains(station.Id)).SelectMany(s => s.SpectralCondition?.ConditionItems.OfType<SpectralPointCondition>() ?? [])
             .FirstOrDefault(point => point.AddFunItem?.AddMode == FuncAddMode.SpecifiedCur && !point.UsesIth);
-        Stations = configured.Select((station, position) => DescribeStation(station,
-            sampleRound != 2 || position == 0, sampleRound == 0 ? null : fixedPoint)).ToArray();
+        Stations = configured.Select(station => DescribeStation(station,
+            enabled.Contains(station.Id) && (sampleRound != 2 || station.Id == firstEnabled),
+            sampleRound == 0 ? null : fixedPoint)).ToArray();
         SampleStations = Stations.Where(station => station.Participates).ToArray();
         SampleInfo = SampleFile(sampleRound);
         SampleChipRecords = CreateSampleRecords(sampleRound);
@@ -79,7 +86,7 @@ public sealed class CsvTemplateCatalog
         PublicFields = CsvPublicFieldCatalog.Fields;
     }
 
-    public CsvTemplateCatalog ForSampleRound(int round) => round == 0 ? this : new(_condition, round);
+    public CsvTemplateCatalog ForSampleRound(int round) => round == 0 ? this : new(_condition, round, _enabled);
 
     /// <summary>正式导出从任务启动时捕获的设置取值，独立工位未参与时保留字段身份及表头。</summary>
     internal static IReadOnlyList<CsvTemplateStation> DescribeStations(ProcessCondition condition, IReadOnlySet<Guid> participatingStations) =>

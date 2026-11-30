@@ -25,8 +25,9 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
     {
         Info.Code = package.Info.Code;
         Info.UpdatedAt = package.Info.UpdatedAt;
-        StationCount = package.Condition.StationConditions.Count;
-        StationNames = package.Condition.StationConditions.Select((station, index) => station.Info?.Description
+        var enabled = package.Condition.EnabledStations.ToArray();
+        StationCount = enabled.Length;
+        StationNames = enabled.Select((station, index) => station.Info?.Description
             ?? Language.LangService.Instance.Format("UiStation0", index + 1)).ToArray();
         Available = available;
         TemplateDependencies = package.TemplateDependencies;

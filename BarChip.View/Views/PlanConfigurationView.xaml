@@ -1,0 +1,74 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:prism="http://prismlibrary.com/"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:constant="clr-namespace:BarChip.View.Constant"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.PlanConfigurationView"
+    d:DataContext="{d:DesignInstance Type=vm:PlanConfigurationViewModel, IsDesignTimeCreatable=False}"
+    mc:Ignorable="d"
+    Background="{DynamicResource AppBackgroundBrush}"
+    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.PlanConfiguration}">
+    <UserControl.Resources>
+        <security:SelectedViewConverter
+            x:Key="SelectedView" />
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding Content.DataContext.SaveCommand, Source={x:Reference PlanContent}}" />
+    </UserControl.InputBindings>
+    <hc:Interaction.Triggers>
+        <hc:EventTrigger
+            EventName="Loaded">
+            <hc:EventToCommand
+                Command="{Binding LoadedCommand}" />
+        </hc:EventTrigger>
+        <hc:EventTrigger
+            EventName="Unloaded">
+            <hc:EventToCommand
+                Command="{Binding UnloadedCommand}" />
+        </hc:EventTrigger>
+    </hc:Interaction.Triggers>
+    <Grid
+        Margin="16,8,16,12">
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+        </Grid.RowDefinitions>
+        <Border
+            Background="{DynamicResource SurfaceBrush}"
+            CornerRadius="8"
+            Padding="6"
+            Margin="0,0,0,8">
+            <StackPanel
+                Orientation="Horizontal">
+                <RadioButton
+                    Content="{DynamicResource TsvMenuPreflight}"
+                    Style="{StaticResource SettingsTab}"
+                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=ProductionPreflightView,Mode=OneWay}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="ProductionPreflightView"
+                    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.ProductionPreflight}" />
+                <RadioButton
+                    Content="{DynamicResource CsvTemplateTitle}"
+                    Style="{StaticResource SettingsTab}"
+                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=CsvTemplateDesignerView,Mode=OneWay}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="CsvTemplateDesignerView"
+                    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.TemplateCsv}" />
+            </StackPanel>
+        </Border>
+        <ContentControl
+            x:Name="PlanContent"
+            Grid.Row="1"
+            prism:RegionManager.RegionName="{x:Static constant:RegionConstant.PlanConfigurationRegion}" />
+    </Grid>
+</UserControl>

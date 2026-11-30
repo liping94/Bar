@@ -13,6 +13,7 @@ using BarChip.View.Constant;
 using BarChip.View.Models;
 using BarChip.View.Profiles;
 using BarChip.View.Views;
+using BarChip.View.Utils;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
@@ -39,16 +40,16 @@ public partial class TestSettingViewModel(
    private bool _initialized;
    private bool _viewLoaded;
    private bool _changingStations;
-   private bool _templatePageSelected;
    private bool _savePromptOpen;
    private long _stationVersion;
+   private StationCondition? _configurationStation;
 
    /// <summary>
    /// 工位配置是否存在修改。
    /// </summary>
    public bool HasStationChanges { get; private set => SetProperty(ref field, value); }
 
-   // 直接绑定配置集合，不另存一份工位列表。
+   // 工位配置维护所有工位，测试参数页只绑定已启用的工位。
    /// <summary>
    /// 工位集合。
    /// </summary>
@@ -69,28 +70,67 @@ public partial class TestSettingViewModel(
          var previous = field;
          if (SetProperty(ref field, value))
          {
-            if (value is not null)
-               SetTemplatePageSelected(false);
             if (value is not null && selection is not null) selection.StationId = value.Id;
             if (previous?.Info is { } oldInfo)
                PropertyChangedEventManager.RemoveHandler(oldInfo, OnStationInfoChanged, "");
             if (value?.Info is { } info)
                PropertyChangedEventManager.AddHandler(info, OnStationInfoChanged, "");
             RaisePropertyChanged(nameof(HasStation));
-            if (_initialized && !_changingStations)
-               NavigateSelection();
          }
       }
    }
 
    /// <summary>
-   /// 是否显示 CSV 模板设计器。
-   /// </summary>
-   public bool IsTemplatePage => _templatePageSelected;
-   /// <summary>
    /// 是否具有工位。
    /// </summary>
    public bool HasStation => CurrentStation is not null;
+   public OperationCollection<StationCondition> ParameterStations { get; } = [];
+   public bool HasParameterStation => ParameterTarget is not null;
+   private StationCondition? ParameterTarget => _configurationStation ?? ParameterStation;
+
+   public StationCondition? ParameterStation
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value) || _changingStations) return;
+         if (value is not null) _configurationStation = null;
+         RaisePropertyChanged(nameof(HasParameterStation));
+         NavigateSelection();
+      }
+   }
+
+   private void SynchronizeParameterStations()
+   {
+      var enabled = context.EnabledStations.ToArray();
+      if (_configurationStation is { } configured && Stations?.Contains(configured) != true) _configurationStation = null;
+      var selected = _configurationStation ?? ParameterStation;
+      var wasChanging = _changingStations;
+      _changingStations = true;
+      try
+      {
+         if (!ParameterStations.SequenceEqual(enabled)) ParameterStations.Replace(enabled);
+         if (selected is not null && enabled.Contains(selected))
+         {
+            _configurationStation = null;
+            ParameterStation = selected;
+         }
+         else
+         {
+            ParameterStation = _configurationStation is null
+               ? enabled.FirstOrDefault(s => s.Id == selection?.StationId) ?? enabled.FirstOrDefault()
+               : null;
+         }
+      }
+      finally { _changingStations = wasChanging; }
+      RaisePropertyChanged(nameof(HasParameterStation));
+   }
+
+   private void OnStationParticipationChanged(object? sender, EventArgs args)
+   {
+      SynchronizeParameterStations();
+      NavigateSelection();
+   }
    public bool ShowStationActions => false;
    public bool ShowStationDelete => false;
 
@@ -111,18 +151,6 @@ public partial class TestSettingViewModel(
    {
       _stationVersion++;
       HasStationChanges = true;
-   }
-
-   /// <summary>
-   /// 更新左侧页面选择状态。
-   /// </summary>
-   /// <param name="selected">是否选中 CSV 模板设计器。</param>
-   private void SetTemplatePageSelected(bool selected)
-   {
-      if (_templatePageSelected == selected)
-         return;
-      _templatePageSelected = selected;
-      RaisePropertyChanged(nameof(IsTemplatePage));
    }
 
    /// <summary>
@@ -184,9 +212,10 @@ public partial class TestSettingViewModel(
                context, nameof(context.ActiveModelChanged), OnActiveModelChanged);
             WeakEventManager<AppContext, Store.StationRemovedEventArgs>.AddHandler(
                context, nameof(context.StationRemoved), OnStationRemoved);
+            WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
             Stations = context.Condition!.StationConditions;
-            if (!IsTemplatePage)
-               CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
+            SynchronizeParameterStations();
+            CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
             HasStationChanges = context.HasUnsavedCondition;
             _initialized = true;
             AddStationCommand.NotifyCanExecuteChanged();
@@ -222,12 +251,13 @@ public partial class TestSettingViewModel(
       _changingStations = true;
       try
       {
-         var keepTemplate = IsTemplatePage;
          CurrentStation = null;
+         ParameterStation = null;
+         _configurationStation = null;
          Stations = context.Condition!.StationConditions;
+         SynchronizeParameterStations();
          if (selection?.StationId is { } oldId && Stations.All(s => s.Id != oldId)) selection.StationId = null;
-         if (!keepTemplate)
-            CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
+         CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
          _stationVersion = 0;
          HasStationChanges = context.HasUnsavedCondition;
       }
@@ -300,6 +330,7 @@ public partial class TestSettingViewModel(
       if (Stations?.Contains(station) != true || station.Info is not { } saved)
          return;
       if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index && saved.LabelColor == info.LabelColor
+          && saved.IsEnabled == info.IsEnabled
           && saved.DeviceBindings.SequenceEqual(info.DeviceBindings))
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
@@ -406,7 +437,7 @@ public partial class TestSettingViewModel(
          context.PrepareConditionDrafts();
          var version = _stationVersion;
          var success = await context.SaveAsync();
-         if (success) await context.SavePendingModelDraftsAsync();
+         if (success) await context.SavePendingModelDraftsAsync(includePlanConfiguration: false);
          if (success && version == _stationVersion) HasStationChanges = false;
          message = success ? LangService.Instance.GetValue("UiSavedSuccessfully") : LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn");
          Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
@@ -423,61 +454,21 @@ public partial class TestSettingViewModel(
    }
 
    /// <summary>
-   /// 切换到模板工作台，并清除列表中当前高亮的工位。
-   /// </summary>
-   [RelayCommand]
-   private void OpenTemplate()
-   {
-      if (!PermissionSession.Current.CanNavigate(nameof(CsvTemplateDesignerView)))
-         return;
-      SetTemplatePageSelected(true);
-      if (CurrentStation is null)
-         NavigateSelection();
-      else
-         CurrentStation = null;
-   }
-
-   /// <summary>
-   /// 导航到当前工位或模板工作台。
+   /// 导航到当前工位的测试参数。
    /// </summary>
    private void NavigateSelection()
    {
       if (!_initialized || !_viewLoaded)
          return;
       moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
-      var access = PermissionSession.Current;
-      var canOpenTemplate = access.CanNavigate(nameof(CsvTemplateDesignerView));
-      if (canOpenTemplate && (IsTemplatePage || CurrentStation is null || !access.CanNavigate(nameof(ConditionBaseView))))
+      if (PermissionSession.Current.CanNavigate(nameof(ConditionBaseView)) && ParameterTarget is { } station)
       {
-         OpenSelectedTemplate();
+         NavigatePage(nameof(ConditionBaseView), StationNavigation.For(station.Id, _configurationStation is not null));
          return;
-      }
-      SetTemplatePageSelected(false);
-      if (access.CanNavigate(nameof(ConditionBaseView)))
-      {
-         if (CurrentStation is { } station)
-         {
-            NavigatePage(nameof(ConditionBaseView), StationNavigation.For(station.Id));
-            return;
-         }
-         if ((Stations?.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations?.FirstOrDefault()) is { } first)
-         {
-            CurrentStation = first;
-            return;
-         }
       }
       if (manager.Regions.ContainsRegionWithName(RegionConstant.TestSettingContentRegion))
          foreach (var view in manager.Regions[RegionConstant.TestSettingContentRegion].ActiveViews.ToArray())
             manager.Regions[RegionConstant.TestSettingContentRegion].Deactivate(view);
-   }
-
-   private void OpenSelectedTemplate()
-   {
-      SetTemplatePageSelected(true);
-      if (CurrentStation is null)
-         NavigatePage(nameof(CsvTemplateDesignerView), new NavigationParameters());
-      else
-         CurrentStation = null;
    }
 
    private void NavigatePage(string target, NavigationParameters parameters)
@@ -508,18 +499,21 @@ public partial class TestSettingViewModel(
    private void OpenStationConfiguration()
    {
       if (!PermissionSession.Current.CanNavigate(nameof(StationConfigurationView))) return;
-      var parameters = CurrentStation is { } station ? StationNavigation.For(station.Id) : new NavigationParameters();
+      var parameters = ParameterTarget is { } station ? StationNavigation.For(station.Id) : new NavigationParameters();
       manager.RequestNavigate(RegionConstant.MainRegion, nameof(StationConfigurationView), parameters);
    }
 
    public bool IsNavigationTarget(NavigationContext navigationContext) => true;
    public void OnNavigatedTo(NavigationContext navigationContext)
    {
-      if (navigationContext.Parameters.TryGetValue<Guid>("StationId", out var id))
+      _configurationStation = null;
+      if (navigationContext.Parameters.TryGetValue<Guid>(StationNavigation.StationId, out var id))
       {
-         if (selection is not null) selection.StationId = id;
-         if (_initialized) CurrentStation = Stations?.FirstOrDefault(s => s.Id == id) ?? Stations?.FirstOrDefault();
+         _configurationStation = StationNavigation.IsConfigurationEntry(navigationContext.Parameters)
+            ? Stations?.FirstOrDefault(s => s.Id == id) : null;
+         ParameterStation = ParameterStations.FirstOrDefault(s => s.Id == id);
       }
+      if (_initialized) SynchronizeParameterStations();
    }
    public void OnNavigatedFrom(NavigationContext navigationContext) => _viewLoaded = false;
 
@@ -527,5 +521,6 @@ public partial class TestSettingViewModel(
    {
       if (!_changingStations && CurrentStation?.Id == args.StationId) CurrentStation = Stations?.FirstOrDefault();
       if (selection?.StationId == args.StationId) selection.StationId = null;
+      OnStationParticipationChanged(sender, EventArgs.Empty);
    }
 }

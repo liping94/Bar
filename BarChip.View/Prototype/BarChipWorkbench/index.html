@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PSS BAR · Bar / Chip 原型</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --app: #181818; --nav: #141414; --surface: #222; --section: #252525; --control: #303030;
+      --hover: #3a3a3a; --selection: #25364c; --soft: #202c3d; --accent: #8cbcf8;
+      --text: #e8e8ea; --muted: #b5b5b9; --grid: #363636;
+      --success: #4ade80; --danger: #ff6b6b;
+      font: 13px/1.5 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+      background: var(--app); color: var(--text);
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --app: #f5f6f8; --nav: #f0f1f3; --surface: #fff; --section: #f5f6f8; --control: #e9ecf0;
+      --hover: #e0e4ea; --selection: #e2edfb; --soft: #edf3fc; --accent: #2867c7;
+      --text: #25282d; --muted: #5e6570; --grid: #dce0e5;
+      --success: #126b38; --danger: #b52e40;
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, p, dl, dd { margin: 0; }
+    [hidden] { display: none !important; }
+    button, select, input { font: inherit; color: var(--text); border: 0; border-radius: 5px; background: var(--control); min-height: 30px; }
+    button { cursor: pointer; padding: 0 10px; }
+    input, select { min-width: 0; padding: 0 8px; }
+    button:hover:not(:disabled) { background: var(--hover); }
+    button:disabled { opacity: .48; cursor: default; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .active, button[aria-pressed="true"] { background: var(--selection); color: var(--accent); }
+    .primary { background: var(--soft); color: var(--accent); }
+    .save { background: #2f6fc2; color: white; }
+    .save:hover:not(:disabled) { background: #2861ab; }
+    .muted, small { color: var(--muted); }
+    .good { color: var(--success); }
+    .danger { color: var(--danger); }
+    .panel { background: var(--surface); border-radius: 8px; min-width: 0; }
+    .row { display: flex; align-items: center; gap: 7px; }
+    .between { justify-content: space-between; }
+    .icon { min-width: 31px; padding: 0 5px; }
+    .error { color: var(--danger); font-size: 12px; }
+    .app { min-height: 100dvh; display: grid; grid-template: 40px 1fr / 152px minmax(0, 1fr); }
+    .app.compact-nav { grid-template-columns: 53px minmax(0, 1fr); }
+    .header { grid-column: 1 / -1; padding: 0 10px; background: var(--nav); gap: 8px; }
+    .brand { font-weight: 700; font-size: 15px; }
+    .mark { display: grid; place-items: center; background: var(--selection); color: var(--accent); width: 24px; height: 24px; border-radius: 5px; }
+    .header button { background: var(--section); }
+    .sidebar { display: flex; flex-direction: column; background: var(--nav); padding: 10px 7px 8px; gap: 5px; }
+    .sidebar button { text-align: left; display: flex; align-items: center; gap: 9px; min-height: 37px; padding: 0 9px; background: transparent; white-space: nowrap; }
+    .sidebar button[aria-current="page"] { background: var(--selection); color: var(--accent); font-weight: 650; }
+    .sidebar button:disabled { opacity: .75; }
+    .sidebar .glyph { min-width: 18px; font-size: 16px; text-align: center; }
+    .sidebar .spacer { flex: 1; }
+    .compact-nav .nav-label { display: none; }
+    main { min-width: 0; }
+    .operation { padding: 8px 16px 12px; }
+    .command { min-height: 68px; padding: 4px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .metrics { gap: 12px; }
+    .metrics div { min-width: 67px; }
+    .metrics dt { color: var(--muted); font-size: 11px; }
+    .metrics dd { font-size: 23px; line-height: 1.15; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .command .selectors { gap: 10px; flex-wrap: wrap; }
+    .command .selectors label, .batch label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+    .controls { gap: 5px; flex-wrap: wrap; }
+    .controls button:not(.icon) { min-width: 55px; }
+    .batch { min-height: 46px; padding: 6px 14px; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .batch strong { font-weight: 600; color: var(--accent); }
+    .batch input { width: clamp(65px, 12vw, 176px); }
+    .work { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 320px); gap: 10px; }
+    .work.feed-hidden { grid-template-columns: minmax(0, 1fr); }
+    .monitor { position: relative; min-width: 0; min-height: 456px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 38px; }
+    .station-strip { padding: 5px 9px; min-height: 64px; overflow-x: auto; }
+    .station-strip .strip-label { flex: 0 0 60px; font-weight: 650; }
+    .station-strip button { min-width: 110px; width: min(23%, 165px); padding: 6px 10px; text-align: left; background: var(--section); display: grid; }
+    .station-strip button[aria-pressed="true"] { background: var(--selection); }
+    .station-name { font-weight: 650; color: var(--station-color, var(--accent)); }
+    .detail-row { min-width: 0; min-height: 33px; justify-content: flex-start; flex-wrap: wrap; }
+    .tabs button { background: transparent; border-radius: 5px 5px 0 0; white-space: nowrap; }
+    .tabs button[aria-pressed="true"] { background: var(--soft); box-shadow: inset 0 -2px var(--accent); }
+    .tabs { flex: 0 0 auto; }
+    .bar-strip { min-width: 0; flex: 1; overflow-x: auto; white-space: nowrap; }
+    .bar-strip button { min-width: 31px; padding-inline: 5px; font-variant-numeric: tabular-nums; }
+    .bar-strip strong { margin: 0 4px; }
+    .identity { display: inline-flex; padding: 4px 9px; min-width: 0; gap: 8px; color: var(--muted); background: var(--control); border-radius: 5px; }
+    .identity strong { color: var(--text); overflow-wrap: anywhere; }
+    .charts { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; align-items: stretch; }
+    .charts.comparison { grid-template-columns: minmax(0, 1fr); }
+    .station-chart { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .chart-head { min-height: 23px; flex-wrap: wrap; }
+    .chart-head small { overflow-wrap: anywhere; }
+    .plot { position: relative; border-radius: 5px; background: var(--section); min-width: 0; flex: 1; }
+    .plot-meta { position: absolute; top: 5px; left: 8px; right: 8px; font-size: 11px; }
+    .plot canvas { display: block; width: 100%; height: clamp(137px, calc((100dvh - 404px) / 2), 385px); }
+    .comparison canvas { height: clamp(280px, calc(100dvh - 352px), 780px); }
+    .feed { min-height: 0; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .feed h2 { font-size: 15px; }
+    .feed-controls { display: grid; gap: 7px; }
+    .feed-controls select, #slot-input { width: 100%; }
+    .feed .count { color: var(--muted); font-size: 11px; }
+    .bar-select { display: flex; gap: 4px; padding: 3px; background: var(--control); border-radius: 5px; }
+    .bar-select button { padding-inline: 7px; min-height: 25px; flex: 1; }
+    .slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .slot-grid button { display: flex; align-items: center; gap: 6px; text-align: left; min-height: 31px; }
+    .slot-grid button.current { box-shadow: inset 2px 0 var(--accent); }
+    .entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+    .entry p { grid-column: 1 / -1; }
+    .queue { display: grid; gap: 5px; }
+    .queue-row { display: flex; background: var(--section); border-radius: 5px; }
+    .queue-row button { background: transparent; }
+    .queue-row .queue-chip { flex: 1; min-width: 0; min-height: 36px; text-align: left; display: flex; align-items: center; gap: 7px; }
+    .queue-chip strong { flex: 1; overflow-wrap: anywhere; }
+    .queue-row .queue-chip[aria-pressed="true"] { background: var(--selection); }
+    .dock { position: absolute; bottom: 0; left: 0; right: 0; padding: 3px 10px; z-index: 1; }
+    .dock-head { min-height: 32px; flex-wrap: wrap; }
+    .dock .icon { min-height: 27px; }
+    .dock-body { max-height: min(290px, 50vh); overflow: auto; padding: 5px 0 6px; }
+    .dock.expanded .dock-body { max-height: min(52vh, 490px); }
+    .dock-filters { flex-wrap: wrap; margin-bottom: 6px; }
+    table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; font-size: 12px; }
+    th, td { padding: 5px 8px; }
+    th { background: var(--control); color: var(--muted); }
+    tbody tr:nth-child(even) { background: var(--section); }
+    .settings { padding: 0 24px 16px; }
+    .settings-tabs { padding: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+    .settings-tabs button { padding: 5px 12px; }
+    .settings-head { margin: 0 0 12px; min-height: 34px; }
+    .settings-head h2 { font-size: 20px; }
+    .settings-columns { display: grid; gap: 12px; grid-template-columns: 232px minmax(0, 1fr); }
+    .settings-list, .settings-editor { min-height: 300px; padding: 14px; }
+    .settings-list button { display: block; width: 100%; margin-top: 6px; text-align: left; }
+    .settings-editor h2, .device-form h2 { font-size: 17px; }
+    .device-fields { margin-top: 14px; background: var(--section); padding: 14px; border-radius: 7px; }
+    .device-fields p { margin-top: 4px; }
+    .settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 230px)); gap: 10px; margin-top: 12px; }
+    .settings-fields label { display: grid; gap: 3px; }
+    .device-form { min-height: min(510px, 63vh); display: grid; grid-template-rows: 1fr auto; align-content: start; padding: 16px; }
+    .device-form .device-fields { align-self: start; margin: 0; }
+    .device-form label { display: grid; gap: 5px; max-width: 260px; }
+    .footer { justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 53px minmax(0, 1fr); }
+      .nav-label { display: none; }
+      .command { padding-block: 8px; }
+      .work { grid-template-columns: minmax(0, 1fr) minmax(215px, 27%); }
+      .charts { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+    }
+    @media (max-width: 750px) {
+      .operation { padding-inline: 8px; }
+      .settings { padding-inline: 8px; }
+      .work { display: flex; flex-direction: column; }
+      .feed { order: -1; }
+      .station-strip button { min-width: 86px; }
+      .settings-columns { grid-template-columns: minmax(0, 1fr); }
+      .settings-list { min-height: 0; }
+      .settings-fields { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header row between">
+      <div class="row">
+        <span class="mark" aria-hidden="true">▦</span><span class="brand">PSS BAR</span>
+        <button type="button" class="icon" id="sidebar-toggle" aria-label="收起主导航" title="收起或展开主导航">◫</button>
+      </div>
+      <div class="row">
+        <button type="button" class="icon" id="theme" aria-label="切换深浅主题" title="切换深浅主题">☼</button>
+        <span class="muted">中文</span><span>管理员</span>
+      </div>
+    </header>
+    <nav class="sidebar" aria-label="主菜单">
+      <button type="button" data-page="operation" title="测试操作"><span class="glyph" aria-hidden="true">▣</span><span class="nav-label">测试操作</span></button>
+      <button type="button" disabled title="测试参数"><span class="glyph" aria-hidden="true">☷</span><span class="nav-label">测试参数</span></button>
+      <button type="button" disabled title="计划配置"><span class="glyph" aria-hidden="true">▤</span><span class="nav-label">计划配置</span></button>
+      <button type="button" disabled title="工位配置"><span class="glyph" aria-hidden="true">⊞</span><span class="nav-label">工位配置</span></button>
+      <button type="button" data-page="settings" title="系统配置"><span class="glyph" aria-hidden="true">⚙</span><span class="nav-label">系统配置</span></button>
+      <button type="button" disabled title="系统校准"><span class="glyph" aria-hidden="true">⊙</span><span class="nav-label">系统校准</span></button>
+      <button type="button" disabled title="日志查询"><span class="glyph" aria-hidden="true">≡</span><span class="nav-label">日志查询</span></button>
+      <span class="spacer"></span>
+      <button type="button" disabled title="用户与角色"><span class="glyph" aria-hidden="true">♙</span><span class="nav-label">用户与角色</span></button>
+      <button type="button" disabled title="关于我们"><span class="glyph" aria-hidden="true">ⓘ</span><span class="nav-label">关于我们</span></button>
+    </nav>
+    <main>
+      <section class="operation" id="operation" aria-label="测试操作">
+        <section class="command panel" aria-label="运行控制">
+          <dl class="metrics row">
+            <div id="bar-metric"><dt>今日完成 Bar</dt><dd id="bar-total">0</dd></div>
+            <div><dt>今日完成 Chip</dt><dd id="chip-total">0</dd></div>
+            <div><dt>今日良率</dt><dd class="good" id="yield">—</dd></div>
+          </dl>
+          <div class="selectors row">
+            <label>测试计划 <select id="plan"><option>默认型号</option><option>样品型号</option></select></label>
+            <label>测试模式 <select id="test-mode"><option value="line">依次测试</option><option value="station">独立测试</option></select></label>
+          </div>
+          <div class="controls row">
+            <span class="muted" id="control-scope">整线流程</span>
+            <button type="button" class="primary" id="start">开始</button><button type="button" id="pause">暂停</button>
+            <button type="button" id="resume">继续</button><button type="button" class="danger" id="stop">停止</button>
+            <button type="button" class="icon" id="feed-toggle" aria-pressed="true" aria-label="收起上料区" title="收起或展开上料区">◫</button>
+          </div>
+        </section>
+        <section class="batch panel row" aria-label="公共批次">
+          <strong>公共批次</strong>
+          <label>产品 <input maxlength="48"></label><label>批次 <input maxlength="48"></label><label>晶圆 <input maxlength="48"></label>
+          <span class="muted">操作员 <span style="color:var(--text)">管理员</span></span>
+        </section>
+        <div class="work" id="work">
+          <div class="monitor">
+            <section class="station-strip panel row" aria-label="工位">
+              <span class="strip-label">工位 <span class="muted">3</span></span>
+              <div class="row" id="station-buttons"></div>
+            </section>
+            <div class="detail-row row">
+              <div class="tabs row" role="group" aria-label="图表视图">
+                <button type="button" data-chart="stations" aria-pressed="true">工位</button>
+                <button type="button" data-chart="compare" aria-pressed="false">曲线对比</button>
+              </div>
+              <select id="compare-type" aria-label="对比曲线" hidden><option value="liv">LIV 测试</option><option value="osa">光谱测试</option></select>
+              <div class="bar-strip row" id="bar-strip" aria-label="条内 Chip 选择"></div>
+              <div class="identity" id="chip-identity" hidden>当前 Chip <strong id="chip-code-current">—</strong></div>
+            </div>
+            <section class="charts" id="charts" aria-label="工位图表"></section>
+            <section class="dock panel" id="dock" aria-label="测试记录与日志">
+              <div class="dock-head row between">
+                <div class="tabs row" role="group" aria-label="下方记录页签">
+                  <button type="button" data-dock="records" aria-pressed="true">测试记录</button>
+                  <button type="button" data-dock="log" aria-pressed="false">日志</button>
+                </div>
+                <div class="row">
+                  <button type="button" class="icon" id="dock-expand" aria-label="放大记录" title="放大或还原记录">⛶</button>
+                  <button type="button" class="icon" id="dock-toggle" aria-expanded="false" aria-label="展开记录">⌃</button>
+                </div>
+              </div>
+              <div class="dock-body" id="dock-body" hidden>
+                <div class="dock-filters row" id="record-filters">
+                  <select id="record-station" aria-label="筛选工位"><option value="">全部工位</option></select>
+                  <select id="record-bar" aria-label="筛选 Bar"><option value="">全部 Bar</option></select>
+                  <input id="record-chip" placeholder="Chip 编号" aria-label="筛选 Chip 编号">
+                  <select id="record-verdict" aria-label="筛选判定"><option value="">全部</option><option>合格</option><option>不合格</option></select>
+                </div>
+                <table><thead id="record-head"></thead><tbody id="record-rows"></tbody></table>
+              </div>
+            </section>
+          </div>
+          <aside class="feed panel" id="feed" aria-labelledby="feed-title">
+            <div class="row between"><h2 id="feed-title">上料盒</h2><span id="feed-count" class="count"></span></div>
+            <div class="feed-controls" id="bar-feed">
+              <select id="magazine" aria-label="料盒类型"><option value="24">默认料盒</option><option value="12">小样料盒</option></select>
+              <div class="row">
+                <div class="bar-select" role="group" aria-label="待测槽位选择">
+                  <button type="button" data-selection="all" aria-pressed="true">全部</button>
+                  <button type="button" data-selection="specified" aria-pressed="false">指定</button>
+                  <button type="button" data-selection="manual" aria-pressed="false">框选</button>
+                </div>
+                <button type="button" id="clear-bars">清空</button>
+              </div>
+              <input id="slot-input" placeholder="槽位，如 1-4,8" aria-label="指定槽位" hidden>
+              <p class="error" id="slot-error" hidden></p>
+              <div class="slot-grid" id="slots"></div>
+            </div>
+            <div class="feed-controls" id="chip-feed" hidden>
+              <form class="entry" id="chip-entry" novalidate>
+                <input id="chip-code" maxlength="48" placeholder="扫描或输入 Chip 编号" aria-label="Chip 编号" aria-describedby="entry-error" autocomplete="off">
+                <button type="submit" id="add-chip">加入</button>
+                <p class="error" id="entry-error" role="alert" hidden></p>
+              </form>
+              <div class="queue" id="queue"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section class="settings" id="settings" aria-label="系统配置" hidden>
+        <div class="settings-tabs tabs panel row" role="group" aria-label="系统配置页签">
+          <button type="button" data-settings="hardware">⚙ 硬件配置</button>
+          <button type="button" data-settings="database">▤ 数据配置</button>
+          <button type="button" disabled>▥ 数据存储</button>
+          <button type="button" disabled>▧ 工厂模式</button>
+          <button type="button" data-settings="device">▣ 设备形态</button>
+        </div>
+        <div id="hardware">
+          <div class="settings-head row between"><h2>硬件配置</h2><button type="button" class="save" disabled>＋ 添加设备</button></div>
+          <div class="settings-columns">
+            <div class="panel settings-list">
+              <strong>全部设备</strong>
+              <button type="button" data-hardware="smu" aria-pressed="true">源表</button>
+              <button type="button" data-hardware="osa" aria-pressed="false">光谱仪</button>
+            </div>
+            <div class="panel settings-editor">
+              <h2 id="hardware-name">源表</h2>
+              <div class="device-fields"><span class="muted">● 未连接</span></div>
+              <div class="device-fields">
+                <strong>常规</strong>
+                <div class="settings-fields"><label>设备名称<input readonly id="hardware-field" value="源表"></label><label>设备型号<input readonly placeholder="—"></label></div>
+              </div>
+              <div class="device-fields"><strong>通信</strong><div class="settings-fields"><label>连接方式<input value="TCP/IP" readonly></label></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="database" hidden>
+          <div class="settings-head row footer">
+            <button type="button" disabled>重新加载</button><button type="button" disabled>读取配置</button><button type="button" class="save" disabled>＋ 添加数据库</button>
+          </div>
+          <div class="settings-columns">
+            <div class="panel settings-list"><strong>已配置数据库</strong><button type="button" aria-pressed="true" disabled>本地数据库 · SQLite</button></div>
+            <div class="panel settings-editor">
+              <h2>本地数据库</h2>
+              <div class="device-fields"><strong>连接配置</strong><div class="settings-fields"><label>数据库类型<input readonly value="SQLite"></label></div></div>
+            </div>
+          </div>
+          <div class="footer row"><button type="button" disabled>撤销修改</button><button type="button" class="save" disabled>保存配置</button></div>
+        </div>
+        <form id="device" class="device-form panel" hidden>
+          <div class="device-fields">
+            <label>设备形态 <select id="device-kind"><option value="bar">Bar 条设备</option><option value="chip">Chip 设备</option></select></label>
+            <p class="error" id="device-error" role="status" hidden>当前测试尚未结束。</p>
+          </div>
+          <div class="footer row"><button type="reset" id="device-reset">撤销修改</button><button type="submit" class="save" id="device-save">保存配置</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const all = selector => [...document.querySelectorAll(selector)];
+    const pad = value => String(value).padStart(2, "0");
+    const clock = () => new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    const stations = [
+      { name: "低温", color: "#75a8eb", target: "15 °C" },
+      { name: "常温", color: "#67c69d", target: "25 °C" },
+      { name: "高温", color: "#c2a0e5", target: "85 °C" }
+    ];
+    const bars = Array.from({ length: 12 }, (_, index) => "B" + String(index + 1).padStart(3, "0"));
+    const barChip = (slot, number) => ({ slot, number, code: "Chip " + pad(number) });
+    const directChip = code => ({ slot: null, number: null, code });
+    const sameChip = (a, b) => a?.slot === b?.slot && a?.code === b?.code;
+    const identity = chip => chip.slot === null ? chip.code : bars[chip.slot] + " · " + chip.code;
+
+    function sample(chip, time, stationIds, sequence) {
+      const passed = sequence % 5 !== 2;
+      return { chip, time, stationIds, passed, grade: passed ? "A" + (1 + sequence % 2) : "—", shape: sequence % 10 };
+    }
+    const makeProfile = (samples, queue = []) => ({
+      queue, records: samples.map((chip, i) => sample(chip, "09:42:" + pad(12 + i * 9), [0, 1, 2], i)),
+      current: samples.at(-1), logs: []
+    });
+    const profiles = {
+      bar: makeProfile([1, 2, 3, 4].map(number => barChip(0, number))),
+      chip: makeProfile(["CH-26001-01", "CH-26001-02", "CH-26001-03"].map(directChip),
+        ["CH-26001-04", "CH-26001-05", "CH-26001-06"].map(directChip))
+    };
+    const state = {
+      mode: "bar", page: "operation", settings: "hardware", station: 0, chart: "stations",
+      dock: "records", dockOpen: false, feedOpen: true, chipCount: 24,
+      selection: "all", selected: new Set(bars.keys()), run: "idle", jobs: [], active: null
+    };
+    let timer;
+    const profile = () => profiles[state.mode];
+
+    function button(text, className = "") {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.textContent = text;
+      element.className = className;
+      return element;
+    }
+    function pressed(element, selected) { element.setAttribute("aria-pressed", String(selected)); }
+    function textCell(row, value, tag = "td") {
+      const cell = document.createElement(tag);
+      cell.textContent = value;
+      row.append(cell);
+      return cell;
+    }
+    function fieldError(id, text = "") {
+      $(id).textContent = text;
+      $(id).hidden = !text;
+    }
+
+    function showPage(page) {
+      state.page = page;
+      $("operation").hidden = page !== "operation";
+      $("settings").hidden = page !== "settings";
+      for (const item of all("[data-page]")) {
+        if (item.dataset.page === page) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      }
+      if (page === "operation") render();
+      else showSettings(state.settings);
+    }
+    function showSettings(tab) {
+      state.settings = tab;
+      for (const item of all("[data-settings]")) {
+        const selected = item.dataset.settings === tab;
+        $(item.dataset.settings).hidden = !selected;
+        pressed(item, selected);
+      }
+      $("device-kind").value = state.mode;
+      updateDeviceSettings();
+    }
+    function updateDeviceSettings() {
+      const busy = state.run !== "idle";
+      $("device-kind").disabled = busy;
+      $("device-reset").disabled = busy || $("device-kind").value === state.mode;
+      $("device-save").disabled = $("device-reset").disabled;
+      $("device-error").hidden = !busy;
+    }
+    function renderControls() {
+      const busy = state.run !== "idle";
+      const data = profile();
+      const passing = data.records.filter(record => record.passed).length;
+      $("chip-total").textContent = data.records.length;
+      $("yield").textContent = data.records.length ? Math.round(100 * passing / data.records.length) + "%" : "—";
+      $("bar-metric").hidden = state.mode === "chip";
+      const testedByBar = bars.map(() => new Set());
+      for (const record of data.records) {
+        const { slot, number } = record.chip;
+        if (slot !== null) testedByBar[slot].add(number);
+      }
+      $("bar-total").textContent = testedByBar.filter(chips => chips.size >= state.chipCount).length;
+      $("control-scope").textContent = $("test-mode").value === "line" ? "整线流程" : "全部工位";
+      $("start").disabled = busy || (state.mode === "bar" ? state.selected.size === 0 : data.queue.length === 0);
+      $("pause").disabled = state.run !== "running";
+      $("resume").disabled = state.run !== "paused";
+      $("stop").disabled = !busy;
+      for (const input of all("#plan, #test-mode, .batch input, #magazine, [data-selection], #slot-input, #clear-bars, #chip-entry input, #add-chip")) input.disabled = busy;
+      updateDeviceSettings();
+    }
+    function renderBarFeed() {
+      const { selected, selection } = state;
+      const { current } = profile();
+      $("feed-count").textContent = selected.size + " / " + bars.length + " 槽";
+      $("slot-input").hidden = selection !== "specified";
+      for (const tab of all("[data-selection]")) pressed(tab, tab.dataset.selection === selection);
+      $("slots").replaceChildren(...bars.map((name, slot) => {
+        const item = button("", current?.slot === slot ? "current" : "");
+        const number = document.createElement("small");
+        number.textContent = pad(slot + 1);
+        item.append(number, document.createTextNode(name));
+        pressed(item, selected.has(slot));
+        item.addEventListener("click", () => {
+          if (selection === "manual" && state.run === "idle") {
+            if (selected.has(slot)) selected.delete(slot);
+            else selected.add(slot);
+          }
+          selectChip(barChip(slot, 1));
+        });
+        return item;
+      }));
+    }
+    function renderChipFeed() {
+      const data = profile();
+      $("feed-count").textContent = data.queue.length + " 颗";
+      $("queue").replaceChildren(...data.queue.map(chip => {
+        const row = document.createElement("div");
+        row.className = "queue-row";
+        const item = button("", "queue-chip");
+        const code = document.createElement("strong");
+        code.textContent = chip.code;
+        const tag = document.createElement("small");
+        tag.textContent = state.active === chip ? (state.run === "paused" ? "暂停" : "测试中") : "待测";
+        item.append(code, tag);
+        pressed(item, sameChip(chip, data.current));
+        item.addEventListener("click", () => selectChip(chip));
+        const remove = button("×", "icon");
+        remove.setAttribute("aria-label", "移除 " + chip.code);
+        remove.disabled = state.run !== "idle";
+        remove.addEventListener("click", () => {
+          data.queue.splice(data.queue.indexOf(chip), 1);
+          if (sameChip(chip, data.current)) data.current = data.records.at(-1)?.chip;
+          render();
+          $("chip-code").focus();
+        });
+        row.append(item, remove);
+        return row;
+      }));
+      if (!data.queue.length) $("queue").textContent = "暂无待测 Chip";
+    }
+    function selectChip(chip) {
+      profile().current = chip;
+      render();
+    }
+    function renderChipControl() {
+      const current = profile().current;
+      const isBar = state.mode === "bar";
+      $("bar-strip").hidden = !isBar;
+      $("chip-identity").hidden = isBar;
+      $("chip-code-current").textContent = current?.code ?? "—";
+      if (!isBar) return;
+      const visible = 8;
+      const first = Math.floor((current.number - 1) / visible) * visible + 1;
+      const label = document.createElement("strong");
+      label.textContent = bars[current.slot];
+      const previous = button("‹");
+      previous.setAttribute("aria-label", "上一组 Chip");
+      previous.disabled = first === 1;
+      previous.addEventListener("click", () => selectChip(barChip(current.slot, first - visible)));
+      const next = button("›");
+      next.setAttribute("aria-label", "下一组 Chip");
+      next.disabled = first + visible > state.chipCount;
+      next.addEventListener("click", () => selectChip(barChip(current.slot, first + visible)));
+      const chips = [];
+      for (let number = first; number <= Math.min(first + visible - 1, state.chipCount); number++) {
+        const item = button(pad(number));
+        item.title = "Chip " + pad(number);
+        pressed(item, number === current.number);
+        item.addEventListener("click", () => selectChip(barChip(current.slot, number)));
+        chips.push(item);
+      }
+      $("bar-strip").replaceChildren(label, previous, ...chips, next);
+    }
+
+    function makePlot(kind, stationIds, results) {
+      const plot = document.createElement("div");
+      plot.className = "plot";
+      const heading = document.createElement("div");
+      heading.className = "plot-meta row between";
+      textCell(heading, kind === "liv" ? "LIV 测试" : "光谱测试", "strong");
+      textCell(heading, kind === "liv" ? "电流 · 功率 · 电压" : "Osa0", "small");
+      const canvas = document.createElement("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", heading.firstChild.textContent);
+      plot.append(heading, canvas);
+      // 保存本次图表身份及已完成的工位结果，切换编号时不会沿用另一颗的曲线。
+      canvas.drawSample = () => drawPlot(canvas, kind, stationIds, results);
+      return plot;
+    }
+    function renderCharts() {
+      const current = profile().current;
+      const results = stations.map((_, i) => profile().records.findLast(record =>
+        sameChip(record.chip, current) && record.stationIds.includes(i)));
+      const isComparison = state.chart === "compare";
+      $("compare-type").hidden = !isComparison;
+      const area = $("charts");
+      area.classList.toggle("comparison", isComparison);
+      for (const chart of all("[data-chart]")) pressed(chart, chart.dataset.chart === state.chart);
+      if (isComparison) {
+        area.replaceChildren(makePlot($("compare-type").value, [0, 1, 2], results));
+      } else {
+        area.replaceChildren(...stations.map((station, i) => {
+          const card = document.createElement("article");
+          card.className = "station-chart panel";
+          const head = document.createElement("div");
+          head.className = "chart-head row between";
+          const name = textCell(head, station.name, "strong");
+          name.className = "station-name";
+          name.style.setProperty("--station-color", station.color);
+          textCell(head, current ? identity(current) : "—", "small");
+          card.append(head, makePlot("liv", [i], results), makePlot("osa", [i], results));
+          return card;
+        }));
+      }
+      drawCharts();
+    }
+    function drawCharts() { for (const canvas of all("#charts canvas")) canvas.drawSample(); }
+    function drawPlot(canvas, kind, ids, results) {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext("2d");
+      context.scale(ratio, ratio);
+      const style = getComputedStyle(canvas);
+      const left = 34, right = width - 13, top = 27, bottom = height - 21;
+      context.strokeStyle = style.getPropertyValue("--grid");
+      context.fillStyle = style.getPropertyValue("--muted");
+      context.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+      context.textAlign = "center";
+      context.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const x = left + (right - left) * i / 4;
+        context.moveTo(x, top);
+        context.lineTo(x, bottom);
+        context.fillText(kind === "liv" ? String(i * 25) : String(1546 + i * 2), x, height - 6);
+      }
+      context.textAlign = "right";
+      for (let i = 0; i < 5; i++) {
+        const y = bottom - (bottom - top) * i / 4;
+        context.moveTo(left, y);
+        context.lineTo(right, y);
+        context.fillText(kind === "liv" ? String(i * 3) : String(-60 + i * 15), left - 5, y + 3);
+      }
+      context.stroke();
+      if (!ids.some(id => results[id])) {
+        context.textAlign = "center";
+        context.fillText("暂无曲线", width / 2, (top + bottom) / 2);
+      }
+      for (const id of ids) {
+        const result = results[id];
+        if (!result) continue;
+        const offset = result.shape * .009 + id * .022;
+        const values = kind === "osa"
+          ? [t => .08 + .81 * Math.exp(-Math.pow((t - .45 - offset) / .065, 2)) + .016 * Math.sin(t * 175)]
+          : [t => Math.max(0, t - .15 - offset) * .98, t => Math.pow(t, .75) * (.56 + offset)];
+        const colors = ids.length > 1 ? [stations[id].color, stations[id].color] : ["#619ce9", "#77cda7"];
+        if (kind === "osa" && ids.length === 1) colors[0] = "#deb877";
+        values.forEach((evaluate, series) => {
+          context.beginPath();
+          context.strokeStyle = colors[series];
+          context.lineWidth = 1.6;
+          context.setLineDash(series && ids.length > 1 ? [4, 3] : []);
+          for (let i = 0; i <= 90; i++) {
+            const position = i / 90;
+            const x = left + (right - left) * position;
+            const y = bottom - (bottom - top) * evaluate(position);
+            if (i === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+          context.stroke();
+        });
+      }
+    }
+
+    function renderDock() {
+      const isBar = state.mode === "bar";
+      const isLog = state.dock === "log";
+      $("dock-body").hidden = !state.dockOpen;
+      $("dock-toggle").setAttribute("aria-expanded", String(state.dockOpen));
+      $("dock-toggle").setAttribute("aria-label", state.dockOpen ? "收起记录" : "展开记录");
+      $("dock-toggle").textContent = state.dockOpen ? "⌄" : "⌃";
+      $("record-filters").hidden = isLog;
+      $("record-bar").hidden = !isBar;
+      for (const tab of all("[data-dock]")) pressed(tab, tab.dataset.dock === state.dock);
+      const head = $("record-head");
+      const body = $("record-rows");
+      head.replaceChildren();
+      body.replaceChildren();
+      const columns = isLog ? ["时间", "工位", "消息"]
+        : ["时间", "工位", ...(isBar ? ["槽位", "Bar"] : []), "Chip", "判定", "分档"];
+      const header = head.insertRow();
+      for (const label of columns) textCell(header, label, "th").scope = "col";
+      if (isLog) {
+        for (const log of profile().logs.slice().reverse()) {
+          const row = body.insertRow();
+          for (const field of log) textCell(row, field);
+        }
+      } else {
+        const station = $("record-station").value;
+        const bar = $("record-bar").value;
+        const chip = $("record-chip").value.trim().toLowerCase();
+        const verdict = $("record-verdict").value;
+        for (const record of profile().records.slice().reverse()) {
+          const result = record.passed ? "合格" : "不合格";
+          if (isBar && bar && Number(bar) !== record.chip.slot) continue;
+          if (!record.chip.code.toLowerCase().includes(chip) || (verdict && verdict !== result)) continue;
+          for (const id of record.stationIds) {
+            if (station && Number(station) !== id) continue;
+            const row = body.insertRow();
+            textCell(row, record.time);
+            textCell(row, stations[id].name);
+            if (isBar) {
+              textCell(row, pad(record.chip.slot + 1));
+              textCell(row, bars[record.chip.slot]);
+            }
+            textCell(row, record.chip.code);
+            textCell(row, result).className = record.passed ? "good" : "danger";
+            textCell(row, record.grade);
+          }
+        }
+      }
+      if (!body.rows.length) textCell(body.insertRow(), "暂无记录").colSpan = columns.length;
+    }
+    function render() {
+      const isBar = state.mode === "bar";
+      $("feed").hidden = !state.feedOpen;
+      $("work").classList.toggle("feed-hidden", !state.feedOpen);
+      pressed($("feed-toggle"), state.feedOpen);
+      $("feed-toggle").setAttribute("aria-label", state.feedOpen ? "收起上料区" : "展开上料区");
+      $("bar-feed").hidden = !isBar;
+      $("chip-feed").hidden = isBar;
+      $("feed-title").textContent = isBar ? "上料盒" : "待测 Chip";
+      renderControls();
+      if (isBar) renderBarFeed();
+      else renderChipFeed();
+      renderChipControl();
+      renderCharts();
+      renderDock();
+    }
+
+    function selectSlots() {
+      const slots = new Set();
+      const value = $("slot-input").value.trim();
+      if (value) {
+        for (const part of value.split(/[,，]/)) {
+          const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part.trim());
+          const first = Number(match?.[1]);
+          const last = Number(match?.[2] ?? first);
+          if (!match || first < 1 || last < first || last > bars.length) {
+            state.selected = new Set();
+            fieldError("slot-error", "请输入 1 至 " + bars.length + " 的槽位，支持 1-4,8。");
+            return;
+          }
+          for (let slot = first; slot <= last; slot++) slots.add(slot - 1);
+        }
+      }
+      state.selected = slots;
+      fieldError("slot-error");
+    }
+    function submitChip(event) {
+      event.preventDefault();
+      if (state.mode !== "chip" || state.run !== "idle") return;
+      const code = $("chip-code").value.trim();
+      const data = profile();
+      const duplicates = chip => chip.code.toUpperCase() === code.toUpperCase();
+      if (!code || data.queue.some(duplicates) || data.records.some(record => duplicates(record.chip))) {
+        fieldError("entry-error", code ? "这个 Chip 编号已在队列或记录中。" : "请输入 Chip 编号。");
+        $("chip-code").focus();
+        return;
+      }
+      const chip = directChip(code);
+      data.queue.push(chip);
+      $("chip-code").value = "";
+      fieldError("entry-error");
+      selectChip(chip);
+      $("chip-code").focus();
+    }
+
+    function log(message) { profile().logs.push([clock(), "整线", message]); }
+    function updateRun() {
+      if (state.page === "operation") render();
+      else updateDeviceSettings();
+    }
+    function runNext() {
+      state.active = state.jobs.shift() ?? null;
+      if (state.active) {
+        profile().current = state.active;
+        scheduleMeasure();
+      } else {
+        state.run = "idle";
+        log("测试完成");
+      }
+      updateRun();
+    }
+    function scheduleMeasure() {
+      timer = window.setTimeout(() => {
+        const data = profile();
+        const ids = $("test-mode").value === "line" ? [0, 1, 2] : [state.station];
+        data.records.push(sample(state.active, clock(), ids, data.records.length));
+        if (state.mode === "chip") data.queue.splice(data.queue.indexOf(state.active), 1);
+        runNext();
+      }, 750);
+    }
+    function startRun() {
+      if (state.run !== "idle" || $("start").disabled) return;
+      state.jobs = state.mode === "bar" ? [...state.selected].sort((a, b) => a - b).flatMap(slot =>
+        Array.from({ length: state.chipCount }, (_, number) => barChip(slot, number + 1))) : [...profile().queue];
+      state.run = "running";
+      log("开始测试");
+      runNext();
+    }
+
+    for (const item of all("[data-page]")) item.addEventListener("click", () => showPage(item.dataset.page));
+    for (const item of all("[data-settings]")) item.addEventListener("click", () => showSettings(item.dataset.settings));
+    for (const item of all("[data-hardware]")) item.addEventListener("click", () => {
+      for (const device of all("[data-hardware]")) pressed(device, device === item);
+      $("hardware-name").textContent = item.textContent;
+      $("hardware-field").value = item.textContent;
+    });
+    $("device-kind").addEventListener("change", updateDeviceSettings);
+    $("device").addEventListener("reset", event => {
+      event.preventDefault();
+      $("device-kind").value = state.mode;
+      updateDeviceSettings();
+    });
+    $("device").addEventListener("submit", event => {
+      event.preventDefault();
+      if (state.run !== "idle" || $("device-save").disabled) return;
+      state.mode = $("device-kind").value;
+      state.feedOpen = true;
+      $("record-bar").value = "";
+      $("record-chip").value = "";
+      fieldError("entry-error");
+      showPage("operation");
+    });
+    $("sidebar-toggle").addEventListener("click", () => {
+      const compact = $("app").classList.toggle("compact-nav");
+      $("sidebar-toggle").setAttribute("aria-label", compact ? "展开主导航" : "收起主导航");
+    });
+    $("theme").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      drawCharts();
+    });
+    $("test-mode").addEventListener("change", renderControls);
+    $("feed-toggle").addEventListener("click", () => { state.feedOpen = !state.feedOpen; render(); });
+    for (const selector of all("[data-selection]")) selector.addEventListener("click", () => {
+      state.selection = selector.dataset.selection;
+      fieldError("slot-error");
+      if (state.selection === "all") state.selected = new Set(bars.keys());
+      if (state.selection === "specified") selectSlots();
+      renderControls();
+      renderBarFeed();
+    });
+    $("clear-bars").addEventListener("click", () => {
+      state.selected.clear();
+      state.selection = "manual";
+      $("slot-input").value = "";
+      fieldError("slot-error");
+      renderControls();
+      renderBarFeed();
+    });
+    $("slot-input").addEventListener("input", () => { selectSlots(); renderControls(); renderBarFeed(); });
+    $("magazine").addEventListener("change", () => {
+      state.chipCount = Number($("magazine").value);
+      const { current } = profile();
+      selectChip(barChip(current.slot, Math.min(current.number, state.chipCount)));
+    });
+    $("chip-entry").addEventListener("submit", submitChip);
+    $("chip-code").addEventListener("input", () => fieldError("entry-error"));
+    $("start").addEventListener("click", startRun);
+    $("pause").addEventListener("click", () => {
+      clearTimeout(timer);
+      state.run = "paused";
+      log("暂停测试");
+      updateRun();
+    });
+    $("resume").addEventListener("click", () => {
+      state.run = "running";
+      log("继续测试");
+      scheduleMeasure();
+      updateRun();
+    });
+    $("stop").addEventListener("click", () => {
+      clearTimeout(timer);
+      state.active = null;
+      state.jobs = [];
+      state.run = "idle";
+      log("停止测试");
+      updateRun();
+    });
+    for (const item of all("[data-chart]")) item.addEventListener("click", () => {
+      state.chart = item.dataset.chart;
+      renderCharts();
+    });
+    $("compare-type").addEventListener("change", renderCharts);
+    for (const item of all("[data-dock]")) item.addEventListener("click", () => {
+      state.dock = item.dataset.dock;
+      state.dockOpen = true;
+      renderDock();
+    });
+    $("dock-toggle").addEventListener("click", () => { state.dockOpen = !state.dockOpen; renderDock(); });
+    $("dock-expand").addEventListener("click", () => {
+      state.dockOpen = true;
+      pressed($("dock-expand"), $("dock").classList.toggle("expanded"));
+      renderDock();
+    });
+    for (const id of ["record-station", "record-bar", "record-chip", "record-verdict"]) $(id).addEventListener("input", renderDock);
+    stations.forEach((station, i) => {
+      $("record-station").add(new Option(station.name, i));
+      const item = button("");
+      const name = textCell(item, station.name, "span");
+      name.className = "station-name";
+      name.style.setProperty("--station-color", station.color);
+      textCell(item, "目标 " + station.target, "small");
+      pressed(item, i === 0);
+      item.addEventListener("click", () => {
+        if (state.run !== "idle") return;
+        state.station = i;
+        for (const chip of $("station-buttons").children) pressed(chip, chip === item);
+      });
+      $("station-buttons").append(item);
+    });
+    bars.forEach((name, i) => $("record-bar").add(new Option(name, i)));
+    new ResizeObserver(drawCharts).observe($("charts"));
+    showPage("operation");
+  </script>
+</body>
+</html>

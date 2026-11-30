@@ -109,15 +109,42 @@
                                             <StackPanel Grid.Column="1" Margin="0,0,20,0"><TextBlock Text="{DynamicResource UiPrefixID}" Style="{StaticResource StationFieldLabel}" /><TextBox x:Name="StationPrefixInput" Text="{Binding Result.Prefix,UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StationInlineInput}" MaxLength="40" /></StackPanel>
                                             <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource UiStationIndex}" Style="{StaticResource StationFieldLabel}" /><hc:NumericUpDown x:Name="StationIndexInput" Value="{Binding Result.Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="2147483647" DecimalPlaces="0" Style="{StaticResource StationNumberInput}" Height="38" /></StackPanel>
                                         </Grid>
-                                        <TextBlock
-                                            Text="{DynamicResource UiStationLabelColor}"
-                                            Style="{StaticResource StationFieldLabel}"
-                                            Margin="0,20,0,8" />
-                                        <ContentControl
-                                            Content="{Binding Editor}"
-                                            ContentTemplate="{StaticResource StationLabelColorEditor}"
-                                            HorizontalContentAlignment="Stretch"
-                                            Focusable="False" />
+                                        <!-- 宽屏并排显示选色和工位操作，空间不足时整组换行。 -->
+                                        <WrapPanel
+                                            Margin="0,8,0,0">
+                                            <DockPanel
+                                                Margin="0,4,24,0"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    DockPanel.Dock="Left"
+                                                    Text="{DynamicResource UiStationLabelColor}"
+                                                    Style="{StaticResource StationFieldLabel}"
+                                                    VerticalAlignment="Top"
+                                                    Margin="0,7,10,0" />
+                                                <ContentControl
+                                                    Content="{Binding Editor}"
+                                                    ContentTemplate="{StaticResource StationLabelColorEditor}"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    Focusable="False" />
+                                            </DockPanel>
+                                            <WrapPanel
+                                                Margin="0,4,0,0"
+                                                VerticalAlignment="Center">
+                                                <CheckBox
+                                                    Content="{DynamicResource UiEnableStation}"
+                                                    IsChecked="{Binding Editor.Result.IsEnabled,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    IsEnabled="{Binding Editor.CanChangeParticipation}"
+                                                    Style="{StaticResource CheckBoxDefault}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,12,0" />
+                                                <Button
+                                                    Content="{DynamicResource UiOpenStationTestParameters}"
+                                                    security:PermissionGate.Code="Test.Parameters"
+                                                    Command="{Binding OpenTestParametersCommand}"
+                                                    Style="{StaticResource StationSecondaryAction}"
+                                                    Height="30" />
+                                            </WrapPanel>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <TextBlock

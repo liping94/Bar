@@ -22,6 +22,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
     private ObservableCollection<StationCondition>? _source;
+    private readonly Dictionary<StationCondition, TemperatureCalibrationEditorViewModel> _stationEditors = new();
     private TemperatureCalibrationEditorViewModel? _selected;
     private bool _initialized, _saving;
     /// <summary>
@@ -34,6 +35,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
         _context = context; _devices = devices; _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, Poll, _dispatcher); _timer.Stop();
         context.RegisterModelDraft(this);
+        WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), ParticipationChanged);
         WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context, nameof(context.ActiveModelChanged), ModelChanged);
         WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context, nameof(context.StationConfigurationChanged), ConfigurationChanged);
         WeakEventManager<TemperatureCalibrationService, EventArgs>.AddHandler(devices, nameof(devices.Changed), DevicesChanged);
@@ -66,7 +68,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// <summary>
     /// 是否存在未保存修改。
     /// </summary>
-    public bool HasUnsavedChanges => Stations.Any(s => s.IsDirty);
+    public bool HasUnsavedChanges => _stationEditors.Values.Any(s => s.IsDirty);
     /// <summary>
     /// 是否允许编辑。
     /// </summary>
@@ -127,16 +129,20 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
         if (!ReferenceEquals(source, _source))
         {
             if (_source is not null) CollectionChangedEventManager.RemoveHandler(_source, StationsChanged);
-            _source = source; Stations.Clear(); SelectedStation = null;
+            _source = source; _stationEditors.Clear(); Stations.Clear(); SelectedStation = null;
             if (_source is not null) CollectionChangedEventManager.AddHandler(_source, StationsChanged);
         }
-        var desired = source?.ToArray() ?? Array.Empty<StationCondition>();
+        foreach (var removed in _stationEditors.Keys.Where(station => source?.Contains(station) != true).ToArray())
+            _stationEditors.Remove(removed);
+        var desired = _context.EnabledStations.ToArray();
         foreach (var row in Stations.Where(row => !desired.Contains(row.Station)).ToArray()) Stations.Remove(row);
         for (var index = 0; index < desired.Length; index++)
         {
-            var row = Stations.FirstOrDefault(row => ReferenceEquals(row.Station, desired[index]));
-            if (row is null) Stations.Insert(index, new(desired[index], Edited));
-            else if (Stations.IndexOf(row) != index) Stations.Move(Stations.IndexOf(row), index);
+            if (!_stationEditors.TryGetValue(desired[index], out var row))
+                _stationEditors.Add(desired[index], row = new(desired[index], Edited));
+            var previousIndex = Stations.IndexOf(row);
+            if (previousIndex < 0) Stations.Insert(index, row);
+            else if (previousIndex != index) Stations.Move(previousIndex, index);
         }
         if (SelectedStation is null || !Stations.Contains(SelectedStation)) SelectedStation = Stations.FirstOrDefault();
         Refresh();
@@ -152,6 +158,8 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// </summary>
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
+    private void ParticipationChanged(object? sender, EventArgs e) => Synchronize();
+
     private void ModelChanged(object? sender, ActiveModelChangedEventArgs e) => Synchronize();
     /// <summary>
     /// 在配置信息变化后更新关联状态。
@@ -364,7 +372,7 @@ public partial class TemperatureCalibrationViewModel : BindableBase, IModelDraft
     /// 保存当前作用域内尚未提交的编辑草稿。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
-    public Task SavePendingAsync() => SaveRowsAsync(Stations.Where(row => row.IsDirty).ToArray());
+    public Task SavePendingAsync() => SaveRowsAsync(_stationEditors.Values.Where(row => row.IsDirty).ToArray());
     /// <summary>
     /// 在型号切换后重新加载该型号的配置。
     /// </summary>

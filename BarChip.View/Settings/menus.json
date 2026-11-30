@@ -14,6 +14,13 @@
     "viewName": "TestSettingView"
   },
   {
+    "code": "Test.PlanConfiguration",
+    "title": "HpPlanConfiguration",
+    "image": "PlanConfiguration",
+    "checkImage": "CheckPlanConfiguration",
+    "viewName": "PlanConfigurationView"
+  },
+  {
     "code": "Test.StationConfiguration",
     "title": "HpStation",
     "image": "Station",

@@ -1,4 +1,6 @@
 using BarChip.Flow.Configuration;
+using BarChip.Flow.Actions;
+using BarChip.Language;
 using BarChip.Flow.Runtime;
 using BarChip.View.Conditions;
 using Newtonsoft.Json;
@@ -16,7 +18,7 @@ public partial class OperationViewModel
     /// <summary>同一型号、料盒共享许可；新建 Runner 不会重新添加初始许可。</summary>
     private FlowSignalSession EnsureSignalSession(ProcessCondition common, IReadOnlyCollection<Guid> startingStations)
     {
-        var definitions = common.StationConditions.Select(s => new FlowStationConfiguration(s.Id,
+        var definitions = common.EnabledStations.Select(s => new FlowStationConfiguration(s.Id,
             s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? new FlowConfiguration())).ToArray();
         // 只比较执行内容；平移、缩放和节点尺寸变化不会重置现场握手。
         var signature = JsonConvert.SerializeObject(definitions.Select(s => new
@@ -44,6 +46,7 @@ public partial class OperationViewModel
             }
             return current;
         }
+        ValidateStationSignalParticipation(definitions, common.StationConditions.Where(station => station.Info?.IsEnabled == false));
         var session = new FlowSignalSession(definitions);
         _signalSession = session;
         _coordinationModelId = _context.ActiveModel?.Id;
@@ -52,6 +55,44 @@ public partial class OperationViewModel
         _signalInvalidated = (ids, reason) => SignalGroupInvalidated(session, ids, reason);
         session.Invalidated += _signalInvalidated;
         return session;
+    }
+
+    private static void ValidateStationSignalParticipation(IReadOnlyList<FlowStationConfiguration> enabled,
+        IEnumerable<StationCondition> disabledStations)
+    {
+        var disabled = disabledStations.ToDictionary(station => station.Id);
+        if (disabled.Count == 0) return;
+
+        var issues = new List<FlowIssue>();
+        var availableTargets = new HashSet<FlowSignalAddress>();
+        var lang = LangService.Instance;
+        foreach (var station in enabled)
+        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == PublishSignalAction.Id))
+        {
+            if (!FlowSignalAddress.TryParse(node.Parameters.GetValueOrDefault(nameof(PublishSignalAction.Target)), out var target)) continue;
+            if (disabled.TryGetValue(target.StationId, out var destination))
+                issues.Add(new(lang.Format("UiSignalTargetsDisabledStation", station.Name, node.Name, destination.Info?.Description), node.Id));
+            else availableTargets.Add(target);
+        }
+
+        // 只有发送方全部停用且没有超时或初始许可的等待，才因启用状态在启动前拒绝。
+        var disabledSenders = disabled.Values.SelectMany(station => (station.FlowConfiguration?.Nodes ?? [])
+            .Where(node => node.IsEnabled() && node.GetActionId() == PublishSignalAction.Id)
+            .Select(node => (Station: station, Target: node.Parameters.GetValueOrDefault(nameof(PublishSignalAction.Target)))))
+            .Where(sender => FlowSignalAddress.TryParse(sender.Target, out _))
+            .ToLookup(sender => FlowSignalAddress.Parse(sender.Target!), sender => sender.Station.Info?.Description);
+        foreach (var station in enabled)
+        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == WaitSignalAction.Id))
+        {
+            var name = node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.SignalName))?.Trim();
+            var signal = new FlowSignalAddress(station.Id, name ?? "");
+            var hasTimeout = int.TryParse(node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.TimeoutMilliseconds)), out var timeout) && timeout > 0;
+            var hasInitialPermit = bool.TryParse(node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.InitialPermit)), out var permit) && permit;
+            if (!hasTimeout && !hasInitialPermit && !availableTargets.Contains(signal) && disabledSenders.Contains(signal))
+                issues.Add(new(lang.Format("UiSignalNeedsDisabledStation", station.Name, node.Name,
+                    string.Join("、", disabledSenders[signal].Distinct())), node.Id));
+        }
+        if (issues.Count > 0) throw new FlowConfigurationException(issues);
     }
 
     private bool IsCoordinationBlocked(Guid stationId) => _signalSession is not null

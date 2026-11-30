@@ -116,7 +116,7 @@ namespace BarChip.View.Views
       {
          if (e.PropertyName == nameof(OperationViewModel.ExpandedChart)) SynchronizeChartDialog();
          if (e.PropertyName == nameof(OperationViewModel.FocusedChartStation)) CaptureStationChartItemSize();
-         if (e.PropertyName is nameof(OperationViewModel.ChartStationCount)
+         if (e.PropertyName is nameof(OperationViewModel.ChartStationCount) or nameof(OperationViewModel.StationChartMinimumWidth)
              or nameof(OperationViewModel.FocusedChartStation)) UpdateChartColumns();
       }
       /// <summary>
@@ -221,13 +221,7 @@ namespace BarChip.View.Views
             if (DataContext is OperationViewModel stationPage && StationChartList.ActualWidth > 0)
             {
                var availableWidth = Math.Max(1, StationChartList.ActualWidth - SystemParameters.VerticalScrollBarWidth);
-               var charts = (stationPage.FocusedChartStation is { } focused ? new[] { focused } : stationPage.Stations.ToArray())
-                  .SelectMany(s => s.Charts);
-               var yAxes = charts.Select(c => c.ConfigurationSnapshot?.Axes.Count(a => a.Visible
-                  && a.Direction == Models.PlotAxisDirection.Y) ?? 1).DefaultIfEmpty(1).Max();
-               // 多轴图先保证绘图宽度，再换行；不能因为节点多就把图高压缩到不可读。
-               var minimumWidth = 350 + Math.Max(0, yAxes - 1) * 24;
-               stationPage.StationChartColumnCount = Math.Clamp((int)(availableWidth / minimumWidth), 1, 4);
+               stationPage.StationChartColumnCount = Math.Clamp((int)(availableWidth / stationPage.StationChartMinimumWidth), 1, 4);
                var stationRows = stationPage.IsStationChartFocused ? 1 : (int)Math.Ceiling((double)stationPage.ChartStationCount / stationPage.VisibleStationColumnCount);
                var availableHeight = Math.Max(1, StationChartList.ActualHeight - 8);
                // 工位卡片有独立滚动区。节点再多也不把下一行工位推到所有节点之后。

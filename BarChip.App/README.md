@@ -19,3 +19,11 @@ CSV 在 `RegisterTypes` 注册三个单例：`ICsvTemplateProvider` 使用当前
 权限库固定保存在 `%LOCALAPPDATA%/Pss/Storage/data.db`，包含用户、PBKDF2 哈希和随机盐、角色与权限关系，与业务 SQLite 分开。首次空库启动会要求设置管理员密码，也可用 `PSS_BAR_ADMIN_PASSWORD` 提供至少 8 字符的初始密码。
 
 生产库默认使用同目录的 `ProductionRecords-v1.db`，业务表为 `BarTestRuns` 和 `TestResult`。测试计划保存在 `TestPlans`，日志保存在 `%LOCALAPPDATA%/Pss/Logs`。日志及数据库配置从程序目录读取。备份前先正常关闭应用，等待任务及设备收尾。
+
+已有 SQLite 生产库若提示 `BarTestRuns` 缺少 `Independent`，先关闭应用并备份配置指向的生产库。用 `PRAGMA table_info('BarTestRuns');` 确认字段缺失后，执行以下 SQL 一次，再启动应用。
+
+```sql
+ALTER TABLE BarTestRuns ADD COLUMN Independent bit NULL;
+```
+
+历史轮次的运行模式保留为 `NULL`，新轮次会记录实际运行模式。新建生产库由应用直接创建当前表结构。

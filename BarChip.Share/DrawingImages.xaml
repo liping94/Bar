@@ -35,6 +35,40 @@
             </GeometryDrawing>
         </DrawingImage.Drawing>
     </DrawingImage>
+    <Geometry
+        x:Key="PlanConfigurationGeometry">M240,224 H784 V904 H240 Z M408,120 H616 V288 H408 Z M364,458 L408,502 L488,422 M544,470 H670 M364,660 L408,704 L488,624 M544,672 H670</Geometry>
+    <DrawingImage
+        x:Key="PlanConfiguration">
+        <DrawingImage.Drawing>
+            <GeometryDrawing
+                Geometry="{StaticResource PlanConfigurationGeometry}">
+                <GeometryDrawing.Pen>
+                    <Pen
+                        Brush="{DynamicResource ThemeIconBrush}"
+                        Thickness="58"
+                        StartLineCap="Round"
+                        EndLineCap="Round"
+                        LineJoin="Round" />
+                </GeometryDrawing.Pen>
+            </GeometryDrawing>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <DrawingImage
+        x:Key="CheckPlanConfiguration">
+        <DrawingImage.Drawing>
+            <GeometryDrawing
+                Geometry="{StaticResource PlanConfigurationGeometry}">
+                <GeometryDrawing.Pen>
+                    <Pen
+                        Brush="{DynamicResource SelectionTextBrush}"
+                        Thickness="58"
+                        StartLineCap="Round"
+                        EndLineCap="Round"
+                        LineJoin="Round" />
+                </GeometryDrawing.Pen>
+            </GeometryDrawing>
+        </DrawingImage.Drawing>
+    </DrawingImage>
     <DrawingImage x:Key="Params">
         <DrawingImage.Drawing>
             <DrawingGroup ClipGeometry="M0,0 V1024 H1024 V0 H0 Z">

@@ -1,6 +1,7 @@
 using BarChip.Common.Serialization;
 using BarChip.Flow.Metadata;
 using BarChip.Flow.Operation;
+using BarChip.Flow.Preflight;
 using BarChip.Flow.Runtime;
 using System.Windows.Threading;
 using BarChip.Common.Models;
@@ -43,6 +44,7 @@ public partial class OperationViewModel
       /// 运行中的流程执行器。
       /// </summary>
       public Dictionary<Guid, ProcessRunner<OperationRunData>> Runners { get; } = new();
+      public ProcessExecutionControl? PreflightControl { get; set; }
       /// <summary>
       /// 当前参与运行的 Bar 集合。
       /// </summary>
@@ -90,22 +92,22 @@ public partial class OperationViewModel
    /// <param name="includeQueued">是否包含尚未执行的请求。</param>
    /// <returns>符合本次执行条件的 Bar集合。</returns>
    private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
-      IsBarIncludedInSelection(bar) && bar.IsLoaded && bar.Mode == Settings?.Mode && (bar.Stages.Count == 0 || bar.Stages.Any(stage =>
-         stage.StationId == station.Id && (IsStartable(stage.State) || includeQueued && stage.State == OperationState.Queued))));
+      IsBarIncludedInSelection(bar) && bar.IsLoaded && bar.Mode == Settings?.Mode && !bar.Stages.Any(stage =>
+         stage.StationId == station.Id && !IsStartable(stage.State) && !(includeQueued && stage.State == OperationState.Queued)));
    private static bool IsStartable(OperationState state) => state is OperationState.Idle or OperationState.Completed
       or OperationState.EndedEarly or OperationState.Interrupted or OperationState.Failed;
    /// <summary>
    /// 判断当前选择和设备状态是否允许开始测试。
    /// </summary>
    /// <returns>当前选择和设备状态是否允许开始测试的判断结果。</returns>
-   private bool CanStart() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && Stations.Count > 0 && (IsIndependent
+   private bool CanStart() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingStationParticipation && Stations.Count > 0 && (IsIndependent
       ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => IsBarIncludedInSelection(b) && CanSelectBar(b) && IsStartable(b.State)));
    /// <summary>
    /// 判断指定工位是否允许开始测试。
    /// </summary>
    /// <param name="station">工位。</param>
    /// <returns>指定工位是否允许开始测试的判断结果。</returns>
-   internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && IsIndependent
+   internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingStationParticipation && IsIndependent
       && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
    /// <summary>
    /// 判断指定工位任务是否允许暂停。
@@ -172,7 +174,7 @@ public partial class OperationViewModel
    /// <returns>表示异步操作完成的任务。</returns>
    private async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars)
    {
-      if (RunCoordinator.Shared.IsStopping) return;
+      if (RunCoordinator.Shared.IsStopping || _context.IsSavingStationParticipation) return;
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
       ProcessCondition common;
       FlowSignalSession session;
@@ -182,10 +184,13 @@ public partial class OperationViewModel
       string configurationJson;
       try
       {
-         common = ConfigurationSnapshot.Capture(_context.Condition!);
+         common = _context.CaptureRuntimeCondition();
+         // 编辑器试运行使用草稿，正式启动只执行最近一次成功写入计划的图。
+         common.PreflightFlow = _context.CaptureSavedPreflight();
          session = EnsureSignalSession(common, stations.Select(s => s.Id).ToArray());
          foreach (var station in stations) session.CreateScope(station.Id);
-         snapshots = stations.Select(s => common.StationConditions.Single(c => c.Id == s.Id)).ToArray();
+         var enabled = common.EnabledStations.ToDictionary(station => station.Id);
+         snapshots = stations.Select(station => enabled[station.Id]).ToArray();
          csvFileInfo = CaptureCsvFileInfo(common);
          // 图片导出的选图名称、样式和追溯记录使用同一次捕获的工位曲线库。
          plotConfiguration = snapshots.ToDictionary(snapshot => snapshot.Id, snapshot =>
@@ -202,7 +207,8 @@ public partial class OperationViewModel
       catch (Exception ex)
       {
          Serilog.Log.Error(ex, "准备测试配置失败");
-         Message = Language.LangService.Instance.GetValue("UiCannotPrepareTest");
+         Message = ex is FlowConfigurationException
+            ? ex.Message : Language.LangService.Instance.GetValue("UiCannotPrepareTest");
          return;
       }
       var job = new RunJob(key, stations);
@@ -212,10 +218,16 @@ public partial class OperationViewModel
       // 范围全工位共用，只预占本任务的工位阶段；其它独立工位仍可执行同一批孔位。
       _jobs.Add(key, job);
       var queuedStates = new Dictionary<OperationBarStageViewModel, OperationState>();
+      var addedStages = new HashSet<OperationBarStageViewModel>();
       foreach (var bar in bars)
       {
-         if (bar.Stages.Count == 0)
-            foreach (var station in Stations) bar.Stages.Add(new(station.Id, station.Name));
+         var stageStations = bar.Stages.Count == 0 ? Stations.AsEnumerable() : stations;
+         foreach (var station in stageStations.Where(station => bar.Stages.All(stage => stage.StationId != station.Id)))
+         {
+            var stage = new OperationBarStageViewModel(station.Id, station.Name);
+            bar.Stages.Add(stage);
+            addedStages.Add(stage);
+         }
          foreach (var stage in bar.Stages.Where(s => stations.Any(station => station.Id == s.StationId)))
          {
             queuedStates[stage] = stage.State;
@@ -246,6 +258,36 @@ public partial class OperationViewModel
          var simulation = snapshots.Any(s => execution.UsesDemonstration(s));
          if (!IsIndependent) session.ValidateSequential(stations.Select(s => s.Id).ToArray());
          job.Cancellation.Token.ThrowIfCancellationRequested();
+         var language = Language.LangService.Instance;
+         var preflightName = language.GetValue("TsvMenuPreflight");
+         foreach (var station in stations) station.CurrentStep = preflightName;
+         var preflightLogger = new RunLogger(entry =>
+         {
+            Serilog.Log.Write(entry.Level == FlowLogLevel.Error ? Serilog.Events.LogEventLevel.Error :
+               entry.Level == FlowLogLevel.Warning ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Information,
+               entry.Exception, "生产启动预检 {JobKey}: {Message}", key, entry.Message);
+            QueueLog(preflightName, entry.Message);
+         });
+         var preflightData = new ProductionPreflightData(snapshots);
+         var preflight = await Task.Run(() => execution.CreatePreflightRunner(common.PreflightFlow, preflightName, common,
+            preflightLogger, job.Cancellation.Token), job.Cancellation.Token);
+         if (job.Paused && job.ResumeSignal is { } resume) await resume.Task.WaitAsync(job.Cancellation.Token);
+         job.PreflightControl = preflight.Control;
+         preflight.Control.StateChanged += (_, state) =>
+         {
+            if (state == FlowExecutionState.Running && job.Paused) TryControl(preflight.Control, true);
+         };
+         var preflightResult = await Task.Run(() => preflight.RunAsync(preflightData, job.Cancellation.Token), job.Cancellation.Token);
+         job.PreflightControl = null;
+         job.Cancellation.Token.ThrowIfCancellationRequested();
+         if (preflightResult.State != FlowExecutionState.Completed)
+         {
+            var reason = preflightResult.EndReason ?? preflightResult.Error?.GetBaseException().Message
+               ?? language.GetValue("UiTrialRunFailed");
+            Message = language.Format("UiPreflightBlocked0", language.TranslateMessage(reason));
+            AddLog(preflightName, Message);
+            return;
+         }
          // 流程校验通过后再展开轮次和点位，沿用原有的参数错误提示。
          var chartImageTargets = snapshots.ToDictionary(snapshot => snapshot.Id, snapshot =>
          {
@@ -259,7 +301,7 @@ public partial class OperationViewModel
          async Task RunBarAsync(OperationBarViewModel bar)
          {
             var run = ProductionRun.Create(bar.Id, bar.Name, bar.ChipCount, stations.Select(s => new TestRunStation { StationId = s.Id, StationName = s.Name }),
-               configurationJson, csvFileInfo.Tester, simulation, bar.LatestRunIds.GetValueOrDefault(key));
+               configurationJson, csvFileInfo.Tester, simulation, bar.LatestRunIds.GetValueOrDefault(key), independent: key != Guid.Empty);
             using var roundLog = Serilog.Context.LogContext.PushProperty("TestRunId", run.Id);
             run.SlotNumber = bar.SlotNumber;
             await _resultStore.BeginAsync(run);
@@ -267,7 +309,17 @@ public partial class OperationViewModel
             // 一次整线复测先清空全部参与工位的显示记录，不能借用上一轮结果。
             foreach (var chip in bar.Chips)
                foreach (var station in stations) chip.Records.Remove(station.Id);
-            if (!IsIndependent) bar.CurrentRunId = run.Id;
+            if (key == Guid.Empty)
+            {
+               bar.CurrentRunId = run.Id;
+               var stages = stations.Select(station => bar.Stages.Single(stage => stage.StationId == station.Id)).ToArray();
+               if (!bar.Stages.SequenceEqual(stages))
+               {
+                  bar.Stages.Clear();
+                  foreach (var stage in stages) bar.Stages.Add(stage);
+               }
+               foreach (var stage in stages) { stage.CompletedChips = 0; stage.EndCompleted = false; }
+            }
             var exportRequested = false;
             var endedEarly = false;
             try
@@ -325,7 +377,7 @@ public partial class OperationViewModel
                      var stepQueued = 0;
                      var progress = new Callback<FlowNodeRunProgress>(p =>
                      {
-                        if (p.State is FlowNodeRunState.Completed or FlowNodeRunState.Failed or FlowNodeRunState.Cancelled or FlowNodeRunState.Skipped)
+                        if (p.State is FlowNodeRunState.Completed or FlowNodeRunState.Failed or FlowNodeRunState.Cancelled or FlowNodeRunState.Skipped or FlowNodeRunState.ConditionNotMet)
                            Serilog.Log.ForContext("NodeId", p.NodeId).Information(
                               "轮次 {TestRunId} 工位 {StationId} 节点 {NodeName} 状态 {State} 耗时 {ElapsedMs} 错误 {Error}",
                               run.Id, station.Id, p.Name, p.State, p.Elapsed.TotalMilliseconds, p.Error);
@@ -445,6 +497,8 @@ public partial class OperationViewModel
          {
             foreach (var stage in bar.Stages.Where(s => s.State == OperationState.Queued && stations.Any(station => station.Id == s.StationId)))
                stage.State = queuedStates[stage];
+            foreach (var stage in bar.Stages.Where(s => s.State == OperationState.Idle && addedStages.Contains(s) && queuedStates.ContainsKey(s)).ToArray())
+               bar.Stages.Remove(stage);
             if (bar.Stages.All(s => s.State == OperationState.Idle)) bar.Stages.Clear();
             bar.RefreshTotals();
          }
@@ -534,6 +588,7 @@ public partial class OperationViewModel
       job.Paused = paused;
       if (paused) job.ResumeSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
       else job.ResumeSignal?.TrySetResult(true);
+      if (job.PreflightControl is { } preflight) TryControl(preflight, paused);
       foreach (var pair in job.Runners) TryControl(pair.Value.Control, paused);
       foreach (var station in job.Stations.Where(s => !job.ActiveBars.ContainsKey(s.Id)
          && s.State is OperationState.Queued or OperationState.Paused))

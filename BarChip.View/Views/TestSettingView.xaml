@@ -78,7 +78,7 @@
             Grid.Column="2"
             HorizontalAlignment="Right"
             VerticalAlignment="Center">
-            <Grid Visibility="{Binding HasStation,Converter={StaticResource StationHardwareVisibility}}">
+            <Grid Visibility="{Binding HasParameterStation,Converter={StaticResource StationHardwareVisibility}}">
                 <Button
                     x:Name="SaveParametersButton"
                     Height="34"
@@ -114,23 +114,9 @@
                     <RowDefinition
                         Height="Auto" />
                     <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
                         Height="*" />
                 </Grid.RowDefinitions>
-                <RadioButton
-                    Background="{DynamicResource ControlBrush}"
-                    HorizontalContentAlignment="Center"
-                    Height="34"
-                    Content="{DynamicResource CsvTemplateTitle}"
-                    Padding="12,6"
-                    FontSize="13"
-                    Margin="0,0,0,14"
-                    IsChecked="{Binding IsTemplatePage,Mode=OneWay}"
-                    Command="{Binding OpenTemplateCommand}"
-                    security:PermissionGate.Code="Test.Parameters.TemplateCsv" />
                 <Grid
-                    Grid.Row="1"
                     Margin="4,0,2,10">
                     <StackPanel
                         Orientation="Horizontal"
@@ -141,7 +127,7 @@
                             FontWeight="SemiBold"
                             MaxWidth="240" />
                         <TextBlock
-                            Text="{Binding Stations.Count}"
+                            Text="{Binding ParameterStations.Count}"
                             Foreground="{DynamicResource TextSecondaryBrush}"
                             Margin="8,0,0,0"
                             VerticalAlignment="Center"
@@ -150,7 +136,7 @@
                     </StackPanel>
                 </Grid>
                 <Grid
-                    Grid.Row="2"
+                    Grid.Row="1"
                     Margin="0,0,0,12">
                     <TextBox
                         x:Name="StationSearch"
@@ -172,16 +158,16 @@
                 <ListBox
                     x:Name="StationList"
                     security:PermissionGate.Code="Test.Parameters.Station"
-                    Grid.Row="3"
+                    Grid.Row="2"
                     Background="Transparent"
                     SelectionMode="Single"
-                    SelectedItem="{Binding CurrentStation,Mode=TwoWay}"
+                    SelectedItem="{Binding ParameterStation,Mode=TwoWay}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     d:ItemsSource="{d:SampleData ItemCount=2}"
                     BorderThickness="0"
                     Padding="0"
                     behaviors:ListEmptyState.Show="True"
-                    ItemsSource="{Binding Stations}">
+                    ItemsSource="{Binding ParameterStations}">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel

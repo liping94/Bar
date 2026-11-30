@@ -83,6 +83,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          {
             if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
          });
+      WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
       WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context,
          nameof(context.ActiveModelChanged), (_, args) =>
          {
@@ -515,7 +516,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          {
             var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId);
             var mode = Settings.Mode; var box = $"{_boxSequence + 1:000}";
-            var source = _context.Condition.StationConditions.ToArray();
+            var source = _context.EnabledStations.ToArray();
             var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, mode, box),
                Stations: source.Select(s => new OperationStationViewModel(s, this)).ToArray()));
             if (!_active || version != _loadVersion) return;
@@ -599,16 +600,17 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          if (_source is not null) CollectionChangedEventManager.RemoveHandler(_source, StationsChanged);
          _source = source; CollectionChangedEventManager.AddHandler(source, StationsChanged);
       }
-      foreach (var removed in Stations.Where(s => !source.Contains(s.Model)).ToArray())
+      var enabled = _context.EnabledStations.ToArray();
+      foreach (var removed in Stations.Where(s => !enabled.Contains(s.Model)).ToArray())
       {
          removed.Temperature.Dispose();
          Stations.Remove(removed);
          if (_spectralSources.Remove(removed.Id, out var previous)) CollectionChangedEventManager.RemoveHandler(previous, SpectralChanged);
       }
-      for (var i = 0; i < source.Count; i++)
+      for (var i = 0; i < enabled.Length; i++)
       {
-         var station = Stations.FirstOrDefault(s => ReferenceEquals(s.Model, source[i]));
-         if (station is null) { station = new(source[i], this); Stations.Insert(i, station); }
+         var station = Stations.FirstOrDefault(s => ReferenceEquals(s.Model, enabled[i]));
+         if (station is null) { station = new(enabled[i], this); Stations.Insert(i, station); }
          else
          {
             if (Stations.IndexOf(station) != i) Stations.Move(Stations.IndexOf(station), i);
@@ -622,6 +624,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          }
       }
       if (SelectedStation is null || !Stations.Contains(SelectedStation)) SelectedStation = Stations.FirstOrDefault();
+      UpdateStationChartMinimumWidth();
       var filter = ResultStationKey;
       ResultStations.Replace(new[] { new OperationFilter("", Language.LangService.Instance.GetValue("UiAllStations")) }
          .Concat(Stations.Select(s => new OperationFilter(s.Id.ToString(), s.Name)))
@@ -639,7 +642,13 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="sender">触发事件的对象。</param>
    /// <param name="e">事件参数。</param>
    private void StationsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-   { if (_active) SynchronizeStations(); else _configurationPending = true; }
+   { if (_active && _initialized) SynchronizeStations(); else _configurationPending = true; }
+
+   private void OnStationParticipationChanged(object? sender, EventArgs e)
+   {
+      DisposeSignalSession();
+      if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
+   }
 
    /// <summary>
    /// 按工位提交实测温度；无有效读数时传 null。不会修改温控设置或运行状态。

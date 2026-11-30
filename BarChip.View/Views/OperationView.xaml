@@ -1111,6 +1111,27 @@
                                 HorizontalAlignment="Stretch" />
                         </Grid>
                     </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{DynamicResource UiNoEnabledStations}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsReady}" Value="True" />
+                                            <Condition Binding="{Binding Stations.Count}" Value="0" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <ListBox
                         x:Name="StationChartList"
                         Grid.Row="1"
@@ -1143,8 +1164,7 @@
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <UniformGrid
-                                                Rows="1"
-                                                Columns="{Binding DataContext.VisibleStationColumnCount, RelativeSource={RelativeSource AncestorType={x:Type views:OperationView}}}" />
+                                                Rows="1" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
