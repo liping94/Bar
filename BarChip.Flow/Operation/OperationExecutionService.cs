@@ -21,11 +21,6 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
     public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default)
         where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken);
 
-    /// <summary>根据启用的内置动作推导记录标识，模拟采样保留在 Action 内部。</summary>
-    public bool UsesDemonstration(IOperationStationSettings station) => station.FlowConfiguration!.Nodes.Any(n =>
-        n.IsEnabled() && n.Mode == FlowExecutionMode.BuiltIn
-        && services.Catalog.Find(n.GetActionId())?.Metadata.Availability == FlowActionAvailability.Demonstration);
-
     private (GradeEvaluationPlan Grading, QualificationEvaluationPlan Qualification) ValidateStation<TStation>(
         TStation station, CancellationToken cancellationToken) where TStation : class, IOperationStationSettings
     {

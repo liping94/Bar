@@ -83,9 +83,13 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsKeyboardFocusWithin" Value="True"/>
+                    <Condition Property="IsEditable" Value="False"/>
+                </MultiTrigger.Conditions>
                 <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
+            </MultiTrigger>
             <Trigger Property="IsDropDownOpen" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
             </Trigger>
@@ -105,9 +109,6 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
         </Style.Triggers>
     </Style>
     <Style TargetType="PasswordBox" BasedOn="{StaticResource PasswordBoxBaseStyle}">
@@ -123,9 +124,6 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
         </Style.Triggers>
     </Style>
     <Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource NumericUpDownBaseStyle}">
@@ -137,9 +135,6 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

@@ -31,9 +31,9 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
    /// <returns>表示异步操作完成的任务。</returns>
    public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
-      //using var devices = await hardware.AcquireAsync(context,
-      //   new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter, StationDeviceKeys.SourceMeter) }, cancellationToken);
-      //var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
+      using var devices = await hardware.AcquireAsync(context,
+         new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter | StationDeviceKinds.OpticalSwitch | StationDeviceKinds.MotionController, StationDeviceKeys.SourceMeter) }, cancellationToken);
+      var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
       //context.Log($"LIV 已取得当前工位源表，通道：{string.Join(", ", sourceMeter.Channels.Select(c => c.Name))}。" +
       //            "当前仅完成设备访问，尚未执行 LIV 扫描算法。");
       //// 在这个 using 作用域内实现扫描；长循环检查暂停及取消，异常时也会释放设备使用权。

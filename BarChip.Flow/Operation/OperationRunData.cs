@@ -181,6 +181,8 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// 料盒槽位号。
    /// </summary>
    public int SlotNumber { get; } = slotNumber;
+   /// <summary>Bar 在上料盒中的行列号，从左上角按 1 起算；无实际料盒的试运行为空。</summary>
+   public (int Row, int Column)? MagazinePosition { get; init; }
    /// <summary>
    /// 芯片数量。
    /// </summary>
@@ -814,6 +816,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       {
          Result.TestTime = DateTimeOffset.Now;
          Result.Passed = Passed;
+         Result.Qualification = Qualification;
          // 使用结果字段保存本次分档摘要，逐项明细供运行界面显示。
          if (Result.Rank is null && Grades.Count > 0)
             Result.Rank = string.Join("；", Grades.Select(grade =>

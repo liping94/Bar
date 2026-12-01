@@ -1,6 +1,6 @@
 namespace BarChip.Common.Models;
 
-using BarChip.Common.Models.Conditions;
+using Conditions;
 
 public sealed class VfPoint : ResultPointBase, ICompensatedMeteringResult
 {

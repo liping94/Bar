@@ -60,7 +60,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         Usage.Text = LangService.Instance.TranslateMessage(usage);
         Loaded += InitializeEditor;
         Unloaded += (_, _) => Dispose();
-        PropertyChangedEventManager.AddHandler(theme, OnThemeChanged, nameof(ThemeService.CurrentTheme));
+        PropertyChangedEventManager.AddHandler(theme, OnThemeChanged, nameof(ThemeService.IsDarkTheme));
         WeakEventManager<LangService, EventArgs>.AddHandler(LangService.Instance, nameof(LangService.LanguageChanged), OnLanguageChanged);
     }
     /// <summary>
@@ -136,7 +136,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
             switch (message.GetProperty("type").GetString())
             {
                 case "ready":
-                    Post(new { type = "initialize", text = SourceText, dark = _theme.CurrentTheme == ThemeMode.Dark,
+                    Post(new { type = "initialize", text = SourceText, dark = _theme.IsDarkTheme,
                         language = LangService.Instance.CurrentLanguage, strings = EditorStrings() });
                     CheckButton.IsEnabled = ApplyButton.IsEnabled = true;
                     Diagnostics.Text = LangService.Instance.GetValue("UiEditorReadyCtrlFToFindCtrlHTo");
@@ -267,7 +267,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
     private void OnThemeChanged(object? sender, PropertyChangedEventArgs e) =>
-        Post(new { type = "theme", dark = _theme.CurrentTheme == ThemeMode.Dark });
+        Post(new { type = "theme", dark = _theme.IsDarkTheme });
 
     // 只更新网页的提示和补全说明，不重置脚本文本、撤销栈或光标。
     private void OnLanguageChanged(object? sender, EventArgs e)
@@ -297,7 +297,7 @@ public partial class FlowScriptEditorView : UserControl, IDisposable
         _ready.TrySetResult(false);
         foreach (var request in _requests.Values) request.TrySetCanceled();
         _requests.Clear();
-        PropertyChangedEventManager.RemoveHandler(_theme, OnThemeChanged, nameof(ThemeService.CurrentTheme));
+        PropertyChangedEventManager.RemoveHandler(_theme, OnThemeChanged, nameof(ThemeService.IsDarkTheme));
         WeakEventManager<LangService, EventArgs>.RemoveHandler(LangService.Instance, nameof(LangService.LanguageChanged), OnLanguageChanged);
         if (_dialogHost is not null) _dialogHost.SizeChanged -= HostSizeChanged;
         Browser.Dispose();

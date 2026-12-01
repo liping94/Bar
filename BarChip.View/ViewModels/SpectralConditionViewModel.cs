@@ -180,7 +180,7 @@ public partial class SpectralConditionViewModel(AppContext context) : StationPag
          return;
       }
 
-      var language = BarChip.Language.LangService.Instance;
+      var language = Language.LangService.Instance;
       Growl.Ask(new GrowlInfo
       {
          Token = "HomePage",

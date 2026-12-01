@@ -12,7 +12,10 @@ public enum ThemeMode
     Light,
     Obsidian,
     SeaGlass,
-    Terracotta
+    Terracotta,
+    Bronze,
+    Berry,
+    NightSail
 }
 
 /// <summary>
@@ -43,8 +46,18 @@ public sealed class ThemeService : BindableBase
     public ThemeMode CurrentTheme
     {
         get => _currentTheme;
-        private set => SetProperty(ref _currentTheme, value);
+        private set
+        {
+            var wasDark = IsDarkTheme;
+            if (SetProperty(ref _currentTheme, value) && wasDark != IsDarkTheme)
+                RaisePropertyChanged(nameof(IsDarkTheme));
+        }
     }
+
+    /// <summary>供控件皮肤、工具栏与脚本编辑器统一判断明暗模式。</summary>
+    public bool IsDarkTheme => UsesDarkSkin(CurrentTheme);
+
+    private static bool UsesDarkSkin(ThemeMode theme) => theme is ThemeMode.Dark or ThemeMode.NightSail;
 
     /// <summary>
     /// 异步加载配置并初始化当前对象。
@@ -125,9 +138,10 @@ public sealed class ThemeService : BindableBase
         var settings = dictionaries.Single(dictionary => HasSource(dictionary, "/Styles/Setting.xaml"));
         var images = dictionaries.Single(dictionary => HasSource(dictionary, "/DrawingImages.xaml"));
         // 先完整加载，再在同一次 UI 调度内替换指定位置，避免半套资源或不断追加字典。
+        var skinName = UsesDarkSkin(theme) ? "SkinDark" : "SkinDefault";
         var newSkin = new ResourceDictionary
         {
-            Source = new Uri($"pack://application:,,,/HandyControl;component/Themes/{(theme == ThemeMode.Dark ? "SkinDark" : "SkinDefault")}.xaml")
+            Source = new Uri($"pack://application:,,,/HandyControl;component/Themes/{skinName}.xaml")
         };
         var newPalette = new ResourceDictionary
         {

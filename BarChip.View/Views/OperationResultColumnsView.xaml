@@ -1,0 +1,330 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels.Operation"
+    x:Class="BarChip.View.Views.OperationResultColumnsView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:OperationResultColumnsViewModel,IsDesignTimeCreatable=False}"
+    Width="720"
+    Height="520"
+    FontSize="13"
+    Style="{StaticResource ShadowUserControl}"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
+    </UserControl.InputBindings>
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <Style
+            x:Key="ResultColorSwatch"
+            TargetType="Rectangle">
+            <Setter
+                Property="Fill"
+                Value="{DynamicResource TextMutedBrush}" />
+            <Style.Triggers>
+                <DataTrigger
+                    Binding="{Binding ThemeBrush}"
+                    Value="SuccessBrush">
+                    <Setter
+                        Property="Fill"
+                        Value="{DynamicResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger
+                    Binding="{Binding ThemeBrush}"
+                    Value="DangerBrush">
+                    <Setter
+                        Property="Fill"
+                        Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        Margin="20"
+        IsEnabled="{Binding IsInteractive}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,14">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonPanelClose}"
+                Command="{Binding CloseCommand}" />
+            <TextBlock
+                Text="{DynamicResource UiOperationResultColumnSettings}"
+                FontSize="17"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </DockPanel>
+        <ScrollViewer
+            x:Name="ScopeScroll"
+            Grid.Row="1"
+            Focusable="False"
+            HorizontalScrollBarVisibility="Auto"
+            VerticalScrollBarVisibility="Disabled"
+            Margin="0,0,0,12">
+            <ItemsControl
+                Style="{StaticResource OperationResultScopeButtons}"
+                ItemsSource="{Binding Scopes}" />
+        </ScrollViewer>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ListBox
+                    ItemsSource="{Binding Columns}"
+                    SelectedItem="{Binding SelectedColumn,Mode=TwoWay}"
+                    behaviors:ListSelection.ScrollIntoView="True"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    HorizontalContentAlignment="Stretch"
+                    BorderThickness="0"
+                    Background="{DynamicResource SurfaceAltBrush}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel
+                                MinHeight="27"
+                                LastChildFill="True">
+                                <CheckBox
+                                    DockPanel.Dock="Left"
+                                    IsChecked="{Binding IsVisible,Mode=TwoWay}"
+                                    IsEnabled="{Binding IsAvailable}"
+                                    ToolTip="{DynamicResource UiOperationResultShowColumn}"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center" />
+                                <TextBlock
+                                    Text="{Binding Label}"
+                                    ToolTip="{Binding Source}"
+                                    Style="{StaticResource TextEllipsis}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <DockPanel
+                    Grid.Row="1"
+                    Margin="0,8,0,0">
+                    <StackPanel
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal">
+                        <Button
+                            Content="↑"
+                            Style="{StaticResource ButtonSecondary}"
+                            ToolTip="{DynamicResource UiOperationResultMoveUp}"
+                            Command="{Binding MoveUpCommand}"
+                            Margin="0,0,4,0" />
+                        <Button
+                            Content="↓"
+                            Style="{StaticResource ButtonSecondary}"
+                            ToolTip="{DynamicResource UiOperationResultMoveDown}"
+                            Command="{Binding MoveDownCommand}" />
+                    </StackPanel>
+                    <Button
+                        Content="{DynamicResource UiRemove}"
+                        Style="{StaticResource ButtonSecondary}"
+                        Command="{Binding RemoveColumnCommand}"
+                        HorizontalAlignment="Left" />
+                </DockPanel>
+                <DockPanel
+                    Grid.Row="2"
+                    Margin="0,8,0,0">
+                    <Button
+                        DockPanel.Dock="Right"
+                        Content="{DynamicResource UiOperationResultAddColumn}"
+                        Style="{StaticResource ButtonSecondary}"
+                        Command="{Binding AddColumnCommand}"
+                        Margin="6,0,0,0" />
+                    <ComboBox
+                        ItemsSource="{Binding AvailableFields}"
+                        SelectedItem="{Binding AvailableField}"
+                        DisplayMemberPath="Label"
+                        MinWidth="0"
+                        ToolTip="{Binding AvailableField.Label}">
+                        <ComboBox.Style>
+                            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                <Setter Property="hc:InfoElement.Placeholder" Value="{DynamicResource UiOperationResultChooseField}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasNoAvailableFields}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                        <Setter Property="hc:InfoElement.Placeholder" Value="{DynamicResource UiOperationResultNoFields}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ComboBox.Style>
+                    </ComboBox>
+                </DockPanel>
+            </Grid>
+            <ScrollViewer
+                Grid.Column="2"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border
+                        Visibility="{Binding HasSelectedColumn,Converter={StaticResource Show}}"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        CornerRadius="6"
+                        Padding="12"
+                        Margin="0,0,0,8">
+                        <StackPanel
+                            DataContext="{Binding SelectedColumn}"
+                            IsEnabled="{Binding IsAvailable}">
+                            <TextBlock
+                                Text="{Binding Source}"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                Margin="0,0,0,10" />
+                            <TextBlock Text="{DynamicResource UiOperationResultColumnName}" />
+                            <TextBox
+                                Text="{Binding Alias,UpdateSourceTrigger=PropertyChanged}"
+                                hc:InfoElement.Placeholder="{Binding DefaultHeader}"
+                                MaxLength="80"
+                                Margin="0,4,0,10" />
+                            <StackPanel Visibility="{Binding CanSetRule,Converter={StaticResource Show}}">
+                                <TextBlock Text="{DynamicResource UiOperationResultRules}" />
+                                <ComboBox
+                                    ItemsSource="{Binding Rules}"
+                                    DisplayMemberPath="Label"
+                                    SelectedValuePath="UseQualification"
+                                    SelectedValue="{Binding UseQualification,Mode=TwoWay}"
+                                    Margin="0,4,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        CornerRadius="6"
+                        Padding="12">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button
+                                    DockPanel.Dock="Right"
+                                    Content="{DynamicResource UiOperationResultRestoreThemeColors}"
+                                    Style="{StaticResource ButtonSecondary}"
+                                    Command="{Binding ResetPaletteCommand}" />
+                                <TextBlock
+                                    Text="{DynamicResource UiOperationResultSharedColors}"
+                                    FontWeight="SemiBold"
+                                    VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Colors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,6">
+                                            <DockPanel>
+                                                <StackPanel
+                                                    DockPanel.Dock="Right"
+                                                    Orientation="Horizontal">
+                                                    <Button
+                                                        Style="{StaticResource ButtonSecondary}"
+                                                        Width="35"
+                                                        Padding="4,0"
+                                                        ToolTip="{Binding Label}"
+                                                        behaviors:PopupAnchor.Popup="{Binding ElementName=ResultColorPopup}"
+                                                        Command="{Binding DataContext.PickColorCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                        <Grid
+                                                            Width="23"
+                                                            Height="12">
+                                                            <Rectangle
+                                                                Style="{StaticResource ResultColorSwatch}"
+                                                                RadiusX="2"
+                                                                RadiusY="2" />
+                                                            <Rectangle
+                                                                Fill="{Binding Brush}"
+                                                                RadiusX="2"
+                                                                RadiusY="2" />
+                                                        </Grid>
+                                                    </Button>
+                                                    <TextBox
+                                                        Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}"
+                                                        hc:InfoElement.Placeholder="{DynamicResource UiDefault}"
+                                                        Width="88"
+                                                        MaxLength="7"
+                                                        Margin="5,0,0,0" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Text="{Binding Label}"
+                                                    VerticalAlignment="Center"
+                                                    TextWrapping="Wrap" />
+                                            </DockPanel>
+                                            <TextBlock
+                                                Text="{Binding Error}"
+                                                Foreground="{DynamicResource DangerBrush}"
+                                                HorizontalAlignment="Right"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        <DockPanel
+            Grid.Row="3"
+            Margin="0,15,0,0">
+            <StackPanel
+                DockPanel.Dock="Right"
+                Orientation="Horizontal">
+                <Button
+                    Content="{DynamicResource TsvCancel}"
+                    Style="{StaticResource ButtonSecondary}"
+                    Command="{Binding CloseCommand}"
+                    Margin="0,0,7,0" />
+                <Button
+                    Content="{DynamicResource TsvSaveData}"
+                    Style="{StaticResource ButtonAccent}"
+                    Command="{Binding SaveCommand}" />
+            </StackPanel>
+            <Button
+                Content="{DynamicResource UiOperationResultRestoreScope}"
+                Style="{StaticResource ButtonSecondary}"
+                Command="{Binding ResetCommand}"
+                HorizontalAlignment="Left" />
+        </DockPanel>
+        <Popup
+            x:Name="ResultColorPopup"
+            IsOpen="{Binding IsColorPickerOpen,Mode=TwoWay}"
+            Placement="Bottom"
+            StaysOpen="False"
+            AllowsTransparency="True">
+            <Border
+                Style="{StaticResource ScreenColorPickerSurface}"
+                shared:ScreenColorPicker.HideWhileSampling="{Binding IsSampling,ElementName=ResultColorPicker}"
+                CornerRadius="8"
+                Padding="12">
+                <shared:ScreenColorPicker
+                    x:Name="ResultColorPicker"
+                    SelectedBrush="{Binding ColorDraft,Mode=TwoWay}">
+                    <hc:Interaction.Triggers>
+                        <hc:EventTrigger EventName="Confirmed">
+                            <hc:InvokeCommandAction Command="{Binding ConfirmColorCommand}" />
+                        </hc:EventTrigger>
+                        <hc:EventTrigger EventName="Canceled">
+                            <hc:InvokeCommandAction Command="{Binding CancelColorCommand}" />
+                        </hc:EventTrigger>
+                    </hc:Interaction.Triggers>
+                </shared:ScreenColorPicker>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

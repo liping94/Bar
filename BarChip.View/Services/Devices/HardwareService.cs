@@ -375,10 +375,10 @@ public sealed class HardwareService : IDisposable
    /// <returns>表示异步操作完成的任务。</returns>
    public async Task ConnectAsync(Guid id, CancellationToken cancellationToken = default)
    {
-      if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+      if (Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
       using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
       // 手动连接与启动连接都必须等待驱动释放，不能在窗口关闭后留下迟到的连接。
-      using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
+      using var registration = Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
       await InitializeAsync();
       if (cancellation.IsCancellationRequested) return;
       if (_disposed) throw new ObjectDisposedException(nameof(HardwareService));
@@ -472,8 +472,8 @@ public sealed class HardwareService : IDisposable
    /// <returns>表示异步操作完成的任务。</returns>
    public async Task DisconnectAsync(Guid id)
    {
-      if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
-      using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(() => { });
+      if (Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+      using var registration = Flow.Runtime.RunCoordinator.Shared.Register(() => { });
       var runtime = GetRuntime(id);
       if (runtime.Status is not (HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting or HardwareConnectionStatus.Failed)) return;
       // 在更改界面状态前原子地拒绝占用；设备服务负责连接的唯一释放。

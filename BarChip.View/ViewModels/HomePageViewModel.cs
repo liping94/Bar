@@ -156,7 +156,7 @@ public partial class HomePageViewModel(
       ThemeOpen = false;
       if (!await Theme.SetThemeAsync(theme))
       {
-         HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         Growl.Warning(new GrowlInfo
          {
             Message = LangService.Instance.GetValue("ThemeSaveFailed"), Token = "HomePage"
          });
@@ -185,7 +185,7 @@ public partial class HomePageViewModel(
          model.Initialize(operation);
          var succeeded = await Dialog.Show(new AccountDialogView { DataContext = model }, "HomePage").GetResultAsync<bool>();
          if (succeeded && operation == UserOperation.ChangeAccount)
-            HandyControl.Controls.Growl.Success(new HandyControl.Data.GrowlInfo
+            Growl.Success(new GrowlInfo
             {
                Message = LangService.Instance.Format("UiUserSwitched0", model.CurrentName), Token = "HomePage",
                ShowDateTime = false, WaitTime = 2
@@ -193,7 +193,7 @@ public partial class HomePageViewModel(
       }
       catch
       {
-         HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         Growl.Warning(new GrowlInfo
          { Message = LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"), Token = "HomePage" });
       }
       finally { model?.ClearSensitiveData(); }
@@ -211,7 +211,7 @@ public partial class HomePageViewModel(
       LanguageOpen = false;
       if (!await languagePreference.SetLanguageAsync(language.Code))
       {
-         HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
+         Growl.Warning(new GrowlInfo
          {
             Message = LangService.Instance.GetValue("LanguageSaveFailed"), Token = "HomePage"
          });

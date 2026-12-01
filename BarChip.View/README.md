@@ -23,11 +23,15 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 ## 核心实现入口
 
-生产页的「良率统计」弹层通过 `OperationView.xaml` 的 `YieldPopup.PlacementTarget` 锚定 `YieldButton`。`PopupAnchor.FollowPlacementTarget` 在弹层打开期间跟踪按钮位置，窗口移动或工具栏重排后会重新定位。开关状态由 `OperationViewModel.IsYieldOpen` 管理，点击弹层外、按 Esc 或离开生产页会收起弹层。
+生产页底部的 [测试记录列设置](测试记录列设置说明.md) 说明公共列、工位单值和测点候选、合格着色、同轮跨工位行对比和新增结果字段的接入方式。
+
+生产页的「今日良率」入口位于 [OperationView.xaml](Views/OperationView.xaml) 的工具栏中。`YieldToggle` 是 `ToggleButton`，`YieldPopup` 紧跟在它下面，两者双向绑定到 `OperationViewModel.IsYieldOpen`。打开时查询当日统计，再点按钮、点击弹层外、按 Esc 或离开生产页会收起弹层。`PopupAnchor.FollowPlacementTarget` 在窗口移动或工具栏重排时保持弹层对齐按钮。
+
+「记录为模拟」绑定 `RecordSimulation`，启动任务时固定记录类别，默认正式。「生产统计」弹层的「模拟数据」绑定 `ShowSimulationStatistics`，切换后按当前时间范围查询该类别。顶部「今日良率」显示当天正式数据的良率。
 
 曲线由 `PlotTypeConfiguration` 描述，`StationPlotConfigurationStore` 按工位持久化，`OperationChartInstances` 结合流程来源创建实例，`OperationPlot` 与 `ConfiguredPlotRenderer` 渲染。Action 来源键、运行图表键、Series 数据键分别承担不同的匹配职责。
 
-生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。测试记录按单颗 Chip / 工位显示实际测量指标，只操作结果表，不联动图表；历史查询入口已移除。工位卡片底部不显示整根进度和孔位 / Chip 数量说明，右侧料盒支持收起以释放横向空间。料盒默认全部选择，“指定”和“框选”开关互斥：指定按输入范围生效，框选才允许点选、拖选，取消开关恢复全选。单元只显示槽号、Bar 编号和选中底色。Chip 选择使用与“工位 / 曲线对比”同排的芯片条，按当前组数量和可用空间调整按钮宽度，支持分组和编号定位；浮层设置入口提供未测、NG、Pass 背景色并保存为全局显示偏好，实际测试判定更新时同步变色。其它任务运行时已完成单元仍可重选，排队及执行中单元单独锁定。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
+生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。测试记录按单颗 Chip / 工位显示实际测量指标，只操作结果表，不联动图表；历史查询入口已移除。工位卡片底部不显示整根进度和孔位 / Chip 数量说明，右侧料盒支持收起以释放横向空间。料盒默认全部选择，“指定”和“框选”开关互斥：指定按输入范围生效，框选才允许点选、拖选，取消开关恢复全选。单元只显示槽号、Bar 编号和选中底色。Chip 选择使用与“工位 / 曲线对比”同排的芯片条，按当前组数量和可用空间调整按钮宽度，支持分组和编号定位；浮层设置入口提供未测、NG、Pass 背景色并保存为全局显示偏好，实际测试判定更新时同步变色。测试期间可以调整下次的料盒选择。已装料的 Bar 在任务结束后可以按当前模式再次测试。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
 
 流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。Flow 的 `Metadata/FlowActionIcon` 提供图标来源，View 的 `ViewModels/Flow/FlowActionIconSource` 将其转换为 WPF 图标。`Profiles/FlowServiceRegistration` 负责组合 Prism 依赖。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
 

@@ -49,7 +49,7 @@ namespace BarChip.App
         /// </summary>
         public App()
         {
-            BarChip.Share.Behaviors.ToolTipPolicy.Initialize();
+            Share.Behaviors.ToolTipPolicy.Initialize();
             _hardwareService = new HardwareService(new HardwareRuntimeService(_hardwareDrivers));
             AppContext.Instance.BindHardware(_hardwareService);
             _hardwareService.ConfigurationGuard = new SourceRangeReferenceService(AppContext.Instance).ValidateChangeAsync;
@@ -98,13 +98,13 @@ namespace BarChip.App
             containerRegistry.RegisterInstance(_hardwareService.DeviceRuntime);
             containerRegistry.RegisterSingleton<IStationHardware, StationHardwareService>();
             // 模板页和生产流程共用当前型号的存储实例；导出服务单例只保存服务依赖。
-            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
+            containerRegistry.RegisterSingleton<Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
             containerRegistry.RegisterSingleton<FileOperation.Csv.ICsvDocumentExport, FileOperation.Csv.CsvExport>();
-            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvReportExporter>(provider => new BarChip.Flow.Export.CsvReportExporter(
-                provider.Resolve<BarChip.Flow.Export.ICsvTemplateProvider>(),
+            containerRegistry.RegisterSingleton<Flow.Export.ICsvReportExporter>(provider => new Flow.Export.CsvReportExporter(
+                provider.Resolve<Flow.Export.ICsvTemplateProvider>(),
                 provider.Resolve<FileOperation.Csv.ICsvDocumentExport>(),
                 provider.Resolve<AppContext>().DataStorage.ReadAsync));
-            containerRegistry.RegisterSingleton<BarChip.Flow.Operation.ProductionResultStore>();
+            containerRegistry.RegisterSingleton<Flow.Operation.ProductionResultStore>();
             containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
             containerRegistry.RegisterDialog<LoginView, LoginViewModel>();
@@ -243,9 +243,9 @@ namespace BarChip.App
         /// <returns>表示异步操作完成的任务。</returns>
         private async Task InitializeHardwareAsync()
         {
-            if (BarChip.Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
+            if (Flow.Runtime.RunCoordinator.Shared.IsStopping) return;
             using var cancellation = new CancellationTokenSource();
-            using var registration = BarChip.Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
+            using var registration = Flow.Runtime.RunCoordinator.Shared.Register(cancellation.Cancel);
             try { await _hardwareService.ConnectOnStartupAsync(cancellation.Token); }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
             catch (Exception ex)

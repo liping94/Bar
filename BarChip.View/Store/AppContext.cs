@@ -7,6 +7,7 @@ using BarChip.View.Services.Evaluation;
 using BarChip.View.Services.Plots;
 using FileOperation;
 using BarChip.View.Conditions;
+using BarChip.View.Models.Operation;
 using System.IO;
 using Newtonsoft.Json;
 
@@ -73,7 +74,7 @@ public class AppContext
     public void BindHardware(HardwareService hardware)
     {
         if (_sourceRanges is not null && !ReferenceEquals(_sourceRanges.Hardware, hardware))
-            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTheParameterContextIsAlreadyLinkedToAnotherHardware"));
+            throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiTheParameterContextIsAlreadyLinkedToAnotherHardware"));
         _sourceRanges ??= new SourceRangeSynchronizationService(this, hardware);
         _sourceRanges.SynchronizeAll();
     }
@@ -122,7 +123,7 @@ public class AppContext
     public PlotTypeConfigurationService GetPlotTypes(Guid stationId)
     {
         if (_stationPlots is null || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
-            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationIsMissingOrParametersAreNotInitialized"));
+            throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiStationIsMissingOrParametersAreNotInitialized"));
         lock (_plotServices)
         {
             if (_plotServices.TryGetValue(stationId, out var existing)) return existing;
@@ -130,7 +131,7 @@ public class AppContext
             var service = new PlotTypeConfigurationService(scope.Read(stationId), async library =>
             {
                 if (!ReferenceEquals(scope, _stationPlots) || Condition?.StationConditions.Any(s => s.Id == stationId) != true)
-                    throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStationDeletedOrModelChangedCannotSaveChartsFor"));
+                    throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiStationDeletedOrModelChangedCannotSaveChartsFor"));
                 await scope.SaveAsync(stationId, library);
             });
             service.Changed += (_, _) => StationPlotsChanged?.Invoke(this, new(stationId));
@@ -151,9 +152,9 @@ public class AppContext
         if (Models is not null) return await Models.ReadHardwareConditionsAsync();
         var path = Path.IsPathRooted(_parameterPath) ? _parameterPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pss","Storage",_parameterPath);
         if (!File.Exists(path)) return Array.Empty<(string,ProcessCondition)>();
-        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),BarChip.Common.Serialization.ConfigurationJson.CreateSettings())
-            ?? throw new InvalidDataException(BarChip.Language.LangService.Instance.GetValue("UiCannotReadParameterFileToCheckHardwareReferences"));
-        condition.NormalizeStations(); return new[] { (BarChip.Language.LangService.Instance.GetValue("UiSavedParameters"),condition) };
+        var condition = JsonConvert.DeserializeObject<ProcessCondition>(await File.ReadAllTextAsync(path),ConfigurationJson.CreateSettings())
+            ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiCannotReadParameterFileToCheckHardwareReferences"));
+        condition.NormalizeStations(); return new[] { (Language.LangService.Instance.GetValue("UiSavedParameters"),condition) };
     }
     /// <summary>
     /// 可选测试型号。
@@ -285,7 +286,7 @@ public class AppContext
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SaveUnsavedModelChangesAsync()
     {
-        if (HasUnsavedCondition && !await SaveAsync()) throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiFailedToSaveParametersForTheCurrentModel"));
+        if (HasUnsavedCondition && !await SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveParametersForTheCurrentModel"));
         await SavePendingModelDraftsAsync();
     }
 
@@ -306,7 +307,7 @@ public class AppContext
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task SwitchModelAsync(Guid id)
     {
-        if (Models is null) throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiTheTestModelLibraryIsNotEnabledInThis"));
+        if (Models is null) throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiTheTestModelLibraryIsNotEnabledInThis"));
         await InitParam;
         if (ActiveModel?.Id == id) return;
         var previousCondition = Condition;
@@ -362,7 +363,7 @@ public class AppContext
     /// <returns>用于比较配置内容是否相同的指纹文本。</returns>
     private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(
         new { condition.OperationCondition, condition.CommonTestSettings, condition.StationConditions },
-        BarChip.Common.Serialization.ConfigurationJson.CreateSettings());
+        ConfigurationJson.CreateSettings());
 
     internal void NotifyPreflightConfigurationChanged()
         => PreflightConfigurationChanged?.Invoke(this, EventArgs.Empty);
@@ -378,18 +379,19 @@ public class AppContext
         try
         {
             if (!ReferenceEquals(Condition, owner))
-                throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiPreflightPlanChanged"));
+                throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiPreflightPlanChanged"));
 
             if (Models is not null && ActiveModel is { } model)
                 await Models.SavePreflightAsync(model.Id, snapshot);
             else
             {
-                var settings = BarChip.Common.Serialization.ConfigurationJson.CreateSettings();
+                var settings = ConfigurationJson.CreateSettings();
                 // 独立参数文件也只提交本次预检修改，其余配置取上一次保存的内容。
                 var saved = JsonConvert.DeserializeObject<ProcessCondition>(_savedCondition, settings)!;
                 saved.PreflightFlow = snapshot;
+                saved.ResultColumnLayout = owner.ResultColumnLayout;
                 if (!await LocalStorage.Instance.WriteAsync(_parameterPath, saved))
-                    throw new IOException(BarChip.Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn"));
+                    throw new IOException(Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn"));
             }
 
             if (ReferenceEquals(Condition, owner))
@@ -397,6 +399,32 @@ public class AppContext
                 _savedPreflightFlow = snapshot;
                 NotifyPreflightConfigurationChanged();
             }
+        }
+        finally { _conditionSaveGate.Release(); }
+    }
+
+    /// <summary>独立保存记录区布局，避免把其它页面尚未保存的测试参数一起提交。</summary>
+    internal async Task SaveResultColumnsAsync(ProcessCondition owner, OperationResultLayout? layout)
+    {
+        await _conditionSaveGate.WaitAsync();
+        try
+        {
+            if (!ReferenceEquals(Condition, owner))
+                throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiOperationResultPlanChanged"));
+
+            if (Models is not null && ActiveModel is { } model)
+                await Models.SaveResultColumnsAsync(model.Id, layout);
+            else
+            {
+                var saved = JsonConvert.DeserializeObject<ProcessCondition>(_savedCondition, ConfigurationJson.CreateSettings())!;
+                saved.PreflightFlow = CaptureSavedPreflight();
+                saved.ResultColumnLayout = layout;
+                if (!await LocalStorage.Instance.WriteAsync(_parameterPath, saved))
+                    throw new IOException(Language.LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn2"));
+            }
+
+            // 内存只提交已经写盘的布局，失败时继续显示上次的配置。
+            owner.ResultColumnLayout = layout;
         }
         finally { _conditionSaveGate.Release(); }
     }
@@ -453,7 +481,7 @@ public class AppContext
         {
             if (station.LivCondition?.GetEaScanValidationError() is { } livError)
             {
-                var language = BarChip.Language.LangService.Instance;
+                var language = Language.LangService.Instance;
                 var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
                 throw new InvalidOperationException($"{stationName} · {language.GetValue(livError)}");
             }
@@ -461,38 +489,38 @@ public class AppContext
             station.SpectralCondition?.ValidateWavelengthDifferenceRules();
             if (station.DivergenceCondition.GetValidationErrors().FirstOrDefault().MessageKey is { } divergenceError)
             {
-                var language = BarChip.Language.LangService.Instance;
+                var language = Language.LangService.Instance;
                 var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
                 throw new InvalidOperationException($"{stationName} · {language.GetValue("TsvMenuDivergence")} · {language.GetValue(divergenceError)}");
             }
             var soaError = station.SoaCondition is { } soa ? soa.GetValidationError() : "SoaInvalidScan";
             if (soaError is not null)
             {
-                var language = BarChip.Language.LangService.Instance;
+                var language = Language.LangService.Instance;
                 var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
                 throw new InvalidOperationException($"{stationName} · {language.GetValue(soaError)}");
             }
             if (station.IrVrCondition.GetValidationError() is { } irVrError)
             {
-                var language = BarChip.Language.LangService.Instance;
+                var language = Language.LangService.Instance;
                 var message = language.GetValue($"IrVr{irVrError}");
                 var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
                 throw new InvalidOperationException($"{stationName} · {message}");
             }
             if (!(station.TemperatureCalibration ??= new()).IsValid)
-                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureCalibrationSettingsAreInvalid", station.Info?.Description));
+                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0TemperatureCalibrationSettingsAreInvalid", station.Info?.Description));
             var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError(station.TemperatureDisplaySettings ??= new());
             if (temperatureError is not null)
-                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
+                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
             var errors = ClassificationService.Validate(station);
             if (errors.Count > 0)
-                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0BinningConfigurationIsIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), errors[0]));
+                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0BinningConfigurationIsIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), errors[0]));
             var qualificationErrors = QualificationService.Validate(station);
             if (qualificationErrors.Count > 0)
-                throw new InvalidOperationException(BarChip.Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
+                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
         }
         // 指纹必须对应实际写入的快照，等待磁盘期间的新编辑仍保持未保存。
-        var snapshot = BarChip.Common.Serialization.ConfigurationSnapshot.Capture(condition);
+        var snapshot = ConfigurationSnapshot.Capture(condition);
         snapshot.PreflightFlow = CaptureSavedPreflight();
         var fingerprint = Fingerprint(snapshot);
         var modelId = ActiveModel?.Id;
@@ -502,7 +530,7 @@ public class AppContext
         magazine.Validate();
         var chipCountChanged = magazine.ChipsPerBar != SavedChipsPerBar;
         if ((participationChanged || chipCountChanged) && RunCoordinator.Shared.HasActiveRuns)
-            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue(
+            throw new InvalidOperationException(Language.LangService.Instance.GetValue(
                 chipCountChanged ? "CommonTestChipCountDuringRun" : "UiStopRunsToChangeStationParticipation"));
 
         IsSavingRunStructure = participationChanged || chipCountChanged;

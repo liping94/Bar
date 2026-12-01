@@ -28,8 +28,8 @@ public static class PermissionConfirmation
             Message = message,
             Token = GrowlHost.Token,
             ShowDateTime = false,
-            ConfirmStr = BarChip.Language.LangService.Instance.GetValue("TsvSure"),
-            CancelStr = BarChip.Language.LangService.Instance.GetValue("DbCancel"),
+            ConfirmStr = Language.LangService.Instance.GetValue("TsvSure"),
+            CancelStr = Language.LangService.Instance.GetValue("DbCancel"),
             ActionBeforeClose = confirmed => { completion.TrySetResult(confirmed); return true; }
          });
          notification = host.Children.OfType<Growl>().FirstOrDefault(item => !existing.Contains(item));

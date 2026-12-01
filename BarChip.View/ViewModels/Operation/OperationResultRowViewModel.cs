@@ -1,19 +1,20 @@
-using System.Collections;
-using System.Globalization;
 using BarChip.Common.Models;
 using BarChip.Flow.Operation;
 using BarChip.View.Enums;
+using BarChip.View.Services.Operation;
 
 namespace BarChip.View.ViewModels.Operation;
 
 /// <summary>结果表的一列；身份来自结果元数据和实际测量点，不依赖图表配置。</summary>
-public sealed record OperationResultColumn(string Key, string MetricName, string Unit, string? PointName)
+public sealed record OperationResultColumn(string Key, string MetricName, string Unit, string? PointName,
+   GradeMetricTarget? GradeTarget = null, bool ResourceHeader = false, string? BindingPath = null, int Width = 0)
 {
    public string Header
    {
       get
       {
-         var metric = Language.LangService.Instance.TranslateDisplay(MetricName);
+         var language = Language.LangService.Instance;
+         var metric = ResourceHeader ? language.GetValue(MetricName) : language.TranslateDisplay(MetricName);
          var label = PointName is null ? metric : $"{PointName} · {metric}";
          return Unit.Length == 0 ? label : $"{label} / {Unit}";
       }
@@ -42,43 +43,20 @@ public sealed class OperationResultRowViewModel
       Passed = measurement.Passed;
       Grades = measurement.Grades;
       Qualification = measurement.Qualification;
+      _qualificationItems = (Qualification?.Items ?? []).ToLookup(item => item.Target);
       GradeResults = Grades.Select(grade => new GradeResultViewModel(grade)).ToArray();
 
       var pointNames = PointSourceCatalogue.Describe(station.Model.GetType())
-         .SelectMany(source => PointSourceCatalogue.Points(station.Model, source))
-         .GroupBy(point => point.PointId).ToDictionary(group => group.Key, group => group.First().Name);
-      var columns = new List<OperationResultColumn>();
-      foreach (var member in ResultExportMetadata.Describe(typeof(ResultItem)))
-      {
-         if (member.Collection is not { } collection)
-         {
-            // 没有采集的标量不创建占位列，避免固定 Po/Vf/波长掩盖真实结果结构。
-            var value = GradeMetadata.Read(Result, member.Access);
-            if (value is not null) AddValue(member.Key, member, null, value);
-            continue;
-         }
-
-         var points = (collection.Read(Result) as IEnumerable)?.Cast<ResultPointBase>().ToArray() ?? [];
-         for (var i = 0; i < points.Length; i++)
-         {
-            var point = points[i];
-            var name = point is WavelengthDifferenceResult difference
-               ? difference.RuleName : pointNames.GetValueOrDefault(point.PointId);
-            if (string.IsNullOrWhiteSpace(name)) name = $"{collection.DisplayName} {i + 1}";
-            AddValue($"{collection.Id}/{point.PointId:N}/{member.MetricId}", member, name,
-               GradeMetadata.Read(point, member.Access));
-         }
-      }
-      Columns = columns;
-
-      void AddValue(string key, ResultExportMember member, string? pointName, object? value)
-      {
-         columns.Add(new(key, member.DisplayName, member.Unit, pointName));
-         _values[key] = value;
-      }
+         .SelectMany(source => PointSourceCatalogue.Points(station.Model, source)
+            .Select(point => ((source.Id, point.PointId), point.Name)))
+         .ToDictionary(point => point.Item1, point => point.Name);
+      var measurements = OperationResultFieldCatalogue.Measurements(Result, pointNames).ToArray();
+      Columns = measurements.Select(entry => entry.Column).ToArray();
+      foreach (var (column, value) in measurements) _values[column.Key] = value;
    }
 
    private readonly Dictionary<string, object?> _values = new();
+   private readonly ILookup<GradeMetricTarget, QualificationMatchResult> _qualificationItems;
    public DateTimeOffset Time { get; }
    public Guid StationId { get; }
    public string StationName { get; }
@@ -101,11 +79,11 @@ public sealed class OperationResultRowViewModel
    public IReadOnlyList<OperationResultColumn> Columns { get; }
 
    /// <summary>缺少某个测量点的 Chip 显示空值，不读取曲线或其它 Chip 的数据。</summary>
-   public string this[string key] => _values.TryGetValue(key, out var value) && value is not null
-      ? value is IFormattable formatted ? formatted.ToString(null, CultureInfo.CurrentCulture) : value.ToString() ?? "—"
-      : "—";
+   public string this[string key] => OperationResultFieldCatalogue.FormatValue(Value(key));
 
    internal object? Value(string key) => _values.GetValueOrDefault(key);
+
+   internal IEnumerable<QualificationMatchResult> QualificationItems(GradeMetricTarget target) => _qualificationItems[target];
 
    [Language.LocalizedProperty]
    public string GradeSummary => GradeResults.Count == 0 ? "—" : string.Join(" · ",

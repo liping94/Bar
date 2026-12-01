@@ -294,7 +294,7 @@ public sealed class LogQueryService(LogFileReader reader, Func<ProductionResultS
         // 只允许 CSV 目标，避免覆盖任何分卷。导入允许自定义扩展名，因此也逐一比较导入文件。
         if (!string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase) ||
             imported?.Any(file => string.Equals(path, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase)) == true)
-            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("LogExportCsvTarget"));
+            throw new InvalidOperationException(Language.LangService.Instance.GetValue("LogExportCsvTarget"));
         // 先写同目录临时文件，用户取消或 IO 失败时保留原来的目标文件。
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try

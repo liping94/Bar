@@ -75,8 +75,12 @@ public partial class OperationViewModel
    /// <param name="box">料盒配置。</param>
    /// <returns>符合本次执行条件的 Bar集合。</returns>
    private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, int chipCount, OperationMode mode, string box)
-      => Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, chipCount, box)
-         { Mode = mode }).ToArray();
+      => Enumerable.Range(1, type.SlotCount).Select(slot =>
+      {
+         // 料盒网格使用零基索引，Bar 对外提供从 1 开始的行列号。
+         var (row, column) = MatrixLayout.GetCellPosition(slot - 1, type.Rows, type.Columns, type.Direction, type.StartCorner);
+         return new OperationBarViewModel(slot, chipCount, box, (row + 1, column + 1)) { Mode = mode };
+      }).ToArray();
 
    private void OnSavedChipsPerBarChanged(object? sender, EventArgs args)
    {
@@ -102,10 +106,6 @@ public partial class OperationViewModel
       _magazineType = type; BoxColumns = type.Columns; BoxRows = type.Rows; _boxSequence++;
       Bars.Replace(bars); ResetMagazineSelection(); RefreshBarDisplay();
       SelectedBar = Bars.FirstOrDefault();
-      ResultBars.Replace(new[] { new OperationFilter("", Language.LangService.Instance.GetValue("UiAllBars")) }
-         .Concat(_records.Select(row => new OperationFilter(row.BarId.ToString(), $"{row.Box} / {row.BarName}")))
-         .Concat(Bars.Select(bar => new OperationFilter(bar.Id.ToString(), $"{bar.Box} / {bar.Name}")))
-         .DistinctBy(option => option.Key));
       PublishMagazineTypes(); NotifyState();
    }
    /// <summary>

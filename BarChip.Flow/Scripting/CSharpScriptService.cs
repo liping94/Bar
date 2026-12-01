@@ -106,7 +106,7 @@ public sealed class CSharpScriptService
             .AddReferences(new[] { typeof(IProcessContext).Assembly, typeof(FlowScriptGlobals).Assembly,
                 typeof(IStationHardware).Assembly, typeof(ISourceMeter).Assembly, typeof(ISpectrometer).Assembly,
                 typeof(IInstrument).Assembly, typeof(IOpticalSwitch).Assembly,
-                typeof(BarChip.Common.Models.SimpleConditionItem).Assembly, typeof(ITcpCommunicationClient).Assembly }
+                typeof(Common.Models.SimpleConditionItem).Assembly, typeof(ITcpCommunicationClient).Assembly }
                 .Concat(references).Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location)).Distinct())
             .WithImports("System", "System.Collections.Generic", "System.Linq", "System.Threading", "System.Threading.Tasks", "FlowEngine",
                 "BarChip.Flow.Operation", "BarChip.Common.Models", "BarChip.Common.Enums",

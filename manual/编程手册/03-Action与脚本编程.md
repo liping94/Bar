@@ -90,7 +90,7 @@ node.Parameters[nameof(BaseAction.Enable)] = "true";
 | 工位运行设置 | `context.GetStationSettings<IStationRuntimeSettings>()` | 工位名、温控参数及绑定。也可用 `IStationHardwareBindings` 只依赖设备映射。 |
 | 工位流程与评价契约 | `context.GetStationSettings<IOperationStationSettings>()` | 工位流程、温控、设备以及通过 `CreateQualificationPlan()`、`CreateGradePlan()` 构建评价计划。 |
 | 当前工位测试条件 | `context.GetData<OperationRunData>().Settings` | LIV、通用计量、光谱、发散角、EA、SOA、IRVR、温度、温度校准及系统校准。全工位参数见下节。 |
-| 运行、批次与样片身份 | `context.GetData<OperationRunData>()` | `TestRunId`、`StationId`、`StationName`、`BarId`、`BarName`、`SlotNumber`、`ChipCount`、`ChipNumber`、`Operator`、`Product`、`Batch`、`Wafer`。 |
+| 运行、批次与样片身份 | `context.GetData<OperationRunData>()` | `TestRunId`、`StationId`、`StationName`、`BarId`、`BarName`、`SlotNumber`、`MagazinePosition`、`ChipCount`、`ChipNumber`、`Operator`、`Product`、`Batch`、`Wafer`。 |
 | 当前采集身份 | 运行数据的 `CurrentActionId`、`CurrentNodeId`、`ScanNumber`、`CurrentPoint`、`CurrentChartKey` | 普通业务节点期间有效。只有按点展开的调用保证 `CurrentPoint`。 |
 | 同 Chip 的前序结果 | 运行数据的 `Result`、`Qualification`、`Grades`、`Passed` | Action 按执行顺序共享。每颗 Chip 开始时重建，后续动作可读取当前 Chip 的已有结果。 |
 | 总流程预检 | `context.GetData<ProductionPreflightData>()` | `Stations` 是本次参与的工位快照列表。遍历它获取每个工位身份、温度和设备。总流程无需有单工位的上下文设置。 |

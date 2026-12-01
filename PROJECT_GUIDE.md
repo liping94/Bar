@@ -6,7 +6,7 @@
 
 BarChip（界面名称 PSS BAR）是面向 Bar 芯片测试的 Windows 桌面软件。配置以“测试计划 → 工位 → 测试条件与流程”组织；生产界面按料盒、Bar、Chip 展示任务、结果和曲线。硬件目录集中维护设备，工位通过稳定键引用设备，动作从运行上下文取得配置和设备访问权。
 
-`LivScanAction` 生成 `voltage`、`po`、`im`、`se`、`rd` 五路演示曲线，`OsaScanAction` 逐点生成 `intensity` 曲线及光谱点指标，`IrVrAction` 流式写入 `reverseCurrent`。三者均使用模拟采样。启用含演示内置动作的流程会标记模拟轮次，良率排除这些轮次。EA、运控和原始数据导出目前为占位动作，启用后会在运行校验中被拒绝。MES 动作目前也标为演示。
+`LivScanAction` 生成 `voltage`、`po`、`im`、`se`、`rd` 五路演示曲线，`OsaScanAction` 逐点生成 `intensity` 曲线及光谱点指标，`IrVrAction` 流式写入 `reverseCurrent`。三者均使用模拟采样。用这些动作做验证时，在测试操作页勾选「记录为模拟」，再从生产统计的「模拟数据」中查询。EA、运控和原始数据导出目前为占位动作，启用后会在运行校验中被拒绝。MES 动作目前也标为演示。
 
 ## 2. 技术框架及其用途
 
@@ -333,7 +333,7 @@ public sealed class ThresholdCurveDemoAction : BaseAction
 
 1. 构建并重启应用。在目标工位的流程动作库中搜索 `example.threshold-curve`，放在开始与结束之间，连好正常出口。编辑器从 `FlowParameter` 显示 `ThresholdMa`，参数按属性名保存。
 2. 在同一工位的「曲线坐标」创建「阈值演示」类型，添加 X 轴「电流 (mA)」和 Y 轴「前光功率 (mW)」。为 Series 选择这两根轴，将 `SourceKey` 填为 `po`，在曲线来源中选择「阈值曲线演示」，保存配置。
-3. 试运行检查节点执行、日志、曲线和当前 Chip 结果。正式运行中，示例作为演示动作写入模拟轮次。若需要验证报告，在流程中安排内置 CSV 节点，保存模板后从生产页跑完一根 Bar。
+3. 试运行检查节点执行、日志、曲线和当前 Chip 结果。若需要验证报告，在流程中安排内置 CSV 节点，保存模板后从生产页勾选「记录为模拟」并跑完一根 Bar。
 4. 新动作放在已扫描的 Flow 项目即可自动发现。自建程序集时，在 [FlowRuntimeModule.cs](BarChip.View/Profiles/FlowRuntimeModule.cs) 的 `FlowServiceRegistration.Register` 调用追加该程序集。目录创建后每个节点通过 Prism 解析自己的 Action 实例。`ActionId` 是已保存流程和图表依赖的键，属性名是已保存节点参数的键。
 
 `BaseAction` 提供「是否启用」参数。禁用由执行器跳过。允许脚本的节点可切换到脚本模式，脚本代替本轮节点的原生执行。`RequiresCurve = true` 时每次实际执行都要上报当前图的曲线。`PointSource` 控制逐点执行。`ActionTimes` 是通用扫描次数键，使用 1–5。每个 LIV 节点固定执行一次，多次采集对应多个流程节点。条件节点用 `context.SelectOutput(FlowOutput.Success)` 或 `context.SelectOutput(FlowOutput.ConditionNotMet)` 选路。

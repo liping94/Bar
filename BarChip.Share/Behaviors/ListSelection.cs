@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace BarChip.Share.Behaviors;
 
-/// <summary>将通过绑定选中的列表项滚动到可见区域。</summary>
+/// <summary>将选中的列表项或单选按钮滚动到可见区域。</summary>
 public static class ListSelection
 {
     public static readonly DependencyProperty ScrollIntoViewProperty = DependencyProperty.RegisterAttached(
@@ -14,6 +14,21 @@ public static class ListSelection
 
     private static void OnScrollIntoViewChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
     {
+        if (element is RadioButton radio)
+        {
+            if ((bool)args.NewValue)
+            {
+                radio.Loaded += RevealCheckedRadio;
+                radio.Checked += RevealCheckedRadio;
+                if (radio.IsLoaded && radio.IsChecked == true) radio.BringIntoView();
+            }
+            else
+            {
+                radio.Loaded -= RevealCheckedRadio;
+                radio.Checked -= RevealCheckedRadio;
+            }
+            return;
+        }
         if (element is not ListBox list) return;
         if ((bool)args.NewValue)
         {
@@ -29,6 +44,12 @@ public static class ListSelection
     }
 
     private static void OnLoaded(object sender, RoutedEventArgs args) => RevealSelection((ListBox)sender);
+
+    private static void RevealCheckedRadio(object sender, RoutedEventArgs args)
+    {
+        if (sender is RadioButton { IsLoaded: true, IsChecked: true } radio)
+            radio.BringIntoView();
+    }
 
     private static void OnSelectionChanged(object sender, SelectionChangedEventArgs args)
     {

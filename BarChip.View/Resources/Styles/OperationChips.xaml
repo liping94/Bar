@@ -51,12 +51,12 @@
                             <ContentPresenter
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center" />
-                            <Border
+                            <!--<Border
                                 x:Name="HoverOverlay"
                                 Background="White"
                                 Opacity="0"
                                 CornerRadius="4"
-                                IsHitTestVisible="False" />
+                                IsHitTestVisible="False" />-->
                             <Border
                                 x:Name="CurrentMarker"
                                 Height="4"
@@ -74,17 +74,17 @@
                             Property="IsMouseOver"
                             Value="True">
                             <Setter
-                                TargetName="HoverOverlay"
+                                TargetName="Body"
                                 Property="Opacity"
-                                Value="0.12" />
+                                Value="0.6" />
                         </Trigger>
                         <Trigger
                             Property="IsKeyboardFocused"
                             Value="True">
                             <Setter
-                                TargetName="HoverOverlay"
+                                TargetName="Body"
                                 Property="Opacity"
-                                Value="0.12" />
+                                Value="0.6" />
                         </Trigger>
                         <DataTrigger
                             Binding="{Binding IsCurrent}"

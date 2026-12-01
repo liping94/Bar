@@ -73,7 +73,7 @@ public sealed class PermissionSession : BindableBase
    /// <param name="code">权限模块编码。</param>
    public void Demand(string code)
    {
-      if (!CanAccess(code)) throw new UnauthorizedAccessException(BarChip.Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisFeature"));
+      if (!CanAccess(code)) throw new UnauthorizedAccessException(Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisFeature"));
    }
    /// <summary>
    /// 在账号切换后更新权限会话。

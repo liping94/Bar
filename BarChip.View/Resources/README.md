@@ -40,6 +40,8 @@ Chip 配色设置支持“恢复默认”。默认未测项及其色块通过样
 
 生产页记录抽屉使用 `OperationDockOverlayStyle`、`OperationDockOverlaySpacerRowStyle` 和 `OperationDockResizeThumb`。记录高度只参与浮层内部布局，不能重新绑定到工作区图表行，也不能恢复 `GridSplitter.PreviousAndNext`。最大化只改变覆盖层跨度；浮层空白区域不设置透明背景，以便鼠标命中底下图表。
 
+生产页记录与列设置弹窗共用 `OperationResultScopeButtons`。样式复用 `OperationMagazineMode` 的单选按钮外观，并通过 `ListSelection.ScrollIntoView` 定位已选项。两处 ViewModel 分别维护选中范围。
+
 型号管理的具名样式位于 `Styles/TestModels.xaml`，只读摘要与复制选项位于 `Templates/TestModels.xaml`。折叠分组和创建方式选择器的 `ContentPresenter` 显式传递 `Foreground`，分组文字绑定 `TextPrimaryBrush`，避免深色主题出现黑字。工作台底部的短时成功提示复用 `Styles/Operation.xaml` 中的 `OperationToastSurface`，计时由 ViewModel 管理，不在样式中加入循环动画。
 
 

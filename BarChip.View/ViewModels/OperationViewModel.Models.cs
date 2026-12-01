@@ -17,6 +17,7 @@ public partial class OperationViewModel
 {
     private DateTime _todayDate = DateTime.Today;
     private DispatcherTimer? _todayTimer;
+    private int _rangeStatisticsRequest;
 
     /// <summary>
     /// 当前测试型号名称。
@@ -38,6 +39,17 @@ public partial class OperationViewModel
     /// 当前统计范围是否具有良率数据。
     /// </summary>
     public bool RangeHasYieldData => RangeSummary.OkChips + RangeSummary.NgChips > 0;
+    /// <summary>范围查询是否选择模拟记录。默认查询正式记录。</summary>
+    public bool ShowSimulationStatistics
+    {
+        get;
+        set
+        {
+            if (!SetProperty(ref field, value)) return;
+            RangeSummary = new(0, 0, 0, 0, 0);
+            if (IsYieldOpen) _ = QueryRangeSummaryAsync();
+        }
+    }
     /// <summary>
     /// 统计范围的开始时间。
     /// </summary>
@@ -152,22 +164,29 @@ public partial class OperationViewModel
     }
 
     /// <summary>
-    /// 查询指定时间范围的本次会话统计。
+    /// 查询指定时间和记录类别的统计。
     /// </summary>
     /// <returns>表示异步操作完成的任务。</returns>
     [RelayCommand]
     private async Task QueryRangeSummaryAsync()
     {
+        var request = ++_rangeStatisticsRequest;
         if (RangeEnd < RangeStart) { StatisticsError = Language.LangService.Instance.GetValue("UiEndTimeCannotBeEarlierThanStartTime"); return; }
         StatisticsError = "";
         try
         {
             var start = new DateTimeOffset(DateTime.SpecifyKind(RangeStart, DateTimeKind.Local)).ToUniversalTime();
             var end = new DateTimeOffset(DateTime.SpecifyKind(RangeEnd, DateTimeKind.Local)).AddSeconds(1).ToUniversalTime();
-            var summary = await _resultStore.QueryStatisticsAsync(start, end);
-            RangeSummary = new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips);
+            var summary = await _resultStore.QueryStatisticsAsync(start, end, ShowSimulationStatistics);
+            // 连续切换类别或重新查询时，只应用最后一次请求的结果。
+            if (request == _rangeStatisticsRequest)
+                RangeSummary = new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips);
         }
-        catch (Exception ex) { StatisticsError = Language.LangService.Instance.GetValue("UiStatisticsQueryFailed") + ex.GetBaseException().Message; }
+        catch (Exception ex)
+        {
+            if (request == _rangeStatisticsRequest)
+                StatisticsError = Language.LangService.Instance.GetValue("UiStatisticsQueryFailed") + ex.GetBaseException().Message;
+        }
     }
 
     /// <summary>

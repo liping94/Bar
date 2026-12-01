@@ -21,7 +21,7 @@ public static class StationDeviceUsage
         if (node.Mode != FlowExecutionMode.Script)
             return Array.Empty<StationDeviceRequest>();
         var requests = new List<StationDeviceRequest>();
-        var root = CSharpSyntaxTree.ParseText(node.Script ?? "", new CSharpParseOptions(kind: Microsoft.CodeAnalysis.SourceCodeKind.Script)).GetRoot();
+        var root = CSharpSyntaxTree.ParseText(node.Script ?? "", new CSharpParseOptions(kind: SourceCodeKind.Script)).GetRoot();
         foreach (var creation in root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
         {
             if (creation.Type.ToString().Split('.').Last() != nameof(StationDeviceRequest)

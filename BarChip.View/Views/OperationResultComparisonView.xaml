@@ -1,0 +1,219 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:operation="clr-namespace:BarChip.View.ViewModels.Operation"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    x:Class="BarChip.View.Views.OperationResultComparisonView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=operation:OperationResultComparisonViewModel,IsDesignTimeCreatable=False}"
+    d:DesignWidth="1120"
+    d:DesignHeight="510"
+    Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=1120}"
+    MaxWidth="1220"
+    Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=510}"
+    MaxHeight="540"
+    Style="{StaticResource ShadowUserControl}"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    FontSize="13"
+    KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CloseCommand}" />
+    </UserControl.InputBindings>
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <DataTemplate
+            x:Key="OperationComparisonCell"
+            DataType="{x:Type operation:OperationResultComparisonCell}">
+            <StackPanel
+                Margin="8,3"
+                VerticalAlignment="Center"
+                ToolTip="{Binding Details}"
+                ToolTipService.ShowDuration="60000">
+                <TextBlock
+                    Text="{Binding Text}"
+                    Style="{StaticResource OperationComparisonValue}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Text="{Binding Delta, TargetNullValue=''}"
+                    Style="{StaticResource OperationComparisonDelta}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,13">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonPanelClose}"
+                Command="{Binding CloseCommand}" />
+            <StackPanel
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <TextBlock
+                    Text="{DynamicResource UiOperationCompare}"
+                    FontSize="17"
+                    FontWeight="SemiBold"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    Text="{Binding Scope}"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    Text="{Binding RunTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}, TargetNullValue=—}"
+                    ToolTip="{DynamicResource UiOperationCompareRunTime}"
+                    Style="{StaticResource OperationMuted}"
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </DockPanel>
+        <ScrollViewer
+            Grid.Row="1"
+            Focusable="False"
+            HorizontalScrollBarVisibility="Auto"
+            VerticalScrollBarVisibility="Disabled"
+            Margin="0,0,0,10">
+            <ItemsControl ItemsSource="{Binding Stations}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type operation:OperationResultComparisonStation}">
+                        <CheckBox
+                            Style="{StaticResource OperationComparisonStation}"
+                            Content="{Binding Name}"
+                            IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <DockPanel
+            Grid.Row="2"
+            Margin="0,0,0,9">
+            <StackPanel
+                DockPanel.Dock="Right"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <CheckBox
+                    Content="{DynamicResource UiOperationCompareOnlyDifferences}"
+                    IsChecked="{Binding OnlyDifferences, Mode=TwoWay}"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center" />
+                <Button
+                    Content="{DynamicResource UiRefreshHistory}"
+                    Style="{StaticResource ButtonSecondary}"
+                    Command="{Binding RefreshCommand}"
+                    MinHeight="28"
+                    Padding="9,3" />
+            </StackPanel>
+            <StackPanel
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <TextBlock
+                    Text="{DynamicResource UiOperationCompareBaseline}"
+                    VerticalAlignment="Center"
+                    Margin="0,0,6,0" />
+                <ComboBox
+                    ItemsSource="{Binding SelectedStations}"
+                    SelectedItem="{Binding Baseline, Mode=TwoWay}"
+                    DisplayMemberPath="Name"
+                    IsEnabled="{Binding CanCompare}"
+                    IsSynchronizedWithCurrentItem="False"
+                    Width="155"
+                    MinHeight="28" />
+            </StackPanel>
+        </DockPanel>
+        <Grid
+            Grid.Row="3"
+            Background="{DynamicResource SurfaceAltBrush}">
+            <DataGrid
+                Style="{StaticResource OperationDashboardDataGridStyle}"
+                ItemsSource="{Binding Rows}"
+                uc:OperationResultComparisonColumns.Items="{Binding Columns}"
+                Visibility="{Binding CanCompare, Converter={StaticResource Show}}"
+                CanUserReorderColumns="False"
+                CanUserSortColumns="False"
+                EnableColumnVirtualization="True"
+                FrozenColumnCount="3"
+                SelectionMode="Single"
+                SelectionUnit="FullRow"
+                RowHeight="46"
+                RowStyle="{StaticResource OperationResultRow}"
+                CellStyle="{StaticResource OperationResultCell}"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn
+                        Header="{DynamicResource CsvTemplateStation}"
+                        Width="155">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel
+                                    Margin="8,3"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        Text="{Binding StationName}"
+                                        FontWeight="SemiBold"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding StationName}" />
+                                    <TextBlock
+                                        Text="{DynamicResource UiOperationCompareBaseline}"
+                                        Foreground="{DynamicResource AccentTextBrush}"
+                                        FontSize="11"
+                                        Visibility="{Binding IsBaseline, Converter={StaticResource Show}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn
+                        Header="{DynamicResource UiTestTime}"
+                        Binding="{Binding Time, StringFormat={}{0:HH:mm:ss}, TargetNullValue=—}"
+                        Width="94" />
+                    <DataGridTemplateColumn
+                        Header="{DynamicResource UiEvaluation}"
+                        Width="123">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ContentPresenter
+                                    Content="{Binding Verdict}"
+                                    ContentTemplate="{StaticResource OperationComparisonCell}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock
+                Text="{DynamicResource UiOperationCompareSelectTwo}"
+                Style="{StaticResource OperationComparisonEmpty}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center" />
+        </Grid>
+        <DockPanel
+            Grid.Row="4"
+            Margin="0,9,0,0">
+            <TextBlock
+                DockPanel.Dock="Right"
+                Text="{DynamicResource UiOperationCompareLegend}"
+                Style="{StaticResource OperationMuted}"
+                Visibility="{Binding CanCompare, Converter={StaticResource Show}}"
+                Margin="8,0,0,0" />
+            <TextBlock
+                Text="{Binding Summary}"
+                Style="{StaticResource OperationMuted}"
+                Visibility="{Binding CanCompare, Converter={StaticResource Show}}"
+                TextWrapping="Wrap" />
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -1,8 +1,8 @@
 # BarChip.Share
 
-面向 `net6.0-windows` 的共享 WPF 资源与控件。提供深色、浅色及三套彩色主题、语义画刷、窗口与基础控件样式、矢量图标、资源查找和对话框辅助功能。
+面向 `net6.0-windows` 的共享 WPF 资源与控件。提供明暗主题和彩色调色板、语义画刷、窗口与基础控件样式、矢量图标、资源查找和对话框辅助功能。
 
-`Resources.xaml` 为共享入口，`Styles/Controls.xaml` 组合基础控件资源，`Themes` 保存五套使用同一组资源键的调色板，`Styles/Setting.xaml` 将颜色映射为语义画刷。业务专用样式和模板位于 `BarChip.View/Resources`。
+`Resources.xaml` 为共享入口，`Styles/Controls.xaml` 组合基础控件资源，`Themes` 保存共享同一组资源键的调色板，`Styles/Setting.xaml` 将颜色映射为语义画刷。业务专用样式和模板位于 `BarChip.View/Resources`。
 
 流程 Action 的图标源由 Flow 的 `FlowActionIcon` 提供。设备、通知和常用交互等跨页面图标放在 `DrawingImages.xaml`。View 负责将动作图标转换成 WPF 元素。
 
@@ -16,7 +16,7 @@
 
 `Behaviors/ToolTipPolicy.Initialize()` 在应用构造时注册一次，统一取消空字符串、纯空白和与控件正文相同的提示。组合详情等 Popup 接好数据上下文后检查，空内容在绘制前关闭；显式内容模板保留其自身呈现逻辑。业务页面仅为图标含义、错误原因及补充详情显式提供 ToolTip，不为普通标签、按钮文字或数据名称重复提供提示。新增提示需检查绑定为空时的表现，不能依赖全局文字样式补齐。
 
-普通 ToolTip 统一使用 `Styles/Controls.xaml` 的共享样式。模板通过 `ToolTipBorderThickness` 读取调色板中的描边厚度，深色为 `0`，其余主题为 `1`。调整全局提示框描边时，修改对应主题中的这个资源键。
+普通 ToolTip 统一使用 `Styles/Controls.xaml` 的共享样式。模板通过 `ToolTipBorderThickness` 读取调色板中的描边厚度。深色及霓虹夜航为 `0`，其余主题为 `1`。调整全局提示框描边时，修改对应主题中的这个资源键。
 
 长文本布局必须给内容有限的可用宽度：工具栏按钮、页签设置最大宽度，图标与文本使用 `Auto` / `*` 两列 Grid。不要依靠水平 StackPanel 的无限测量来排布长标题。业务独立资源字典需要显式合并 Typography 后再继承 `TextLayout`；需要换行的说明和验证错误可在局部覆盖 `TextWrapping`。
 

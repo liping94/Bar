@@ -9,14 +9,15 @@ namespace BarChip.View.ViewModels.Operation;
 /// <param name="slot">料盒槽位。</param>
 /// <param name="chipCount">芯片数量。</param>
 /// <param name="box">料盒配置。</param>
-public sealed class OperationBarViewModel(int slot, int chipCount, string box) : Share.Localization.LocalizedBindableBase
+/// <param name="magazinePosition">在上料盒中的行列号。</param>
+public sealed class OperationBarViewModel(int slot, int chipCount, string box, (int Row, int Column) magazinePosition)
+   : Share.Localization.LocalizedBindableBase
 {
    /// <summary>
    /// 稳定标识。
    /// </summary>
    public Guid Id { get; } = Guid.NewGuid();
    public Guid CurrentRunId { get; internal set; }
-   internal Dictionary<Guid, Guid> LatestRunIds { get; } = new();
    /// <summary>
    /// 料盒配置。
    /// </summary>
@@ -25,6 +26,8 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
    /// 料盒槽位号。
    /// </summary>
    public int SlotNumber { get; } = slot;
+   /// <summary>在上料盒中的行列号，从左上角按 1 起算。</summary>
+   public (int Row, int Column) MagazinePosition { get; } = magazinePosition;
    /// <summary>
    /// 槽位显示名称。
    /// </summary>
@@ -50,22 +53,13 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
    /// </summary>
    public Guid? DisplayStationId { get; internal set; }
    /// <summary>
-   /// 执行或显示模式。
+   /// 当前显示结果所属的运行模式。
    /// </summary>
    public OperationMode Mode { get; internal set; }
    /// <summary>
    /// 运行状态。
    /// </summary>
-   public OperationState State { get; internal set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(CanSelect)); } }
-   /// <summary>
-   /// 运行是否已开始。
-   /// </summary>
-   public bool HasStarted => Stages.Any(s => s.State is not (OperationState.Idle or OperationState.Queued));
-   /// <summary>
-   /// 是否允许选择。
-   /// </summary>
-   public bool CanSelect => IsLoaded && Stages.All(s => s.State is not
-      (OperationState.Queued or OperationState.Running or OperationState.Paused or OperationState.Stopping));
+   public OperationState State { get; internal set => SetProperty(ref field, value); }
    /// <summary>
    /// 状态说明文本。
    /// </summary>
@@ -110,7 +104,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
             chip.Verdict = DisplayStationId is { } id && chip.Records.TryGetValue(id, out var record) ? record.Verdict : Language.LangService.Instance.GetValue("UiPending");
          else
          {
-            // 依次复测只汇总当前轮次和本轮工位，停用工位的旧记录可继续用于追溯。
+            // 依次测试只汇总当前轮次和本轮工位。
             var completed = 0;
             var hasNg = false;
             var allOk = true;
@@ -142,7 +136,6 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box) :
             : State == OperationState.Running ? $"{active.Name} · {Stages.IndexOf(active) + 1}/{Stages.Count}" : active.StatusText;
          Progress = Stages.Count == 0 ? 0 : 100d * Stages.Sum(s => s.CompletedChips) / (Stages.Count * ChipCount);
       }
-      RaisePropertyChanged(nameof(CanSelect));
       RaisePropertyChanged(nameof(CompletedChips)); RaisePropertyChanged(nameof(OkChips));
       RaisePropertyChanged(nameof(NgChips)); RaisePropertyChanged(nameof(ChipSummary));
    }

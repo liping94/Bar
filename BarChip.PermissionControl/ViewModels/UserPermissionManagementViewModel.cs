@@ -161,7 +161,7 @@ public partial class UserPermissionManagementViewModel : BindableBase
          return;
 
       var selected = UserId;
-      if (!await PermissionConfirmation.ConfirmAsync(BarChip.Language.LangService.Instance.GetValue("UiDeleteThisUserAndAllRoleAssignments")))
+      if (!await PermissionConfirmation.ConfirmAsync(Language.LangService.Instance.GetValue("UiDeleteThisUserAndAllRoleAssignments")))
          return;
 
       if (!Equals(selected, UserId)) return;
@@ -404,7 +404,7 @@ public partial class UserPermissionManagementViewModel : BindableBase
       if (wasPersisted && SelectedUser?.Credential is not null)
          return SelectedUser.Credential;
 
-      ErrorMessage = BarChip.Language.LangService.Instance.GetValue("UiNewUsersRequireAPasswordExistingUsersWithoutOne");
+      ErrorMessage = Language.LangService.Instance.GetValue("UiNewUsersRequireAPasswordExistingUsersWithoutOne");
       return null;
    }
 }

@@ -147,7 +147,7 @@ public partial class RolePermissionManagementViewModel : BindableBase
          return;
 
       var selected = RoleId;
-      if (!await PermissionConfirmation.ConfirmAsync(BarChip.Language.LangService.Instance.GetValue("UiDeleteThisRoleAllUserAssignmentsAndItsPermissions")))
+      if (!await PermissionConfirmation.ConfirmAsync(Language.LangService.Instance.GetValue("UiDeleteThisRoleAllUserAssignmentsAndItsPermissions")))
          return;
 
       if (!Equals(selected, RoleId)) return;

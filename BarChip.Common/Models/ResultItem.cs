@@ -113,7 +113,11 @@ public class ResultItem
    [NotMapped, JsonIgnore]
    public List<VfPoint> VfPoints { get; set; } = [];
 
-   /// <summary>所有带 Grade 的结果集合按稳定 ID 存入同一列，新增集合无需新增数据库列。</summary>
+   /// <summary>本次测试的逐项合格判定。判定对象不可变，随测量载荷保存。</summary>
+   [NotMapped, JsonIgnore, SnapshotIgnore]
+   public QualificationEvaluationResult? Qualification { get; set; }
+
+   /// <summary>按稳定 ID 保存结果集合和合格判定，无需为每种结果扩展数据库列。</summary>
    [JsonColumn, SnapshotIgnore]
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
    public Dictionary<string, JArray> MeasurementData
@@ -126,7 +130,12 @@ public class ResultItem
    /// 当前数值与点位结果的独立副本，防止下一颗测试改写历史记录。
    /// </summary>
    /// <returns>当前对象的副本。</returns>
-   public ResultItem Snapshot() => DataSnapshot.Copy(this);
+   public ResultItem Snapshot()
+   {
+      var snapshot = DataSnapshot.Copy(this);
+      snapshot.Qualification = Qualification;
+      return snapshot;
+   }
 }
 
 /// <summary>一条规则对当前 Chip 的计算结果。</summary>

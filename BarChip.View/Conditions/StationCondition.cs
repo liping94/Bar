@@ -5,6 +5,7 @@ using BarChip.Flow.Runtime;
 using BarChip.View.Services.Evaluation;
 using BarChip.Common.Models;
 using BarChip.View.Models;
+using BarChip.View.Models.Operation;
 using Newtonsoft.Json;
 using Prism.Mvvm;
 using System.Collections.ObjectModel;
@@ -36,6 +37,10 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
    /// </summary>
    public OperationCondition OperationCondition { get; set; } = new();
 
+   /// <summary>测试记录列布局。空值使用默认公共列。</summary>
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace, NullValueHandling = NullValueHandling.Ignore)]
+   public OperationResultLayout? ResultColumnLayout { get; internal set; }
+
    /// <summary>当前测试计划的公共测试参数。</summary>
    [JsonProperty(Required = Required.DisallowNull)]
    public CommonTestSettings CommonTestSettings { get; set; } = new();
@@ -65,6 +70,7 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
       OperationCondition ??= new();
       PreflightFlow ??= ProductionPreflight.CreateDefault();
       OperationCondition.NormalizeMagazines();
+      ResultColumnLayout = ResultColumnLayout?.Normalize();
       ValidateCommonTestSettings();
       StationConditions ??= new();
       var ids = new HashSet<Guid>();

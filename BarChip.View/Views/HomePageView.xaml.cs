@@ -24,7 +24,7 @@ namespace BarChip.View.Views
          if (_closing) return;
          _closing = true;
          IsEnabled = false;
-         try { await BarChip.Flow.Runtime.RunCoordinator.Shared.StopAsync(); }
+         try { await Flow.Runtime.RunCoordinator.Shared.StopAsync(); }
          catch (Exception ex) { Serilog.Log.Error(ex, "应用停止任务时发生异常"); }
          _closeReady = true;
          Application.Current.Shutdown();

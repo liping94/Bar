@@ -210,7 +210,7 @@ public partial class ModuleManagementViewModel : BindableBase
          return;
 
       var selected = SelectedNode;
-      if (!await PermissionConfirmation.ConfirmAsync(BarChip.Language.LangService.Instance.GetValue("UiDeleteThisModuleModulesWithChildrenCannotBeDeleted")))
+      if (!await PermissionConfirmation.ConfirmAsync(Language.LangService.Instance.GetValue("UiDeleteThisModuleModulesWithChildrenCannotBeDeleted")))
          return;
 
       if (!Equals(selected, SelectedNode)) return;

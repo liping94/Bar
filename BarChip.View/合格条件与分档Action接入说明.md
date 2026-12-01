@@ -105,7 +105,7 @@ var osaItem = osaRule.Evaluate(result);
 - `RecordEvaluation` 保留已有 NG：之前调用 `SetVerdict(false)` 后，后续合格判断不会把它覆盖为 OK。未配置合格条件时保留原结论。
 - 测试记录 CSV 包含 `合格条件结果(JSON)` 和 `分档结果(JSON)`，可追溯每项失败原因及范围。
 - 复制“合格条件”或“属性分档”时自动包含“测量点条件”，扫描全部来源并保留关联。旧规则字段没有转换入口。
-- 生产执行器完成判定后，等待 `ProductionResultStore` 保存当前工位的 `TestResult`。数据库结果通过 `Passed` 和 `Rank` 保存合格结论与分档摘要。逐项明细和原始曲线供运行界面使用。
+- 生产执行器完成判定后，等待 `ProductionResultStore` 保存当前工位的 `TestResult`。`Passed` 和 `Rank` 保存合格结论与分档摘要，`MeasurementData` 的 `$qualification` 保存当次逐项合格明细。运行界面保留逐项分档明细和原始曲线。
 
 相关实现：`BarChip.Common/Models/QualificationEvaluation.cs`、`ResultEvaluationExtensions.cs`、`BarChip.View/Services/Evaluation/QualificationService.cs`、`BarChip.Flow/Actions/GradeChargeAction.cs`。
 

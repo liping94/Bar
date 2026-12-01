@@ -41,35 +41,35 @@ public static class ApplicationPermissions
    /// </summary>
    public static IReadOnlyList<Group> Groups { get; } = new[]
    {
-      new Group(Operation, BarChip.Language.LangService.Instance.GetValue("HpOperation"), "OperationView", new[] {
-         new Page(Operation + ".Stations", BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", BarChip.Language.LangService.Instance.GetValue("UiChipPicker")),
-         new Page(Operation + ".Comparison", BarChip.Language.LangService.Instance.GetValue("UiChartComparison")), new Page(Operation + ".Results", BarChip.Language.LangService.Instance.GetValue("UiTestRecords")),
-         new Page(Operation + ".Magazine", BarChip.Language.LangService.Instance.GetValue("UiMagazine")) }),
-      new Group(Parameters, BarChip.Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
-         new Page(CommonParameters, BarChip.Language.LangService.Instance.GetValue("TsvMenuOther"), "CommonTestSettingsView"),
-         new Page(Parameters + ".Test", BarChip.Language.LangService.Instance.GetValue("TsvMenuTest"), "TestConditionView"),
-         new Page(Parameters + ".Metering", BarChip.Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
-         new Page(Parameters + ".Spectral", BarChip.Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
-         new Page(Parameters + ".Divergence", BarChip.Language.LangService.Instance.GetValue("TsvMenuDivergence"), "DivergenceConditionView"),
-         new Page(Parameters + ".Ea", BarChip.Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),
-         new Page(Parameters + ".Soa", BarChip.Language.LangService.Instance.GetValue("TsvMenuSoa"), "SoaConditionView"),
-         new Page(Parameters + ".IrVr", BarChip.Language.LangService.Instance.GetValue("TsvMenuIrVr"), "IrVrConditionView"),
-         new Page(Parameters + ".Temperature", BarChip.Language.LangService.Instance.GetValue("TsvMenuTemperature"), "TemperatureView"),
-         new Page(Parameters + ".Qualification", BarChip.Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
-         new Page(Parameters + ".Classification", BarChip.Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
-         new Page(Parameters + ".Curves", BarChip.Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
-         new Page(StationFlow, BarChip.Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView") }),
-      new Group(PlanConfiguration, BarChip.Language.LangService.Instance.GetValue("HpPlanConfiguration"), "PlanConfigurationView", new[] {
-         new Page(ProductionPreflight, BarChip.Language.LangService.Instance.GetValue("TsvMenuPreflight"), "ProductionPreflightView"),
-         new Page(TemplateCsv, BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
-      new Group(Settings, BarChip.Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
-         new Page(Settings + ".Hardware", BarChip.Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", BarChip.Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
-         new Page(TestSettings, BarChip.Language.LangService.Instance.GetValue("MachineTestSettings"), "MachineTestSettingsView"),
-         new Page(DataStorage, BarChip.Language.LangService.Instance.GetValue("UiDataStorage"), "DataStorageView"),
-         new Page(Settings + ".Factory", BarChip.Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
-      new Group(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
-      new Group(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView", new[] { new Page(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView") }),
-      new Group(Accounts, BarChip.Language.LangService.Instance.GetValue("HpMenuPolicy"), "PermissionManagementView", new[] { new Page(Users,BarChip.Language.LangService.Instance.GetValue("UiUsers")), new Page(Roles,BarChip.Language.LangService.Instance.GetValue("UiRoles")) })
+      new Group(Operation, Language.LangService.Instance.GetValue("HpOperation"), "OperationView", new[] {
+         new Page(Operation + ".Stations", Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", Language.LangService.Instance.GetValue("UiChipPicker")),
+         new Page(Operation + ".Comparison", Language.LangService.Instance.GetValue("UiChartComparison")), new Page(Operation + ".Results", Language.LangService.Instance.GetValue("UiTestRecords")),
+         new Page(Operation + ".Magazine", Language.LangService.Instance.GetValue("UiMagazine")) }),
+      new Group(Parameters, Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
+         new Page(CommonParameters, Language.LangService.Instance.GetValue("TsvMenuOther"), "CommonTestSettingsView"),
+         new Page(Parameters + ".Test", Language.LangService.Instance.GetValue("TsvMenuTest"), "TestConditionView"),
+         new Page(Parameters + ".Metering", Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
+         new Page(Parameters + ".Spectral", Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
+         new Page(Parameters + ".Divergence", Language.LangService.Instance.GetValue("TsvMenuDivergence"), "DivergenceConditionView"),
+         new Page(Parameters + ".Ea", Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),
+         new Page(Parameters + ".Soa", Language.LangService.Instance.GetValue("TsvMenuSoa"), "SoaConditionView"),
+         new Page(Parameters + ".IrVr", Language.LangService.Instance.GetValue("TsvMenuIrVr"), "IrVrConditionView"),
+         new Page(Parameters + ".Temperature", Language.LangService.Instance.GetValue("TsvMenuTemperature"), "TemperatureView"),
+         new Page(Parameters + ".Qualification", Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
+         new Page(Parameters + ".Classification", Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
+         new Page(Parameters + ".Curves", Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
+         new Page(StationFlow, Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView") }),
+      new Group(PlanConfiguration, Language.LangService.Instance.GetValue("HpPlanConfiguration"), "PlanConfigurationView", new[] {
+         new Page(ProductionPreflight, Language.LangService.Instance.GetValue("TsvMenuPreflight"), "ProductionPreflightView"),
+         new Page(TemplateCsv, Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
+      new Group(Settings, Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
+         new Page(Settings + ".Hardware", Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
+         new Page(TestSettings, Language.LangService.Instance.GetValue("MachineTestSettings"), "MachineTestSettingsView"),
+         new Page(DataStorage, Language.LangService.Instance.GetValue("UiDataStorage"), "DataStorageView"),
+         new Page(Settings + ".Factory", Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
+      new Group(Calibration, Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
+      new Group(LogQuery, Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView", new[] { new Page(LogQuery, Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView") }),
+      new Group(Accounts, Language.LangService.Instance.GetValue("HpMenuPolicy"), "PermissionManagementView", new[] { new Page(Users,Language.LangService.Instance.GetValue("UiUsers")), new Page(Roles,Language.LangService.Instance.GetValue("UiRoles")) })
    };
    /// <summary>
    /// 可导航页面集合。

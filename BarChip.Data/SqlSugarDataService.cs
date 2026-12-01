@@ -25,9 +25,9 @@ internal sealed class SqlSugarDataService(string name, DatabaseConnectionOptions
             ConnectionString = Options.ConnectionString,
             DbType = Provider switch
             {
-                DatabaseProvider.SQLite => SqlSugar.DbType.Sqlite,
-                DatabaseProvider.SqlServer => SqlSugar.DbType.SqlServer,
-                DatabaseProvider.Oracle => SqlSugar.DbType.Oracle,
+                DatabaseProvider.SQLite => DbType.Sqlite,
+                DatabaseProvider.SqlServer => DbType.SqlServer,
+                DatabaseProvider.Oracle => DbType.Oracle,
                 _ => throw new DatabaseConfigurationException("不支持的关系数据库类型。")
             },
             IsAutoCloseConnection = false,

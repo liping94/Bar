@@ -39,9 +39,10 @@ public partial class OperationViewModel
    public bool CanBoxSelectMagazine => CanSelectBars && IsBoxSelection;
    public bool HasValidMagazineSelection => !IsSpecifiedSelection || _specifiedSlots.Count > 0 && string.IsNullOrEmpty(SlotSelectionError);
 
-   /// <summary>新任务按当前指定范围取数，不能把旧任务保留的选中标记带入新范围。</summary>
+   /// <summary>启动时按当前已装料的选择范围取数。</summary>
    private bool IsBarIncludedInSelection(OperationBarViewModel bar)
-      => HasValidMagazineSelection && bar.IsSelected && (!IsSpecifiedSelection || _specifiedSlots.Contains(bar.SlotNumber));
+      => HasValidMagazineSelection && bar.IsLoaded && bar.IsSelected
+         && (!IsSpecifiedSelection || _specifiedSlots.Contains(bar.SlotNumber));
 
    /// <summary>只显示在槽位输入旁，不用全局提示打断输入。</summary>
    public string SlotSelectionError { get; private set => SetProperty(ref field, value); } = "";
@@ -50,9 +51,9 @@ public partial class OperationViewModel
    {
       if (!CanSelectBars || _magazineSelectionScope == scope) return;
       _magazineSelectionScope = scope;
-      // 进入框选时清空可编辑单元，等待用户选定；运行中的范围仍由任务快照持有。
+      // 选择用于下次启动，当前任务继续使用启动时捕获的范围。
       if (scope == MagazineSelectionScope.Box)
-         foreach (var bar in Bars.Where(CanSelectBar)) bar.IsSelected = false;
+         foreach (var bar in Bars.Where(bar => bar.IsLoaded)) bar.IsSelected = false;
       ApplyMagazineSelectionScope();
       NotifyState();
    }
@@ -65,7 +66,7 @@ public partial class OperationViewModel
       ApplyMagazineSelectionScope();
    }
 
-   /// <summary>只更新未占用的单元，不改动已排队或执行中的 Bar。</summary>
+   /// <summary>按当前选择方式更新已装料孔位的选中状态。</summary>
    private void ApplyMagazineSelectionScope()
    {
       SlotSelectionError = "";
@@ -82,7 +83,7 @@ public partial class OperationViewModel
          }
          _specifiedSlots = specified;
       }
-      foreach (var bar in Bars.Where(CanSelectBar))
+      foreach (var bar in Bars.Where(bar => bar.IsLoaded))
          bar.IsSelected = !IsSpecifiedSelection || specified!.Contains(bar.SlotNumber);
    }
 
@@ -101,9 +102,8 @@ public partial class OperationViewModel
             throw new InvalidOperationException(Language.LangService.Instance.Format("UiInvalidSlotNumber0", token));
          for (var slot = start; slot <= end; slot++) selected.Add(slot);
       }
-      // 占用单元由当前任务保护，不使既有范围在测试开始后突然变成无效输入。
-      if (Bars.Any(bar => selected.Contains(bar.SlotNumber) && (!bar.IsLoaded || bar.Mode != Settings?.Mode)))
-         throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlotsOrBarsThatCannot"));
+      if (Bars.Any(bar => selected.Contains(bar.SlotNumber) && !bar.IsLoaded))
+         throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiSelectedSlotsIncludeEmptySlots"));
       return selected;
    }
 }

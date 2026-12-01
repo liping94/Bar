@@ -277,9 +277,6 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="StationDevicePicker" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">

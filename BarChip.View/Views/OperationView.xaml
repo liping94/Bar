@@ -580,15 +580,22 @@
                     DockPanel.Dock="Right"
                     Orientation="Horizontal"
                     VerticalAlignment="Center">
-                    <Button
-                        x:Name="YieldButton"
-                        Style="{StaticResource OperationYieldButton}"
-                        hc:IconElement.Geometry="{StaticResource OperationYieldIcon}"
-                        Command="{Binding ToggleYieldCommand}"
+                    <ToggleButton
+                        x:Name="YieldToggle"
+                        IsChecked="{Binding IsYieldOpen,Mode=TwoWay}"
+                        Style="{StaticResource OperationYieldToggle}"
                         ToolTip="{Binding YieldTitle}">
                         <StackPanel
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
+                            <Path
+                                Data="{StaticResource OperationYieldIcon}"
+                                Fill="{Binding Foreground,ElementName=YieldToggle}"
+                                Width="14"
+                                Height="14"
+                                Stretch="Uniform"
+                                VerticalAlignment="Center"
+                                Margin="0,0,6,0" />
                             <TextBlock
                                 Text="{Binding YieldMetricTitle}"
                                 VerticalAlignment="Center" />
@@ -600,7 +607,237 @@
                                 VerticalAlignment="Center"
                                 Margin="8,0,0,0" />
                         </StackPanel>
-                    </Button>
+                    </ToggleButton>
+                    <Popup
+                        x:Name="YieldPopup"
+                        PlacementTarget="{Binding ElementName=YieldToggle}"
+                        Placement="Bottom"
+                        VerticalOffset="3"
+                        IsOpen="{Binding IsYieldOpen,Mode=TwoWay}"
+                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
+                        AllowsTransparency="True"
+                        StaysOpen="True"
+                        behaviors:PopupAnchor.FollowPlacementTarget="True">
+                        <Grid
+                            x:Name="YieldPanel"
+                            Width="580"
+                            Height="510"
+                            Margin="8,5,8,10">
+                            <Grid.InputBindings>
+                                <KeyBinding
+                                    Key="Escape"
+                                    Command="{Binding CloseYieldCommand}" />
+                            </Grid.InputBindings>
+                            <Border
+                                Background="{DynamicResource PopupBrush}"
+                                Opacity=".94"
+                                CornerRadius="12">
+                                <Border.Effect>
+                                    <DropShadowEffect
+                                        BlurRadius="24"
+                                        ShadowDepth="5"
+                                        Opacity=".25" />
+                                </Border.Effect>
+                            </Border>
+                            <Grid
+                                Margin="18,14">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition
+                                        Height="36" />
+                                    <RowDefinition
+                                        Height="86" />
+                                    <RowDefinition
+                                        Height="70" />
+                                    <RowDefinition
+                                        Height="*" />
+                                    <RowDefinition
+                                        Height="42" />
+                                    <RowDefinition
+                                        Height="24" />
+                                </Grid.RowDefinitions>
+                                <DockPanel>
+                                    <Button
+                                        x:Name="YieldClose"
+                                        DockPanel.Dock="Right"
+                                        Command="{Binding CloseYieldCommand}"
+                                        Width="36"
+                                        Height="36"
+                                        Margin="8,0,0,0"
+                                        Style="{StaticResource ButtonPanelClose}" />
+                                    <ComboBox
+                                        x:Name="YieldModeSelector"
+                                        DockPanel.Dock="Right"
+                                        Width="96"
+                                        ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                                        ItemsSource="{Binding YieldChartModes}"
+                                        SelectedItem="{Binding YieldChartMode}" />
+                                    <CheckBox
+                                        x:Name="SimulationStatisticsOption"
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,12,0"
+                                        Content="{DynamicResource UiStatisticsSimulationData}"
+                                        IsChecked="{Binding ShowSimulationStatistics,Mode=TwoWay}" />
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <TextBlock
+                                            Text="{DynamicResource UiCurrentRunStatistics}"
+                                            ToolTip="{DynamicResource UiResultsFromThisRunOnlyClearedOnRestart}"
+                                            FontWeight="SemiBold"
+                                            FontSize="16"
+                                            MaxWidth="240" />
+                                        <TextBlock
+                                            Text="{Binding RangeSummary.Yield}"
+                                            Foreground="{DynamicResource SuccessBrush}"
+                                            Margin="10,0,0,0"
+                                            FontSize="17"
+                                            MaxWidth="240" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid
+                                    Grid.Row="1"
+                                    Margin="0,7,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="10" />
+                                        <ColumnDefinition
+                                            Width="*" />
+                                        <ColumnDefinition
+                                            Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource UiStartTime}"
+                                            Style="{StaticResource Muted}"
+                                            Margin="0,0,0,5" />
+                                        <hc:DateTimePicker
+                                            SelectedDateTime="{Binding RangeStart}"
+                                            Height="36" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2">
+                                        <TextBlock
+                                            Text="{DynamicResource UiEndTime}"
+                                            Style="{StaticResource Muted}"
+                                            Margin="0,0,0,5" />
+                                        <hc:DateTimePicker
+                                            SelectedDateTime="{Binding RangeEnd}"
+                                            Height="36" />
+                                    </StackPanel>
+                                    <Button
+                                        Grid.Column="3"
+                                        Content="{DynamicResource TcQuery}"
+                                        Command="{Binding QueryRangeSummaryCommand}"
+                                        VerticalAlignment="Center"
+                                        Height="36"
+                                        Margin="8,0,0,0" />
+                                </Grid>
+                                <UniformGrid
+                                    Grid.Row="2"
+                                    Columns="3"
+                                    Margin="0,2,0,10">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource UiCompletedBars}"
+                                            Style="{StaticResource Muted}" />
+                                        <TextBlock
+                                            Text="{Binding RangeSummary.CompletedBars}"
+                                            FontSize="18"
+                                            FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource UiTotalChips}"
+                                            Style="{StaticResource Muted}" />
+                                        <TextBlock
+                                            Text="{Binding RangeSummary.TotalChips}"
+                                            FontSize="18"
+                                            FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock
+                                            Text="{DynamicResource UiNotEvaluated}"
+                                            Style="{StaticResource Muted}" />
+                                        <TextBlock
+                                            Text="{Binding RangeSummary.UnjudgedChips}"
+                                            FontSize="18"
+                                            FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </UniformGrid>
+                                <uc:OperationYieldPlot
+                                    x:Name="YieldChart"
+                                    Grid.Row="3"
+                                    Margin="0,8"
+                                    OkCount="{Binding RangeSummary.OkChips}"
+                                    NgCount="{Binding RangeSummary.NgChips}"
+                                    DisplayMode="{Binding YieldChartMode}"
+                                    AxisBrush="{DynamicResource TextSecondaryBrush}"
+                                    OkBrush="{DynamicResource SuccessBrush}"
+                                    NgBrush="{DynamicResource DangerBrush}" />
+                                <StackPanel
+                                    Grid.Row="3"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <StaticResource
+                                            ResourceKey="OperationStackPanelStyle" />
+                                    </StackPanel.Style>
+                                    <TextBlock
+                                        Text="{Binding RangeSummary.Yield}"
+                                        FontSize="28"
+                                        FontWeight="SemiBold"
+                                        HorizontalAlignment="Center" />
+                                    <TextBlock
+                                        Text="{DynamicResource UiDeviceYield}"
+                                        Style="{StaticResource Muted}"
+                                        HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Text="{DynamicResource UiNoEvaluationData}"
+                                    HorizontalAlignment="Center"
+                                    IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <StaticResource
+                                            ResourceKey="OperationRangeHasYieldDataTextBlockStyle" />
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel
+                                    Grid.Row="4"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Center">
+                                    <Ellipse
+                                        Width="8"
+                                        Height="8"
+                                        Fill="{DynamicResource SuccessBrush}"
+                                        Margin="0,0,6,0" />
+                                    <TextBlock
+                                        Text="{Binding RangeSummary.OkChips,StringFormat=OK  {0}}"
+                                        Margin="0,0,26,0"
+                                        MaxWidth="240" />
+                                    <Ellipse
+                                        Width="8"
+                                        Height="8"
+                                        Fill="{DynamicResource DangerBrush}"
+                                        Margin="0,0,6,0" />
+                                    <TextBlock
+                                        Text="{Binding RangeSummary.NgChips,StringFormat=NG  {0}}"
+                                        MaxWidth="240" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Row="5"
+                                    Text="{Binding StatisticsError}"
+                                    Foreground="{DynamicResource DangerBrush}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Grid>
+                    </Popup>
                     <ToggleButton
                         x:Name="MagazineVisibilityToggle"
                         security:PermissionGate.Code="Test.Operation.Magazine"
@@ -679,8 +916,11 @@
             <WrapPanel
                 x:Name="TestSelectors"
                 VerticalAlignment="Center">
+                <WrapPanel.Resources>
+                    <Style TargetType="StackPanel" BasedOn="{StaticResource OperationSetupField}"/>
+                </WrapPanel.Resources>
                 <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                    >
                     <TextBlock
                         Text="{DynamicResource UiTestModel}"
                         Style="{StaticResource Muted}"
@@ -697,7 +937,7 @@
                         IsEnabled="{Binding CanOpenModels}" />
                 </StackPanel>
                 <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                   >
                     <TextBlock
                         Text="{DynamicResource UiTestMode}"
                         Style="{StaticResource Muted}"
@@ -713,8 +953,15 @@
                         SelectedValue="{Binding Settings.Mode}"
                         IsEnabled="{Binding CanEdit}" />
                 </StackPanel>
+                <CheckBox
+                    x:Name="RecordSimulationOption"
+                    VerticalAlignment="Center"
+                    Margin="0,0,12,0"
+                    Content="{DynamicResource UiRecordAsSimulation}"
+                    IsChecked="{Binding RecordSimulation,Mode=TwoWay}"
+                    IsEnabled="{Binding CanEdit}" />
                 <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                    >
                     <TextBlock
                         Text="{DynamicResource UiProduct}"
                         Style="{StaticResource Muted}"
@@ -729,8 +976,7 @@
                         MaxLength="48"
                         ToolTip="{Binding Settings.Product}" />
                 </StackPanel>
-                <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                <StackPanel>
                     <TextBlock
                         Text="{DynamicResource UiBatch}"
                         Style="{StaticResource Muted}"
@@ -746,7 +992,7 @@
                         ToolTip="{Binding Settings.Batch}" />
                 </StackPanel>
                 <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                    >
                     <TextBlock
                         Text="{DynamicResource UiWafer}"
                         Style="{StaticResource Muted}"
@@ -761,8 +1007,7 @@
                         MaxLength="48"
                         ToolTip="{Binding Settings.Wafer}" />
                 </StackPanel>
-                <StackPanel
-                    Style="{StaticResource OperationSetupField}">
+                <StackPanel>
                     <TextBlock
                         Text="{DynamicResource UiOperator}"
                         Style="{StaticResource Muted}"
@@ -1124,7 +1369,8 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition
-                                Height="32" />
+                                Height="Auto"
+                                MinHeight="32" />
                             <RowDefinition />
                         </Grid.RowDefinitions>
                         <DockPanel
@@ -1150,14 +1396,34 @@
                                 <Border
                                     Style="{StaticResource OperationDockRecordsContent}"
                                     security:PermissionGate.Code="Test.Operation.Results">
-                                    <Button
-                                        x:Name="ExportRecordsButton"
-                                        Content="{DynamicResource UiExportCSV}"
-                                        Style="{StaticResource ButtonSecondary}"
-                                        Command="{Binding ExportCommand}"
-                                        Height="30"
-                                        Margin="0,0,6,0"
-                                        Padding="10,0" />
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <Button
+                                            x:Name="ExportRecordsButton"
+                                            Content="{DynamicResource UiExportCSV}"
+                                            Style="{StaticResource ButtonSecondary}"
+                                            Command="{Binding ExportCommand}"
+                                            Height="30"
+                                            Margin="0,0,6,0"
+                                            Padding="10,0" />
+                                        <Button
+                                            Content="{DynamicResource UiOperationCompare}"
+                                            Style="{StaticResource ButtonSecondary}"
+                                            Command="{Binding OpenResultComparisonCommand}"
+                                            ToolTip="{DynamicResource UiOperationCompareSelectRecord}"
+                                            ToolTipService.ShowOnDisabled="True"
+                                            Height="30"
+                                            Margin="0,0,6,0"
+                                            Padding="10,0" />
+                                        <Button
+                                            Content="{DynamicResource UiOperationResultColumnSettings}"
+                                            Style="{StaticResource ButtonSecondary}"
+                                            Command="{Binding OpenResultColumnsCommand}"
+                                            Height="30"
+                                            MaxWidth="135"
+                                            Margin="0,0,6,0"
+                                            Padding="10,0" />
+                                    </StackPanel>
                                 </Border>
                                 <Button
                                     x:Name="DockMaximizeButton"
@@ -1184,49 +1450,16 @@
                                         Style="{StaticResource OperationIsDockExpandedPathStyle}" />
                                 </Button>
                             </StackPanel>
-                            <Grid
-                                x:Name="RecordFilters"
-                                Style="{StaticResource OperationDockRecordsContent}"
+                            <ScrollViewer
+                                x:Name="ResultStationScroll"
+                                Style="{StaticResource OperationResultStationScroll}"
                                 security:PermissionGate.Code="Test.Operation.Results"
+                                Focusable="False"
                                 VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="115*" MaxWidth="115" />
-                                    <ColumnDefinition Width="120*" MaxWidth="120" />
-                                    <ColumnDefinition Width="55*" MaxWidth="55" />
-                                    <ColumnDefinition Width="80*" MaxWidth="80" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox
-                                    ItemsSource="{Binding ResultStations}"
-                                    SelectedValuePath="Key"
-                                    DisplayMemberPath="Name"
-                                    SelectedValue="{Binding ResultStationKey}"
-                                    MinHeight="0"
-                                    Height="30"
-                                    Margin="0,0,6,0" />
-                                <ComboBox
-                                    Grid.Column="1"
-                                    ItemsSource="{Binding ResultBars}"
-                                    SelectedValuePath="Key"
-                                    DisplayMemberPath="Name"
-                                    SelectedValue="{Binding ResultBarKey}"
-                                    MinHeight="0"
-                                    Height="30"
-                                    Margin="0,0,6,0" />
-                                <TextBox
-                                    Grid.Column="2"
-                                    Text="{Binding ResultChip,UpdateSourceTrigger=PropertyChanged}"
-                                    MinHeight="0"
-                                    Height="30"
-                                    ToolTip="{DynamicResource UiChipNumber}"
-                                    Margin="0,0,6,0" />
-                                <ComboBox
-                                    Grid.Column="3"
-                                    ItemTemplate="{StaticResource LocalizedOptionTemplate}"
-                                    ItemsSource="{Binding Verdicts}"
-                                    SelectedItem="{Binding ResultVerdict}"
-                                    MinHeight="0"
-                                    Height="30" />
-                            </Grid>
+                                <ItemsControl
+                                    Style="{StaticResource OperationResultScopeButtons}"
+                                    ItemsSource="{Binding ResultStations}" />
+                            </ScrollViewer>
                         </DockPanel>
                         <Grid
                             Grid.Row="1"
@@ -1236,91 +1469,64 @@
                             <DataGrid
                                 x:Name="ResultGrid"
                                 ItemsSource="{Binding Results}"
+                                SelectedItem="{Binding SelectedResultRecord,Mode=TwoWay}"
                                 uc:OperationResultColumns.Items="{Binding ResultColumns}"
+                                CanUserReorderColumns="False"
                                 IsReadOnly="True"
                                 AutoGenerateColumns="False"
                                 CanUserAddRows="False"
                                 CanUserDeleteRows="False"
+                                SelectionUnit="FullRow"
+                                RowStyle="{StaticResource OperationResultRow}"
+                                CellStyle="{StaticResource OperationResultCell}"
                                 SelectionMode="Single">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn
-                                        Header="{DynamicResource UiTime}"
-                                        Binding="{Binding Time,StringFormat=HH:mm:ss}"
-                                        Width="85" />
-                                    <DataGridTextColumn
-                                        Header="{DynamicResource CsvTemplateStation}"
-                                        Binding="{Binding StationName}"
-                                        Width="100" />
-                                    <DataGridTextColumn
-                                        Header="{DynamicResource UiSlot}"
-                                        Binding="{Binding Slot}"
-                                        Width="80" />
-                                    <DataGridTextColumn
-                                        Header="Bar"
-                                        Binding="{Binding BarName}"
-                                        Width="85" />
-                                    <DataGridTextColumn
-                                        Header="Chip"
-                                        Binding="{Binding ChipNumber}"
-                                        Width="55" />
-                                    <DataGridTemplateColumn
-                                        Header="{DynamicResource UiEvaluation}"
-                                        Width="85">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{loc:Display Value={Binding Verdict}}" Style="{StaticResource TextLayout}" />
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn
-                                        Header="{DynamicResource UiPropertyBinning}"
-                                        Width="170">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock
-                                                    Text="{Binding GradeSummary}"
+                                <DataGrid.Resources>
+                                    <DataTemplate x:Key="OperationResultVerdictCell">
+                                        <TextBlock Text="{loc:Display Value={Binding Verdict}}" Style="{StaticResource TextLayout}" />
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="OperationResultBinningCell">
+                                        <TextBlock
+                                            Text="{Binding GradeSummary}"
+                                            Foreground="{DynamicResource TextPrimaryBrush}"
+                                            Margin="6,0"
+                                            ToolTipService.ShowDuration="60000">
+                                            <TextBlock.ToolTip>
+                                                <ToolTip
+                                                    Background="{DynamicResource PopupBrush}"
                                                     Foreground="{DynamicResource TextPrimaryBrush}"
-                                                    Margin="6,0"
-                                                    ToolTipService.ShowDuration="60000">
-                                                    <TextBlock.ToolTip>
-                                                        <ToolTip
-                                                            Background="{DynamicResource PopupBrush}"
-                                                            Foreground="{DynamicResource TextPrimaryBrush}"
-                                                            BorderThickness="0"
-                                                            Padding="12">
-                                                            <ToolTip.Template>
-                                                                <ControlTemplate
-                                                                    TargetType="ToolTip">
-                                                                    <Border
-                                                                        Background="{TemplateBinding Background}"
-                                                                        CornerRadius="8"
-                                                                        Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter />
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </ToolTip.Template>
-                                                            <StackPanel
-                                                                Width="360">
-                                                                <TextBlock
-                                                                    Text="{DynamicResource UiPropertyBinDetails}"
-                                                                    FontWeight="SemiBold"
-                                                                    Margin="0,0,0,8" />
-                                                                <ScrollViewer
-                                                                    MaxHeight="420"
-                                                                    VerticalScrollBarVisibility="Auto"
-                                                                    HorizontalScrollBarVisibility="Disabled">
-                                                                    <ItemsControl
-                                                                        ItemsSource="{Binding GradeResults}"
-                                                                        ItemTemplate="{StaticResource GradeResultTemplate}" />
-                                                                </ScrollViewer>
-                                                            </StackPanel>
-                                                        </ToolTip>
-                                                    </TextBlock.ToolTip>
-                                                </TextBlock>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
+                                                    BorderThickness="0"
+                                                    Padding="12">
+                                                    <ToolTip.Template>
+                                                        <ControlTemplate
+                                                            TargetType="ToolTip">
+                                                            <Border
+                                                                Background="{TemplateBinding Background}"
+                                                                CornerRadius="8"
+                                                                Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter />
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </ToolTip.Template>
+                                                    <StackPanel
+                                                        Width="360">
+                                                        <TextBlock
+                                                            Text="{DynamicResource UiPropertyBinDetails}"
+                                                            FontWeight="SemiBold"
+                                                            Margin="0,0,0,8" />
+                                                        <ScrollViewer
+                                                            MaxHeight="420"
+                                                            VerticalScrollBarVisibility="Auto"
+                                                            HorizontalScrollBarVisibility="Disabled">
+                                                            <ItemsControl
+                                                                ItemsSource="{Binding GradeResults}"
+                                                                ItemTemplate="{StaticResource GradeResultTemplate}" />
+                                                        </ScrollViewer>
+                                                    </StackPanel>
+                                                </ToolTip>
+                                            </TextBlock.ToolTip>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGrid.Resources>
                             </DataGrid>
                         </Grid>
                         <ContentControl
@@ -1562,228 +1768,5 @@
                 VerticalAlignment="Top"
                 Margin="0,0,4,0" />
         </Grid>
-        <Popup
-            x:Name="YieldPopup"
-            PlacementTarget="{Binding ElementName=YieldButton}"
-            Placement="Bottom"
-            VerticalOffset="3"
-            IsOpen="{Binding IsYieldOpen,Mode=TwoWay}"
-            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
-            AllowsTransparency="True"
-            StaysOpen="False"
-            behaviors:PopupAnchor.FollowPlacementTarget="True">
-            <Grid
-                x:Name="YieldPanel"
-                Width="580"
-                Height="510"
-                Margin="8,5,8,10">
-                <Grid.InputBindings>
-                    <KeyBinding
-                        Key="Escape"
-                        Command="{Binding CloseYieldCommand}" />
-                </Grid.InputBindings>
-                <Border
-                    Background="{DynamicResource PopupBrush}"
-                    Opacity=".94"
-                    CornerRadius="12">
-                    <Border.Effect>
-                        <DropShadowEffect
-                            BlurRadius="24"
-                            ShadowDepth="5"
-                            Opacity=".25" />
-                    </Border.Effect>
-                </Border>
-                <Grid
-                    Margin="18,14">
-                    <Grid.RowDefinitions>
-                        <RowDefinition
-                            Height="36" />
-                        <RowDefinition
-                            Height="86" />
-                        <RowDefinition
-                            Height="70" />
-                        <RowDefinition
-                            Height="*" />
-                        <RowDefinition
-                            Height="42" />
-                        <RowDefinition
-                            Height="24" />
-                    </Grid.RowDefinitions>
-                    <DockPanel>
-                        <Button
-                            x:Name="YieldClose"
-                            DockPanel.Dock="Right"
-                            Command="{Binding CloseYieldCommand}"
-                            Width="36"
-                            Height="36"
-                            Margin="8,0,0,0"
-                            Style="{StaticResource ButtonPanelClose}" />
-                        <ComboBox
-                            x:Name="YieldModeSelector"
-                            DockPanel.Dock="Right"
-                            Width="96"
-                            ItemTemplate="{StaticResource LocalizedOptionTemplate}"
-                            ItemsSource="{Binding YieldChartModes}"
-                            SelectedItem="{Binding YieldChartMode}" />
-                        <StackPanel
-                            Orientation="Horizontal">
-                            <TextBlock
-                                Text="{DynamicResource UiCurrentRunStatistics}"
-                                ToolTip="{DynamicResource UiResultsFromThisRunOnlyClearedOnRestart}"
-                                FontWeight="SemiBold"
-                                FontSize="16"
-                                MaxWidth="240" />
-                            <TextBlock
-                                Text="{Binding RangeSummary.Yield}"
-                                Foreground="{DynamicResource SuccessBrush}"
-                                Margin="10,0,0,0"
-                                FontSize="17"
-                                MaxWidth="240" />
-                        </StackPanel>
-                    </DockPanel>
-                    <Grid
-                        Grid.Row="1"
-                        Margin="0,7,0,7">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="10" />
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="74" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource UiStartTime}"
-                                Style="{StaticResource Muted}"
-                                Margin="0,0,0,5" />
-                            <hc:DateTimePicker
-                                SelectedDateTime="{Binding RangeStart}"
-                                Height="36" />
-                        </StackPanel>
-                        <StackPanel
-                            Grid.Column="2">
-                            <TextBlock
-                                Text="{DynamicResource UiEndTime}"
-                                Style="{StaticResource Muted}"
-                                Margin="0,0,0,5" />
-                            <hc:DateTimePicker
-                                SelectedDateTime="{Binding RangeEnd}"
-                                Height="36" />
-                        </StackPanel>
-                        <Button
-                            Grid.Column="3"
-                            Content="{DynamicResource TcQuery}"
-                            Command="{Binding QueryRangeSummaryCommand}"
-                            VerticalAlignment="Center"
-                            Height="36"
-                            Margin="8,0,0,0" />
-                    </Grid>
-                    <UniformGrid
-                        Grid.Row="2"
-                        Columns="3"
-                        Margin="0,2,0,10">
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource UiCompletedBars}"
-                                Style="{StaticResource Muted}" />
-                            <TextBlock
-                                Text="{Binding RangeSummary.CompletedBars}"
-                                FontSize="18"
-                                FontWeight="SemiBold" />
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource UiTotalChips}"
-                                Style="{StaticResource Muted}" />
-                            <TextBlock
-                                Text="{Binding RangeSummary.TotalChips}"
-                                FontSize="18"
-                                FontWeight="SemiBold" />
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock
-                                Text="{DynamicResource UiNotEvaluated}"
-                                Style="{StaticResource Muted}" />
-                            <TextBlock
-                                Text="{Binding RangeSummary.UnjudgedChips}"
-                                FontSize="18"
-                                FontWeight="SemiBold" />
-                        </StackPanel>
-                    </UniformGrid>
-                    <uc:OperationYieldPlot
-                        x:Name="YieldChart"
-                        Grid.Row="3"
-                        Margin="0,8"
-                        OkCount="{Binding RangeSummary.OkChips}"
-                        NgCount="{Binding RangeSummary.NgChips}"
-                        DisplayMode="{Binding YieldChartMode}"
-                        AxisBrush="{DynamicResource TextSecondaryBrush}"
-                        OkBrush="{DynamicResource SuccessBrush}"
-                        NgBrush="{DynamicResource DangerBrush}" />
-                    <StackPanel
-                        Grid.Row="3"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        IsHitTestVisible="False">
-                        <StackPanel.Style>
-                            <StaticResource
-                                ResourceKey="OperationStackPanelStyle" />
-                        </StackPanel.Style>
-                        <TextBlock
-                            Text="{Binding RangeSummary.Yield}"
-                            FontSize="28"
-                            FontWeight="SemiBold"
-                            HorizontalAlignment="Center" />
-                        <TextBlock
-                            Text="{DynamicResource UiDeviceYield}"
-                            Style="{StaticResource Muted}"
-                            HorizontalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock
-                        Grid.Row="3"
-                        Text="{DynamicResource UiNoEvaluationData}"
-                        HorizontalAlignment="Center"
-                        IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <StaticResource
-                                ResourceKey="OperationRangeHasYieldDataTextBlockStyle" />
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <StackPanel
-                        Grid.Row="4"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Center">
-                        <Ellipse
-                            Width="8"
-                            Height="8"
-                            Fill="{DynamicResource SuccessBrush}"
-                            Margin="0,0,6,0" />
-                        <TextBlock
-                            Text="{Binding RangeSummary.OkChips,StringFormat=OK  {0}}"
-                            Margin="0,0,26,0"
-                            MaxWidth="240" />
-                        <Ellipse
-                            Width="8"
-                            Height="8"
-                            Fill="{DynamicResource DangerBrush}"
-                            Margin="0,0,6,0" />
-                        <TextBlock
-                            Text="{Binding RangeSummary.NgChips,StringFormat=NG  {0}}"
-                            MaxWidth="240" />
-                    </StackPanel>
-                    <TextBlock
-                        Grid.Row="5"
-                        Text="{Binding StatisticsError}"
-                        Foreground="{DynamicResource DangerBrush}"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center"
-                        FontSize="11"
-                        TextWrapping="Wrap" />
-                </Grid>
-            </Grid>
-        </Popup>
     </Grid>
 </UserControl>

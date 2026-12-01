@@ -11,7 +11,7 @@ namespace BarChip.View.Services.Csv;
 /// 初始化 CsvTemplateStore 实例。
 /// </summary>
 /// <param name="storageKey">持久化文件的存储键。</param>
-public sealed class CsvTemplateStore(string storageKey) : BarChip.Flow.Export.ICsvTemplateProvider
+public sealed class CsvTemplateStore(string storageKey) : Flow.Export.ICsvTemplateProvider
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     /// <summary>

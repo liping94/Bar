@@ -308,11 +308,6 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="FontFamily" Value="Consolas"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
     <Style x:Key="TemperatureControlledRow" TargetType="Grid">
         <Setter Property="IsEnabled" Value="{Binding IsControlled}"/>

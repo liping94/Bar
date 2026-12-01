@@ -46,7 +46,8 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="ConditionRow" Property="Background" Value="{DynamicResource SurfaceElevatedBrush}"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <!-- 编辑行内字段时沿用所在行的底色。 -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="ConditionRow" Property="Background" Value="{DynamicResource SelectionSurfaceBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -83,9 +84,6 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
         </Style.Triggers>
     </Style>
     <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestConditionTextBlockStyle">
@@ -103,9 +101,6 @@
         <Setter Property="hc:BorderElement.CornerRadius" Value="5"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-            </Trigger>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
             </Trigger>
         </Style.Triggers>

@@ -139,6 +139,17 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
             token).ConfigureAwait(false);
     }
 
+    /// <summary>加载同一轮、同一个实物 Bar 上指定 Chip 的所有已提交工位结果。</summary>
+    public async Task<IReadOnlyList<ResultItem>> ChipResultsAsync(Guid runId, Guid barId, int chipNumber,
+        CancellationToken token = default)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _database.QueryAsync(new QuerySpec<ResultItem>
+        {
+            Predicate = r => r.TestRunId == runId && r.BarId == barId && r.ChipNumber == chipNumber
+        }, token).ConfigureAwait(false);
+    }
+
     /// <summary>按稳定轮次 ID 获取实际生产计划，供日志中的轮次和工位显示补充元数据。</summary>
     public async Task<IReadOnlyList<BarTestRun>> FindRunsAsync(IReadOnlyCollection<Guid> runIds, CancellationToken token = default)
     {

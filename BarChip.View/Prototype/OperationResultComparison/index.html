@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>测试记录 — 工位行对比</title>
+  <style>
+    html { color-scheme: dark; background: #171717; }
+    body { margin: 0; padding: clamp(8px, 3vw, 32px); }
+    main { max-width: 1200px; margin-inline: auto; }
+  </style>
+</head>
+<body>
+<main>
+<div class="viz-dotted-background">
+  <section id="bar-record-comparison" aria-label="测试记录工位行对比">
+    <header class="record-header">
+      <div class="record-title">
+        <h1>测试记录</h1>
+        <span class="demo-label">模拟数据</span>
+      </div>
+      <div class="mode-buttons" role="group" aria-label="记录视图">
+        <button type="button" data-mode="single" aria-pressed="false">单工位</button>
+        <button type="button" data-mode="compare" aria-pressed="true">行对比</button>
+      </div>
+    </header>
+
+    <div class="record-tools">
+      <div class="station-strip" role="group" aria-label="工位"></div>
+      <label class="difference-toggle">
+        <input id="record-only-changes" type="checkbox" />
+        只看差异
+      </label>
+    </div>
+
+    <div class="record-context">
+      <div class="record-identity">
+        <span class="bar-id">B001</span>
+        <span class="quiet">料盒 001 / 孔位 01</span>
+        <label class="compact-select">
+          <span>Chip</span>
+          <select id="record-chip">
+            <option value="80">80</option>
+            <option value="79" selected>79</option>
+            <option value="78">78</option>
+            <option value="77">77</option>
+          </select>
+        </label>
+        <span class="run-context quiet">整线轮次 024</span>
+      </div>
+      <label class="compact-select baseline-control">
+        <span>差值基准</span>
+        <select id="record-baseline"></select>
+      </label>
+    </div>
+
+    <div class="matrix-status" aria-live="polite"></div>
+    <div class="matrix-scroll">
+      <table aria-label="工位测试结果">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty-state" hidden></p>
+    </div>
+    <footer class="record-footer">
+      <span class="legend-change">± 相对基准的变化</span>
+      <span>空白 · 未配置</span>
+      <span>— · 已配置，无测量值</span>
+    </footer>
+  </section>
+</div>
+
+<style>
+  #bar-record-comparison {
+    --surface: light-dark(#fff, #222222);
+    --inset: light-dark(#f3f5f7, #1b1b1b);
+    --control: light-dark(#edf0f3, #303030);
+    --hover: light-dark(#e1e7ed, #393939);
+    --text: light-dark(#182331, #eeeeee);
+    --quiet: light-dark(#536172, #b4b9c0);
+    --rule: light-dark(#e4e9ef, #383838);
+    --active: light-dark(#dcebf9, #24374e);
+    --active-text: light-dark(#174a7c, #a6cef6);
+    --delta: light-dark(#80511a, #f5c381);
+    --delta-bg: light-dark(#fff3dd, #362e22);
+    --pass: light-dark(#177650, #75dba1);
+    --fail: light-dark(#a32c35, #ffa0a0);
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    background: var(--surface);
+    color: var(--text);
+    font-family: Inter, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  #bar-record-comparison * { box-sizing: border-box; }
+  #bar-record-comparison [hidden] { display: none !important; }
+  #bar-record-comparison h1 { margin: 0; font-size: 16px; font-weight: 650; }
+  #bar-record-comparison button, #bar-record-comparison select { font: inherit; color: inherit; }
+  #bar-record-comparison button {
+    border: 0;
+    background: var(--control);
+    border-radius: 4px;
+    padding: 6px 11px;
+    min-height: 32px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  #bar-record-comparison button:hover { background: var(--hover); }
+  #bar-record-comparison button[aria-pressed="true"] {
+    background: var(--active);
+    color: var(--active-text);
+  }
+  #bar-record-comparison .record-header,
+  #bar-record-comparison .record-tools,
+  #bar-record-comparison .record-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 9px 14px;
+  }
+  #bar-record-comparison .record-header { margin-bottom: 12px; }
+  #bar-record-comparison .record-context { margin-top: 12px; }
+  #bar-record-comparison .record-title,
+  #bar-record-comparison .record-identity,
+  #bar-record-comparison .record-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 13px;
+  }
+  #bar-record-comparison .demo-label, #bar-record-comparison .quiet,
+  #bar-record-comparison .matrix-status, #bar-record-comparison .record-footer {
+    color: var(--quiet);
+    font-size: 12px;
+  }
+  #bar-record-comparison .mode-buttons {
+    display: inline-flex;
+    background: var(--inset);
+    padding: 2px;
+    gap: 2px;
+    border-radius: 5px;
+  }
+  #bar-record-comparison .mode-buttons button:not([aria-pressed="true"]):not(:hover) { background: transparent; }
+  #bar-record-comparison .station-strip { display: flex; flex-wrap: wrap; gap: 5px; }
+  #bar-record-comparison .station-strip button { display: inline-flex; align-items: center; gap: 6px; }
+  #bar-record-comparison .station-strip .station-check {
+    width: 12px;
+    color: var(--active-text);
+    text-align: center;
+  }
+  #bar-record-comparison .difference-toggle, #bar-record-comparison .compact-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  #bar-record-comparison input { margin: 0; accent-color: var(--active-text); }
+  #bar-record-comparison select {
+    background: var(--control);
+    border: 0;
+    border-radius: 4px;
+    padding: 4px 7px;
+    min-height: 28px;
+  }
+  #bar-record-comparison .bar-id { font-weight: 650; letter-spacing: .01em; }
+  #bar-record-comparison .matrix-status { margin: 10px 0 6px; min-height: 18px; }
+  #bar-record-comparison .matrix-scroll {
+    background: var(--inset);
+    border-radius: 5px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #bar-record-comparison table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  #bar-record-comparison th, #bar-record-comparison td {
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--rule);
+  }
+  #bar-record-comparison thead th {
+    background: var(--control);
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 550;
+    min-width: 91px;
+  }
+  #bar-record-comparison thead .station-column { min-width: 95px; }
+  #bar-record-comparison thead .verdict-column { min-width: 62px; }
+  #bar-record-comparison tbody tr:last-child > * { border-bottom-color: transparent; }
+  #bar-record-comparison tbody th { font-weight: 650; white-space: nowrap; }
+  #bar-record-comparison .station-column {
+    position: sticky;
+    left: 0;
+    background: var(--inset);
+  }
+  #bar-record-comparison .baseline-row .station-column, #bar-record-comparison .selected-record .station-column {
+    background: var(--active);
+    color: var(--active-text);
+  }
+  #bar-record-comparison .selected-record td { background: var(--active); }
+  #bar-record-comparison .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+  #bar-record-comparison .value { font-weight: 550; white-space: nowrap; }
+  #bar-record-comparison .unit, #bar-record-comparison .cell-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--quiet);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #bar-record-comparison .basis-flag { display: block; color: var(--active-text); font-size: 11px; font-weight: 500; }
+  #bar-record-comparison .changed { background: var(--delta-bg); }
+  #bar-record-comparison .changed .cell-note, #bar-record-comparison .legend-change { color: var(--delta); }
+  #bar-record-comparison .pass { color: var(--pass); }
+  #bar-record-comparison .fail { color: var(--fail); }
+  #bar-record-comparison .record-footer { margin-top: 9px; }
+  #bar-record-comparison .empty-state { color: var(--quiet); padding: 12px; margin: 0; }
+  #bar-record-comparison .record-pick { background: transparent; padding: 2px 4px; min-height: 26px; }
+  #bar-record-comparison .record-pick:hover { background: var(--hover); }
+  @media (max-width: 560px) {
+    #bar-record-comparison { padding: 12px; }
+    #bar-record-comparison .record-identity { gap: 6px 9px; }
+    #bar-record-comparison th, #bar-record-comparison td { padding-inline: 8px; }
+  }
+  @media (pointer: coarse) {
+    #bar-record-comparison button, #bar-record-comparison select,
+    #bar-record-comparison .difference-toggle { min-height: 44px; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById("bar-record-comparison");
+  const schema = {
+    ith: { name: "Ith", unit: "mA", digits: 2 },
+    center: { name: "主谱 · 中心波长", unit: "nm", digits: 2 },
+    peak: { name: "主谱 · 峰值功率", unit: "dBm", digits: 2 },
+    smsr: { name: "主谱 · 边模抑制比", unit: "dB", digits: 1 },
+    second: { name: "Osa2 · 中心波长", unit: "nm", digits: 2 },
+    vf: { name: "Vf @ 80 mA", unit: "V", digits: 2 },
+    slope: { name: "斜率效率", unit: "W/A", digits: 2 }
+  };
+  const stations = [
+    { id: "cold", label: "低温", columns: ["ith", "center", "peak", "smsr", "second"] },
+    { id: "ambient", label: "常温", columns: ["ith", "center", "peak", "smsr"] },
+    { id: "hot", label: "高温", columns: ["ith", "center", "peak", "vf"] },
+    { id: "aging", label: "老化", columns: ["ith", "center", "peak", "smsr", "vf", "slope"] },
+    { id: "review", label: "复核", columns: ["ith", "center"] }
+  ];
+  const rows = [
+    ["cold", 80, 24, "17:10:42", "OK", { ith: 21.50, center: 1310.15, peak: -17.8, smsr: 55, second: 1312.50 }],
+    ["cold", 79, 24, "17:10:48", "OK", { ith: 21.80, center: 1310.20, peak: -18.0, smsr: 55, second: 1312.50 }],
+    ["cold", 78, 24, "17:10:54", "OK", { ith: 21.60, center: 1310.15, peak: -18.1, smsr: 55, second: 1312.40 }],
+    ["cold", 77, 24, "17:11:00", "OK", { ith: 21.70, center: 1310.18, peak: -18.1, smsr: 54.5 }],
+    ["ambient", 80, 24, "17:12:04", "OK", { ith: 21.50, center: 1310.15, peak: -17.8, smsr: 55 }],
+    ["ambient", 79, 24, "17:12:10", "OK", { ith: 22.15, center: 1310.62, peak: -18.0, smsr: 55 }],
+    ["ambient", 78, 24, "17:12:16", "OK", { ith: 22.10, center: 1310.47, peak: -18.0, smsr: 54 }],
+    ["ambient", 77, 24, "17:12:22", "OK", { ith: 22.15, center: 1310.55, peak: -18.1, smsr: 54.5 }],
+    ["hot", 80, 24, "17:14:25", "OK", { ith: 21.50, center: 1310.15, peak: -17.8, vf: 1.91 }],
+    ["hot", 79, 24, "17:14:31", "NG", { ith: 24.40, center: 1311.05, peak: -19.2, vf: 1.92 }, ["ith"]],
+    ["hot", 78, 23, "16:43:00", "OK", { ith: 22.20, center: 1310.30, peak: -18.2, vf: 1.94 }],
+    ["hot", 77, 24, "17:14:43", "NG", { ith: 24.10, center: 1310.92, peak: -19.0, vf: 1.93 }, ["ith"]],
+    ["aging", 79, 24, "17:16:09", "OK", { ith: 22.85, center: 1310.81, peak: -18.4, smsr: 54.5, vf: 1.95, slope: 0.39 }],
+    ["review", 79, 24, "17:18:03", "OK", { ith: 21.85, center: 1310.22 }]
+  ].map(([station, chip, run, time, verdict, values, failed = []]) =>
+    ({ barId: "bar-001-slot-01", station, chip, run, time, verdict, values, failed }));
+
+  const identity = { barId: "bar-001-slot-01", run: 24 };
+  const defaults = { mode: "compare", single: "cold", selected: ["cold", "ambient", "hot"], baseline: "cold", chip: 79, onlyChanges: false };
+  let state = { ...defaults };
+
+  const strip = root.querySelector(".station-strip");
+  const chipInput = root.querySelector("#record-chip");
+  const baselineInput = root.querySelector("#record-baseline");
+  const changesInput = root.querySelector("#record-only-changes");
+  const head = root.querySelector("thead");
+  const body = root.querySelector("tbody");
+  const table = root.querySelector("table");
+  const matrix = root.querySelector(".matrix-scroll");
+  const status = root.querySelector(".matrix-status");
+  const empty = root.querySelector(".empty-state");
+  const modeButtons = Array.from(root.querySelectorAll("[data-mode]"));
+  const stationById = new Map(stations.map(station => [station.id, station]));
+  const rowKey = (station, chip) => station + "/" + chip;
+  const activeRows = rows.filter(row => row.barId === identity.barId && row.run === identity.run);
+  const results = new Map(activeRows.map(row => [rowKey(row.station, row.chip), row]));
+
+  const difference = (value, basis, digits) => Number((value - basis).toFixed(digits));
+  const comparable = (value, basis) => Number.isFinite(value) && Number.isFinite(basis);
+  const signed = (number, digits) => (number < 0 ? "−" : "+") + Math.abs(number).toFixed(digits);
+  function element(tag, classes, text) {
+    const node = document.createElement(tag);
+    if (classes) node.className = classes;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function cell(row, tag, classes, text) {
+    const result = element(tag, classes, text);
+    if (tag === "th") result.scope = row.parentNode === head ? "col" : "row";
+    row.append(result);
+    return result;
+  }
+
+  const stationButtons = new Map(stations.map(station => {
+    const button = element("button", "", "");
+    button.type = "button";
+    const check = element("span", "station-check");
+    check.setAttribute("aria-hidden", "true");
+    button.append(check, document.createTextNode(station.label));
+    button.addEventListener("click", () => {
+      if (state.mode === "single") {
+        state.single = station.id;
+      } else if (state.selected.includes(station.id)) {
+        state.selected = state.selected.filter(id => id !== station.id);
+      } else {
+        state.selected = [...state.selected, station.id];
+      }
+      update();
+    });
+    strip.append(button);
+    return [station.id, { button, check }];
+  }));
+
+  function update() {
+    render();
+    window.openai?.setWidgetState?.({ modelContent: state, privateContent: null })?.catch(() => {});
+  }
+  function restore(saved) {
+    if (!saved || !Array.isArray(saved.selected)) return;
+    const validIds = saved.selected.filter(id => stationById.has(id));
+    state = {
+      ...defaults,
+      mode: saved.mode === "single" ? "single" : "compare",
+      single: stationById.has(saved.single) ? saved.single : defaults.single,
+      selected: [...new Set(validIds)],
+      baseline: stationById.has(saved.baseline) ? saved.baseline : defaults.baseline,
+      chip: [77, 78, 79, 80].includes(saved.chip) ? saved.chip : defaults.chip,
+      onlyChanges: saved.onlyChanges === true
+    };
+  }
+
+  function drawHead(columns, compare, showVerdict, supplementary = []) {
+    const row = head.insertRow();
+    cell(row, "th", "station-column", compare ? "工位" : "Chip");
+    if (!compare) cell(row, "th", "", "时间");
+    if (showVerdict) cell(row, "th", "verdict-column", "判定");
+    columns.forEach(key => {
+      const column = schema[key];
+      const heading = cell(row, "th", "numeric", column.name);
+      const suffix = supplementary.includes(key) ? " · 补充" : "";
+      heading.append(element("span", "unit", column.unit + suffix));
+    });
+  }
+
+  function drawMetric(row, key, station, result, basisRecord, comparison) {
+    const td = cell(row, "td", "numeric");
+    if (!station.columns.includes(key)) {
+      td.dataset.state = "unconfigured";
+      td.setAttribute("aria-label", "未配置");
+      return;
+    }
+    const value = result?.values[key];
+    if (!Number.isFinite(value)) {
+      td.dataset.state = "no-value";
+      td.setAttribute("aria-label", "无测量值");
+      td.append(element("span", "quiet", "—"));
+      return;
+    }
+    const { digits } = schema[key];
+    const basis = basisRecord?.values[key];
+    const delta = comparison && comparable(value, basis) ? difference(value, basis, digits) : 0;
+    const metricColor = result.failed.includes(key) ? " fail" : key === "ith" ? " pass" : "";
+    td.append(element("span", "value" + metricColor, value.toFixed(digits)));
+    if (delta !== 0) {
+      td.classList.add("changed");
+      td.append(element("span", "cell-note", signed(delta, digits)));
+    }
+  }
+
+  function renderSingle(station) {
+    status.textContent = station.label + " · " + station.columns.length + " 个指标";
+    const records = activeRows.filter(row => row.station === station.id);
+    if (records.length === 0) {
+      showEmpty("该工位本轮暂无测试记录");
+      return;
+    }
+    drawHead(station.columns, false, true);
+    records.forEach(record => {
+      const row = body.insertRow();
+      if (state.chip === record.chip) row.className = "selected-record";
+      const label = cell(row, "th", "station-column");
+      const pick = element("button", "record-pick", String(record.chip));
+      pick.type = "button";
+      pick.setAttribute("aria-pressed", String(state.chip === record.chip));
+      pick.setAttribute("aria-label", "选中 Chip " + record.chip);
+      pick.addEventListener("click", () => {
+        state.chip = record.chip;
+        update();
+        body.querySelector('.record-pick[aria-pressed="true"]')?.focus();
+      });
+      label.append(pick);
+      cell(row, "td", "", record.time);
+      cell(row, "td", record.verdict === "NG" ? "fail" : "pass", record.verdict);
+      station.columns.forEach(key => drawMetric(row, key, station, record, null, false));
+    });
+  }
+
+  function renderComparison(chosen) {
+    const count = chosen.length;
+    if (count < 2) {
+      status.textContent = "已选 " + count + " 个工位";
+      showEmpty("勾选至少两个工位开始行对比");
+      return;
+    }
+    // 列数并列时按工位配置顺序取首个。其它工位的独有列接在模板之后。
+    const widest = chosen.reduce((left, right) => right.columns.length > left.columns.length ? right : left);
+    const columns = [...new Set([...widest.columns, ...chosen.flatMap(station => station.columns)])];
+    const supplementary = columns.filter(key => !widest.columns.includes(key));
+    const records = chosen.map(station => ({ station, record: results.get(rowKey(station.id, state.chip)) }));
+    const baseline = records.find(item => item.station.id === state.baseline).record;
+    const differences = new Set();
+    const coverage = new Set();
+    for (const key of columns) {
+      const configured = records.filter(item => item.station.columns.includes(key));
+      const measured = configured.filter(item => Number.isFinite(item.record?.values[key]));
+      if (configured.length !== count) coverage.add(key);
+      if (measured.length > 1 && measured.some(item =>
+        difference(item.record.values[key], measured[0].record.values[key], schema[key].digits) !== 0)) differences.add(key);
+      if (measured.length > 0 && configured.some(item => item.record && !Number.isFinite(item.record.values[key]))) coverage.add(key);
+    }
+    const verdicts = new Set(records.filter(item => item.record).map(item => item.record.verdict));
+    const verdictChanged = verdicts.size > 1;
+    const pending = records.filter(item => !item.record).length;
+    const templateSummary = "列顺序按 " + widest.label + " " + widest.columns.length + " 项" +
+      (supplementary.length ? "，另补 " + supplementary.length + " 项" : "");
+    status.textContent = [
+      templateSummary,
+      differences.size + " 项数值变化",
+      coverage.size ? coverage.size + " 项覆盖差异" : "",
+      verdictChanged ? "判定有变化" : "",
+      pending ? pending + " 个工位本轮未测" : "",
+      !baseline ? "基准无本轮记录" : ""
+    ].filter(Boolean).join("  ·  ");
+
+    const visible = state.onlyChanges ? columns.filter(key => differences.has(key) || coverage.has(key)) : columns;
+    const showVerdict = !state.onlyChanges || verdictChanged || pending > 0;
+    if (!visible.length && !showVerdict) {
+      showEmpty("本轮所选工位未发现差异");
+      return;
+    }
+    drawHead(visible, true, showVerdict, supplementary);
+    records.forEach(({ station, record }) => {
+      const row = body.insertRow();
+      const isBaseline = station.id === state.baseline;
+      if (isBaseline) row.className = "baseline-row";
+      const stationCell = cell(row, "th", "station-column", station.label);
+      if (isBaseline) stationCell.append(element("span", "basis-flag", "基准"));
+      if (showVerdict) {
+        const changed = record && baseline && record.verdict !== baseline.verdict;
+        const noteClass = record ? (record.verdict === "NG" ? "fail" : "pass") : "quiet";
+        const verdict = cell(row, "td", changed ? "changed" : "");
+        verdict.append(element("span", noteClass, record?.verdict ?? "本轮未测"));
+        if (changed) verdict.append(element("span", "cell-note", baseline.verdict + " → " + record.verdict));
+      }
+      visible.forEach(key => drawMetric(row, key, station, record, baseline, !isBaseline));
+    });
+  }
+
+  function showEmpty(message) {
+    empty.hidden = false;
+    empty.textContent = message;
+    table.hidden = true;
+  }
+
+  function render() {
+    const compare = state.mode === "compare";
+    const chosen = stations.filter(station => state.selected.includes(station.id));
+    if (compare && chosen.length && !state.selected.includes(state.baseline)) state.baseline = chosen[0].id;
+    modeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode)));
+    for (const [id, { button, check }] of stationButtons) {
+      const active = compare ? state.selected.includes(id) : state.single === id;
+      button.setAttribute("aria-pressed", String(active));
+      check.hidden = !compare;
+      check.textContent = active ? "✓" : "";
+    }
+    strip.setAttribute("aria-label", compare ? "选择对比工位" : "选择单工位");
+    changesInput.parentElement.hidden = !compare;
+    changesInput.disabled = chosen.length < 2;
+    changesInput.checked = state.onlyChanges;
+    chipInput.parentElement.hidden = !compare;
+    chipInput.value = state.chip;
+    baselineInput.parentElement.hidden = !compare || chosen.length < 2;
+    baselineInput.replaceChildren(...chosen.map(station => {
+      const option = element("option", "", station.label);
+      option.value = station.id;
+      return option;
+    }));
+    baselineInput.value = state.baseline;
+    root.querySelector(".legend-change").hidden = !compare;
+    empty.hidden = true;
+    table.hidden = false;
+    head.replaceChildren();
+    body.replaceChildren();
+    matrix.scrollLeft = 0;
+    if (compare) renderComparison(chosen);
+    else renderSingle(stationById.get(state.single));
+  }
+
+  modeButtons.forEach(button => button.addEventListener("click", () => {
+    const mode = button.dataset.mode;
+    if (mode === state.mode) return;
+    state.mode = mode;
+    if (mode === "single") {
+      state.single = state.baseline;
+    } else {
+      if (!state.selected.includes(state.single)) state.selected = [...state.selected, state.single];
+      state.baseline = state.single;
+    }
+    update();
+  }));
+  chipInput.addEventListener("change", () => { state.chip = Number(chipInput.value); update(); });
+  baselineInput.addEventListener("change", () => { state.baseline = baselineInput.value; update(); });
+  changesInput.addEventListener("change", () => { state.onlyChanges = changesInput.checked; update(); });
+  restore(window.openai?.widgetState?.modelContent);
+  window.addEventListener("openai:set_globals", event => {
+    restore(event.detail?.globals?.widgetState?.modelContent);
+    render();
+  });
+  render();
+})();
+</script>
+
+</main>
+</body>
+</html>

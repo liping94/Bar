@@ -1,6 +1,6 @@
 ﻿namespace BarChip.Common.Models;
 
-using BarChip.Common.Models.Conditions;
+using Conditions;
 using Newtonsoft.Json;
 
 public class ConditionBaseItem : PointConditionBase

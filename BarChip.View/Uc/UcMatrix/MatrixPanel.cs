@@ -186,7 +186,7 @@ public sealed class MatrixPanel : Panel
             continue;
          }
 
-         var (row, column) = GetCellPosition(index, rows, columns);
+         var (row, column) = MatrixLayout.GetCellPosition(index, rows, columns, ArrangeDirection, StartCorner);
          var x = column * (cellWidth + horizontalSpacing);
          var y = row * (cellHeight + ItemSpacing);
          child.Arrange(new Rect(x, y, cellWidth, cellHeight));
@@ -212,29 +212,6 @@ public sealed class MatrixPanel : Panel
    /// <summary>列数多时先收紧横向间距，始终为每个单元保留实际宽度，测量与排列使用同一规则。</summary>
    private double GetHorizontalSpacing(double width, int columns)
       => IsFinite(width) ? Math.Min(ItemSpacing, width / (columns * 4d)) : ItemSpacing;
-
-   /// <summary>
-   /// 获取矩阵单元格位置。
-   /// </summary>
-   /// <param name="index">从零开始的索引。</param>
-   /// <param name="rows">行集合。</param>
-   /// <param name="columns">列集合。</param>
-   /// <returns>单元格对应的行号和列号。</returns>
-   private (int Row, int Column) GetCellPosition(int index, int rows, int columns)
-   {
-      var (row, column) = ArrangeDirection == MatrixArrangeDirection.RowFirst
-          ? (index / columns, index % columns)
-          : (index % rows, index / rows);
-
-      return StartCorner switch
-      {
-         MatrixStartCorner.TopLeft => (row, column),
-         MatrixStartCorner.TopRight => (row, columns - 1 - column),
-         MatrixStartCorner.BottomLeft => (rows - 1 - row, column),
-         MatrixStartCorner.BottomRight => (rows - 1 - row, columns - 1 - column),
-         _ => (row, column)
-      };
-   }
 
    /// <summary>
    /// 获取矩阵间距总和。

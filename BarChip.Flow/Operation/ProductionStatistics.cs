@@ -7,8 +7,8 @@ public sealed record ProductionTotals(int CompletedBars, int TotalChips, int OkC
 
 public sealed partial class ProductionResultStore
 {
-    /// <summary>从轮次计划及已提交结果计算产量和良率，每个实物与工位范围优先采用最新完整轮次。</summary>
-    public async Task<ProductionTotals> QueryStatisticsAsync(DateTimeOffset start, DateTimeOffset end)
+    /// <summary>按正式或模拟轮次统计产量和良率，每个实物与工位范围优先采用该类别的最新完整轮次。</summary>
+    public async Task<ProductionTotals> QueryStatisticsAsync(DateTimeOffset start, DateTimeOffset end, bool simulation = false)
     {
         if (end <= start) throw new ArgumentException("结束时间必须晚于开始时间。");
         await InitializeAsync().ConfigureAwait(false);
@@ -17,7 +17,7 @@ public sealed partial class ProductionResultStore
             var latest = new Dictionary<(Guid BarId, Guid ScopeId), (Guid RunId, bool Completed, int ChipCount)>();
             session.GetRepository<BarTestRun>().Visit(new QuerySpec<BarTestRun>
             {
-                Predicate = run => !run.Simulation && run.StartedAt >= start && run.StartedAt < end,
+                Predicate = run => run.Simulation == simulation && run.StartedAt >= start && run.StartedAt < end,
                 OrderBy = run => run.StartedAt!
             }, run =>
             {

@@ -62,6 +62,7 @@ public class BarTestRun
 
    /// <summary>本轮执行状态。</summary>
    public BarTestRunState State { get; set; } = BarTestRunState.Running;
+   /// <summary>任务启动时选定的记录类别，true 表示模拟。</summary>
    public bool Simulation { get; set; }
    /// <summary>记录启动时的运行模式，单工位依次运行仍属于整线轮次。</summary>
    public bool? Independent { get; set; }

@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
+using BarChip.View.Models.Operation;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using FileOperation.Csv;
@@ -222,6 +223,19 @@ public sealed class TestModelStore(string? root = null)
         });
     }
 
+    internal Task SaveResultColumnsAsync(Guid id, OperationResultLayout? layout)
+    {
+        var snapshot = layout is null ? null : JObject.FromObject(layout, JsonSerializer.Create(JsonSettings));
+        return UpdateConditionAsync(id, document =>
+        {
+            if (document["Condition"] is not JObject condition)
+                throw new InvalidDataException("测试计划缺少参数配置。");
+            condition.Remove("ResultColumns");
+            if (snapshot is not null) condition[nameof(ProcessCondition.ResultColumnLayout)] = snapshot;
+            else condition.Remove(nameof(ProcessCondition.ResultColumnLayout));
+        });
+    }
+
     private async Task UpdateConditionAsync(Guid id, Action<JObject> update)
     {
         await _gate.WaitAsync();
@@ -399,6 +413,8 @@ public sealed class TestModelStore(string? root = null)
             target.OperationCondition.MagazineTypes = run.MagazineTypes;
             target.OperationCondition.SelectedMagazineTypeId = run.SelectedMagazineTypeId;
             target.PreflightFlow = detached.PreflightFlow;
+            if (detached.ResultColumnLayout?.CommonColumns is { } commonColumns)
+                target.ResultColumnLayout = new(commonColumns);
         }
         if (!modules.HasFlag(ModelCopyModule.Stations)) return target;
         foreach (var old in detached.StationConditions)
@@ -432,17 +448,23 @@ public sealed class TestModelStore(string? root = null)
             target.StationConditions.Add(station);
             stationIds.Add(old.Id, station.Id);
         }
+        // 测点 ID 随测量配置复制，记录布局须换成新计划的工位 ID。
+        if (modules.HasFlag(ModelCopyModule.Run) && modules.HasFlag(ModelCopyModule.Measurements)
+            && detached.ResultColumnLayout?.StationColumns is { } stationColumns)
+            target.ResultColumnLayout = new OperationResultLayout(target.ResultColumnLayout?.CommonColumns,
+                stationColumns.Where(pair => stationIds.ContainsKey(pair.Key))
+                    .ToDictionary(pair => stationIds[pair.Key], pair => pair.Value)).Normalize();
         // 工位 ID 全部生成后再映射发送目标，复制出来的计划只引用自己的工位。
         if (modules.HasFlag(ModelCopyModule.Flow))
             foreach (var station in target.StationConditions)
-            foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<BarChip.Flow.Configuration.FlowNode>())
+            foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<FlowNode>())
             {
-                if (node.GetActionId() != BarChip.Flow.Actions.PublishSignalAction.Id
-                    || !node.Parameters.TryGetValue(nameof(BarChip.Flow.Actions.PublishSignalAction.Target), out var value)
+                if (node.GetActionId() != Flow.Actions.PublishSignalAction.Id
+                    || !node.Parameters.TryGetValue(nameof(Flow.Actions.PublishSignalAction.Target), out var value)
                     || string.IsNullOrWhiteSpace(value)) continue;
-                var address = BarChip.Flow.Runtime.FlowSignalAddress.Parse(value);
+                var address = Flow.Runtime.FlowSignalAddress.Parse(value);
                 if (stationIds.TryGetValue(address.StationId, out var newId))
-                    node.Parameters[nameof(BarChip.Flow.Actions.PublishSignalAction.Target)] = (address with { StationId = newId }).ToString();
+                    node.Parameters[nameof(Flow.Actions.PublishSignalAction.Target)] = (address with { StationId = newId }).ToString();
             }
         return target;
     }

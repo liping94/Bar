@@ -104,7 +104,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                 return result;
             }).ConfigureAwait(false);
             var deviceLogger = Serilog.Log.ForContext("StationId", bindings.StationId)
-                .ForContext("NodeId", (context as BarChip.Flow.Runtime.FlowNodeExecutionContext)?.NodeId);
+                .ForContext("NodeId", (context as Flow.Runtime.FlowNodeExecutionContext)?.NodeId);
             var watch = System.Diagnostics.Stopwatch.StartNew();
             foreach (var device in devices)
                 deviceLogger.Information("申请设备 {DeviceId} 绑定 {DeviceKey}", device.Value.Id, device.Key);

@@ -11,6 +11,9 @@ public class BarInfo
    /// <summary>现场使用的 Bar 编号。</summary>
    public string BarNo { get; set; } = "";
 
+   /// <summary>在上料盒中的行列号，从左上角按 1 起算；未装料时为空。</summary>
+   public (int Row, int Column)? MagazinePosition { get; set; }
+
    /// <summary>所属晶圆编号。</summary>
    public string? WaferNo { get; set; }
 

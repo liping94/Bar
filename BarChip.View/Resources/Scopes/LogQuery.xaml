@@ -191,13 +191,6 @@
                     Value="{DynamicResource SurfaceElevatedBrush}" />
             </Trigger>
             <Trigger
-                Property="IsKeyboardFocusWithin"
-                Value="True">
-                <Setter
-                    Property="Background"
-                    Value="{DynamicResource AccentSoftBrush}" />
-            </Trigger>
-            <Trigger
                 Property="IsDropDownOpen"
                 Value="True">
                 <Setter

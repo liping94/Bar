@@ -24,6 +24,10 @@ public partial class OperationViewModel
 {
    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
    private readonly Dictionary<Guid, RunJob> _jobs = new();
+
+   /// <summary>启动新任务时将各轮结果记录为模拟数据。</summary>
+   public bool RecordSimulation { get; set => SetProperty(ref field, value); }
+
    /// <summary>
    /// 初始化 RunJob 实例。
    /// </summary>
@@ -89,29 +93,26 @@ public partial class OperationViewModel
    /// <returns>表示异步操作完成的任务。</returns>
    internal Task WhenIdleAsync() => Task.WhenAll(_jobs.Values.Select(j => j.Completion));
    /// <summary>
-   /// 获取选中、可启动的 Bar；已结束的阶段再次开始时创建新轮次。
+   /// 获取独立工位的待测摘要，包含已排队的 Bar。
    /// </summary>
    /// <param name="station">工位。</param>
-   /// <param name="includeQueued">是否包含尚未执行的请求。</param>
-   /// <returns>符合本次执行条件的 Bar集合。</returns>
-   private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station, bool includeQueued = false) => Bars.Where(bar =>
-      IsBarIncludedInSelection(bar) && bar.IsLoaded && bar.Mode == Settings?.Mode && !bar.Stages.Any(stage =>
-         stage.StationId == station.Id && !IsStartable(stage.State) && !(includeQueued && stage.State == OperationState.Queued)));
-   private static bool IsStartable(OperationState state) => state is OperationState.Idle or OperationState.Completed
-      or OperationState.EndedEarly or OperationState.Interrupted or OperationState.Failed;
+   /// <returns>当前选择中该工位未在执行的 Bar。</returns>
+   private IEnumerable<OperationBarViewModel> PendingBars(OperationStationViewModel station) => Bars.Where(bar =>
+      IsBarIncludedInSelection(bar) && !bar.Stages.Any(stage => stage.StationId == station.Id
+         && stage.State is OperationState.Running or OperationState.Paused or OperationState.Stopping));
    /// <summary>
    /// 判断当前选择和设备状态是否允许开始测试。
    /// </summary>
    /// <returns>当前选择和设备状态是否允许开始测试的判断结果。</returns>
    private bool CanStart() => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingRunStructure && Stations.Count > 0 && (IsIndependent
-      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(b => IsBarIncludedInSelection(b) && CanSelectBar(b) && IsStartable(b.State)));
+      ? Stations.Any(CanStartStation) : !IsBusy && Bars.Any(IsBarIncludedInSelection));
    /// <summary>
    /// 判断指定工位是否允许开始测试。
    /// </summary>
    /// <param name="station">工位。</param>
    /// <returns>指定工位是否允许开始测试的判断结果。</returns>
    internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingRunStructure && IsIndependent
-      && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && PendingBars(station).Any();
+      && Stations.Contains(station) && !_jobs.ContainsKey(station.Id) && Bars.Any(IsBarIncludedInSelection);
    /// <summary>
    /// 判断指定工位任务是否允许暂停。
    /// </summary>
@@ -157,7 +158,7 @@ public partial class OperationViewModel
    private async Task StartAsync()
    {
       if (IsIndependent) await Task.WhenAll(Stations.Where(CanStartStation).ToArray().Select(StartStationAsync));
-      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(b => IsBarIncludedInSelection(b) && CanSelectBar(b) && IsStartable(b.State)).ToArray());
+      else if (CanStart()) await StartJobAsync(Guid.Empty, Stations.ToArray(), Bars.Where(IsBarIncludedInSelection).ToArray());
    }
    /// <summary>
    /// 启动指定工位的测试。
@@ -165,7 +166,7 @@ public partial class OperationViewModel
    /// <param name="station">工位。</param>
    /// <returns>表示异步操作完成的任务。</returns>
    internal Task StartStationAsync(OperationStationViewModel station) => CanStartStation(station)
-      ? StartJobAsync(station.Id, new[] { station }, PendingBars(station).ToArray())
+      ? StartJobAsync(station.Id, new[] { station }, Bars.Where(IsBarIncludedInSelection).ToArray())
       : Task.CompletedTask;
 
    /// <summary>
@@ -186,6 +187,8 @@ public partial class OperationViewModel
          AddLog(lang.GetValue("UiRun"), Message);
          return;
       }
+      // 所选记录类别随任务冻结，供本任务的每根 Bar 使用。
+      var simulation = RecordSimulation;
       // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
       ProcessCondition common;
       FlowSignalSession session;
@@ -267,8 +270,6 @@ public partial class OperationViewModel
                snapshot.Validate();
             }
          }, job.Cancellation.Token);
-         // 模拟标识取决于动作实现，不能由界面开关把模拟结果标成真实生产。
-         var simulation = snapshots.Any(s => execution.UsesDemonstration(s));
          var stationIds = stations.Select(s => s.Id).ToArray();
          if (materialController is not null) session.ValidateSequential(stationIds);
          job.Cancellation.Token.ThrowIfCancellationRequested();
@@ -333,12 +334,12 @@ public partial class OperationViewModel
          {
             token.ThrowIfCancellationRequested();
             var run = ProductionRun.Create(bar.Id, bar.Name, bar.ChipCount, stations.Select(s => new TestRunStation { StationId = s.Id, StationName = s.Name }),
-               configurationJson, csvFileInfo.Tester, simulation, bar.LatestRunIds.GetValueOrDefault(key), independent: key != Guid.Empty);
+               configurationJson, csvFileInfo.Tester, simulation, independent: key != Guid.Empty);
             using var roundLog = Serilog.Context.LogContext.PushProperty("TestRunId", run.Id);
             run.SlotNumber = bar.SlotNumber;
             await _resultStore.BeginAsync(run);
-            bar.LatestRunIds[key] = run.Id;
-            // 一次整线复测先清空全部参与工位的显示记录，不能借用上一轮结果。
+            // 新轮次成功登记后才切换显示模式，并重置参与工位的显示结果。
+            bar.Mode = key == Guid.Empty ? OperationMode.Sequential : OperationMode.Independent;
             foreach (var chip in bar.Chips)
                foreach (var station in stations) chip.Records.Remove(station.Id);
             if (key == Guid.Empty)
@@ -357,7 +358,10 @@ public partial class OperationViewModel
             try
             {
                if (route is null) await RunStationAsync(0);
-               else await route.RunAsync(new LineMaterial(bar.Id, run.Id, bar.Box, bar.SlotNumber), RunStationAsync, token);
+               else await route.RunAsync(new LineMaterial(bar.Id, run.Id, bar.Box, bar.SlotNumber)
+               {
+                  MagazinePosition = bar.MagazinePosition
+               }, RunStationAsync, token);
 
                async Task RunStationAsync(int i)
                {
@@ -403,6 +407,7 @@ public partial class OperationViewModel
                         PointSourceCatalogue.Capture(snapshots[i]), snapshots[i])
                      {
                         TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
+                        MagazinePosition = bar.MagazinePosition,
                         ChartImageExporter = new OperationChartImageExporter(plotConfiguration[station.Id].Library.Types),
                         ChartImageTargets = chartImageTargets[station.Id],
                         Product = common.OperationCondition.Product, Batch = common.OperationCondition.Batch, Wafer = common.OperationCondition.Wafer
