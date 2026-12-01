@@ -25,7 +25,7 @@ public class ConditionBase : BindableBase
    public Qualification? Qualification { get; set; } = new();
 }
 
-public class ProcessCondition
+public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
 {
    /// <summary>启动预检图随当前测试计划保存一次。</summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
@@ -35,6 +35,17 @@ public class ProcessCondition
    /// 生产运行条件。
    /// </summary>
    public OperationCondition OperationCondition { get; set; } = new();
+
+   /// <summary>当前测试计划的公共测试参数。</summary>
+   [JsonProperty(Required = Required.DisallowNull)]
+   public CommonTestSettings CommonTestSettings { get; set; } = new();
+
+   // Bar 的 Chip 数沿用当前料盒规格，存储和运行均从同一来源取值。
+   int ITestPlanSettings.ChipsPerBar => OperationCondition.SelectedMagazine.ChipsPerBar;
+
+   /// <summary>宿主启动流程时填入已保存的机台设置。</summary>
+   [JsonIgnore]
+   public MachineTestSettings MachineTestSettings { get; internal set; } = new();
 
    /// <summary>
    /// 工位配置集合；反序列化时整体替换，不根据物理工位数量创建默认项。
@@ -54,6 +65,7 @@ public class ProcessCondition
       OperationCondition ??= new();
       PreflightFlow ??= ProductionPreflight.CreateDefault();
       OperationCondition.NormalizeMagazines();
+      ValidateCommonTestSettings();
       StationConditions ??= new();
       var ids = new HashSet<Guid>();
       foreach (var station in StationConditions)
@@ -78,6 +90,13 @@ public class ProcessCondition
          station.Calibration ??= new();
       }
    }
+
+   internal void ValidateCommonTestSettings()
+   {
+      if (CommonTestSettings.GetValidationErrors().FirstOrDefault().MessageKey is not { } key) return;
+      var language = Language.LangService.Instance;
+      throw new InvalidDataException($"{language.GetValue("TsvMenuOther")} · {language.GetValue(key)}");
+   }
 }
 
 public class StationCondition : StationTestSettings, IOperationStationSettings
@@ -95,6 +114,9 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
    /// </summary>
    IReadOnlyList<Hardware.Abstractions.StationDeviceBinding> Hardware.Abstractions.IStationHardwareBindings.DeviceBindings
       => Info?.DeviceBindings ?? new();
+
+   IReadOnlyList<Hardware.Abstractions.StationSourceAssignment> Hardware.Abstractions.IStationHardwareBindings.SourceAssignments
+      => Info?.SourceAssignments ?? [];
 
    /// <summary>
    /// 当前工位的流程图。

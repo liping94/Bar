@@ -107,7 +107,7 @@ public partial class FlowConfigurationViewModel
     private void RunAccessChanged(object? sender, EventArgs e)
     { RunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
 
-    private bool CanRunTrial() => HasConfiguration && !IsRunning && !_context.IsSavingStationParticipation
+    private bool CanRunTrial() => HasConfiguration && !IsRunning && !_context.IsSavingRunStructure
         && PermissionSession.Current.CanAccess(PermissionCode)
         && (IsPreflight ? _context.EnabledStations.Any() : Station is { } station && _context.IsStationEnabled(station));
 
@@ -145,6 +145,7 @@ public partial class FlowConfigurationViewModel
         if (!PermissionSession.Current.CanAccess(PermissionCode)) { Status = Language.LangService.Instance.GetValue("UiYourAccountCannotRunAFlowTrial"); return; }
         if (!CanRunTrial()) return;
         if (RunCoordinator.Shared.IsStopping) return;
+        var isPreflight = IsPreflight;
         var station = Station;
         var version = ConfigurationVersion;
         _runConfigurationVersion = version;
@@ -156,7 +157,7 @@ public partial class FlowConfigurationViewModel
         IsStopping = false; IsRunning = true; IsRunPanelOpen = true;
         RunSteps.Clear(); RunLogs.Clear(); Issues.Clear();
         foreach (var node in Nodes) node.RunState = FlowNodeRunState.None;
-        RunStationName = IsPreflight ? Language.LangService.Instance.GetValue("TsvMenuPreflight")
+        RunStationName = isPreflight ? Language.LangService.Instance.GetValue("TsvMenuPreflight")
             : ((IOperationStationSettings)station!).StationName;
         RunSummary = Language.LangService.Instance.GetValue("UiValidatingFlowAndScripts");
         var watch = Stopwatch.StartNew();
@@ -184,9 +185,12 @@ public partial class FlowConfigurationViewModel
         {
             // 在 UI 线程捕获未保存配置。整个执行链只持有这份独立快照。
             var common = _context.Condition is not null ? _context.CaptureRuntimeCondition() : null;
+            var snapshot = isPreflight ? null : ConfigurationSnapshot.Capture(station!);
+            if (common is not null)
+                common.MachineTestSettings = await _context.MachineTestSettingsStore.ReadAsync(cancellation.Token);
             FlowConfiguration graph;
             Func<Task<(FlowExecutionState State, string? EndReason, Exception? Error)>> execute;
-            if (IsPreflight)
+            if (isPreflight)
             {
                 graph = common!.PreflightFlow;
                 var data = new ProductionPreflightData(common.EnabledStations.ToArray());
@@ -200,8 +204,7 @@ public partial class FlowConfigurationViewModel
             }
             else
             {
-                var snapshot = ConfigurationSnapshot.Capture(station!);
-                graph = snapshot.FlowConfiguration ??= FlowConfiguration.CreateEmpty();
+                graph = snapshot!.FlowConfiguration ??= FlowConfiguration.CreateEmpty();
                 execute = await PrepareStationTrialAsync(snapshot, common, mailbox, trialId, cancellation.Token);
             }
             cancellation.Token.ThrowIfCancellationRequested();
@@ -219,7 +222,7 @@ public partial class FlowConfigurationViewModel
             var result = await Task.Run(execute, cancellation.Token);
             Drain();
             var language = Language.LangService.Instance;
-            RunSummary = IsPreflight && result.State is FlowExecutionState.EndedEarly or FlowExecutionState.Failed
+            RunSummary = isPreflight && result.State is FlowExecutionState.EndedEarly or FlowExecutionState.Failed
                 ? language.Format("UiPreflightBlocked0", language.TranslateMessage(result.EndReason
                     ?? result.Error?.GetBaseException().Message ?? language.GetValue("UiTrialRunFailed")))
                 : result.State switch

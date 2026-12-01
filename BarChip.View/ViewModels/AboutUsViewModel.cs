@@ -1,11 +1,17 @@
+using BarChip.Common;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
-public partial class AboutUsViewModel : BindableBase,IDialogResultable<bool>
+public partial class AboutUsViewModel : BindableBase, IDialogResultable<bool>
 {
+   /// <summary>
+   /// 当前应用的软件信息。
+   /// </summary>
+   public AppInfo Info => AppInfo.Instance;
+
    /// <summary>
    /// 操作结果。
    /// </summary>
@@ -16,7 +22,7 @@ public partial class AboutUsViewModel : BindableBase,IDialogResultable<bool>
    public Action? CloseAction { get; set; }
 
    /// <summary>
-   /// 确认当前输入并关闭对话框。
+   /// 确认并关闭对话框。
    /// </summary>
    [RelayCommand]
    private void Sure()
@@ -26,7 +32,7 @@ public partial class AboutUsViewModel : BindableBase,IDialogResultable<bool>
    }
 
    /// <summary>
-   /// 取消当前操作。
+   /// 关闭对话框。
    /// </summary>
    [RelayCommand]
    private void Cancel()

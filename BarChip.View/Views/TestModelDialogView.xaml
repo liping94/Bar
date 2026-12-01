@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.TestModelDialogView"
     mc:Ignorable="d"
@@ -72,13 +73,9 @@
                     VerticalAlignment="Center">
                     <Button
                         Command="{Binding CloseCommand}"
-                        Style="{StaticResource TestModelIconButton}"
-                        ToolTip="{DynamicResource DbDisabled}"
-                        MaxWidth="180" >
-                        <Path
-                            Data="{StaticResource TestModelCloseIcon}"
-                            Style="{StaticResource TestModelButtonIcon}" />
-                    </Button>
+                        Style="{StaticResource ButtonPanelClose}"
+                        Width="32"
+                        Height="32" />
                 </StackPanel>
             </Grid>
             <Grid
@@ -90,7 +87,7 @@
                         Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border
-                    Background="{DynamicResource SurfaceAltBrush}"
+                    Background="{DynamicResource SidebarBrush}"
                     Padding="16,22,16,16">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -103,44 +100,14 @@
                         </Grid.RowDefinitions>
                         <StackPanel
                             IsEnabled="{Binding CanBrowse}">
-                            <Grid>
-                                <TextBox
-                                    x:Name="SearchInput"
-                                    Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}"
-                                    Style="{StaticResource TestModelInput}"
-                                    Padding="33,4,30,4" />
-                                <Path
-                                    Data="{StaticResource TestModelSearchIcon}"
-                                    Style="{StaticResource TestModelIcon}"
-                                    Width="14"
-                                    Height="14"
-                                    HorizontalAlignment="Left"
-                                    Margin="11,0,0,0"
-                                    IsHitTestVisible="False" />
-                                <TextBlock
-                                    Text="{DynamicResource UiSearchModelNamesOrCodes}"
-                                    FontSize="11"
-                                    Foreground="{DynamicResource TextMutedBrush}"
-                                    Margin="33,0,0,0"
-                                    VerticalAlignment="Center"
-                                    IsHitTestVisible="False"
-                                    Style="{StaticResource TestModelDialogSearchTextBlockStyle}" />
-                                <Button
-                                    Command="{Binding ClearSearchCommand}"
-                                    Style="{StaticResource TestModelIconButton}"
-                                    Width="26"
-                                    Height="26"
-                                    HorizontalAlignment="Right"
-                                    Margin="0,0,3,0"
-                                    Visibility="{Binding HasSearch,Converter={StaticResource TestModelVisible}}">
-                                    <Path
-                                        Data="{StaticResource TestModelCloseIcon}"
-                                        Style="{StaticResource TestModelButtonIcon}" />
-                                </Button>
-                            </Grid>
+                            <hc:SearchBar
+                                x:Name="SearchInput"
+                                Style="{StaticResource TestModelSearchBox}"
+                                Text="{Binding Search,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                hc:InfoElement.Placeholder="{DynamicResource UiSearchModelNamesOrCodes}" />
                             <Button
                                 Command="{Binding StartCreateCommand}"
-                                Style="{StaticResource TestModelSoftButton}"
+                                Style="{StaticResource TestModelCreateButton}"
                                 Margin="0,12,0,16"
                                 HorizontalAlignment="Stretch">
                                 <StackPanel
@@ -161,6 +128,7 @@
                                 x:Name="ModelList"
                                 ItemsSource="{Binding ModelView}"
                                 SelectedItem="{Binding SelectedModel}"
+                                behaviors:ListSelection.ScrollIntoView="True"
                                 IsEnabled="{Binding CanBrowse}"
                                 ItemContainerStyle="{StaticResource TestModelListItem}"
                                 ItemTemplate="{StaticResource TestModelListTemplate}"

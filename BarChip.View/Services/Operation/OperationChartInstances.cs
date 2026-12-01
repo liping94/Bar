@@ -18,7 +18,7 @@ public static class OperationChartInstances
     private static readonly Lazy<ActionCatalog> BuiltIns = new(() => new ActionCatalog());
 
     private readonly record struct ChartDescription(OperationChartTarget Target, string ActionId, Guid NodeId,
-        MeasurementPoint? Point, bool IsSpectrum, string? ScanConditionLabel, PlotTypeDefinition Type);
+        MeasurementPoint? Point, bool IsSpectrum, PlotTypeDefinition Type);
 
     /// <summary>
     /// 按工位流程节点与曲线来源关联创建独立图表实例。
@@ -40,7 +40,7 @@ public static class OperationChartInstances
                 type.Axes.FirstOrDefault(a => a.Direction == PlotAxisDirection.Y)?.Title ?? "Y")
             {
                 PlotTypes = plotTypes, PlotConfigId = type.ConfigId, ActionId = chart.ActionId, NodeId = chart.NodeId,
-                ScanNumber = target.ScanNumber, ScanConditionLabel = chart.ScanConditionLabel, IsSpectrum = chart.IsSpectrum,
+                ScanNumber = target.ScanNumber, IsSpectrum = chart.IsSpectrum,
                 NodeName = target.NodeName, PointId = chart.Point?.PointId, PointName = target.PointName ?? "",
                 PointPosition = chart.Point?.Position ?? 0, ComparisonEnabled = type.ComparisonEnabled, ComparisonName = type.Name,
                 StationName = station.Info?.Description ?? "", StationLabelColor = station.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
@@ -67,8 +67,7 @@ public static class OperationChartInstances
             var pointSource = action.Metadata.PointSource;
             var type = types.FirstOrDefault(t => t.ActionIds.Contains(actionId, StringComparer.Ordinal));
             if (type is null) continue;
-            var eaScans = OperationChartIdentity.LivEaScans(node, station);
-            var count = OperationChartIdentity.ScanCount(node, station);
+            var count = OperationChartIdentity.ScanCount(node);
             var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
             IReadOnlyList<MeasurementPoint?> chartPoints = pointSource is null ? [null] : points.Points(pointSource);
             for (var scan = 1; scan <= count; scan++)
@@ -76,18 +75,9 @@ public static class OperationChartInstances
             {
                 var title = point is not null ? $"{name} · {point.Name}" : name;
                 if (count > 1) title = language.Format("Ui0Run1", title, scan);
-                var eaScan = eaScans?.ElementAtOrDefault(scan - 1);
-                var conditionLabel = eaScan switch
-                {
-                    null => null,
-                    { EaBiased: false } => language.GetValue("LivEaChartFloating"),
-                    { EaVoltage: double voltage } => language.Format("LivEaChartVoltage", voltage),
-                    _ => language.GetValue("LivEaFixedBias")
-                };
-                if (conditionLabel is not null) title = $"{title} · {conditionLabel}";
                 var target = new OperationChartTarget(OperationChartIdentity.Create(actionId, node.Id, scan, point?.PointId),
                     title, type.Name, name, scan, point?.Name);
-                yield return new(target, actionId, node.Id, point, pointSource == SpectrumPointSource, conditionLabel, type);
+                yield return new(target, actionId, node.Id, point, pointSource == SpectrumPointSource, type);
             }
         }
     }

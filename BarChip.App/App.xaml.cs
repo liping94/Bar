@@ -65,7 +65,7 @@ namespace BarChip.App
             var configuration = new ConfigurationBuilder().SetBasePath(System.AppContext.BaseDirectory)
                 .AddJsonFile("log.json", false, true).Build();
             var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Logs");
-            configuration["Serilog:WriteTo:1:Args:path"] = Path.Combine(logDirectory, "AppLog-.log");
+            //configuration["Serilog:WriteTo:1:Args:path"] = Path.Combine(logDirectory, "AppLog-.log");
             containerRegistry.RegisterInstance(new LogFileReader(logDirectory));
             Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(configuration).CreateLogger();
             foreach (var diagnostic in HardwareModelCatalog.BuiltIn.Diagnostics)
@@ -83,7 +83,6 @@ namespace BarChip.App
             // config.AssertConfigurationIsValid();
             var mapper = config.CreateMapper();
             containerRegistry.RegisterSingleton<IMapper>(_ => mapper);
-
             containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
             containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
             containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
@@ -101,7 +100,10 @@ namespace BarChip.App
             // 模板页和生产流程共用当前型号的存储实例；导出服务单例只保存服务依赖。
             containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
             containerRegistry.RegisterSingleton<FileOperation.Csv.ICsvDocumentExport, FileOperation.Csv.CsvExport>();
-            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvReportExporter, BarChip.Flow.Export.CsvReportExporter>();
+            containerRegistry.RegisterSingleton<BarChip.Flow.Export.ICsvReportExporter>(provider => new BarChip.Flow.Export.CsvReportExporter(
+                provider.Resolve<BarChip.Flow.Export.ICsvTemplateProvider>(),
+                provider.Resolve<FileOperation.Csv.ICsvDocumentExport>(),
+                provider.Resolve<AppContext>().DataStorage.ReadAsync));
             containerRegistry.RegisterSingleton<BarChip.Flow.Operation.ProductionResultStore>();
             containerRegistry.RegisterSingleton<HardwareViewModel>();
             containerRegistry.RegisterSingleton<OnDemandModuleLoader>();

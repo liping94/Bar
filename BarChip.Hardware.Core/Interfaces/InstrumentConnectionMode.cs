@@ -1,4 +1,4 @@
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>
 /// 仪器支持的接口或协议，由具体连接配置提供，用于型号能力校验。

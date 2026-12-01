@@ -1,4 +1,5 @@
 using BarChip.View.Services.Devices;
+using BarChip.Hardware.Abstractions;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -97,21 +98,19 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
       SaveEaScanOrder();
    }
 
-   private bool CanMoveEaScanUp(LivEaScanRowViewModel? row) => row is not null && EaScans.IndexOf(row) > 0;
+   [RelayCommand]
+   private void MoveEaScanUp(LivEaScanRowViewModel? row) => MoveEaScan(row, -1);
 
-   private bool CanMoveEaScanDown(LivEaScanRowViewModel? row)
-      => row is not null && EaScans.IndexOf(row) is var index && index >= 0 && index < EaScans.Count - 1;
+   [RelayCommand]
+   private void MoveEaScanDown(LivEaScanRowViewModel? row) => MoveEaScan(row, 1);
 
-   [RelayCommand(CanExecute = nameof(CanMoveEaScanUp))]
-   private void MoveEaScanUp(LivEaScanRowViewModel row) => MoveEaScan(row, -1);
-
-   [RelayCommand(CanExecute = nameof(CanMoveEaScanDown))]
-   private void MoveEaScanDown(LivEaScanRowViewModel row) => MoveEaScan(row, 1);
-
-   private void MoveEaScan(LivEaScanRowViewModel row, int offset)
+   private void MoveEaScan(LivEaScanRowViewModel? row, int offset)
    {
+      if (row is null) return;
       var index = EaScans.IndexOf(row);
-      EaScans.Move(index, index + offset);
+      var target = index + offset;
+      if (index < 0 || target < 0 || target >= EaScans.Count) return;
+      EaScans.Move(index, target);
       SaveEaScanOrder();
    }
 
@@ -147,22 +146,21 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
 
    private void RefreshEaScanPositions()
    {
-      for (var index = 0; index < EaScans.Count; index++) EaScans[index].Position = index + 1;
+      for (var index = 0; index < EaScans.Count; index++)
+      {
+         var row = EaScans[index];
+         row.Position = index + 1;
+         row.CanMoveUp = index > 0;
+         row.CanMoveDown = index < EaScans.Count - 1;
+      }
       AddEaScanCommand.NotifyCanExecuteChanged();
-      MoveEaScanUpCommand.NotifyCanExecuteChanged();
-      MoveEaScanDownCommand.NotifyCanExecuteChanged();
    }
 
    private void NotifyEaScansChanged() => ParametersChanged(this, new(nameof(LivCondition.EaScans)));
 
-   /// <summary>
-   /// 所选源表在工位绑定中的键。
-   /// </summary>
-   public override string SourceDeviceKey
-   {
-      get => Parameters?.SourceDeviceKey ?? "smu1";
-      set { if (Parameters is not null && !string.IsNullOrWhiteSpace(value) && value != Parameters.SourceDeviceKey) { Parameters.SourceDeviceKey = value; RefreshSourceRanges(); } }
-   }
+   protected override StationSourceRole GetSourceRole(SourceRangeRole role) => SourceRangeSelections.GetLivSourceRole(role);
+   protected override IReadOnlyList<SourceRangeRole> UsedRoles =>
+      [SourceRangeRole.Current, SourceRangeRole.Voltage, SourceRangeRole.Power, SourceRangeRole.Backlight];
    /// <summary>
    /// 获取当前条件引用的档位。
    /// </summary>
@@ -170,8 +168,11 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
    /// <returns>匹配的档位引用；没有可用档位时为 null。</returns>
    protected override InstrumentRange? GetRange(SourceRangeRole role) => role switch
    {
-      SourceRangeRole.Current => Parameters?.CurrentRange, SourceRangeRole.Voltage => Parameters?.VoltageRange,
-      SourceRangeRole.Power => Parameters?.PowerRange, _ => Parameters?.BacklightRange
+      SourceRangeRole.Current => Parameters?.CurrentRange,
+      SourceRangeRole.Voltage => Parameters?.VoltageRange,
+      SourceRangeRole.Power => Parameters?.PowerRange,
+      SourceRangeRole.Backlight => Parameters?.BacklightRange,
+      _ => null
    };
    /// <summary>
    /// 更新当前选择的档位或显示范围。
@@ -231,6 +232,8 @@ public sealed class LivEaScanRowViewModel(LivEaScanCondition settings) : Localiz
 {
    internal LivEaScanCondition Settings { get; private set; } = settings;
    public int Position { get; internal set => SetProperty(ref field, value); }
+   public bool CanMoveUp { get; internal set => SetProperty(ref field, value); }
+   public bool CanMoveDown { get; internal set => SetProperty(ref field, value); }
 
    [LocalizedProperty]
    public string EnabledText => LangService.Instance.GetValue(Settings.Enabled ? "UiYes" : "UiNo");

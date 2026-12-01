@@ -59,6 +59,7 @@ public class MainNavigationModule : IModule
       // View 实例会在 RequestNavigate 到对应名称时由 Prism 创建。
       containerRegistry.RegisterForNavigation<OperationView>();
       containerRegistry.RegisterSingleton<IOperationExecutionFactory, OperationExecutionFactory>();
+      containerRegistry.RegisterSingleton<LineMaterialService>();
       containerRegistry.RegisterForNavigation<TestSettingView>();
       containerRegistry.RegisterSingleton<ViewModels.TestSettingViewModel>();
       containerRegistry.RegisterForNavigation<PlanConfigurationView, ViewModels.PlanConfigurationViewModel>();
@@ -98,6 +99,8 @@ public class SystemNavigationModule : IModule
       containerRegistry.RegisterSingleton<Data.DatabaseConfigurationFile>(() => new Data.DatabaseConfigurationFile());
       containerRegistry.RegisterSingleton<ViewModels.DataBaseViewModel>();
       containerRegistry.RegisterForNavigation<HardwareView>();
+      containerRegistry.RegisterForNavigation<MachineTestSettingsView, ViewModels.MachineTestSettingsViewModel>();
+      containerRegistry.RegisterForNavigation<DataStorageView, ViewModels.DataStorageViewModel>();
    }
 
    /// <summary>
@@ -122,6 +125,7 @@ public class ConditionNavigationModule : IModule
       // 参数设置页下的条件页面通常比较多，也更可能包含复杂控件和数据上下文。
       // 单独拆成按需模块后，只有进入 TestSettingView 并准备导航条件页时才注册这些页面。
       // 这能避免应用启动或只停留在其它主菜单时，为条件页面做不必要的容器注册。
+      containerRegistry.RegisterForNavigation<CommonTestSettingsView, ViewModels.CommonTestSettingsViewModel>();
       containerRegistry.RegisterForNavigation<TestConditionView>();
       containerRegistry.RegisterForNavigation<MeteringConditionView>();
       containerRegistry.RegisterForNavigation<EaConditionView>();
@@ -129,6 +133,7 @@ public class ConditionNavigationModule : IModule
       containerRegistry.RegisterForNavigation<IrVrConditionView>();
       containerRegistry.RegisterForNavigation<ClassificationView>();
       containerRegistry.RegisterForNavigation<SpectralConditionView>();
+      containerRegistry.RegisterForNavigation<DivergenceConditionView>();
       containerRegistry.RegisterForNavigation<TemperatureView>();
       containerRegistry.RegisterForNavigation<QualificationView>();
       containerRegistry.RegisterForNavigation<CurvilinearView>();

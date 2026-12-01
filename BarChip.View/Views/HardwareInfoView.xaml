@@ -46,16 +46,11 @@
                 <Button
                     DockPanel.Dock="Right"
                     HorizontalAlignment="Right"
-                    Style="{StaticResource ButtonSecondary}"
+                    Style="{StaticResource ButtonPanelClose}"
                     Width="28"
                     Height="28"
-                    Padding="7"
-                    Command="{Binding CloseCommand}"
-                    ToolTip="{DynamicResource DbDisabled}">
-                    <Path
-                        Style="{StaticResource DeviceIcon}"
-                        Data="{StaticResource DeviceCloseIcon}" />
-                </Button>
+                    Foreground="{DynamicResource HeaderTextBrush}"
+                    Command="{Binding CloseCommand}" />
                 <StackPanel
                     Orientation="Horizontal">
                     <Path
@@ -104,6 +99,9 @@
                             ItemsSource="{Binding Result.Models}"
                             SelectedItem="{Binding Result.SelectedModel}"
                             DisplayMemberPath="DisplayName" />
+                        <ContentControl
+                            Content="{Binding Result.SelectedSourceMeterModel}"
+                            Style="{StaticResource HardwareChannelCount}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

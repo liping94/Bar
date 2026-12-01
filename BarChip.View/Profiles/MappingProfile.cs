@@ -12,9 +12,19 @@ public class MappingProfile : Profile
     {
         CreateMap<StationInfo, StationInfoBase>()
             .ForMember(d => d.DeviceBindings, o => o.Ignore())
-            .AfterMap((s, d) => d.DeviceBindings = s.DeviceBindings.ToList());
+            .ForMember(d => d.SourceAssignments, o => o.Ignore())
+            .AfterMap((s, d) =>
+            {
+                d.DeviceBindings = s.DeviceBindings.ToList();
+                d.SourceAssignments = s.SourceAssignments.ToList();
+            });
         CreateMap<StationInfoBase, StationInfo>()
             .ForMember(d => d.DeviceBindings, o => o.Ignore())
-            .AfterMap((s, d) => d.DeviceBindings = s.DeviceBindings.ToList());
+            .ForMember(d => d.SourceAssignments, o => o.Ignore())
+            .AfterMap((s, d) =>
+            {
+                d.DeviceBindings = s.DeviceBindings.ToList();
+                d.SourceAssignments = s.SourceAssignments.ToList();
+            });
     }
 }

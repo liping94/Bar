@@ -88,30 +88,6 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="StationHeaderAction" TargetType="Button" BasedOn="{StaticResource StationSecondaryAction}">
-        <Setter Property="Foreground" Value="{DynamicResource HeaderTextBrush}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid>
-                        <Border x:Name="HeaderActionFill" Background="{TemplateBinding Foreground}" Opacity="0.12" CornerRadius="6"/>
-                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.24"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.24"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="HeaderActionFill" Property="Opacity" Value="0.32"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestConditionTextBlockStyle">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="12"/>

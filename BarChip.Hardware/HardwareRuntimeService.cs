@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Core.Interfaces;
 using BarChip.Switches.Interfaces;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;

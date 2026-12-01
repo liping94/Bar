@@ -1,0 +1,311 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.CommonTestSettingsView"
+    d:DataContext="{d:DesignInstance Type=vm:CommonTestSettingsViewModel, IsDesignTimeCreatable=False}"
+    d:DesignWidth="1024"
+    d:DesignHeight="540"
+    mc:Ignorable="d"
+    security:PermissionGate.Code="Test.Parameters.Common">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.Share;component/Styles/Validation.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                x:Key="CommonParameterLabel"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource TestConditionTextBlockStyle}">
+                <Setter Property="Margin" Value="0,6,8,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style
+                x:Key="CommonParameterError"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource InlineValidationMessage}">
+                <Style.Triggers>
+                    <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style
+                x:Key="CommonParameterCard"
+                TargetType="uc:ContainerFrame"
+                BasedOn="{StaticResource TestParameterContainerFrameStyle}">
+                <Setter Property="Width" Value="320" />
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Margin" Value="0,0,8,8" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <WrapPanel>
+            <uc:ContainerFrame
+                Title="{DynamicResource CommonTestDimensions}"
+                Style="{StaticResource CommonParameterCard}">
+                <StackPanel>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestCavityLength}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                DecimalPlaces="2"
+                                Value="{Binding Parameters.ChipCavityLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipCavityLength], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestChipWidth}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                DecimalPlaces="2"
+                                Value="{Binding Parameters.ChipWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipWidth], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestChipThickness}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                DecimalPlaces="2"
+                                Value="{Binding Parameters.ChipThickness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipThickness], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource UiChipsPerBar}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="1"
+                                Maximum="1000"
+                                DecimalPlaces="0"
+                                ToolTip="{DynamicResource CommonTestChipsPerBarHint}"
+                                Value="{Binding ChipsPerBar, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipsPerBar], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </uc:ContainerFrame>
+            <uc:ContainerFrame
+                Title="{DynamicResource CommonTestPositioning}"
+                Style="{StaticResource CommonParameterCard}">
+                <StackPanel>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestChipsPerAlignment}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                Maximum="2147483647"
+                                DecimalPlaces="0"
+                                Value="{Binding Parameters.ChipsPerAlignment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipsPerAlignment], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestFirstChipOffset}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                Maximum="2147483647"
+                                DecimalPlaces="0"
+                                Value="{Binding Parameters.FirstChipMovePixels, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [FirstChipMovePixels], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox
+                        Margin="0,9,0,4"
+                        Content="{DynamicResource CommonTestMarkNg}"
+                        IsChecked="{Binding Parameters.MarkNgChip, Mode=TwoWay}"
+                        Style="{StaticResource CheckBoxDefault}" />
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestNgMarkOffset}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="{x:Static sys:Double.MinValue}"
+                                DecimalPlaces="2"
+                                IsEnabled="{Binding Parameters.MarkNgChip}"
+                                Value="{Binding Parameters.NgMarkOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [NgMarkOffset], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock
+                        Text="{DynamicResource CommonTestNgMarkDirection}"
+                        Foreground="{DynamicResource WarningBrush}"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap"
+                        Margin="0,4,0,0" />
+                </StackPanel>
+            </uc:ContainerFrame>
+            <uc:ContainerFrame
+                Title="{DynamicResource CommonTestVoltageAndLiv}"
+                Style="{StaticResource CommonParameterCard}">
+                <StackPanel>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestMinVoltage}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="{x:Static sys:Double.MinValue}"
+                                DecimalPlaces="2"
+                                Value="{Binding Parameters.ChipVoltageMinimum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipVoltageMinimum], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestMaxVoltage}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="{x:Static sys:Double.MinValue}"
+                                DecimalPlaces="2"
+                                Value="{Binding Parameters.ChipVoltageMaximum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [ChipVoltageMaximum], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox
+                        Margin="0,9,0,4"
+                        Content="{DynamicResource CommonTestEnableLivCheck}"
+                        IsChecked="{Binding Parameters.LivConstantCurrentCheckEnabled, Mode=TwoWay}"
+                        Style="{StaticResource CheckBoxDefault}" />
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestLivCurrent}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="0"
+                                DecimalPlaces="2"
+                                IsEnabled="{Binding Parameters.LivConstantCurrentCheckEnabled}"
+                                Value="{Binding Parameters.LivConstantCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [LivConstantCurrent], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource CommonTestLivNgVoltage}"
+                            Style="{StaticResource CommonParameterLabel}" />
+                        <StackPanel Grid.Column="1">
+                            <hc:NumericUpDown
+                                Style="{StaticResource ParameterNumberInput}"
+                                Minimum="{x:Static sys:Double.MinValue}"
+                                DecimalPlaces="2"
+                                IsEnabled="{Binding Parameters.LivConstantCurrentCheckEnabled}"
+                                Value="{Binding Parameters.LivConstantCurrentNgMaxVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Style="{StaticResource CommonParameterError}"
+                                Text="{Binding [LivConstantCurrentNgMaxVoltage], Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </uc:ContainerFrame>
+        </WrapPanel>
+    </ScrollViewer>
+</UserControl>

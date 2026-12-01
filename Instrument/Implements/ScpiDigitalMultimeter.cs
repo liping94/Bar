@@ -1,4 +1,6 @@
 using System.Globalization;
+using BarChip.Hardware.Core.Implements;
+using BarChip.Hardware.Core.Interfaces;
 using Instrument.Interfaces;
 
 namespace Instrument.Implements;

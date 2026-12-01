@@ -66,7 +66,6 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// 当前扫描次数，从 1 开始。
    /// </summary>
    public int ScanNumber { get; init; } = 1;
-   public string? ScanConditionLabel { get; init; }
    /// <summary>最近实际采集顺序，用于各节点组独立跟随。</summary>
    public long AcquisitionOrder { get; internal set; }
    public OperationChartState AcquisitionState
@@ -163,7 +162,7 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
    { Series = Series, PlotTypes = PlotTypes, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
      NodeName = NodeName, PointId = PointId, PointName = PointName, PointPosition = PointPosition,
-     IsSpectrum = IsSpectrum, OverlapTraces = OverlapTraces, ScanConditionLabel = ScanConditionLabel,
+     IsSpectrum = IsSpectrum, OverlapTraces = OverlapTraces,
      AcquisitionState = AcquisitionState, AcquisitionOrder = AcquisitionOrder, AcquisitionError = AcquisitionError,
      StationName = StationName, StationLabelColor = StationLabelColor,
      ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };

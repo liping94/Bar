@@ -22,5 +22,15 @@ public class HardwareCreationViewModel : BindableBase
 
    public bool UsesModelCatalog => Kind.UsesModelCatalog();
    public IReadOnlyList<HardwareModelDescriptor> Models => HardwareModelCatalog.BuiltIn.ForKind(Kind.ToStationKind());
-   public HardwareModelDescriptor? SelectedModel { get; set => SetProperty(ref field, value); }
+   public HardwareModelDescriptor? SelectedModel
+   {
+      get;
+      set
+      {
+         if (SetProperty(ref field, value))
+            RaisePropertyChanged(nameof(SelectedSourceMeterModel));
+      }
+   }
+
+   public HardwareModelDescriptor? SelectedSourceMeterModel => Kind == HardwareKind.SourceMeter ? SelectedModel : null;
 }

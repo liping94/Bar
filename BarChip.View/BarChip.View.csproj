@@ -34,6 +34,7 @@
     <Folder Include="Constant\" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <PackageReference Include="Prism.Wpf" />
     <PackageReference Include="ScottPlot.WPF" />
     <PackageReference Include="Nodify" />

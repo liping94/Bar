@@ -1,4 +1,3 @@
-using System.Globalization;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
@@ -15,14 +14,10 @@ public static class SourceRangeSelections
     /// 解析工位所绑定的源表设备。
     /// </summary>
     /// <param name="hardware">硬件访问服务。</param>
-    /// <param name="station">工位。</param>
-    /// <param name="key">用于查找或绑定的键。</param>
+    /// <param name="binding">工位用途所绑定的源表。</param>
     /// <returns>工位绑定的源表配置；未找到时为 null。</returns>
-    public static HardwareInfo? Device(HardwareService? hardware, StationCondition? station, string key)
-    {
-        var binding = station?.Info?.DeviceBindings.SingleOrDefault(b => b.Key == key && b.Kind == StationDeviceKinds.SourceMeter);
-        return binding is null ? null : hardware?.Devices.SingleOrDefault(d => d.Id == binding.DeviceId && d.Kind == HardwareKind.SourceMeter);
-    }
+    public static HardwareInfo? Device(HardwareService? hardware, StationDeviceBinding? binding) =>
+        binding is null ? null : hardware?.Devices.SingleOrDefault(d => d.Id == binding.DeviceId && d.Kind == HardwareKind.SourceMeter);
     /// <summary>
     /// 解析源表的型号能力定义。
     /// </summary>
@@ -38,7 +33,7 @@ public static class SourceRangeSelections
     public static IReadOnlyList<ConfiguredSourceRange> Effective(HardwareInfo device)
     {
         if (device.SourceRanges is { } profile) return profile.Entries;
-        // 旧文件保留现有业务候选；不把候选伪装为已验证能力，也不自动写回硬件配置。
+        // 未单独配置时读取型号候选；候选的协议验证状态由驱动声明。
         var model = Model(device);
         return model is null ? Array.Empty<ConfiguredSourceRange>()
             : SourceRangeCapabilities.ForDriver(model.DriverType).Definitions.Select(ConfiguredSourceRange.From).ToArray();
@@ -57,7 +52,7 @@ public static class SourceRangeSelections
         return new((double)range.Value, UnitCatalog.Parse(range.UnitCode).Symbol)
         {
             RangeId = range.Id, ModelId = model?.Id, CapabilityVersion = device.SourceRanges?.CapabilityVersion ?? capabilityVersion,
-            DeviceKey = key, ExactValue = range.Value
+            DeviceKey = key, SourceDeviceId = device.Id, ExactValue = range.Value
         };
     }
     /// <summary>
@@ -72,7 +67,7 @@ public static class SourceRangeSelections
             .OrderBy(r => UnitCatalog.ParseValue(r.Value, r.UnitCode, SourceRangeRoles.Get(role).Quantity).BaseValue).Select(r => Choice(r,device,key)).ToArray();
 
     /// <summary>
-    /// 先保留稳定档位，再按物理量匹配；没有对应量程时采用设备默认档，不猜测相近档位。
+    /// 同一台表优先保留稳定档位，再按物理量匹配；换表后清空旧选择。
     /// </summary>
     /// <param name="device">设备配置。</param>
     /// <param name="key">用于查找或绑定的键。</param>
@@ -81,11 +76,11 @@ public static class SourceRangeSelections
     /// <returns>匹配的档位引用；没有可用档位时为 null。</returns>
     public static InstrumentRange? Reconcile(HardwareInfo? device, string key, SourceRangeRole role, InstrumentRange? previous)
     {
-        if (device is null) return null;
+        if (device is null || previous?.SourceDeviceId != device.Id) return null;
         var ranges = Effective(device).Where(r => r.Enabled && r.Role == role).ToArray();
-        var selected = previous?.ModelId == Model(device)?.Id
-            ? ranges.SingleOrDefault(r => r.Id == previous?.RangeId) : null;
-        if (selected is null && previous is not null)
+        var selected = previous.ModelId == Model(device)?.Id
+            ? ranges.SingleOrDefault(r => r.Id == previous.RangeId) : null;
+        if (selected is null)
         {
             var value = previous with { RangeId = null };
             var equivalent = ranges.Where(r => Matches(value, Choice(r, device, key))).ToArray();
@@ -102,6 +97,7 @@ public static class SourceRangeSelections
     /// <returns>当前档位引用是否匹配目标定义。</returns>
     public static bool Matches(InstrumentRange previous, InstrumentRange candidate)
     {
+        if (previous.SourceDeviceId is { } deviceId && candidate.SourceDeviceId != deviceId) return false;
         if (!string.IsNullOrWhiteSpace(previous.RangeId) &&
             (previous.RangeId != candidate.RangeId || previous.ModelId != candidate.ModelId || previous.DeviceKey != candidate.DeviceKey
                 || previous.CapabilityVersion != candidate.CapabilityVersion)) return false;
@@ -146,27 +142,42 @@ public static class SourceRangeSelections
     /// <returns>条件中各档位的设备键、角色、当前引用及说明。</returns>
     public static IEnumerable<(string Key, SourceRangeRole Role, InstrumentRange? Selection, string Title)> Enumerate(StationCondition station)
     {
+        var ld = station.FindSource(StationSourceRole.LdOutput)?.Binding.Key;
+        var eaKey = station.FindSource(StationSourceRole.EaOutput)?.Binding.Key;
+        var soaKey = station.FindSource(StationSourceRole.SoaOutput)?.Binding.Key;
         if (station.LivCondition is { } liv)
         {
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Current,liv.CurrentRange,Language.LangService.Instance.GetValue("UiLIVCurrent"));
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Voltage,liv.VoltageRange,Language.LangService.Instance.GetValue("UiLIVVoltage"));
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Power,liv.PowerRange,Language.LangService.Instance.GetValue("UiLIVPower"));
-            yield return (liv.SourceDeviceKey,SourceRangeRole.Backlight,liv.BacklightRange,Language.LangService.Instance.GetValue("UiLIVBackPower"));
+            if (ld is not null)
+            {
+                yield return (ld, SourceRangeRole.Current, liv.CurrentRange, Language.LangService.Instance.GetValue("UiLIVCurrent"));
+                yield return (ld, SourceRangeRole.Voltage, liv.VoltageRange, Language.LangService.Instance.GetValue("UiLIVVoltage"));
+            }
+            if (station.FindSource(GetLivSourceRole(SourceRangeRole.Power)) is { } front)
+                yield return (front.Binding.Key, SourceRangeRole.Power, liv.PowerRange, Language.LangService.Instance.GetValue("UiLIVPower"));
+            if (station.FindSource(GetLivSourceRole(SourceRangeRole.Backlight)) is { } back)
+                yield return (back.Binding.Key, SourceRangeRole.Backlight, liv.BacklightRange, Language.LangService.Instance.GetValue("UiLIVBackPower"));
         }
-        if (station.SoaCondition is { } soa)
-            yield return (station.LivCondition?.SourceDeviceKey ?? soa.CurrentRange?.DeviceKey ?? "smu1", SourceRangeRole.Current,
+        if (soaKey is not null && station.SoaCondition is { } soa)
+            yield return (soaKey, SourceRangeRole.Current,
                 soa.CurrentRange, Language.LangService.Instance.GetValue("TsvMenuSoa"));
-        if (station.EaCondition is { } ea)
+        if (eaKey is not null && station.EaCondition is { } ea)
+            yield return (eaKey, SourceRangeRole.Current, ea.CurrentRangeSelection, Language.LangService.Instance.GetValue("UiEACurrent"));
+        if (station.FindSource(GetLivSourceRole(SourceRangeRole.Power)) is { } powerSource)
+            yield return (powerSource.Binding.Key, SourceRangeRole.Power, station.DivergenceCondition.PowerRange,
+                Language.LangService.Instance.GetValue("TsvMenuDivergence"));
+        if (ld is not null && station.IrVrCondition is { } irvr)
         {
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Power,ea.FrontRangeSelection,Language.LangService.Instance.GetValue("UiEAFrontPower"));
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Backlight,ea.BackRangeSelection,Language.LangService.Instance.GetValue("UiEABackPower"));
-            yield return (ea.SourceDeviceKey,SourceRangeRole.Current,ea.CurrentRangeSelection,Language.LangService.Instance.GetValue("UiEACurrent"));
-        }
-        if (station.IrVrCondition is { } irvr)
-        {
-            yield return (irvr.SourceDeviceKey, SourceRangeRole.Current, irvr.IrScan.CurrentRange, "Ir-LD");
-            yield return (irvr.SourceDeviceKey, SourceRangeRole.Current, irvr.VrScan.CurrentRange, "Vr-LD");
-            yield return (irvr.SourceDeviceKey, SourceRangeRole.Voltage, irvr.VrScan.VoltageRange, "Vr-LD");
+            yield return (ld, SourceRangeRole.Current, irvr.IrScan.CurrentRange, "Ir-LD");
+            yield return (ld, SourceRangeRole.Current, irvr.VrScan.CurrentRange, "Vr-LD");
+            yield return (ld, SourceRangeRole.Voltage, irvr.VrScan.VoltageRange, "Vr-LD");
         }
     }
+
+    /// <summary>探测电流档位跟随各自的测量源表，电流和电压档位跟随 LD 输出源表。</summary>
+    internal static StationSourceRole GetLivSourceRole(SourceRangeRole role) => role switch
+    {
+        SourceRangeRole.Power => StationSourceRole.FrontMeasurement,
+        SourceRangeRole.Backlight => StationSourceRole.BackMeasurement,
+        _ => StationSourceRole.LdOutput
+    };
 }

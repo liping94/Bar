@@ -1,8 +1,9 @@
 using System.Diagnostics;
 using System.Text;
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Metadata;
 
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>仪器唯一收发入口；同一物理会话共用锁、接收缓冲和完整操作预算。</summary>
 public abstract class InstrumentBase : IInstrument
@@ -20,7 +21,7 @@ public abstract class InstrumentBase : IInstrument
 
     protected InstrumentBase(InstrumentOption options)
     {
-        Metadata.InstrumentConnectionCapabilities.Validate(GetType(), options);
+      InstrumentConnectionCapabilities.Validate(GetType(), options);
         Communication = CommunicationFactory.Create(options);
     }
 
@@ -150,7 +151,7 @@ public abstract class InstrumentBase : IInstrument
                 _received.Clear();
                 _nativeEnd = false;
             }
-            if (outer && (error is IOException or InvalidDataException or TimeoutException))
+            if (outer && error is IOException or InvalidDataException or TimeoutException)
                 throw new InstrumentCommunicationException("仪器交换失败，响应不可继续使用。", error);
             throw;
         }

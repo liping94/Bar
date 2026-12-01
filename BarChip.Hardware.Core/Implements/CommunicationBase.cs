@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Net.Sockets;
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>统一物理会话的状态、互斥和故障清理。</summary>
 public abstract class CommunicationBase : ICommunication

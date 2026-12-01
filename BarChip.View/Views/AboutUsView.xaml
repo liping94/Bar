@@ -7,44 +7,138 @@
     x:Class="BarChip.View.Views.AboutUsView"
     d:DataContext="{d:DesignInstance Type=vm:AboutUsViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d"
-    d:DesignHeight="450"
-    d:DesignWidth="400"
+    d:DesignHeight="350"
+    d:DesignWidth="480"
+    Width="480"
+    HorizontalAlignment="Center"
+    VerticalAlignment="Center"
+    FontSize="13"
+    Foreground="{DynamicResource TextPrimaryBrush}"
     Background="{DynamicResource SurfaceBrush}"
-    Width="400"
-    Height="450"
-    Style="{StaticResource ShadowUserControl}">
+    Style="{StaticResource ShadowUserControl}"
+    KeyboardNavigation.TabNavigation="Cycle">
     <UserControl.DataContext>
         <vm:AboutUsViewModel />
     </UserControl.DataContext>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition
-                Height="35" />
-            <RowDefinition
-                Height="*" />
-        </Grid.RowDefinitions>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <StackPanel>
         <Border
-            Grid.Row="0"
-            CornerRadius="8 8 0 0 "
-            Background="{DynamicResource HeaderBrush}">
-            <Grid>
+            Style="{StaticResource CompactDialogHeader}"
+            CornerRadius="8,8,0,0">
+            <DockPanel
+                LastChildFill="True">
+                <Button
+                    DockPanel.Dock="Right"
+                    VerticalAlignment="Center"
+                    Command="{Binding CancelCommand}"
+                    Style="{StaticResource ButtonPanelClose}"
+                    Foreground="{DynamicResource HeaderTextBrush}"
+                    ToolTip="{DynamicResource UiCloseEsc}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    HorizontalAlignment="Left"
-                    Margin="10,0,0,0"
+                    FontWeight="SemiBold"
                     Text="{DynamicResource AuvTitle}"
                     Foreground="{DynamicResource HeaderTextBrush}" />
-                <Button
-                    Command="{Binding CancelCommand}"
-                    HorizontalAlignment="Right"
-                    Margin="0 0 8 0"
-                    Style="{StaticResource ButtonDefault}"
-                    Height="25"
-                    Width="25">
-                    <Image
-                        Source="{DynamicResource WindowClose}" />
-                </Button>
-            </Grid>
+            </DockPanel>
         </Border>
-    </Grid>
+        <StackPanel
+            Margin="24,20,24,20">
+            <Border
+                Background="{DynamicResource AccentSoftBrush}"
+                CornerRadius="8"
+                Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="Auto" />
+                        <ColumnDefinition
+                            Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border
+                        Width="46"
+                        Height="46"
+                        Background="{DynamicResource SurfaceBrush}"
+                        CornerRadius="7">
+                        <Image
+                            Width="30"
+                            Height="30"
+                            Source="/BarChip.Share;component/Icons/Icon.ico" />
+                    </Border>
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="14,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="25"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap"
+                        Text="{Binding Info.AppName, Mode=OneWay}"
+                        d:Text="PSS BAR" />
+                </Grid>
+            </Border>
+            <Border
+                Margin="0,12,0,0"
+                Background="{DynamicResource SurfaceAltBrush}"
+                CornerRadius="8"
+                Padding="16,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition
+                            Width="*" />
+                        <ColumnDefinition
+                            Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel
+                        Margin="0,0,12,0">
+                        <TextBlock
+                            Text="{DynamicResource UiSoftwareVersion}"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            TextWrapping="Wrap"
+                            Text="{Binding Info.Version, Mode=OneWay, StringFormat=V{0}, TargetNullValue=—}"
+                            d:Text="V1.0.0.0" />
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1">
+                        <TextBlock
+                            Text="{DynamicResource AuvBuildTime}"
+                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            TextWrapping="Wrap"
+                            Text="{Binding Info.BuildTime, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm}, TargetNullValue=—}"
+                            d:Text="2026-01-01 09:00" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <TextBlock
+                Margin="0,18,0,0"
+                TextWrapping="Wrap"
+                Text="{Binding Info.CopyRight, Mode=OneWay}"
+                d:Text="CopyRight© 武汉普赛斯电子技术有限公司" />
+            <TextBlock
+                Margin="0,5,0,0"
+                FontSize="12"
+                Foreground="{DynamicResource TextSecondaryBrush}"
+                TextWrapping="Wrap"
+                Text="{DynamicResource AuvCopyrightNotice}" />
+            <Button
+                Margin="0,18,0,0"
+                MinWidth="88"
+                Height="34"
+                HorizontalAlignment="Right"
+                IsDefault="True"
+                Content="{DynamicResource Sure}"
+                Command="{Binding SureCommand}"
+                Style="{StaticResource ButtonAccent}" />
+        </StackPanel>
+    </StackPanel>
 </UserControl>

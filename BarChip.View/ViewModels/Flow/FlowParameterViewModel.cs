@@ -20,7 +20,9 @@ public sealed class FlowParameterViewModel : Share.Localization.LocalizedBindabl
     /// <summary>
     /// 描述信息。
     /// </summary>
-    [Language.LocalizedProperty] public string Description => Language.LangService.Instance.TranslateDisplay(Descriptor.Metadata.Description);
+    [Language.LocalizedProperty]
+    public string? Description => string.IsNullOrWhiteSpace(Descriptor.Metadata.Description)
+        ? null : Language.LangService.Instance.TranslateDisplay(Descriptor.Metadata.Description);
     /// <summary>
     /// 是否为布尔类型。
     /// </summary>

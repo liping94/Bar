@@ -1,5 +1,5 @@
-using Instrument.Interfaces;
 using BarChip.Hardware;
+using BarChip.Hardware.Core.Interfaces;
 
 namespace BarChip.View.Models;
 

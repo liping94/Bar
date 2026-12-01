@@ -29,16 +29,10 @@
             Margin="0,0,0,24">
             <Button
                 DockPanel.Dock="Right"
-                Style="{StaticResource ButtonSecondary}"
+                Style="{StaticResource ButtonPanelClose}"
                 Width="28"
                 Height="28"
-                Padding="7"
-                Command="{Binding CloseCommand}"
-                ToolTip="{DynamicResource DbClose}">
-                <Path
-                    Data="{StaticResource DeviceCloseIcon}"
-                    Style="{StaticResource DeviceIcon}" />
-            </Button>
+                Command="{Binding CloseCommand}" />
             <TextBlock
                 Text="{DynamicResource DbAdd}"
                 FontSize="18"

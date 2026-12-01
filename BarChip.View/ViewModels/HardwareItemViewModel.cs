@@ -63,6 +63,8 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
       }
    }
 
+   public HardwareModelDescriptor? SelectedSourceMeterModel => IsSourceMeter ? SelectedModel : null;
+
    /// <summary>
    /// 是否允许选择测试型号。
    /// </summary>
@@ -231,7 +233,8 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    private void Notify()
    {
       foreach (var property in new[] { nameof(IsDirty), nameof(HasSavedConfiguration), nameof(CanEdit),
-         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText), nameof(CanChooseModel), nameof(SelectedModel), nameof(SelectedConnectionMode) })
+         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText),
+         nameof(CanChooseModel), nameof(SelectedModel), nameof(SelectedSourceMeterModel), nameof(SelectedConnectionMode) })
          RaisePropertyChanged(property);
    }
    /// <summary>

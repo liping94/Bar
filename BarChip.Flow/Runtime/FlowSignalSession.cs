@@ -150,7 +150,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
     public IReadOnlyCollection<Guid> RelatedStations(Guid stationId) { lock (_sync) return GetGroup(stationId).Stations.ToArray(); }
     public bool HasInvalidGroups { get { lock (_sync) return _groups.Values.Any(g => g.Error is not null); } }
 
-    /// <summary>依次模式不会并行启动后续工位，提前拒绝必经前缀上明显无法获得的无限等待。</summary>
+    /// <summary>首根 Bar 到达某工位时，下游尚未收到物料；检查首根必经前缀上的无限等待。</summary>
     public void ValidateSequential(IReadOnlyList<Guid> stationOrder)
     {
         lock (_sync)
@@ -164,14 +164,14 @@ public sealed class FlowSignalSession : IFlowSignalSession
                 while (seen.Add(id))
                 {
                     var node = graph.Nodes.Single(n => n.Id == id);
-                    if (node.GetActionId() == WaitSignalAction.Id)
+                    if (node.IsEnabled() && node.GetActionId() == WaitSignalAction.Id)
                     {
                         var address = new FlowSignalAddress(stationId, node.Parameters[nameof(WaitSignalAction.SignalName)]!.Trim());
                         var hasTimeout = int.TryParse(node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.TimeoutMilliseconds)), out var timeout) && timeout > 0;
                         if (!hasTimeout && !possible.Contains(address))
-                            throw new InvalidOperationException($"依次模式无法到达后续工位来提供信号“{DisplayName(address)}”。请检查初始许可、发送位置，或使用独立模式启动协作工位。");
+                            throw new InvalidOperationException($"依次测试的首根 Bar 无法获得信号“{DisplayName(address)}”。请检查初始许可和发送位置。");
                     }
-                    if (node.GetActionId() == PublishSignalAction.Id)
+                    if (node.IsEnabled() && node.GetActionId() == PublishSignalAction.Id)
                         possible.Add(FlowSignalAddress.Parse(node.Parameters[nameof(PublishSignalAction.Target)]!));
                     var edges = graph.Connections.Where(e => e.SourceId == id).ToArray();
                     // 脚本和分支的实际路线由运行结果决定，这里只检查必经的单路前缀。

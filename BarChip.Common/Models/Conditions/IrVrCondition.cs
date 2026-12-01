@@ -9,8 +9,6 @@ public enum IrVrValidationError { IncompleteCondition, InvalidSweepStep, Invalid
 /// <summary>工位的 IRVR 条件。Ir 的设定量为 V，Vr 的设定量为 μA。</summary>
 public sealed class IrVrCondition
 {
-    public string SourceDeviceKey { get; set; } = "smu1";
-
     public IrVrScanCondition IrScan { get; set; } = new()
     {
         Start = -3, Step = 0.1, End = 3, Interval = 2000, Sampling = 1500, Integration = 300

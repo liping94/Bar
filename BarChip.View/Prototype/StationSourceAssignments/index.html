@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工位输入 / 输出通道 · PSS BAR</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 13px/1.5 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      --background: #181818;
+      --header: #141414;
+      --surface: #222;
+      --row: #252525;
+      --input: #303030;
+      --elevated: #3a3a3a;
+      --hover: #434343;
+      --text: #e8e8ea;
+      --secondary: #b5b5b9;
+      --accent: #8cbcf8;
+      --accent-soft: #202c3d;
+      --selected: #25364c;
+      --primary: #2f6fc2;
+      background: var(--background);
+      color: var(--text);
+      accent-color: var(--primary);
+    }
+
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p { margin: 0; }
+    [hidden] { display: none !important; }
+    h1 { font-size: 20px; font-weight: 600; }
+    h2 { font-size: 15px; font-weight: 600; }
+    h3 { font-size: 14px; font-weight: 600; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .muted, small { color: var(--secondary); }
+    code { font: 12px Consolas, monospace; color: var(--accent); }
+
+    .app-header {
+      display: flex; justify-content: space-between; align-items: center;
+      min-height: 42px; padding: 0 20px; background: var(--header);
+    }
+    .app-header strong { letter-spacing: .045em; }
+    .workspace { max-width: 1640px; margin: auto; padding: 12px 20px 28px; }
+    .toolbar, .split-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .toolbar { min-height: 58px; margin-bottom: 6px; }
+    .button {
+      border: 0; border-radius: 5px; min-height: 34px; padding: 0 12px;
+      background: var(--input); white-space: nowrap;
+    }
+    .button:hover:not(:disabled) { background: var(--hover); }
+    .button:disabled { cursor: default; opacity: .48; }
+    .button.primary { min-width: 108px; background: var(--primary); color: white; }
+    .button.primary:hover { background: #3576c4; }
+    .button.compact { min-height: 30px; }
+    .button.remove { color: #ffaeae; }
+    .layout {
+      display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 16px;
+      align-items: start;
+    }
+    .panel { background: var(--surface); border-radius: 8px; }
+    .stations { padding: 14px 12px; }
+    .station-title { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 12px; }
+    .control {
+      width: 100%; min-width: 0; min-height: 36px; padding: 0 10px;
+      border: 0; border-radius: 5px; background: var(--input);
+    }
+    select.control { cursor: pointer; }
+    .control:disabled { cursor: default; color: var(--secondary); }
+    .control::placeholder { color: var(--secondary); }
+    .station-list { display: grid; gap: 4px; margin-top: 10px; }
+    .station, .category {
+      display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 10px;
+      width: 100%; border: 0; border-radius: 5px; background: transparent; text-align: left;
+    }
+    .station:hover, .category:hover { background: var(--input); }
+    button[aria-pressed="true"] { background: var(--selected); color: #deeafb; }
+    button[aria-pressed="true"]:hover { background: #2a405a; }
+    .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--dot, var(--accent)); }
+    .tab-bar { display: flex; align-items: center; gap: 4px; min-height: 42px; padding-bottom: 8px; }
+    .tab { border-radius: 5px; padding: 8px 12px; color: var(--secondary); }
+    .tab.active { background: var(--selected); color: #deeafb; }
+    .basic { padding: 16px 20px; }
+    .general-grid {
+      display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-top: 12px;
+    }
+    .field { display: grid; align-content: start; gap: 5px; min-width: 0; }
+    .field > span, .field > label { color: var(--secondary); }
+    .value { display: flex; align-items: center; }
+    .general-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .general-actions .dot { width: 12px; height: 12px; display: inline-block; margin: 0 4px 0 8px; }
+    .enabled { color: #bfe0c9; }
+    .devices-title { margin: 22px 0 13px; }
+    .devices { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 10px; }
+    .categories { padding: 8px; }
+    .category .count { margin-left: auto; }
+    .category-icon { color: var(--accent); font-size: 18px; line-height: 1; width: 20px; text-align: center; }
+    .device-group { container: station-devices / inline-size; }
+    .group-title { padding: 12px 14px; }
+    .group-title h3 { font-size: 16px; }
+    .device-group-layout { display: grid; gap: 12px; }
+    .device-group-layout:has(> .assignments:not([hidden])) { padding: 0 14px 14px; }
+    .assignments {
+      min-width: 0; padding: 12px 14px 14px; border-radius: 6px;
+      background: var(--accent-soft);
+    }
+    .assignments h3 { color: #d5e7fd; margin-bottom: 6px; }
+    .assignment-table { width: 100%; border-spacing: 0; table-layout: fixed; text-align: left; }
+    .assignment-table th, .assignment-table td { padding: 3px 8px 3px 0; }
+    .assignment-table tr > :last-child { padding-right: 0; }
+    .assignment-table thead th { color: var(--secondary); font-size: 12px; font-weight: 400; }
+    .assignment-table thead th:first-child { width: 112px; }
+    .assignment-table thead th:last-child { width: 31%; }
+    .assignment-table tbody th { font-weight: 500; }
+    .assignments .control { background: #293646; }
+    .assignments .control:hover:not(:disabled) { background: #354459; }
+    .bound-devices { min-width: 0; }
+    .bound-devices:has(+ .assignments:not([hidden])) { background: var(--row); border-radius: 6px; }
+    .bound-device-heading { padding: 8px 10px; flex-wrap: wrap; }
+    .add-list { display: grid; gap: 5px; margin: 0 14px 12px; padding: 8px; background: var(--row); border-radius: 5px; }
+    .add-option { text-align: left; }
+    .device-table {
+      width: 100%; border-spacing: 0 4px; table-layout: fixed; text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .device-table th { background: var(--elevated); color: var(--secondary); font-weight: 600; }
+    .device-table th, .device-table td { padding: 8px 10px; }
+    .device-table th:first-child, .device-table td:first-child { padding-left: 14px; }
+    .device-table th:last-child, .device-table td:last-child { padding-right: 14px; text-align: right; }
+    .device-table td { background: var(--row); height: 64px; }
+    .device-table th:nth-child(1) { width: 35%; }
+    .device-table th:nth-child(2) { width: 34%; }
+    .device-table th:nth-child(3) { width: 17%; }
+    .device-name { display: flex; gap: 9px; align-items: center; }
+    .device-name strong, .device-model strong { display: block; font-size: 14px; }
+    .device-mark {
+      display: grid; place-items: center; width: 34px; height: 34px;
+      border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+      font-size: 20px; flex: none;
+    }
+    .device-status { color: #a3d8ae; }
+    .device-inline-status { display: none; }
+    .empty { padding: 14px; color: var(--secondary); }
+    .parameter-heading { margin: 3px 0 12px; }
+    .parameter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 10px; }
+    .parameter { padding: 14px 16px 16px; }
+    .parameter .split-line { margin-bottom: 10px; flex-wrap: wrap; }
+    .parameter .field + .field { margin-top: 8px; }
+    .range-source { color: var(--accent); }
+    .feedback {
+      position: fixed; z-index: 1; inset: auto 20px 20px auto; margin: 0;
+      padding: 9px 14px; background: var(--selected); border-radius: 5px;
+      box-shadow: 0 4px 18px #0005;
+    }
+    .feedback:empty { display: none; }
+
+    @container station-devices (min-width: 700px) {
+      .device-group-layout:has(> .assignments:not([hidden])) {
+        grid-template-columns: minmax(0, 1.4fr) minmax(310px, 1fr);
+        align-items: start;
+      }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table :is(th, td) { padding-inline: 7px; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table th:first-child { width: 32%; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table th:nth-child(2) { width: 34%; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table th:nth-child(3) { width: 18%; }
+      .bound-devices:has(+ .assignments:not([hidden])) .remove { padding-inline: 6px; }
+    }
+    @container station-devices (700px <= width < 920px) {
+      .assignment-table thead th:first-child { width: 94px; }
+      .assignment-table thead th:last-child { width: 33%; }
+      .assignment-table .control { padding-inline: 6px; }
+      .bound-devices:has(+ .assignments:not([hidden])) :is(.device-mark, .status-cell) { display: none; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-inline-status { display: block; margin-top: 3px; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table th:first-child { width: 39%; }
+      .bound-devices:has(+ .assignments:not([hidden])) .device-table th:nth-child(2) { width: 41%; }
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 170px minmax(0, 1fr); }
+      .devices { grid-template-columns: 145px minmax(0, 1fr); }
+    }
+    @media (max-width: 810px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .station-list, .categories { display: flex; flex-wrap: wrap; }
+      .station, .category { width: auto; }
+      .devices { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 530px) {
+      .workspace { padding-inline: 12px; }
+      .general-grid { grid-template-columns: 1fr 1fr; }
+      .general-grid .field:first-child { grid-column: 1 / -1; }
+      .device-group-layout:has(> .assignments:not([hidden])) { padding-inline: 8px; }
+      .assignments { padding-inline: 9px; }
+      .assignment-table thead th:first-child { width: 76px; }
+      .assignment-table thead th:last-child { width: 35%; }
+      .assignment-table .control { padding-inline: 5px; }
+      .device-mark, .status-cell { display: none; }
+      .device-inline-status { display: block; margin-top: 3px; }
+      .device-table th:nth-child(1) { width: 39%; }
+      .device-table th:nth-child(2) { width: 38%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header"><strong>PSS BAR</strong><small>离线原型</small></header>
+  <main class="workspace">
+    <header class="toolbar">
+      <h1 id="page-title">工位配置</h1>
+      <button class="button primary" id="save">保存全部</button>
+    </header>
+    <div class="layout">
+      <aside class="stations panel">
+        <div class="station-title"><h2>工位列表</h2><small>2</small></div>
+        <input type="search" id="station-search" class="control" placeholder="搜索工位" aria-label="搜索工位">
+        <div id="stations" class="station-list"></div>
+      </aside>
+      <div>
+        <section id="station-page" aria-label="工位设置">
+          <div class="tab-bar"><span class="tab active">工位设置</span><span class="tab">流程配置</span></div>
+          <section class="basic panel">
+            <h2>基本信息</h2>
+            <div class="general-grid">
+              <div class="field"><span>工位名称</span><div class="control value" id="station-name"></div></div>
+              <div class="field"><span>前缀标识</span><div class="control value" id="station-prefix"></div></div>
+              <div class="field"><span>工位索引</span><div class="control value" id="station-index"></div></div>
+            </div>
+            <div class="general-actions">
+              <span class="muted">标签颜色<span class="dot" id="station-color"></span></span>
+              <span class="enabled">✓ 启用工位</span>
+              <button class="button compact" id="open-parameters">编辑测试参数</button>
+            </div>
+          </section>
+          <h2 class="devices-title">工位设备</h2>
+          <div class="devices">
+            <nav class="categories panel" id="categories" aria-label="设备类别"></nav>
+            <section class="panel device-group" aria-labelledby="group-title">
+              <div class="group-title">
+                <h3 id="group-title">源表</h3>
+              </div>
+              <div class="device-group-layout">
+                <div class="bound-devices">
+                  <div class="bound-device-heading split-line" id="bound-device-heading">
+                    <h3>已绑定源表</h3>
+                    <button class="button compact" id="show-add" aria-controls="add-list" aria-expanded="false">＋ 添加源表</button>
+                  </div>
+                  <div class="add-list" id="add-list" hidden></div>
+                  <table class="device-table" id="device-table">
+                    <thead><tr><th scope="col">设备名称</th><th scope="col">型号 / 地址</th><th class="status-cell" scope="col">连接状态</th><th scope="col">操作</th></tr></thead>
+                    <tbody id="device-rows"></tbody>
+                  </table>
+                  <p id="device-empty" class="empty" hidden>未绑定设备</p>
+                </div>
+                <section class="assignments" id="assignments" aria-labelledby="assignment-title">
+                  <h3 id="assignment-title">输入 / 输出通道</h3>
+                  <table class="assignment-table" aria-labelledby="assignment-title">
+                    <thead><tr><th scope="col">输入输出项</th><th scope="col">源表</th><th scope="col">通道</th></tr></thead>
+                    <tbody id="assignment-rows"></tbody>
+                  </table>
+                </section>
+              </div>
+            </section>
+          </div>
+        </section>
+        <section id="parameter-page" aria-label="测试参数" hidden>
+          <div class="parameter-heading"><button class="button compact" id="back">← 返回工位配置</button></div>
+          <div class="parameter-grid" id="parameter-grid"></div>
+        </section>
+      </div>
+    </div>
+    <p class="feedback" id="feedback" role="status"></p>
+  </main>
+  <script>
+    const meters = {
+      a: { name: '源表 01', model: '六通道演示型号', address: '192.168.0.21:5002', channels: [1, 2, 3, 4, 5, 6], current: ['10 mA', '100 mA', '500 mA'], voltage: ['2 V', '10 V'] },
+      b: { name: '源表 02', model: 'PSS 13042', address: '192.168.0.22:5002', channels: [1, 2, 3, 4], current: ['1 mA', '20 mA', '200 mA'], voltage: ['5 V', '20 V'] },
+      c: { name: '源表 03', model: 'Keithley 2602B', address: '192.168.0.23:5025', channels: ['A', 'B'], current: ['100 μA', '1 mA', '10 mA'], voltage: ['6 V', '40 V'] }
+    };
+    const otherDevices = {
+      spectrum: [{ name: '光谱仪 01', model: '光谱仪', address: '192.168.0.31:5000', key: 'osa1' }],
+      optical: [],
+      electrical: [],
+      motion: [],
+      temperature: []
+    };
+    const categories = [
+      ['source', '源表', 'ϟ'], ['spectrum', '光谱仪', '∿'], ['optical', '光开关', '⋈'],
+      ['electrical', '电开关', '⤨'], ['motion', '运动控制器', '✥'], ['temperature', '温控仪', '◉']
+    ];
+    const stationInfo = [
+      { name: '左台', prefix: 'L', color: '#8cbcf8' },
+      { name: '右台', prefix: 'R', color: '#91d1bb' }
+    ];
+    const roles = {
+      ld: { label: 'LD 输出', title: 'LIV', quantities: ['current', 'voltage'] },
+      ea: { label: 'EA 输出', title: 'EA', quantities: ['current'] },
+      front: { label: '前光测量' },
+      back: { label: '背光测量' },
+      divergence: { label: '发散角测量' },
+      soa: { label: 'SOA 输出', title: 'SOA', quantities: ['current'] }
+    };
+    const route = (sourceKey, channel) => ({ sourceKey, channel });
+    const example = [
+      {
+        bindings: [{ meter: 'a', key: 'smu1' }, { meter: 'b', key: 'smu2' }],
+        routes: {
+          ld: route('smu1', 1), ea: route('smu1', 3), front: route('smu1', 4),
+          back: route('smu1', 2), divergence: route('smu1', 5), soa: route('smu1', 6)
+        },
+        ranges: { ld: {}, ea: {}, soa: {} }
+      },
+      {
+        bindings: [{ meter: 'b', key: 'smu1' }, { meter: 'c', key: 'smu2' }],
+        routes: {
+          ld: route('smu1', 1), ea: route('smu2', 'A'), front: route('smu1', 2),
+          back: route('smu1', 4), divergence: route('smu1', 3), soa: route('smu2', 'B')
+        },
+        ranges: { ld: {}, ea: {}, soa: {} }
+      }
+    ];
+    const labels = { current: '电流档位', voltage: '电压档位' };
+    const storageKey = 'bar-station-source-assignments-v2';
+    const $ = id => document.getElementById(id);
+    let draft = structuredClone(example);
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved) && saved.length === stationInfo.length) draft = saved;
+    } catch { /* 浏览器禁止本地存储时直接使用示例。 */ }
+    let stationIndex = 0;
+    let category = 'source';
+    let parametersVisible = false;
+    let feedbackTimeout;
+    const currentStation = () => draft[stationIndex];
+
+    function element(tag, className, label) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (label !== undefined) node.textContent = label;
+      return node;
+    }
+
+    function renderStations() {
+      const query = $('station-search').value.trim();
+      const rows = stationInfo.flatMap((station, index) => {
+        if (!station.name.includes(query)) return [];
+        const button = element('button', 'station');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', index === stationIndex);
+        const dot = element('span', 'dot');
+        dot.style.setProperty('--dot', station.color);
+        button.append(dot, element('span', '', station.name));
+        button.addEventListener('click', () => {
+          stationIndex = index;
+          showAdd(false);
+          render();
+          $('stations').querySelector('[aria-pressed="true"]')?.focus();
+        });
+        return [button];
+      });
+      $('stations').replaceChildren(...rows);
+    }
+
+    function renderCategories() {
+      $('categories').replaceChildren(...categories.map(([id, title, icon]) => {
+        const button = element('button', 'category');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', id === category);
+        const count = id === 'source' ? currentStation().bindings.length : otherDevices[id].length;
+        button.append(element('span', 'category-icon', icon), element('span', '', title), element('small', 'count', count));
+        button.firstChild.setAttribute('aria-hidden', 'true');
+        button.addEventListener('click', () => {
+          category = id;
+          showAdd(false);
+          renderDevices();
+          $('categories').querySelector('[aria-pressed="true"]')?.focus();
+        });
+        return button;
+      }));
+    }
+
+    function renderAssignments() {
+      const station = currentStation();
+      $('assignment-rows').replaceChildren(...Object.entries(roles).map(([role, { label }]) => {
+        const row = element('tr');
+        const title = element('th', '', label);
+        title.scope = 'row';
+        row.append(title);
+        const source = element('select', 'control');
+        source.id = role + '-source';
+        source.setAttribute('aria-label', label + '源表');
+        source.append(
+          new Option(station.bindings.length ? '请选择源表' : '请先添加源表', ''),
+          ...station.bindings.map(({ meter, key }) => new Option(meters[meter].name, key))
+        );
+        source.value = station.routes[role].sourceKey;
+        source.disabled = !station.bindings.length;
+        const channel = element('select', 'control');
+        channel.id = role + '-channel';
+        channel.setAttribute('aria-label', label + '通道');
+        renderChannels(station, role, channel);
+        source.addEventListener('change', () => {
+          assignSource(role, source.value);
+          renderChannels(station, role, channel);
+        });
+        channel.addEventListener('change', () => {
+          const channels = assignedMeter(station, role)?.channels ?? [];
+          station.routes[role].channel = channels.find(value => String(value) === channel.value) ?? null;
+        });
+        row.insertCell().append(source);
+        row.insertCell().append(channel);
+        return row;
+      }));
+    }
+
+    function assignedMeter(station, role) {
+      const binding = station.bindings.find(item => item.key === station.routes[role].sourceKey);
+      return binding && meters[binding.meter];
+    }
+
+    function renderChannels(station, role, select) {
+      const meter = assignedMeter(station, role);
+      const channels = meter?.channels ?? [];
+      select.replaceChildren(
+        new Option(meter ? '请选择通道' : '请先选择源表', ''),
+        ...channels.map(value => new Option(typeof value === 'number' ? 'CH ' + value : value, String(value)))
+      );
+      select.value = String(station.routes[role].channel ?? '');
+      select.disabled = !channels.length;
+    }
+
+    function assignSource(role, key) {
+      const station = currentStation();
+      if (station.routes[role].sourceKey === key) return;
+      station.routes[role] = route(key, null);
+      // 只有更换源表才需要重新选档。同一台表的各路通道共用档位。
+      if (roles[role].quantities) station.ranges[role] = {};
+    }
+
+    function deviceRow(device, key, removable) {
+      const row = element('tr');
+      const name = row.insertCell();
+      const badge = element('span', 'device-mark', category === 'source' ? 'ϟ' : '∿');
+      badge.setAttribute('aria-hidden', 'true');
+      const identity = element('div');
+      identity.append(
+        element('strong', '', device.name),
+        element('code', '', key),
+        element('small', 'device-status device-inline-status', '● 已连接')
+      );
+      const fullName = element('div', 'device-name');
+      fullName.append(badge, identity);
+      name.append(fullName);
+      const model = row.insertCell();
+      model.className = 'device-model';
+      model.append(element('strong', '', device.model), element('small', '', device.address));
+      const status = row.insertCell();
+      status.className = 'status-cell';
+      status.append(element('span', 'device-status', '● 已连接'));
+      const actions = row.insertCell();
+      if (removable) {
+        const remove = element('button', 'button compact remove', '移除');
+        remove.setAttribute('aria-label', '移除' + device.name);
+        remove.addEventListener('click', () => {
+          const station = currentStation();
+          for (const role of Object.keys(roles)) {
+            if (station.routes[role].sourceKey === key) assignSource(role, '');
+          }
+          station.bindings = station.bindings.filter(binding => binding.key !== key);
+          showAdd(false);
+          renderDevices();
+          $('show-add').focus();
+        });
+        actions.append(remove);
+      }
+      return row;
+    }
+
+    function renderDevices() {
+      renderCategories();
+      const isSource = category === 'source';
+      $('group-title').textContent = categories.find(([id]) => id === category)[1];
+      $('assignments').hidden = !isSource;
+      $('bound-device-heading').hidden = !isSource;
+      if (isSource) renderAssignments();
+      const rows = isSource
+        ? currentStation().bindings.map(({ meter, key }) => deviceRow(meters[meter], key, true))
+        : otherDevices[category].map(device => deviceRow(device, device.key, false));
+      $('device-rows').replaceChildren(...rows);
+      $('device-table').hidden = !rows.length;
+      $('device-empty').hidden = rows.length > 0;
+    }
+
+    function showAdd(open) {
+      const list = $('add-list');
+      list.hidden = !open;
+      $('show-add').setAttribute('aria-expanded', open);
+      if (!open) return;
+      const station = currentStation();
+      const available = Object.entries(meters).filter(([meter]) => !station.bindings.some(binding => binding.meter === meter));
+      list.replaceChildren(...available.map(([meter, device]) => {
+        const button = element('button', 'button add-option', device.name + ' · ' + device.model);
+        button.addEventListener('click', () => {
+          let index = 1;
+          while (station.bindings.some(binding => binding.key === 'smu' + index)) index++;
+          station.bindings.push({ meter, key: 'smu' + index });
+          showAdd(false);
+          renderDevices();
+          $('show-add').focus();
+        });
+        return button;
+      }));
+      if (!available.length) list.append(element('small', '', '所有示例源表均已绑定'));
+      list.querySelector('button')?.focus();
+    }
+
+    function renderParameters() {
+      const station = currentStation();
+      const outputRoles = Object.entries(roles).filter(([, details]) => details.quantities);
+      $('parameter-grid').replaceChildren(...outputRoles.map(([role, details]) => {
+        const source = assignedMeter(station, role);
+        const card = element('section', 'parameter panel');
+        const header = element('div', 'split-line');
+        header.append(element('h2', '', details.title), element('span', 'range-source', source?.name ?? '尚未指定源表'));
+        card.append(header);
+        for (const quantity of details.quantities) {
+          const field = element('label', 'field');
+          const select = element('select', 'control');
+          select.id = role + '-' + quantity;
+          const options = source?.[quantity] ?? [];
+          select.append(new Option(source ? '请选择档位' : '请在工位设置选择源表', ''), ...options.map(value => new Option(value, value)));
+          select.value = station.ranges[role][quantity] ?? '';
+          select.disabled = !options.length;
+          select.addEventListener('change', () => { station.ranges[role][quantity] = select.value; });
+          field.append(element('span', '', labels[quantity]), select);
+          card.append(field);
+        }
+        return card;
+      }));
+    }
+
+    function render() {
+      const info = stationInfo[stationIndex];
+      renderStations();
+      $('page-title').textContent = parametersVisible ? '测试参数' : '工位配置';
+      $('station-page').hidden = parametersVisible;
+      $('parameter-page').hidden = !parametersVisible;
+      if (parametersVisible) {
+        renderParameters();
+        return;
+      }
+      $('station-name').textContent = info.name;
+      $('station-prefix').textContent = info.prefix;
+      $('station-index').textContent = stationIndex + 1;
+      $('station-color').style.setProperty('--dot', info.color);
+      renderDevices();
+    }
+
+    function notify(message) {
+      clearTimeout(feedbackTimeout);
+      $('feedback').textContent = message;
+      feedbackTimeout = setTimeout(() => { $('feedback').textContent = ''; }, 3500);
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(draft));
+        notify('演示配置已保存');
+      } catch {
+        notify('浏览器无法保存本地配置');
+      }
+    }
+
+    $('station-search').addEventListener('input', renderStations);
+    $('show-add').addEventListener('click', () => showAdd($('add-list').hidden));
+    $('open-parameters').addEventListener('click', () => {
+      parametersVisible = true;
+      render();
+      $('back').focus();
+    });
+    $('back').addEventListener('click', () => {
+      parametersVisible = false;
+      render();
+      $('open-parameters').focus();
+    });
+    $('save').addEventListener('click', save);
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        save();
+      }
+    });
+    render();
+  </script>
+</body>
+</html>

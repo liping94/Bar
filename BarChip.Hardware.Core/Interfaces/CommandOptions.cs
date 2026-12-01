@@ -1,4 +1,4 @@
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>一次完整交换的总预算，嵌套读写继承外层预算。</summary>
 public sealed record CommandOptions

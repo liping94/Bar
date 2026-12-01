@@ -11,7 +11,7 @@ public sealed record SmuSweepConfiguration(double Start, double Stop, int PointC
 public sealed record SmuTriggerConfiguration
 {
     public int? InputLine { get; init; }
-    public IReadOnlyList<int> OutputLines { get; init; } = Array.Empty<int>();
+    public IReadOnlyList<int> OutputLines { get; init; } = [];
     public TimeSpan OutputPulseWidth { get; init; } = TimeSpan.FromTicks(100);
 }
 
@@ -79,7 +79,7 @@ public sealed record SmuConfiguration
         if (OutputMode == SmuOutputMode.Dc && Sweep is null
             && (Trigger.InputLine.HasValue || Trigger.OutputLines.Count > 0))
             throw new NotSupportedException("固定直流输出未接入触发功能。");
-        return this with { Trigger = Trigger with { OutputLines = Array.AsReadOnly(Trigger.OutputLines.ToArray()) } };
+        return this with { Trigger = Trigger with { OutputLines = Array.AsReadOnly([.. Trigger.OutputLines]) } };
     }
 
     private static void Positive(double value, string name)
@@ -92,5 +92,5 @@ public sealed record SmuReading(double Setpoint, double CurrentAmps, double Volt
 public sealed record SmuResult(string Channel, IReadOnlyList<SmuReading> Points, bool OutputOffConfirmed)
 {
     /// <summary>测量响应的完整文本行，仅移除协议结束符，保留空白和设备原始格式。</summary>
-    public IReadOnlyList<string> RawResponses { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> RawResponses { get; init; } = [];
 }

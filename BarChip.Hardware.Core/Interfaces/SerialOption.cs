@@ -1,7 +1,7 @@
 using System.IO.Ports;
-using Instrument.Implements;
+using BarChip.Hardware.Core.Implements;
 
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>COM 串口直连配置，默认 9600 / 8N1，无流控。</summary>
 public sealed class SerialOption : InstrumentOption

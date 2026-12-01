@@ -48,23 +48,25 @@
             CornerRadius="8"
             Padding="6"
             Margin="0,0,0,8">
-            <StackPanel
-                Orientation="Horizontal">
-                <RadioButton
-                    Content="{DynamicResource TsvMenuPreflight}"
-                    Style="{StaticResource SettingsTab}"
-                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=ProductionPreflightView,Mode=OneWay}"
-                    Command="{Binding NavigateCommand}"
-                    CommandParameter="ProductionPreflightView"
-                    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.ProductionPreflight}" />
-                <RadioButton
-                    Content="{DynamicResource CsvTemplateTitle}"
-                    Style="{StaticResource SettingsTab}"
-                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=CsvTemplateDesignerView,Mode=OneWay}"
-                    Command="{Binding NavigateCommand}"
-                    CommandParameter="CsvTemplateDesignerView"
-                    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.TemplateCsv}" />
-            </StackPanel>
+           <Grid>
+               <StackPanel
+                   Orientation="Horizontal">
+                   <RadioButton
+                       Content="{DynamicResource TsvMenuPreflight}"
+                       Style="{StaticResource SettingsTab}"
+                       IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=ProductionPreflightView,Mode=OneWay}"
+                       Command="{Binding NavigateCommand}"
+                       CommandParameter="ProductionPreflightView"
+                       security:PermissionGate.Code="{x:Static security:ApplicationPermissions.ProductionPreflight}" />
+                   <RadioButton
+                       Content="{DynamicResource CsvTemplateTitle}"
+                       Style="{StaticResource SettingsTab}"
+                       IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=CsvTemplateDesignerView,Mode=OneWay}"
+                       Command="{Binding NavigateCommand}"
+                       CommandParameter="CsvTemplateDesignerView"
+                       security:PermissionGate.Code="{x:Static security:ApplicationPermissions.TemplateCsv}" />
+               </StackPanel>
+            </Grid>
         </Border>
         <ContentControl
             x:Name="PlanContent"

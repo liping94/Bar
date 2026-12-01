@@ -42,7 +42,7 @@ public sealed class DatabaseOptions
             {
                 Provider = DatabaseProvider.SQLite,
                 ConnectionString = "Data Source=" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Pss", "Storage", "ProductionRecords-v1.db")
+                    "Pss", "Storage", "ProductionRecords-v2.db")
             }
         }
     };

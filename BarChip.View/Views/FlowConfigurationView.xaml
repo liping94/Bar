@@ -4,6 +4,7 @@
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:n="https://miroiu.github.io/nodify"
     xmlns:local="clr-namespace:BarChip.View.Views"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -59,8 +60,6 @@
                 x:Key="ToolFit">M2,7 V2 H7 M13,2 H18 V7 M18,13 V18 H13 M7,18 H2 V13 M6,6 H14 V14 H6 Z</Geometry>
             <Geometry
                 x:Key="ToolProperties">M2,4 H18 M2,10 H18 M2,16 H18 M6,1 V7 M14,7 V13 M8,13 V19</Geometry>
-            <Geometry
-                x:Key="ToolClose">M4,4 L16,16 M16,4 L4,16</Geometry>
             <Geometry
                 x:Key="ToolRun">M4,2 L18,10 4,18 Z</Geometry>
             <Geometry
@@ -223,26 +222,23 @@
             </DataTemplate>
             <DataTemplate
                 DataType="{x:Type flowVm:FlowParameterViewModel}">
-                <StackPanel
-                    Margin="0,0,0,16">
+                <DockPanel
+                    Margin="0,8,0,0"
+                    ToolTip="{Binding Description}">
                     <TextBlock
+                        x:Name="ParameterTitle"
+                        DockPanel.Dock="Left"
                         Text="{Binding Title}"
-                        Margin="0,0,0,6"
-                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock
-                        Text="{Binding Description}"
-                        TextWrapping="Wrap"
-                        FontSize="11"
-                        Foreground="{DynamicResource TextSecondaryBrush}"
-                        Margin="0,0,0,5" />
+                        Style="{StaticResource FlowInspectorLabel}" />
                     <ContentControl
-                        Content="{Binding}">
-                        <ContentControl.Style>
-                            <StaticResource
-                                ResourceKey="FlowConfigurationIsBooleanContentControlStyle" />
-                        </ContentControl.Style>
-                    </ContentControl>
-                </StackPanel>
+                        Content="{Binding}"
+                        Style="{StaticResource FlowInspectorParameterEditor}" />
+                </DockPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsBoolean}" Value="True">
+                        <Setter TargetName="ParameterTitle" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -538,10 +534,7 @@
                                     Margin="0,0,0,8">
                                     <Button
                                         DockPanel.Dock="Right"
-                                        Style="{StaticResource FlowToolButton}"
-                                        Height="30"
-                                        Width="30"
-                                        Content="{StaticResource ToolClose}"
+                                        Style="{StaticResource ButtonPanelClose}"
                                         ToolTip="{DynamicResource UiCollapseActionLibrary}"
                                         Command="{Binding CloseLibraryCommand}" />
                                     <TextBlock
@@ -633,6 +626,10 @@
                             HorizontalAlignment="Right"
                             Margin="0,12,12,10"
                             Background="Transparent">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
                             <Grid.RenderTransform>
                                 <TranslateTransform
                                     X="320" />
@@ -642,10 +639,25 @@
                                     ResourceKey="FlowConfigurationPropertiesPanelGridStyle" />
                             </Grid.Style>
                             <Border
+                                Grid.RowSpan="2"
                                 Style="{StaticResource FlowPanelSurface}"
                                 IsHitTestVisible="False" />
+                            <DockPanel
+                                Margin="12,12,12,8">
+                                <Button
+                                    DockPanel.Dock="Right"
+                                    Command="{Binding ClosePropertiesCommand}"
+                                    Style="{StaticResource ButtonPanelClose}"
+                                    ToolTip="{DynamicResource UiCollapsePropertiesPanel}" />
+                                <TextBlock
+                                    Text="{DynamicResource UiNodeProperties}"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    VerticalAlignment="Center" />
+                            </DockPanel>
                             <ScrollViewer
-                                Margin="16"
+                                Grid.Row="1"
+                                Margin="12,0,12,12"
                                 VerticalScrollBarVisibility="Auto"
                                 HorizontalScrollBarVisibility="Disabled">
                                 <ContentControl
@@ -653,52 +665,41 @@
                                     <ContentControl.ContentTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <DockPanel
-                                                    Margin="0,0,0,16">
-                                                    <Button
-                                                        x:Name="ClosePropertiesButton"
-                                                        DockPanel.Dock="Right"
-                                                        ToolTip="{DynamicResource UiCollapsePropertiesPanel}"
-                                                        Style="{StaticResource FlowToolButton}"
-                                                        Width="30"
-                                                        Height="30"
-                                                        Content="{StaticResource ToolClose}"
-                                                        Command="{Binding DataContext.ClosePropertiesCommand,RelativeSource={RelativeSource AncestorType=local:FlowConfigurationView}}" />
-                                                    <TextBlock
-                                                        Text="{DynamicResource UiNodeProperties}"
-                                                        FontSize="15"
-                                                        FontWeight="SemiBold"
-                                                        VerticalAlignment="Center"
-                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                </DockPanel>
-                                                <TextBlock
-                                                    Text="{DynamicResource UiName}"
-                                                    Margin="0,0,0,6"
-                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBox
-                                                    x:Name="NodeName"
-                                                    Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" />
-                                                <TextBlock
-                                                    Text="{Binding Description}"
-                                                    TextWrapping="Wrap"
-                                                    Foreground="{DynamicResource TextSecondaryBrush}"
-                                                    FontSize="12"
-                                                    Margin="0,12,0,18" />
-                                                <StackPanel
-                                                    Visibility="{Binding IsBoundary,Converter={StaticResource FlowVisible}}"
-                                                    Margin="0,0,0,12">
-                                                    <TextBlock
-                                                        Text="{DynamicResource UiHandlerAction}"
-                                                        Margin="0,0,0,6" />
-                                                    <ComboBox
-                                                        x:Name="BoundaryActionSelector"
-                                                        ItemsSource="{Binding BoundaryActions}"
-                                                        DisplayMemberPath="Value"
-                                                        SelectedValuePath="Key"
-                                                        SelectedValue="{Binding BoundaryActionId,Mode=TwoWay}" />
-                                                </StackPanel>
-                                                <ItemsControl
-                                                    ItemsSource="{Binding Parameters}" />
+                                                <Border Style="{StaticResource FlowInspectorSection}">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <TextBlock
+                                                                DockPanel.Dock="Left"
+                                                                Text="{DynamicResource UiName}"
+                                                                Style="{StaticResource FlowInspectorLabel}" />
+                                                            <TextBox
+                                                                Style="{StaticResource FlowInspectorTextBox}"
+                                                                Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" />
+                                                        </DockPanel>
+                                                        <TextBlock
+                                                            Text="{DynamicResource UiChooseAvailableFlowAction}"
+                                                            Visibility="{Binding IsMissing,Converter={StaticResource FlowVisible}}"
+                                                            TextWrapping="Wrap"
+                                                            Foreground="{DynamicResource DangerBrush}"
+                                                            Margin="0,8,0,0" />
+                                                        <DockPanel
+                                                            Margin="0,8,0,0"
+                                                            Visibility="{Binding IsBoundary,Converter={StaticResource FlowVisible}}">
+                                                            <TextBlock
+                                                                DockPanel.Dock="Left"
+                                                                Text="{DynamicResource UiHandlerAction}"
+                                                                Style="{StaticResource FlowInspectorLabel}" />
+                                                            <ComboBox
+                                                                Style="{StaticResource FlowInspectorComboBox}"
+                                                                ItemsSource="{Binding BoundaryActions}"
+                                                                DisplayMemberPath="Value"
+                                                                SelectedValuePath="Key"
+                                                                SelectedValue="{Binding BoundaryActionId,Mode=TwoWay}" />
+                                                        </DockPanel>
+                                                        <ItemsControl
+                                                            ItemsSource="{Binding Parameters}" />
+                                                    </StackPanel>
+                                                </Border>
                                                 <StackPanel
                                                     Margin="0,6,0,14"
                                                     Visibility="{Binding DataContext.HasDeviceUses,RelativeSource={RelativeSource AncestorType=UserControl},Converter={StaticResource FlowVisible}}">
@@ -757,31 +758,35 @@
                                                         TextWrapping="Wrap"
                                                         Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 </StackPanel>
-                                                <StackPanel
+                                                <Border
+                                                    Margin="0,8,0,0"
+                                                    Style="{StaticResource FlowInspectorSection}"
                                                     Visibility="{Binding SupportsScript,Converter={StaticResource FlowVisible}}">
-                                                    <TextBlock
-                                                        Text="{DynamicResource UiExecutionMode}"
-                                                        Margin="0,0,0,6"
-                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                    <ComboBox
-                                                        ItemsSource="{x:Static flowVm:FlowNodeViewModel.Modes}"
-                                                        DisplayMemberPath="Value"
-                                                        SelectedValuePath="Key"
-                                                        SelectedValue="{Binding Mode}" />
-                                                    <Button    Background="{DynamicResource ControlBrush}"
-                                                        x:Name="EditScriptButton"
-                                                        Content="{DynamicResource UiEditCScript}"
-                                                        Margin="0,12,0,0"
-                                                        Style="{StaticResource ButtonDefault}"
-                                                        Width="200"
-                                                        Click="EditScriptClick" />
-                                                    <TextBlock
-                                                        Text="{Binding ExecutionHint}"
-                                                        TextWrapping="Wrap"
-                                                        FontSize="11"
-                                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                                        Margin="0,10,0,0" />
-                                                </StackPanel>
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <TextBlock
+                                                                DockPanel.Dock="Left"
+                                                                Text="{DynamicResource UiExecutionMode}"
+                                                                Style="{StaticResource FlowInspectorLabel}" />
+                                                            <ComboBox
+                                                                Style="{StaticResource FlowInspectorComboBox}"
+                                                                ItemsSource="{x:Static flowVm:FlowNodeViewModel.Modes}"
+                                                                DisplayMemberPath="Value"
+                                                                SelectedValuePath="Key"
+                                                                ToolTip="{Binding ExecutionHint}"
+                                                                SelectedValue="{Binding Mode}" />
+                                                        </DockPanel>
+                                                        <Button
+                                                            Content="{DynamicResource UiEditCScript}"
+                                                            hc:IconElement.Geometry="{StaticResource FlowScriptCodeGeometry}"
+                                                            Foreground="{DynamicResource AccentTextBrush}"
+                                                            Height="32"
+                                                            MaxWidth="Infinity"
+                                                            Margin="0,8,0,0"
+                                                            Style="{StaticResource ButtonSecondary}"
+                                                            Click="EditScriptClick" />
+                                                    </StackPanel>
+                                                </Border>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ContentControl.ContentTemplate>
@@ -814,10 +819,7 @@
                     <DockPanel>
                         <Button
                             DockPanel.Dock="Right"
-                            Style="{StaticResource FlowToolButton}"
-                            Width="28"
-                            Height="28"
-                            Content="{StaticResource ToolClose}"
+                            Style="{StaticResource ButtonPanelClose}"
                             ToolTip="{DynamicResource UiCollapseRunPanelKeepRunning}"
                             Command="{Binding CloseRunPanelCommand}" />
                         <StackPanel

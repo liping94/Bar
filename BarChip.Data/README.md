@@ -78,7 +78,7 @@ await data.EnsureEntityAsync<ResultItem>(createIfMissing: false);
     "Connections": {
       "LocalSqlite": {
         "Provider": "SQLite",
-        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords-v1.db",
+        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords-v2.db",
         "CommandTimeoutSeconds": 30
       },
       "LocalLite": {

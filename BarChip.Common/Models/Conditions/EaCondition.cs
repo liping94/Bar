@@ -72,18 +72,6 @@ public class EaCondition : ObservableConfiguration
    }
 
    /// <summary>
-   /// 所选源表在工位绑定中的键。
-   /// </summary>
-   public string SourceDeviceKey { get; set => SetProperty(ref field, value); } = "smu1";
-   /// <summary>
-   /// 前光功率档位引用。
-   /// </summary>
-   public InstrumentRange? FrontRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(FrontPowerRange)); } }
-   /// <summary>
-   /// 背光功率档位引用。
-   /// </summary>
-   public InstrumentRange? BackRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(BackPowerRange)); } }
-   /// <summary>
    /// 电流档位引用。
    /// </summary>
    public InstrumentRange? CurrentRangeSelection { get; set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(EaCurrentRange)); } }
@@ -123,14 +111,6 @@ public class EaCondition : ObservableConfiguration
    /// 激光器驱动电流。
    /// </summary>
    public double LdCurrent { get; set => SetProperty(ref field, value); } = 50;
-   /// <summary>
-   /// 前光功率量程。
-   /// </summary>
-   [JsonIgnore] public string FrontPowerRange => FrontRangeSelection?.DisplayText ?? "";
-   /// <summary>
-   /// 背光功率量程。
-   /// </summary>
-   [JsonIgnore] public string BackPowerRange => BackRangeSelection?.DisplayText ?? "";
    /// <summary>
    /// EA 电流量程。
    /// </summary>

@@ -318,11 +318,35 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="ContentControl" x:Key="FlowConfigurationIsBooleanContentControlStyle">
+    <Style x:Key="FlowInspectorSection" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+    <Style x:Key="FlowInspectorLabel" TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
+        <Setter Property="Width" Value="96" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style x:Key="FlowInspectorTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="FlowInspectorComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Height" Value="32" />
+    </Style>
+    <Geometry x:Key="FlowScriptCodeGeometry">M 4,5 L 0,9 4,13 5,12 2,9 5,6 Z M 14,5 L 13,6 16,9 13,12 14,13 18,9 Z M 10,3 L 11.4,3.5 8.1,15 6.7,14.6 Z</Geometry>
+    <Style x:Key="FlowInspectorParameterEditor" TargetType="ContentControl">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="ContentTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <TextBox Text="{Binding Value,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
+                    <TextBox
+                        Style="{StaticResource FlowInspectorTextBox}"
+                        Text="{Binding Value,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
                 </DataTemplate>
             </Setter.Value>
         </Setter>
@@ -331,7 +355,10 @@
                 <Setter Property="ContentTemplate">
                     <Setter.Value>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding BooleanValue}" Content="{DynamicResource DbEnabled}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <CheckBox
+                                IsChecked="{Binding BooleanValue}"
+                                Content="{Binding Title}"
+                                MinHeight="26" />
                         </DataTemplate>
                     </Setter.Value>
                 </Setter>
@@ -341,6 +368,7 @@
                     <Setter.Value>
                         <DataTemplate>
                             <ComboBox
+                                Style="{StaticResource FlowInspectorComboBox}"
                                 ItemsSource="{Binding Choices}"
                                 DisplayMemberPath="Value"
                                 SelectedValuePath="Key"

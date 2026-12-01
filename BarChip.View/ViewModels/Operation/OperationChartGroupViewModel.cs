@@ -38,11 +38,10 @@ public sealed class OperationChartGroupViewModel : Share.Localization.LocalizedB
    public string PlotConfigId { get; }
    public string Title { get; }
    public bool IsSpectrum { get; }
-   public string DisplayTitle => SelectedChart.ScanConditionLabel is { } label ? $"{Title} · {label}" : Title;
    public IReadOnlyList<OperationChartViewModel> Charts { get; }
    public IReadOnlyList<int> ScanNumbers { get; }
    public IReadOnlyList<OperationChartPointChoice> Points { get; }
-   public bool HasMultipleScans => ScanNumbers.Count > 1;
+   public bool ShowScanDropdown => ScanNumbers.Count > 1;
    public bool HasMultipleCharts => Charts.Count > 1 || _overlaps.Count > 0;
    public bool ShowPointTabs => IsSpectrum && Points.Count > 1;
    public bool ShowPointDropdown => !IsSpectrum && Points.Count > 1;
@@ -54,7 +53,6 @@ public sealed class OperationChartGroupViewModel : Share.Localization.LocalizedB
          if (!SetProperty(ref _selectedChart, value)) return;
          RaisePropertyChanged(nameof(SelectedScanNumber));
          RaisePropertyChanged(nameof(SelectedPointId));
-         RaisePropertyChanged(nameof(DisplayTitle));
       }
    }
    public int SelectedScanNumber
@@ -62,7 +60,7 @@ public sealed class OperationChartGroupViewModel : Share.Localization.LocalizedB
       get => SelectedChart.ScanNumber;
       set
       {
-         if (value == SelectedScanNumber) return;
+         if (!ShowScanDropdown || value == SelectedScanNumber) return;
          var chart = FindChart(value, SelectedPointId) ?? Charts.FirstOrDefault(c => c.ScanNumber == value);
          if (chart is not null) SelectManually(chart);
       }

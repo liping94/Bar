@@ -35,4 +35,12 @@ public class StationInfoBase : BindableBase
       get;
       set => SetProperty(ref field, value ?? new());
    } = new();
+
+   /// <summary>六种用途中已配置的源表通道，引用工位内的设备绑定。</summary>
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public List<StationSourceAssignment> SourceAssignments
+   {
+      get;
+      set => SetProperty(ref field, value ?? new());
+   } = new();
 }

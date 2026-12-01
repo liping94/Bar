@@ -9,7 +9,7 @@ namespace BarChip.Flow.Actions;
 /// 初始化 LivScanAction 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-[FlowAction(LivScanAction.ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
+[FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
 public class LivScanAction(IStationHardware hardware) : BaseAction
 {
    public const string ActionId = "builtin.liv";
@@ -18,6 +18,9 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
    /// 名称。
    /// </summary>
    public override string Name => "Liv测试";
+
+   [FlowParameter("测试轮次", DefaultValue = 1,Description = "标识第几次Liv测试")]
+   public int Index { get; set; } = 1;
 
 
    /// <summary>
@@ -37,18 +40,12 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
       cancellationToken.ThrowIfCancellationRequested();
 
       var data = context.GetData<OperationRunData>();
-      var eaScan = data.Settings.LivCondition?.GetEnabledEaScans().ElementAtOrDefault(data.ScanNumber - 1);
-      if (eaScan is not null)
-      {
-         var eaState = eaScan.EaBiased ? $"{eaScan.EaVoltage:G} V" : "悬空";
-         context.Log($"LIV 演示第 {data.ScanNumber} 轮，EA {eaState}。");
-      }
       var slim = new LivSimulator(seed: 42);
       var liv = slim.Generate(0, 500, 1);
-      // 单值结果取第一轮；各轮曲线仍按扫描序号独立保存。
-      if (data.ScanNumber == 1) data.Result.Ith = slim.IthMa;
       data.RecordCurrentCurves(liv.Select(p=>p.CurrentMa).ToArray(), [new OperationCurveChannel("voltage", liv.Select(p => p.VoltageV).ToArray()), new OperationCurveChannel("po", liv.Select(p => p.PowerMw).ToArray()),
       new OperationCurveChannel("im",liv.Select(p=>p.MonitorMw).ToArray()),new OperationCurveChannel("se",liv.Select(p=>p.SeWa).ToArray()),new OperationCurveChannel("rd",liv.Select(p=>p.RdOhm).ToArray())]);
+      // 同一颗 Chip 的多个演示节点各自记录曲线，首个已写入的阈值电流供后续判定使用。
+      data.Result.Ith ??= slim.IthMa;
    }
 }
 

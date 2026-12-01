@@ -1,7 +1,7 @@
 using System.Net.Sockets;
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>TCP 字节传输，不假设一次接收就是一条响应。</summary>
 public sealed class TcpCommunication : CommunicationBase

@@ -77,15 +77,9 @@
                         Command="{Binding CloseCommand}"
                         ToolTip="{DynamicResource UiCloseEsc2}"
                         Width="32"
-                        MinHeight="32"
-                        Padding="0"
+                        Height="32"
                         VerticalAlignment="Top"
-                        Style="{StaticResource DialogButton}">
-                        <Path
-                            Data="M1,1 L11,11 M1,11 L11,1"
-                            Stroke="{DynamicResource TextSecondaryBrush}"
-                            StrokeThickness="1.4" />
-                    </Button>
+                        Style="{StaticResource ButtonPanelClose}" />
                 </Grid>
                 <Border
                     Background="{DynamicResource SurfaceAltBrush}"

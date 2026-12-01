@@ -351,7 +351,7 @@
         </Border>
     </DataTemplate>
 
-    <DataTemplate x:Key="StationSelectedDeviceGroup">
+    <DataTemplate x:Key="StationDeviceListPane">
         <Border
             Background="{DynamicResource SurfaceBrush}"
             CornerRadius="8"
@@ -436,5 +436,107 @@
                 </Image>
             </Grid>
         </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="StationSourceAssignmentRow">
+        <Grid
+            Margin="0,3"
+            d:DataContext="{d:DesignInstance Type=vm:StationSourceAssignmentViewModel, IsDesignTimeCreatable=False}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="4*" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Text="{Binding Title}"
+                ToolTip="{Binding Title}"
+                TextTrimming="CharacterEllipsis"
+                VerticalAlignment="Center"
+                Margin="0,0,8,0" />
+            <ComboBox
+                Grid.Column="1"
+                Margin="0,0,8,0"
+                MinHeight="32"
+                ItemsSource="{Binding Sources}"
+                DisplayMemberPath="DisplayText"
+                SelectedItem="{Binding SelectedSource, Mode=TwoWay}"
+                IsEnabled="{Binding CanSelectSource}" />
+            <ComboBox
+                Grid.Column="2"
+                MinHeight="32"
+                ItemsSource="{Binding Channels}"
+                DisplayMemberPath="DisplayText"
+                SelectedItem="{Binding SelectedChannel, Mode=TwoWay, ValidatesOnDataErrors=True}"
+                IsEnabled="{Binding CanSelectChannel}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="StationSourceDeviceGroup">
+        <uc:ResponsivePairPanel
+            StackBelow="820"
+            LeftShare="0.59"
+            Gap="12"
+            d:DataContext="{d:DesignInstance Type=vm:StationDeviceGroupViewModel, IsDesignTimeCreatable=False}">
+            <ContentControl
+                Content="{Binding}"
+                ContentTemplate="{StaticResource StationDeviceListPane}"
+                HorizontalContentAlignment="Stretch"
+                Focusable="False" />
+            <Border
+                Background="{DynamicResource SurfaceBrush}"
+                CornerRadius="8"
+                Padding="14,12"
+                IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=views:StationConfigurationView}}">
+                <StackPanel>
+                    <TextBlock
+                        Text="{DynamicResource UiStationSourceAssignments}"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Margin="0,0,0,12" />
+                    <Grid
+                        Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="4*" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Text="{DynamicResource UiStationSourceRole}"
+                            Style="{StaticResource StationDeviceColumnTitle}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{DynamicResource UiSourceMeter}"
+                            Style="{StaticResource StationDeviceColumnTitle}" />
+                        <TextBlock
+                            Grid.Column="2"
+                            Text="{DynamicResource UiStationSourceChannel}"
+                            Style="{StaticResource StationDeviceColumnTitle}" />
+                    </Grid>
+                    <ItemsControl
+                        ItemsSource="{Binding Owner.SourceAssignments}"
+                        ItemTemplate="{StaticResource StationSourceAssignmentRow}" />
+                </StackPanel>
+            </Border>
+        </uc:ResponsivePairPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="StationSelectedDeviceGroup">
+        <ContentControl
+            Content="{Binding}"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch"
+            Focusable="False"
+            d:DataContext="{d:DesignInstance Type=vm:StationDeviceGroupViewModel, IsDesignTimeCreatable=False}">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="ContentTemplate" Value="{StaticResource StationDeviceListPane}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsSourceMeter}" Value="True">
+                            <Setter Property="ContentTemplate" Value="{StaticResource StationSourceDeviceGroup}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
     </DataTemplate>
 </ResourceDictionary>

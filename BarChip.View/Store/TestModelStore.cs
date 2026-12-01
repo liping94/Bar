@@ -34,7 +34,9 @@ public enum ModelCopyModule
     Temperature = 1 << 12,
     TemplateCsv = 1 << 13,
     IrVr = 1 << 14,
-    Soa = 1 << 15
+    Soa = 1 << 15,
+    Divergence = 1 << 16,
+    CommonTest = 1 << 17
 }
 
 
@@ -67,6 +69,7 @@ public sealed class TestModelStore(string? root = null)
         {
             (nameof(StationTestSettings.LivCondition), ModelCopyModule.Liv),
             (nameof(StationTestSettings.MeteringCondition), ModelCopyModule.Metering),
+            (nameof(StationTestSettings.DivergenceCondition), ModelCopyModule.Divergence),
             (nameof(StationTestSettings.EaCondition), ModelCopyModule.Ea),
             (nameof(StationTestSettings.IrVrCondition), ModelCopyModule.IrVr),
             (nameof(StationTestSettings.SoaCondition), ModelCopyModule.Soa),
@@ -154,7 +157,8 @@ public sealed class TestModelStore(string? root = null)
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv | ModelCopyModule.Metering |
-                ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.IrVr | ModelCopyModule.Soa | ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
+                ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.IrVr | ModelCopyModule.Soa | ModelCopyModule.Divergence |
+                ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
                 modules |= ModelCopyModule.Stations;
             if (source is not null && (modules & ~AvailableModules(source)) != 0)
                 throw new ArgumentException(Language.LangService.Instance.GetValue("UiCopyScopeIncludesUnsavedModulesInTheSourceModel"));
@@ -232,12 +236,13 @@ public sealed class TestModelStore(string? root = null)
     public ModelCopyModule AvailableModules(TestModelPackage package)
     {
         var condition = package.Condition;
-        var modules = ModelCopyModule.Run;
+        var modules = ModelCopyModule.Run | ModelCopyModule.CommonTest;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Stations;
         if (condition.StationConditions.Any(s => s.Info?.DeviceBindings.Count > 0)) modules |= ModelCopyModule.Devices;
         if (condition.StationConditions.Any(s => s.LivCondition is not null)) modules |= ModelCopyModule.Liv;
         if (condition.StationConditions.Any(s => s.MeteringCondition is not null)) modules |= ModelCopyModule.Metering;
         if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
+        if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Divergence;
         if (condition.StationConditions.Any(s => s.EaCondition is not null)) modules |= ModelCopyModule.Ea;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.IrVr;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Soa;
@@ -383,6 +388,8 @@ public sealed class TestModelStore(string? root = null)
         var target = new ProcessCondition();
         if (source is null) return target;
         var detached = ConfigurationSnapshot.Capture(source);
+        if (modules.HasFlag(ModelCopyModule.CommonTest))
+            target.CommonTestSettings = detached.CommonTestSettings;
         if (modules.HasFlag(ModelCopyModule.Run))
         {
             var run = detached.OperationCondition;
@@ -402,7 +409,8 @@ public sealed class TestModelStore(string? root = null)
                 Info = new StationInfo { Description = old.Info?.Description, Prefix = old.Info?.Prefix, Index = old.Info?.Index ?? 0,
                     IsEnabled = old.Info?.IsEnabled ?? true,
                     LabelColor = old.Info?.LabelColor ?? StationLabelColors.ForIndex(0),
-                    DeviceBindings = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.DeviceBindings.ToList() ?? new() : new() }
+                    DeviceBindings = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.DeviceBindings.ToList() ?? new() : new(),
+                    SourceAssignments = modules.HasFlag(ModelCopyModule.Devices) ? old.Info?.SourceAssignments.ToList() ?? new() : new() }
             };
             foreach (var (property, module) in StationModules.Values)
                 if (modules.HasFlag(module))

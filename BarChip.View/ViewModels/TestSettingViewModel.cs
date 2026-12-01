@@ -43,6 +43,7 @@ public partial class TestSettingViewModel(
    private bool _savePromptOpen;
    private long _stationVersion;
    private StationCondition? _configurationStation;
+   private Guid? _lastParameterStationId;
 
    /// <summary>
    /// 工位配置是否存在修改。
@@ -85,8 +86,28 @@ public partial class TestSettingViewModel(
    /// </summary>
    public bool HasStation => CurrentStation is not null;
    public OperationCollection<StationCondition> ParameterStations { get; } = [];
-   public bool HasParameterStation => ParameterTarget is not null;
+   public bool HasParameterContent => IsCommonParametersSelected || ParameterTarget is not null;
    private StationCondition? ParameterTarget => _configurationStation ?? ParameterStation;
+   private bool CanOpenCommonParameters => PermissionSession.Current.CanNavigate(nameof(CommonTestSettingsView));
+
+   public bool IsCommonParametersSelected
+   {
+      get;
+      private set
+      {
+         if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasParameterContent));
+      }
+   }
+
+   [RelayCommand(CanExecute = nameof(CanOpenCommonParameters))]
+   private void OpenCommonParameters()
+   {
+      if (!_initialized || IsCommonParametersSelected) return;
+      _configurationStation = null;
+      IsCommonParametersSelected = true;
+      SynchronizeParameterStations();
+      NavigateSelection();
+   }
 
    public StationCondition? ParameterStation
    {
@@ -94,8 +115,14 @@ public partial class TestSettingViewModel(
       set
       {
          if (!SetProperty(ref field, value) || _changingStations) return;
-         if (value is not null) _configurationStation = null;
-         RaisePropertyChanged(nameof(HasParameterStation));
+         if (value is not null)
+         {
+            _configurationStation = null;
+            _lastParameterStationId = value.Id;
+            IsCommonParametersSelected = false;
+         }
+         RaisePropertyChanged(nameof(HasParameterContent));
+         if (IsCommonParametersSelected) return;
          NavigateSelection();
       }
    }
@@ -110,7 +137,15 @@ public partial class TestSettingViewModel(
       try
       {
          if (!ParameterStations.SequenceEqual(enabled)) ParameterStations.Replace(enabled);
-         if (selected is not null && enabled.Contains(selected))
+         var canOpenStation = PermissionSession.Current.CanNavigate(nameof(ConditionBaseView));
+         IsCommonParametersSelected = CanOpenCommonParameters && (IsCommonParametersSelected ||
+            !canOpenStation || (_configurationStation is null && enabled.Length == 0));
+         if (IsCommonParametersSelected || !canOpenStation)
+         {
+            _configurationStation = null;
+            ParameterStation = null;
+         }
+         else if (selected is not null && enabled.Contains(selected))
          {
             _configurationStation = null;
             ParameterStation = selected;
@@ -118,12 +153,13 @@ public partial class TestSettingViewModel(
          else
          {
             ParameterStation = _configurationStation is null
-               ? enabled.FirstOrDefault(s => s.Id == selection?.StationId) ?? enabled.FirstOrDefault()
+               ? enabled.FirstOrDefault(s => s.Id == (_lastParameterStationId ?? selection?.StationId)) ?? enabled.FirstOrDefault()
                : null;
          }
+         if (ParameterStation is { } station) _lastParameterStationId = station.Id;
       }
       finally { _changingStations = wasChanging; }
-      RaisePropertyChanged(nameof(HasParameterStation));
+      RaisePropertyChanged(nameof(HasParameterContent));
    }
 
    private void OnStationParticipationChanged(object? sender, EventArgs args)
@@ -160,6 +196,8 @@ public partial class TestSettingViewModel(
    /// <param name="args">事件参数。</param>
    private void OnStationConfigurationChanged(object? sender, Store.StationConfigurationChangedEventArgs args)
       => MarkStationChanged();
+
+   private void OnCommonTestSettingsChanged(object? sender, EventArgs args) => MarkStationChanged();
 
    /// <summary>
    /// 是否正在保存。
@@ -213,6 +251,7 @@ public partial class TestSettingViewModel(
             WeakEventManager<AppContext, Store.StationRemovedEventArgs>.AddHandler(
                context, nameof(context.StationRemoved), OnStationRemoved);
             WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
+            WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.CommonTestSettingsChanged), OnCommonTestSettingsChanged);
             Stations = context.Condition!.StationConditions;
             SynchronizeParameterStations();
             CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
@@ -331,7 +370,8 @@ public partial class TestSettingViewModel(
          return;
       if (saved.Description == info.Description && saved.Prefix == info.Prefix && saved.Index == info.Index && saved.LabelColor == info.LabelColor
           && saved.IsEnabled == info.IsEnabled
-          && saved.DeviceBindings.SequenceEqual(info.DeviceBindings))
+          && saved.DeviceBindings.SequenceEqual(info.DeviceBindings)
+          && saved.SourceAssignments.SequenceEqual(info.SourceAssignments))
          return;
       mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
       context.NotifyStationConfigurationChanged(station.Id);
@@ -407,7 +447,7 @@ public partial class TestSettingViewModel(
       Growl.Ask(new GrowlInfo
       {
          Message = LangService.Instance.GetValue("TsvSaveTip"),
-         ConfirmStr = LangService.Instance.GetValue("TsvSure"),
+         ConfirmStr = LangService.Instance.GetValue("TsvSaveData"),
          CancelStr = LangService.Instance.GetValue("TsvCancel"),
          Token = "HomePage",
          ActionBeforeClose = confirmed =>
@@ -461,6 +501,11 @@ public partial class TestSettingViewModel(
       if (!_initialized || !_viewLoaded)
          return;
       moduleLoader.Load(PrismModuleNames.ConditionNavigationModule);
+      if (IsCommonParametersSelected && CanOpenCommonParameters)
+      {
+         NavigatePage(nameof(CommonTestSettingsView), new NavigationParameters());
+         return;
+      }
       if (PermissionSession.Current.CanNavigate(nameof(ConditionBaseView)) && ParameterTarget is { } station)
       {
          NavigatePage(nameof(ConditionBaseView), StationNavigation.For(station.Id, _configurationStation is not null));
@@ -488,6 +533,8 @@ public partial class TestSettingViewModel(
    private void OnAccessChanged(object? sender, EventArgs e)
    {
       AddStationCommand.NotifyCanExecuteChanged(); ModifyStationCommand.NotifyCanExecuteChanged(); DeleteStationCommand.NotifyCanExecuteChanged(); SaveDataCommand.NotifyCanExecuteChanged();
+      OpenCommonParametersCommand.NotifyCanExecuteChanged();
+      if (_initialized) SynchronizeParameterStations();
       if (_viewLoaded) NavigateSelection();
    }
    /// <summary>
@@ -509,6 +556,7 @@ public partial class TestSettingViewModel(
       _configurationStation = null;
       if (navigationContext.Parameters.TryGetValue<Guid>(StationNavigation.StationId, out var id))
       {
+         IsCommonParametersSelected = false;
          _configurationStation = StationNavigation.IsConfigurationEntry(navigationContext.Parameters)
             ? Stations?.FirstOrDefault(s => s.Id == id) : null;
          ParameterStation = ParameterStations.FirstOrDefault(s => s.Id == id);

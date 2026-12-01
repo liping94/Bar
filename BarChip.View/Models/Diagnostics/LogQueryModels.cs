@@ -1,3 +1,4 @@
+using BarChip.Common.Models;
 using BarChip.View.Services.Diagnostics;
 
 namespace BarChip.View.Models.Diagnostics;
@@ -19,7 +20,7 @@ public sealed record LogEvent(LogLocation Location, DateTimeOffset Timestamp, st
     public bool IsFailure => Incident is not null;
 }
 
-public sealed record LogRun(Guid Id, string? BarNo, string State, IReadOnlyDictionary<string, string> Stations);
+public sealed record LogRun(Guid Id, string? BarNo, BarTestRunState State, IReadOnlyDictionary<string, string> Stations);
 
 public sealed record LogQueryResult(IReadOnlyList<LogEvent> Events, IReadOnlyDictionary<Guid, LogRun> Runs,
     IReadOnlyDictionary<string, string> Stations, int SkippedLines, int UnreadableFiles, bool MetadataUnavailable)

@@ -1,6 +1,6 @@
-using Instrument.Implements;
+using BarChip.Hardware.Core.Implements;
 
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>TCP Socket 连接配置。</summary>
 public sealed class LanOption : InstrumentOption

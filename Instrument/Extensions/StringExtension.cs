@@ -1,5 +1,5 @@
 ﻿using System.Globalization;
-using Instrument.Implements;
+using BarChip.Hardware.Core.Implements;
 
 namespace Instrument.Extensions;
 

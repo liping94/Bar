@@ -27,6 +27,8 @@ public sealed record InstrumentRange(
    /// 工位设备绑定键。
    /// </summary>
    public string DeviceKey { get; init; } = "smu1";
+   /// <summary>提供此档位的硬件配置，用于识别工位换表。</summary>
+   public Guid? SourceDeviceId { get; init; }
    /// <summary>
    /// 以十进制文本保存的精确数值。
    /// </summary>

@@ -163,7 +163,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
             {
                 var node = plan.Nodes[nodeId];
                 var metadata = plan.Metadata[nodeId];
-                var scanCount = OperationChartIdentity.ScanCount(node, data.Settings);
+                var scanCount = OperationChartIdentity.ScanCount(node);
                 for (var scan = 1; scan <= scanCount; scan++)
                 {
                     data.BeginAction(node.GetActionId(), node.Id, scan);

@@ -60,6 +60,8 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// 全部设备绑定。
    /// </summary>
    public IEnumerable<StationDeviceBindingViewModel> AllBindings => Groups.SelectMany(g => g.Bindings);
+   public IReadOnlyList<StationSourceAssignmentViewModel> SourceAssignments { get; private set; } = [];
+   private HardwareService? _hardware;
    private Func<string, IReadOnlyList<string>> _references = _ => Array.Empty<string>();
    /// <summary>
    /// 错误说明。
@@ -151,10 +153,12 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    public void Initialize(StationInfoBase draft, HardwareService hardware, Func<string, IReadOnlyList<string>>? references = null)
    {
       Dispose();
+      _hardware = hardware;
       Result = new StationInfoBase
       {
          Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index,
-         LabelColor = draft.LabelColor, IsEnabled = draft.IsEnabled, DeviceBindings = draft.DeviceBindings.ToList()
+         LabelColor = draft.LabelColor, IsEnabled = draft.IsEnabled, DeviceBindings = draft.DeviceBindings.ToList(),
+         SourceAssignments = draft.SourceAssignments.ToList()
       };
       WeakEventManager<RunCoordinator, EventArgs>.AddHandler(
          RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
@@ -162,6 +166,12 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Groups.Clear();
       foreach (var kind in Enum.GetValues<HardwareKind>())
          Groups.Add(new(this, hardware, kind, Result.DeviceBindings));
+      SourceAssignments = Enum.GetValues<StationSourceRole>().Select(role =>
+         new StationSourceAssignmentViewModel(role, draft.SourceAssignments.FirstOrDefault(item => item.Role == role))).ToArray();
+      RefreshSourceAssignments();
+      RaisePropertyChanged(nameof(SourceAssignments));
+      foreach (var assignment in SourceAssignments) assignment.PropertyChanged += AssignmentChanged;
+      WeakEventManager<HardwareService, EventArgs>.AddHandler(hardware, nameof(hardware.CatalogChanged), HardwareCatalogChanged);
       SelectedDeviceGroup = Groups.FirstOrDefault(group => group.Bindings.Count > 0) ?? Groups.FirstOrDefault();
       Result.PropertyChanged += InputChanged;
       foreach (var group in Groups)
@@ -176,6 +186,9 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       if (e.PropertyName is nameof(StationDeviceBindingViewModel.IsReplacing) or nameof(StationDeviceBindingViewModel.IsEditingDetails)) return;
       if (ReferenceEquals(sender, Result) && e.PropertyName == nameof(StationInfoBase.LabelColor)) RefreshLabelColor();
+      if (sender is StationDeviceBindingViewModel &&
+          e.PropertyName is nameof(StationDeviceBindingViewModel.Alias) or nameof(StationDeviceBindingViewModel.DeviceId))
+         RefreshSourceAssignments();
       Changed?.Invoke(this, EventArgs.Empty);
    }
 
@@ -183,8 +196,36 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       if (e.OldItems is not null) foreach (StationDeviceBindingViewModel row in e.OldItems) row.PropertyChanged -= InputChanged;
       if (e.NewItems is not null) foreach (StationDeviceBindingViewModel row in e.NewItems) row.PropertyChanged += InputChanged;
+      if (ReferenceEquals(sender, Groups.FirstOrDefault(group => group.Kind == HardwareKind.SourceMeter)?.Bindings))
+         RefreshSourceAssignments();
       Changed?.Invoke(this, EventArgs.Empty);
    }
+
+   private void AssignmentChanged(object? sender, PropertyChangedEventArgs e)
+   {
+      if (e.PropertyName != nameof(StationSourceAssignmentViewModel.Assignment)) return;
+      ErrorMessage = "";
+      Changed?.Invoke(this, EventArgs.Empty);
+   }
+
+   private void HardwareCatalogChanged(object? sender, EventArgs e)
+   {
+      RefreshSourceAssignments();
+      Changed?.Invoke(this, EventArgs.Empty);
+   }
+
+   private void RefreshSourceAssignments()
+   {
+      if (_hardware is not { } hardware) return;
+      var group = Groups.First(item => item.Kind == HardwareKind.SourceMeter);
+      StationSourceChoice[] sources = [new(null, null, null, null), .. group.Bindings.Select(row =>
+         new StationSourceChoice(row.Id, row.DeviceId, row.Alias,
+            SourceRangeSelections.Model(hardware.Devices.FirstOrDefault(device => device.Id == row.DeviceId))))];
+      foreach (var assignment in SourceAssignments) assignment.RefreshSources(sources);
+   }
+
+   private List<StationSourceAssignment> ReadSourceAssignments() =>
+      SourceAssignments.Select(row => row.Assignment).OfType<StationSourceAssignment>().ToList();
 
    /// <summary>读取页面输入，不修改正在编辑的文本，也不关闭编辑器。</summary>
    internal StationInfoBase ReadDraft() => new()
@@ -192,6 +233,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Description = Result?.Description, Prefix = Result?.Prefix, Index = Result?.Index ?? 0,
       LabelColor = Result?.LabelColor ?? StationLabelColors.ForIndex(0),
       IsEnabled = Result?.IsEnabled ?? true,
+      SourceAssignments = ReadSourceAssignments(),
       DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
          .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList()
    };
@@ -202,6 +244,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       Result.LabelColor = info.LabelColor;
       Result.IsEnabled = info.IsEnabled;
       Result.DeviceBindings = info.DeviceBindings.ToList();
+      Result.SourceAssignments = info.SourceAssignments.ToList();
       foreach (var row in AllBindings)
       {
          var binding = info.DeviceBindings.Single(b => b.Id == row.Id);
@@ -269,10 +312,13 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
             if (row.Key.Trim() != row.OriginalKey.Trim() && References(row.OriginalKey) is { Count: > 0 } used)
                throw new ArgumentException(Language.LangService.Instance.Format("UiKey0IsUsedBy1UpdateTheCalling", row.OriginalKey, string.Join("、", used)));
          }
+         if (SourceAssignments.FirstOrDefault(row => row.NeedsChannel) is { } incomplete)
+            throw new ArgumentException(Language.LangService.Instance.Format("UiStationSourceSelectChannelFor", incomplete.Title));
          info = new()
          {
             Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index,
-            LabelColor = Result.LabelColor, IsEnabled = Result.IsEnabled, DeviceBindings = bindings
+            LabelColor = Result.LabelColor, IsEnabled = Result.IsEnabled, DeviceBindings = bindings,
+            SourceAssignments = ReadSourceAssignments()
          };
       }
       catch (ArgumentException ex) { ErrorMessage = ex.Message; return false; }
@@ -290,6 +336,10 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
       WeakEventManager<RunCoordinator, EventArgs>.RemoveHandler(
          RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
       if (Result is not null) Result.PropertyChanged -= InputChanged;
+      if (_hardware is { } hardware)
+         WeakEventManager<HardwareService, EventArgs>.RemoveHandler(hardware, nameof(hardware.CatalogChanged), HardwareCatalogChanged);
+      _hardware = null;
+      foreach (var assignment in SourceAssignments) assignment.PropertyChanged -= AssignmentChanged;
       foreach (var group in Groups)
       {
          group.Bindings.CollectionChanged -= BindingsChanged;

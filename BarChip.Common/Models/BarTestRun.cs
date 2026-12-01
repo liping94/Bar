@@ -4,6 +4,19 @@ using BarChip.Data.Abstractions;
 
 namespace BarChip.Common.Models;
 
+/// <summary>Bar 测试轮次的生命周期状态。数值写入生产数据库，发布后保持固定。</summary>
+public enum BarTestRunState
+{
+   /// <summary>轮次已开始，尚未结束。</summary>
+   Running = 0,
+   /// <summary>计划内的芯片和工位均已提交结果。</summary>
+   Completed = 1,
+   /// <summary>轮次停止、提前结束或因进程退出而中断。</summary>
+   Interrupted = 2,
+   /// <summary>本轮执行发生故障。</summary>
+   Failed = 3
+}
+
 /// <summary>
 /// 一根 Bar 的一轮测试计划与执行状态；开始测试前保存计划，重测时创建新的实例。
 /// </summary>
@@ -47,8 +60,8 @@ public class BarTestRun
    /// <summary>本轮结束或中断的时间。</summary>
    public DateTimeOffset? EndedAt { get; set; }
 
-   /// <summary>Running、Completed、Interrupted、Failed。</summary>
-   public string State { get; set; } = "Running";
+   /// <summary>本轮执行状态。</summary>
+   public BarTestRunState State { get; set; } = BarTestRunState.Running;
    public bool Simulation { get; set; }
    /// <summary>记录启动时的运行模式，单工位依次运行仍属于整线轮次。</summary>
    public bool? Independent { get; set; }

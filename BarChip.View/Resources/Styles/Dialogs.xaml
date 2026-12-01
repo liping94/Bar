@@ -111,14 +111,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestModelDialogSearchTextBlockStyle">
-        <Setter Property="Visibility" Value="Collapsed"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Search}" Value="">
-                <Setter Property="Visibility" Value="Visible"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestModelDialogErrorTextBlockStyle">
         <Setter Property="Visibility" Value="Visible"/>
         <Style.Triggers>

@@ -13,7 +13,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     /// <summary>
     /// 所属对象。
     /// </summary>
-    internal StationInfoViewModel Owner { get; }
+    public StationInfoViewModel Owner { get; }
     /// <summary>
     /// 种类。
     /// </summary>
@@ -22,6 +22,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     /// 设备种类。
     /// </summary>
     public StationDeviceKinds DeviceKind { get; }
+    public bool IsSourceMeter => Kind == HardwareKind.SourceMeter;
     /// <summary>
     /// 标题。
     /// </summary>

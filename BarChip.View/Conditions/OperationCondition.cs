@@ -50,6 +50,8 @@ public sealed class OperationCondition : BindableBase
    /// </summary>
    public Guid? SelectedMagazineTypeId { get; set; }
 
+   internal MagazineTypeCondition SelectedMagazine => MagazineTypes.Single(t => t.Id == SelectedMagazineTypeId);
+
    /// <summary>
    /// 验证料盒配置；新型号使用默认料盒。
    /// </summary>

@@ -62,14 +62,9 @@
                             </Image>
                         </Button>
                         <Button
-                            Command="{Binding CancelCommand }"
-                            Height="30"
-                            Width="30">
-                            <Image
-                                Source="{DynamicResource WindowClose}"
-                                Height="15"
-                                Width="15" />
-                        </Button>
+                            Command="{Binding CancelCommand}"
+                            Foreground="{DynamicResource HeaderTextBrush}"
+                            Style="{StaticResource ButtonPanelClose}" />
                     </StackPanel>
                     <TextBlock
                         Text="{Binding Title}"

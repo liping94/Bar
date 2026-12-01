@@ -23,6 +23,10 @@ public class StationTestSettings : ObservableConfiguration
     [PointSource(WavelengthDifferenceRule.SourceId, nameof(Conditions.SpectralCondition.WavelengthDifferenceRules))]
     public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
 
+    /// <summary>发散角工作参数、计算条件和远场加电时序。</summary>
+    [JsonProperty(Required = Required.DisallowNull)]
+    public DivergenceCondition DivergenceCondition { get; set; } = new();
+
     /// <summary>LIV 扫描、采样时序和仪表档位。</summary>
     public LivCondition? LivCondition { get; set; } = new();
     /// <summary>EA 扫描、共用采集条件和按工位保存的测点。</summary>
@@ -64,6 +68,8 @@ public class StationTestSettings : ObservableConfiguration
     {
         if (LivCondition?.GetEaScanValidationError() is { })
             throw new InvalidOperationException("LIV 的 EA 扫描轮数或偏置电压无效。");
+        if (DivergenceCondition is null || DivergenceCondition.GetValidationErrors().Any())
+            throw new InvalidOperationException("发散角测试条件包含无效的工作参数、计算条件或加电时序。");
         IrVrCondition.Validate();
         if (SoaCondition is null || SoaCondition.GetValidationError() is { })
             throw new InvalidOperationException("SOA 测试条件包含无效的扫描、计算或定点配置。");

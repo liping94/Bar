@@ -1,0 +1,52 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 陶釉红主题，与 Light.xaml 使用相同的资源键。 -->
+    <!-- 工作区、内容面板、工位分组与浮起区域。 -->
+    <Color x:Key="ThemeBackgroundColor">#F9F5F0</Color>
+    <Color x:Key="ThemeSurfaceColor">#FFFDFA</Color>
+    <Color x:Key="ThemeSurfaceAltColor">#EEE2D8</Color>
+    <Color x:Key="ThemeSurfaceElevatedColor">#E4D4C7</Color>
+    <Color x:Key="ThemeSectionColor">#F9F5F0</Color>
+    <Color x:Key="ThemeSectionHeaderColor">#EEE2D8</Color>
+    <Color x:Key="ThemeControlColor">#E8DBCF</Color>
+    <Color x:Key="ThemeInputColor">#F3EAE2</Color>
+    <Color x:Key="ThemeCheckBoxColor">#806D60</Color>
+    <Color x:Key="ThemeSidebarColor">#F1E9E2</Color>
+    <Color x:Key="ThemeHeaderColor">#FCF9F5</Color>
+    <Color x:Key="ThemeHeaderTextColor">#35271F</Color>
+    <Color x:Key="ThemeHeaderControlColor">#E8DBCF</Color>
+    <Color x:Key="ThemeHeaderControlHoverColor">#E2D2C4</Color>
+    <Color x:Key="ThemeHeaderControlActiveColor">#D9C5B6</Color>
+    <Color x:Key="ThemeBorderColor">#806D60</Color>
+    <Color x:Key="ThemeDividerColor">#E1D3C6</Color>
+    <!-- 主题强调色、按钮状态与文字。 -->
+    <Color x:Key="ThemeAccentColor">#AB4933</Color>
+    <Color x:Key="ThemeAccentHoverColor">#823423</Color>
+    <Color x:Key="ThemeAccentPressedColor">#702B1D</Color>
+    <Color x:Key="ThemeAccentTextColor">#AB4933</Color>
+    <Color x:Key="ThemeTextPrimaryColor">#35271F</Color>
+    <Color x:Key="ThemeTextSecondaryColor">#605247</Color>
+    <Color x:Key="ThemeTextMutedColor">#605247</Color>
+    <Color x:Key="ThemeHoverColor">#14000000</Color>
+    <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
+    <Color x:Key="ThemePopupColor">#FFFDFA</Color>
+    <Color x:Key="ThemeGrowlSurfaceColor">#FFFDFA</Color>
+    <Thickness x:Key="ToolTipBorderThickness">1</Thickness>
+    <Color x:Key="ThemeShadowColor">#000000</Color>
+    <!-- 状态色沿用浅色主题的含义，选中态使用独立底色和前景。 -->
+    <Color x:Key="ThemeDangerColor">#B52E40</Color>
+    <Color x:Key="ThemeSuccessColor">#126B38</Color>
+    <Color x:Key="ThemeWarningColor">#805600</Color>
+    <Color x:Key="ThemeOnAccentColor">#FFFFFF</Color>
+    <Color x:Key="ThemeAccentSoftColor">#FBEEE6</Color>
+    <Color x:Key="ThemeIconColor">#35271F</Color>
+    <Color x:Key="TitleColor">#943D2C</Color>
+    <Color x:Key="ThemeInfoColor">#AB4933</Color>
+    <Color x:Key="ThemeSelectionColor">#FAE6DC</Color>
+    <Color x:Key="ThemeSelectionSurfaceColor">#FAE6DC</Color>
+    <Color x:Key="ThemeSelectionTextColor">#943D2C</Color>
+    <Color x:Key="ThemeTextSelectionColor">#AB4933</Color>
+    <Color x:Key="ThemeCanvasGridColor">#E1D3C6</Color>
+    <Color x:Key="ThemeDiagramLineColor">#806D60</Color>
+</ResourceDictionary>

@@ -114,7 +114,7 @@ App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocument
 
 依次模式包含本任务各工位结果；独立模式只导出当前任务的工位结果，不等待其他任务或借用旧记录。模板中未参与工位的列留空。多个启用的 CSV 节点只选择实际经过的首个；未选分支中的节点不导出。提前结束、停止、测试失败或结束动作失败时不执行 CSV 收尾。
 
-动作库显示名为“CSV 数据导出”，Id 为 `builtin.csv-export`，类名为 `CsvExportAction`。输出使用“文档\PSS BAR\Reports”，文件名带独立标识，复测使用独立文件。导出失败记录日志，生产库保存的轮次与结果保留。试运行经过内置 CSV 节点时记录跳过日志。详见[模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
+动作库显示名为“CSV 数据导出”，Id 为 `builtin.csv-export`，类名为 `CsvExportAction`。导出使用「系统配置 → 数据存储」中已保存的本机目录，启用服务器目录时复制同一份文件。文件名带独立标识，复测使用独立文件。导出失败记录日志，生产库保存的轮次与结果保留。试运行经过内置 CSV 节点时记录跳过日志。详见[模板字段与数据填充](../BarChip.View/模板字段与数据填充说明.md)。
 ### 注册与编写
 
 需要访问工位选择的源表或光谱仪时，参阅 [工位设备与流程开发指南](../docs/工位设备与流程开发指南.md)。其中包含公共接口、项目依赖、Prism 注入、工位快照、双设备独占申请、脚本用法和可编译示例。
@@ -183,7 +183,7 @@ public sealed class RepeatLogAction : IFlowAction
 | --- | --- |
 | `Id`（构造参数） | 唯一稳定标识，例如 `my-product.acquire`，区分大小写。发布后保持不变。 |
 | `Name`（构造参数） | Action 库名称和新节点的默认名称；节点名称可以独立修改。 |
-| `Display` | 用法说明，同时用于库详情、搜索、节点属性和脚本编辑器提示。 |
+| `Display` | 用法说明，用于库详情、搜索、节点图标的悬浮提示和脚本编辑器提示。 |
 | `IconGeometry` | 可选的 WPF 路径数据字符串，由界面以主题色描边，按图标尺寸等比缩放。不是完整 SVG 文档。 |
 | `IconResource` | 可选 PNG 嵌入资源的完整名称，从此 Action 类型所在的程序集加载。 |
 | `Icon` | 兼容原用法：`Clock`、`Log`、`Action`。 |
@@ -215,12 +215,13 @@ public sealed class RepeatLogAction : IFlowAction
 
 | `FlowParameter` 成员 | 作用 |
 | --- | --- |
-| `Title`（构造参数） | 属性栏显示标题，不作为保存键。 |
-| `Description` | 属性输入框旁的说明，可写单位、范围或业务用途。 |
+| `Title`（构造参数） | 属性栏显示标题，布尔参数直接作为复选框文字。保存键使用 C# 属性名。 |
+| `Description` | 参数的悬浮提示，可写单位、范围或业务用途。 |
 | `Order` | 从小到大排列，默认 0；相同顺序按属性名称排列。 |
-| `DefaultValue` | 新节点及缺少该键时使用的默认值；必须与属性初始化值保持一致。扫描不读取实例初始值。 |
-| `Required` | 默认 `false`；为 `true` 时空文本或纯空白无效。不是要求布尔值必须为 true，也不代表数字必须大于零。 |
-| `Minimum` / `Maximum` | 数值的闭区间校验，默认无限制；不应用于字符串、布尔或枚举。 |
+| `DefaultValue` | 新节点及缺少该键时使用的默认值。使用对应常量或可转换的文本，并与属性初始化值保持一致。Action 扫描不读取属性初始化器。 |
+| `Required` | 默认 `false`。必填参数拒绝空文本和纯空白，`false` 和 `0` 都是有效值。 |
+| `Minimum` / `Maximum` | 数值的闭区间校验，默认无限制。 |
+| `OptionsSource` | 使用宿主提供的动态下拉选项。现有 `flow.signals` 用于发送信号动作的目标信号。 |
 
 | C# 类型 | 编辑及转换 |
 | --- | --- |
@@ -230,14 +231,34 @@ public sealed class RepeatLogAction : IFlowAction
 | `bool` | 复选框，默认 false。 |
 | 枚举 | 下拉列表，使用枚举成员名称，默认使用第一个成员；不支持未定义值和组合 Flags。 |
 | `int?`、`double?` 等可空数值 | 留空转换为 null；若设置 Required 则不能留空。 |
+| `bool?`、可空枚举 | 转换允许空值。节点属性里的复选框和下拉框没有显式清空入口。 |
 
-属性转换支持 `Nullable<T>`；当前布尔／枚举控件不提供显式“清空”入口，建议使用非可空 bool／枚举，第三种状态可定义为枚举成员。集合、复杂对象、日期等类型不作为首版可编辑参数。
+节点参数支持表中的类型。集合、复杂对象和日期等类型可以作为 Action 的普通属性使用。仅供运行使用的属性无需加 `[FlowParameter]`。
+
+固定下拉选项用枚举定义。下拉框直接显示枚举成员名称，执行时 Action 收到对应的枚举值。
+
+```csharp
+public enum SamplingMode { Fast, Precise }
+
+// 在 Action 类中声明参数属性。
+[FlowParameter("采样模式", DefaultValue = SamplingMode.Fast, Order = 1)]
+public SamplingMode AcquisitionMode { get; set; } = SamplingMode.Fast;
+```
+
+选项随流程配置变化时，属性用 `string` 保存稳定键，界面显示宿主给出的名称。例如「发送信号」的下拉列表由当前流程和工位提供，配置中保存目标信号的地址。
+
+```csharp
+[FlowParameter("目标信号", Required = true, OptionsSource = "flow.signals")]
+public string Target { get; set; } = "";
+```
+
+`OptionsSource` 对应宿主已接入的来源。扩展动态下拉时，需要在编辑器接入选项提供者，并在执行前校验所保存的键。
 
 C# 特性参数不能直接使用 decimal 常量；decimal 默认值可以写 `DefaultValue = "1.25"`，属性初始化写 `= 1.25m`。枚举默认值使用 `DefaultValue = FlowLogLevel.Information`。对必填字符串可使用空默认值，允许先保存草稿，补齐后再执行。
 
 ### 参数保存与执行
 
-节点按 **C# 属性名** 保存参数键，值保存为文本。输入时校验并显示错误；内置模式执行前再转换成对应类型，创建 Action 实例并调用属性 setter，最后调用 `ExecuteAsync`。因此不要在参数 setter 中启动设备操作。
+节点按 **C# 属性名** 保存参数键，值保存为文本。输入时校验并显示错误。内置模式执行前将参数转换成声明类型，创建 Action 实例并调用属性 setter，最后调用 `ExecuteAsync`。参数 setter 中只做赋值，设备操作放在 `ExecuteAsync` 中。
 
 类特性的 ID 和属性名是配置兼容约定。修改已发布的 ID 或属性名需要自行迁移配置；修改显示名称、标题、说明或图标不需要迁移。缺失 Action 会保留节点并阻止执行，重复 ID 会报告冲突。
 
@@ -343,7 +364,7 @@ Action 通过 FlowAction.PointSource 声明逐点执行，生产执行器从 Ope
 
 快照是本次运行开始时实际测试条件的完整副本，保留派生类型和全部配置字段。运行期间修改界面配置不会改变当前计划，下次启动时重新生成快照和顺序。后续新增有索引的测量来源应复用 `ConditionBaseItem`，无需在执行器增加光谱专用排序或再次按位置查找可编辑集合。
 
-LIV 的轮数与执行顺序由工位 `LivCondition.EaScans` 的启用行决定，没有启用行时执行一次常规 LIV。`OperationChartIdentity.ScanCount` 供执行器和图表共用。LIV 演示按轮保存曲线，单值 `Ith` 取第一轮。接入设备后，在 `LivScanAction` 内通过 `data.ScanNumber` 读取当轮 EA 条件并应用到硬件。
+每个 Chip 到达 LIV 节点时执行一次。需要多次采集时，在流程中配置多个 LIV 节点。各节点用自身 ID 区分曲线，`data.ScanNumber` 在 LIV 节点内为 `1`。业务 Action 或脚本从 `data.Settings.LivCondition?.EaScans` 读取保留表格顺序和停用行的 EA 配置，自行决定使用哪条条件及何时加电。LIV 演示节点分别提交曲线，并在当前 Chip 尚无 `Ith` 时填入演示值。
 
 其它动作可声明 `ActionTimes` 节点参数表示扫描次数（1–5，默认为 1）。生产执行器先循环扫描，再遍历点位，每次调用 Action 只处理当前轮次和点位。运行图表键由 Action、节点、扫描序号和 PointId 共同决定。
 

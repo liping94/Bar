@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Core.Interfaces;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
 

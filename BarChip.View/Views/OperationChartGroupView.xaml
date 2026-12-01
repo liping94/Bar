@@ -109,11 +109,11 @@
                             TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TextLayout}">
-                                    <Setter Property="Text" Value="{Binding DisplayTitle}" />
+                                    <Setter Property="Text" Value="{Binding Title}" />
                                     <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
                                     <Style.Triggers>
                                         <Trigger Property="uc:OperationLayout.HasChartLaneSelector" Value="True">
-                                            <Setter Property="Text" Value="{Binding SelectedChart.ScanConditionLabel, TargetNullValue=''}" />
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                         </Trigger>
                                         <Trigger Property="Text" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -134,7 +134,7 @@
                         Style="{StaticResource OperationChartSelector}"
                         ItemsSource="{Binding ScanNumbers}"
                         SelectedItem="{Binding SelectedScanNumber, Mode=TwoWay}"
-                        Visibility="{Binding HasMultipleScans, Converter={StaticResource OperationChartVisible}}"
+                        Visibility="{Binding ShowScanDropdown, Converter={StaticResource OperationChartVisible}}"
                         ToolTip="{DynamicResource UiChartScan}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>

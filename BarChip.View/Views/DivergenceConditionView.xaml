@@ -1,0 +1,368 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.DivergenceConditionView"
+    d:DataContext="{d:DesignInstance Type=vm:DivergenceConditionViewModel, IsDesignTimeCreatable=False}"
+    d:DesignWidth="1100"
+    d:DesignHeight="650"
+    mc:Ignorable="d"
+    security:PermissionGate.Code="Test.Parameters.Divergence">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.Share;component/Styles/Validation.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                x:Key="DivergenceFieldError"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource InlineValidationMessage}">
+                <Style.Triggers>
+                    <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        IsEnabled="{Binding HasStation}">
+        <WrapPanel>
+            <StackPanel
+                Width="350"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource DivergenceWorkParameters}"
+                    Margin="0,0,0,10"
+                    Padding="10,6"
+                    Style="{StaticResource TestParameterContainerFrameStyle}">
+                    <StackPanel>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergenceTestMode}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <ComboBox
+                                    Style="{StaticResource EaComboBox}"
+                                    SelectedValuePath="Tag"
+                                    SelectedValue="{Binding Parameters.Enabled, Mode=TwoWay}">
+                                    <ComboBoxItem
+                                        Content="{DynamicResource UiOsaTest}">
+                                        <ComboBoxItem.Tag>
+                                            <sys:Boolean>True</sys:Boolean>
+                                        </ComboBoxItem.Tag>
+                                    </ComboBoxItem>
+                                    <ComboBoxItem
+                                        Content="{DynamicResource UiOsaSkipTest}">
+                                        <ComboBoxItem.Tag>
+                                            <sys:Boolean>False</sys:Boolean>
+                                        </ComboBoxItem.Tag>
+                                    </ComboBoxItem>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergenceStartAngle}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="{x:Static sys:Double.MinValue}"
+                                    DecimalPlaces="2"
+                                    Value="{Binding Parameters.StartAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [StartAngle], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergenceEndAngle}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="{x:Static sys:Double.MinValue}"
+                                    DecimalPlaces="2"
+                                    Value="{Binding Parameters.EndAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [EndAngle], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </uc:ContainerFrame>
+                <uc:ContainerFrame
+                    Title="{DynamicResource DivergencePowerTiming}"
+                    Padding="10,6"
+                    Style="{StaticResource TestParameterContainerFrameStyle}">
+                    <StackPanel>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiTimingMode}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <ComboBox
+                                    Style="{StaticResource EaComboBox}"
+                                    SelectedValuePath="Tag"
+                                    SelectedValue="{Binding Parameters.TimingMode, Mode=TwoWay}">
+                                    <ComboBoxItem
+                                        Content="{DynamicResource CalContinuous}"
+                                        Tag="{x:Static conditions:LivTimingMode.Continuous}" />
+                                    <ComboBoxItem
+                                        Content="{DynamicResource CalPulse}"
+                                        Tag="{x:Static conditions:LivTimingMode.Pulse}" />
+                                </ComboBox>
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [TimingMode], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiOsaPulseWidth}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="0"
+                                    DecimalPlaces="2"
+                                    IsEnabled="{Binding Parameters.IsPulse}"
+                                    Value="{Binding Parameters.PulseWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [PulseWidth], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiOsaPulsePeriod}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="0"
+                                    DecimalPlaces="2"
+                                    IsEnabled="{Binding Parameters.IsPulse}"
+                                    Value="{Binding Parameters.PulsePeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [PulsePeriod], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiOsaContinuousPeriod}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="0"
+                                    DecimalPlaces="2"
+                                    IsEnabled="{Binding Parameters.IsContinuous}"
+                                    Value="{Binding Parameters.ContinuousPeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [ContinuousPeriod], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource UiLDCurrentMA}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <DockPanel>
+                                    <CheckBox
+                                        DockPanel.Dock="Left"
+                                        Content="Ith+"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        IsChecked="{Binding Parameters.UseIthOffset, Mode=TwoWay}"
+                                        Style="{StaticResource CheckBoxDefault}" />
+                                    <hc:NumericUpDown
+                                        Style="{StaticResource ParameterNumberInput}"
+                                        Minimum="{x:Static sys:Double.MinValue}"
+                                        DecimalPlaces="2"
+                                        Value="{Binding Parameters.LdCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </DockPanel>
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [LdCurrent], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox
+                                Content="{DynamicResource UiOsaEaVoltage}"
+                                VerticalAlignment="Top"
+                                Margin="0,6,0,0"
+                                IsChecked="{Binding Parameters.EaBiased, Mode=TwoWay}"
+                                Style="{StaticResource CheckBoxDefault}" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="{x:Static sys:Double.MinValue}"
+                                    DecimalPlaces="2"
+                                    IsEnabled="{Binding Parameters.EaBiased}"
+                                    Value="{Binding Parameters.EaVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [EaVoltage], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox
+                                Content="{DynamicResource DivergenceSoaCurrent}"
+                                VerticalAlignment="Top"
+                                Margin="0,6,0,0"
+                                IsChecked="{Binding Parameters.SoaEnabled, Mode=TwoWay}"
+                                Style="{StaticResource CheckBoxDefault}" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="0"
+                                    DecimalPlaces="2"
+                                    IsEnabled="{Binding Parameters.SoaEnabled}"
+                                    Value="{Binding Parameters.SoaCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [SoaCurrent], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergencePowerRange}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <ComboBox
+                                    Style="{StaticResource EaComboBox}"
+                                    ItemsSource="{Binding PowerRanges}"
+                                    DisplayMemberPath="DisplayText"
+                                    SelectedItem="{Binding SelectedPowerRange, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </uc:ContainerFrame>
+            </StackPanel>
+            <StackPanel
+                Width="350"
+                Margin="6"
+                VerticalAlignment="Top">
+                <uc:ContainerFrame
+                    Title="{DynamicResource DivergenceCalculation}"
+                    Padding="10,6"
+                    Style="{StaticResource TestParameterContainerFrameStyle}">
+                    <StackPanel>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergencePeakRatio}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    DecimalPlaces="2"
+                                    Value="{Binding Parameters.PeakPowerRatio, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [PeakPowerRatio], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="148" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="{DynamicResource DivergenceAveragePoints}"
+                                VerticalAlignment="Top"
+                                Margin="0,7,8,0" />
+                            <StackPanel Grid.Column="1">
+                                <hc:NumericUpDown
+                                    Style="{StaticResource ParameterNumberInput}"
+                                    Minimum="1"
+                                Maximum="2147483647"
+                                    Value="{Binding Parameters.MovingAveragePoints, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock
+                                    Style="{StaticResource DivergenceFieldError}"
+                                    Text="{Binding [MovingAveragePoints], Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </uc:ContainerFrame>
+            </StackPanel>
+        </WrapPanel>
+    </ScrollViewer>
+</UserControl>

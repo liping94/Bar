@@ -23,7 +23,8 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
             await _database.EnsureEntityAsync<ResultItem>().ConfigureAwait(false);
             // 上次进程中断的轮次保留完整计划和已提交结果，不能当成完整生产轮次。
             await _database.ExecuteAsync(session => session.GetRepository<BarTestRun>().UpdateWhere(
-                r => r.State == "Running", r => new BarTestRun { State = "Interrupted" }), true).ConfigureAwait(false);
+                r => r.State == BarTestRunState.Running,
+                r => new BarTestRun { State = BarTestRunState.Interrupted }), true).ConfigureAwait(false);
             _ready = true;
         }
         finally { _initialization.Release(); }
@@ -32,7 +33,7 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
     public async Task BeginAsync(BarTestRun run)
     {
         run = run.Snapshot();
-        if (run.Id == Guid.Empty || run.BarId == Guid.Empty || run.StartedAt is null || run.State != "Running" || run.ExpectedChips.Count == 0 || run.ExpectedStations.Count == 0
+        if (run.Id == Guid.Empty || run.BarId == Guid.Empty || run.StartedAt is null || run.State != BarTestRunState.Running || run.ExpectedChips.Count == 0 || run.ExpectedStations.Count == 0
             || run.ExpectedChips.Any(c => c.ChipNumber < 1 || string.IsNullOrWhiteSpace(c.ChipId)) || run.ExpectedStations.Any(s => s.StationId == Guid.Empty)
             || run.ExpectedChips.Select(c => c.ChipNumber).Distinct().Count() != run.ExpectedChips.Count
             || run.ExpectedStations.Select(s => s.StationId).Distinct().Count() != run.ExpectedStations.Count)
@@ -89,10 +90,10 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
         }
     }
 
-    public async Task FinishAsync(BarTestRun run, string state)
+    public async Task FinishAsync(BarTestRun run, BarTestRunState state)
     {
-        if (state is not ("Completed" or "Interrupted" or "Failed"))
-            throw new ArgumentException("轮次只能结束为 Completed、Interrupted 或 Failed。", nameof(state));
+        if (state is not (BarTestRunState.Completed or BarTestRunState.Interrupted or BarTestRunState.Failed))
+            throw new ArgumentException("轮次只能结束为已完成、已中断或失败。", nameof(state));
         await InitializeAsync().ConfigureAwait(false);
         await _writeGate.WaitAsync().ConfigureAwait(false);
         try
@@ -102,12 +103,12 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
             {
                 var runs = session.GetRepository<BarTestRun>();
                 var plan = runs.GetById(run.Id) ?? throw new InvalidOperationException("测试轮次不存在。");
-                if (plan.State != "Running")
+                if (plan.State != BarTestRunState.Running)
                 {
                     if (plan.State == state) return plan;
                     throw new InvalidOperationException("测试轮次已经结束，不能改变结论。");
                 }
-                if (state == "Completed")
+                if (state == BarTestRunState.Completed)
                 {
                     var results = session.GetRepository<ResultItem>().Query(new() { Predicate = r => r.TestRunId == run.Id });
                     var completed = results.Select(r => (r.ChipNumber, r.StationId)).ToHashSet();

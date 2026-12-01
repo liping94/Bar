@@ -9,7 +9,10 @@ namespace BarChip.View.Services.Appearance;
 public enum ThemeMode
 {
     Dark,
-    Light
+    Light,
+    Obsidian,
+    SeaGlass,
+    Terracotta
 }
 
 /// <summary>
@@ -57,13 +60,16 @@ public sealed class ThemeService : BindableBase
             {
                 saved = await LocalStorage.Instance.GetAsync<string>(_storageKey);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 Trace.TraceWarning(Language.LangService.Instance.GetValue("UiFailedToReadThemePreferenceUsingTheDefaultDark"));
             }
 
-            await Application.Current.Dispatcher.InvokeAsync(() =>
-                ApplyTheme(saved == nameof(ThemeMode.Light) ? ThemeMode.Light : ThemeMode.Dark));
+            // 按保存的主题名称恢复，未知或无法识别的值仍使用默认深色。
+            var theme = Enum.TryParse<ThemeMode>(saved, out var parsed) && Enum.GetName(parsed) == saved
+                ? parsed
+                : ThemeMode.Dark;
+            await Application.Current.Dispatcher.InvokeAsync(() => ApplyTheme(theme));
         }
         finally
         {
@@ -78,7 +84,7 @@ public sealed class ThemeService : BindableBase
     /// <returns>主题已应用时，返回偏好是否成功保存；保存失败不撤销当前视觉效果。</returns>
     public async Task<bool> SetThemeAsync(ThemeMode theme)
     {
-        if (theme is not (ThemeMode.Dark or ThemeMode.Light))
+        if (!Enum.IsDefined(theme))
             throw new ArgumentOutOfRangeException(nameof(theme));
 
         await _gate.WaitAsync();
@@ -114,8 +120,8 @@ public sealed class ThemeService : BindableBase
         var dictionaries = resources.MergedDictionaries;
         var skin = dictionaries.Single(dictionary => HasSource(dictionary, "/Themes/SkinDark.xaml")
                                                      || HasSource(dictionary, "/Themes/SkinDefault.xaml"));
-        var palette = dictionaries.Single(dictionary => HasSource(dictionary, "/Themes/Dark.xaml")
-                                                        || HasSource(dictionary, "/Themes/Light.xaml"));
+        var palette = dictionaries.Single(dictionary => dictionary.Source?.OriginalString
+            .Contains("/BarChip.Share;component/Themes/", StringComparison.OrdinalIgnoreCase) == true);
         var settings = dictionaries.Single(dictionary => HasSource(dictionary, "/Styles/Setting.xaml"));
         var images = dictionaries.Single(dictionary => HasSource(dictionary, "/DrawingImages.xaml"));
         // 先完整加载，再在同一次 UI 调度内替换指定位置，避免半套资源或不断追加字典。

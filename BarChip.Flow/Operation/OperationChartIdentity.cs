@@ -1,5 +1,3 @@
-using BarChip.Common.Models;
-using BarChip.Common.Models.Conditions;
 using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using System.Globalization;
@@ -22,14 +20,11 @@ public static class OperationChartIdentity
     public static string Create(string actionId, Guid nodeId, int scanNumber = 1, Guid? pointId = null)
         => $"{actionId}:{nodeId:N}:{scanNumber}" + (pointId.HasValue ? $":{pointId:N}" : "");
 
-    /// <summary>为 LIV 节点取工位启用的 EA 条件，空集合表示一次常规扫描。</summary>
-    public static LivEaScanCondition[]? LivEaScans(FlowNode node, StationTestSettings? settings)
-        => node.GetActionId() == LivScanAction.ActionId ? settings?.LivCondition?.GetEnabledEaScans() ?? [] : null;
-
     /// <summary>图表和执行器共用的扫描轮数，至少为 1。</summary>
-    public static int ScanCount(FlowNode node, StationTestSettings? settings)
+    public static int ScanCount(FlowNode node)
     {
-        if (LivEaScans(node, settings) is { } eaScans) return Math.Max(1, eaScans.Length);
+        // 每个 LIV 节点对应一次采集，流程中的节点决定执行几次 LIV。
+        if (node.GetActionId() == LivScanAction.ActionId) return 1;
         var text = node.Parameters?.GetValueOrDefault("ActionTimes");
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 5)

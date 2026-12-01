@@ -53,20 +53,6 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
     public int IrCount => _rows.Count(row => row.Point.Type == IrVrTestType.Ir);
     public int VrCount => AllCount - IrCount;
 
-    public IReadOnlyList<StationDeviceBinding> SourceDevices { get; private set; } = [];
-    public bool HasSourceChoice => SourceDevices.Count > 1;
-    public string? SourceDeviceKey
-    {
-        get => Condition?.SourceDeviceKey;
-        set
-        {
-            if (_refreshingRanges || Condition is not { } condition || value is null || value == condition.SourceDeviceKey
-                || !SourceDevices.Any(device => device.Key == value)) return;
-            condition.SourceDeviceKey = value;
-            NotifyChanged();
-        }
-    }
-
     public bool IsPointEditorOpen
     {
         get;
@@ -371,13 +357,9 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
         try
         {
             if (_context.SynchronizeSourceRanges(Station)) NotifyChanged();
-            SourceDevices = Station?.Info?.DeviceBindings.Where(binding => binding.Kind == StationDeviceKinds.SourceMeter).ToArray() ?? [];
-            RaisePropertyChanged(nameof(SourceDevices));
-            RaisePropertyChanged(nameof(HasSourceChoice));
-            RaisePropertyChanged(nameof(SourceDeviceKey));
-
-            var key = SourceDeviceKey ?? "smu1";
-            var device = SourceRangeSelections.Device(_hardware, Station, key);
+            var binding = Station?.FindSource(StationSourceRole.LdOutput)?.Binding;
+            var device = SourceRangeSelections.Device(_hardware, binding);
+            var key = binding?.Key ?? "";
             var current = SourceRangeSelections.Choices(device, key, SourceRangeRole.Current);
             var voltage = SourceRangeSelections.Choices(device, key, SourceRangeRole.Voltage);
             IrScan?.SetRanges(current, []);

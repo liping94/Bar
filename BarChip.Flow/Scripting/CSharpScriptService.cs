@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Core.Interfaces;
 using BarChip.Switches.Interfaces;
 using Instrument.Interfaces;
 using Spectrometer.Interfaces;
@@ -109,7 +110,8 @@ public sealed class CSharpScriptService
                 .Concat(references).Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location)).Distinct())
             .WithImports("System", "System.Collections.Generic", "System.Linq", "System.Threading", "System.Threading.Tasks", "FlowEngine",
                 "BarChip.Flow.Operation", "BarChip.Common.Models", "BarChip.Common.Enums",
-                "BarChip.Hardware.Abstractions", "BarChip.Switches.Interfaces", "Instrument.Interfaces", "Spectrometer.Interfaces", "TcpCommunication");
+                "BarChip.Hardware.Abstractions", "BarChip.Hardware.Core.Interfaces", "BarChip.Switches.Interfaces",
+                "Instrument.Interfaces", "Spectrometer.Interfaces", "TcpCommunication");
     }
 
     /// <summary>

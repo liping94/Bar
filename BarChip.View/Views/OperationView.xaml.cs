@@ -266,10 +266,7 @@ namespace BarChip.View.Views
       {
          base.OnPropertyChanged(e);
          if (e.Property == OperationLayout.IsCompactProperty && e.NewValue is false && DataContext is OperationViewModel page)
-         {
-            if (page.IsMagazineExpanded) page.ToggleMagazineCommand.Execute(null);
-            if (page.DockTab == 2) page.DockTab = 0;
-         }
+            page.RestoreWideDock();
       }
    }
 }

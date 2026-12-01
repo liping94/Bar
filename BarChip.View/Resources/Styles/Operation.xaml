@@ -33,7 +33,7 @@
     <controls:TemperatureReadingBrushConverter x:Key="TemperatureReadingBrush"/>
     <Style BasedOn="{StaticResource TextLayout}" x:Key="StationTemperatureValue" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Consolas"/>
-        <Setter Property="FontSize" Value="22"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Foreground">
             <Setter.Value>
@@ -49,48 +49,37 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" x:Key="StationTemperatureStatus" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.InRange}">
-                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.BelowRange}">
-                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.AboveRange}">
-                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.InvalidConfiguration}">
-                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <Style x:Key="StationTemperatureIndicator" TargetType="Path">
-        <Setter Property="Width" Value="10"/>
-        <Setter Property="Height" Value="10"/>
-        <Setter Property="Margin" Value="0,0,3,0"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="StrokeThickness" Value="1.2"/>
-        <Setter Property="StrokeStartLineCap" Value="Round"/>
-        <Setter Property="StrokeEndLineCap" Value="Round"/>
-        <Setter Property="Data" Value="{x:Null}"/>
+        <Setter Property="Width" Value="10" />
+        <Setter Property="Height" Value="10" />
+        <Setter Property="Margin" Value="0,0,3,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="StrokeThickness" Value="1.2" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
         <Style.Triggers>
+            <DataTrigger Binding="{Binding Temperature.HasReading}" Value="False">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.InRange}">
-                <Setter Property="Data" Value="M 1,5 L 4,8 L 9,2"/>
+                <Setter Property="Data" Value="M 1,5 L 4,8 L 9,2" />
+                <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.BelowRange}">
-                <Setter Property="Data" Value="M 5,1 L 5,9 M 2,6 L 5,9 L 8,6"/>
+                <Setter Property="Data" Value="M 5,1 L 5,9 M 2,6 L 5,9 L 8,6" />
+                <Setter Property="Stroke" Value="{DynamicResource WarningBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.AboveRange}">
-                <Setter Property="Data" Value="M 5,9 L 5,1 M 2,4 L 5,1 L 8,4"/>
+                <Setter Property="Data" Value="M 5,9 L 5,1 M 2,4 L 5,1 L 8,4" />
+                <Setter Property="Stroke" Value="{DynamicResource DangerBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.Uncontrolled}">
-                <Setter Property="Data" Value="M 1,5 L 9,5"/>
+                <Setter Property="Data" Value="M 1,5 L 9,5" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Temperature.State}" Value="{x:Static enums:StationTemperatureState.InvalidConfiguration}">
-                <Setter Property="Data" Value="M 5,1 L 5,6 M 5,8 L 5,9"/>
+                <Setter Property="Data" Value="M 5,1 L 5,6 M 5,8 L 5,9" />
+                <Setter Property="Stroke" Value="{DynamicResource DangerBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -182,20 +171,34 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- 工位操作只有 52–60 像素宽；保留完整操作名称，统一收紧内边距以容纳英文。 -->
+    <Geometry x:Key="OperationStartIcon">M 3,1 L 13,7 L 3,13 Z</Geometry>
+    <Geometry x:Key="OperationPauseIcon">M 3,1 H 5 V 13 H 3 Z M 9,1 H 11 V 13 H 9 Z</Geometry>
+    <Geometry x:Key="OperationResumeIcon">M 1,1 H 3 V 13 H 1 Z M 5,1 L 14,7 L 5,13 Z</Geometry>
+    <Geometry x:Key="OperationStopIcon">M 2,2 H 12 V 12 H 2 Z</Geometry>
+    <Geometry x:Key="OperationPinIcon">M 9,0 L 14,5 L 12,7 L 10.5,5.5 L 8,8 L 8,10 L 6.6,11.4 L 4.9,9.7 L 1,13.6 L 0,12.6 L 3.9,8.7 L 2.2,7 L 3.6,5.6 L 5.6,5.6 L 8.1,3.1 L 7,2 Z</Geometry>
+    <Geometry x:Key="OperationYieldIcon">M 1,1 H 2.5 V 11.5 H 13 V 13 H 1 Z M 4,9.5 L 7.2,6.3 L 9,7.6 L 11.5,4.5 H 9.7 V 3 H 14 V 7 H 12.5 V 5.7 L 9.2,9.6 L 7.4,8.2 L 5,10.6 Z</Geometry>
     <Style
         x:Key="OperationRunButton"
         TargetType="Button"
-        BasedOn="{StaticResource OperationDashboardButtonStyle}">
-        <Setter
-            Property="Padding"
-            Value="3,5" />
-        <Setter
-            Property="FontSize"
-            Value="12" />
-        <Setter
-            Property="MinHeight"
-            Value="30" />
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="78" />
+        <Setter Property="Margin" Value="0,1,6,1" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style
+        x:Key="OperationYieldButton"
+        TargetType="Button"
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Padding" Value="10,0" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="HoverUtilityButton" TargetType="Button" BasedOn="{StaticResource OperationDashboardButtonStyle}">
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -382,34 +385,10 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style TargetType="Border" x:Key="OperationCommandBarBorderStyle">
-        <Setter Property="Height" Value="68"/>
-        <Style.Triggers>
-            <Trigger Value="True" Property="controls:OperationLayout.IsCompact">
-                <Setter Property="Height" Value="78"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style TargetType="StackPanel" x:Key="OperationTestSelectorsStackPanelStyle">
-        <Setter Property="Grid.Column" Value="1"/>
-        <Setter Property="Grid.RowSpan" Value="2"/>
-        <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Style.Triggers>
-            <Trigger Value="True" Property="controls:OperationLayout.IsCompact">
-                <Setter Property="Grid.ColumnSpan" Value="2"/>
-                <Setter Property="Grid.RowSpan" Value="1"/>
-                <Setter Property="HorizontalAlignment" Value="Right"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style TargetType="StackPanel" x:Key="OperationRunControlsStackPanelStyle">
-        <Setter Property="Grid.RowSpan" Value="2"/>
-        <Style.Triggers>
-            <Trigger Value="True" Property="controls:OperationLayout.IsCompact">
-                <Setter Property="Grid.Row" Value="1"/>
-                <Setter Property="Grid.RowSpan" Value="1"/>
-            </Trigger>
-        </Style.Triggers>
+    <Style x:Key="OperationSetupField" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,2,14,2" />
     </Style>
     <Style TargetType="ColumnDefinition" x:Key="OperationColumnDefinitionStyle">
         <Setter Property="Width" Value="330"/>
@@ -451,6 +430,56 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <Style
+        x:Key="OperationDockRecordsContent"
+        TargetType="FrameworkElement">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DockPage}" Value="0">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationCompactMagazineContent"
+        TargetType="ContentControl">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DockPage}" Value="1" />
+                    <Condition
+                        Binding="{Binding Path=(controls:OperationLayout.IsCompact), RelativeSource={RelativeSource Self}}"
+                        Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationCompactDockSwitchButton"
+        TargetType="Button"
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Content" Value="{DynamicResource UiMagazine}" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition
+                        Binding="{Binding Path=(controls:OperationLayout.IsCompact), RelativeSource={RelativeSource Self}}"
+                        Value="True" />
+                    <Condition Binding="{Binding CanSwitchDockContent}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding DockPage}" Value="1">
+                <Setter Property="Content" Value="{DynamicResource UiTestRecords}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
     <Style x:Key="OperationDockResizeThumb" TargetType="Thumb">
         <Setter Property="Height" Value="7" />
         <Setter Property="Margin" Value="0,-7,0,0" />
@@ -487,19 +516,20 @@
         </Style.Triggers>
     </Style>
     <Style TargetType="ListBoxItem" x:Key="OperationStationListListBoxItemStyle">
-        <Setter Property="Width" Value="188"/>
-        <Setter Property="Height" Value="72"/>
+        <Setter Property="Width" Value="248" />
+        <Setter Property="Height" Value="38" />
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0,0,7,0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
         <Setter Property="ToolTip" Value="{Binding Temperature.ToolTip}"/>
         <Setter Property="AutomationProperties.HelpText" Value="{Binding Temperature.ToolTip}"/>
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid>
-                        <Border x:Name="Card" Background="{TemplateBinding Background}" CornerRadius="4" Padding="8">
+                        <Border x:Name="Card" Background="{TemplateBinding Background}" CornerRadius="4" Padding="8,0">
                             <ContentPresenter/>
                         </Border>
                         <Border x:Name="SelectionMark" Width="3" Margin="0,7" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource AccentTextBrush}" Visibility="Collapsed"/>
@@ -517,28 +547,28 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="TextBlock" BasedOn="{StaticResource OperationMuted}" x:Key="OperationPendingCountTextBlockStyle">
-        <Setter Property="Visibility" Value="Visible"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding PendingCount}" Value="0">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-    <Style TargetType="Button" BasedOn="{StaticResource OperationDashboardButtonStyle}" x:Key="OperationIsPinnedButtonStyle">
-        <Setter Property="Content" Value="＋"/>
+    <Style
+        x:Key="OperationIsPinnedButtonStyle"
+        TargetType="Button"
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="hc:IconElement.Geometry" Value="{StaticResource OperationPinIcon}" />
+        <Setter Property="Width" Value="24" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="5,0,0,0" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                <Setter Property="Content" Value="✓"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
             </DataTrigger>
-        </Style.Triggers>
-    </Style>
-    <Style TargetType="StackPanel" x:Key="OperationTemperatureHasReadingStackPanelStyle">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Temperature.HasReading}" Value="False">
-                <Setter Property="Visibility" Value="Hidden"/>
-            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsPinned}" Value="True" />
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
     <Style
@@ -791,12 +821,12 @@
     <Style
         x:Key="OperationStationCommandButton"
         TargetType="Button"
-        BasedOn="{StaticResource OperationRunButton}">
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="26" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="8,2" />
-        <Setter Property="Margin" Value="0,0,5,2" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,4,2" />
     </Style>
     <Style
         x:Key="OperationChartTabItem"

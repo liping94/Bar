@@ -1,6 +1,6 @@
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>统一校验公共配置，由具体配置类型创建通信对象。</summary>
 public static class CommunicationFactory

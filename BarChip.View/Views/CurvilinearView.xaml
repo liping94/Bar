@@ -705,12 +705,8 @@
                     <Button
                         x:Name="CloseInspectorButton"
                         DockPanel.Dock="Right"
-                        Content="×"
-                        FontSize="20"
-                        Width="30"
-                        Padding="0"
                         Command="{Binding CloseInspectorCommand}"
-                        Style="{StaticResource PlotLink}"
+                        Style="{StaticResource ButtonPanelClose}"
                         ToolTip="{DynamicResource UiCollapsePropertiesEsc}" />
                     <TextBlock
                         Text="{DynamicResource UiProperties}"
@@ -1315,9 +1311,8 @@
                         Margin="0,0,0,16">
                         <Button
                             DockPanel.Dock="Right"
-                            Content="×"
                             Command="{Binding CloseActionPickerCommand}"
-                            Style="{StaticResource PlotLink}" />
+                            Style="{StaticResource ButtonPanelClose}" />
                         <TextBlock
                             Text="{DynamicResource UiSelectDiscoveredActionKey}"
                             FontSize="16"

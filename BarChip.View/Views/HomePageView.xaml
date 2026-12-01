@@ -11,7 +11,6 @@
     xmlns:constant="clr-namespace:BarChip.View.Constant"
     xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
     xmlns:enums="clr-namespace:BarChip.View.Enums"
-    xmlns:services="clr-namespace:BarChip.View.Services.Appearance"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     x:Class="BarChip.View.Views.HomePageView"
@@ -180,31 +179,30 @@
                                             BlurRadius="5" />
                                     </Border.Effect>
                                 </Border>
-                                <StackPanel
+                                <ItemsControl
                                     Margin="10"
                                     MinWidth="100"
-                                    MinHeight="40">
-                                    <Button
-                                        x:Name="ThemeDarkItem"
-                                        Content="{DynamicResource ThemeDark}"
-                                        Command="{Binding ThemeSwitchCommand}"
-                                        CommandParameter="{x:Static services:ThemeMode.Dark}">
-                                        <Button.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageThemeDarkItemButtonStyle" />
-                                        </Button.Style>
-                                    </Button>
-                                    <Button
-                                        x:Name="ThemeLightItem"
-                                        Content="{DynamicResource ThemeLight}"
-                                        Command="{Binding ThemeSwitchCommand}"
-                                        CommandParameter="{x:Static services:ThemeMode.Light}">
-                                        <Button.Style>
-                                            <StaticResource
-                                                ResourceKey="HomePageThemeLightItemButtonStyle" />
-                                        </Button.Style>
-                                    </Button>
-                                </StackPanel>
+                                    MinHeight="40"
+                                    ItemsSource="{Binding ThemeOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button
+                                                Style="{StaticResource HomePageChoiceButtonStyle}"
+                                                Content="{language:Display Value={Binding DisplayKey}}"
+                                                Command="{Binding DataContext.ThemeSwitchCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding Mode}">
+                                                <Button.Tag>
+                                                    <MultiBinding Converter="{StaticResource CurrentMenuItemConverter}" Mode="OneWay">
+                                                        <Binding Path="Mode" />
+                                                        <Binding
+                                                            Path="DataContext.Theme.CurrentTheme"
+                                                            RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                    </MultiBinding>
+                                                </Button.Tag>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
                         </Popup>
                         <ToggleButton
@@ -260,26 +258,24 @@
                                     MinWidth="100"
                                     MinHeight="40">
                                     <ItemsControl
-                                        ItemsSource="{Binding Source={x:Static language:LanguageConst.Instance},Path=LanguageInfos}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel
-                                                    Orientation="Vertical"
-                                                    HorizontalAlignment="Stretch"
-                                                    VerticalAlignment="Stretch"
-                                                    CanHorizontallyScroll="False"
-                                                    IsItemsHost="True" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
+                                        ItemsSource="{Binding LanguageOptions}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate
                                                 DataType="{x:Type models:LanguageInfo}">
                                                 <Button
-                                                    Width="100"
-                                                    Style="{StaticResource ButtonDefault}"
+                                                    Style="{StaticResource HomePageChoiceButtonStyle}"
                                                     Content="{Binding DisplayName}"
-                                                    Command="{Binding RelativeSource={RelativeSource AncestorType=Popup},Path=PlacementTarget.DataContext.LanguageSwitchCommand}"
-                                                    CommandParameter="{Binding .}" />
+                                                    Command="{Binding DataContext.LanguageSwitchCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                    <Button.Tag>
+                                                        <MultiBinding Converter="{StaticResource CurrentMenuItemConverter}" Mode="OneWay">
+                                                            <Binding Path="Code" />
+                                                            <Binding
+                                                                Path="DataContext.Language.CurrentLanguage"
+                                                                RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                        </MultiBinding>
+                                                    </Button.Tag>
+                                                </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -396,7 +392,7 @@
                             Command="{Binding CloseCommand}"
                             MaxWidth="180" >
                             <Image
-                                Source="{DynamicResource WindowClose}" />
+                                Source="{DynamicResource  Close}" />
                         </Button>
                     </StackPanel>
                 </Grid>

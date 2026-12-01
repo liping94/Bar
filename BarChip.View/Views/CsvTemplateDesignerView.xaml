@@ -106,24 +106,7 @@
                             hc:IconElement.Geometry="{StaticResource CsvDownloadIcon}"
                             Margin="7,0,0,0" />
                     </WrapPanel>
-                    <StackPanel
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Left"
-                        MaxWidth="225"
-                        Margin="0,0,12,0">
-                        <TextBox
-                            Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}"
-                            MaxLength="80"
-                            MinHeight="34"
-                            Padding="8,4"
-                            FontWeight="SemiBold"
-                            FontSize="14"
-                            hc:InfoElement.Placeholder="{DynamicResource UiTemplateName}"
-                            ToolTip="{DynamicResource UiTemplateName}" />
-                        <TextBlock
-                            Text="{Binding TemplateNameError}"
-                            Style="{StaticResource CsvError}" />
-                    </StackPanel>
+                   
                 </DockPanel>
             </Grid>
 
@@ -845,10 +828,9 @@
                         Margin="0,0,0,12">
                         <Button
                             DockPanel.Dock="Right"
-                            Content="×"
                             ToolTip="{DynamicResource UiCloseEsc}"
                             Command="{Binding ClosePreambleCommand}"
-                            Style="{StaticResource CsvIconAction}" />
+                            Style="{StaticResource ButtonPanelClose}" />
                         <TextBlock
                             Text="{DynamicResource UiFileHeader}"
                             Style="{StaticResource CsvHeading}" />
@@ -978,10 +960,9 @@
                         Margin="0,0,0,12">
                         <Button
                             DockPanel.Dock="Right"
-                            Content="×"
                             ToolTip="{DynamicResource UiCloseEsc}"
                             Command="{Binding ClosePreviewDataCommand}"
-                            Style="{StaticResource CsvIconAction}" />
+                            Style="{StaticResource ButtonPanelClose}" />
                         <TextBlock
                             Text="{DynamicResource CsvWorkspaceSimulatedData}"
                             Style="{StaticResource CsvHeading}" />

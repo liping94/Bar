@@ -14,7 +14,16 @@
     <!-- 只选择 Windows x64 的运行时依赖 -->
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- 发布时可以传入固定的 UTC 时间，以便用相同输入重新打包。 -->
+    <BarChipBuildTimeUtc Condition="'$(BarChipBuildTimeUtc)' == ''">$([System.DateTime]::UtcNow.ToString('O'))</BarChipBuildTimeUtc>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildTimeUtc</_Parameter1>
+      <_Parameter2>$(BarChipBuildTimeUtc)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="log.json" />

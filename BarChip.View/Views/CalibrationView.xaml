@@ -399,16 +399,9 @@
                             Margin="18,16,16,12">
                             <Button
                                 DockPanel.Dock="Right"
-                                Style="{StaticResource ButtonDefault}"
+                                Style="{StaticResource ButtonPanelClose}"
                                 Command="{Binding ToggleWorkbenchCommand}"
-                                ToolTip="{DynamicResource CalCloseWorkbench}">
-                                <Path
-                                    Data="M 1,1 L 11,11 M 1,11 L 11,1"
-                                    Stroke="{DynamicResource TextSecondaryBrush}"
-                                    StrokeThickness="1.5"
-                                    Width="12"
-                                    Height="12" />
-                            </Button>
+                                ToolTip="{DynamicResource CalCloseWorkbench}" />
                             <TextBlock
                                 DockPanel.Dock="Right"
                                 DataContext="{Binding SelectedStation}"

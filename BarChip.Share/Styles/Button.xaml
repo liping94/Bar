@@ -69,6 +69,17 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- 浮层标题栏使用固定大小的字形，按钮的点击区域独立于图标大小。 -->
+    <Style x:Key="ButtonPanelClose" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+        <Setter Property="Content" Value="×"/>
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+        <Setter Property="FontSize" Value="22"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ControlKeyboardFocus}"/>
+        <Setter Property="ToolTip" Value="{DynamicResource DbClose}"/>
+    </Style>
     <!-- 操作按钮支持 HandyControl 图标和键盘焦点；模板不依赖系统皮肤的默认底色。 -->
     <Style x:Key="ButtonSecondary" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
         <Setter Property="MaxWidth" Value="200"/>

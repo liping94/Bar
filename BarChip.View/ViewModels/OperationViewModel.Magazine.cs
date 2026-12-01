@@ -70,14 +70,26 @@ public partial class OperationViewModel
    /// 根据料盒配置创建独立的槽位显示数据。
    /// </summary>
    /// <param name="type">类型。</param>
+   /// <param name="chipCount">本次发布使用的每根 Bar 的 Chip 数。</param>
    /// <param name="mode">执行或显示模式。</param>
    /// <param name="box">料盒配置。</param>
    /// <returns>符合本次执行条件的 Bar集合。</returns>
-   private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, OperationMode mode, string box)
-   {
-      type.Validate();
-      return Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, type.ChipsPerBar, box)
+   private static OperationBarViewModel[] PrepareMagazine(MagazineTypeCondition type, int chipCount, OperationMode mode, string box)
+      => Enumerable.Range(1, type.SlotCount).Select(no => new OperationBarViewModel(no, chipCount, box)
          { Mode = mode }).ToArray();
+
+   private void OnSavedChipsPerBarChanged(object? sender, EventArgs args)
+   {
+      if (!_initialized || _savingSettings) return;
+      if (_dispatcher.CheckAccess()) RefreshSavedMagazineLayout();
+      else _dispatcher.BeginInvoke(new Action(RefreshSavedMagazineLayout));
+   }
+
+   private void RefreshSavedMagazineLayout()
+   {
+      if (Settings is not { } settings || Bars.FirstOrDefault()?.ChipCount == _context.SavedChipsPerBar) return;
+      var type = settings.SelectedMagazine;
+      PublishMagazine(type, PrepareMagazine(type, _context.SavedChipsPerBar, settings.Mode, $"{_boxSequence + 1:000}"));
    }
    /// <summary>
    /// 发布料盒。
@@ -154,6 +166,7 @@ public partial class OperationViewModel
    private void CloseOverlays()
    {
       if (IsChartExpanded) { CloseChart(); return; }
+      if (IsYieldOpen) { CloseYield(); return; }
       if (IsDockMaximized) ToggleDockMaximize();
       CloseMagazineSettings();
    }
@@ -207,10 +220,11 @@ public partial class OperationViewModel
       try
       {
          OperationBarViewModel[]? prepared = null;
-         if (_magazineType?.Id != type.Id || !_magazineType.HasSameLayout(type))
+         if (_magazineType?.Id != type.Id || !_magazineType.HasSameLayout(type) || Bars.FirstOrDefault()?.ChipCount != type.ChipsPerBar)
          {
             var mode = settings.Mode; var box = $"{_boxSequence + 1:000}";
-            prepared = await Task.Run(() => PrepareMagazine(type, mode, box));
+            var chipCount = type.ChipsPerBar;
+            prepared = await Task.Run(() => PrepareMagazine(type, chipCount, mode, box));
          }
          var types = settings.MagazineTypes.Select(t => t.Id == type.Id ? type : t).ToList();
          if (isNew) types.Add(type);
@@ -218,7 +232,14 @@ public partial class OperationViewModel
          settings.SelectedMagazineTypeId = type.Id;
          (settings.MagazineColumns, settings.SlotsPerColumn) = (type.Columns, type.Rows);
          if (!await _context.SaveAsync()) throw new IOException(Language.LangService.Instance.GetValue("UiFailedToSaveMagazineSettings"));
-         if (prepared is not null) PublishMagazine(type, prepared); else PublishMagazineTypes();
+         if (prepared is not null)
+         {
+            if (prepared[0].ChipCount != _context.SavedChipsPerBar)
+               prepared = PrepareMagazine(type, _context.SavedChipsPerBar, settings.Mode, prepared[0].Box);
+            PublishMagazine(type, prepared);
+         }
+         else if (Bars.FirstOrDefault()?.ChipCount != _context.SavedChipsPerBar) RefreshSavedMagazineLayout();
+         else PublishMagazineTypes();
       }
       catch
       {

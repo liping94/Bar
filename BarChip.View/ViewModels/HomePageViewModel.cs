@@ -20,6 +20,8 @@ using BarChip.View.Models;
 using BarChip.View.Profiles;
 using BarChip.View.Utils;
 using BarChip.View.Views;
+using HandyControl.Controls;
+using HandyControl.Data;
 using AppContext = BarChip.View.Store.AppContext;
 using Dialog = HandyControl.Controls.Dialog;
 
@@ -52,6 +54,20 @@ public partial class HomePageViewModel(
    /// 主题。
    /// </summary>
    public ThemeService Theme { get; } = themeService;
+
+   /// <summary>主题名称与语言资源键由同一个主题枚举生成。</summary>
+   public IReadOnlyList<ThemeOption> ThemeOptions { get; } = Array.AsReadOnly(
+      Enum.GetValues<ThemeMode>().Select(mode => new ThemeOption(mode)).ToArray());
+
+   public sealed record ThemeOption(ThemeMode Mode)
+   {
+      public string DisplayKey => $"Theme{Mode}";
+   }
+
+   /// <summary>语言菜单直接跟随当前已应用的语言。</summary>
+   public LangService Language => LangService.Instance;
+   public IReadOnlyList<LanguageInfo>? LanguageOptions => LanguageConst.Instance.LanguageInfos;
+
    /// <summary>
    /// 运行配置。
    /// </summary>
@@ -227,7 +243,17 @@ public partial class HomePageViewModel(
    [RelayCommand]
    private void Close()
    {
-         Application.Current.MainWindow.Close();
+      Growl.Ask(new GrowlInfo
+      {
+         Message = LangService.Instance.GetValue("CloseApp"), Token = "HomePage", ActionBeforeClose =
+            s =>
+            {
+               if (s)
+                  Application.Current.MainWindow.Close();
+               return true;
+            },
+         ConfirmStr = LangService.Instance.GetValue("TsvSure"), CancelStr = LangService.Instance.GetValue("TsvCancel")
+      });
    }
 
 

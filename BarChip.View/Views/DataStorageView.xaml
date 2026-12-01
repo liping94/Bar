@@ -1,0 +1,116 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
+    xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.DataStorageView"
+    d:DataContext="{d:DesignInstance Type=vm:DataStorageViewModel, IsDesignTimeCreatable=False}"
+    d:DesignWidth="1000"
+    d:DesignHeight="600"
+    mc:Ignorable="d"
+    security:PermissionGate.Code="{x:Static security:ApplicationPermissions.DataStorage}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.Share;component/Styles/Validation.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter
+                x:Key="BooleanToVisibility" />
+            <Style
+                x:Key="StoragePathError"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource InlineValidationMessage}">
+                <Style.Triggers>
+                    <Trigger
+                        Property="Text"
+                        Value="">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <hc:Interaction.Triggers>
+        <hc:EventTrigger
+            EventName="Loaded">
+            <hc:EventToCommand
+                Command="{Binding LoadCommand}" />
+        </hc:EventTrigger>
+    </hc:Interaction.Triggers>
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <Grid Margin="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="*"
+                    MaxWidth="456" />
+            </Grid.ColumnDefinitions>
+            <uc:ContainerFrame
+                Style="{StaticResource TestParameterContainerFrameStyle}"
+                VerticalAlignment="Top"
+                TitleHeight="0"
+                BodyRadius="8"
+                Padding="0"
+                ScrollEnable="False">
+                <StackPanel Margin="14,12">
+                    <StackPanel IsEnabled="{Binding CanEdit}">
+                        <TextBlock
+                            Style="{StaticResource TextBody}"
+                            Text="{DynamicResource DataStorageLocalPath}"
+                            Margin="0,0,0,6" />
+                        <DockPanel>
+                            <Button
+                                DockPanel.Dock="Right"
+                                Margin="8,0,0,0"
+                                MinWidth="74"
+                                Style="{StaticResource ButtonSecondary}"
+                                Content="{DynamicResource UiSelect}"
+                                Command="{Binding BrowseLocalPathCommand}" />
+                            <TextBox
+                                MinHeight="32"
+                                VerticalContentAlignment="Center"
+                                Text="{Binding LocalPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <TextBlock
+                            Style="{StaticResource StoragePathError}"
+                            Text="{Binding LocalPathError}" />
+                        <CheckBox
+                            Margin="0,12,0,6"
+                            Style="{StaticResource CheckBoxDefault}"
+                            Content="{DynamicResource DataStorageServerPath}"
+                            IsChecked="{Binding ServerEnabled, Mode=TwoWay}" />
+                        <DockPanel IsEnabled="{Binding ServerEnabled}">
+                            <Button
+                                DockPanel.Dock="Right"
+                                Margin="8,0,0,0"
+                                MinWidth="74"
+                                Style="{StaticResource ButtonSecondary}"
+                                Content="{DynamicResource UiSelect}"
+                                Command="{Binding BrowseServerPathCommand}" />
+                            <TextBox
+                                MinHeight="32"
+                                VerticalContentAlignment="Center"
+                                Text="{Binding ServerPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <TextBlock
+                            Style="{StaticResource StoragePathError}"
+                            Text="{Binding ServerPathError}" />
+                    </StackPanel>
+                    <Button
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,0"
+                        Style="{StaticResource ButtonSecondary}"
+                        Content="{DynamicResource UiReload}"
+                        Command="{Binding LoadCommand}"
+                        Visibility="{Binding LoadFailed, Converter={StaticResource BooleanToVisibility}}" />
+                </StackPanel>
+            </uc:ContainerFrame>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

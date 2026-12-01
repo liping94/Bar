@@ -68,7 +68,6 @@ public partial class OperationViewModel
            {
                Message = Language.LangService.Instance.Format("UiSwitchedTo0", activeModel.Name),
                WaitTime = 2,
-               ShowCloseButton = false,
                ShowDateTime = false,
                Token = "HomePage"
            });
@@ -118,7 +117,7 @@ public partial class OperationViewModel
         Settings = _context.Condition!.OperationCondition;
         PropertyChangedEventManager.AddHandler(Settings, OnSettingsChanged, "");
         var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId);
-        PublishMagazine(type, PrepareMagazine(type, Settings.Mode, $"{_boxSequence + 1:000}"));
+        PublishMagazine(type, PrepareMagazine(type, _context.SavedChipsPerBar, Settings.Mode, $"{_boxSequence + 1:000}"));
         SynchronizeStations();
         RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
         if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";

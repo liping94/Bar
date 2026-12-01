@@ -23,17 +23,25 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 ## 核心实现入口
 
+生产页的「良率统计」弹层通过 `OperationView.xaml` 的 `YieldPopup.PlacementTarget` 锚定 `YieldButton`。`PopupAnchor.FollowPlacementTarget` 在弹层打开期间跟踪按钮位置，窗口移动或工具栏重排后会重新定位。开关状态由 `OperationViewModel.IsYieldOpen` 管理，点击弹层外、按 Esc 或离开生产页会收起弹层。
+
 曲线由 `PlotTypeConfiguration` 描述，`StationPlotConfigurationStore` 按工位持久化，`OperationChartInstances` 结合流程来源创建实例，`OperationPlot` 与 `ConfiguredPlotRenderer` 渲染。Action 来源键、运行图表键、Series 数据键分别承担不同的匹配职责。
 
 生产页采用“工位 → 流程节点图表组 → 扫描 / 测量点”：所有工位按宽度排列，每组独立跟随、原位查看和放大。进入光谱后仍保留 LIV 等已完成节点。多工位使用独立滚动的网格卡片，运行按钮直接显示；图表自身的问题只在图内提示，采样刷新保留绘图表面。测试记录按单颗 Chip / 工位显示实际测量指标，只操作结果表，不联动图表；历史查询入口已移除。工位卡片底部不显示整根进度和孔位 / Chip 数量说明，右侧料盒支持收起以释放横向空间。料盒默认全部选择，“指定”和“框选”开关互斥：指定按输入范围生效，框选才允许点选、拖选，取消开关恢复全选。单元只显示槽号、Bar 编号和选中底色。Chip 选择使用与“工位 / 曲线对比”同排的芯片条，按当前组数量和可用空间调整按钮宽度，支持分组和编号定位；浮层设置入口提供未测、NG、Pass 背景色并保存为全局显示偏好，实际测试判定更新时同步变色。其它任务运行时已完成单元仍可重选，排队及执行中单元单独锁定。料盒规格各自保存每根 Bar 的 Chip 数，切换后同步重建当前 Bar / Chip。实现与维护见 [多工位图表监控](多工位图表监控说明.md)。
 
 流程画布使用 Nodify。`FlowConfigurationViewModel` 编辑配置，Flow 类库的 `Runtime/FlowRuntimeServices` 连接动作目录、脚本和工位构建器，`Operation/OperationExecutionService` 负责生产执行。Flow 的 `Metadata/FlowActionIcon` 提供图标来源，View 的 `ViewModels/Flow/FlowActionIconSource` 将其转换为 WPF 图标。`Profiles/FlowServiceRegistration` 负责组合 Prism 依赖。文件放置及完整依赖边界见 [目录职责与依赖约定](../FILE_LAYOUT.md)。
 
+流程画布的 Action 库和节点属性栏占满工具栏上方的同一行，两侧面板的上下边缘对齐。节点属性表单超出面板时可以滚动，标题与关闭按钮留在顶部。名称、Action 参数及执行方式复用 `Resources/Styles/Flow.xaml` 的字段样式。布尔参数按复选框显示，字段帮助使用悬浮提示。
+
+侧栏和应用内弹窗的标题栏关闭按钮复用 `BarChip.Share/Styles/Button.xaml` 中的 `ButtonPanelClose`。样式统一小号 `×` 字形、悬浮和键盘焦点效果，各视图绑定自己的关闭命令并可按标题栏布局调整按钮占位。
+
+主窗口侧栏的「关于我们」打开 `AboutUsView`。`AboutUsViewModel.Info` 绑定 `BarChip.Common.AppInfo` 中的应用名称、版本、构建时间和版权，界面文案在 `BarChip.Language` 的中英文资源中维护。构建时 `BarChip.App.csproj` 将 UTC 时间写入入口程序集的 `BuildTimeUtc` 元数据，弹窗按本机时区显示。发布时可用 `-p:BarChipBuildTimeUtc=2026-12-01T01:10:00.0000000Z` 固定构建时间。修改应用名称或版权时统一更新 `AppInfo`，软件版本从入口程序集读取。
+
 「计划配置」通过 `PlanConfigurationRegion` 承载启动预检和 CSV 模板。新增计划级编辑器时，在 `PlanConfigurationView`、导航模块及 `ApplicationPermissions` 中登记入口，以 `IPlanConfigurationDraft` 参与切换计划时的草稿处理，并用 `TestPlanFile.UpdateAsync` 提交对应的计划片段。CSV 编辑器通过 `CsvTemplateDefinition.Compile` 将逐列绑定、表头规则和文件开头编译为通用文件模板。
 
 Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CSV 数据导出”。搜索同时匹配名称、用法、Action Id、C# 类名及当前语言的文案，输入 `CSV`、`builtin.csv-export` 或 `CsvExportAction` 均可定位此动作。修改动作目录后需重新构建并启动应用，目录在流程模块加载时创建。
 
-生产任务启动时冻结已保存模板、公共参数和参与工位的条件。实际经过「CSV 数据导出」节点且整根 Bar 完成后，使用本次 Chip 记录导出一次。独立任务只使用本次工位的结果。输出使用「文档\PSS BAR\Reports」。字段来源见 [模板字段与数据填充](模板字段与数据填充说明.md)。
+生产任务启动时冻结已保存模板、公共参数和参与工位的条件。实际经过「CSV 数据导出」节点且整根 Bar 完成后，使用本次 Chip 记录导出一次。独立任务只使用本次工位的结果。输出目录由「系统配置 → 数据存储」提供。字段来源见 [模板字段与数据填充](模板字段与数据填充说明.md)。
 
 流程画布以位置、符号、颜色及线型区分出口：右侧蓝色继续路线、底部红色 ! 点线；条件出口为右上绿色 ✓ 实线、右下橙色 ✕ 虚线。不常驻显示正常／异常文字，悬停查看用途。选中及改接保留出口语义，输入支持多线汇合。开始和结束每根 Bar 各一次，所有中间节点按每颗 Chip 执行，不提供执行阶段选择。信号目标下拉框来自当前型号的等待节点，不另设信号配置页面。`OperationViewModel.Coordination.cs` 持有同一料盒的信号会话并处理组内联动取消，下次正常“开始”自动恢复已停止的失效协作组。试运行会话独立，面板支持手动发送测试信号；“提前结束”独立显示并保留部分记录。配置和维护说明见 [工位协作与分支流程](../BarChip.Flow/工位协作与分支流程.md)。
 
@@ -41,13 +49,31 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 `AppContext` 协调型号切换、统一保存及草稿恢复。设备目录变化通过 `SourceRangeSynchronizationService` 同步所有工位的档位引用，即使对应条件页面尚未打开也会同步。
 
+「测试参数」工位列表上方的「公共参数」用于编辑当前计划共用的 Chip 与 Bar 规格、定位与打点、电压判定与 LIV 恒流检查。首颗识别偏移以像素为单位。点击工位可返回工位条件。「保存全部」保存当前计划；NG 打点和 LIV 恒流检查关闭时仍保留各自的数值。
+
+`ProcessCondition.CommonTestSettings` 持有计划级字段。每根 Bar 的 Chip 数沿用当前料盒规格 `ChipsPerBar`，保存后运行页按新颗数刷新料盒布局。复制计划时可单独选「公共参数」，料盒规格随「运行默认值」复制。扩展字段时同步更新 `CommonTestSettings`、公共参数页绑定和中英文资源，字段提示与保存共用模型校验。Action 的读取方式见[运行参数接入说明](../BarChip.Flow/运行参数接入说明.md#读取公共参数)。
+
+「系统配置」的页签栏右侧统一提供「保存更改」，也可按 `Ctrl+S`。两种入口都执行当前页签 ViewModel 的 `SaveCommand`。硬件配置保存当前选中的设备，数据配置保存连接列表，测试设置和数据存储分别保存各自的配置。新增可保存的页签时，在对应 ViewModel 提供 `SaveCommand` 及其可执行条件。
+
+「系统配置 → 测试设置」管理整机的测试结束方式、报警阈值、字符识别、Chip 视觉判定和 NPLC 换算参数。配置由 `MachineTestSettingsStore` 写入 `%LOCALAPPDATA%\Pss\Storage\MachineTestSettings.json`，切换或复制测试计划时继续使用同一份机台配置。选择按 Chip 数量结束时，颗数沿用计划内的 `ChipsPerBar`。
+
+生产、启动预检与编辑器试运行在启动时读取已保存的机台设置，生产记录同时保留本次使用的值。增减设置时同步维护 `MachineTestSettings`、同名视图和 ViewModel、中英文资源及字段校验。Action 接入见[运行参数接入说明](../BarChip.Flow/运行参数接入说明.md#读取机台测试设置)。
+
+「系统配置 → 数据存储」使用与测试设置共用样式的 `ContainerFrame` 卡片配置本机存储路径和可启用的服务器路径。卡片高度随字段和校验提示变化。路径可以直接输入或通过目录选择窗口填写，支持盘符路径和 UNC 共享目录。本机默认使用「文档\PSS BAR\Reports」，服务器默认关闭，关闭后保留已填路径。
+
+`DataStorageSettingsStore` 将设置独立写入 `%LOCALAPPDATA%\Pss\Storage\DataStorageSettings.json`，所有型号共用该设置。每次生产 CSV 导出读取已保存的路径，本机保存成功后才复制到已启用的服务器目录。服务器复制失败时，生产页提示本机保存位置并记录异常。新增自动文件输出时，通过同一存储服务取得已保存的路径。
+
+「发散角测试条件」位于「光谱测试条件」之后，按当前工位编辑扫描角度、峰值功率比例、移动平均点数及远场加电时序。时序复用 `LivTimingMode`。勾选 `Ith+` 后，LD 加电电流按阈值电流加上所填偏移解释。切换时序或暂停使用 EA 电压、SOA 电流时保留已填值。功率检测档位读取与「LD 加电条件 → 功率档位」相同的源表目录，两页各自保存选择。更换该源表后需重新选择档位。
+
+参数保存在 `StationTestSettings.DivergenceCondition`，支持按模块复制计划。扩展字段时同步维护 `DivergenceCondition`、同名 ViewModel 与视图，以及中英文资源。字段提示、保存和运行快照共用模型校验。后续接入发散角采集 Action 时，从 `OperationRunData.Settings.DivergenceCondition` 读取本次工位的条件。
+
 测试条件页的 LD 预览显示当前工位草稿中的电流扫描与时序波形。`TestConditionView.xaml` 用 `Popup` 在 LD 卡片下方显示预览，浮层宽度随卡片变化，打开时不参与参数区布局。点击参数输入框时浮层保持打开，再次点击预览按钮可收起。页面隐藏时暂时隐藏浮层，返回时恢复按钮选中的预览状态。窗口移动和页面滚动时，由视图代码重新定位浮层。维护波形内容时修改 `LivParameterPreview`。
 
-「测试条件」页的独立卡片「EA 偏置条件」最多配置五行。每个启用行使用一组 EA 条件执行完整的 LIV 扫描，按表格顺序运行并共用 LD 扫描参数。固定偏置要求有效的电压值，允许 `0 V`。切换到悬空或停用行会保留已填电压。没有启用行时执行一轮常规 LIV。
+「测试条件」页的独立卡片「EA 偏置条件」最多配置五行，供业务采集逻辑读取。固定偏置要求有效的电压值，允许 `0 V`。切换到悬空或停用行会保留已填电压。
 
-EA 偏置列表只读。单击数据行或选中后按 Enter 打开编辑弹窗，「添加扫描」复用同一表单。编辑独立草稿，确认后写入当前工位。取消、按 Esc、点击弹窗外部或离开页面时丢弃草稿。行内上移、下移和删除按钮各自执行对应操作。
+EA 偏置列表只读。单击数据行或选中后按 Enter 打开编辑弹窗，「添加扫描」复用同一表单。编辑独立草稿，确认后写入当前工位。取消、按 Esc、点击弹窗外部或离开页面时丢弃草稿。已保存和新建的行都可以排序，当前行的位置决定上下移按钮能否点击。删除使用独立的行内按钮。
 
-`TestConditionViewModel` 编辑当前工位的 `LivCondition.EaScans`，列表顺序随工位保存和复制。保存和运行快照都检查启用偏置行的电压，字段错误在对应输入框旁显示。运行页沿用扫描序号切换图表，并在图表标题中显示当前轮次的 EA 条件。维护轮数时同步检查 `LivCondition.MaxEaScans` 和中英文资源。
+`TestConditionViewModel` 编辑当前工位的 `LivCondition.EaScans`，列表顺序随工位保存和复制。保存和运行快照都检查启用偏置行的电压，字段错误在对应输入框旁显示。每个 LIV 节点采集一次，图表标题使用节点名称。需要多次采集时在流程中添加多个 LIV 节点。
 
 光谱测试点按索引平铺在同一张表中，显示名称、条件、带单位及 Ith 的取值和补偿参数。每行可直接删除。点击数据单元格或新增按钮，在点击处下方打开原生 `Popup`。也可在表格按 Enter 编辑选中的行，点浮层外或按 Esc 收起。新增点初始为指定电流，在详情中可以切换为指定功率。详情复用计量点模板，修改立即写入当前工位。补偿系数 `k` 与偏移 `b` 保存在各点的 `ConditionBaseItem.Compensation`，默认值为 `1` 和 `0`。
 

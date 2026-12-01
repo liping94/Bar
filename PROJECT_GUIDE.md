@@ -186,7 +186,7 @@ CSV 模板统一发现 `[CsvTemplateField]` 标注的文件信息、Chip 信息�
 
 `PreviewDocument` 与 `ExportDocumentAsync` 经过同一解析逻辑，统一处理空值、数字/日期格式、CSV 引号和换行转义。导出先写临时文件，再替换目标文件。每次文档导出生成完整文件；旧 `ICsvExport` 的追加模式是另一套接口。
 
-生产任务开始时冻结模板和参与工位的条件。流程实际经过 `CsvExportAction` 时登记导出请求，整根 Bar 测试和结束处理成功后，用本次的 Chip 记录导出一次。依次模式将参与工位放在同一颗 Chip 的数据行，独立模式中其余工位的值留空。输出使用「文档\PSS BAR\Reports」。
+生产任务开始时冻结模板和参与工位的条件。流程实际经过 `CsvExportAction` 时登记导出请求，整根 Bar 测试和结束处理成功后，用本次的 Chip 记录导出一次。依次模式将参与工位放在同一颗 Chip 的数据行，独立模式中其余工位的值留空。按「系统配置 → 数据存储」保存的本机路径写入报告，启用服务器路径时再复制一份。
 
 生产页手动 `OperationViewModel.Export` 仍调用 `CreateCsv` / `OperationExportService.Save` 输出固定结果列表。正式报告的数据生命周期、构造函数注入与字段赋值见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)，通用接口见 [CSV 文件模板](FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 
@@ -336,7 +336,7 @@ public sealed class ThresholdCurveDemoAction : BaseAction
 3. 试运行检查节点执行、日志、曲线和当前 Chip 结果。正式运行中，示例作为演示动作写入模拟轮次。若需要验证报告，在流程中安排内置 CSV 节点，保存模板后从生产页跑完一根 Bar。
 4. 新动作放在已扫描的 Flow 项目即可自动发现。自建程序集时，在 [FlowRuntimeModule.cs](BarChip.View/Profiles/FlowRuntimeModule.cs) 的 `FlowServiceRegistration.Register` 调用追加该程序集。目录创建后每个节点通过 Prism 解析自己的 Action 实例。`ActionId` 是已保存流程和图表依赖的键，属性名是已保存节点参数的键。
 
-`BaseAction` 提供「是否启用」参数。禁用由执行器跳过。允许脚本的节点可切换到脚本模式，脚本代替本轮节点的原生执行。`RequiresCurve = true` 时每次实际执行都要上报当前图的曲线。`PointSource` 控制逐点执行。`ActionTimes` 是通用扫描次数键，使用 1–5，LIV 由启用的 EA 扫描条件决定次数。条件节点用 `context.SelectOutput(FlowOutput.Success)` 或 `context.SelectOutput(FlowOutput.ConditionNotMet)` 选路。
+`BaseAction` 提供「是否启用」参数。禁用由执行器跳过。允许脚本的节点可切换到脚本模式，脚本代替本轮节点的原生执行。`RequiresCurve = true` 时每次实际执行都要上报当前图的曲线。`PointSource` 控制逐点执行。`ActionTimes` 是通用扫描次数键，使用 1–5。每个 LIV 节点固定执行一次，多次采集对应多个流程节点。条件节点用 `context.SelectOutput(FlowOutput.Success)` 或 `context.SelectOutput(FlowOutput.ConditionNotMet)` 选路。
 
 ### 11.3 曲线批量写入
 
@@ -369,39 +369,36 @@ data.RecordCurrentCurves(currentMa, new OperationCurveChannel[]
 | 工位设备绑定与判定规则 | `context.GetStationSettings<IStationHardwareBindings>()` 或 `context.GetStationSettings<IResultEvaluationSettings>()` |
 | 宿主传入的公共配置 | `context.GetCommonSettings<T>()`，`T` 必须与创建运行器时提供的类型兼容 |
 
-扫点时可以先选择对应类别或当前轮次。
+采集代码可以读取原始 EA 配置行或指定类别的测量点。`EaScans` 保留原表格顺序及各行的启用状态。
 
 ```csharp
 var data = context.GetData<OperationRunData>();
-var liv = data.Settings.LivCondition
-    ?? throw new InvalidOperationException("当前工位没有 LIV 条件。");
-var scan = liv.GetEnabledEaScans().ElementAtOrDefault(data.ScanNumber - 1);
+var eaRows = data.Settings.LivCondition?.EaScans;
 var vfPoints = data.PointPlan.Points(VfPoint.SourceId);
 var previousIth = data.Result.Ith;
-context.Log($"源表键 {liv.SourceDeviceKey}，Vf 配置点 {vfPoints.Count} 个，Ith {previousIth:G} mA");
+context.Log($"Vf 配置点 {vfPoints.Count} 个，Ith {previousIth:G} mA");
 ```
 
 开始节点执行于首颗 Chip 之前，普通采集节点才有对应的 Chip 和图表上下文。数据按工位与 Bar 捕获，运行时按只读约定使用配置，结果写回 `data.Result`。后续工位如果需要查询上一工位已提交数据，从两张表按轮次、芯片和工位取值，当前工位运行数据不会自动注入别的工位结果。详见[运行参数说明](BarChip.Flow/运行参数接入说明.md)。
 
 ### 12.2 从工位取得真实仪表
 
-在「系统设置 → 硬件配置」登记并连接实物，在「工位配置」绑定设备并核对流程标识 Key。下面的方法放在通过构造函数接收 `IStationHardware hardware` 的 Action 内，使用 `BarChip.Hardware.Abstractions`。示例获取当前 LIV 条件引用的源表，并读取驱动已经创建的通道名称。
+在「系统设置 → 硬件配置」登记并连接实物，在「工位配置」绑定设备并为 LD 输出分配源表和通道。下面的方法放在通过构造函数接收 `IStationHardware hardware` 的 Action 内，使用 `BarChip.Hardware.Abstractions`。
 
 ```csharp
 public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
 {
-    var data = context.GetData<OperationRunData>();
-    var key = data.Settings.LivCondition?.SourceDeviceKey;
-    if (string.IsNullOrWhiteSpace(key))
-        throw new InvalidOperationException("当前工位没有配置 LIV 源表。");
+    var bindings = context.GetStationSettings<IStationHardwareBindings>();
+    var (binding, channel) = bindings.FindSource(StationSourceRole.LdOutput)
+        ?? throw new InvalidOperationException("请配置工位的 LD 输出源表和通道。");
 
     using var devices = await hardware.AcquireAsync(context, new[]
     {
-        new StationDeviceRequest(StationDeviceKinds.SourceMeter, key)
+        new StationDeviceRequest(StationDeviceKinds.SourceMeter, binding.Key)
     }, cancellationToken);
 
-    var source = devices.GetSourceMeter(key);
-    context.Log($"源表 {key}，通道 {string.Join(", ", source.Channels.Select(channel => channel.Name))}");
+    var source = devices.GetSourceMeter(binding.Key);
+    context.Log($"源表 {binding.Key}，配置通道 {channel}");
 }
 ```
 

@@ -24,7 +24,8 @@
         <TextBlock
             d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}"
             Text="{Binding FileName}"
-            Foreground="{DynamicResource TextPrimaryBrush}"
+            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+            FontWeight="{Binding FontWeight,RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
             VerticalAlignment="Center"
             TextTrimming="CharacterEllipsis" />
     </DataTemplate>

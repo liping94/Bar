@@ -29,6 +29,7 @@ public interface IStationHardwareBindings
     /// 工位中的设备绑定集合。
     /// </summary>
     IReadOnlyList<StationDeviceBinding> DeviceBindings { get; }
+    IReadOnlyList<StationSourceAssignment> SourceAssignments { get; }
 }
 
 public interface IStationHardware

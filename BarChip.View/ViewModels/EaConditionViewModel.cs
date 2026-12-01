@@ -1,4 +1,5 @@
 using BarChip.View.Services.Devices;
+using BarChip.Hardware.Abstractions;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.View.Conditions;
@@ -27,30 +28,15 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// 是否具有工位。
    /// </summary>
    public bool HasStation => Station is not null;
-   /// <summary>
-   /// 已使用的设备角色。
-   /// </summary>
-   protected override IReadOnlyList<SourceRangeRole> UsedRoles => [SourceRangeRole.Current, SourceRangeRole.Power, SourceRangeRole.Backlight
-   ];
-   /// <summary>
-   /// 所选源表在工位绑定中的键。
-   /// </summary>
-   public override string SourceDeviceKey
-   {
-      get => Parameters?.SourceDeviceKey ?? "smu1";
-      set { if (Parameters is not null && !string.IsNullOrWhiteSpace(value) && value != Parameters.SourceDeviceKey) { Parameters.SourceDeviceKey = value; RefreshSourceRanges(); } }
-   }
+   protected override StationSourceRole GetSourceRole(SourceRangeRole role) => StationSourceRole.EaOutput;
+   protected override IReadOnlyList<SourceRangeRole> UsedRoles => [SourceRangeRole.Current];
    /// <summary>
    /// 获取当前条件引用的档位。
    /// </summary>
    /// <param name="role">档位所属的物理量角色。</param>
    /// <returns>匹配的档位引用；没有可用档位时为 null。</returns>
-   protected override InstrumentRange? GetRange(SourceRangeRole role) => Parameters is not { } p ? null : role switch
-   {
-      SourceRangeRole.Current => p.CurrentRangeSelection,
-      SourceRangeRole.Power => p.FrontRangeSelection,
-      SourceRangeRole.Backlight => p.BackRangeSelection, _ => null
-   };
+   protected override InstrumentRange? GetRange(SourceRangeRole role) =>
+      role == SourceRangeRole.Current ? Parameters?.CurrentRangeSelection : null;
    /// <summary>
    /// 更新当前选择的档位或显示范围。
    /// </summary>
@@ -58,13 +44,7 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// <param name="range">档位或数值范围。</param>
    protected override void SetRange(SourceRangeRole role, InstrumentRange range)
    {
-      if (Parameters is not { } p) return;
-      switch (role)
-      {
-         case SourceRangeRole.Current: p.CurrentRangeSelection = range; break;
-         case SourceRangeRole.Power: p.FrontRangeSelection = range; break;
-         case SourceRangeRole.Backlight: p.BackRangeSelection = range; break;
-      }
+      if (role == SourceRangeRole.Current && Parameters is { } parameters) parameters.CurrentRangeSelection = range;
    }
 
    /// <summary>

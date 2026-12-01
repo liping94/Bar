@@ -386,7 +386,7 @@
                             VerticalAlignment="Center"
                             ItemsSource="{Binding PowerRanges}"
                             DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedPowerRange,Mode=TwoWay}" />
+                            SelectedItem="{Binding SelectedPowerRange, Mode=TwoWay}" />
                     </Grid>
                     <Grid
                         Height="38">
@@ -405,7 +405,7 @@
                             VerticalAlignment="Center"
                             ItemsSource="{Binding BacklightRanges}"
                             DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedBacklightRange,Mode=TwoWay}" />
+                            SelectedItem="{Binding SelectedBacklightRange, Mode=TwoWay}" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -639,6 +639,7 @@
                                             <Button
                                                 Style="{StaticResource MeteringAction}"
                                                 ToolTip="{DynamicResource MeteringMoveUp}"
+                                                IsEnabled="{Binding CanMoveUp}"
                                                 Command="{Binding DataContext.MoveEaScanUpCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}">
                                                 <Path
@@ -648,6 +649,7 @@
                                             <Button
                                                 Style="{StaticResource MeteringAction}"
                                                 ToolTip="{DynamicResource MeteringMoveDown}"
+                                                IsEnabled="{Binding CanMoveDown}"
                                                 Command="{Binding DataContext.MoveEaScanDownCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}">
                                                 <Path

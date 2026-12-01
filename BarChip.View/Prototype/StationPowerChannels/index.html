@@ -104,6 +104,7 @@
     select, input[type="text"] { width: 100%; min-width: 0; min-height: 38px; background: var(--field); padding: 6px 10px; }
     select { padding-right: 34px; }
     select:hover:not(:disabled) { background: var(--hover); }
+    .fixed-channel { display: flex; align-items: center; min-height: 38px; padding: 6px 10px; color: var(--muted); }
     .field-label { font-size: 13px; font-weight: 600; }
     .mobile-label { display: none; }
     .device-list { display: grid; gap: 6px; }
@@ -214,7 +215,7 @@
       divergence: { label: '发散角测量', io: 'measure' },
       soa: { label: 'SOA 输出', io: 'output', condition: 'soa' }
     };
-    const ioLabels = { output: '输出', measure: '测量' };
+    const ioLabels = { output: '输出', measure: '测量', both: '输出 / 测量' };
     const quantities = {
       current: { label: '电流档位', values: {
         '1a': '1 A', '500ma': '500 mA', '100ma': '100 mA', '20ma': '20 mA', '10ma': '10 mA',
@@ -233,27 +234,54 @@
       ea: { label: 'EA', role: 'ea', fields: [field('current')] }
     };
     const channel = (number, io = 'output') => ({ label: `CH ${number}`, io });
+    const defaultOutput = { default: { label: '默认输出', io: 'output' } };
+    const multiDemoRanges = { current: ['1a', '100ma', '20ma'], voltage: ['20v', '2v'] };
+    // 原型的型号目录使用固定通道 ID，正式界面从驱动的型号定义读取。
     const meterModels = {
-      multi: {
-        label: '六通道演示型号',
-        channels: { '1': channel(1), '2': channel(2, 'measure'), '3': channel(3), '4': channel(4, 'measure'), '5': channel(5, 'measure'), '6': channel(6) },
+      'keithley.2602b': {
+        label: 'Keithley 2602B', channels: { a: { label: 'A', io: 'both' }, b: { label: 'B', io: 'both' } },
         ranges: { current: ['1a', '100ma', '20ma'], voltage: ['20v', '2v'] }
+      },
+      'pss.13041': { label: 'PSS 13041', channels: {}, ranges: {} },
+      'pss.13042': { label: 'PSS 13042', channels: {}, ranges: {} },
+      'pss.13043': { label: 'PSS 13043', channels: {}, ranges: {} },
+      demo4: {
+        label: '四通道演示型号',
+        channels: { '1': channel(1, 'both'), '2': channel(2, 'both'), '3': channel(3, 'both'), '4': channel(4, 'both') },
+        ranges: multiDemoRanges
+      },
+      demo6: {
+        label: '六通道演示型号',
+        channels: {
+          '1': channel(1, 'both'), '2': channel(2, 'both'), '3': channel(3, 'both'),
+          '4': channel(4, 'both'), '5': channel(5, 'both'), '6': channel(6, 'both')
+        },
+        ranges: multiDemoRanges
+      },
+      demo8: {
+        label: '八通道演示型号',
+        channels: {
+          '1': channel(1, 'both'), '2': channel(2, 'both'), '3': channel(3, 'both'), '4': channel(4, 'both'),
+          '5': channel(5, 'both'), '6': channel(6, 'both'), '7': channel(7, 'both'), '8': channel(8, 'both')
+        },
+        ranges: multiDemoRanges
       },
       dual: {
         label: '双通道演示型号', channels: { a: channel(1), b: channel(2) },
         ranges: { current: ['1a', '100ma', '20ma'], voltage: ['20v', '2v'] }
       },
       high: {
-        label: '单通道演示型号 A', channels: { a: channel(1) },
+        label: '单路演示型号 A', channels: defaultOutput, implicitChannel: true,
         ranges: { current: ['500ma', '100ma', '10ma'], voltage: ['10v', '2v'] }
       },
       low: {
-        label: '单通道演示型号 B', channels: { a: channel(1) },
+        label: '单路演示型号 B', channels: defaultOutput, implicitChannel: true,
         ranges: { current: ['5ma', '500ua', '50ua'], voltage: ['2v'] }
       }
     };
     const stationLabels = { left: '左台', right: '右台' };
-    const storageKey = 'pss-bar-station-power-channels-v4';
+    const storageKey = 'pss-bar-station-power-channels-v6';
+    const pendingChannels = '通道驱动未接入';
     const initialUi = { page: 'station', station: 'left', device: 'meter1', condition: 'liv' };
     const ui = { ...initialUi };
     const workspace = document.querySelector('#workspace');
@@ -272,10 +300,10 @@
 
     function createExample() {
       const devices = {
-        meter1: createMeter('源表 01', 'multi'),
+        meter1: createMeter('源表 01', 'demo6'),
         meter2: createMeter('源表 02', 'high'),
         meter3: createMeter('源表 03', 'low'),
-        meter4: createMeter('源表 04', 'multi'),
+        meter4: createMeter('源表 04', 'demo6'),
         meter5: createMeter('源表 05', 'dual')
       };
       const route = (bindingId, channelId) => ({ bindingId, channelId });
@@ -286,7 +314,7 @@
         },
         right: {
           bindings: [{ id: 'b1', key: 'smu1', deviceId: 'meter2' }, { id: 'b2', key: 'smu2', deviceId: 'meter3' }, { id: 'b3', key: 'smu3', deviceId: 'meter4' }],
-          routes: { ld: route('b1', 'a'), ea: route('b2', 'a'), front: route('b3', '2'), back: route('b3', '4'), divergence: route('b3', '5'), soa: route('b3', '6') }
+          routes: { ld: route('b1', 'default'), ea: route('b2', 'default'), front: route('b3', '2'), back: route('b3', '4'), divergence: route('b3', '5'), soa: route('b3', '6') }
         }
       };
       for (const station of Object.values(stations)) {
@@ -306,6 +334,8 @@
         localStorage.removeItem('pss-bar-station-power-channels-v1');
         localStorage.removeItem('pss-bar-station-power-channels-v2');
         localStorage.removeItem('pss-bar-station-power-channels-v3');
+        localStorage.removeItem('pss-bar-station-power-channels-v4');
+        localStorage.removeItem('pss-bar-station-power-channels-v5');
         const saved = localStorage.getItem(storageKey);
         const state = saved && JSON.parse(saved);
         if (state?.devices && state.stations) return state;
@@ -318,12 +348,13 @@
     let draft = loadState();
     const stationNow = () => draft.stations[ui.station];
     const modelFor = deviceId => meterModels[draft.devices[deviceId]?.modelId];
+    const channelsFor = deviceId => modelFor(deviceId)?.channels ?? {};
 
     // 工位用途可先选设备再选通道。档位由设备提供，通道用于运行时选择实际接口。
     function resolve(station, role) {
       const route = station.routes[role];
       const binding = station.bindings.find(item => item.id === route?.bindingId);
-      return binding ? { ...binding, channel: modelFor(binding.deviceId).channels[route.channelId] } : null;
+      return binding ? { ...binding, channel: channelsFor(binding.deviceId)[route.channelId] } : null;
     }
 
     function profileFor(source, group) {
@@ -331,12 +362,19 @@
     }
 
     function compatibleChannels(deviceId, role) {
-      return Object.entries(modelFor(deviceId)?.channels ?? {}).filter(([, spec]) => spec.io === roles[role].io);
+      return Object.entries(channelsFor(deviceId)).filter(([, spec]) => spec.io === 'both' || spec.io === roles[role].io);
     }
 
     function usesChannel(station, role, bindingId, channelId) {
       return Object.entries(station.routes).some(([other, route]) =>
         other !== role && route?.bindingId === bindingId && route?.channelId === channelId);
+    }
+
+    function singleChannelFor(station, role, binding) {
+      const channels = compatibleChannels(binding.deviceId, role);
+      if (channels.length !== 1) return null;
+      const [channelId] = channels[0];
+      return usesChannel(station, role, binding.id, channelId) ? null : channelId;
     }
 
     function updateRoute(station, role, nextRoute) {
@@ -423,6 +461,12 @@
         const used = usesChannel(station, role, route.bindingId, id);
         return option(id, `${spec.label}${used ? '（已分配）' : ''}`, route.channelId, used);
       }).join('');
+      const showsDefault = modelFor(binding?.deviceId)?.implicitChannel && route.channelId;
+      const channelInput = showsDefault ? `<span class="fixed-channel" id="${role}-channel">默认输出</span>`
+        : `<select id="${role}-channel" data-route-channel="${role}" aria-label="${label}通道"
+            ${binding ? '' : 'disabled'} ${binding && message ? `aria-invalid="true" aria-describedby="${role}-route-error"` : ''}>
+            ${option('', binding ? '请选择通道' : '请先选源表', route?.channelId ?? '')}${channelOptions}
+          </select>`;
       return `<div class="route-row">
         <div class="role">${roleChip(role)}</div>
         <label class="field"><span class="mobile-label">源表</span>
@@ -431,12 +475,9 @@
             ${option('', '未分配', binding?.id ?? '')}${deviceOptions}
           </select>${!binding && message ? `<span class="error" id="${role}-route-error">${message}</span>` : ''}
         </label>
-        <label class="field"><span class="mobile-label">通道</span>
-          <select id="${role}-channel" data-route-channel="${role}" aria-label="${label}通道"
-            ${binding ? '' : 'disabled'} ${binding && message ? `aria-invalid="true" aria-describedby="${role}-route-error"` : ''}>
-            ${option('', binding ? '请选择通道' : '请先选源表', route?.channelId ?? '')}${channelOptions}
-          </select>${binding && message ? `<span class="error" id="${role}-route-error">${message}</span>` : ''}
-        </label>
+        <div class="field"><span class="mobile-label">通道</span>
+          ${channelInput}${binding && message ? `<span class="error" id="${role}-route-error">${message}</span>` : ''}
+        </div>
         ${condition ? `<div class="row-actions"><button class="button text-button" data-test-for="${role}" id="test-for-${role}" aria-label="查看${label}档位">查看档位 <span aria-hidden="true">↗</span></button></div>` : ''}
       </div>`;
     }
@@ -445,9 +486,9 @@
       const station = stationNow();
       const deviceRows = station.bindings.map(binding => {
         const device = draft.devices[binding.deviceId];
-        const count = Object.keys(modelFor(binding.deviceId).channels).length;
+        const count = Object.keys(channelsFor(binding.deviceId)).length;
         return `<div class="device-row">
-          ${deviceLabel(device)}<span class="mono muted">${binding.key}</span><span class="muted">${count} 个通道</span>
+          ${deviceLabel(device)}<span class="mono muted">${binding.key}</span><span class="muted">${count ? `${count} 个通道` : pendingChannels}</span>
           <div class="row-actions"><button class="button text-button" data-replace="${binding.id}" id="replace-${binding.id}" aria-label="替换${html(device.name)}">替换</button>
           <button class="button text-button danger" data-remove="${binding.id}" id="remove-${binding.id}" aria-label="移出${html(device.name)}">移除</button></div>
         </div>`;
@@ -462,16 +503,20 @@
         </section>
         <section class="panel" aria-labelledby="devices-title">
           <div class="panel-head"><h2 id="devices-title">已绑定源表</h2><button id="add-device" class="button" data-action="add">＋ 绑定源表</button></div>
-          ${deviceRows ? `<div class="device-list"><div class="device-head" aria-hidden="true"><span>设备</span><span>流程标识</span><span>通道数</span><span>操作</span></div>${deviceRows}</div>`
+          ${deviceRows ? `<div class="device-list"><div class="device-head" aria-hidden="true"><span>设备</span><span>流程标识</span><span>通道</span><span>操作</span></div>${deviceRows}</div>`
             : '<p class="empty">尚未绑定源表。</p>'}
         </section>`;
+    }
+
+    function renderModelChannels(model) {
+      const channels = Object.values(model.channels).map(({ label, io }) =>
+        `<li class="channel-item"><span class="mono">${label}</span>${model.implicitChannel ? '' : `<small>${ioLabels[io]}</small>`}</li>`).join('');
+      return channels ? `<ul class="channel-list">${channels}</ul>` : `<p class="muted">${pendingChannels}</p>`;
     }
 
     function renderHardware() {
       const device = draft.devices[ui.device];
       const model = modelFor(ui.device);
-      const channels = Object.values(model.channels).map(({ label, io }) =>
-        `<li class="channel-item"><span class="mono">${label}</span><small>${ioLabels[io]}</small></li>`).join('');
       const groups = Object.entries(model.ranges).map(([group, supportedIds]) => {
         const quantity = quantities[group];
         const profile = device.profiles[group];
@@ -496,11 +541,11 @@
         </div>`)}
         <section class="panel" aria-labelledby="hardware-channels-title">
           <div class="panel-head"><h2 id="hardware-channels-title">通道</h2><span class="muted">${model.label}</span></div>
-          <ul class="channel-list">${channels}</ul>
+          ${renderModelChannels(model)}
         </section>
         <section class="panel" aria-labelledby="hardware-title">
           <div class="panel-head"><h2 id="hardware-title">源表档位</h2></div>
-          <div class="hardware-groups">${groups}</div>
+          ${groups ? `<div class="hardware-groups">${groups}</div>` : '<p class="empty">档位规格待确认。</p>'}
         </section>`;
     }
 
@@ -585,9 +630,15 @@
       dialog.showModal();
     }
 
+    function renderChannelPreview(modelId) {
+      const model = meterModels[modelId];
+      if (!model) return '';
+      return `<div class="field"><span class="field-label">型号通道</span>${renderModelChannels(model)}</div>`;
+    }
+
     function openMeterEditor(mode) {
       const current = mode === 'rename' ? draft.devices[ui.device] : null;
-      const models = Object.entries(meterModels).map(([id, model]) => option(id, model.label, 'multi')).join('');
+      const models = Object.entries(meterModels).map(([id, model]) => option(id, model.label)).join('');
       showDialog(current ? '修改源表名称' : '添加源表', `<div class="dialog-fields">
         <label class="field"><span class="field-label">源表名称</span>
           <input id="meter-name" name="meterName" form="dialog-actions" type="text" maxlength="60" required autofocus
@@ -595,7 +646,10 @@
           <span class="error" id="meter-name-error" hidden></span>
         </label>
         ${current ? '' : `<label class="field"><span class="field-label">型号</span>
-          <select name="modelId" form="dialog-actions">${models}</select></label>`}
+          <select name="modelId" id="meter-model" form="dialog-actions" required>
+            ${option('', '请选择型号', '', true)}${models}
+          </select></label>
+          <div id="meter-channel-preview" aria-live="polite"></div>`}
       </div>`, `<button class="button" type="button" data-action="cancel-dialog">取消</button>
       <button class="button primary" type="submit" id="confirm-meter" data-meter-editor="${mode}">确定</button>`);
     }
@@ -616,12 +670,15 @@
       hideToast();
       if (replaceId) {
         const binding = station.bindings.find(item => item.id === replaceId);
-        for (const role of Object.keys(roles)) {
-          if (station.routes[role]?.bindingId !== replaceId) continue;
+        const assignedRoles = Object.keys(roles).filter(role => station.routes[role]?.bindingId === replaceId);
+        for (const role of assignedRoles) {
           station.routes[role].channelId = null;
           clearRoleRanges(station, role);
         }
         binding.deviceId = deviceId;
+        if (modelFor(deviceId).implicitChannel) {
+          for (const role of assignedRoles) station.routes[role].channelId = singleChannelFor(station, role, binding);
+        }
       } else {
         let index = 1;
         while (station.bindings.some(item => item.key === `smu${index}`)) index++;
@@ -734,16 +791,17 @@
 
     document.addEventListener('change', event => {
       const input = event.target;
-      if (dialog.contains(input)) return;
+      if (dialog.contains(input)) {
+        if (input.id === 'meter-model') document.querySelector('#meter-channel-preview').innerHTML = renderChannelPreview(input.value);
+        return;
+      }
       const data = input.dataset;
       const station = stationNow();
       hideToast();
       if (data.routeDevice) {
         const binding = station.bindings.find(item => item.id === input.value);
-        const channels = compatibleChannels(binding?.deviceId, data.routeDevice);
-        const onlyChannel = channels.length === 1 ? channels[0][0] : null;
-        const channelId = onlyChannel && !usesChannel(station, data.routeDevice, binding.id, onlyChannel) ? onlyChannel : null;
-        updateRoute(station, data.routeDevice, binding ? { bindingId: binding.id, channelId } : null);
+        const route = binding ? { bindingId: binding.id, channelId: singleChannelFor(station, data.routeDevice, binding) } : null;
+        updateRoute(station, data.routeDevice, route);
       }
       if (data.routeChannel) {
         const route = station.routes[data.routeChannel];
@@ -786,7 +844,8 @@
       if (existingId) {
         draft.devices[existingId].name = name;
       } else {
-        const modelId = new FormData(dialogActions).get('modelId');
+        const form = new FormData(dialogActions);
+        const modelId = form.get('modelId');
         ui.device = crypto.randomUUID();
         draft.devices[ui.device] = createMeter(name, modelId);
       }

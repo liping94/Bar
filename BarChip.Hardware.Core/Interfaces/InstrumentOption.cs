@@ -1,4 +1,4 @@
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>仪器连接配置基类。具体配置类型决定如何创建通信对象。</summary>
 public abstract class InstrumentOption

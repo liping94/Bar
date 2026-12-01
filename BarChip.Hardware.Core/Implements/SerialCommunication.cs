@@ -1,8 +1,8 @@
 using System.IO.Ports;
 using System.Text.RegularExpressions;
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>COM 字节传输，文本边界由仪器层处理。</summary>
 public sealed class SerialCommunication : CommunicationBase

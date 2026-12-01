@@ -21,7 +21,7 @@ public class LivCondition : ObservableConfiguration
 {
    public const int MaxEaScans = 5;
 
-   /// <summary>按编辑顺序保存。跳过停用的行，空列表执行一次常规 LIV。</summary>
+   /// <summary>按表格顺序保存的 EA 条件，包含停用行。</summary>
    public List<LivEaScanCondition> EaScans { get; set; } = [];
 
    public LivEaScanCondition[] GetEnabledEaScans() => EaScans.Where(scan => scan.Enabled).ToArray();
@@ -32,10 +32,6 @@ public class LivCondition : ObservableConfiguration
       return EaScans.All(scan => scan.HasValidVoltage()) ? null : "LivEaInvalidVoltage";
    }
 
-   /// <summary>
-   /// 所选源表在工位绑定中的键。
-   /// </summary>
-   public string SourceDeviceKey { get; set => SetProperty(ref field, value); } = "smu1";
    /// <summary>
    /// 扫描起始电流。
    /// </summary>
@@ -70,19 +66,19 @@ public class LivCondition : ObservableConfiguration
    /// <summary>
    /// 当前档位或数值范围。
    /// </summary>
-   public InstrumentRange? CurrentRange { get; set => SetProperty(ref field, value); } = new(1, "A");
+   public InstrumentRange? CurrentRange { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 电压档位。
    /// </summary>
-   public InstrumentRange? VoltageRange { get; set => SetProperty(ref field, value); } = new(10, "V");
+   public InstrumentRange? VoltageRange { get; set => SetProperty(ref field, value); }
    /// <summary>
-   /// 光功率档位。
+   /// 前光探测电流档位，由工位的前光测量源表提供。
    /// </summary>
-   public InstrumentRange? PowerRange { get; set => SetProperty(ref field, value); } = new(10, "mA");
+   public InstrumentRange? PowerRange { get; set => SetProperty(ref field, value); }
    /// <summary>
-   /// 背光量程。
+   /// 背光探测电流档位，由工位的背光测量源表提供。
    /// </summary>
-   public InstrumentRange? BacklightRange { get; set => SetProperty(ref field, value); } = new(10, "mA");
+   public InstrumentRange? BacklightRange { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 工作电流测量的采样延迟。
    /// </summary>

@@ -45,7 +45,8 @@ public partial class StationConfigurationViewModel
    private bool IsCurrentModel(StationEdit edit) => _context.Condition?.StationConditions.Contains(edit.Station) == true;
    private static string Fingerprint(StationInfoBase input) => JsonConvert.SerializeObject(new
    {
-      input.Description, input.Prefix, input.Index, input.LabelColor, input.IsEnabled, Bindings = input.DeviceBindings.OrderBy(b => b.Id)
+      input.Description, input.Prefix, input.Index, input.LabelColor, input.IsEnabled,
+      Bindings = input.DeviceBindings.OrderBy(b => b.Id), input.SourceAssignments
    });
 
    private StationEdit CreateEdit(StationCondition station, StationInfoBase input)

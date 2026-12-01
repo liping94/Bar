@@ -1,10 +1,10 @@
 using System.Reflection;
 using BarChip.Hardware.Abstractions;
-using BarChip.Hardware.Core;
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Metadata;
 using BarChip.Switches.Interfaces;
 using Instrument.Implements;
 using Instrument.Interfaces;
-using Instrument.Metadata;
 
 namespace BarChip.Hardware;
 
@@ -20,6 +20,9 @@ public sealed record HardwareModelDescriptor(string Id, string DisplayName, Type
     /// 型号明确支持的连接方式。
     /// </summary>
     public IReadOnlyList<InstrumentConnectionMode> SupportedConnectionModes { get; init; } = Array.Empty<InstrumentConnectionMode>();
+
+    /// <summary>源表型号声明的物理通道数；未知时为 null。</summary>
+    public int? PhysicalChannelCount { get; init; }
 
     /// <summary>由具体驱动实现的接口确定类别。</summary>
     public bool Supports(StationDeviceKinds kind) => HardwareModelCatalog.DriverContract(kind)?.IsAssignableFrom(DriverType) == true;
@@ -111,11 +114,15 @@ public sealed class HardwareModelCatalog
                         throw new InvalidOperationException("型号 ID 和显示名不能为空。");
                     var connectionModes = InstrumentConnectionCapabilities.GetSupportedModes(type);
                     if (connectionModes.Count == 0) throw new InvalidOperationException("型号必须声明支持的连接方式。");
+                    var channelCount = metadata.PhysicalChannelCount;
+                    if (channelCount < 0 || (channelCount > 0 && !typeof(ISourceMeter).IsAssignableFrom(type)))
+                        throw new InvalidOperationException("仅源表型号可声明物理通道数，且须为正整数。");
                     var id = metadata.Id.Trim();
                     if (!names.Add(id)) throw new InvalidOperationException("型号 ID 重复。");
                     models.Add(new(id, metadata.DisplayName.Trim(), type)
                     {
-                        SupportedConnectionModes = connectionModes
+                        SupportedConnectionModes = connectionModes,
+                        PhysicalChannelCount = channelCount > 0 ? channelCount : null
                     });
                 }
                 catch (Exception ex) { diagnostics.Add($"{type.FullName}：{ex.Message}"); }

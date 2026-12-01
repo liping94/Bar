@@ -1,6 +1,6 @@
 # BarChip.Hardware.Core
 
-面向 `net6.0` 的仪表通信基础库，由 `Instrument` 和 `BarChip.Switches` 复用。类型所在程序集已经拆分，现有代码仍用 `Instrument.Interfaces` 和 `Instrument.Implements` 引用公共接口及基类。型号特性位于 `BarChip.Hardware.Core` 命名空间。
+面向 `net6.0` 的仪表通信基础库，由 `Instrument` 和 `BarChip.Switches` 复用。公共接口和连接配置位于 `BarChip.Hardware.Core.Interfaces`，通信实现、仪器基类和通信异常位于 `BarChip.Hardware.Core.Implements`，型号特性和连接能力校验位于 `BarChip.Hardware.Core.Metadata`。
 
 | 入口 | 职责 |
 | --- | --- |

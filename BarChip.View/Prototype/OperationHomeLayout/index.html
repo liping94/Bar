@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>PSS BAR · 测试操作原型</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 13px/1.45 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    color: #e8edf5;
+    background: #13171e;
+    --shell: #171c24;
+    --surface: #202630;
+    --input: #292f3a;
+    --plot: #181e27;
+    --hover: #343e4e;
+    --muted: #a1aebb;
+    --blue: #a8d1ff;
+    --blue-fill: #284663;
+    --green: #8be0b6;
+    --red: #ffa0a7;
+    --nav-width: 148px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  button, input, select { font: inherit; }
+  button, input, select {
+    color: inherit;
+    border: 0;
+    border-radius: 5px;
+    background: var(--input);
+    min-height: 30px;
+  }
+  button { padding: 0 10px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled), select:hover:not(:disabled) { background: var(--hover); }
+  button:disabled, input:disabled, select:disabled { color: #85919e; opacity: .68; cursor: default; }
+  :is(button, input, select):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  input, select { padding: 0 9px; min-width: 0; }
+  select { padding-right: 6px; }
+  input::placeholder { color: #9aa7b4; }
+  h1, h2, h3, p { margin: 0; }
+  h2, h3 { font-size: 13px; font-weight: 650; }
+  .muted { color: var(--muted); }
+  .number { font-variant-numeric: tabular-nums; }
+  .icon {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    font: 13px/1 "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  }
+  .icon-button { display: inline-grid; place-items: center; width: 30px; padding: 0; flex-shrink: 0; }
+  .primary, .segmented button[aria-pressed="true"] { color: var(--blue); background: var(--blue-fill); }
+  .primary:disabled { color: #85919e; background: var(--input); }
+  .primary:hover:not(:disabled), .segmented button[aria-pressed="true"]:hover { background: #355b80; }
+  .stop:not(:disabled) { color: var(--red); background: #3c2a34; }
+  .stop:hover:not(:disabled) { background: #573441; }
+  .app {
+    display: grid;
+    height: 100dvh;
+    grid-template-columns: var(--nav-width) minmax(0, 1fr);
+    grid-template-rows: 44px minmax(0, 1fr);
+  }
+  .app.nav-compact { --nav-width: 55px; }
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px;
+    background: var(--shell);
+  }
+  .brand { font-size: 14px; font-weight: 720; letter-spacing: .045em; white-space: nowrap; }
+  .brand-mark { width: 22px; height: 22px; border-radius: 4px; }
+  .topbar .icon-button { margin-left: -4px; }
+  .topbar .top-end { margin-left: auto; display: flex; align-items: center; gap: 17px; }
+  .topbar select { min-height: 27px; }
+  .operator { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: #c7d1dd; }
+  .navigation {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 8px 8px;
+    overflow: auto;
+    background: var(--shell);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 39px;
+    padding: 0 10px;
+    border-radius: 5px;
+    color: #b8c3cf;
+    white-space: nowrap;
+  }
+  .nav-item[aria-current="page"] { color: var(--blue); background: #25384d; font-weight: 650; }
+  .nav-bottom { margin-top: auto; }
+  .nav-compact .nav-item { justify-content: center; padding: 0; }
+  .nav-compact .nav-label { display: none; }
+  .workspace {
+    display: grid;
+    grid-template-columns: clamp(264px, 21vw, 310px) minmax(0, 1fr);
+    min-height: 0;
+    min-width: 0;
+    gap: 12px;
+    padding: 10px;
+  }
+  .production, .monitor-workspace { display: grid; gap: 9px; min-height: 0; min-width: 0; }
+  .production { align-content: start; overflow: auto; scrollbar-color: #485367 var(--shell); }
+  .monitor-workspace { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .setup, .records, .magazine, .scope { min-width: 0; border-radius: 7px; background: var(--surface); }
+  .setup { display: grid; gap: 9px; padding: 10px; }
+  .setup-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .setup-row.batch { grid-template-columns: 1.22fr 1fr .7fr; }
+  .batch h2 { grid-column: 1 / -1; }
+  .field { display: flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+  .field > :is(input, select) { color: #e8edf5; }
+  .setup .field { display: grid; gap: 3px; min-width: 0; }
+  .setup .field > :is(input, select) { width: 100%; }
+  .scope { display: grid; gap: 7px; padding: 10px; }
+  .run-controls { display: flex; gap: 4px; }
+  .run-controls button { display: flex; justify-content: center; align-items: center; gap: 5px; }
+  .all-controls button { flex: 1; min-width: 0; padding-inline: 4px; }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 3px;
+  }
+  .metric { display: grid; gap: 3px; text-align: center; padding: 5px 0; color: var(--muted); white-space: nowrap; font-size: 11px; }
+  .metric strong { font: 650 17px/1.2 "Segoe UI", sans-serif; color: #e8edf5; }
+  .metric:last-child strong { color: var(--green); }
+  .toolbar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--shell); }
+  .segmented button { min-height: 29px; background: transparent; color: #bfcbda; }
+  .chipbar { display: grid; gap: 6px; min-width: 0; }
+  .chip-context, .chip-page { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .chip-context { justify-content: space-between; }
+  .chip-picker { display: inline-flex; align-items: center; gap: 5px; }
+  .bar-context { padding-inline: 4px; color: #e8edf5; font-weight: 650; }
+  .chip-numbers { display: flex; flex: 1; min-width: 0; gap: 3px; }
+  .chip-page .icon-button { width: 25px; min-height: 27px; }
+  .chip-page .chip-number { flex: 1; width: auto; min-width: 0; min-height: 27px; padding-inline: 1px; font-size: 11px; }
+  .chip-number {
+    position: relative;
+    width: clamp(29px, 2.15vw, 40px);
+    padding: 0 3px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip-number.pass { color: #a4e7c3; background: #244035; }
+  .chip-number.ng { color: #ffb0b5; background: #4b3039; }
+  .chip-number[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 4px 2px;
+    height: 3px;
+    background: var(--blue);
+    border-radius: 2px;
+  }
+  .magazine {
+    display: grid;
+    gap: 8px;
+    padding: 10px 8px 8px;
+  }
+  .magazine h2 { display: flex; align-items: center; gap: 6px; padding-inline: 2px; }
+  .magazine h2 .icon { color: var(--blue); }
+  .magazine-slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+    gap: 4px;
+    padding: 2px;
+    overflow: auto;
+    scrollbar-color: #485367 var(--shell);
+  }
+  .magazine-slot {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 0 2px;
+    min-width: 0;
+    min-height: 32px;
+    font-size: 11px;
+  }
+  .slot-number { color: var(--muted); }
+  .magazine-slot[aria-pressed="true"] { background: var(--blue-fill); color: var(--blue); }
+  .magazine-slot[aria-pressed="true"]:hover { background: #355b80; }
+  .magazine-slot[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 5px auto 5px 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--blue);
+  }
+  .magazine-slot[data-capture]::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #f2c488;
+  }
+  .magazine-slot[data-capture="running"]::before { background: var(--green); }
+  .monitor { display: grid; grid-auto-rows: minmax(min-content, 1fr); min-width: 0; min-height: 0; overflow: auto; scrollbar-color: #485367 var(--shell); }
+  .station-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .station {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    min-width: 0;
+    padding: 5px 6px 6px;
+    border-radius: 7px;
+    background: var(--surface);
+  }
+  .station[data-selected="true"] { background: #27384a; }
+  .station-select {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3px 8px;
+    width: 100%;
+    padding: 4px 6px;
+    background: var(--plot);
+  }
+  .station-select[aria-pressed="true"] { background: var(--blue-fill); }
+  .station-select[aria-pressed="true"]:hover { background: #355b80; }
+  .station-name { color: var(--station-color); font-size: 15px; font-weight: 650; }
+  .temperature { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .temperature strong { font-size: 17px; font-weight: 650; }
+  .temperature small { color: var(--muted); font-size: 11px; }
+  .station-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; padding-inline: 5px; }
+  .state { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; color: var(--muted); }
+  .state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .state[data-phase="running"] { color: var(--green); }
+  .state[data-phase="paused"] { color: #f2c488; }
+  .capture { font-size: 11px; white-space: nowrap; color: var(--muted); }
+  .station .run-controls { padding-inline: 5px; }
+  .station .run-controls button { padding: 0 7px; min-height: 24px; font-size: 12px; }
+  .station .run-controls .icon { display: none; }
+  .spot {
+    display: grid;
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr);
+    min-height: 0;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 7px;
+    background: var(--surface);
+  }
+  .chart {
+    --axes: #81909f;
+    --grid: #29333f;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: var(--plot);
+  }
+  .chart-head { display: flex; align-items: center; gap: 7px; min-height: 25px; }
+  .chart-head h3 { flex-shrink: 0; }
+  .chart-head > .muted { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chart-head .icon-button { margin-left: auto; width: 26px; min-height: 25px; }
+  .chart-head .expand-plot { opacity: 0; }
+  .chart:hover .expand-plot, .chart:focus-within .expand-plot { opacity: 1; }
+  @media (hover: none) { .chart-head .expand-plot { opacity: 1; } }
+  .points { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: auto; }
+  .points button { min-height: 21px; padding: 0 5px; font-size: 11px; color: #c6d0db; }
+  .points button[aria-pressed="true"] { color: var(--blue); background: var(--blue-fill); }
+  .plot-area { position: relative; min-height: 0; min-width: 0; }
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .empty-plot, .plot-tooltip { position: absolute; z-index: 1; pointer-events: none; }
+  .empty-plot { top: 49%; left: 50%; transform: translate(-50%, -50%); color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .plot-tooltip { padding: 4px 7px; border-radius: 4px; background: #303e50; font-size: 11px; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 1px 11px; align-items: center; min-height: 18px; font-size: 11px; color: #becad6; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .legend i { width: 8px; height: 2px; background: var(--series); border-radius: 2px; }
+  .comparison { min-height: 260px; }
+  .comparison header label { margin-left: auto; }
+  .comparison select { min-height: 26px; }
+  .records {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 157px;
+    min-height: 0;
+    padding: 5px 8px;
+  }
+  .records[data-size="closed"] { height: 42px; }
+  .records[data-size="large"] { height: min(310px, 40vh); }
+  .record-head { display: flex; align-items: center; gap: 6px; }
+  .record-head .segmented { margin-right: auto; }
+  .record-body { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 5px; padding-top: 5px; min-height: 0; min-width: 0; }
+  .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .filters input { width: 92px; }
+  .filters :is(select, input, button) { min-height: 26px; }
+  .filters button { margin-left: auto; }
+  .record-content { min-width: 0; overflow: auto; scrollbar-color: #485367 var(--shell); }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 9px; }
+  th { position: sticky; top: 0; color: #b8c5d2; background: #292f3a; font-size: 12px; font-weight: 550; }
+  td { font-size: 12px; }
+  tbody tr:nth-child(even) { background: #252c36; }
+  td.pass { color: var(--green); }
+  td.ng { color: var(--red); }
+  .logs { list-style: none; margin: 0; padding: 0; }
+  .logs li { padding: 6px 8px; }
+  .logs li:nth-child(odd) { background: #252c36; }
+  .logs time { margin-right: 10px; color: var(--muted); }
+  dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 14px;
+    color: inherit;
+    border: 0;
+    border-radius: 8px;
+    background: #232b36;
+    box-shadow: 0 18px 52px #090b12b3;
+  }
+  dialog::backdrop { background: #090d15b5; }
+  .dialog-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dialog-head h2 { font-size: 16px; margin-right: auto; }
+  .dialog-actions { display: flex; justify-content: end; gap: 6px; margin-top: 14px; }
+  .picker { width: 400px; }
+  .picker-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+  .picker-controls form { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .picker-controls input { width: 70px; }
+  .picker-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .picker-grid .chip-number { width: 100%; }
+  .picker-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; color: var(--muted); }
+  .picker-legend .pass { color: var(--green); }
+  .picker-legend .ng { color: var(--red); }
+  .plot-dialog { width: min(1040px, 90vw); }
+  .plot-dialog .chart { height: min(66vh, 660px); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 1510px) {
+    .app { --nav-width: 126px; }
+  }
+  @media (max-width: 1300px) {
+    .app:not(.nav-expanded) { --nav-width: 55px; }
+    .app:not(.nav-expanded) .nav-item { justify-content: center; padding: 0; }
+    .app:not(.nav-expanded) .nav-label { display: none; }
+    .workspace { gap: 8px; padding: 8px; }
+  }
+  @media (max-width: 940px) {
+    .app { height: auto; min-height: 100dvh; --nav-width: 47px; }
+    .app.nav-expanded { --nav-width: 120px; }
+    .navigation { padding-inline: 5px; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .production { overflow: visible; }
+    .monitor-workspace { grid-template-rows: auto auto auto auto; }
+    .spot { grid-template-rows: minmax(290px, 1fr); }
+  }
+  @media (min-width: 610px) and (max-width: 940px) {
+    .production {
+      grid-template: "setup magazine" auto "scope magazine" auto "metrics magazine" auto /
+        minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .production .setup { grid-area: setup; }
+    .production .magazine { grid-area: magazine; align-content: start; }
+    .production .scope { grid-area: scope; align-content: start; }
+    .production .metrics { grid-area: metrics; }
+  }
+  @media (max-width: 609px) {
+    .station-list { grid-template-columns: minmax(0, 1fr); }
+    .station { grid-template-columns: minmax(0, 1fr) auto; }
+    .station-select { grid-column: 1 / -1; }
+    .station .run-controls { padding-inline: 0; flex-wrap: wrap; }
+    .station .run-controls button { padding-inline: 5px; }
+    .spot { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(242px, 1fr)); }
+    .temperature strong { font-size: 15px; }
+  }
+  @media (max-width: 490px) {
+    .app:not(.nav-expanded), .app.nav-expanded { --nav-width: 47px; }
+    .app.nav-expanded .nav-item { justify-content: center; padding: 0; }
+    .app.nav-expanded .nav-label { display: none; }
+    .topbar { padding-inline: 8px; gap: 7px; }
+    .topbar .top-end { gap: 8px; }
+    .operator { display: none; }
+    .magazine { padding-top: 8px; }
+    .magazine-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+    .magazine-slot { min-height: 27px; }
+    .station { grid-template-columns: minmax(0, 1fr); }
+    .station .run-controls { padding-inline: 5px; }
+    .legend { column-gap: 7px; }
+    .records { height: 192px; }
+  }
+  @media (max-height: 850px) and (min-width: 761px) {
+    .records { height: 125px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <img class="brand-mark" alt="" src="data:image/png;base64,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">
+    <h1 class="brand">PSS BAR</h1>
+    <button class="icon-button" id="navToggle" type="button" title="收起导航" aria-label="收起导航" aria-controls="navigation" data-icon="menu"></button>
+    <div class="top-end">
+      <select id="scenario" aria-label="原型演示场景">
+        <option value="sample">采集演示</option>
+        <option value="empty">待机演示</option>
+      </select>
+      <span class="operator"><span class="icon" data-icon="user" aria-hidden="true"></span>管理员</span>
+    </div>
+  </header>
+  <nav class="navigation" id="navigation" aria-label="应用导航"></nav>
+  <main class="workspace" aria-label="测试操作">
+    <aside class="production" aria-label="备料与测试控制">
+      <section class="setup" aria-label="测试设置">
+        <div class="setup-row">
+          <label class="field">测试计划 <select id="plan"><option>默认型号</option><option>高速筛选</option></select></label>
+          <label class="field">测试模式 <select id="testMode"><option value="independent">独立测试</option><option value="sequential">依次测试</option></select></label>
+        </div>
+        <div class="setup-row batch">
+          <h2>公共批次</h2>
+          <label class="field">产品 <input id="product" value="LD-1550-A" autocomplete="off"></label>
+          <label class="field">批次 <input id="lot" value="LOT-018" autocomplete="off"></label>
+          <label class="field">晶圆 <input id="wafer" value="W03" autocomplete="off"></label>
+        </div>
+      </section>
+
+      <section class="magazine" aria-labelledby="magazineTitle">
+        <h2 id="magazineTitle"><span class="icon" data-icon="grid" aria-hidden="true"></span>上料盒</h2>
+        <div class="magazine-slots" id="barGrid" role="group" aria-label="按孔位查看 Bar"></div>
+        <div class="chipbar" role="group" aria-label="查看 Chip 结果">
+          <div class="chip-context">
+            <span class="bar-context number" id="barNumber" title="当前查看的 Bar"></span>
+            <button class="chip-picker number" type="button" id="chipOpen" aria-haspopup="dialog" aria-label="打开完整 Chip 选择器"><span id="chipSelection"></span><span class="icon" data-icon="down" aria-hidden="true"></span></button>
+          </div>
+          <div class="chip-page">
+            <button class="icon-button" type="button" id="prevGroup" title="上一组 Chip" aria-label="上一组 Chip" data-icon="left"></button>
+            <div class="chip-numbers" id="chipNumbers"></div>
+            <button class="icon-button" type="button" id="nextGroup" title="下一组 Chip" aria-label="下一组 Chip" data-icon="right"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="scope" aria-labelledby="scopeTitle">
+        <h2 id="scopeTitle">全部工位</h2>
+        <div class="run-controls all-controls" id="allControls" role="group" aria-label="全部工位控制"></div>
+      </section>
+      <div class="metrics number" id="metrics" aria-label="今日产量"></div>
+    </aside>
+
+    <section class="monitor-workspace" aria-label="实时监控">
+      <section class="station-list" id="stationList" aria-label="工位状态"></section>
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="图表视图" id="viewSwitch">
+          <button type="button" data-view="monitor" aria-pressed="true">工位曲线</button>
+          <button type="button" data-view="compare" aria-pressed="false">曲线对比</button>
+        </div>
+      </div>
+      <section class="monitor" id="monitor" aria-label="实时曲线"></section>
+
+      <section class="records" id="records" data-size="compact" aria-label="测试记录与日志">
+        <header class="record-head">
+          <div class="segmented" role="group" aria-label="底部面板" id="recordTabs">
+            <button type="button" data-record="tests" aria-pressed="true">测试记录</button>
+            <button type="button" data-record="logs" aria-pressed="false">日志</button>
+          </div>
+          <button class="icon-button" id="recordExpand" type="button" title="展开记录区" aria-label="展开记录区" data-icon="expand"></button>
+          <button class="icon-button" id="recordCollapse" type="button" title="收起记录区" aria-label="收起记录区" aria-expanded="true" aria-controls="recordBody" data-icon="down"></button>
+        </header>
+        <div class="record-body" id="recordBody">
+          <div class="filters" id="filters">
+            <select id="recordStation" aria-label="按工位筛选"><option value="all">全部工位</option></select>
+            <select id="recordBar" aria-label="按 Bar 筛选"><option value="all">全部 Bar</option></select>
+            <input type="search" id="recordChip" inputmode="numeric" aria-label="按 Chip 筛选" placeholder="Chip 编号">
+            <select id="recordResult" aria-label="按判定筛选"><option value="all">全部判定</option><option>PASS</option><option>NG</option></select>
+            <button id="exportCsv" type="button">导出 CSV</button>
+          </div>
+          <div class="record-content" id="recordContent">
+            <table id="testTable">
+              <thead><tr><th scope="col">时间</th><th scope="col">工位</th><th scope="col">孔位</th><th scope="col">Bar</th><th scope="col">Chip</th><th scope="col">判定</th><th scope="col">属性分档</th></tr></thead>
+              <tbody id="testRows"></tbody>
+            </table>
+            <ul class="logs" id="logs" hidden></ul>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<dialog class="picker" id="chipDialog" aria-labelledby="chipDialogTitle">
+  <header class="dialog-head"><h2 id="chipDialogTitle">选择 Chip</h2><button type="button" class="icon-button" data-close title="关闭" aria-label="关闭" data-icon="close"></button></header>
+  <div class="picker-controls">
+    <button class="icon-button" type="button" id="pickerPrev" title="上一页" aria-label="上一页" data-icon="left"></button>
+    <select id="pickerRange" aria-label="Chip 编号范围"></select>
+    <button class="icon-button" type="button" id="pickerNext" title="下一页" aria-label="下一页" data-icon="right"></button>
+    <form id="jumpForm">
+      <input id="chipJump" type="number" min="1" max="120" required aria-label="Chip 编号" placeholder="编号">
+      <button type="submit">定位</button>
+    </form>
+  </div>
+  <div class="picker-grid" id="pickerGrid"></div>
+  <div class="picker-legend"><span>未测</span><span class="pass">PASS</span><span class="ng">NG</span><span>蓝色底线为当前查看项</span></div>
+</dialog>
+
+<dialog id="stopDialog" aria-labelledby="stopTitle">
+  <header class="dialog-head"><h2 id="stopTitle">停止测试</h2></header>
+  <p id="stopMessage"></p>
+  <form class="dialog-actions" method="dialog">
+    <button value="cancel" autofocus>取消</button><button class="stop" value="stop">停止测试</button>
+  </form>
+</dialog>
+
+<dialog class="plot-dialog" id="plotDialog" aria-labelledby="plotTitle">
+  <header class="dialog-head"><h2 id="plotTitle"></h2><button type="button" class="icon-button" data-close title="关闭" aria-label="关闭" data-icon="close"></button></header>
+  <div id="expandedPlot"></div>
+</dialog>
+
+<template id="stationTemplate">
+  <article class="station">
+    <button class="station-select" type="button" aria-controls="monitor">
+      <span class="station-name"></span>
+      <span class="temperature number"><strong></strong><small></small></span>
+    </button>
+    <div class="station-sub"><span class="state"></span><span class="capture number"></span></div>
+    <div class="run-controls" role="group"></div>
+  </article>
+</template>
+
+<template id="chartTemplate">
+  <section class="chart">
+    <header class="chart-head">
+      <h3></h3><span class="muted chart-detail"></span>
+      <div class="points" role="group" aria-label="光谱测量点" hidden></div>
+      <button class="icon-button expand-plot" type="button" data-icon="expand"></button>
+    </header>
+    <div class="plot-area">
+      <canvas role="img"></canvas>
+      <span class="empty-plot" hidden>等待采集</span>
+      <span class="plot-tooltip number" hidden></span>
+    </div>
+    <div class="legend"></div>
+  </section>
+</template>
+
+<!-- 原型的操作与图表数据均在本地模拟。 -->
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const query = (root, selector) => root.querySelector(selector);
+const nodes = (root, selector) => Array.from(root.querySelectorAll(selector));
+const clone = id => byId(id).content.firstElementChild.cloneNode(true);
+const number = (value, digits = 2) => String(value).padStart(digits, "0");
+const barName = value => `B${number(value, 3)}`;
+const clockText = date => date.toLocaleTimeString("zh-CN", { hour12: false });
+const chipTotal = 120;
+const pickerSize = 48;
+const barTotal = 24;
+const stripSize = 8;
+const compactNavigation = matchMedia("(max-width: 1300px)");
+
+const icons = {
+  menu: 0xe700, user: 0xe77b, play: 0xe768, settings: 0xe713, plan: 0xe9d5,
+  station: 0xe7f4, system: 0xe770, tools: 0xe90f, log: 0xe8a5, people: 0xe716,
+  info: 0xe946, pause: 0xe769, resume: 0xe768, stop: 0xe71a, grid: 0xe80a,
+  left: 0xe76b, right: 0xe76c, down: 0xe70d, up: 0xe70e, expand: 0xe740,
+  restore: 0xe73f, close: 0xe711
+};
+const fallbackIcons = {
+  menu: "☰", user: "●", play: "▶", settings: "⚙", plan: "▤", station: "▣",
+  system: "▤", tools: "⚒", log: "▤", people: "●", info: "ⓘ", pause: "Ⅱ",
+  resume: "▶", stop: "■", grid: "▦", left: "‹", right: "›", down: "⌄", up: "⌃",
+  expand: "⛶", restore: "↙", close: "×"
+};
+const hasWindowsIcons = navigator.platform.startsWith("Win");
+
+function icon(name) {
+  const span = document.createElement("span");
+  span.className = "icon";
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = hasWindowsIcons ? String.fromCodePoint(icons[name]) : fallbackIcons[name];
+  return span;
+}
+
+function describe(button, text) {
+  button.title = text;
+  button.setAttribute("aria-label", text);
+}
+
+function iconButton(button, name, label) {
+  button.replaceChildren(icon(name));
+  if (label) describe(button, label);
+}
+
+const names = [
+  ["测试操作", "play"], ["测试参数", "settings"], ["计划配置", "plan"],
+  ["工位配置", "station"], ["系统配置", "system"], ["系统校准", "tools"], ["日志查询", "log"],
+  ["用户与角色", "people"], ["关于我们", "info"]
+];
+
+for (const [index, [name, symbol]] of names.entries()) {
+  const entry = document.createElement("span");
+  entry.className = "nav-item";
+  entry.title = name;
+  if (index === 0) entry.setAttribute("aria-current", "page");
+  if (index === 7) entry.classList.add("nav-bottom");
+  const label = document.createElement("span");
+  label.className = "nav-label";
+  label.textContent = name;
+  entry.append(icon(symbol), label);
+  byId("navigation").append(entry);
+}
+
+for (const element of nodes(document, "[data-icon]")) {
+  if (element instanceof HTMLButtonElement) iconButton(element, element.dataset.icon);
+  else element.replaceWith(icon(element.dataset.icon));
+}
+
+const phases = {
+  idle: "待机", queued: "排队中", running: "采集中", paused: "已暂停", stopped: "已停止", complete: "已完成"
+};
+const actions = { play: "开始", pause: "暂停", resume: "继续", stop: "停止" };
+const stations = [
+  { name: "低温", color: "#f5b58e", target: 25, temperature: 25.1, speed: .012, pointNames: ["光谱点1", "Osa1", "Osa2"] },
+  { name: "常温", color: "#98dfbf", target: 50, temperature: 49.9, speed: .014, pointNames: ["Osa0", "Osa1"] },
+  { name: "高温", color: "#d5b7fa", target: 85, temperature: 84.8, speed: .01, pointNames: ["Osa0"] }
+].map((station, index) => ({ ...station, index, point: -1 }));
+
+const state = {
+  scenario: "sample", mode: "independent", view: "monitor", selectedStation: 0,
+  bar: 1, chip: 7, group: 0, chipCapacity: stripSize, pickerPage: 0,
+  record: "tests", recordSize: "compact", records: [], logs: [], stopScope: [], expanded: null
+};
+
+const livSeries = [
+  { name: "微分电阻", unit: "Ω", max: 30, color: "#c6b4ed", side: "left", sample: t => 3 + 22 * Math.exp(-t * 13) },
+  { name: "斜率效率", unit: "W/A", max: 2, color: "#e5c575", side: "left", sample: (t, i) => Math.max(0, .78 + i * .04 - t * .28) * (1 - Math.exp(-Math.max(0, t - .14) * 43)) },
+  { name: "监控光功率", unit: "mW", max: 10, color: "#73d6a6", side: "left", sample: (t, i) => Math.max(0, (t - .13 - i * .01) * (8.1 - i * .22)) },
+  { name: "输出光功率", unit: "mW", max: 300, color: "#ff9399", side: "right", sample: (t, i) => Math.max(0, (t - .13 - i * .01) * (264 - i * 17) - 8 * t ** 3) },
+  { name: "正向电压", unit: "V", max: 5, color: "#88baff", side: "right", sample: (t, i) => (1.02 + i * .11) * (1 - Math.exp(-t * 24)) + 1.85 * t }
+];
+const spectrumColors = ["#e7c583", "#8abaf6", "#a7dfb3"];
+
+function spectrumValue(t, stationIndex, point) {
+  const center = .49 + stationIndex * .042 + point * .019;
+  const peak = Math.exp(-((t - center) ** 2) / .0012);
+  const skirt = Math.exp(-((t - center) ** 2) / .031);
+  const ripples = Math.sin(t * 106 + point * 3) * 1.4 + Math.cos(t * 195) * .7;
+  return -53 + (18 - point * 1.5) * skirt + (38 - stationIndex * 1.4) * peak + (1 - peak) * ripples;
+}
+
+function isOccupied(station) {
+  return ["running", "paused", "queued"].includes(station.phase);
+}
+
+function canRunAction(action, station) {
+  if (action === "play") return !isOccupied(station);
+  if (action === "pause") return station.phase === "running";
+  if (action === "resume") return station.phase === "paused";
+  return isOccupied(station);
+}
+
+function makeRunControls(parent, name, onAction) {
+  const controls = {};
+  for (const [action, label] of Object.entries(actions)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    if (action === "play") button.className = "primary";
+    if (action === "stop") button.className = "stop";
+    describe(button, `${name} ${label}`);
+    button.append(icon(action), document.createTextNode(label));
+    button.addEventListener("click", () => onAction(action));
+    parent.append(button);
+    controls[action] = button;
+  }
+  return controls;
+}
+
+function startStation(station, queued = false) {
+  const hasRecord = chip => state.records.some(record => record.station === station.index && record.bar === state.bar && record.chip === chip);
+  station.bar = state.bar;
+  station.chip = Array.from({ length: chipTotal }, (_, index) => index + 1).find(chip => !hasRecord(chip)) ?? 1;
+  station.progress = 0;
+  station.phase = queued ? "queued" : "running";
+}
+
+function log(text, time = clockText(new Date())) {
+  state.logs.unshift({ time, text });
+  renderRecords();
+}
+
+function runAction(action, scope) {
+  const targets = scope.filter(station => canRunAction(action, station));
+  if (!targets.length) return;
+  const scopeName = scope.length === stations.length ? "全部工位" : scope[0].name;
+  if (action === "stop") {
+    state.stopScope = targets;
+    byId("stopMessage").textContent = `停止${scopeName}当前的演示测试？`;
+    byId("stopDialog").returnValue = "cancel";
+    byId("stopDialog").showModal();
+    return;
+  }
+  if (action === "play") {
+    let occupied = stations.some(isOccupied);
+    for (const target of targets) {
+      startStation(target, state.mode === "sequential" && occupied);
+      occupied = true;
+    }
+  } else {
+    for (const target of targets) target.phase = action === "pause" ? "paused" : "running";
+  }
+  log(`${scopeName} · ${actions[action]}`);
+  renderStations();
+}
+
+byId("stopDialog").addEventListener("close", event => {
+  if (event.target.returnValue === "stop") {
+    const stopped = state.stopScope.filter(isOccupied);
+    for (const station of stopped) station.phase = "stopped";
+    if (stopped.length) log(`${stopped.map(station => station.name).join("、")} · 停止`);
+    renderStations();
+  }
+  state.stopScope = [];
+});
+
+const allControls = makeRunControls(byId("allControls"), "全部工位", action => runAction(action, stations));
+
+function livModel(station) {
+  return {
+    x: [0, 500], xUnit: "mA", fraction: station.progress,
+    axes: livSeries.map(series => ({ ...series, min: 0 })),
+    series: livSeries.map((series, axis) => ({ ...series, axis, sample: t => series.sample(t, station.index) }))
+  };
+}
+
+function spectrumModel(station) {
+  const selected = station.point === -1 ? station.pointNames : [station.pointNames[station.point]];
+  return {
+    x: [1520, 1580], xUnit: "nm", fraction: station.progress,
+    axes: [{ min: -60, max: 10, unit: "dBm", side: "left", color: "#b7c6d5" }],
+    series: selected.map(name => {
+      const index = station.pointNames.indexOf(name);
+      return { name, color: spectrumColors[index], axis: 0, sample: t => spectrumValue(t, station.index, index) };
+    })
+  };
+}
+
+// 每一根 LIV 曲线使用自己的单位。对比页一次只对比同一个测量量。
+function comparisonModel() {
+  const metric = byId("compareMetric").value;
+  const channel = livSeries[Number(metric)];
+  const spectrum = metric === "spectrum";
+  return {
+    x: spectrum ? [1520, 1580] : [0, 500], xUnit: spectrum ? "nm" : "mA",
+    axes: [{ min: spectrum ? -60 : 0, max: spectrum ? 10 : channel.max, unit: spectrum ? "dBm" : channel.unit, side: "left", color: "#b7c6d5" }],
+    fraction: Math.max(...stations.map(station => station.progress)),
+    series: stations.map(station => ({
+      name: station.progress ? `${station.name} · ${barName(station.bar)} / ${number(station.chip)}` : station.name,
+      color: station.color, axis: 0, fraction: station.progress,
+      sample: t => spectrum ? spectrumValue(t, station.index, 0) : channel.sample(t, station.index)
+    }))
+  };
+}
+
+const plots = new Set();
+const chartResize = new ResizeObserver(entries => {
+  for (const entry of entries) drawPlot(entry.target.plot);
+});
+
+function setLegend(plot, series) {
+  const signature = series.map(item => item.name).join("|");
+  if (signature === plot.legendSignature) return;
+  plot.legendSignature = signature;
+  plot.legend.replaceChildren(...series.map(item => {
+    const entry = document.createElement("span");
+    const swatch = document.createElement("i");
+    swatch.style.setProperty("--series", item.color);
+    entry.append(swatch, document.createTextNode(item.name));
+    return entry;
+  }));
+}
+
+function makePlot(root, model, title, showEmpty = () => true) {
+  const canvas = query(root, "canvas");
+  const area = canvas.parentElement;
+  const tooltip = query(area, ".plot-tooltip");
+  const plot = {
+    canvas, area, tooltip, context: canvas.getContext("2d"), model, showEmpty,
+    empty: query(area, ".empty-plot"), legend: query(root, ".legend"), pointer: null
+  };
+  canvas.setAttribute("aria-label", title);
+  area.plot = plot;
+  canvas.addEventListener("pointermove", event => {
+    plot.pointer = { x: event.offsetX, y: event.offsetY };
+    drawPlot(plot);
+  });
+  canvas.addEventListener("pointerleave", () => {
+    plot.pointer = null;
+    drawPlot(plot);
+  });
+  plots.add(plot);
+  chartResize.observe(area);
+  return plot;
+}
+
+function releasePlot(plot) {
+  if (!plot) return;
+  chartResize.unobserve(plot.area);
+  plots.delete(plot);
+}
+
+function drawPlot(plot) {
+  const { area, canvas, context: ctx } = plot;
+  const width = area.clientWidth;
+  const height = area.clientHeight;
+  if (width < 60 || height < 40) return;
+  if (!plot.axesColor) {
+    const styles = getComputedStyle(area);
+    plot.axesColor = styles.getPropertyValue("--axes").trim();
+    plot.gridColor = styles.getPropertyValue("--grid").trim();
+  }
+  const model = plot.model();
+  const scale = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * scale);
+  const pixelHeight = Math.round(height * scale);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  setLegend(plot, model.series);
+  plot.empty.hidden = model.fraction > 0 || !plot.showEmpty();
+  plot.tooltip.hidden = true;
+
+  const leftCount = model.axes.filter(axis => axis.side === "left").length;
+  const rightCount = model.axes.length - leftCount;
+  const axisWidth = width < 300 ? 23 : 31;
+  const left = 5 + (leftCount > 1 ? leftCount * axisWidth : 34);
+  const right = width - (rightCount ? rightCount * axisWidth + 4 : 23);
+  const top = 23;
+  const bottom = height - 24;
+  const x = t => left + t * (right - left);
+  const y = (value, axis) => bottom - (value - axis.min) * (bottom - top) / (axis.max - axis.min);
+  const rows = height < 150 ? 3 : 4;
+  const columns = right - left < 220 ? 4 : 5;
+  const line = (x1, y1, x2, y2) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  ctx.font = '11px "Segoe UI", sans-serif';
+  ctx.lineWidth = 1;
+  ctx.textBaseline = "middle";
+  ctx.globalAlpha = model.fraction ? 1 : .55;
+  ctx.strokeStyle = plot.gridColor;
+  for (let i = 0; i <= rows; i++) {
+    const tick = Math.round(top + i * (bottom - top) / rows) + .5;
+    line(left, tick, right, tick);
+  }
+  ctx.textAlign = "center";
+  for (let i = 0; i <= columns; i++) {
+    const tick = Math.round(x(i / columns)) + .5;
+    line(tick, top, tick, bottom);
+    ctx.fillStyle = plot.axesColor;
+    ctx.fillText(Math.round(model.x[0] + i * (model.x[1] - model.x[0]) / columns), tick, bottom + 10);
+  }
+  ctx.fillText(model.xUnit, (left + right) / 2, bottom + 21);
+
+  let leftIndex = 0;
+  let rightIndex = 0;
+  for (const axis of model.axes) {
+    const isLeft = axis.side === "left";
+    const axisX = isLeft ? left - (leftCount - ++leftIndex) * axisWidth : right + rightIndex++ * axisWidth;
+    const labelX = axisX + (isLeft ? -4 : 4);
+    ctx.fillStyle = axis.color;
+    ctx.textAlign = isLeft ? "right" : "left";
+    ctx.fillText(axis.unit, labelX, top - 14);
+    for (let i = 0; i <= rows; i++) {
+      const value = axis.min + (axis.max - axis.min) * i / rows;
+      const label = Number(value.toFixed(2));
+      ctx.fillText(label, labelX, y(value, axis));
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (!model.fraction) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, right - left, bottom - top);
+  ctx.clip();
+  for (const series of model.series) {
+    const fraction = series.fraction ?? model.fraction;
+    if (fraction <= 0) continue;
+    ctx.strokeStyle = series.color;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(left, y(series.sample(0), model.axes[series.axis]));
+    for (let i = 1; i <= 150; i++) {
+      const t = fraction * i / 150;
+      ctx.lineTo(x(t), y(series.sample(t), model.axes[series.axis]));
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!plot.pointer) return;
+  const { x: px, y: py } = plot.pointer;
+  if (px < left || px > right || py < top || py > bottom) return;
+  const t = (px - left) / (right - left);
+  if (t > model.fraction) return;
+  ctx.strokeStyle = plot.axesColor;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]);
+  line(px, top, px, bottom);
+  ctx.setLineDash([]);
+  const userX = Math.round(model.x[0] + t * (model.x[1] - model.x[0]));
+  const values = model.series.filter(series => t <= (series.fraction ?? model.fraction));
+  plot.tooltip.replaceChildren(document.createTextNode(`${userX} ${model.xUnit}`));
+  for (const series of values) {
+    const row = document.createElement("div");
+    row.textContent = `${series.name} ${series.sample(t).toFixed(2)} ${model.axes[series.axis].unit}`;
+    plot.tooltip.append(row);
+  }
+  plot.tooltip.hidden = false;
+  plot.tooltip.style.left = `${Math.max(0, Math.min(px + 7, width - plot.tooltip.offsetWidth))}px`;
+  plot.tooltip.style.top = `${Math.max(0, Math.min(py + 7, height - plot.tooltip.offsetHeight))}px`;
+}
+
+function buildChart(station, kind, expanded = false) {
+  const chart = clone("chartTemplate");
+  const spectrum = kind === "spectrum";
+  const title = spectrum ? "光谱" : "LIV";
+  query(chart, "h3").textContent = title;
+  const detail = query(chart, ".chart-detail");
+  if (!spectrum) {
+    detail.textContent = station.index === 0 ? "EA 2 V · 第 1 次" : "第 1 次";
+  } else {
+    detail.hidden = true;
+    const pointGroup = query(chart, ".points");
+    pointGroup.hidden = false;
+    for (const [idx, name] of ["Overlap", ...station.pointNames].entries()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.dataset.point = idx - 1;
+      button.addEventListener("click", () => {
+        station.point = idx - 1;
+        renderStations();
+      });
+      pointGroup.append(button);
+    }
+  }
+  const expand = query(chart, ".expand-plot");
+  expand.hidden = expanded;
+  iconButton(expand, "expand", `放大${station.name} ${title}图`);
+  expand.addEventListener("click", () => showPlot(station, kind));
+  const model = spectrum ? () => spectrumModel(station) : () => livModel(station);
+  const plot = makePlot(chart, model, `${station.name} ${title}曲线`, () => expanded || !spectrum);
+  return { chart, plot };
+}
+
+function showPlot(station, kind) {
+  const title = kind === "spectrum" ? "光谱" : "LIV";
+  byId("plotTitle").textContent = station.phase === "idle"
+    ? `${station.name} · ${title}` : `${station.name} · ${barName(station.bar)} / Chip ${number(station.chip)} · ${title}`;
+  state.expanded = buildChart(station, kind, true);
+  state.expanded.station = station;
+  byId("expandedPlot").replaceChildren(state.expanded.chart);
+  byId("plotDialog").showModal();
+  renderStations();
+}
+
+byId("plotDialog").addEventListener("close", () => {
+  releasePlot(state.expanded?.plot);
+  state.expanded = null;
+  byId("expandedPlot").replaceChildren();
+});
+
+for (const station of stations) {
+  const element = clone("stationTemplate");
+  element.style.setProperty("--station-color", station.color);
+  query(element, ".station-name").textContent = station.name;
+  query(element, ".temperature small").textContent = `/ ${station.target} °C`;
+  query(element, ".temperature small").title = "目标温度";
+  station.selectButton = query(element, ".station-select");
+  station.selectButton.setAttribute("aria-label", `查看${station.name}工位曲线`);
+  station.selectButton.addEventListener("click", () => {
+    state.selectedStation = station.index;
+    state.view = "monitor";
+    renderStations();
+  });
+  const controls = query(element, ".run-controls");
+  controls.setAttribute("aria-label", `${station.name}工位控制`);
+  station.controls = makeRunControls(controls, station.name, action => runAction(action, [station]));
+  station.element = element;
+  // 三张工位卡常驻。监控区只显示所选工位各自保存的两张图。
+  station.spot = document.createElement("div");
+  station.spot.className = "spot";
+  station.liv = buildChart(station, "liv");
+  station.spectrum = buildChart(station, "spectrum");
+  station.spot.append(station.liv.chart, station.spectrum.chart);
+  byId("monitor").append(station.spot);
+  byId("stationList").append(element);
+}
+
+const comparison = clone("chartTemplate");
+comparison.classList.add("comparison");
+query(comparison, "h3").remove();
+query(comparison, ".expand-plot").remove();
+const compareLabel = document.createElement("label");
+compareLabel.className = "field";
+const compareSelect = document.createElement("select");
+compareSelect.id = "compareMetric";
+livSeries.forEach((channel, index) => compareSelect.add(new Option(`${channel.name} (${channel.unit})`, index)));
+compareSelect.add(new Option("首个光谱点 (dBm)", "spectrum"));
+compareSelect.value = "3";
+compareLabel.append("测量量 ", compareSelect);
+query(comparison, "header").append(compareLabel);
+byId("monitor").append(comparison);
+makePlot(comparison, comparisonModel, "三个工位的同一测量量对比");
+compareSelect.addEventListener("change", redraw);
+
+function redraw() {
+  for (const plot of plots) drawPlot(plot);
+}
+
+function selectButtons(root, attribute, value) {
+  for (const button of nodes(root, `button[data-${attribute}]`)) {
+    button.setAttribute("aria-pressed", button.dataset[attribute] === String(value));
+  }
+}
+
+function renderStations() {
+  const comparing = state.view === "compare";
+  const selected = stations[state.selectedStation];
+  byId("monitor").setAttribute("aria-label", comparing ? "多工位曲线对比" : `${selected.name}工位实时曲线`);
+  comparison.hidden = !comparing;
+  selectButtons(byId("viewSwitch"), "view", state.view);
+  const busy = stations.some(isOccupied);
+  for (const [action, button] of Object.entries(allControls)) {
+    button.disabled = (action === "play" && state.mode === "sequential" && busy)
+      || !stations.some(station => canRunAction(action, station));
+  }
+  for (const id of ["plan", "testMode", "product", "lot", "wafer"]) byId(id).disabled = busy;
+
+  for (const station of stations) {
+    const { element, spot, phase } = station;
+    const active = !comparing && station === selected;
+    element.dataset.selected = active;
+    station.selectButton.setAttribute("aria-pressed", active);
+    spot.hidden = !active;
+    const status = query(element, ".state");
+    status.textContent = phases[phase];
+    status.dataset.phase = phase;
+    query(element, ".temperature strong").textContent = state.scenario === "sample" ? `${station.temperature.toFixed(1)} °C` : "— °C";
+    const capture = query(element, ".capture");
+    capture.textContent = `${barName(station.bar)} / Chip ${number(station.chip)}`;
+    capture.hidden = phase === "idle";
+    selectButtons(station.spectrum.chart, "point", station.point);
+    query(element, ".run-controls").hidden = state.mode !== "independent";
+    for (const [action, button] of Object.entries(station.controls)) button.disabled = !canRunAction(action, station);
+  }
+  if (state.expanded) selectButtons(state.expanded.chart, "point", state.expanded.station.point);
+  renderMagazine();
+  redraw();
+}
+
+function useButtons(id, key, apply) {
+  byId(id).addEventListener("click", event => {
+    const button = event.target.closest(`button[data-${key}]`);
+    if (button) apply(button.dataset[key]);
+  });
+}
+
+useButtons("viewSwitch", "view", view => { state.view = view; renderStations(); });
+
+function syncNavigation() {
+  const app = byId("app");
+  const collapsed = matchMedia("(max-width: 490px)").matches || app.classList.contains("nav-compact")
+    || (compactNavigation.matches && !app.classList.contains("nav-expanded"));
+  describe(byId("navToggle"), collapsed ? "展开导航" : "收起导航");
+  byId("navToggle").setAttribute("aria-expanded", !collapsed);
+  byId("navToggle").disabled = matchMedia("(max-width: 490px)").matches;
+}
+
+byId("navToggle").addEventListener("click", () => {
+  const app = byId("app");
+  const collapsed = byId("navToggle").getAttribute("aria-expanded") === "false";
+  app.classList.toggle("nav-compact", !collapsed);
+  app.classList.toggle("nav-expanded", collapsed);
+  syncNavigation();
+});
+
+byId("testMode").addEventListener("change", event => {
+  state.mode = event.target.value;
+  renderStations();
+});
+
+for (const button of nodes(document, "button[data-close]")) {
+  button.addEventListener("click", () => button.closest("dialog").close());
+}
+
+const chipButtons = Array.from({ length: stripSize }, () => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.addEventListener("click", () => selectChip(Number(button.dataset.chip)));
+  byId("chipNumbers").append(button);
+  return button;
+});
+
+const barButtons = Array.from({ length: barTotal }, (_, index) => {
+  const bar = index + 1;
+  const button = document.createElement("button");
+  const slot = document.createElement("span");
+  button.type = "button";
+  button.className = "magazine-slot number";
+  slot.className = "slot-number";
+  slot.textContent = number(bar);
+  button.append(slot, document.createTextNode(barName(bar)));
+  button.addEventListener("click", () => {
+    if (state.bar === bar) return;
+    state.bar = bar;
+    selectChip(1);
+    renderMagazine();
+  });
+  byId("barGrid").append(button);
+  return button;
+});
+
+function renderMagazine() {
+  for (const [index, button] of barButtons.entries()) {
+    const bar = index + 1;
+    const occupied = stations.filter(station => station.bar === bar && isOccupied(station));
+    const capture = occupied.some(station => station.phase === "running") ? "running" : "occupied";
+    const status = occupied.map(station => `${station.name}${phases[station.phase]}`).join("、");
+    button.setAttribute("aria-pressed", bar === state.bar);
+    if (occupied.length) button.dataset.capture = capture;
+    else delete button.dataset.capture;
+    describe(button, `孔位 ${number(bar)} · ${barName(bar)}${status ? ` · ${status}` : ""}`);
+  }
+}
+
+function chipResult(chip) {
+  const results = stations.map(station => state.records.find(record => record.station === station.index
+    && record.bar === state.bar && record.chip === chip)).filter(Boolean);
+  if (results.some(record => record.result === "NG")) return "NG";
+  if (results.length === stations.length) return "PASS";
+  return results.length ? "部分完成" : "未测";
+}
+
+function labelChip(button, chip) {
+  const result = chipResult(chip);
+  button.className = `chip-number ${result.toLowerCase()}`;
+  button.textContent = number(chip);
+  button.dataset.chip = chip;
+  button.setAttribute("aria-pressed", chip === state.chip);
+  describe(button, `Chip ${number(chip)} · ${result}`);
+}
+
+function renderChipStrip() {
+  byId("barNumber").textContent = barName(state.bar);
+  byId("chipSelection").textContent = `Chip ${number(state.chip)} / ${chipTotal}`;
+  describe(byId("chipOpen"), `打开完整 Chip 选择器 · 当前 ${number(state.chip)} / ${chipTotal} · ${chipResult(state.chip)}`);
+  const first = state.group * state.chipCapacity + 1;
+  chipButtons.forEach((button, index) => {
+    const chip = first + index;
+    button.hidden = index >= state.chipCapacity || chip > chipTotal;
+    if (!button.hidden) labelChip(button, chip);
+  });
+  byId("prevGroup").disabled = state.group === 0;
+  byId("nextGroup").disabled = first + state.chipCapacity > chipTotal;
+}
+
+function selectChip(chip) {
+  state.chip = chip;
+  state.group = Math.floor((chip - 1) / state.chipCapacity);
+  if (byId("chipDialog").open) byId("chipDialog").close();
+  renderChipStrip();
+}
+
+function updateChipCapacity() {
+  const capacity = document.documentElement.clientWidth <= 490 ? 6 : stripSize;
+  if (state.chipCapacity !== capacity) {
+    state.chipCapacity = capacity;
+    state.group = Math.floor((state.chip - 1) / capacity);
+    renderChipStrip();
+  }
+}
+
+byId("prevGroup").addEventListener("click", () => { state.group--; renderChipStrip(); });
+byId("nextGroup").addEventListener("click", () => { state.group++; renderChipStrip(); });
+window.addEventListener("resize", () => { updateChipCapacity(); syncNavigation(); });
+
+function renderPicker() {
+  byId("pickerRange").value = state.pickerPage;
+  byId("pickerPrev").disabled = state.pickerPage === 0;
+  const first = state.pickerPage * pickerSize + 1;
+  const last = Math.min(first + pickerSize - 1, chipTotal);
+  byId("pickerNext").disabled = last === chipTotal;
+  const options = [];
+  for (let chip = first; chip <= last; chip++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    labelChip(button, chip);
+    button.addEventListener("click", () => selectChip(chip));
+    options.push(button);
+  }
+  byId("pickerGrid").replaceChildren(...options);
+}
+
+for (let start = 1; start <= chipTotal; start += pickerSize) {
+  const end = Math.min(chipTotal, start + pickerSize - 1);
+  byId("pickerRange").add(new Option(`${number(start)}–${number(end)}`, Math.floor((start - 1) / pickerSize)));
+}
+
+byId("chipOpen").addEventListener("click", () => {
+  byId("chipDialogTitle").textContent = `${barName(state.bar)} · 选择 Chip`;
+  byId("chipJump").value = "";
+  state.pickerPage = Math.floor((state.chip - 1) / pickerSize);
+  renderPicker();
+  byId("chipDialog").showModal();
+  query(byId("pickerGrid"), `[data-chip="${state.chip}"]`).focus();
+});
+byId("pickerPrev").addEventListener("click", () => { state.pickerPage--; renderPicker(); });
+byId("pickerNext").addEventListener("click", () => { state.pickerPage++; renderPicker(); });
+byId("pickerRange").addEventListener("change", event => { state.pickerPage = Number(event.target.value); renderPicker(); });
+byId("jumpForm").addEventListener("submit", event => {
+  event.preventDefault();
+  selectChip(byId("chipJump").valueAsNumber);
+});
+
+function buildRecords() {
+  for (const station of stations) byId("recordStation").add(new Option(station.name, station.index));
+  for (let bar = 1; bar <= barTotal; bar++) byId("recordBar").add(new Option(barName(bar), bar));
+  for (const id of ["recordStation", "recordBar", "recordChip", "recordResult"]) byId(id).addEventListener("input", renderRecords);
+}
+
+function filteredRecords() {
+  const station = byId("recordStation").value;
+  const bar = byId("recordBar").value;
+  const chip = byId("recordChip").value.trim();
+  const result = byId("recordResult").value;
+  return state.records.filter(record => (station === "all" || record.station === Number(station))
+    && (bar === "all" || record.bar === Number(bar)) && (!chip || record.chip === Number(chip))
+    && (result === "all" || record.result === result));
+}
+
+function rowValues(record) {
+  return [record.time, stations[record.station].name, number(record.bar), barName(record.bar), number(record.chip), record.result, record.grade];
+}
+
+function renderRecords() {
+  const records = byId("records");
+  const tests = state.record === "tests";
+  const closed = state.recordSize === "closed";
+  const large = state.recordSize === "large";
+  records.dataset.size = state.recordSize;
+  byId("recordBody").hidden = closed;
+  byId("filters").hidden = !tests;
+  byId("testTable").hidden = !tests;
+  byId("logs").hidden = tests;
+  byId("recordBody").style.gridTemplateRows = tests ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)";
+  selectButtons(byId("recordTabs"), "record", state.record);
+  iconButton(byId("recordExpand"), large ? "restore" : "expand", large ? "恢复记录区" : "展开记录区");
+  iconButton(byId("recordCollapse"), closed ? "up" : "down", closed ? "显示记录区" : "收起记录区");
+  byId("recordCollapse").setAttribute("aria-expanded", !closed);
+  const filtered = filteredRecords();
+  byId("exportCsv").disabled = filtered.length === 0;
+  if (closed) return;
+  if (tests) {
+    const rows = filtered.map(record => {
+      const row = document.createElement("tr");
+      rowValues(record).forEach((value, index) => {
+        const cell = row.insertCell();
+        cell.textContent = value;
+        if (index === 5) cell.className = value.toLowerCase();
+      });
+      return row;
+    });
+    if (!rows.length) {
+      const row = document.createElement("tr");
+      const cell = row.insertCell();
+      cell.colSpan = 7;
+      cell.className = "muted";
+      cell.textContent = state.records.length ? "没有符合条件的记录" : "暂无测试记录";
+      rows.push(row);
+    }
+    byId("testRows").replaceChildren(...rows);
+  } else {
+    byId("logs").replaceChildren(...state.logs.map(entry => {
+      const row = document.createElement("li");
+      const time = document.createElement("time");
+      time.textContent = entry.time;
+      row.append(time, document.createTextNode(entry.text));
+      return row;
+    }));
+  }
+}
+
+useButtons("recordTabs", "record", type => {
+  state.record = type;
+  if (state.recordSize === "closed") state.recordSize = "compact";
+  byId("recordContent").scrollTop = 0;
+  renderRecords();
+});
+byId("recordExpand").addEventListener("click", () => {
+  state.recordSize = state.recordSize === "large" ? "compact" : "large";
+  renderRecords();
+});
+byId("recordCollapse").addEventListener("click", () => {
+  state.recordSize = state.recordSize === "closed" ? "compact" : "closed";
+  renderRecords();
+});
+
+byId("exportCsv").addEventListener("click", () => {
+  const head = nodes(byId("testTable"), "th").map(cell => cell.textContent);
+  const csv = [head, ...filteredRecords().map(rowValues)]
+    .map(row => row.map(cell => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "PSS-BAR-demo.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+function recordFor(station, bar, chip, time) {
+  const passed = (chip + station.index * 3 + bar - 1) % 11 !== 0 && !(station.index === 1 && chip === 4);
+  return { time, station: station.index, bar, chip, result: passed ? "PASS" : "NG", grade: passed ? (chip % 3 ? "A" : "B") : "—" };
+}
+
+function renderMetrics() {
+  const sample = state.scenario === "sample";
+  const extra = Math.max(0, state.records.length - (sample ? 19 : 0));
+  const values = [sample ? "24" : "0", String((sample ? 2688 : 0) + extra).replace(/\B(?=(\d{3})+(?!\d))/g, ","), sample ? "98.7%" : "—"];
+  if (!sample && extra) values[2] = `${(state.records.filter(record => record.result === "PASS").length / extra * 100).toFixed(1)}%`;
+  byId("metrics").replaceChildren(...["今日 Bar", "今日 Chip", "良率"].map((label, index) => {
+    const metric = document.createElement("span");
+    const value = document.createElement("strong");
+    metric.className = "metric";
+    value.textContent = values[index];
+    metric.append(document.createTextNode(label), value);
+    return metric;
+  }));
+}
+
+function setScenario(scenario) {
+  const sample = scenario === "sample";
+  state.scenario = scenario;
+  state.records = [];
+  state.logs = [];
+  state.mode = "independent";
+  byId("testMode").value = state.mode;
+  byId("plan").selectedIndex = 0;
+  byId("product").value = sample ? "LD-1550-A" : "";
+  byId("lot").value = sample ? "LOT-018" : "";
+  byId("wafer").value = sample ? "W03" : "";
+  for (const id of ["recordStation", "recordBar", "recordResult"]) byId(id).value = "all";
+  byId("recordChip").value = "";
+  for (const [index, station] of stations.entries()) {
+    station.bar = 1;
+    station.chip = sample ? 7 : 1;
+    station.phase = sample ? ["running", "paused", "complete"][index] : "idle";
+    station.progress = sample ? [.69, .61, 1][index] : 0;
+    station.point = -1;
+  }
+  if (sample) {
+    state.records.push(recordFor(stations[2], 1, 7, "14:32:18"));
+    for (let chip = 6; chip >= 1; chip--) {
+      for (const station of stations) state.records.push(recordFor(station, 1, chip, `14:31:${number(chip * 7 + station.index)}`));
+    }
+    log("全部工位 · 开始", "14:31:01");
+    log("常温 · 暂停", "14:32:16");
+  }
+  state.bar = 1;
+  selectChip(sample ? 7 : 1);
+  renderStations();
+  renderRecords();
+  renderMetrics();
+}
+
+// 模拟时钟只推进正在采集的工位，查看 Chip 或切换图表不改变采集身份。
+function advanceCapture() {
+  let changed = false;
+  for (const station of stations) {
+    if (station.phase !== "running") continue;
+    station.progress = Math.min(1, station.progress + station.speed);
+    if (station.progress < 1) continue;
+    station.phase = "complete";
+    state.records.unshift(recordFor(station, station.bar, station.chip, clockText(new Date())));
+    if (state.mode === "sequential") {
+      const next = stations.find(candidate => candidate.phase === "queued");
+      if (next) next.phase = "running";
+    }
+    log(`${station.name} · ${barName(station.bar)} / Chip ${number(station.chip)} 采集完成`);
+    changed = true;
+  }
+  if (changed) {
+    renderChipStrip();
+    renderStations();
+    renderMetrics();
+  } else {
+    redraw();
+  }
+}
+
+byId("scenario").addEventListener("change", event => setScenario(event.target.value));
+buildRecords();
+setScenario("sample");
+syncNavigation();
+updateChipCapacity();
+setInterval(advanceCapture, 1500);
+</script>
+</body>
+</html>

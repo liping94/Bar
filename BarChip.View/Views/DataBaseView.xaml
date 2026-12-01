@@ -18,12 +18,6 @@
         <ResourceDictionary
             Source="/BarChip.View;component/Resources/Templates/Database.xaml" />
     </UserControl.Resources>
-    <UserControl.InputBindings>
-        <KeyBinding
-            Key="S"
-            Modifiers="Control"
-            Command="{Binding SaveCommand}" />
-    </UserControl.InputBindings>
     <hc:Interaction.Triggers>
         <hc:EventTrigger EventName="Loaded">
             <hc:EventToCommand Command="{Binding LoadedCommand}" />
@@ -37,7 +31,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel
             Orientation="Horizontal"
@@ -53,6 +46,12 @@
                 Content="{DynamicResource DbReadFile}"
                 Style="{StaticResource ButtonSecondary}"
                 Command="{Binding ImportCommand}"
+                Margin="0,0,8,0"
+                MaxWidth="180" />
+            <Button
+                Content="{DynamicResource DbRevert}"
+                Style="{StaticResource ButtonSecondary}"
+                Command="{Binding RevertCommand}"
                 Margin="0,0,8,0"
                 MaxWidth="180" />
             <Button
@@ -162,33 +161,5 @@
                 </Grid>
             </Border>
         </Grid>
-        <StackPanel
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Margin="0,14,0,0">
-            <Button
-                Content="{DynamicResource DbRevert}"
-                Style="{StaticResource ButtonSecondary}"
-                Command="{Binding RevertCommand}"
-                Margin="0,0,9,0"
-                MaxWidth="180" />
-            <Button
-                Style="{StaticResource ButtonAccent}"
-                Command="{Binding SaveCommand}"
-                Margin="0"
-                MaxWidth="180" >
-                <StackPanel
-                    Orientation="Horizontal">
-                    <Path
-                        Data="{StaticResource DeviceSaveIcon}"
-                        Style="{StaticResource DeviceButtonIcon}" />
-                    <TextBlock
-                        Text="{DynamicResource DbSave}"
-                        Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
-                        MaxWidth="240" />
-                </StackPanel>
-            </Button>
-        </StackPanel>
     </Grid>
 </UserControl>

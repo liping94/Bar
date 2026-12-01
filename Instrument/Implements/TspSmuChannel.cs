@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using BarChip.Hardware.Core.Implements;
 using Instrument.Extensions;
 using Instrument.Interfaces;
 using Instrument.Models;

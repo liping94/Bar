@@ -1,5 +1,6 @@
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Metadata;
 using Instrument.Implements;
-using Instrument.Metadata;
 
 namespace Instrument.Interfaces;
 

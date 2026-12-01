@@ -1,9 +1,8 @@
 using System.Reflection;
-using BarChip.Hardware.Core;
 using System.Text.RegularExpressions;
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
-namespace Instrument.Metadata;
+namespace BarChip.Hardware.Core.Metadata;
 
 /// <summary>
 /// 统一读取型号连接声明并校验配置，不创建通信对象或打开设备。

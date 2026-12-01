@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Globalization;
+using System.Reflection;
 
 namespace BarChip.Common;
 
@@ -23,7 +24,21 @@ public class AppInfo
    /// </summary>
    public Version? Version => Assembly.GetEntryAssembly()?.GetName().Version;
    /// <summary>
+   /// 应用程序集记录的构建时间，按当前机器的时区显示。
+   /// </summary>
+   public DateTime? BuildTime { get; } = ReadBuildTime();
+   /// <summary>
    /// 应用名称。
    /// </summary>
    public string AppName => "PSS BAR";
+
+   private static DateTime? ReadBuildTime()
+   {
+      var value = Assembly.GetEntryAssembly()?.GetCustomAttributes<AssemblyMetadataAttribute>()
+         .FirstOrDefault(attribute => attribute.Key == "BuildTimeUtc")?.Value;
+
+      return DateTime.TryParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var buildTime)
+         ? buildTime.ToLocalTime()
+         : null;
+   }
 }

@@ -1,3 +1,4 @@
+using BarChip.Hardware.Core.Interfaces;
 using Instrument.Interfaces;
 
 namespace Instrument.Implements;

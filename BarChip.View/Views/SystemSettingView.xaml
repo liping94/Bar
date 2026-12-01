@@ -24,6 +24,12 @@
                 x:Key="SelectedView" />
         </ResourceDictionary>
     </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding Content.DataContext.SaveCommand, Source={x:Reference SettingsContent}}" />
+    </UserControl.InputBindings>
     <hc:Interaction.Triggers>
         <hc:EventTrigger
             EventName="Unloaded">
@@ -48,82 +54,122 @@
             CornerRadius="8"
             Padding="6"
             Margin="12,0,12,4">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton
-                    Style="{StaticResource SettingsTab}"
-                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=HardwareView,Mode=OneWay}"
-                    Command="{Binding NavigateSystemRegionCommand}"
-                    security:PermissionGate.Code="System.Settings.Hardware"
-                    CommandParameter="HardwareView"
-                    MaxWidth="180" >
-                    <StackPanel
-                        Orientation="Horizontal">
+            <DockPanel>
+                <!-- 区域切换内容后，按钮和快捷键都使用当前页签的保存命令。 -->
+                <Button
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource ButtonAccent}"
+                    VerticalAlignment="Top"
+                    Margin="8,0,0,0"
+                    IsEnabled="{Binding HasContent, ElementName=SettingsContent}"
+                    Command="{Binding Content.DataContext.SaveCommand, ElementName=SettingsContent}">
+                    <StackPanel Orientation="Horizontal">
                         <Path
-                            Style="{StaticResource DeviceIcon}"
-                            Data="{StaticResource DeviceSettingsIcon}"
-                            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                            Margin="0,0,8,0" />
+                            Style="{StaticResource DeviceButtonIcon}"
+                            Data="{StaticResource DeviceSaveIcon}" />
                         <TextBlock
-                            Text="{DynamicResource UiHardwareSettings}"
-                            MaxWidth="240" />
+                            Text="{DynamicResource UiSaveChanges}" />
                     </StackPanel>
-                </RadioButton>
-                <RadioButton
-                    Style="{StaticResource SettingsTab}"
-                    Command="{Binding NavigateSystemRegionCommand}"
-                    security:PermissionGate.Code="System.Settings.Database"
-                    IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=DataBaseView,Mode=OneWay}"
-                    CommandParameter="DataBaseView"
-                    MaxWidth="180" >
-                    <StackPanel
-                        Orientation="Horizontal">
-                        <Path
-                            Style="{StaticResource DeviceIcon}"
-                            Data="{StaticResource DeviceDatabaseIcon}"
-                            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                            Margin="0,0,8,0" />
-                        <TextBlock
-                            Text="{DynamicResource DbConfiguration}"
-                            MaxWidth="240" />
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton
-                    Style="{StaticResource SettingsTab}"
-                    IsEnabled="False"
-                    ToolTip="{DynamicResource UiNotAvailableYet}"
-                    ToolTipService.ShowOnDisabled="True"
-                    MaxWidth="180" >
-                    <StackPanel
-                        Orientation="Horizontal">
-                        <Path
-                            Style="{StaticResource DeviceIcon}"
-                            Data="{StaticResource DeviceStorageIcon}"
-                            Margin="0,0,8,0" />
-                        <TextBlock
-                            Text="{DynamicResource UiDataStorage}"
-                            MaxWidth="240" />
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton
-                    Style="{StaticResource SettingsTab}"
-                    IsEnabled="False"
-                    ToolTip="{DynamicResource UiNotAvailableYet}"
-                    ToolTipService.ShowOnDisabled="True"
-                    MaxWidth="180" >
-                    <StackPanel
-                        Orientation="Horizontal">
-                        <Path
-                            Style="{StaticResource DeviceIcon}"
-                            Data="{StaticResource DeviceFactoryIcon}"
-                            Margin="0,0,8,0" />
-                        <TextBlock
-                            Text="{DynamicResource UiFactoryMode}"
-                            MaxWidth="240" />
-                    </StackPanel>
-                </RadioButton>
-            </StackPanel>
+                </Button>
+                <WrapPanel>
+                    <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=HardwareView,Mode=OneWay}"
+                        Command="{Binding NavigateSystemRegionCommand}"
+                        security:PermissionGate.Code="System.Settings.Hardware"
+                        CommandParameter="HardwareView"
+                        MaxWidth="180" >
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceSettingsIcon}"
+                                Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource UiHardwareSettings}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        Command="{Binding NavigateSystemRegionCommand}"
+                        security:PermissionGate.Code="System.Settings.Database"
+                        IsChecked="{Binding CurrentView,Converter={StaticResource SelectedView},ConverterParameter=DataBaseView,Mode=OneWay}"
+                        CommandParameter="DataBaseView"
+                        MaxWidth="180" >
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceDatabaseIcon}"
+                                Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource DbConfiguration}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        Command="{Binding NavigateSystemRegionCommand}"
+                        security:PermissionGate.Code="{x:Static security:ApplicationPermissions.TestSettings}"
+                        IsChecked="{Binding CurrentView, Converter={StaticResource SelectedView}, ConverterParameter=MachineTestSettingsView, Mode=OneWay}"
+                        CommandParameter="MachineTestSettingsView"
+                        MaxWidth="180">
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceGridIcon}"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource MachineTestSettings}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        Command="{Binding NavigateSystemRegionCommand}"
+                        security:PermissionGate.Code="{x:Static security:ApplicationPermissions.DataStorage}"
+                        IsChecked="{Binding CurrentView, Converter={StaticResource SelectedView}, ConverterParameter=DataStorageView, Mode=OneWay}"
+                        CommandParameter="DataStorageView"
+                        MaxWidth="180">
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceStorageIcon}"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource UiDataStorage}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        IsEnabled="False"
+                        ToolTip="{DynamicResource UiNotAvailableYet}"
+                        ToolTipService.ShowOnDisabled="True"
+                        MaxWidth="180" >
+                        <StackPanel
+                            Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceFactoryIcon}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource UiFactoryMode}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                </WrapPanel>
+            </DockPanel>
         </Border>
         <ContentControl
+            x:Name="SettingsContent"
             Grid.Row="1"
             prism:RegionManager.RegionName="{x:Static constant:RegionConstant.SystemSetting}" />
     </Grid>

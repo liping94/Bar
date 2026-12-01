@@ -216,7 +216,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
          {
             if (existing.Title == chart.Title && existing.StationName == chart.StationName && existing.Subtitle == chart.Subtitle
                 && existing.IsSpectrum == chart.IsSpectrum && existing.PointPosition == chart.PointPosition
-                && existing.PointName == chart.PointName && existing.NodeName == chart.NodeName && existing.ScanConditionLabel == chart.ScanConditionLabel
+                && existing.PointName == chart.PointName && existing.NodeName == chart.NodeName
                 && existing.XLabel == chart.XLabel && existing.YLabel == chart.YLabel)
             {
                existing.PlotConfigId = chart.PlotConfigId;

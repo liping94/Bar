@@ -292,40 +292,6 @@
                                     Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="{DynamicResource UiFrontPowerRange}" />
-                            <ComboBox
-                                x:Name="FrontPowerRange"
-                                Grid.Column="1"
-                                ItemsSource="{Binding PowerRanges}"
-                                SelectedItem="{Binding SelectedPowerRange}"
-                                DisplayMemberPath="DisplayText" />
-                        </Grid>
-                        <Grid
-                            Style="{StaticResource EaConditionFieldRow}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="136" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                Text="{DynamicResource UiBackPowerRange}" />
-                            <ComboBox
-                                x:Name="BackPowerRange"
-                                Grid.Column="1"
-                                ItemsSource="{Binding BacklightRanges}"
-                                SelectedItem="{Binding SelectedBacklightRange}"
-                                DisplayMemberPath="DisplayText" />
-                        </Grid>
-                        <Grid
-                            Style="{StaticResource EaConditionFieldRow}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="136" />
-                                <ColumnDefinition
-                                    Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
                                 Text="{DynamicResource UiEACurrentRange}" />
                             <ComboBox
                                 x:Name="EaCurrentRange"

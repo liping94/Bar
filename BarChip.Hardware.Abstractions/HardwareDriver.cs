@@ -1,4 +1,4 @@
-using Instrument.Interfaces;
+using BarChip.Hardware.Core.Interfaces;
 
 namespace BarChip.Hardware.Abstractions;
 

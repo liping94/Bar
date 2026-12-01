@@ -226,8 +226,6 @@
                             Height="Auto" />
                         <RowDefinition
                             Height="*" />
-                        <RowDefinition
-                            Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid
                         Margin="0,0,0,14">
@@ -266,18 +264,34 @@
                                 Foreground="{DynamicResource TextSecondaryBrush}"
                                 Margin="0,3,0,0" />
                         </StackPanel>
-                        <Button
+                        <StackPanel
                             Grid.Column="2"
-                            Style="{StaticResource ButtonSecondary}"
-                            Width="32"
-                            Height="32"
-                            Padding="8"
-                            ToolTip="{DynamicResource UiDeleteDevice}"
-                            Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
-                            <Path
-                                Data="{StaticResource DeviceDeleteIcon}"
-                                Style="{StaticResource DeviceIcon}" />
-                        </Button>
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                            <Button
+                                Style="{StaticResource ButtonSecondary}"
+                                Margin="0,0,8,0"
+                                Command="{Binding DataContext.RevertCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path
+                                        Style="{StaticResource DeviceButtonIcon}"
+                                        Data="{StaticResource DeviceUndoIcon}" />
+                                    <TextBlock
+                                        Text="{DynamicResource DbRevert}" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                Style="{StaticResource ButtonSecondary}"
+                                Width="32"
+                                Height="32"
+                                Padding="8"
+                                ToolTip="{DynamicResource UiDeleteDevice}"
+                                Command="{Binding DataContext.DeleteCommand,RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <Path
+                                    Data="{StaticResource DeviceDeleteIcon}"
+                                    Style="{StaticResource DeviceIcon}" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                     <Border
                         Grid.Row="1"
@@ -430,6 +444,9 @@
                                                     DisplayMemberPath="DisplayName"
                                                     IsEnabled="{Binding CanChooseModel}"
                                                     Visibility="{Binding UsesModelCatalog,Converter={StaticResource HardwareVisibility}}" />
+                                                <ContentControl
+                                                    Content="{Binding SelectedSourceMeterModel}"
+                                                    Style="{StaticResource HardwareChannelCount}" />
                                             </StackPanel>
                                         </WrapPanel>
                                     </StackPanel>
@@ -537,51 +554,6 @@
                             </Grid>
                         </Border>
                     </Grid>
-                    <Border
-                        x:Name="HardwareFooter"
-                        Grid.Row="3"
-                        Background="{DynamicResource SurfaceAltBrush}"
-                        CornerRadius="8"
-                        Padding="14,10"
-                        Margin="0,8,0,0">
-                        <DockPanel
-                            LastChildFill="False">
-                            <StackPanel
-                                DockPanel.Dock="Right"
-                                Orientation="Horizontal">
-                                <Button
-                                    Style="{StaticResource ButtonSecondary}"
-                                    Margin="0,0,8,0"
-                                    Command="{Binding DataContext.RevertCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    MaxWidth="180" >
-                                    <StackPanel
-                                        Orientation="Horizontal">
-                                        <Path
-                                            Style="{StaticResource DeviceButtonIcon}"
-                                            Data="{StaticResource DeviceUndoIcon}" />
-                                        <TextBlock
-                                            Text="{DynamicResource DbRevert}"
-                                            MaxWidth="240" />
-                                    </StackPanel>
-                                </Button>
-                                <Button
-                                    Style="{StaticResource ButtonAccent}"
-                                    Command="{Binding DataContext.SaveCommand,RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    MaxWidth="180" >
-                                    <StackPanel
-                                        Orientation="Horizontal">
-                                        <Path
-                                            Style="{StaticResource DeviceButtonIcon}"
-                                            Data="{StaticResource DeviceSaveIcon}" />
-                                        <TextBlock
-                                            Text="{DynamicResource DbSave}"
-                                            Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"
-                                            MaxWidth="240" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
                 </Grid>
             </Border>
             <Border

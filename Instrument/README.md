@@ -1,6 +1,6 @@
 # Instrument
 
-通用 TCP/COM、`ICommunication` 与 `InstrumentBase` 位于 [BarChip.Hardware.Core](../BarChip.Hardware.Core/README.md)，保留原有命名空间。生产 Action 通过[工位设备租约](../PROJECT_GUIDE.md#122-从工位取得真实仪表)取得 `ISourceMeter`，再调用本页说明的通道接口。
+通用 TCP/COM 通信与 `InstrumentBase` 位于 [BarChip.Hardware.Core](../BarChip.Hardware.Core/README.md) 的 `BarChip.Hardware.Core.Implements` 命名空间，`ICommunication` 与通用连接配置位于 `BarChip.Hardware.Core.Interfaces`。生产 Action 通过[工位设备租约](../PROJECT_GUIDE.md#122-从工位取得真实仪表)取得 `ISourceMeter`，再调用本页说明的通道接口。
 
 仪器类库提供原始命令、源表通道、TSP 脚本和数字万用表测量。直接创建的仪器拥有连接；应用中的硬件运行时拥有连接，驱动只借用。驱动构造函数只保存配置和建立通道，不打开端口、不发送指令。
 
@@ -17,8 +17,8 @@
 ### PSS 13041：TCP
 
 ```csharp
+using BarChip.Hardware.Core.Interfaces;
 using Instrument.Implements;
-using Instrument.Interfaces;
 
 using var source = new Pss13041(new LanOption
 {
@@ -47,6 +47,8 @@ void SendAndQuery(string command, string queryCommand)
 
 ```csharp
 using System.IO.Ports;
+using BarChip.Hardware.Core.Interfaces;
+using Instrument.Implements;
 
 using var source = new Pss13041(new SerialOption
 {
@@ -63,11 +65,14 @@ source.Open();
 
 串口默认 9600 / 8N1、无流控。RTS/CTS 使用 `Handshake.RequestToSend`，各参数必须与设备一致。13042、13043 使用相同配置类型，三个型号都通过 `PssSourceMeterBase` 复用系列结构。
 
-PSS 目前提供连接及原始指令入口。实际通道数、ch 地址、指令和测量格式尚待协议确认，驱动尚未创建通道，因此 `Channels` 为空、`ChannelCount` 为 0。这个数量只表示驱动已实现的通道，不表示设备物理上没有通道，也不能据此猜测为 4 / 8 通道。
+PSS 目前提供连接及原始指令入口。物理路数由各型号的 `PhysicalChannelCount` 声明。通用测量协议尚未接入，三个型号的 `Channels` 为空，运行时 `ChannelCount` 为 0。
 
 ### VISA
 
 ```csharp
+using Instrument.Implements;
+using Instrument.Interfaces;
+
 using var source = new Keithley2602B(new VisaOption
 {
     ResourceName = "GPIB0::1::INSTR",
@@ -114,6 +119,9 @@ return Transaction(() =>
 `ISourceMeter` 负责 `Definition`、`ChannelCount`、`Channels` 和 `Channel(name)`；`ISmuChannel` 只有统一的 `Configure / Start / ReadResult / Stop` 操作，以及规格和状态。电流/电压、直流/脉冲、固定/扫描都由 `SmuConfiguration` 表达。
 
 ```csharp
+using BarChip.Hardware.Core.Interfaces;
+using Instrument.Implements;
+using Instrument.Interfaces;
 using Instrument.Models;
 
 using var smu = new Keithley2602B(new LanOption
@@ -158,6 +166,9 @@ Keithley 2602B 直接继承 `SourceMeter`，a / b 分别映射 smua / smub；TSP
 ## 数字万用表
 
 ```csharp
+using BarChip.Hardware.Core.Interfaces;
+using Instrument.Implements;
+
 using var dmm = new KeithleyDmm6500(new LanOption
 {
     IpAddress = "192.168.1.20",
@@ -176,6 +187,9 @@ var error = dmm.GetNextError();
 DMM7512 由两个独立连接的模块组成：
 
 ```csharp
+using BarChip.Hardware.Core.Interfaces;
+using Instrument.Implements;
+
 using var dmm = new KeithleyDmm7512(
     new LanOption { IpAddress = "192.168.1.31", Port = 5025 },
     new LanOption { IpAddress = "192.168.1.32", Port = 5025 });
@@ -188,10 +202,15 @@ var current = dmm.Module2.MeasureDcCurrent();
 
 ## 创建通道和自动注册
 
-`HardwareModelAttribute` 声明稳定 ID、显示名和 `SupportedConnectionModes`。驱动构造函数直接创建实际通道，每个通道只保存父仪器、逻辑名称和协议地址。以下是 Keithley 的实际结构：
+`HardwareModelAttribute` 声明稳定 ID、显示名、`SupportedConnectionModes` 和可选的 `PhysicalChannelCount`。型号确认物理路数后可以声明该数值，供硬件页离线显示。驱动构造函数为支持通用测量的实际通道创建对象。以下是 Keithley 的实际结构：
 
 ```csharp
-[HardwareModel("keithley.2602b", "Keithley 2602B",
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Metadata;
+
+namespace Instrument.Implements;
+
+[HardwareModel("keithley.2602b", "Keithley 2602B", PhysicalChannelCount = 2,
     SupportedConnectionModes = new[]
     {
         InstrumentConnectionMode.Tcp, InstrumentConnectionMode.Serial,
@@ -207,11 +226,11 @@ public sealed class Keithley2602B : SourceMeter
 }
 ```
 
-`ChannelCount` 直接返回已创建通道的数量，不再单独维护通道数。4 / 8 通道型号分别创建 4 / 8 个实际通道，共用系列的协议实现。名称与协议地址重复、通道借用错误父仪器的连接会在注册时拒绝。
+`ChannelCount` 直接返回已创建通道的数量。型号只需展示物理路数时，声明 `PhysicalChannelCount` 即可。协议和编号规则一致的多路型号可以循环创建通用测量通道。名称与协议地址重复、通道借用错误父仪器的连接会在注册时拒绝。
 
 通道继承 `SmuChannel`，构造时调用 `base(instrument, name, protocolAddress)`，实现 `StartCore / ReadCore / StopCore`；有设备模式或参数限制时覆盖 `ValidateConfiguration`，直接写判断并在配置时拒绝无效输入。比如 2602B 直接校验触发线只能是 1–14。未核实的电流、电压和脉宽极限不猜测，业务候选量程也不能代替硬件极限。
 
-`HardwareModelCatalog` 只扫描明确提供的程序集，读取型号特性并校验精确的公共 `InstrumentOption` 构造入口，不创建驱动或连接，不读取静态 `Model`，也不要求声明通道规格数据。通道仅在驱动构造时创建；型号选择和自动注册不需要提前获知通道数量。
+`HardwareModelCatalog` 只扫描明确提供的程序集，读取型号特性并校验精确的公共 `InstrumentOption` 构造入口。目录离线读取可选物理通道数，型号选择和自动注册仍支持路数待确认的源表。
 
 应用的 `HardwareDriverRegistry.CreateBuiltIn()` 据此自动注册所有源表，包括三个 PSS 型号；首次设备租用时才创建驱动，同连接复用，重连重建。扩展宿主调用 `RegisterModels(HardwareModelCatalog.Discover(...))`。无需为每个型号手工登记工厂或 Prism 服务。
 

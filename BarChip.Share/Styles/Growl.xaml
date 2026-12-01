@@ -1,0 +1,181 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:BarChip.Share.Converters"
+    xmlns:data="clr-namespace:HandyControl.Data;assembly=HandyControl"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:interactivity="clr-namespace:HandyControl.Interactivity;assembly=HandyControl">
+    <converters:GrowlMessageConverter x:Key="GrowlMessage"/>
+
+    <Style x:Key="GrowlHostPanel" TargetType="StackPanel">
+        <Setter Property="MaxWidth" Value="480"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="CustomGrowlStyle" TargetType="hc:Growl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="MaxWidth" Value="400"/>
+        <Setter Property="Margin" Value="16,10"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Background" Value="{DynamicResource GrowlSurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="hc:Growl">
+                    <!-- 固定卡片的阅读顺序，图标在左，关闭操作在右。 -->
+                    <Grid
+                        x:Name="PART_GridMain"
+                        FlowDirection="LeftToRight"
+                        SnapsToDevicePixels="True"
+                        UseLayoutRounding="True">
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="10">
+                            <Border.Effect>
+                                <DropShadowEffect
+                                    BlurRadius="26"
+                                    Color="{DynamicResource ThemeShadowColor}"
+                                    Direction="270"
+                                    Opacity="0.24"
+                                    ShadowDepth="4"/>
+                            </Border.Effect>
+                        </Border>
+                        <Grid Margin="{TemplateBinding Padding}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid
+                                x:Name="StatusIcon"
+                                Width="30"
+                                Height="30"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top">
+                                <Border
+                                    x:Name="StatusIconSurface"
+                                    Background="{TemplateBinding IconBrush}"
+                                    CornerRadius="7"
+                                    Opacity="0.14"/>
+                                <Path
+                                    x:Name="StatusGlyph"
+                                    Width="16"
+                                    Height="16"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Data="{TemplateBinding Icon}"
+                                    Fill="{TemplateBinding IconBrush}"
+                                    Stretch="Uniform"/>
+                            </Grid>
+                            <Button
+                                x:Name="DismissButton"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                AutomationProperties.Name="{DynamicResource DbClose}"
+                                Command="interactivity:ControlCommands.Close"
+                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                Style="{DynamicResource ButtonPanelClose}"/>
+
+                            <!-- 库会在鼠标进出时切换此部件。常驻关闭按钮绑定同一个关闭命令。 -->
+                            <Grid Visibility="Collapsed">
+                                <Button x:Name="PART_ButtonClose" Focusable="False"/>
+                            </Grid>
+                            <StackPanel
+                                Grid.Row="1" 
+                                Margin="40,10,0,0">
+                                <TextBlock
+                                    x:Name="MessageTitle"
+                                    FontSize="14"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    LineHeight="21"
+                                    Text="{TemplateBinding Message}"
+                                    TextTrimming="None"
+                                    TextWrapping="Wrap"/>
+                                <TextBlock
+                                    x:Name="MessageDetail"
+                                    Margin="30,4,0,0"
+                                    FontSize="14"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    LineHeight="21"
+                                    TextTrimming="None"
+                                    TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock
+                                    x:Name="NoticeTimestamp"
+                                    Margin="0,4,0,0"
+                                    FontSize="11"
+                                    Foreground="{DynamicResource TextMutedBrush}"
+                                    Text="{Binding Time, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:yyyy/MM/dd HH:mm:ss}}"
+                                    TextTrimming="None"
+                                    TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Grid
+                                x:Name="PART_PanelMore"
+                                Grid.Row="2"
+                                Margin="0,22,0,0"
+                                IsEnabled="False"
+                                Visibility="Collapsed">
+                                <UniformGrid
+                                    Columns="2"
+                                    HorizontalAlignment="Right">
+                                    <Button
+                                        x:Name="CancelButton"
+                                        MinWidth="88"
+                                        Height="36"
+                                        Margin="0,0,4,0"
+                                        FontSize="13"
+                                        Command="interactivity:ControlCommands.Cancel"
+                                        Content="{Binding CancelStr, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Style="{DynamicResource ButtonSecondary}"/>
+                                    <Button
+                                        x:Name="ConfirmButton"
+                                        MinWidth="88"
+                                        Height="36"
+                                        Margin="4,0,0,0"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Command="interactivity:ControlCommands.Confirm"
+                                        Content="{Binding ConfirmStr, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Style="{DynamicResource ButtonAccent}"/>
+                                </UniformGrid>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Type" Value="{x:Static data:InfoType.Ask}">
+                            <Setter TargetName="StatusIconSurface" Property="Background" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="StatusGlyph" Property="Fill" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="NoticeTimestamp" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="MessageTitle" Property="FontSize" Value="18"/>
+                            <Setter TargetName="MessageTitle" Property="FontWeight" Value="SemiBold"/>
+                            <Setter TargetName="MessageTitle" Property="LineHeight" Value="25"/>
+                            <Setter TargetName="MessageTitle" Property="Text" Value="{Binding Message, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource GrowlMessage}}"/>
+                            <Setter TargetName="MessageDetail" Property="Text" Value="{Binding Message, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource GrowlMessage}, ConverterParameter=Detail}"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="StatusIcon" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ShowDateTime" Value="False">
+                            <Setter TargetName="NoticeTimestamp" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Type" Value="{x:Static data:InfoType.Ask}">
+                <Setter Property="Padding" Value="24,20,24,22"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

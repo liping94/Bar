@@ -95,7 +95,7 @@ public sealed partial class LogQueryViewModel(LogQueryService service) : Localiz
     [LocalizedProperty]
     public string ResultsTitle => T(IsRunMode ? "LogTimeline" : IsGrouped ? "LogIncidentEvents" : "LogEvents");
     [LocalizedProperty]
-    public string? GroupStatus => LogRow.StateText(SelectedGroup?.Status);
+    public string? GroupStatus => SelectedGroup?.Status is { } status ? T("LogState" + status) : null;
     [LocalizedProperty]
     public string OrderText => T(Newest ? "LogNewestFirst" : "LogOldestFirst");
     [LocalizedProperty]

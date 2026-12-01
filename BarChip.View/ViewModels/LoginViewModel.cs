@@ -98,6 +98,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
       {
          { "User", result.User},
       };
+       
         _logger.LogInformation(LangService.Instance.GetValue("UiUserLoginDialogParameters"), parameters);
         RequestClose?.Invoke(new DialogResult(ButtonResult.OK, parameters));
     }

@@ -13,6 +13,9 @@ public static class ApplicationPermissions
       Calibration = "System.Calibration", Accounts = "Security.Permissions",
       Users = Accounts + ".Users", Roles = Accounts + ".Roles",
       StationParameters = Parameters + ".Station", TemplateCsv = Parameters + ".TemplateCsv",
+      CommonParameters = Parameters + ".Common",
+      TestSettings = Settings + ".TestSettings",
+      DataStorage = Settings + ".Storage",
       StationFlow = Parameters + ".Flow", ProductionPreflight = Parameters + ".Preflight",
       PlanConfiguration = "Test.PlanConfiguration", StationConfiguration = "Test.StationConfiguration",
       LogQuery = "Diagnostics.LogQuery";
@@ -41,11 +44,13 @@ public static class ApplicationPermissions
       new Group(Operation, BarChip.Language.LangService.Instance.GetValue("HpOperation"), "OperationView", new[] {
          new Page(Operation + ".Stations", BarChip.Language.LangService.Instance.GetValue("CsvTemplateStation")), new Page(Operation + ".Chips", BarChip.Language.LangService.Instance.GetValue("UiChipPicker")),
          new Page(Operation + ".Comparison", BarChip.Language.LangService.Instance.GetValue("UiChartComparison")), new Page(Operation + ".Results", BarChip.Language.LangService.Instance.GetValue("UiTestRecords")),
-         new Page(Operation + ".Logs", BarChip.Language.LangService.Instance.GetValue("UiLog")), new Page(Operation + ".Magazine", BarChip.Language.LangService.Instance.GetValue("UiMagazine")) }),
+         new Page(Operation + ".Magazine", BarChip.Language.LangService.Instance.GetValue("UiMagazine")) }),
       new Group(Parameters, BarChip.Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
+         new Page(CommonParameters, BarChip.Language.LangService.Instance.GetValue("TsvMenuOther"), "CommonTestSettingsView"),
          new Page(Parameters + ".Test", BarChip.Language.LangService.Instance.GetValue("TsvMenuTest"), "TestConditionView"),
          new Page(Parameters + ".Metering", BarChip.Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
          new Page(Parameters + ".Spectral", BarChip.Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
+         new Page(Parameters + ".Divergence", BarChip.Language.LangService.Instance.GetValue("TsvMenuDivergence"), "DivergenceConditionView"),
          new Page(Parameters + ".Ea", BarChip.Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),
          new Page(Parameters + ".Soa", BarChip.Language.LangService.Instance.GetValue("TsvMenuSoa"), "SoaConditionView"),
          new Page(Parameters + ".IrVr", BarChip.Language.LangService.Instance.GetValue("TsvMenuIrVr"), "IrVrConditionView"),
@@ -59,7 +64,9 @@ public static class ApplicationPermissions
          new Page(TemplateCsv, BarChip.Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),
       new Group(Settings, BarChip.Language.LangService.Instance.GetValue("HpSetting"), "SystemSettingView", new[] {
          new Page(Settings + ".Hardware", BarChip.Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", BarChip.Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
-         new Page(Settings + ".Storage", BarChip.Language.LangService.Instance.GetValue("UiDataStorage"), Available:false), new Page(Settings + ".Factory", BarChip.Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
+         new Page(TestSettings, BarChip.Language.LangService.Instance.GetValue("MachineTestSettings"), "MachineTestSettingsView"),
+         new Page(DataStorage, BarChip.Language.LangService.Instance.GetValue("UiDataStorage"), "DataStorageView"),
+         new Page(Settings + ".Factory", BarChip.Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
       new Group(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, BarChip.Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
       new Group(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView", new[] { new Page(LogQuery, BarChip.Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView") }),
       new Group(Accounts, BarChip.Language.LangService.Instance.GetValue("HpMenuPolicy"), "PermissionManagementView", new[] { new Page(Users,BarChip.Language.LangService.Instance.GetValue("UiUsers")), new Page(Roles,BarChip.Language.LangService.Instance.GetValue("UiRoles")) })
@@ -88,7 +95,7 @@ public static class ApplicationPermissions
    {
       // 工位结构页沿用当前工位参数的叶子权限目录。
       StationConfiguration => Leaves(StationParameters),
-      StationParameters => Groups.First(g => g.Code == Parameters).Pages,
+      StationParameters => Groups.First(g => g.Code == Parameters).Pages.Where(p => p.Code != CommonParameters),
       _ => Groups.FirstOrDefault(g => g.Code == code)?.Pages ?? Pages.Where(p => p.Code == code)
    };
 
@@ -111,8 +118,18 @@ public static class ApplicationPermissions
             if (existing.TryGetValue(page.Code, out var current))
             {
                // 菜单调整时移动内置权限节点，继续使用相同的 ID 和直接授权规则。
-               if (current.Id == "builtin:" + page.Code && (current.ParentId != parent.Id || current.Name != page.Name || current.SortOrder != index))
-                  store.UpsertModule(current with { ParentId = parent.Id, Name = page.Name, SortOrder = index });
+               if (current.Id != "builtin:" + page.Code) continue;
+               // 已登记的存储占位页启用导航，沿用原权限 ID 和授权规则。
+               var activateStorage = page.Code == DataStorage && current.NavigationTarget is null;
+               if (activateStorage || current.ParentId != parent.Id || current.Name != page.Name || current.SortOrder != index)
+                  store.UpsertModule(current with
+                  {
+                     ParentId = parent.Id,
+                     Name = page.Name,
+                     SortOrder = index,
+                     NavigationTarget = activateStorage ? page.View : current.NavigationTarget,
+                     IsEnabled = activateStorage || current.IsEnabled
+                  });
                continue;
             }
             var module = new ModuleDefinition("builtin:" + page.Code, page.Code, page.Name, ModuleType.Page,

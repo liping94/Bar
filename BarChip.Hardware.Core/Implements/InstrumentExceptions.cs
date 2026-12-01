@@ -1,4 +1,4 @@
-namespace Instrument.Implements;
+namespace BarChip.Hardware.Core.Implements;
 
 /// <summary>
 /// 仪表操作异常基类。

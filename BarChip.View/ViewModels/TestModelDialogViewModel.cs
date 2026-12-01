@@ -298,6 +298,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
             new ModelModuleItemViewModel(ModelCopyModule.Liv, Language.LangService.Instance.GetValue("UiPowerLIV"), Language.LangService.Instance.GetValue("UiCurrentPulseAndScanSettings"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Metering, Language.LangService.Instance.GetValue("UiMeteringPoints"), Language.LangService.Instance.GetValue("UiTestPointsAndMeteringSettings"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Measurements, Language.LangService.Instance.GetValue("UiMeasurementPointSettings"), Language.LangService.Instance.GetValue("UiAllDeclaredMeasurementCollectionSourcesAndSettings"), OnModuleChanged),
+            new ModelModuleItemViewModel(ModelCopyModule.Divergence, Language.LangService.Instance.GetValue("TsvMenuDivergence"), Language.LangService.Instance.GetValue("DivergenceCopySummary"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Ea, Language.LangService.Instance.GetValue("UiEATest"), Language.LangService.Instance.GetValue("UiEAScanSettings"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.IrVr, Language.LangService.Instance.GetValue("TsvMenuIrVr"), Language.LangService.Instance.GetValue("IrVrCopySummary"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Soa, Language.LangService.Instance.GetValue("TsvMenuSoa"), Language.LangService.Instance.GetValue("SoaCopySummary"), OnModuleChanged),
@@ -309,6 +310,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         };
         CommonModules = new[]
         {
+            new ModelModuleItemViewModel(ModelCopyModule.CommonTest, Language.LangService.Instance.GetValue("TsvMenuOther"), Language.LangService.Instance.GetValue("CommonTestCopySummary"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.TemplateCsv, Language.LangService.Instance.GetValue("CsvTemplateTitle"), Language.LangService.Instance.GetValue("UiFileNotesDataColumnsAndValueBindings"), OnModuleChanged)
         };
         ModelView = CollectionViewSource.GetDefaultView(Models);
@@ -335,7 +337,7 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
     private async Task LoadedAsync()
     {
         if (Models.Count > 0 || IsBusy) return;
-        await RefreshAsync(null);
+        await RefreshAsync(_context.ActiveModel?.Id);
     }
 
     /// <summary>
@@ -351,12 +353,12 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         {
             var infos = await _context.Models.ListAsync();
             _refreshing = true;
+            // 列表视图会随集合更新，等条目加入后再设置选中项。
             Models.Clear();
             foreach (var info in infos) Models.Add(new(info, info.Id == _context.ActiveModel?.Id));
             SelectedModel = selectId is { } id ? Models.FirstOrDefault(item => item.Id == id) : null;
             _refreshing = false;
             if (SelectedModel is { } selected) await LoadItemAsync(selected);
-            ModelView.Refresh();
             RaisePropertyChanged(nameof(CanDelete));
             RaisePropertyChanged(nameof(ActiveModelName));
             RaisePropertyChanged(nameof(HasNoModels));

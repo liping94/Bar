@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using BarChip.View.Models;
 using FileOperation;
-using Instrument.Implements;
 using Instrument.Interfaces;
 using Microsoft.Win32;
 using Prism.Mvvm;
@@ -10,6 +9,8 @@ using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
 using System.Windows.Threading;
 using TcpCommunication;
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Implements;
 
 namespace BarChip.View.Services.Devices;
 

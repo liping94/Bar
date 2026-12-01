@@ -4,6 +4,7 @@ using BarChip.View.Conditions;
 using HandyControl.Controls;
 using HandyControl.Data;
 using Instrument.Models;
+using BarChip.Hardware.Abstractions;
 using AppContext = BarChip.View.Store.AppContext;
 using BarChip.Common.Models.Conditions;
 
@@ -32,9 +33,9 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
         { if (Station?.Id==e.StationId) RefreshSourceRanges(); });
     }
     /// <summary>
-    /// 所选源表在工位绑定中的键。
+    /// 工位设置中为指定档位分配源表的用途。
     /// </summary>
-    public abstract string SourceDeviceKey { get; set; }
+    protected abstract StationSourceRole GetSourceRole(SourceRangeRole role);
     /// <summary>
     /// 获取当前条件引用的档位。
     /// </summary>
@@ -50,7 +51,7 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
     /// <summary>
     /// 已使用的设备角色。
     /// </summary>
-    protected virtual IReadOnlyList<SourceRangeRole> UsedRoles => SourceRangeRoles.All.Select(r=>r.Role).ToArray();
+    protected abstract IReadOnlyList<SourceRangeRole> UsedRoles { get; }
     /// <summary>
     /// 当前范围集合。
     /// </summary>
@@ -60,11 +61,11 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
     /// </summary>
     public IReadOnlyList<InstrumentRange> VoltageRanges => Choices(SourceRangeRole.Voltage);
     /// <summary>
-    /// 可选光功率档位。
+    /// 可选的功率探测电流档位。
     /// </summary>
     public IReadOnlyList<InstrumentRange> PowerRanges => Choices(SourceRangeRole.Power);
     /// <summary>
-    /// 可用背光量程。
+    /// 可选的背光探测电流档位。
     /// </summary>
     public IReadOnlyList<InstrumentRange> BacklightRanges => Choices(SourceRangeRole.Backlight);
     /// <summary>
@@ -90,8 +91,10 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
     protected void Select(SourceRangeRole role,InstrumentRange? value)
     {
         if (RefreshingRanges || value is null || value==GetRange(role)) return;
-        var device=SourceRangeSelections.Device(Hardware,Station,SourceDeviceKey);
-        if (SourceRangeSelections.Validate(device,SourceDeviceKey,role,value).Length>0) return;
+        var binding = Station?.FindSource(GetSourceRole(role))?.Binding;
+        if (binding is null) return;
+        var device = SourceRangeSelections.Device(Hardware, binding);
+        if (SourceRangeSelections.Validate(device, binding.Key, role, value).Length > 0) return;
         SetRange(role,value);
         if(Station is not null)Context.NotifyStationConfigurationChanged(Station.Id);
     }
@@ -104,13 +107,21 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
     /// </summary>
     public InstrumentRange? SelectedVoltageRange { get=>Selected(SourceRangeRole.Voltage); set=>Select(SourceRangeRole.Voltage,value); }
     /// <summary>
-    /// 当前选中的光功率档位。
+    /// 当前选中的功率探测电流档位。
     /// </summary>
-    public InstrumentRange? SelectedPowerRange { get=>Selected(SourceRangeRole.Power); set=>Select(SourceRangeRole.Power,value); }
+    public InstrumentRange? SelectedPowerRange
+    {
+        get => Selected(SourceRangeRole.Power);
+        set => Select(SourceRangeRole.Power, value);
+    }
     /// <summary>
-    /// 当前选中的背光档位。
+    /// 当前选中的背光探测电流档位。
     /// </summary>
-    public InstrumentRange? SelectedBacklightRange { get=>Selected(SourceRangeRole.Backlight); set=>Select(SourceRangeRole.Backlight,value); }
+    public InstrumentRange? SelectedBacklightRange
+    {
+        get => Selected(SourceRangeRole.Backlight);
+        set => Select(SourceRangeRole.Backlight, value);
+    }
     /// <summary>
     /// 刷新源表档位引用。
     /// </summary>
@@ -122,9 +133,20 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
         {
             if (Context.SynchronizeSourceRanges(Station) && Station is { } station)
                 Context.NotifyStationConfigurationChanged(station.Id);
-            var device=SourceRangeSelections.Device(Hardware,Station,SourceDeviceKey);
-            foreach(var role in UsedRoles) _choices[role]=SourceRangeSelections.Choices(device,SourceDeviceKey,role);
-            foreach(var property in new[]{nameof(CurrentRanges),nameof(VoltageRanges),nameof(PowerRanges),nameof(BacklightRanges),nameof(SelectedCurrentRange),nameof(SelectedVoltageRange),nameof(SelectedPowerRange),nameof(SelectedBacklightRange)}) RaisePropertyChanged(property);
+            foreach (var role in UsedRoles)
+            {
+                var binding = Station?.FindSource(GetSourceRole(role))?.Binding;
+                var device = SourceRangeSelections.Device(Hardware, binding);
+                _choices[role] = SourceRangeSelections.Choices(device, binding?.Key ?? "", role);
+            }
+            RaisePropertyChanged(nameof(CurrentRanges));
+            RaisePropertyChanged(nameof(VoltageRanges));
+            RaisePropertyChanged(nameof(PowerRanges));
+            RaisePropertyChanged(nameof(BacklightRanges));
+            RaisePropertyChanged(nameof(SelectedCurrentRange));
+            RaisePropertyChanged(nameof(SelectedVoltageRange));
+            RaisePropertyChanged(nameof(SelectedPowerRange));
+            RaisePropertyChanged(nameof(SelectedBacklightRange));
         }
         catch(Exception e) when(e is ArgumentException or InvalidOperationException or OverflowException)
         { Growl.Error(new GrowlInfo { Message=Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message),Token="HomePage",WaitTime=5 }); }

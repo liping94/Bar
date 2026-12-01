@@ -1,3 +1,4 @@
+using BarChip.Common.Models;
 using BarChip.Language;
 using BarChip.Share.Localization;
 using BarChip.View.Models.Diagnostics;
@@ -74,7 +75,7 @@ public sealed class LogRow(LogEvent record, LogQueryResult source) : LocalizedBi
     internal static string ShortId(string? id) => id is null ? "" : id[..Math.Min(id.Length, 8)];
 }
 
-public sealed record LogGroup(string Key, string Title, LogScope Scope, string? Status, IReadOnlyList<LogEvent> Events)
+public sealed record LogGroup(string Key, string Title, LogScope Scope, BarTestRunState? Status, IReadOnlyList<LogEvent> Events)
 {
     public int Count => Events.Count;
     public DateTime Last => Events[0].Timestamp.LocalDateTime;

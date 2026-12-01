@@ -39,6 +39,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly AppContext _context;
    private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
+   private readonly LineMaterialService _lineMaterial;
    private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
    private readonly ProductionResultStore _resultStore;
    private readonly List<OperationResultRowViewModel> _records = [];
@@ -54,8 +55,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private bool _switchingModel;
    private bool _isDockExpanded = true;
    private bool _isDockMaximized;
-   private GridLength _dockHeight = new(130);
-   private GridLength _expandedDockHeight = new(130);
+   private const double DefaultDockHeight = 216;
+   private const int RecordsDockPage = 0;
+   private const int MagazineDockPage = 1;
+   private GridLength _dockHeight = new(DefaultDockHeight);
+   private GridLength _expandedDockHeight = new(DefaultDockHeight);
    private readonly HashSet<HardwareRuntime> _deviceStates = [];
 
    /// <summary>
@@ -65,11 +69,14 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="execution">生产流程执行器工厂。</param>
    /// <param name="hardware">硬件访问服务。</param>
    /// <param name="csvExporter">CSV 报告服务。</param>
+   /// <param name="lineMaterial">整线物料控制器绑定服务。</param>
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
-      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore)
+      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore, LineMaterialService lineMaterial)
    {
       _context = context; _execution = execution; _hardware = hardware; _csvExporter = csvExporter;
       _resultStore = resultStore;
+      _lineMaterial = lineMaterial;
+      DockPage = RecordsDockPage;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -84,6 +91,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
             if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
          });
       WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
+      WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.SavedChipsPerBarChanged), OnSavedChipsPerBarChanged);
       WeakEventManager<AppContext, ActiveModelChangedEventArgs>.AddHandler(context,
          nameof(context.ActiveModelChanged), (_, args) =>
          {
@@ -267,9 +275,23 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    public bool IsMagazineExpanded { get; private set => SetProperty(ref field, value); }
    /// <summary>
-   /// 底部停靠面板的当前页签。
+   /// 底部停靠面板的内容。紧凑布局仍可在记录与料盒之间切换。
    /// </summary>
-   public int DockTab { get; set => SetProperty(ref field, AuthorizedTab(value, ["Results", "Logs", "Magazine"])); }
+   public int DockPage { get; private set => SetProperty(ref field, AuthorizedTab(value, ["Results", "Magazine"])); }
+
+   /// <summary>只有同时具备两项权限时，紧凑布局才显示内容切换按钮。</summary>
+   public bool CanSwitchDockContent => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Results")
+       && PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Magazine");
+
+   [RelayCommand(CanExecute = nameof(CanSwitchDockContent))]
+   private void ToggleDockContent() => DockPage = DockPage == MagazineDockPage ? RecordsDockPage : MagazineDockPage;
+
+   /// <summary>切回宽屏时，从独立侧栏访问料盒，底部返回测试记录。</summary>
+   internal void RestoreWideDock()
+   {
+      if (IsMagazineExpanded) ToggleMagazine();
+      if (DockPage == MagazineDockPage) DockPage = RecordsDockPage;
+   }
    /// <summary>
    /// 槽位范围输入。
    /// </summary>
@@ -356,7 +378,9 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="e">事件参数。</param>
    private void OnPermissionChanged(object? sender, EventArgs e)
    {
-      DetailTab = DetailTab; DockTab = DockTab; RefreshCharts(); NotifyState(); ExportCommand.NotifyCanExecuteChanged();
+      DetailTab = DetailTab; DockPage = DockPage; RefreshCharts(); NotifyState(); ExportCommand.NotifyCanExecuteChanged();
+      RaisePropertyChanged(nameof(CanSwitchDockContent));
+      ToggleDockContentCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
    /// 详情标题。
@@ -517,13 +541,15 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
             var type = Settings.MagazineTypes.Single(t => t.Id == Settings.SelectedMagazineTypeId);
             var mode = Settings.Mode; var box = $"{_boxSequence + 1:000}";
             var source = _context.EnabledStations.ToArray();
-            var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, mode, box),
+            var chipCount = _context.SavedChipsPerBar;
+            var prepared = await Task.Run(() => (Bars: PrepareMagazine(type, chipCount, mode, box),
                Stations: source.Select(s => new OperationStationViewModel(s, this)).ToArray()));
             if (!_active || version != _loadVersion) return;
             PropertyChangedEventManager.RemoveHandler(Settings, OnSettingsChanged, "");
             PropertyChangedEventManager.AddHandler(Settings, OnSettingsChanged, "");
             Stations.Replace(prepared.Stations);
-            PublishMagazine(type, prepared.Bars);
+            PublishMagazine(type, chipCount == _context.SavedChipsPerBar ? prepared.Bars
+               : PrepareMagazine(type, _context.SavedChipsPerBar, mode, box));
             OperationStartupMetrics.Mark("stations-magazine-published");
          }
          if (!IsBusy) SynchronizeStations(_configurationPending);
@@ -816,7 +842,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       IsMagazineExpanded = !IsMagazineExpanded;
       IsDockExpanded = true;
       DockHeight = IsMagazineExpanded ? new GridLength(1, GridUnitType.Star) : _expandedDockHeight;
-      DockTab = 2;
+      DockPage = MagazineDockPage;
    }
    /// <summary>
    /// 刷新图表集合。
@@ -985,6 +1011,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    public void OnNavigatedFrom(NavigationContext navigationContext)
    {
       CloseChart();
+      CloseYield();
       CloseMagazineSettings();
       _active = false; _loadVersion++;
       if (!_initialized) _initialization = null;

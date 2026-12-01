@@ -27,12 +27,15 @@ public class AppContext
     private readonly List<WeakReference<IModelDraft>> _drafts = new();
     private readonly SemaphoreSlim _conditionSaveGate = new(1, 1);
     private string _savedCondition = "";
+    internal int SavedChipsPerBar { get; private set; }
     private HashSet<Guid> _enabledStationIds = [];
     private FlowConfiguration? _savedPreflightFlow;
     private StationPlotConfigurationStore? _stationPlots;
     private Dictionary<Guid, PlotTypeConfigurationService> _plotServices = new();
     private readonly string _plotStorageKey;
     private SourceRangeSynchronizationService? _sourceRanges;
+    internal MachineTestSettingsStore MachineTestSettingsStore { get; }
+    public DataStorageSettingsStore DataStorage { get; }
     /// <summary>
     /// 参数是否已加载。
     /// </summary>
@@ -41,11 +44,15 @@ public class AppContext
     /// <summary>正式运行和日常页面都使用最后一次保存的启用状态。</summary>
     public IEnumerable<StationCondition> EnabledStations => Condition?.StationConditions.Where(IsStationEnabled) ?? [];
     internal bool IsStationEnabled(StationCondition station) => _enabledStationIds.Contains(station.Id);
-    internal bool IsSavingStationParticipation { get; private set; }
+    internal bool IsSavingRunStructure { get; private set; }
 
-    internal ProcessCondition CaptureRuntimeCondition()
+    internal ProcessCondition CaptureRuntimeCondition(bool useSavedChipCount = false)
     {
         var snapshot = ConfigurationSnapshot.Capture(Condition!);
+        snapshot.ValidateCommonTestSettings();
+        // 正式任务按已发布料盒生成的 Bar 执行，试运行可读取公共页正在编辑的颗数。
+        if (useSavedChipCount)
+            snapshot.OperationCondition.SelectedMagazine.ChipsPerBar = SavedChipsPerBar;
         foreach (var station in snapshot.StationConditions)
             if (station.Info is { } info) info.IsEnabled = IsStationEnabled(station);
         return snapshot;
@@ -101,6 +108,8 @@ public class AppContext
         Models = modelStore ?? (enableModels ? new TestModelStore() : null);
         _plotStorageKey = parameterPath == "Param" ? "PlotTypes" : parameterPath + "-plot-types";
         CsvTemplates = new CsvTemplateStore(parameterPath == "Param" ? "CsvDocumentTemplate.json" : parameterPath + "-csv-template");
+        MachineTestSettingsStore = new(parameterPath == "Param" ? "MachineTestSettings.json" : parameterPath + "-machine-test-settings");
+        DataStorage = new(parameterPath == "Param" ? "DataStorageSettings.json" : parameterPath + "-data-storage-settings");
     }
 
     public event EventHandler<StationConfigurationChangedEventArgs>? StationPlotsChanged;
@@ -215,6 +224,7 @@ public class AppContext
             _stationPlots = plots;
         }
         _savedCondition = Fingerprint(condition);
+        SavedChipsPerBar = condition.OperationCondition.SelectedMagazine.ChipsPerBar;
         _enabledStationIds = GetEnabledStationIds(condition);
         _savedPreflightFlow = condition.PreflightFlow.Clone();
         ParametersLoaded = true;
@@ -229,6 +239,10 @@ public class AppContext
     public event EventHandler<StationConfigurationChangedEventArgs>? StationConfigurationChanged;
     public event EventHandler<EventArgs>? PreflightConfigurationChanged;
     public event EventHandler<EventArgs>? StationParticipationChanged;
+    public event EventHandler<EventArgs>? CommonTestSettingsChanged;
+    public event EventHandler<EventArgs>? SavedChipsPerBarChanged;
+
+    internal void NotifyCommonTestSettingsChanged() => CommonTestSettingsChanged?.Invoke(this, EventArgs.Empty);
     public event EventHandler<ActiveModelChangedEventArgs>? ActiveModelChanged;
 
     /// <summary>
@@ -298,6 +312,7 @@ public class AppContext
         var previousCondition = Condition;
         var previousGeneration = ModelGeneration;
         var previousSavedCondition = _savedCondition;
+        var previousSavedChipsPerBar = SavedChipsPerBar;
         var previousEnabledStations = _enabledStationIds;
         var previousPreflightFlow = _savedPreflightFlow;
         var previousPlots = _stationPlots;
@@ -314,6 +329,7 @@ public class AppContext
             Condition = target.Condition;
             ActiveModel = target.Info;
             _savedCondition = Fingerprint(target.Condition);
+            SavedChipsPerBar = target.Condition.OperationCondition.SelectedMagazine.ChipsPerBar;
             _enabledStationIds = GetEnabledStationIds(target.Condition);
             _savedPreflightFlow = target.Condition.PreflightFlow.Clone();
             ModelGeneration++;
@@ -331,6 +347,7 @@ public class AppContext
             ActiveModel = previous.Info;
             ModelGeneration = previousGeneration;
             _savedCondition = previousSavedCondition;
+            SavedChipsPerBar = previousSavedChipsPerBar;
             _enabledStationIds = previousEnabledStations;
             _savedPreflightFlow = previousPreflightFlow;
             foreach (var checkpoint in checkpoints) checkpoint.Draft.RestoreDraft(checkpoint.State);
@@ -344,7 +361,7 @@ public class AppContext
     /// <param name="condition">测试条件。</param>
     /// <returns>用于比较配置内容是否相同的指纹文本。</returns>
     private static string Fingerprint(ProcessCondition condition) => JsonConvert.SerializeObject(
-        new { condition.OperationCondition, condition.StationConditions },
+        new { condition.OperationCondition, condition.CommonTestSettings, condition.StationConditions },
         BarChip.Common.Serialization.ConfigurationJson.CreateSettings());
 
     internal void NotifyPreflightConfigurationChanged()
@@ -431,6 +448,7 @@ public class AppContext
         PrepareConditionDrafts();
         if (_sourceRanges is not null) await _sourceRanges.SynchronizeAsync();
         if (!ReferenceEquals(Condition, condition)) return false;
+        condition.ValidateCommonTestSettings();
         foreach (var station in condition.EnabledStations)
         {
             if (station.LivCondition?.GetEaScanValidationError() is { } livError)
@@ -441,6 +459,12 @@ public class AppContext
             }
             station.EaCondition?.ValidatePoints();
             station.SpectralCondition?.ValidateWavelengthDifferenceRules();
+            if (station.DivergenceCondition.GetValidationErrors().FirstOrDefault().MessageKey is { } divergenceError)
+            {
+                var language = BarChip.Language.LangService.Instance;
+                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
+                throw new InvalidOperationException($"{stationName} · {language.GetValue("TsvMenuDivergence")} · {language.GetValue(divergenceError)}");
+            }
             var soaError = station.SoaCondition is { } soa ? soa.GetValidationError() : "SoaInvalidScan";
             if (soaError is not null)
             {
@@ -474,28 +498,32 @@ public class AppContext
         var modelId = ActiveModel?.Id;
         var enabled = GetEnabledStationIds(snapshot);
         var participationChanged = !_enabledStationIds.SetEquals(enabled);
-        if (participationChanged && RunCoordinator.Shared.HasActiveRuns)
-            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue("UiStopRunsToChangeStationParticipation"));
+        var magazine = snapshot.OperationCondition.SelectedMagazine;
+        magazine.Validate();
+        var chipCountChanged = magazine.ChipsPerBar != SavedChipsPerBar;
+        if ((participationChanged || chipCountChanged) && RunCoordinator.Shared.HasActiveRuns)
+            throw new InvalidOperationException(BarChip.Language.LangService.Instance.GetValue(
+                chipCountChanged ? "CommonTestChipCountDuringRun" : "UiStopRunsToChangeStationParticipation"));
 
-        IsSavingStationParticipation = participationChanged;
-        bool saved;
+        IsSavingRunStructure = participationChanged || chipCountChanged;
         try
         {
-            saved = Models is not null && modelId is not null
+            var saved = Models is not null && modelId is not null
                 ? await SaveModelConditionAsync(modelId.Value, snapshot) : await LocalStorage.Instance.WriteAsync(_parameterPath, snapshot);
-        }
-        finally { IsSavingStationParticipation = false; }
-
-        if (saved && ReferenceEquals(Condition, condition))
-        {
-            _savedCondition = fingerprint;
-            if (participationChanged)
+            if (saved && ReferenceEquals(Condition, condition))
             {
-                _enabledStationIds = enabled;
-                StationParticipationChanged?.Invoke(this, EventArgs.Empty);
+                _savedCondition = fingerprint;
+                SavedChipsPerBar = magazine.ChipsPerBar;
+                if (participationChanged)
+                {
+                    _enabledStationIds = enabled;
+                    StationParticipationChanged?.Invoke(this, EventArgs.Empty);
+                }
+                if (chipCountChanged) SavedChipsPerBarChanged?.Invoke(this, EventArgs.Empty);
             }
+            return saved;
         }
-        return saved;
+        finally { IsSavingRunStructure = false; }
     }
 
     /// <summary>先校验并合入页面草稿，再序列化工位参数，避免保存旧值或无效输入。</summary>

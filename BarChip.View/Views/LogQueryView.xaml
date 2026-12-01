@@ -584,13 +584,10 @@
                             DockPanel.Dock="Right"
                             Orientation="Horizontal">
                             <Button
-                                Content="×"
-                                Style="{StaticResource ButtonSecondary}"
+                                Style="{StaticResource ButtonPanelClose}"
                                 Command="{Binding CloseDetailCommand}"
-                                Margin="0"
                                 ToolTip="{DynamicResource LogCloseDetails}"
-                                AutomationProperties.Name="{DynamicResource LogCloseDetails}"
-                                Padding="7,0" />
+                                AutomationProperties.Name="{DynamicResource LogCloseDetails}" />
                         </StackPanel>
                         <TextBlock
                             Text="{DynamicResource LogDetails}"

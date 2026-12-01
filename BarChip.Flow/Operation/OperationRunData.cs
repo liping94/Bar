@@ -120,11 +120,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public IOperationChartImageExporter? ChartImageExporter { get; set; }
    /// <summary>由宿主在启动前提供的本工位图表实例快照。</summary>
    public IReadOnlyList<OperationChartTarget> ChartImageTargets { get; set; } = [];
-   /// <summary>本次任务读取的模板，在 CSV 收尾动作执行前传入。</summary>
-   public FileOperation.Csv.CsvDocumentTemplate? CsvTemplate { get; set; }
-   /// <summary>由本次任务已完成的 Chip 记录组装的完整报告，只供收尾动作使用。</summary>
-   public Export.CsvReportData? CsvReport { get; set; }
-
    /// <summary>当前实际路线到达的首个 CSV 节点；只有完整成功的 Bar 才执行延迟导出。</summary>
    public Guid? DeferredCsvNodeId { get; set; }
 
@@ -250,7 +245,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// </summary>
    public Guid CurrentNodeId { get; private set; }
    /// <summary>
-   /// 当前扫描次数，从 1 开始。
+   /// 当前节点内的扫描序号，从 1 开始。LIV 节点只执行一次，此值为 1。
    /// </summary>
    public int ScanNumber { get; private set; } = 1;
    /// <summary>

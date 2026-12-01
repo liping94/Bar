@@ -1,4 +1,4 @@
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>Faulted 会话的响应边界已不可信，必须由所有者创建新会话。</summary>
 public enum CommunicationState { Closed, Open, Faulted, Disposed }

@@ -7,7 +7,7 @@
 | Ir-LD | 电压（V） | 电流 |
 | Vr-LD | 电流（μA） | 电压 |
 
-扫描时序统一使用 μs。量程从当前工位绑定的源表能力读取，多源表工位可以选择用于 IRVR 的源表。启用扫描时，步进必须非零且方向与起止点一致。
+扫描时序统一使用 μs。两组扫描的档位都来自工位设置中「LD 输出」指定的源表。启用扫描时，步进必须非零且方向与起止点一致。
 
 定点表格以只读方式显示索引、名称、测量量和带单位的设定值。点击「添加点」或双击已有定点，在表单中填写测试类型、名称、设定值和索引。同一种类型内的名称不能重复。
 
@@ -17,4 +17,4 @@
 
 当前 `IrVrAction` 仍生成演示曲线。连接真实源表执行扫描和定点测量时，从工位运行快照读取这份配置，并按当前仪器接口转换 V、μA 和 μs。
 
-在 Action 内用 `data.Settings.IrVrCondition` 取得 `SourceDeviceKey`、`IrScan`、`VrScan` 及 `Points`。曲线配置与测试条件分开保存，内置 IRVR 演示用 `reverseCurrent` 上报 V 与 μA 曲线。读取设备、提交曲线和保存图片见[综合接入示例](../PROJECT_GUIDE.md#12-action-读取参数申请设备和保存图片)。
+在 Action 内用 `data.Settings.IrVrCondition` 取得 `IrScan`、`VrScan` 及 `Points`。通过 `context.GetStationSettings<IStationHardwareBindings>().FindSource(StationSourceRole.LdOutput)` 读取源表绑定与通道。曲线配置与测试条件分开保存，内置 IRVR 演示用 `reverseCurrent` 上报 V 与 μA 曲线。读取设备、提交曲线和保存图片见[综合接入示例](../PROJECT_GUIDE.md#12-action-读取参数申请设备和保存图片)。

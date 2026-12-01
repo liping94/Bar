@@ -1,8 +1,10 @@
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Hardware.Core.Metadata;
 using Instrument.Interfaces;
 
 namespace Instrument.Implements;
 
-[BarChip.Hardware.Core.HardwareModel("keithley.2602b", "Keithley 2602B",
+[HardwareModel("keithley.2602b", "Keithley 2602B", PhysicalChannelCount = 2,
     SupportedConnectionModes = [InstrumentConnectionMode.Tcp, InstrumentConnectionMode.Serial, InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11
     ])]
 public sealed class Keithley2602B : SourceMeter

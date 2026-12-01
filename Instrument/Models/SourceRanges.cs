@@ -31,8 +31,8 @@ public static class SourceRangeRoles
     /// 全部条目。
     /// </summary>
     public static IReadOnlyList<SourceRangeRoleDefinition> All { get; } = Array.AsReadOnly([
-       new SourceRangeRoleDefinition(SourceRangeRole.Current, "电流档位", "LD 驱动电流量程", QuantityKind.ElectricCurrent),
-        new SourceRangeRoleDefinition(SourceRangeRole.Voltage, "电压档位", "电压测量量程", QuantityKind.Voltage),
+        new SourceRangeRoleDefinition(SourceRangeRole.Current, "电流档位", "源表电流量程", QuantityKind.ElectricCurrent),
+        new SourceRangeRoleDefinition(SourceRangeRole.Voltage, "电压档位", "源表电压量程", QuantityKind.Voltage),
         new SourceRangeRoleDefinition(SourceRangeRole.Power, "功率档位", "前光探测电流量程；光功率换算由标定处理", QuantityKind.ElectricCurrent),
         new SourceRangeRoleDefinition(SourceRangeRole.Backlight, "背光档位", "背光探测电流量程；光功率换算由标定处理", QuantityKind.ElectricCurrent)
     ]);
@@ -177,7 +177,7 @@ public sealed class SourceRangeProfile
 /// <summary>按具体源表驱动提供档位定义和版本，供配置和执行阶段共同使用。</summary>
 public sealed record SourceRangeCapabilities(string Version, IReadOnlyList<SourceRangeDefinition> Definitions)
 {
-    private static readonly SourceRangeCapabilities Pending = new("pending", Array.Empty<SourceRangeDefinition>());
+    private static readonly SourceRangeCapabilities Pending = new("pending", []);
     private static readonly SourceRangeCapabilities Keithley = new(KeithleyCandidateRanges.Version, KeithleyCandidateRanges.All);
 
     public static SourceRangeCapabilities ForDriver(Type driverType)

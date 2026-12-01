@@ -68,6 +68,8 @@
     <SolidColorBrush x:Key="TransparentBrush" Color="{DynamicResource ThemeTransparentColor}"/>
     <!-- 浮层背景：用于菜单、下拉弹出层、提示框的 Background；文字搭配 TextPrimaryBrush。 -->
     <SolidColorBrush x:Key="PopupBrush" Color="{DynamicResource ThemePopupColor}"/>
+    <!-- Growl 底色用于从页面上的参数区域中区分提示卡片。 -->
+    <SolidColorBrush x:Key="GrowlSurfaceBrush" Color="{DynamicResource ThemeGrowlSurfaceColor}"/>
     <!-- 危险或错误前景：用于错误文字 Foreground、危险图标 Fill；作为实心背景时需另行检查文字对比度，不能默认搭配白字。 -->
     <SolidColorBrush x:Key="DangerBrush" Color="{DynamicResource ThemeDangerColor}"/>
     <!-- 成功状态前景：用于成功、完成等文字 Foreground 或图标 Fill。 -->

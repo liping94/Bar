@@ -11,7 +11,7 @@
 
 `SoaConditionViewModel` 继承 `StationPageViewModel`，按工位编辑 `StationTestSettings.SoaCondition`。数值输入允许暂时留空，保存与运行配置快照共享同一组配置校验。电流使用 mA、时序使用 μs、EA 偏置使用 V，计算区间分别使用 mA 或 mW。
 
-SOA 量程跟随工位 LIV 的 LD 源表绑定，量程选择独立保存。候选来自 `SourceRangeSelections`，随硬件配置更新和型号复制流程协调。单源表工位沿用现有绑定同步规则。
+SOA 电流档位来自工位设置中「SOA 输出」分配的源表。档位选择独立保存，候选来自 `SourceRangeSelections`，随硬件配置更新和型号复制流程协调。
 
 Action 用 `context.GetData<OperationRunData>().Settings.SoaCondition` 读取本次工位的 SOA 条件。`SoaConditionViewModel` 负责编辑和预览，实际扫描、定点计算和结果写入由接入 SOA 的业务动作完成。接入步骤见[新增 Action](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)。
 

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using BarChip.Common.Models.Conditions;
+using BarChip.Hardware.Abstractions;
 using BarChip.Language;
 using BarChip.Share.Localization;
 using BarChip.Share.Uc;
@@ -86,9 +87,9 @@ public sealed partial class SoaConditionViewModel : StationPageViewModel
     {
         if (Station is not { } station || Editor is not { } editor || Context.IsSynchronizingSourceRanges) return;
         if (Context.SynchronizeSourceRanges(station)) Context.NotifyStationConfigurationChanged(station.Id);
-        var key = station.LivCondition?.SourceDeviceKey ?? station.SoaCondition.CurrentRange?.DeviceKey ?? "smu1";
-        var device = SourceRangeSelections.Device(_hardware, station, key);
-        editor.SetRanges(SourceRangeSelections.Choices(device, key, SourceRangeRole.Current));
+        var binding = station.FindSource(StationSourceRole.SoaOutput)?.Binding;
+        var device = SourceRangeSelections.Device(_hardware, binding);
+        editor.SetRanges(SourceRangeSelections.Choices(device, binding?.Key ?? "", SourceRangeRole.Current));
     }
 }
 

@@ -44,6 +44,7 @@
     <Color x:Key="ThemeTransparentColor">#00FFFFFF</Color>
     <!-- 菜单、下拉弹出层背景及阴影。 -->
     <Color x:Key="ThemePopupColor">#FFFFFF</Color>
+    <Color x:Key="ThemeGrowlSurfaceColor">#FFFFFF</Color>
     <Thickness x:Key="ToolTipBorderThickness">1</Thickness>
     <Color x:Key="ThemeShadowColor">#000000</Color>
     <!-- 错误、成功、警告状态前景。 -->

@@ -24,7 +24,7 @@ public sealed partial class ProductionResultStore
                 var scopeId = run.ExpectedStations.Count == 1 && run.Independent != false
                     ? run.ExpectedStations[0].StationId : Guid.Empty;
                 var key = (run.BarId, scopeId);
-                var completed = run.State == "Completed";
+                var completed = run.State == BarTestRunState.Completed;
                 if (!latest.TryGetValue(key, out var previous) || completed || !previous.Completed)
                     latest[key] = (run.Id, completed, run.ExpectedChips.Count);
             });

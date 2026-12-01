@@ -134,13 +134,11 @@
                         Margin="0,0,0,10">
                         <Button
                             DockPanel.Dock="Right"
-                            Style="{StaticResource OperationChipStepButton}"
+                            Style="{StaticResource ButtonPanelClose}"
+                            Width="28"
+                            Height="28"
                             Click="ClosePickerClicked"
-                            ToolTip="{DynamicResource UiChipClosePicker}">
-                            <Path
-                                Data="M 2,2 L 12,12 M 12,2 L 2,12"
-                                Style="{StaticResource OperationChipArrow}" />
-                        </Button>
+                            ToolTip="{DynamicResource UiChipClosePicker}" />
                         <ToggleButton
                             x:Name="ColorSettingsToggle"
                             DockPanel.Dock="Right"

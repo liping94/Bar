@@ -1,4 +1,4 @@
-namespace Instrument.Interfaces;
+namespace BarChip.Hardware.Core.Interfaces;
 
 /// <summary>
 /// 所有可连接仪表的公共能力。

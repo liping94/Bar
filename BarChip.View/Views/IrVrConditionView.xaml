@@ -269,31 +269,8 @@
                 x:Name="ScanArea"
                 Grid.Column="1"
                 Margin="10,0,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <StackPanel
-                    Orientation="Horizontal"
-                    Margin="0,0,0,8"
-                    Visibility="{Binding HasSourceChoice,Converter={StaticResource MeteringVisible}}">
-                    <TextBlock
-                        x:Name="SourceMeterLabel"
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center"
-                        Text="{DynamicResource UiSourceMeter}" />
-                    <ComboBox
-                        MinWidth="160"
-                        AutomationProperties.LabeledBy="{Binding ElementName=SourceMeterLabel}"
-                        ItemsSource="{Binding SourceDevices}"
-                        DisplayMemberPath="Alias"
-                        SelectedValuePath="Key"
-                        SelectedValue="{Binding SourceDeviceKey,Mode=TwoWay}" />
-                </StackPanel>
-
                 <Grid
                     x:Name="ScanCards"
-                    Grid.Row="1"
                     SizeChanged="OnScanCardsSizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
