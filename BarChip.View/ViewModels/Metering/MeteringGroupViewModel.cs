@@ -78,6 +78,35 @@ public sealed class MeteringGroupViewModel : LocalizedBindableBase, IDisposable
          InsertPoint(draft.Model);
    }
 
+   internal bool CommitPointEditDraft(MeteringPointViewModel original, MeteringPointViewModel draft)
+   {
+      if (_disposed || original.IsDraft || !Points.Contains(original) || !draft.IsDraft || draft.Group != this
+          || _items.Contains(draft.Model))
+         return false;
+
+      // 确认时替换保存对象，并保留原行包装器与选中状态。
+      var originalModel = original.Model;
+      if (UsesFixedIndexes)
+         foreach (var occupied in _items.Where(item => item != originalModel && item.Index == draft.Index).ToArray())
+            _items.Remove(occupied);
+
+      var originalIndex = _items.IndexOf(originalModel);
+      if (originalIndex < 0)
+         return false;
+      _items[originalIndex] = draft.Model;
+
+      if (UsesFixedIndexes)
+      {
+         var targetIndex = _items.Count(item => item.Index < draft.Index);
+         var currentIndex = _items.IndexOf(draft.Model);
+         if (currentIndex != targetIndex)
+            _items.Move(currentIndex, targetIndex);
+      }
+
+      SelectedPoint = original;
+      return true;
+   }
+
    private ConditionBaseItem CreatePoint(AddFunItem mode)
    {
       var point = _editor.GenerateItem(mode);

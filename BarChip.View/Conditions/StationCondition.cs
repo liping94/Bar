@@ -1,3 +1,4 @@
+using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using BarChip.Flow.Operation;
 using BarChip.Flow.Preflight;
@@ -127,7 +128,21 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
    /// <summary>
    /// 当前工位的流程图。
    /// </summary>
-   public FlowConfiguration? FlowConfiguration { get; set; }
+   public FlowConfiguration? FlowConfiguration
+   {
+      get;
+      set
+      {
+         if (SetProperty(ref field, value)) NotifyFlowNodesChanged();
+      }
+   }
+
+   internal void NotifyFlowNodesChanged() => RaisePropertyChanged(nameof(LivResultPoints));
+
+   protected override PointConditionBase[] GetLivResultPoints() => FlowConfiguration?.Nodes
+      ?.Where(node => node is { Kind: FlowNodeKind.Action } && node.GetActionId() == LivScanAction.ActionId && node.IsEnabled())
+      .Select(node => new PointConditionBase { PointId = node.Id, Name = node.Name })
+      .ToArray() ?? [];
 
    /// <summary>
    /// 稳定标识。

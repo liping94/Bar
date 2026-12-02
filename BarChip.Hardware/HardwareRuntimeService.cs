@@ -263,9 +263,10 @@ public sealed class HardwareRuntimeService : IDisposable
                 Notify(entry.Device.Id);
                 if (entry.Motion is null && entry.Driver is null)
                 {
+                    var contract = HardwareModelCatalog.DriverContract(entry.Device.Kind)
+                        ?? throw new NotSupportedException($"设备类别 {entry.Device.Kind} 没有注册驱动契约。");
                     var driver = await _drivers.CreateAsync(new HardwareDriverContext(entry.Device, entry.Borrowed!, entry.ConnectionMode), linked.Token)
                         .ConfigureAwait(false);
-                    var contract = HardwareModelCatalog.DriverContract(entry.Device.Kind) ?? typeof(ISpectrometer);
                     if (!contract.IsInstanceOfType(driver))
                     {
                         DisposeDriver(driver);
@@ -362,7 +363,6 @@ public sealed class HardwareRuntimeService : IDisposable
     private static void DisposeDriver(object? driver)
     {
         if (driver is IDisposable disposable) disposable.Dispose();
-        else if (driver is ISpectrometer spectrometer) spectrometer.Disconnect();
     }
 
     private sealed class Entry

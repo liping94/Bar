@@ -46,21 +46,38 @@ public sealed class StationPlotConfigurationStore(string storageKey)
             {
                 // 计划内的曲线库与测试参数共用一个文件，仍按工位分别验证。
                 var document = TestPlanFile.IsPlanPath(path)
-                    ? new Document { Stations = (await TestPlanFile.ReadAsync(path))["StationPlots"] is JObject section
-                        ? section.ToObject<Dictionary<Guid, PlotTypeLibrary>>()!
-                        : throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty")) }
+                    ? ReadPlanDocument(await TestPlanFile.ReadAsync(path))
                     : JsonConvert.DeserializeObject<Document>(await File.ReadAllTextAsync(path))
                         ?? throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty"));
-                if (document.Version != 1 || document.Stations is null)
-                    throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfigurationVersion"));
-                foreach (var entry in document.Stations)
-                    if (entry.Key == Guid.Empty || entry.Value is null || PlotTypeConfigurationService.ValidateLibrary(entry.Value, true) is not null)
-                        throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfiguration"));
-                _libraries = document.Stations;
+                ApplyDocument(document);
             }
             _loaded = true;
         }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>在曲线库发布前使用同一份计划快照初始化。</summary>
+    internal void InitializeFromPlan(JObject plan)
+    {
+        ApplyDocument(ReadPlanDocument(plan));
+        _loaded = true;
+    }
+
+    private static Document ReadPlanDocument(JObject plan) => new()
+    {
+        Stations = plan["StationPlots"] is JObject section
+            ? section.ToObject<Dictionary<Guid, PlotTypeLibrary>>()!
+            : throw new InvalidDataException(Language.LangService.Instance.GetValue("UiStationChartConfigurationIsEmpty"))
+    };
+
+    private void ApplyDocument(Document document)
+    {
+        if (document.Version != 1 || document.Stations is null)
+            throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfigurationVersion"));
+        foreach (var entry in document.Stations)
+            if (entry.Key == Guid.Empty || entry.Value is null || PlotTypeConfigurationService.ValidateLibrary(entry.Value, true) is not null)
+                throw new InvalidDataException(Language.LangService.Instance.GetValue("UiInvalidStationChartConfiguration"));
+        _libraries = document.Stations;
     }
 
     /// <summary>

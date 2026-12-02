@@ -22,7 +22,14 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     /// <summary>
     /// 层级深度。
     /// </summary>
-    public int Depth { get; }
+    public int Depth
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(Indent));
+        }
+    }
     /// <summary>
     /// 整行按层级缩进；标题与属性在模板内预留相同的展开箭头位置。
     /// </summary>
@@ -77,6 +84,7 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     /// <param name="definition">配置定义。</param>
     public void Update(GradeMetricDefinition definition)
     {
+        Depth = definition.PointKey is null ? 1 : 2;
         Definition = definition; PropertyName = definition.PropertyName; DisplayName = definition.DisplayName;
         foreach (var name in new[] { nameof(IsLeaf), nameof(IsGroup), nameof(SelectionLabel), nameof(PropertyPath) }) RaisePropertyChanged(name);
     }

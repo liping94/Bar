@@ -467,6 +467,14 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, T measurement) where T : ResultPointBase
       => RecordPointCore(collection, measurement, null);
 
+   /// <summary>将本次 LIV 测量绑定到当前流程节点，沿用测点写入器校验并保存结果。</summary>
+   public void RecordLivResult(LivScanResult measurement)
+   {
+      var point = PointPlan.Points(LivScanResult.SourceId).SingleOrDefault(point => point.PointId == CurrentNodeId)
+         ?? throw new InvalidOperationException("当前流程节点不是本次运行的 LIV 测量节点。");
+      RecordPoint(result => result.LivResults, point, measurement);
+   }
+
    /// <summary>按指定运行点写入结果，适用于一次扫描计算多个点或多个计量类别；支持补偿的 DTO 应传入原始值。</summary>
    public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, MeasurementPoint point,
       T measurement) where T : ResultPointBase

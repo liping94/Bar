@@ -56,6 +56,12 @@ public sealed record TestModelPackage(TestModelInfo Info, ProcessCondition Condi
     string ParameterPath, string PlotPath, string CsvTemplatePath = "")
 {
     public ModelCopyModule TemplateDependencies { get; init; }
+    internal bool GradeNeedsFlow => Condition.StationConditions.Any(station =>
+        station.Classification.EnabledMetricKeys.Any(TestModelStore.IsLivField)
+        || station.Classification.Rules.Any(rule => rule.Target?.CollectionId == LivScanResult.SourceId));
+    internal bool QualificationNeedsFlow => Condition.StationConditions.Any(station =>
+        station.Qualification.EnabledMetricKeys.Any(TestModelStore.IsLivField)
+        || station.Qualification.Rules.Any(rule => rule.Target?.CollectionId == LivScanResult.SourceId));
     public StationPlotConfigurationStore StationPlots { get; init; } = null!;
     internal CsvDocumentTemplate? CsvTemplate { get; init; }
     internal ILookup<Guid, PropertyInfo>? AdditionalTemplateConfiguration { get; init; }
@@ -91,7 +97,7 @@ public sealed class TestModelStore(string? root = null)
     public async Task<TestModelPackage> InitializeAsync()
     {
         await _gate.WaitAsync();
-        try { await EnsureCatalogUnlockedAsync(); return await LoadUnlockedAsync(_activeId); }
+        try { await EnsureCatalogUnlockedAsync(); return await LoadUnlockedAsync(_activeId, includeCsvDetails: false); }
         finally { _gate.Release(); }
     }
 
@@ -157,6 +163,9 @@ public sealed class TestModelStore(string? root = null)
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
+            if ((modules.HasFlag(ModelCopyModule.Grade) && source?.GradeNeedsFlow == true)
+                || (modules.HasFlag(ModelCopyModule.Qualification) && source?.QualificationNeedsFlow == true))
+                modules |= ModelCopyModule.Flow;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv | ModelCopyModule.Metering |
                 ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.IrVr | ModelCopyModule.Soa | ModelCopyModule.Divergence |
                 ModelCopyModule.Grade | ModelCopyModule.Qualification | ModelCopyModule.Temperature | ModelCopyModule.Plots | ModelCopyModule.Flow)) != 0)
@@ -255,7 +264,7 @@ public sealed class TestModelStore(string? root = null)
         if (condition.StationConditions.Any(s => s.Info?.DeviceBindings.Count > 0)) modules |= ModelCopyModule.Devices;
         if (condition.StationConditions.Any(s => s.LivCondition is not null)) modules |= ModelCopyModule.Liv;
         if (condition.StationConditions.Any(s => s.MeteringCondition is not null)) modules |= ModelCopyModule.Metering;
-        if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
+        if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => !source.IsComputed && source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Divergence;
         if (condition.StationConditions.Any(s => s.EaCondition is not null)) modules |= ModelCopyModule.Ea;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.IrVr;
@@ -317,13 +326,13 @@ public sealed class TestModelStore(string? root = null)
     private static ProcessCondition ReadCondition(JObject document)
     {
         if (document["Condition"] is not JObject content) throw new InvalidDataException("测试计划缺少参数配置。");
-        var condition = JsonConvert.DeserializeObject<ProcessCondition>(content.ToString(), JsonSettings)
+        var condition = content.ToObject<ProcessCondition>(JsonSerializer.Create(JsonSettings))
             ?? throw new InvalidDataException("测试计划参数为空。");
         condition.NormalizeStations();
         return condition;
     }
 
-    private async Task<TestModelPackage> LoadUnlockedAsync(Guid id)
+    private async Task<TestModelPackage> LoadUnlockedAsync(Guid id, bool includeCsvDetails = true)
     {
         var info = FindPlan(id);
         var path = PlanPath(info);
@@ -331,7 +340,7 @@ public sealed class TestModelStore(string? root = null)
         var condition = ReadCondition(document);
         info.Code = document.Value<string>("Code") ?? "";
         var plots = new StationPlotConfigurationStore(path);
-        await plots.InitializeAsync(condition.StationConditions.Select(s => s.Id));
+        plots.InitializeFromPlan(document);
         if (document["CsvTemplate"] is { Type: not JTokenType.Null } section && section is not JObject)
             throw new InvalidDataException("测试计划中的 CSV 模板结构无效。");
         CsvDocumentTemplate? template = null;
@@ -341,8 +350,12 @@ public sealed class TestModelStore(string? root = null)
         {
             if (CsvTemplateStore.IsCurrentDocument(templateJson))
             {
-                template = CsvDocumentJson.Deserialize(templateJson.ToString());
-                dependencies = TemplateDependencies(CsvTemplateDefinition.Parse(template.Designer!), out additionalConfiguration);
+                // 启动只恢复模板路径，查看或复制计划时才解析模板及其依赖。
+                if (includeCsvDetails)
+                {
+                    template = CsvDocumentJson.Deserialize(templateJson.ToString());
+                    dependencies = TemplateDependencies(CsvTemplateDefinition.Parse(template.Designer!), out additionalConfiguration);
+                }
             }
             else
                 await CsvTemplateStore.ClearObsoletePlanTemplateAsync(path);
@@ -367,7 +380,7 @@ public sealed class TestModelStore(string? root = null)
             dependencies |= ModelCopyModule.Stations;
             if (locator != "scalar")
             {
-                dependencies |= ModelCopyModule.Measurements;
+                dependencies |= IsLivField(locator) ? ModelCopyModule.Flow : ModelCopyModule.Measurements;
                 continue;
             }
             if (!key.StartsWith("condition|", StringComparison.Ordinal)) continue;
@@ -387,6 +400,8 @@ public sealed class TestModelStore(string? root = null)
         additionalConfiguration = additional.ToLookup(entry => entry.StationId, entry => entry.Property);
         return dependencies;
     }
+
+    internal static bool IsLivField(string key) => key.StartsWith(LivScanResult.SourceId + "/", StringComparison.Ordinal);
 
     private async Task WriteActiveAsync(string fileName)
     {
@@ -448,12 +463,16 @@ public sealed class TestModelStore(string? root = null)
             target.StationConditions.Add(station);
             stationIds.Add(old.Id, station.Id);
         }
-        // 测点 ID 随测量配置复制，记录布局须换成新计划的工位 ID。
-        if (modules.HasFlag(ModelCopyModule.Run) && modules.HasFlag(ModelCopyModule.Measurements)
-            && detached.ResultColumnLayout?.StationColumns is { } stationColumns)
+        // 记录列沿用测点或流程节点 ID，并换成新计划的工位 ID。
+        if (modules.HasFlag(ModelCopyModule.Run) && detached.ResultColumnLayout?.StationColumns is { } stationColumns)
+        {
+            var copyMeasurements = modules.HasFlag(ModelCopyModule.Measurements);
+            var copyFlow = modules.HasFlag(ModelCopyModule.Flow);
             target.ResultColumnLayout = new OperationResultLayout(target.ResultColumnLayout?.CommonColumns,
                 stationColumns.Where(pair => stationIds.ContainsKey(pair.Key))
-                    .ToDictionary(pair => stationIds[pair.Key], pair => pair.Value)).Normalize();
+                    .ToDictionary(pair => stationIds[pair.Key], pair =>
+                        pair.Value.Where(column => IsLivField(column.Key) ? copyFlow : copyMeasurements).ToArray())).Normalize();
+        }
         // 工位 ID 全部生成后再映射发送目标，复制出来的计划只引用自己的工位。
         if (modules.HasFlag(ModelCopyModule.Flow))
             foreach (var station in target.StationConditions)

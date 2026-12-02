@@ -18,7 +18,16 @@ public sealed partial class ProductionResultStore
             session.GetRepository<BarTestRun>().Visit(new QuerySpec<BarTestRun>
             {
                 Predicate = run => run.Simulation == simulation && run.StartedAt >= start && run.StartedAt < end,
-                OrderBy = run => run.StartedAt!
+                OrderBy = run => run.StartedAt!,
+                SelectFields = run => new BarTestRun
+                {
+                    Id = run.Id,
+                    BarId = run.BarId,
+                    State = run.State,
+                    Independent = run.Independent,
+                    ExpectedChips = run.ExpectedChips,
+                    ExpectedStations = run.ExpectedStations
+                }
             }, run =>
             {
                 var scopeId = run.ExpectedStations.Count == 1 && run.Independent != false
@@ -36,7 +45,17 @@ public sealed partial class ProductionResultStore
             var ng = 0;
             foreach (var batch in completedRuns.Chunk(100))
             {
-                var rows = results.Query(new QuerySpec<ResultItem> { Predicate = result => batch.Contains(result.TestRunId) });
+                // 只投影判定所需的字段，避免读入每颗芯片的测量 JSON。
+                var rows = results.Query(new QuerySpec<ResultItem>
+                {
+                    Predicate = result => batch.Contains(result.TestRunId),
+                    SelectFields = result => new ResultItem
+                    {
+                        TestRunId = result.TestRunId,
+                        ChipNumber = result.ChipNumber,
+                        Passed = result.Passed
+                    }
+                });
                 foreach (var chip in rows.GroupBy(result => (result.TestRunId, result.ChipNumber)))
                 {
                     if (chip.Any(result => result.Passed == false)) ng++;

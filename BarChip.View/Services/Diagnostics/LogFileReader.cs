@@ -1,6 +1,8 @@
 using System.Buffers;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
+using Serilog;
 
 namespace BarChip.View.Services.Diagnostics;
 
@@ -10,29 +12,63 @@ public sealed record LogLocation(string Path, long Offset, int LineNumber)
 }
 
 /// <summary>读取 Serilog 分卷的固定长度快照，并保留按字节定位详情所需的信息。</summary>
-public sealed class LogFileReader(string directory)
+public sealed class LogFileReader(IEnumerable<(string Path, RollingInterval Interval)> files)
 {
-    public string DirectoryPath { get; } = directory;
+    private readonly FileSource[] _sources = files.Select(file => new FileSource(file.Path, file.Interval)).ToArray();
 
-    public string[] FindFiles(DateTime? from, DateTime? to)
+    public string DirectoryPath => _sources.FirstOrDefault()?.DirectoryPath ?? "";
+
+    public string[] FindFiles(DateTime? from, DateTime? to) => _sources
+        .SelectMany(source => source.FindFiles(from, to))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    private sealed class FileSource
     {
-        try
+        private readonly string? _periodFormat;
+        private readonly Regex _fileName;
+
+        public FileSource(string path, RollingInterval interval)
         {
-            return Directory.EnumerateFiles(DirectoryPath, "AppLog-*.log")
-                .Where(path => MatchesDate(path, from, to))
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+            DirectoryPath = Path.GetDirectoryName(path)!;
+            _periodFormat = interval switch
+            {
+                RollingInterval.Year => "yyyy",
+                RollingInterval.Month => "yyyyMM",
+                RollingInterval.Day => "yyyyMMdd",
+                RollingInterval.Hour => "yyyyMMddHH",
+                RollingInterval.Minute => "yyyyMMddHHmm",
+                _ => null
+            };
+            var prefix = Regex.Escape(Path.GetFileNameWithoutExtension(path));
+            var extension = Regex.Escape(Path.GetExtension(path));
+            // Serilog 将滚动周期和大小分卷编号插入扩展名前。
+            var period = _periodFormat is null ? "" : $"([0-9]{{{_periodFormat.Length}}})";
+            _fileName = new Regex($@"\A{prefix}{period}(?:_[0-9]{{3,}})?{extension}\z",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
-        catch (DirectoryNotFoundException) { return []; }
-    }
 
-    private static bool MatchesDate(string path, DateTime? from, DateTime? to)
-    {
-        var name = Path.GetFileNameWithoutExtension(path).AsSpan();
-        if (name.Length < 15 || !name.StartsWith("AppLog-", StringComparison.OrdinalIgnoreCase)
-            || !DateTime.TryParseExact(name.Slice(7, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
-            return false;
-        // 时间戳统一按本机日期显示。时区变化后，跨日事件可能落在相邻分卷。
-        return (from is null || (day - from.Value.Date).Days >= -1) && (to is null || (day - to.Value.Date).Days <= 1);
+        public string DirectoryPath { get; }
+
+        public string[] FindFiles(DateTime? from, DateTime? to)
+        {
+            // 查询按事件的本机时间筛选，相邻日期的分卷也要读取。
+            var firstPeriod = _periodFormat is not null && from is { } start && start.Date > DateTime.MinValue
+                ? start.Date.AddDays(-1).ToString(_periodFormat, CultureInfo.InvariantCulture) : null;
+            var lastPeriod = _periodFormat is not null && to is { } end && end.Date < DateTime.MaxValue.Date
+                ? end.Date.AddDays(1).AddHours(23).AddMinutes(59).ToString(_periodFormat, CultureInfo.InvariantCulture) : null;
+            try
+            {
+                return Directory.EnumerateFiles(DirectoryPath).Where(path =>
+                {
+                    var match = _fileName.Match(Path.GetFileName(path));
+                    return match.Success
+                        && (firstPeriod is null || string.CompareOrdinal(match.Groups[1].Value, firstPeriod) >= 0)
+                        && (lastPeriod is null || string.CompareOrdinal(match.Groups[1].Value, lastPeriod) <= 0);
+                }).ToArray();
+            }
+            catch (DirectoryNotFoundException) { return []; }
+        }
     }
 
     /// <remarks>消费者须在迭代前处理当前块，下一次迭代可能重用缓冲区。</remarks>

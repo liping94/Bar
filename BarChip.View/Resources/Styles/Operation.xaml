@@ -829,6 +829,35 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <!-- 圆环使用 HandyControl 的矢量圆弧，绿色表示 OK，剩余红色轨道表示 NG。 -->
+    <Style
+        x:Key="OperationYieldRing"
+        TargetType="hc:CircleProgressBar"
+        BasedOn="{StaticResource ProgressBarCircleBaseStyle}">
+        <Setter Property="Width" Value="160" />
+        <Setter Property="Height" Value="160" />
+        <Setter Property="ArcThickness" Value="22" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="ShowText" Value="False" />
+        <Setter Property="Text" Value="" />
+        <Setter Property="IsIndeterminate" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding RangeHasYieldData}" Value="True" />
+                    <Condition Binding="{Binding YieldChartMode}" Value="环形图" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
     <Style TargetType="StackPanel" x:Key="OperationStackPanelStyle">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers>

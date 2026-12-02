@@ -157,11 +157,11 @@ var calibration = station.Calibration;
 | 从参数对象往下读 | 适合在动作里怎样使用 |
 | --- | --- |
 | `liv.StartCurrent`、`EndCurrent`、`StepCurrent`、`TimingMode`、`IsPulse`、`PulseWidth`、`PulsePeriod`、`ContinuousPeriod` | 起止与步长是 mA。采集动作应检查扫描方向和点数，并按连续或脉冲模式组装仪表配置。`GetEnabledEaScans()` 返回启用的 EA 行，读取 `EaBiased` 和 `EaVoltage` 可为每次完整 LIV 设定偏置。 |
-| `osa.TestMode`、`AnalysisMode`、`CenterWavelength`、`UseSpan` / `Span`、`UseResolution` / `Resolution`、`UseMask` / `Mask` | 编写真采集时根据开关决定是否给设备设置对应选项。DFB 和 FP 的分析参数从同一工位对象取值，当前测点位置与参数通过 `CurrentPoint` 读取。 |
+| `osa.TestMode`、`AnalysisMode`、`CenterWavelength`、`UseSpan` / `Span`、`UseMask` / `Mask` | DFB 和 FP 的分析参数从工位对象取值。通过 `CurrentPoint.Configuration<SpectralPointCondition>()` 读取点的 `UseResolution` / `Resolution` 和 `UseSensitivity` / `Sensitivity` 或 `VideoBandwidthHz`。组装 `SpectrumSweepSettings` 时，分辨率使用 `ResolutionNm`，灵敏度按实际型号使用 `Sensitivity` 或 `VideoBandwidthHz`。关闭的参数传 `null`。 |
 | `ea.ScanEnabled`、`ScanMode`、`StartVoltage`、`EndVoltage`、`StepVoltage`、`LdCurrent`、`Points` | EA 扫描和定点是两套读取路径。做定点计算时按 `PointId` 解析点间引用，名称用于显示。 |
 | `soa.Enabled`、`StartCurrent`、`EndCurrent`、`StepCurrent`、`Linearity`、`Kink`、`Resistance`、`Points` | SOA 的计算条件含 `Algorithm` 和 `Basis`，根据区间类型读取 `CurrentStart` / `CurrentEnd` 或 `PowerStart` / `PowerEnd`。定点从 `Points` 的 `Current` 取得。 |
 | `irScan.Enabled`、`Start`、`End`、`Step`、`Interval`、`Sampling`、`Integration`，以及 `vrScan` 对应字段 | 分别消费 Ir 和 Vr 的扫描配置。定点由 `irvrPoints` 的 `Type` 和 `Value` 区分，单位以 [IRVR 条件说明](../../BarChip.View/IRVR测试条件说明.md) 为准。 |
-| `divergence.Enabled`、`StartAngle`、`EndAngle`、`PeakPowerRatio`、`MovingAveragePoints`、`UseIthOffset` | 读取角度范围与平滑条件。需要 Ith 偏移时在当前 Chip 已有 `Result.Ith` 后计算实际 LD 电流，并按各启用项读取 EA、SOA 配置。 |
+| `divergence.Enabled`、`StartAngle`、`EndAngle`、`PeakPowerRatio`、`MovingAveragePoints`、`UseIthOffset` | 读取角度范围与平滑条件。需要 Ith 偏移时，先读取所选 LIV 节点的 Ith，再计算实际 LD 电流并按各启用项读取 EA、SOA 配置。 |
 | `vfGroup.ConditionItems`、`ithGroup.Func`，以及其他 `DataType` 下的 `ConditionItems` | 每组条件点保留实际派生类型。单点根据 `AddFunItem.AddMode` 区分定电流和定功率，区间算法按点类型读取 `Start` 和 `End`。结果补偿用消费该测点的写入入口处理。 |
 | `temp.Mode`、`TargetTemperature`、`LowerTolerance`、`UpperTolerance` | 温控预检读实际温度并计算允许范围。动作读取的是本次冻结的目标和允许偏差。 |
 
@@ -214,7 +214,7 @@ public sealed class ExampleVfPointAction : BaseAction
 }
 ```
 
-`Configuration<T>()` 返回保留真实派生类型的独立副本。光谱点可用 `CustomConditionItem`，针对已知更具体的类型也可以选 `SingleConditionWithIth` 等。写入 `RecordPoint` 会校验来源与点身份，复制结果并补齐 `PointId`。同一结果集合、同一 `PointId` 再次写入会替换原结果，图表仍按扫描号分开。Vf 的线性补偿由写入入口应用一次，原始电压直接传入。如果当前 Action 依赖前序计算的 Ith，先取得 `run.Result.Ith`，确定其有值再使用。例如把计算节点排在光谱或 Vf 节点之前。单值结果通过 `run.Result.Ith = computedIth` 写入，缺测用 `null`，实际为零用 `0d`。见 [PointResultWriter](../../BarChip.Common/Models/PointResultWriter.cs)、[Vf 接入](../../BarChip.View/Vf电压测量点接入说明.md)。
+`Configuration<T>()` 返回保留真实派生类型的独立副本。光谱点可用 `CustomConditionItem`，针对已知更具体的类型也可以选 `SingleConditionWithIth` 等。写入 `RecordPoint` 会校验来源与点身份，复制结果并补齐 `PointId`。同一结果集合、同一 `PointId` 再次写入会替换原结果，图表仍按扫描号分开。Vf 的线性补偿由写入入口应用一次，原始电压直接传入。依赖 Ith 的 Action 应排在对应 LIV 节点之后。LIV 节点调用 `RecordLivResult` 即可写入 Ith。下游节点按上游 LIV 节点的 ID 从 `run.Result.LivResults` 中读取 Ith。缺测用 `null`，实际为零用 `0d`。见 [LIV 写入与取值](../../BarChip.Flow/运行参数接入说明.md)、[Vf 接入](../../BarChip.View/Vf电压测量点接入说明.md)。
 
 ## 设备申请
 
@@ -351,10 +351,15 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
         if (condition.AddFunItem?.AddMode is not FuncAddMode.SpecifiedCur)
             throw new InvalidOperationException($"测点 {point.Name} 需要设置为指定电流。");
 
-        // 计量点和 ResultItem.Ith 同用 mA，先在业务单位内求目标值。
+        // 计量点和 Ith 同用 mA，本例取名为「常温 LIV」的上游节点的结果。
         var currentMa = condition.Value;
         if (condition is SingleConditionWithIth { IthEnable: true })
-            currentMa += run.Result.Ith ?? throw new InvalidOperationException("请先计算当前 Chip 的 Ith。");
+        {
+            var livPoint = run.PointPlan.Points(LivScanResult.SourceId)
+                .Single(p => p.Name == "常温 LIV");
+            currentMa += run.Result.LivResults.SingleOrDefault(scan => scan.PointId == livPoint.PointId)?.Ith
+                ?? throw new InvalidOperationException("请先执行常温 LIV 节点并保存当前 Chip 的 Ith。");
+        }
         if (!double.IsFinite(currentMa) || currentMa <= 0
             || !double.IsFinite(VoltageLimitVolts) || VoltageLimitVolts <= 0
             || !double.IsFinite(IntegrationNplc) || IntegrationNplc <= 0)
@@ -413,7 +418,7 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
 ```
 
 1. 在「系统配置」连接源表。在工位设置设备绑定及 `LdOutput`，核对物理通道的顺序。在 LIV 条件中为这台源表选择电流和电压档位。
-2. 在「通用计量」添加指定电流 Vf 点。启用 Ith 的点依赖前序动作写入 `run.Result.Ith`，因此把测量节点连在计算节点之后。指定功率点需要依据已采集的功率与电压曲线作插值或按实际业务定义取值，这个定电流节点会明确拒绝该模式。
+2. 在「通用计量」添加指定电流 Vf 点。启用 Ith 偏移时，将 Vf 节点放在名为「常温 LIV」的上游节点之后。指定功率点需要依据已采集的功率与电压曲线作插值或按实际业务定义取值，这个定电流节点会明确拒绝该模式。
 3. 在工位流程加入新节点，配置电压限制和积分时间。积分时间直接输入 NPLC，若配置/协议给的是测量时间 `t` 毫秒，换算为 `t × LineFrequencyHz / 1000` 后再校对驱动范围。本例采用固定直流。脉冲或扫描应根据 [SmuConfiguration](../../Instrument/Models/SmuConfiguration.cs) 显式传入相关时序和扫描配置。
 4. 切到试运行检查设备、通道、测点和原始读数日志。`RecordPoint` 保留本轮次的 `PointId` 并应用 Vf 点补偿。进入生产后可在同一工位关联该点的合格规则、分档和 CSV 列，检验最终保存的是补偿结果。遇到量程校验失败，检查保存的设备及型号后重新选择档位。
 
@@ -458,7 +463,11 @@ Monaco 与 WebView2 提供编辑、诊断展示，Roslyn 在应用进程内执�
 CancellationToken.ThrowIfCancellationRequested();
 var run = Context.GetData<OperationRunData>();
 var enabled = Parameters["Value"] is true;
-var found = run.Result.Ith is { } ith && double.IsFinite(ith);
+var point = run.PointPlan.Points(LivScanResult.SourceId)
+    .SingleOrDefault(p => p.Name == "常温 LIV");
+var found = point is not null
+    && run.Result.LivResults.SingleOrDefault(scan => scan.PointId == point.PointId)?.Ith is { } ith
+    && double.IsFinite(ith);
 Context.SelectOutput(enabled && found ? FlowOutput.Success : FlowOutput.ConditionNotMet);
 ```
 
@@ -499,7 +508,7 @@ var earlier = run.SaveChartImage(earlierPath, chartName: "Liv曲线",
 | --- | --- |
 | `builtin.start`、`builtin.end` | 两种流程的可脚本化边界，见 [开始](../../BarChip.Flow/Actions/StartAction.cs)、[结束](../../BarChip.Flow/Actions/EndAction.cs)。 |
 | `builtin.condition` | 按 `Value` 参数选择出口，可用脚本计算条件。见 [ConditionAction](../../BarChip.Flow/Actions/ConditionAction.cs)。 |
-| `builtin.liv` | 原生演示，生成 `voltage`、`po`、`im`、`se`、`rd` 与首次 Ith，节点 `Index` 是配置标识，每个节点执行一轮。见 [LivScanAction](../../BarChip.Flow/Actions/LivScanAction.cs)。 |
+| `builtin.liv` | 原生演示，生成 `voltage`、`po`、`im`、`se`、`rd` 与当前节点的 Ith，每颗 Chip 到达该节点时执行一次。见 [LivScanAction](../../BarChip.Flow/Actions/LivScanAction.cs)。 |
 | `builtin.osa` | 原生演示，按 `ActionTimes × osa` 点产生 `intensity` 和 `OsaPoints`。中心波长属性已声明，当前原生模拟曲线的峰位由模拟器及点顺序决定。见 [OsaScanAction](../../BarChip.Flow/Actions/OsaScanAction.cs)。 |
 | `builtin.irvr` | 原生演示，以模拟序列流式追加 `reverseCurrent`。真实 IR/VR 扫描需消费对应条件。见 [IrVrAction](../../BarChip.Flow/Actions/IrVrAction.cs)。 |
 | `builtin.wavelength-difference` | 后置动作，按规则的两个点 GUID 取最后写入的中心波长相减，缺测结果保留为 `null`。见 [WavelengthDifferenceAction](../../BarChip.Flow/Actions/WavelengthDifferenceAction.cs)。 |

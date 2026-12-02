@@ -25,5 +25,5 @@ internal static class HardwareKindMapping
     };
 
     public static bool UsesModelCatalog(this HardwareKind kind)
-        => kind is HardwareKind.SourceMeter or HardwareKind.OpticalSwitch or HardwareKind.ElectricalSwitch;
+        => kind is HardwareKind.SourceMeter or HardwareKind.Spectrometer or HardwareKind.OpticalSwitch or HardwareKind.ElectricalSwitch;
 }

@@ -14,8 +14,9 @@ using BarChip.Share.Uc;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
+using HandyControl.Tools.Extension;
 using Prism.Mvvm;
-using Prism.Regions;
+using BarChip.View.Views;
 
 namespace BarChip.View.ViewModels;
 
@@ -36,65 +37,39 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
 
    public ObservableCollection<LivEaScanRowViewModel> EaScans { get; } = [];
    public IReadOnlyList<SoaOption<bool>> EaModes { get; } = [new(false, "SoaFloating"), new(true, "LivEaFixedBias")];
-   private LivEaScanRowViewModel? _editingEaScan;
 
-   public LivEaScanEditorViewModel? EaScanEditor { get; private set => SetProperty(ref field, value); }
 
-   public bool IsEaScanEditorOpen
+   [RelayCommand]
+   private Task AddEaScanAsync() => ShowEaScanEditorAsync(null);
+
+
+
+   [RelayCommand]
+   private Task EditEaScanAsync(LivEaScanRowViewModel? row) => ShowEaScanEditorAsync(row);
+
+   private async Task ShowEaScanEditorAsync(LivEaScanRowViewModel? row)
    {
-      get;
-      set
+      var parameters = Parameters;
+      if (parameters is null || row is null) return;
+
+      var editor = new LivEaScanEditorViewModel(row?.Settings ?? new LivEaScanCondition());
+      var titleKey = row is null ? "LivEaNewScan" : "LivEaEditScan";
+      var dialog = new EaScanEditorDialogView
       {
-         if (!SetProperty(ref field, value) || value) return;
-         _editingEaScan = null;
-         EaScanEditor = null;
-      }
-   }
+         DataContext = new EaScanEditorDialogViewModel(editor, EaModes, titleKey)
+      };
+      if (!await Dialog.Show(dialog, "HomePage").GetResultAsync<bool>() || !ReferenceEquals(Parameters, parameters)) return;
 
-   [LocalizedProperty]
-   public string EaScanEditorTitle => LangService.Instance.GetValue(_editingEaScan is null ? "LivEaNewScan" : "LivEaEditScan");
-
-   private bool CanAddEaScan() => Parameters is not null && EaScans.Count < LivCondition.MaxEaScans;
-
-   [RelayCommand(CanExecute = nameof(CanAddEaScan))]
-   private void AddEaScan()
-   {
-      if (CanAddEaScan()) OpenEaScanEditor(null);
-   }
-
-   [RelayCommand]
-   private void EditEaScan(LivEaScanRowViewModel? row)
-   {
-      if (row is not null && EaScans.Contains(row)) OpenEaScanEditor(row);
-   }
-
-   private void OpenEaScanEditor(LivEaScanRowViewModel? row)
-   {
-      _editingEaScan = row;
-      EaScanEditor = new(row?.Settings ?? new LivEaScanCondition());
-      RaisePropertyChanged(nameof(EaScanEditorTitle));
-      IsEaScanEditorOpen = true;
-   }
-
-   [RelayCommand]
-   private void CancelEaScanEdit() => IsEaScanEditorOpen = false;
-
-   [RelayCommand]
-   private void ConfirmEaScanEdit()
-   {
-      if (!IsEaScanEditorOpen || EaScanEditor is not { CanApply: true } editor) return;
       var settings = editor.CreateSettings();
-      if (_editingEaScan is { } row)
+      if (row is not null)
       {
          if (!EaScans.Contains(row)) return;
          row.ReplaceSettings(settings);
       }
       else
       {
-         if (!CanAddEaScan()) return;
          EaScans.Add(new(settings));
       }
-      IsEaScanEditorOpen = false;
       SaveEaScanOrder();
    }
 
@@ -128,7 +103,6 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
          {
             if (confirmed && EaScans.Remove(row))
             {
-               if (ReferenceEquals(_editingEaScan, row)) IsEaScanEditorOpen = false;
                SaveEaScanOrder();
             }
             return true;
@@ -197,7 +171,6 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
    /// <param name="station">工位。</param>
    protected override void OnStationChanged(StationCondition? station)
    {
-      IsEaScanEditorOpen = false;
       if (_observed is not null)
          PropertyChangedEventManager.RemoveHandler(_observed, ParametersChanged, "");
       if (station is not null) station.LivCondition ??= new LivCondition();
@@ -211,8 +184,6 @@ public partial class TestConditionViewModel : SourceRangeConditionViewModel
       RaisePropertyChanged(nameof(Parameters));
       RefreshSourceRanges();
    }
-
-   public override void OnNavigatedFrom(NavigationContext navigationContext) => IsEaScanEditorOpen = false;
 
    /// <summary>
    /// 在测试参数修改后同步引用并标记草稿。

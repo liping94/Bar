@@ -19,7 +19,7 @@ public sealed class LivEaScanCondition
 /// </summary>
 public class LivCondition : ObservableConfiguration
 {
-   public const int MaxEaScans = 5;
+   
 
    /// <summary>按表格顺序保存的 EA 条件，包含停用行。</summary>
    public List<LivEaScanCondition> EaScans { get; set; } = [];
@@ -28,7 +28,6 @@ public class LivCondition : ObservableConfiguration
 
    public string? GetEaScanValidationError()
    {
-      if (EaScans.Count > MaxEaScans) return "LivEaScanLimit";
       return EaScans.All(scan => scan.HasValidVoltage()) ? null : "LivEaInvalidVoltage";
    }
 

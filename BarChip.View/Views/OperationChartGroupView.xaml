@@ -42,7 +42,7 @@
                 ConfigurationService="{Binding SelectedChart.PlotTypes}"
                 RenderEmpty="True"
                 RetainPlotOnUnload="True"
-                PrioritizeInitialRender="True"
+                PrioritizeInitialRender="{Binding Path=(uc:OperationContentFrame.HasRendered), RelativeSource={RelativeSource Self}}"
                 ShowConfigurationHeading="False"
                 RequireControlForZoom="True"
                 UseBasicStyleWhenMissingConfiguration="True"

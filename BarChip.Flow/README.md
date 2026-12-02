@@ -67,8 +67,8 @@ CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口。导出�
 var data = Context.GetData<OperationRunData>();
 var ith = data.Settings.MeteringCondition?.Find(DataType.Ith);
 var liv = data.Settings.LivCondition;
-// 同一颗 Chip 的后续 Action 可以继续读取计算结果。
-data.Result.Ith = 30d;
+// 在 LIV 节点内，框架用当前节点 ID 保存结果。
+data.RecordLivResult(new LivScanResult { Ith = 30d });
 ```
 
 `Context.GetStationSettings<StationCondition>()` 和 `Context.GetCommonSettings<ProcessCondition>()` 仍提供独立的宿主配置快照；Flow 内的 Action 使用 Common 共用配置模型，普通属性只声明一次；不要为读取配置添加 View 引用。各组参数、当前点匹配和维护步骤见 [运行参数接入说明](运行参数接入说明.md)。
@@ -362,15 +362,15 @@ Action 通过 FlowAction.PointSource 声明逐点执行，生产执行器从 Ope
 
 运行计划由 `PointSourceCatalogue.Capture` 统一排序：来源中的点都继承 `ConditionBaseItem` 时，按配置的 `Index` 升序测试；同索引保持原集合顺序，没有索引约定的来源保持集合顺序。首页图表也使用这一计划，因此图表与实际测试顺序一致。排序不会改写原集合、`Index` 或 `PointId`；`MeasurementPoint.Position` 是排序后的连续执行位置，不能用它代替配置索引。光谱 Action 使用 `data.CurrentPoint.Configuration<CustomConditionItem>()` 读取该点的 `Index`、`Value` 和 `AddFunItem.AddMode`，并通过 `SingleConditionWithIth.IthEnable` 判断是否需要 Ith 修正。
 
-快照是本次运行开始时实际测试条件的完整副本，保留派生类型和全部配置字段。运行期间修改界面配置不会改变当前计划，下次启动时重新生成快照和顺序。后续新增有索引的测量来源应复用 `ConditionBaseItem`，无需在执行器增加光谱专用排序或再次按位置查找可编辑集合。
+快照是本次运行开始时实际测试条件的完整副本，保留派生类型和全部配置字段。下次启动时重新生成快照和顺序。LIV 的结果候选从冻结的工位流程生成，节点 ID 用于结果绑定，节点名用于显示。
 
-每个 Chip 到达 LIV 节点时执行一次。需要多次采集时，在流程中配置多个 LIV 节点。各节点用自身 ID 区分曲线，`data.ScanNumber` 在 LIV 节点内为 `1`。业务 Action 或脚本从 `data.Settings.LivCondition?.EaScans` 读取保留表格顺序和停用行的 EA 配置，自行决定使用哪条条件及何时加电。LIV 演示节点分别提交曲线，并在当前 Chip 尚无 `Ith` 时填入演示值。
+每个 Chip 到达一个启用的 LIV 节点时扫描一次。需要在不同条件下采集时，在流程中放置多个 LIV 节点并按需命名，通过各节点的采集逻辑应用实际测试条件。各节点用自身 ID 区分曲线，`data.ScanNumber` 在 LIV 节点内为 `1`。业务 Action 或脚本可从 `data.Settings.LivCondition?.EaScans` 读取保留表格顺序和停用行的 EA 配置，并在对应节点应用实际采集条件。
 
 其它动作可声明 `ActionTimes` 节点参数表示扫描次数（1–5，默认为 1）。生产执行器先循环扫描，再遍历点位，每次调用 Action 只处理当前轮次和点位。运行图表键由 Action、节点、扫描序号和 PointId 共同决定。
 
 每次调用前由执行器调用 `BeginMeasurement`，结束时调用 `EndMeasurement`，发布当前身份、采集顺序及完成、无数据、失败或中断状态。`CaptureCurveUpdate` 提供曲线与状态的一致快照，`Capture` 将状态保存到完成记录；Action 只提交数据，不操作界面跟随。
 
-`LivScanAction` 和 `OsaScanAction` 将演示曲线生成器的已知指标同步写入 `ResultItem`：LIV 写入阈值电流 `Ith`，OSA 通过 `RecordPoint` 写入当前配置点的中心波长、峰值功率和边模抑制比。点位身份由通用写入器从本次运行计划复制，同一点重测替换原值，不新增重复点。测试记录、判定与导出共用这些结果，曲线仅用于图表。模拟值不替代实际设备算法；接入仪器后应替换曲线采集和指标计算，并将动作能力改为 `Production`。
+`LivScanAction` 通过 `RecordLivResult` 将当前节点的 Ith 写入 `LivResults`。`OsaScanAction` 通过 `RecordPoint` 写入中心波长、峰值功率和边模抑制比。通用写入器从运行计划复制点位身份，同一点再次写入时替换原值。测试记录、判定和导出共用这些结果，曲线用于图表。接入仪器后替换曲线采集和指标计算，并将动作能力改为 `Production`。
 
 ### 波长差计算
 

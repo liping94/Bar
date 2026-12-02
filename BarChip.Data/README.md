@@ -137,14 +137,14 @@ ResultItem? stored = await data.GetByIdAsync<ResultItem>(id);
 
 var page = await data.QueryAsync(new QuerySpec<ResultItem>
 {
-    Predicate = item => item.Ith != null && item.Ith >= 10,
-    OrderBy = item => item.Ith!,
+    Predicate = item => item.ChipNumber >= 10,
+    OrderBy = item => item.ChipNumber,
     Descending = true,
     Offset = 0,
     Limit = 50
 });
 
-long count = await data.CountAsync<ResultItem>(item => item.Ith > 20);
+long count = await data.CountAsync<ResultItem>(item => item.ChipNumber > 20);
 
 bool updated = await data.UpdateAsync(snapshot);
 int changed = await data.UpdateWhereAsync<ResultItem>(
@@ -170,11 +170,13 @@ await data.InsertManyAsync(snapshots);
 
 ```csharp
 await data.VisitAsync(
-    new QuerySpec<ResultItem> { Predicate = item => item.Ith >= 10 },
+    new QuerySpec<ResultItem> { Predicate = item => item.ChipNumber >= 10 },
     item => WriteToExport(item));
 ```
 
 访问回调在工作线程同步执行，不要在其中直接操作 WPF 控件、使用异步回调或发起同一服务的其它数据库操作。
+
+统计等只读查询可使用 `QuerySpec<T>.SelectFields`，例如 `item => new ResultItem { TestRunId = item.TestRunId, ChipNumber = item.ChipNumber, Passed = item.Passed }`。关系库只读取声明的列，LiteDB 在读出的文档上应用字段选择。返回的部分实体仅供读取。
 
 ## 5. 注册与生命周期
 

@@ -337,7 +337,11 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
             if (order is not null) native = native.OrderBy(order, query.Descending ? OrderByType.Desc : OrderByType.Asc);
             if (query.Offset > 0) native = native.Skip(query.Offset);
             if (query.Limit is { } limit) native = native.Take(limit);
-            native.ForEachDataReader(visitor);
+            if (query.SelectFields is { } fields)
+            {
+                foreach (var entity in native.Select(fields).ToList()) visitor(entity);
+            }
+            else native.ForEachDataReader(visitor);
         }
         else
         {
@@ -347,7 +351,8 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
             ILiteQueryableResult<T> result = native;
             if (query.Offset > 0) result = result.Skip(query.Offset);
             if (query.Limit is { } limit) result = result.Limit(limit);
-            foreach (var entity in result.ToEnumerable()) visitor(entity);
+            var project = query.SelectFields?.Compile();
+            foreach (var entity in result.ToEnumerable()) visitor(project is null ? entity : project(entity));
         }
     }
 }

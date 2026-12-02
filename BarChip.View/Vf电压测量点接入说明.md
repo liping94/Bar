@@ -221,7 +221,7 @@ var condition = point.Configuration<CustomConditionItem>();
 | `condition.Value` | 指定电流值或功率值 |
 | `condition.AddFunItem?.AddMode` | 指定电流或指定功率 |
 | `SingleConditionWithIth.IthEnable` | 电流条件是否启用 Ith 修正 |
-| `data.Result.Ith` | 已由业务算法得到的阈值电流；可能尚未有值 |
+| `data.Result.LivResults` | 通过上游 LIV 流程节点的 ID 匹配 `PointId`，再读取 Ith。取值示例见 [运行参数接入说明](../BarChip.Flow/运行参数接入说明.md) |
 
 Ith 修正、曲线范围、插值规则和缺测处理由业务算法决定。本例不替算法假定阈值或填入默认测量值。
 

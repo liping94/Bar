@@ -63,12 +63,10 @@ public class ResultItem
    [MaxLength(128)]
    public string? LotNo { get; set; }
 
-   /// <summary>
-   /// 阈值电流 / mA。
-   /// </summary>
-   [Grade("阈值电流", Id = "ith", Unit = "mA")]
-   [CsvTemplateField("Ith", Id = "ith", DisplayName = "阈值电流", Unit = "mA")]
-   public double? Ith { get; set; }
+   /// <summary>当前 Chip 在各个 LIV 流程节点的测量结果，PointId 对应节点 ID。</summary>
+   [Grade("LIV", Id = LivScanResult.SourceId)]
+   [NotMapped, JsonIgnore]
+   public List<LivScanResult> LivResults { get; set; } = [];
 
    /// <summary>本次测量的分档结果。</summary>
    [CsvTemplateField("Rank", DisplayName = "分档结果")]
@@ -136,6 +134,26 @@ public class ResultItem
       snapshot.Qualification = Qualification;
       return snapshot;
    }
+}
+
+/// <summary>一次 LIV 扫描计算出的指标。</summary>
+public sealed class LivScanResult : ResultPointBase
+{
+   public const string SourceId = "liv";
+   public const string IthMetricId = "ith";
+
+   /// <summary>
+   /// 阈值电流
+   /// </summary>
+   [Grade("Ith", Id = IthMetricId, Unit = "mA")]
+   [CsvTemplateField("Ith", Id = IthMetricId, DisplayName = "Ith", Unit = "mA")]
+   public double? Ith { get; set; }
+   /// <summary>
+   /// 阈值功率
+   /// </summary>
+   [Grade("IthPo",Id = "ith-po",Unit = "mW")]
+   [CsvTemplateField("IthPo",Id = "ith-po",DisplayName = "IthPo",Unit = "mW")]
+   public double? IthPo { get; set; }
 }
 
 /// <summary>一条规则对当前 Chip 的计算结果。</summary>

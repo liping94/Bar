@@ -1,6 +1,7 @@
 using BarChip.Flow.Configuration;
 using BarChip.Common.Models;
 using BarChip.Common.Serialization;
+using BarChip.Flow.Actions;
 using BarChip.Flow.Runtime;
 using BarChip.Flow.Preflight;
 using FlowEngine;
@@ -42,15 +43,17 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.StationName} 未配置流程。");
         var issues = services.Validator.Validate(station.FlowConfiguration, true, cancellationToken);
         if (issues.Count != 0) throw new FlowConfigurationException(issues);
+        PointSourceCatalogue.Validate(station);
+        var settings = station as StationTestSettings;
+        settings?.SpectralCondition?.ValidateWavelengthDifferenceRules();
         foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.IsEnabled()))
         {
-            var capability = services.Catalog.Find(node.GetActionId())!.Metadata.Availability;
-            if (capability == FlowActionAvailability.Unimplemented)
+            var descriptor = services.Catalog.Find(node.GetActionId())!;
+            if (descriptor.Metadata.Availability == FlowActionAvailability.Unimplemented)
                 throw new FlowConfigurationException([new($"节点“{node.Name}”的动作不可用，请更换或停用此节点。", node.Id)]);
+            if (node.GetActionId() == LivScanAction.ActionId && node.Kind != FlowNodeKind.Action)
+                throw new FlowConfigurationException([new($"节点“{node.Name}”须作为单颗 Chip 的动作执行。", node.Id)]);
         }
-        PointSourceCatalogue.Validate(station);
-        if (station is StationTestSettings settings)
-            settings.SpectralCondition?.ValidateWavelengthDifferenceRules();
         foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
             if (services.Catalog.Find(node.GetActionId())?.Metadata.PointSource is { } sourceId
                 && !PointSourceCatalogue.Describe(station.GetType()).Any(s => s.Id == sourceId))

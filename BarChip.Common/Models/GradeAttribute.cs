@@ -23,6 +23,8 @@ public sealed class PointSourceAttribute(string id, string? itemsProperty = null
     public string Id { get; } = id;
     public string? ItemsProperty { get; } = itemsProperty;
     public DataType? MeteringType { get; }
+    /// <summary>由其他配置生成的只读来源，变化时由工位通知。</summary>
+    public bool IsComputed { get; set; }
 }
 
 public interface IGradePoint { Guid PointId { get; } }

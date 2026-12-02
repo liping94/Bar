@@ -1,0 +1,97 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.EaScanEditorDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:EaScanEditorDialogViewModel, IsDesignTimeCreatable=False}"
+    Width="380"
+    MaxHeight="620"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    Style="{StaticResource ShadowUserControl}"
+    KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Styles/Metering.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <Grid
+        Margin="20"
+        uc:DialogFormCommand.IsValidationRoot="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,16">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonPanelClose}"
+                Command="{Binding CancelCommand}" />
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="17"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel Grid.Row="1">
+            <CheckBox
+                Content="{DynamicResource SoaEnableScan}"
+                IsChecked="{Binding Editor.Enabled,Mode=TwoWay}"
+                Style="{StaticResource CheckBoxDefault}" />
+            <TextBlock
+                Text="{DynamicResource SoaEaMode}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <ComboBox
+                ItemsSource="{Binding EaModes}"
+                DisplayMemberPath="Text"
+                SelectedValuePath="Value"
+                SelectedValue="{Binding Editor.EaBiased,Mode=TwoWay}"
+                Style="{StaticResource EaComboBox}" />
+            <TextBlock
+                Text="{DynamicResource LivEaVoltageV}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <TextBox
+                Style="{StaticResource MeteringNameInput}"
+                IsEnabled="{Binding Editor.EaBiased}"
+                Text="{Binding Editor.VoltageText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock
+                Margin="0,5,0,0"
+                FontSize="11"
+                Foreground="{DynamicResource DangerBrush}"
+                Text="{DynamicResource LivEaInvalidVoltage}"
+                Visibility="{Binding Editor.HasVoltageError,Converter={StaticResource MeteringVisible}}" />
+        </StackPanel>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,20,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button
+                Content="{DynamicResource DbCancel}"
+                Style="{StaticResource ButtonSecondary}"
+                Command="{Binding CancelCommand}"
+                Margin="0,0,8,0" />
+            <Button
+                Content="{DynamicResource Sure}"
+                Style="{StaticResource ButtonAccent}"
+                IsEnabled="{Binding Editor.CanApply}"
+                IsDefault="True"
+                uc:DialogFormCommand.Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

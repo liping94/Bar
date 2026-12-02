@@ -29,6 +29,8 @@ public sealed class PointSourceObserver : IDisposable
         Add(_station);
         foreach (var source in _sources)
         {
+            // 计算来源由工位属性通知，临时集合和点无需单独订阅。
+            if (source.IsComputed) continue;
             // 观察共享的计量类别列表，添加或替换已登记的类别时重新绑定。
             if (source.MeteringType is not null && source.Property.GetValue(_station) is Condition metering)
             {

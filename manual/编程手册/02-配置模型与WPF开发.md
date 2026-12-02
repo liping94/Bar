@@ -36,7 +36,7 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 | --- | --- | --- |
 | LIV | [TestConditionViewModel](../../BarChip.View/ViewModels/TestConditionViewModel.cs)、[LivCondition](../../BarChip.Common/Models/Conditions/LivCondition.cs) | 起止与步长、连续或脉冲时序、采样延迟与积分时间、四类量程及可选 EA 扫描。EA 扫描配置最多 5 行。 |
 | 通用计量 | [MeteringConditionViewModel](../../BarChip.View/ViewModels/MeteringConditionViewModel.cs)、[计量点工作台](../../BarChip.View/计量点工作台说明.md) | Ith、Rs、Io、Vf、SE、前背光 Kink、前背光功率、RsTd、前背光比和 WPE。按 `DataType` 查找类别，点位模型提供扫描条件、计算规则及线性补偿。 |
-| 光谱 | [SpectralConditionViewModel](../../BarChip.View/ViewModels/SpectralConditionViewModel.cs)、[SpectralCondition](../../BarChip.Common/Models/Conditions/SpectralCondition.cs) | 测试模式、DFB/FP 分析、中心波长、跨度、分辨率、衰减、Mask、加电时序和采样。波长差规则引用两个稳定点，光谱 Overlap 配置另可选定扫描号。 |
+| 光谱 | [SpectralConditionViewModel](../../BarChip.View/ViewModels/SpectralConditionViewModel.cs)、[SpectralCondition](../../BarChip.Common/Models/Conditions/SpectralCondition.cs)、[SpectralPointCondition](../../BarChip.Common/Models/Conditions/SpectralPointCondition.cs) | 工位保存测试模式、DFB/FP 分析、中心波长、跨度、衰减、Mask、加电时序和采样。每个光谱测试点保存分辨率和灵敏度及各自的启用状态。波长差规则引用两个稳定点，光谱 Overlap 配置另可选定扫描号。 |
 | 发散角 | [DivergenceConditionViewModel](../../BarChip.View/ViewModels/DivergenceConditionViewModel.cs)、[DivergenceCondition](../../BarChip.Common/Models/Conditions/DivergenceCondition.cs) | 起止角、峰值比例、平滑点数、脉冲或连续、Ith 偏置、LD、EA、SOA 状态及前光量程。 |
 | EA | [EaConditionViewModel](../../BarChip.View/ViewModels/EaConditionViewModel.cs)、[EaCondition](../../BarChip.Common/Models/Conditions/EaCondition.cs) | 电压扫描、脉冲或连续、采样与积分、LD 电流、EA 测量点及点间引用。 |
 | SOA | [SoaConditionViewModel](../../BarChip.View/ViewModels/SoaConditionViewModel.cs)、[SOA 条件说明](../../BarChip.View/SOA测试条件说明.md) | SOA 电流扫描、限选档位、连续或脉冲、EA 偏置、线性、Kink、电阻及按电流取值的定点。 |

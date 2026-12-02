@@ -27,6 +27,8 @@ public static class StationMeasurementCatalogue
                 continue;
             }
             var points = sources[collection.SourceId];
+            // 只有一个 LIV 节点时省略展示层级，规则仍绑定同一个 PointId。
+            var flattenLiv = collection.Id == LivScanResult.SourceId && points.Count == 1;
             for (var i = 0; i < points.Count; i++)
             {
                 var point = points[i];
@@ -36,8 +38,9 @@ public static class StationMeasurementCatalogue
                 var condition = point.Describe();
                 if (!string.IsNullOrWhiteSpace(condition) && condition != name) name += " · " + condition;
                 result.Add(new(new(member.MetricId, collection.Id, point.PointId), member.MemberPath, member.Label,
-                    $"{name} · {member.Label}", $"{collection.PropertyPath}[{i}].{member.MemberPath}",
-                    collection.Id, collection.DisplayName, $"{collection.Id}/{point.PointId:D}", name));
+                    flattenLiv ? member.Label : $"{name} · {member.Label}", $"{collection.PropertyPath}[{i}].{member.MemberPath}",
+                    collection.Id, collection.DisplayName, flattenLiv ? null : $"{collection.Id}/{point.PointId:D}",
+                    flattenLiv ? null : name));
             }
         }
         return result;

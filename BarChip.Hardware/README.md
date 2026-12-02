@@ -2,7 +2,9 @@
 
 面向 `net6.0` 的硬件运行时，管理设备连接、驱动创建、独占使用和资源释放。
 
-`HardwareDriverRegistry.CreateBuiltIn()` 读取 `HardwareModelCatalog.BuiltIn` 的特性扫描结果，自动注册源表、光开关和电开关驱动工厂。现有源表包含 Keithley 2602B 和 PSS 13041 / 13042 / 13043。光谱仪等其它设备继续通过专用入口登记工厂。`HardwareRuntimeService` 保存连接和设备占用状态，验证工位请求后申请设备使用权，返回实现 `IStationDevicesLease` 的租约。借用接口限制动作对共享连接生命周期的直接控制。
+`HardwareDriverRegistry.CreateBuiltIn()` 读取 `HardwareModelCatalog.BuiltIn` 的特性扫描结果，自动注册源表、光谱仪、光开关和电开关驱动工厂。`HardwareRuntimeService` 保存连接和设备占用状态，验证工位请求后申请设备使用权，返回实现 `IStationDevicesLease` 的租约。借用接口限制动作对共享连接生命周期的直接控制。
+
+光谱仪包含 AQ6370 系列、CY6362D、AE8600 和 MS9740 系列。添加设备时保存型号稳定 ID，首次租用创建驱动，首次光谱操作在借用连接上完成协议初始化。操作入口和扩展步骤见 [Spectrometer](../Spectrometer/README.md)。
 
 新增内置源表时，在 `Instrument` 程序集中为具体驱动标注 `[HardwareModel]`、声明连接方式，实现 `ISourceMeter`（通常继承 `SourceMeter`），并提供 `public 驱动类名(InstrumentOption options)` 构造函数即可，无需修改注册表或 Prism 注册代码。扫描时校验构造约定，错误进入型号目录的 `Diagnostics`，该型号不会进入目录。注册时只编译创建委托；首次申请设备时才执行构造函数，并按连接缓存驱动，构造函数不得打开连接或执行设备命令。
 

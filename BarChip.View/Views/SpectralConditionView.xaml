@@ -123,17 +123,6 @@
                             IsEnabled="{Binding Parameters.UseSpan}" />
 
                         <CheckBox
-                            Content="{DynamicResource UiOsaResolution}"
-                            VerticalAlignment="Center"
-                            IsChecked="{Binding Parameters.UseResolution, Mode=TwoWay}" />
-                        <hc:NumericUpDown
-                            Style="{StaticResource SpectralNumberInput}"
-                            DecimalPlaces="3"
-                            Increment="0.1"
-                            Value="{Binding Parameters.Resolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            IsEnabled="{Binding Parameters.UseResolution}" />
-
-                        <CheckBox
                             Content="{DynamicResource UiOsaSpectralWidthAttenuation}"
                             VerticalAlignment="Center"
                             IsChecked="{Binding Parameters.UseSpectralWidthAttenuation, Mode=TwoWay}" />
@@ -245,23 +234,18 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Button
-                            x:Name="AddPointButton"
                             Margin="4,2,4,6"
                             HorizontalAlignment="Right"
                             Content="{DynamicResource UiAdd}"
                             Command="{Binding AddPointCommand}"
-                            Click="SetAddEditorAnchor"
                             Style="{StaticResource StationPrimaryAction}" />
                         <DataGrid
-                            x:Name="PointGrid"
                             Grid.Row="1"
                             Height="{StaticResource CompactDataListHeight}"
                             ColumnHeaderHeight="32"
                             RowHeight="34"
                             ItemsSource="{Binding SpectralMetering.Points}"
                             SelectedItem="{Binding SpectralMetering.SelectedPoint,Mode=TwoWay}"
-                            MouseUp="OpenPointOnClick"
-                            PreviewKeyDown="OpenPointOnEnter"
                             Style="{StaticResource MeteringGrid}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn
@@ -285,85 +269,37 @@
                                     Binding="{Binding CompensationText}"
                                     Width="86" />
                                 <DataGridTemplateColumn
-                                    Width="38">
+                                    Width="72">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button
-                                                HorizontalAlignment="Center"
+                                            <StackPanel
+                                                Margin="4,0"
                                                 VerticalAlignment="Center"
-                                                Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}"
-                                                ToolTip="{DynamicResource MeteringDeletePoint}"
-                                                Style="{StaticResource MeteringDeleteAction}">
-                                                <Path
-                                                    Data="{StaticResource MeteringDeleteIcon}"
-                                                    Style="{StaticResource MeteringActionIcon}" />
-                                            </Button>
+                                                Orientation="Horizontal">
+                                                <Button
+                                                    Style="{StaticResource MeteringAction}"
+                                                    ToolTip="{DynamicResource UiEdit2}"
+                                                    Command="{Binding DataContext.EditPointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}">
+                                                    <Path
+                                                        Data="{StaticResource MeteringEditIcon}"
+                                                        Style="{StaticResource MeteringActionIcon}" />
+                                                </Button>
+                                                <Button
+                                                    Style="{StaticResource MeteringDeleteAction}"
+                                                    ToolTip="{DynamicResource MeteringDeletePoint}"
+                                                    Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}">
+                                                    <Path
+                                                        Data="{StaticResource MeteringDeleteIcon}"
+                                                        Style="{StaticResource MeteringActionIcon}" />
+                                                </Button>
+                                            </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Popup
-                            x:Name="PointEditorPopup"
-                            Grid.Row="1"
-                            PlacementTarget="{Binding ElementName=PointGrid}"
-                            Placement="Custom"
-                            VerticalOffset="4"
-                            AllowsTransparency="True"
-                            StaysOpen="False"
-                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
-                            IsOpen="{Binding IsPointEditorOpen,Mode=TwoWay}"
-                            Opened="FocusEditor">
-                            <Border
-                                Width="280"
-                                Background="{DynamicResource SurfaceAltBrush}"
-                                CornerRadius="6"
-                                PreviewKeyDown="CommitEditorIndex"
-                                KeyboardNavigation.TabNavigation="Cycle">
-                                <Border.InputBindings>
-                                    <KeyBinding
-                                        Key="Escape"
-                                        Command="{Binding ClosePointEditorCommand}" />
-                                </Border.InputBindings>
-                                <DockPanel>
-                                    <Border
-                                        DockPanel.Dock="Top"
-                                        Padding="18,8"
-                                        Background="{DynamicResource SectionHeaderBrush}"
-                                        CornerRadius="6,6,0,0">
-                                        <TextBlock
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            FontWeight="SemiBold"
-                                            Text="{Binding EditingPoint.Name}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </Border>
-                                    <StackPanel Margin="18,4,18,18">
-                                        <ContentControl
-                                            x:Name="PointEditorContent"
-                                            Content="{Binding EditingPoint}"
-                                            ContentTemplate="{StaticResource MeteringPointEditorFields}"
-                                            HorizontalContentAlignment="Stretch" />
-                                        <StackPanel
-                                            Margin="0,14,0,0"
-                                            HorizontalAlignment="Right"
-                                            Orientation="Horizontal"
-                                            Visibility="{Binding IsAddingPoint,Converter={StaticResource MeteringVisible}}">
-                                            <Button
-                                                Margin="0,0,6,0"
-                                                Content="{DynamicResource DbCancel}"
-                                                Command="{Binding ClosePointEditorCommand}"
-                                                Style="{StaticResource StationSecondaryAction}" />
-                                            <Button
-                                                Content="{DynamicResource Sure}"
-                                                Click="ConfirmNewPoint"
-                                                Style="{StaticResource StationPrimaryAction}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </Popup>
                     </Grid>
                 </uc:ContainerFrame>
                 <Path

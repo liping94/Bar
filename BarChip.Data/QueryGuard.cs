@@ -41,6 +41,16 @@ internal static class QueryGuard
         var metadata = EntityMetadata.For(typeof(T));
         if (q.Predicate is not null) Predicate(q.Predicate);
         if (q.OrderBy is not null) Property(q.OrderBy.Body, q.OrderBy.Parameters[0], metadata);
+        if (q.SelectFields is { } select)
+        {
+            if (select.Body is not MemberInitExpression init || init.Bindings.Count == 0)
+                throw new UnsupportedQueryException("字段投影必须使用 x => new Entity { Property = x.Property }。");
+            foreach (var binding in init.Bindings)
+                if (binding is not MemberAssignment { Expression: MemberExpression source } assignment
+                    || source.Expression != select.Parameters[0] || source.Member != assignment.Member
+                    || assignment.Member is not PropertyInfo property || !metadata.Properties.Contains(property))
+                    throw new UnsupportedQueryException("字段投影只能从实体读取同名的已映射属性。");
+        }
     }
     /// <summary>
     /// 验证筛选表达式是否属于支持的操作范围。

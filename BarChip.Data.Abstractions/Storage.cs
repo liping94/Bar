@@ -43,6 +43,9 @@ public sealed class QuerySpec<T>
     /// 最多读取的记录数。
     /// </summary>
     public int? Limit { get; init; }
+
+    /// <summary>可选的只读字段投影，使用 x => new T { Property = x.Property }。</summary>
+    public Expression<Func<T, T>>? SelectFields { get; init; }
 }
 
 /// <summary>

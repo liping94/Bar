@@ -1,0 +1,135 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    x:Class="BarChip.View.Views.SpectralPointEditorDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:SpectralPointEditorDialogViewModel, IsDesignTimeCreatable=False}"
+    Width="460"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    Style="{StaticResource ShadowUserControl}"
+    KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Styles/Metering.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/Metering.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <Grid
+        Margin="15"
+        uc:DialogFormCommand.IsValidationRoot="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,14">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonPanelClose}"
+                Command="{Binding CancelCommand}" />
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="17"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </DockPanel>
+        <ScrollViewer
+            Grid.Row="1"
+            MaxHeight="700"
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled" Padding="10">
+            <StackPanel>
+                <ContentControl
+                    Content="{Binding EditingPoint}"
+                    ContentTemplate="{StaticResource MeteringPointEditorFields}"
+                    HorizontalContentAlignment="Stretch" />
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="120" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox
+                        Content="{DynamicResource UiOsaResolution}"
+                        IsChecked="{Binding Parameters.UseResolution, Mode=TwoWay}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CheckBoxDefault}" />
+                    <hc:NumericUpDown
+                        Grid.Column="1"
+                        Minimum="0.001"
+                        DecimalPlaces="3"
+                        Increment="0.01"
+                        Value="{Binding Parameters.Resolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsEnabled="{Binding Parameters.UseResolution}"
+                        Style="{StaticResource ParameterNumberInput}" />
+                    <CheckBox
+                        Grid.Row="1"
+                        Margin="0,6,0,0"
+                        Content="{Binding SensitivityLabel}"
+                        IsChecked="{Binding Parameters.UseSensitivity, Mode=TwoWay}"
+                        VerticalAlignment="Top"
+                        MinHeight="30"
+                        Style="{StaticResource CheckBoxDefault}" />
+                    <StackPanel
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        IsEnabled="{Binding Parameters.UseSensitivity}">
+                        <ComboBox
+                            Margin="0,6,0,0"
+                            ItemsSource="{Binding SensitivityModes}"
+                            DisplayMemberPath="Value"
+                            SelectedValuePath="Key"
+                            SelectedValue="{Binding Parameters.Sensitivity, Mode=TwoWay}"
+                            ToolTip="{DynamicResource UiOsaSensitivityMode}"
+                            Visibility="{Binding ShowSensitivityMode, Converter={StaticResource MeteringVisible}}"
+                            Style="{StaticResource EaComboBox}" />
+                        <ComboBox
+                            Margin="0,6,0,0"
+                            ItemsSource="{Binding VideoBandwidths}"
+                            ItemStringFormat="{}{0} Hz"
+                            SelectedItem="{Binding Parameters.VideoBandwidthHz, Mode=TwoWay}"
+                            ToolTip="{DynamicResource UiOsaVideoBandwidth}"
+                            Visibility="{Binding ShowVideoBandwidth, Converter={StaticResource MeteringVisible}}"
+                            Style="{StaticResource EaComboBox}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,16,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button
+                Content="{DynamicResource DbCancel}"
+                Style="{StaticResource ButtonSecondary}"
+                Command="{Binding CancelCommand}"
+                Margin="0,0,8,0" />
+            <Button
+                Content="{DynamicResource Sure}"
+                Style="{StaticResource ButtonAccent}"
+                IsDefault="True"
+                uc:DialogFormCommand.Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

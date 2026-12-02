@@ -115,6 +115,13 @@ public abstract class InstrumentBase : IInstrument
     protected internal T Transaction<T>(Func<T> action, CommandOptions? options = null)
         => InTransaction(action, options, null);
 
+    /// <summary>轮询或解析期间检查外层事务的取消和总超时，须在事务内部调用。</summary>
+    protected void CheckOperation()
+    {
+        if (_operation is null) throw new InvalidOperationException("当前没有仪器交换事务。");
+        _operation.Check();
+    }
+
     /// <summary>在会话锁内检查本次调用来源，通用仪器默认允许访问。</summary>
     private protected virtual void ValidateTransaction(object? owner) { }
 

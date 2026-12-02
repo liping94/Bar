@@ -348,7 +348,7 @@
                         <uc:OperationPlot
                             x:Name="ChartPlot"
                             RetainPlotOnUnload="True"
-                            PrioritizeInitialRender="True"
+                            PrioritizeInitialRender="{Binding Path=(uc:OperationContentFrame.HasRendered), RelativeSource={RelativeSource Self}}"
                             Series="{Binding Series}"
                             XLabel="{Binding XLabel}"
                             YLabel="{Binding YLabel}"
@@ -776,6 +776,10 @@
                                     AxisBrush="{DynamicResource TextSecondaryBrush}"
                                     OkBrush="{DynamicResource SuccessBrush}"
                                     NgBrush="{DynamicResource DangerBrush}" />
+                                <hc:CircleProgressBar
+                                    Grid.Row="3"
+                                    Value="{Binding RangeSummary.YieldPercent,Mode=OneWay}"
+                                    Style="{StaticResource OperationYieldRing}" />
                                 <StackPanel
                                     Grid.Row="3"
                                     HorizontalAlignment="Center"
@@ -1022,7 +1026,8 @@
         </Border>
         <Grid
             Grid.Row="3"
-            x:Name="WorkArea">
+            x:Name="WorkArea"
+            uc:OperationContentFrame.ObserveReady="{Binding IsReady}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition
                     Width="*" />

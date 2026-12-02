@@ -11,8 +11,13 @@ namespace BarChip.View.Services.Operation;
 public sealed record ProductionSummary(int CompletedBars, int TotalChips, int OkChips, int NgChips, int UnjudgedChips)
 {
     /// <summary>
+    /// 已判定芯片的数值良率，供圆形进度条绑定。
+    /// </summary>
+    public double YieldPercent => OkChips + NgChips == 0 ? 0 : 100d * OkChips / (OkChips + NgChips);
+
+    /// <summary>
     /// 良率。
     /// </summary>
-    public string Yield => OkChips + NgChips == 0 ? "—" : $"{100d * OkChips / (OkChips + NgChips):F1}%";
+    public string Yield => OkChips + NgChips == 0 ? "—" : $"{YieldPercent:F1}%";
 }
 

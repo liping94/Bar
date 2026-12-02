@@ -590,20 +590,13 @@
                         </StackPanel>
                     </DockPanel>
                     <DataGrid
-                        x:Name="EaScanGrid"
                         Style="{StaticResource MeteringGrid}"
                         IsReadOnly="True"
                         ItemsSource="{Binding EaScans}"
-                        uc:RowEditorInteraction.Command="{Binding EditEaScanCommand}"
                         MinHeight="{StaticResource CompactDataListHeight}"
                         ColumnHeaderHeight="32"
                         RowHeight="NaN"
                         MinRowHeight="38">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow" BasedOn="{StaticResource CalGridRow}">
-                                <Setter Property="Cursor" Value="Hand" />
-                            </Style>
-                        </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn
                                 Header="{DynamicResource LivEaScanOrder}"
@@ -629,7 +622,7 @@
                                 ElementStyle="{StaticResource MeteringCellText}" />
                             <DataGridTemplateColumn
                                 Header="{DynamicResource UiActions}"
-                                Width="112">
+                                Width="148">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel
@@ -657,6 +650,15 @@
                                                     Data="{StaticResource MeteringMoveDownIcon}" />
                                             </Button>
                                             <Button
+                                                Style="{StaticResource MeteringAction}"
+                                                ToolTip="{DynamicResource UiEdit2}"
+                                                Command="{Binding DataContext.EditEaScanCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}">
+                                                <Path
+                                                    Style="{StaticResource MeteringActionIcon}"
+                                                    Data="{StaticResource MeteringEditIcon}" />
+                                            </Button>
+                                            <Button
                                                 Style="{StaticResource MeteringDeleteAction}"
                                                 ToolTip="{DynamicResource LivEaDeleteScan}"
                                                 Command="{Binding DataContext.DeleteEaScanCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -671,80 +673,6 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Popup
-                        x:Name="EaScanEditorPopup"
-                        PlacementTarget="{Binding ElementName=EaScanAddButton}"
-                        Placement="Bottom"
-                        VerticalOffset="5"
-                        AllowsTransparency="True"
-                        StaysOpen="False"
-                        IsOpen="{Binding IsEaScanEditorOpen,Mode=TwoWay}"
-                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}"
-                        uc:RowEditorInteraction.FocusOnOpen="True">
-                        <Border
-                            Width="280"
-                            Padding="14"
-                            Background="{DynamicResource PopupBrush}"
-                            CornerRadius="6"
-                            KeyboardNavigation.TabNavigation="Cycle">
-                            <Border.InputBindings>
-                                <KeyBinding
-                                    Key="Escape"
-                                    Command="{Binding CancelEaScanEditCommand}" />
-                            </Border.InputBindings>
-                            <StackPanel>
-                                <TextBlock
-                                    Margin="0,0,0,10"
-                                    FontSize="14"
-                                    FontWeight="SemiBold"
-                                    Text="{Binding EaScanEditorTitle}" />
-                                <CheckBox
-                                    Content="{DynamicResource SoaEnableScan}"
-                                    IsChecked="{Binding EaScanEditor.Enabled,Mode=TwoWay}" />
-                                <TextBlock
-                                    x:Name="EaScanModeLabel"
-                                    Margin="0,9,0,3"
-                                    Text="{DynamicResource SoaEaMode}" />
-                                <ComboBox
-                                    Height="30"
-                                    AutomationProperties.LabeledBy="{Binding ElementName=EaScanModeLabel}"
-                                    ItemsSource="{Binding EaModes}"
-                                    DisplayMemberPath="Text"
-                                    SelectedValuePath="Value"
-                                    SelectedValue="{Binding EaScanEditor.EaBiased,Mode=TwoWay}" />
-                                <TextBlock
-                                    x:Name="EaScanVoltageLabel"
-                                    Margin="0,9,0,3"
-                                    Text="{DynamicResource LivEaVoltageV}" />
-                                <TextBox
-                                    AutomationProperties.LabeledBy="{Binding ElementName=EaScanVoltageLabel}"
-                                    Style="{StaticResource MeteringNameInput}"
-                                    IsEnabled="{Binding EaScanEditor.EaBiased}"
-                                    Text="{Binding EaScanEditor.VoltageText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Margin="0,2,0,0"
-                                    FontSize="11"
-                                    Foreground="{DynamicResource DangerBrush}"
-                                    Text="{DynamicResource LivEaInvalidVoltage}"
-                                    Visibility="{Binding EaScanEditor.HasVoltageError,Converter={StaticResource MeteringVisible}}" />
-                                <StackPanel
-                                    Margin="0,12,0,0"
-                                    HorizontalAlignment="Right"
-                                    Orientation="Horizontal">
-                                    <Button
-                                        Margin="0,0,6,0"
-                                        Style="{StaticResource StationSecondaryAction}"
-                                        Content="{DynamicResource DbCancel}"
-                                        Command="{Binding CancelEaScanEditCommand}" />
-                                    <Button
-                                        Style="{StaticResource StationPrimaryAction}"
-                                        Content="{DynamicResource Sure}"
-                                        IsEnabled="{Binding EaScanEditor.CanApply}"
-                                        Command="{Binding ConfirmEaScanEditCommand}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </Popup>
                 </StackPanel>
             </Border>
         </hc:UniformSpacingPanel>

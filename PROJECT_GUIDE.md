@@ -176,7 +176,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 | `Literal` | 模板固定文本和冻结的工位设定 | 报告说明、温控、LIV 扫描、测点设定 |
 | `Document` | 当前文件级公共快照 | Bar 编号、历史测试人员与时间 |
 | `Common` | 当前 Chip 数据行 | 芯片号、槽位号、逐行计算字段 |
-| `Test` | 当前行中匹配工位键的结果对象 | `Result.Ith`、光谱点指标 |
+| `Test` | 当前行中匹配工位键的结果对象 | LIV 节点的 Ith、光谱点指标 |
 
 CSV 模板统一发现 `[CsvTemplateField]` 标注的文件信息、Chip 信息、工位和测点条件以及测试结果。`Name`、`DisplayName`、`Unit`、`Id` 分别提供默认列名、字段库说明、单位和稳定字段身份。`[Grade]` 负责合格判定和分档。CSV 编辑器从 `StationTestSettings` 当前配置和已注册的测点读取条件，生产导出使用任务启动时的工位配置快照。字段键保存稳定身份，编译时解析实际属性路径。测量集合按来源 ID 和 `PointId` 定位结果项。扩展步骤见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
 
@@ -292,9 +292,11 @@ public double StartCurrent { get; set => SetProperty(ref field, value); }
 
 ### 11.1 一个能直接试运行的 Action
 
-将下列类保存到 `BarChip.Flow/Actions/ThresholdCurveDemoAction.cs`。它展示采样、暂停、取消、分段推送与写结果，使用模拟采样。输出到现有的 `ResultItem.Ith`，可用前一节介绍的方式配置判定和报告。
+将下列类保存到 `BarChip.Flow/Actions/ThresholdCurveDemoAction.cs`。它展示模拟采样、暂停、取消和分段推送。LIV 节点接入 Ith 实测结果的写法见第 12.3 节。
 
 ```csharp
+using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.Flow.Operation;
 using FlowEngine;
 
@@ -323,7 +325,6 @@ public sealed class ThresholdCurveDemoAction : BaseAction
             data.AppendCurrentCurvePoint("po", currentMa, powerMw, "前光功率 (mW)");
         }
 
-        data.Result.Ith = ThresholdMa;
         context.Log($"Chip {data.ChipNumber}，Ith = {ThresholdMa:G} mA");
     }
 }
@@ -333,7 +334,7 @@ public sealed class ThresholdCurveDemoAction : BaseAction
 
 1. 构建并重启应用。在目标工位的流程动作库中搜索 `example.threshold-curve`，放在开始与结束之间，连好正常出口。编辑器从 `FlowParameter` 显示 `ThresholdMa`，参数按属性名保存。
 2. 在同一工位的「曲线坐标」创建「阈值演示」类型，添加 X 轴「电流 (mA)」和 Y 轴「前光功率 (mW)」。为 Series 选择这两根轴，将 `SourceKey` 填为 `po`，在曲线来源中选择「阈值曲线演示」，保存配置。
-3. 试运行检查节点执行、日志、曲线和当前 Chip 结果。若需要验证报告，在流程中安排内置 CSV 节点，保存模板后从生产页勾选「记录为模拟」并跑完一根 Bar。
+3. 试运行检查节点执行、日志和曲线。若需要验证 Ith 报告，在流程中放置 LIV 节点及内置 CSV 节点，选择该 LIV 节点的 Ith 列，保存模板后从生产页勾选「记录为模拟」并跑完一根 Bar。
 4. 新动作放在已扫描的 Flow 项目即可自动发现。自建程序集时，在 [FlowRuntimeModule.cs](BarChip.View/Profiles/FlowRuntimeModule.cs) 的 `FlowServiceRegistration.Register` 调用追加该程序集。目录创建后每个节点通过 Prism 解析自己的 Action 实例。`ActionId` 是已保存流程和图表依赖的键，属性名是已保存节点参数的键。
 
 `BaseAction` 提供「是否启用」参数。禁用由执行器跳过。允许脚本的节点可切换到脚本模式，脚本代替本轮节点的原生执行。`RequiresCurve = true` 时每次实际执行都要上报当前图的曲线。`PointSource` 控制逐点执行。`ActionTimes` 是通用扫描次数键，使用 1–5。每个 LIV 节点固定执行一次，多次采集对应多个流程节点。条件节点用 `context.SelectOutput(FlowOutput.Success)` 或 `context.SelectOutput(FlowOutput.ConditionNotMet)` 选路。
@@ -365,7 +366,7 @@ data.RecordCurrentCurves(currentMa, new OperationCurveChannel[]
 | 本次工位测试条件 | `context.GetData<OperationRunData>().Settings`，含 LIV、EA、SOA、IRVR、光谱、计量、温控及校准 |
 | 当前 Chip、轮次、扫描号 | `data.ChipNumber`、`data.TestRunId`、`data.ScanNumber` |
 | 当前逐点条件 | `data.CurrentPoint?.Configuration<CustomConditionItem>()`，类型按实际点模型选择 |
-| 同一颗 Chip 的前序产物 | `data.Result.Ith`、`data.Result.OsaPoints` 等 |
+| 同一颗 Chip 的前序产物 | `data.Result.LivResults`、`data.Result.OsaPoints` 等 |
 | 工位设备绑定与判定规则 | `context.GetStationSettings<IStationHardwareBindings>()` 或 `context.GetStationSettings<IResultEvaluationSettings>()` |
 | 宿主传入的公共配置 | `context.GetCommonSettings<T>()`，`T` 必须与创建运行器时提供的类型兼容 |
 
@@ -375,7 +376,9 @@ data.RecordCurrentCurves(currentMa, new OperationCurveChannel[]
 var data = context.GetData<OperationRunData>();
 var eaRows = data.Settings.LivCondition?.EaScans;
 var vfPoints = data.PointPlan.Points(VfPoint.SourceId);
-var previousIth = data.Result.Ith;
+// 示例选取名为「常温 LIV」的唯一上游节点，得到节点 ID 后按 ID 取值。
+var sourceNodeId = data.PointPlan.Points(LivScanResult.SourceId).Single(p => p.Name == "常温 LIV").PointId;
+var previousIth = data.Result.LivResults.SingleOrDefault(scan => scan.PointId == sourceNodeId)?.Ith;
 context.Log($"Vf 配置点 {vfPoints.Count} 个，Ith {previousIth:G} mA");
 ```
 
@@ -406,11 +409,11 @@ public override async Task ExecuteAsync(IProcessContext context, CancellationTok
 
 ### 12.3 在流程 C# 脚本访问设备与节点参数
 
-脚本全局提供 `Context`、`Parameters`、`Hardware` 和 `CancellationToken`。下面可以放入支持脚本的「阈值曲线演示」节点。工位需要有 `smu1`。脚本发布曲线，满足该动作的 `RequiresCurve`。
+脚本全局提供 `Context`、`Parameters`、`Hardware` 和 `CancellationToken`。下面可以放入「Liv测试」节点的脚本。工位需要有 `smu1`。示例写入固定的演示值并发布曲线，接入实测时用采集和计算结果替换演示值。
 
 ```csharp
 var data = Context.GetData<OperationRunData>();
-var thresholdMa = (double)Parameters["ThresholdMa"]!;
+var thresholdMa = 30d;
 await Context.WaitIfPausedAsync(CancellationToken);
 using (var devices = await Hardware.AcquireAsync(Context, new[]
 {
@@ -419,7 +422,7 @@ using (var devices = await Hardware.AcquireAsync(Context, new[]
 {
     var source = devices.GetSourceMeter("smu1");
     Context.Log($"源表通道数 {source.ChannelCount}");
-    data.Result.Ith = thresholdMa;
+    data.RecordLivResult(new LivScanResult { Ith = thresholdMa });
     data.AppendCurrentCurvePoints("po", new[] { 0d, thresholdMa + 20d }, new[] { 0d, 14d });
 }
 ```

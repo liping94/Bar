@@ -8,8 +8,6 @@ namespace BarChip.View.Models;
 /// </summary>
 public static class HardwareConnectionRules
 {
-    private static readonly IReadOnlyList<HardwareConnectionMode> SpectrometerDefaults =
-        Array.AsReadOnly(new[] { HardwareConnectionMode.Lan, HardwareConnectionMode.Gpib, HardwareConnectionMode.Vxi11 });
     private static readonly IReadOnlyList<HardwareConnectionMode> MotionDefaults =
         Array.AsReadOnly(new[] { HardwareConnectionMode.Lan });
 
@@ -25,7 +23,6 @@ public static class HardwareConnectionRules
         }
         return info.Kind switch
         {
-            HardwareKind.Spectrometer => SpectrometerDefaults,
             HardwareKind.MotionController => MotionDefaults,
             _ => Array.Empty<HardwareConnectionMode>()
         };

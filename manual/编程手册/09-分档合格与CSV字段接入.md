@@ -22,7 +22,7 @@
 1. `GradeMetadata.Describe(typeof(ResultItem))` 扫公共结果类型。标量要是数值，支持可空数值。已声明的复杂结果可以继续向内部扫描。逐点集合通过集合级 `[Grade]` 指向来源，集合元素继承 `ResultPointBase`。
 2. `PointSourceCatalogue` 从工位的 `[PointSource]` 解析 `SourceId`，读实际配置出来的测点。`StationMeasurementCatalogue.Metrics(station)` 展开「标量指标」和「测点 × 该集合的各数值成员」，把点名、描述、指标名和单位放进显示项。
 3. `ClassificationViewModel` 生成 `VisibleGradeNodes`，`QualificationViewModel` 生成 `VisibleNodes`。页内勾选叶子后把 Key 放进本页设置的 `EnabledMetricKeys`；该项才进入本页规则选择列表 `AvailableMetrics`。规则 UI 用 `SelectedMetric` 绑定选择，配置落到 `Target`。
-4. `GradeMetricTarget(MetricId, CollectionId, PointId)` 按 ID 定位。标量规格键形如 `scalar/ith`，逐点形如 `vf/<PointId>/voltage`。点重命名或重排保留 GUID。若删除重建点，已有规则找不到旧身份，须到配置页重新选定。
+4. `GradeMetricTarget(MetricId, CollectionId, PointId)` 按 ID 定位。逐点规格键形如 `liv/<PointId>/ith` 和 `vf/<PointId>/voltage`。只有一个启用的 LIV 节点时界面省略点位层级，规则键仍含节点 ID。测点或节点重命名、重排时保留 GUID。若删除重建点，已有规则找不到旧身份，须到配置页重新选定。
 5. `QualificationService.CreatePlan`、`ClassificationService.CreatePlan` 校验启用规则、目标是否存在且已勾选、区间和档位定义，生成测试中可复用的计划。生产在启动构建时检查，执行器每颗正常走完工位路线后按当时的计划评价。编辑器试运行跳过这一步自动评价。流程若到达显式「合格条件与分档」节点，它可以在流程中途主动评价，后续节点可读 `run.Qualification` 和 `run.Grades`。
 
 主要入口见 [指标反射](../../BarChip.Common/Models/GradeMetadata.cs)、[工位目录](../../BarChip.View/Services/Evaluation/StationMeasurementCatalogue.cs)、[分档列表](../../BarChip.View/ViewModels/ClassificationViewModel.cs)、[合格列表](../../BarChip.View/ViewModels/QualificationViewModel.cs)、[分档编译](../../BarChip.View/Services/Evaluation/ClassificationService.cs)、[合格编译](../../BarChip.View/Services/Evaluation/QualificationService.cs)、[显式节点](../../BarChip.Flow/Actions/GradeChargeAction.cs)。

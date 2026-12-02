@@ -28,8 +28,6 @@ public class SpectralCondition : ConditionItem
    public double CenterWavelength { get; set => SetProperty(ref field, value); } = 1301.5;
    public bool UseSpan { get; set => SetProperty(ref field, value); } = true;
    public double Span { get; set => SetProperty(ref field, value); } = 40;
-   public bool UseResolution { get; set => SetProperty(ref field, value); } = true;
-   public double Resolution { get; set => SetProperty(ref field, value); } = 0.1;
    public bool UseSpectralWidthAttenuation { get; set => SetProperty(ref field, value); } = true;
    public double SpectralWidthAttenuation { get; set => SetProperty(ref field, value); } = 20;
    public bool UseMask { get; set => SetProperty(ref field, value); } = true;

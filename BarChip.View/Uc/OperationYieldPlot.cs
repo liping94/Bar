@@ -9,7 +9,7 @@ using Colors = ScottPlot.Colors;
 namespace BarChip.View.Uc;
 
 /// <summary>
-/// 良率图表的视图适配器；浮层关闭或无判定数据时不保留 ScottPlot 实例。
+/// 良率柱状图的视图适配器；圆环由 HandyControl 绘制，其余状态释放 ScottPlot 实例。
 /// </summary>
 public sealed class OperationYieldPlot : ContentControl
 {
@@ -88,7 +88,7 @@ public sealed class OperationYieldPlot : ContentControl
       _pending = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
       {
          _pending = null;
-         if (!IsVisible || OkCount + NgCount <= 0 || ActualWidth <= 0 || ActualHeight <= 0) { Release(); return; }
+         if (!IsVisible || DisplayMode != "柱状图" || OkCount + NgCount <= 0 || ActualWidth <= 0 || ActualHeight <= 0) { Release(); return; }
          if (_plot is null) { _plot = new WpfPlot { Background = Brushes.Transparent, IsHitTestVisible = false }; Content = _plot; }
          Draw();
       }));
@@ -109,36 +109,21 @@ public sealed class OperationYieldPlot : ContentControl
    {
       var plot = _plot!.Plot;
       plot.Clear(); plot.HideLegend();
-      // 环形图添加等比例坐标规则；切换到柱状图前清理，避免柱间距被压缩。
-      plot.Axes.Rules.Clear();
       plot.FigureBackground.Color = plot.DataBackground.Color = Colors.Transparent;
       plot.Axes.Color(Color(AxisBrush));
-      if (DisplayMode == "柱状图")
+      plot.Axes.Frameless(false);
+      plot.Layout.Default();
+      plot.Grid.IsVisible = true;
+      plot.Grid.MajorLineColor = Color(AxisBrush).WithAlpha(.12);
+      var bars = plot.Add.Bars(new Bar[]
       {
-         plot.Axes.Frameless(false);
-         plot.Layout.Default();
-         plot.Grid.IsVisible = true;
-         plot.Grid.MajorLineColor = Color(AxisBrush).WithAlpha(.12);
-         var bars = plot.Add.Bars(new Bar[]
-         {
-            new() { Position = 0, Value = OkCount, FillColor = Color(OkBrush), LineWidth = 0, Size = .55, Label = OkCount.ToString() },
-            new() { Position = 1, Value = NgCount, FillColor = Color(NgBrush), LineWidth = 0, Size = .55, Label = NgCount.ToString() }
-         });
-         bars.ValueLabelStyle.ForeColor = Color(AxisBrush);
-         bars.ValueLabelStyle.FontSize = 14;
-         plot.Axes.Bottom.SetTicks(new double[] { 0, 1 }, new[] { "OK", "NG" });
-         plot.Axes.SetLimits(-.7, 1.7, 0, Math.Max(OkCount, NgCount) * 1.25);
-      }
-      else
-      {
-         plot.Axes.Frameless(); plot.Grid.IsVisible = false; plot.Layout.Frameless();
-         var pie = plot.Add.Pie(new PieSlice[]
-         {
-            new() { Value = OkCount, FillColor = Color(OkBrush) },
-            new() { Value = NgCount, FillColor = Color(NgBrush) }
-         }.Where(s => s.Value > 0).ToArray());
-         pie.DonutFraction = .72; pie.LineWidth = 0; pie.Padding = .05;
-      }
+         new() { Position = 0, Value = OkCount, FillColor = Color(OkBrush), LineWidth = 0, Size = .55, Label = OkCount.ToString() },
+         new() { Position = 1, Value = NgCount, FillColor = Color(NgBrush), LineWidth = 0, Size = .55, Label = NgCount.ToString() }
+      });
+      bars.ValueLabelStyle.ForeColor = Color(AxisBrush);
+      bars.ValueLabelStyle.FontSize = 14;
+      plot.Axes.Bottom.SetTicks(new double[] { 0, 1 }, new[] { "OK", "NG" });
+      plot.Axes.SetLimits(-.7, 1.7, 0, Math.Max(OkCount, NgCount) * 1.25);
       _plot.Refresh(); DrawCount++;
    }
 }

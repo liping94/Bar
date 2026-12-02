@@ -377,7 +377,11 @@ public partial class FlowConfigurationViewModel : StationPageViewModel
         RefreshDeviceUses();
         RefreshSignalChoices();
         _revision++;
-        if (Station is { } station) _context.NotifyStationConfigurationChanged(station.Id);
+        if (Station is { } station)
+        {
+            station.NotifyFlowNodesChanged();
+            _context.NotifyStationConfigurationChanged(station.Id);
+        }
         else if (IsPreflight && ReferenceEquals(_configuration, _context.Condition?.PreflightFlow))
             _context.NotifyPreflightConfigurationChanged();
         Issues.Clear();

@@ -5,6 +5,7 @@ using BarChip.Hardware.Core.Metadata;
 using BarChip.Switches.Interfaces;
 using Instrument.Implements;
 using Instrument.Interfaces;
+using Spectrometer.Interfaces;
 
 namespace BarChip.Hardware;
 
@@ -37,12 +38,13 @@ public sealed class HardwareModelCatalog
         new Dictionary<StationDeviceKinds, Type>
         {
             [StationDeviceKinds.SourceMeter] = typeof(ISourceMeter),
+            [StationDeviceKinds.Spectrometer] = typeof(ISpectrometer),
             [StationDeviceKinds.OpticalSwitch] = typeof(IOpticalSwitch),
             [StationDeviceKinds.ElectricalSwitch] = typeof(IElectricalSwitch)
         };
 
     private static readonly Lazy<HardwareModelCatalog> BuiltInCatalog = new(() =>
-        Discover(typeof(SourceMeter).Assembly, typeof(IOpticalSwitch).Assembly));
+        Discover(typeof(SourceMeter).Assembly, typeof(ISpectrometer).Assembly, typeof(IOpticalSwitch).Assembly));
 
     internal static IEnumerable<StationDeviceKinds> DriverKinds => DriverContracts.Keys;
     internal static Type? DriverContract(StationDeviceKinds kind) => DriverContracts.GetValueOrDefault(kind);

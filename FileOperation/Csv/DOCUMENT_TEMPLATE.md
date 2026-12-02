@@ -63,11 +63,13 @@ await exporter.ExportDocumentAsync(csvPath, template, data.Document, data.Rows, 
   "Columns": [
     { "Header": "Bar编号", "Value": { "Source": "Document", "Path": "BarId" } },
     { "Header": "Chip编号", "Value": { "Source": "Common", "Path": "ChipNumber" } },
-    { "Header": "H_Ith", "Value": { "Source": "Test", "TestKey": "11111111-1111-1111-1111-111111111111", "Path": "Result.Ith", "Format": "F3" } },
-    { "Header": "N_Ith", "Value": { "Source": "Test", "TestKey": "22222222-2222-2222-2222-222222222222", "Path": "Result.Ith", "Format": "F3" } }
+    { "Header": "Ith_条件A", "Value": { "Source": "Test", "TestKey": "11111111-1111-1111-1111-111111111111", "CollectionPath": "Result.LivResults", "ItemKey": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "Path": "Ith", "Format": "F3" } },
+    { "Header": "Ith_条件B", "Value": { "Source": "Test", "TestKey": "11111111-1111-1111-1111-111111111111", "CollectionPath": "Result.LivResults", "ItemKey": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "Path": "Ith", "Format": "F3" } }
   ]
 }
 ```
+
+上例两列 Ith 的 `ItemKey` 分别是两个 LIV 流程节点的 ID。每行按本颗 Chip 实际保存的节点结果取值。
 
 说明行只能绑定 `Literal` 或 `Document`。数据列还可以绑定 `Common`（本行公共数据）和 `Test`（本行指定工位的结果）。数据列保存最终排列顺序；说明行可以与数据表具有不同的列数。
 

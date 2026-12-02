@@ -28,7 +28,15 @@ public class StationTestSettings : ObservableConfiguration
     public DivergenceCondition DivergenceCondition { get; set; } = new();
 
     /// <summary>LIV 扫描、采样时序和仪表档位。</summary>
-    public LivCondition? LivCondition { get; set; } = new();
+    public LivCondition? LivCondition { get; set => SetProperty(ref field, value); } = new();
+
+    /// <summary>LIV 结果在宿主工位中按流程节点生成。</summary>
+    [JsonIgnore]
+    [PointSource(LivScanResult.SourceId, IsComputed = true)]
+    public PointConditionBase[] LivResultPoints => GetLivResultPoints();
+
+    protected virtual PointConditionBase[] GetLivResultPoints() => [];
+
     /// <summary>EA 扫描、共用采集条件和按工位保存的测点。</summary>
     public EaCondition? EaCondition { get; set; } = new();
     /// <summary>SOA 扫描、计算区间和固定电流点。</summary>
@@ -58,7 +66,7 @@ public class StationTestSettings : ObservableConfiguration
         foreach (var group in snapshot.Graph().OfType<ConditionItem>())
         {
             var ordered = group.ConditionItems.OrderBy(point => point.Index).ToArray();
-            group.ConditionItems = new(ordered);
+            group.ConditionItems = [.. ordered];
         }
         return snapshot;
     }
@@ -68,10 +76,10 @@ public class StationTestSettings : ObservableConfiguration
     {
         if (LivCondition?.GetEaScanValidationError() is { })
             throw new InvalidOperationException("LIV 的 EA 扫描轮数或偏置电压无效。");
-        if (DivergenceCondition is null || DivergenceCondition.GetValidationErrors().Any())
+        if (DivergenceCondition.GetValidationErrors().Any())
             throw new InvalidOperationException("发散角测试条件包含无效的工作参数、计算条件或加电时序。");
         IrVrCondition.Validate();
-        if (SoaCondition is null || SoaCondition.GetValidationError() is { })
+        if (SoaCondition.GetValidationError() is { })
             throw new InvalidOperationException("SOA 测试条件包含无效的扫描、计算或定点配置。");
         EaCondition?.ValidatePoints();
         foreach (var value in Graph())
@@ -89,7 +97,7 @@ public class StationTestSettings : ObservableConfiguration
                 var types = new HashSet<DataType>();
                 foreach (var group in metering.Items)
                 {
-                    if (group is null || !types.Add(group.Type))
+                    if (!types.Add(group.Type))
                         throw new InvalidOperationException("计量配置包含空类别或重复类别。");
                     if (group.Type == DataType.Osa)
                         throw new InvalidOperationException("光谱条件应使用工位独立的光谱配置。");
@@ -100,7 +108,7 @@ public class StationTestSettings : ObservableConfiguration
                 if (condition.ConditionItems is null) throw new InvalidOperationException($"类别 {condition.Type} 的条件集合不能为空。");
                 var ids = new HashSet<Guid>();
                 foreach (var point in condition.ConditionItems)
-                    if (point is null || point.PointId == Guid.Empty || !ids.Add(point.PointId))
+                    if (point.PointId == Guid.Empty || !ids.Add(point.PointId))
                         throw new InvalidOperationException($"类别 {condition.Type} 包含空点、空身份或重复身份。");
             }
         }

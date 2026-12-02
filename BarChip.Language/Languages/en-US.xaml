@@ -233,6 +233,9 @@
     <sys:String x:Key="UiOsaSpan">Span (nm)</sys:String>
     <sys:String x:Key="UiOsaEaVoltage">EA voltage (V)</sys:String>
     <sys:String x:Key="UiOsaResolution">RES resolution (nm)</sys:String>
+    <sys:String x:Key="UiOsaSensitivity">Sensitivity</sys:String>
+    <sys:String x:Key="UiOsaSensitivityMode">Sensitivity mode</sys:String>
+    <sys:String x:Key="UiOsaVideoBandwidth">Video bandwidth (Hz)</sys:String>
     <sys:String x:Key="UiOsaSpectralWidthAttenuation">Width attenuation (dB)</sys:String>
     <sys:String x:Key="UiOsaMask">MASK (nm)</sys:String>
     <sys:String x:Key="UiOsaContinuousTiming">Continuous</sys:String>

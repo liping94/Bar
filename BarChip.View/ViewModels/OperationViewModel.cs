@@ -100,6 +100,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          });
       _dispatcher.ShutdownStarted += (_, _) =>
       {
+         _todayTimer?.Stop();
          foreach (var job in _jobs.Values)
          {
             job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
@@ -498,9 +499,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          IsLoading = true; LoadError = "";
          await Dispatcher.Yield(DispatcherPriority.Background);
-         await _context.InitParam;
-         await (_resultPaletteInitialization ??= LoadResultPaletteAsync());
-         await RefreshTodaySummaryAsync();
+         await Task.WhenAll(_context.InitParam, _resultPaletteInitialization ??= LoadResultPaletteAsync());
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
          // 启动会恢复上次使用的型号，但不会触发手动切换事件；主动刷新已绑定的型号名称。
@@ -530,6 +529,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          RaisePropertyChanged(nameof(IsReady)); RaisePropertyChanged(nameof(OperatorName));
          NotifyState();
          OperationStartupMetrics.Mark("dashboard-ready");
+         // 统计是展示数据。先让工作区布局和绘制，再启动首次查询。
+         _ = _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(StartTodaySummaryUpdates));
          _ = LoadDevicesAsync(version);
       }
       catch (Exception ex)

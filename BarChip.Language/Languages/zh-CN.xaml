@@ -233,6 +233,9 @@
     <sys:String x:Key="UiOsaSpan">Span 范围（nm）</sys:String>
     <sys:String x:Key="UiOsaEaVoltage">EA 电压（V）</sys:String>
     <sys:String x:Key="UiOsaResolution">RES 分辨率（nm）</sys:String>
+    <sys:String x:Key="UiOsaSensitivity">灵敏度</sys:String>
+    <sys:String x:Key="UiOsaSensitivityMode">灵敏度模式</sys:String>
+    <sys:String x:Key="UiOsaVideoBandwidth">视频带宽（Hz）</sys:String>
     <sys:String x:Key="UiOsaSpectralWidthAttenuation">谱宽衰减（dB）</sys:String>
     <sys:String x:Key="UiOsaMask">MASK 掩模（nm）</sys:String>
     <sys:String x:Key="UiOsaContinuousTiming">连续</sys:String>

@@ -1,5 +1,5 @@
+using BarChip.View.Services.Diagnostics;
 using BarChip.View.Services.Operation;
-using System.Windows;
 using System.ComponentModel;
 using System.Collections.Specialized;
 using System.Windows.Threading;
@@ -15,8 +15,10 @@ namespace BarChip.View.ViewModels;
 
 public partial class OperationViewModel
 {
-    private DateTime _todayDate = DateTime.Today;
+    private DateTime? _todayDate;
     private DispatcherTimer? _todayTimer;
+    private bool _todayRefreshRunning;
+    private bool _todayRefreshPending;
     private int _rangeStatisticsRequest;
 
     /// <summary>
@@ -137,30 +139,69 @@ public partial class OperationViewModel
         NotifyState();
     }
 
-    /// <summary>
-    /// 刷新当日生产统计。
-    /// </summary>
-    /// <returns>表示异步操作完成的任务。</returns>
+    private void StartTodaySummaryUpdates()
+    {
+        if (_todayTimer is null)
+        {
+            _todayTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMinutes(1) };
+            _todayTimer.Tick += (_, _) => { if (_todayDate != DateTime.Today) RequestTodaySummary(); };
+            _todayTimer.Start();
+        }
+        RequestTodaySummary();
+    }
+
+    private void RequestTodaySummary()
+    {
+        // 多工位同时结束时只保留一次待刷新请求，避免并发查询和旧结果回写。
+        _todayRefreshPending = true;
+        if (_todayRefreshRunning) return;
+        _todayRefreshRunning = true;
+        _ = RefreshTodaySummaryAsync();
+    }
+
     private async Task RefreshTodaySummaryAsync()
     {
-        var day = DateTime.Today;
         try
         {
-            var start = new DateTimeOffset(day).ToUniversalTime();
-            var end = new DateTimeOffset(day.AddDays(1)).ToUniversalTime();
-            var summary = await _resultStore.QueryStatisticsAsync(start, end);
-            TodaySummary = new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips);
-            _todayDate = day;
-            foreach (var name in new[] { nameof(CompletedBars), nameof(CompletedChips), nameof(OkChips), nameof(NgChips),
-                nameof(Yield), nameof(HasYieldData) }) RaisePropertyChanged(name);
-            if (_todayTimer is null && Application.Current is not null)
+            while (_todayRefreshPending)
             {
-                _todayTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
-                _todayTimer.Tick += (_, _) => { if (_todayDate != DateTime.Today) _ = RefreshTodaySummaryAsync(); };
-                _todayTimer.Start();
+                _todayRefreshPending = false;
+                var day = DateTime.Today;
+                if (_todayDate is { } previous && previous != day)
+                {
+                    _todayDate = null;
+                    PublishTodaySummary(new(0, 0, 0, 0, 0));
+                }
+
+                try
+                {
+                    var start = new DateTimeOffset(day).ToUniversalTime();
+                    var end = new DateTimeOffset(day.AddDays(1)).ToUniversalTime();
+                    var summary = await _resultStore.QueryStatisticsAsync(start, end);
+                    if (DateTime.Today != day)
+                    {
+                        _todayRefreshPending = true;
+                        continue;
+                    }
+                    _todayDate = day;
+                    PublishTodaySummary(new(summary.CompletedBars, summary.TotalChips, summary.OkChips, summary.NgChips, summary.UnjudgedChips));
+                    OperationStartupMetrics.Mark("today-summary-ready");
+                }
+                catch (Exception ex)
+                {
+                    Serilog.Log.Warning(ex, "加载当日生产统计失败");
+                }
             }
         }
-        catch (Exception ex) { StatisticsError = Language.LangService.Instance.GetValue("UiFailedToLoadStatistics") + ex.GetBaseException().Message; }
+        finally { _todayRefreshRunning = false; }
+    }
+
+    private void PublishTodaySummary(ProductionSummary summary)
+    {
+        if (TodaySummary == summary) return;
+        TodaySummary = summary;
+        foreach (var name in new[] { nameof(CompletedBars), nameof(CompletedChips), nameof(OkChips), nameof(NgChips),
+            nameof(Yield), nameof(HasYieldData) }) RaisePropertyChanged(name);
     }
 
     /// <summary>
@@ -194,7 +235,7 @@ public partial class OperationViewModel
     /// </summary>
     private void OnSessionResultsChanged()
     {
-        _ = RefreshTodaySummaryAsync();
+        RequestTodaySummary();
         if (IsYieldOpen) _ = QueryRangeSummaryAsync();
     }
 

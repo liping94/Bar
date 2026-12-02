@@ -32,6 +32,7 @@
   <ItemGroup>
     <Folder Include="Properties\" />
     <Folder Include="Constant\" />
+    <Folder Include="Extensions\" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />

@@ -1,3 +1,4 @@
+using BarChip.Common.Models;
 using BarChip.Flow.Operation;
 using FlowEngine;
 
@@ -19,10 +20,6 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
    /// </summary>
    public override string Name => "Liv测试";
 
-   [FlowParameter("测试轮次", DefaultValue = 1,Description = "标识第几次Liv测试")]
-   public int Index { get; set; } = 1;
-
-
    /// <summary>
    /// 生成 LIV 演示数据，并将电压和功率通道提交到当前图表。
    /// </summary>
@@ -31,9 +28,9 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
    /// <returns>表示异步操作完成的任务。</returns>
    public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
-      using var devices = await hardware.AcquireAsync(context,
-         new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter | StationDeviceKinds.OpticalSwitch | StationDeviceKinds.MotionController, StationDeviceKeys.SourceMeter) }, cancellationToken);
-      var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
+      //using var devices = await hardware.AcquireAsync(context,
+      //   new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter | StationDeviceKinds.OpticalSwitch | StationDeviceKinds.MotionController, StationDeviceKeys.SourceMeter) }, cancellationToken);
+      //var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
       //context.Log($"LIV 已取得当前工位源表，通道：{string.Join(", ", sourceMeter.Channels.Select(c => c.Name))}。" +
       //            "当前仅完成设备访问，尚未执行 LIV 扫描算法。");
       //// 在这个 using 作用域内实现扫描；长循环检查暂停及取消，异常时也会释放设备使用权。
@@ -44,8 +41,7 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
       var liv = slim.Generate(0, 500, 1);
       data.RecordCurrentCurves(liv.Select(p=>p.CurrentMa).ToArray(), [new OperationCurveChannel("voltage", liv.Select(p => p.VoltageV).ToArray()), new OperationCurveChannel("po", liv.Select(p => p.PowerMw).ToArray()),
       new OperationCurveChannel("im",liv.Select(p=>p.MonitorMw).ToArray()),new OperationCurveChannel("se",liv.Select(p=>p.SeWa).ToArray()),new OperationCurveChannel("rd",liv.Select(p=>p.RdOhm).ToArray())]);
-      // 同一颗 Chip 的多个演示节点各自记录曲线，首个已写入的阈值电流供后续判定使用。
-      data.Result.Ith ??= slim.IthMa;
+      data.RecordLivResult(new LivScanResult { Ith = slim.IthMa });
    }
 }
 

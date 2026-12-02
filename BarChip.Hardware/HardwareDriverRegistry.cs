@@ -8,7 +8,7 @@ using Spectrometer.Interfaces;
 namespace BarChip.Hardware;
 
 /// <summary>
-/// 从型号目录自动注册源表和开关工厂，也支持显式注册专用驱动。
+/// 从型号目录自动注册仪器和开关工厂，也支持显式注册专用驱动。
 /// </summary>
 public sealed class HardwareDriverRegistry : IHardwareDriverFactory
 {

@@ -1,11 +1,16 @@
 using BarChip.Common.Models.Conditions;
+using BarChip.Common.Models;
+using BarChip.Hardware;
+using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
+using BarChip.View.Services.Devices;
 using BarChip.View.Uc.UcMetering.ViewModels;
 using BarChip.View.ViewModels.Metering;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
-using Prism.Regions;
+using HandyControl.Tools.Extension;
+using BarChip.View.Views;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using AppContext = BarChip.View.Store.AppContext;
@@ -16,7 +21,8 @@ namespace BarChip.View.ViewModels;
 /// 编辑当前工位的光谱参数和测试点。
 /// </summary>
 /// <param name="context">应用型号与测试参数上下文。</param>
-public partial class SpectralConditionViewModel(AppContext context) : StationPageViewModel(context)
+/// <param name="hardware">已保存的硬件配置。</param>
+public partial class SpectralConditionViewModel(AppContext context, HardwareService hardware) : StationPageViewModel(context)
 {
    /// <summary>
    /// 当前工位保存的光谱配置。
@@ -36,40 +42,12 @@ public partial class SpectralConditionViewModel(AppContext context) : StationPag
       private set => SetProperty(ref field, value);
    }
 
-   public MeteringPointViewModel? EditingPoint
-   {
-      get;
-      private set
-      {
-         if (ReferenceEquals(field, value))
-            return;
-         if (field is { IsDraft: true } draft)
-            draft.Dispose();
-         SetProperty(ref field, value);
-         RaisePropertyChanged(nameof(IsAddingPoint));
-      }
-   }
-
-   public bool IsAddingPoint => EditingPoint is { IsDraft: true };
-
-   public bool IsPointEditorOpen
-   {
-      get;
-      set
-      {
-         if (SetProperty(ref field, value) && !value && IsAddingPoint)
-            EditingPoint = null;
-      }
-   }
-
    /// <summary>
    /// 在工位切换后加载该工位的配置。
    /// </summary>
    /// <param name="station">工位。</param>
    protected override void OnStationChanged(StationCondition? station)
    {
-      IsPointEditorOpen = false;
-      EditingPoint = null;
       WavelengthDifferenceRules.Clear();
       if (SpectralMetering is { } previous)
       {
@@ -95,11 +73,6 @@ public partial class SpectralConditionViewModel(AppContext context) : StationPag
 
    private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
    {
-      if (EditingPoint is { IsDraft: false } point && !point.Group.Points.Contains(point))
-      {
-         IsPointEditorOpen = false;
-         EditingPoint = null;
-      }
       foreach (var rule in WavelengthDifferenceRules)
          rule.RefreshPoints();
    }
@@ -135,38 +108,87 @@ public partial class SpectralConditionViewModel(AppContext context) : StationPag
       OnWavelengthRulesChanged();
    }
 
-   public override void OnNavigatedFrom(NavigationContext navigationContext) => ClosePointEditor();
-
    [RelayCommand]
-   private void AddPoint()
+   private async Task AddPointAsync()
    {
       if (SpectralMetering is not { } points || points.Modes.FirstOrDefault() is not { } mode)
          return;
-      EditingPoint = points.CreatePointDraft(mode);
-      IsPointEditorOpen = true;
+      await ShowPointEditorAsync(points, points.CreatePointDraft(mode), null);
    }
 
    [RelayCommand]
-   private void ConfirmAddPoint()
-   {
-      if (!IsPointEditorOpen || EditingPoint is not { IsDraft: true } draft || SpectralMetering != draft.Group)
-         return;
-      draft.Group.CommitPointDraft(draft);
-      ClosePointEditor();
-   }
-
-   [RelayCommand]
-   private void OpenPointEditor(MeteringPointViewModel? point)
+   private Task EditPointAsync(MeteringPointViewModel? point)
    {
       if (point is null || SpectralMetering is not { } points || !points.Points.Contains(point))
-         return;
+         return Task.CompletedTask;
+
       points.SelectedPoint = point;
-      EditingPoint = point;
-      IsPointEditorOpen = true;
+      var draft = new MeteringPointViewModel(points, CloneSpectralPoint(point.Model), isDraft: true);
+      return ShowPointEditorAsync(points, draft, point);
    }
 
-   [RelayCommand]
-   private void ClosePointEditor() => IsPointEditorOpen = false;
+   private async Task ShowPointEditorAsync(MeteringGroupViewModel points, MeteringPointViewModel draft,
+      MeteringPointViewModel? original)
+   {
+      try
+      {
+         var driverType = await GetSpectrometerDriverTypeAsync();
+         if (!ReferenceEquals(SpectralMetering, points))
+            return;
+         var viewModel = new SpectralPointEditorDialogViewModel(draft, original is null, driverType);
+         var dialog = new SpectralPointEditorDialogView { DataContext = viewModel };
+         if (!await Dialog.Show(dialog, "HomePage").GetResultAsync<bool>() || !ReferenceEquals(SpectralMetering, points))
+            return;
+
+         if (original is null)
+            points.CommitPointDraft(draft);
+         else
+            points.CommitPointEditDraft(original, draft);
+      }
+      finally
+      {
+         draft.Dispose();
+      }
+   }
+
+   private async Task<Type?> GetSpectrometerDriverTypeAsync()
+   {
+      var bindings = Station?.Info?.DeviceBindings.Where(binding => binding.Kind == StationDeviceKinds.Spectrometer).ToArray();
+      // 只有唯一绑定时才能确定当前配置使用哪种灵敏度参数。
+      if (bindings is not { Length: 1 })
+         return null;
+
+      await hardware.InitializeAsync();
+      var device = hardware.Devices.FirstOrDefault(device => device.Id == bindings[0].DeviceId);
+      return HardwareModelCatalog.BuiltIn.Find(device?.ModelId, StationDeviceKinds.Spectrometer)?.DriverType;
+   }
+
+   private static SpectralPointCondition CloneSpectralPoint(ConditionBaseItem source)
+   {
+      var point = (SpectralPointCondition)source;
+      return new SpectralPointCondition
+      {
+         PointId = point.PointId,
+         Name = point.Name,
+         Index = point.Index,
+         ShowIndex = point.ShowIndex,
+         AddFunItem = point.AddFunItem,
+         Compensation = point.Compensation,
+         Value = point.Value,
+         IthEnable = point.IthEnable,
+         UseCenterWavelength = point.UseCenterWavelength,
+         CenterWavelength = point.CenterWavelength,
+         UseSpan = point.UseSpan,
+         Span = point.Span,
+         UseResolution = point.UseResolution,
+         Resolution = point.Resolution,
+         UseSensitivity = point.UseSensitivity,
+         Sensitivity = point.Sensitivity,
+         VideoBandwidthHz = point.VideoBandwidthHz,
+         UseEaVoltage = point.UseEaVoltage,
+         EaVoltage = point.EaVoltage
+      };
+   }
 
    [RelayCommand]
    private void DeletePoint(MeteringPointViewModel? point)

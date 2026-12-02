@@ -8,7 +8,7 @@ namespace BarChip.Common.Models;
 
 /// <summary>工位配置中的一个来源声明。</summary>
 public sealed record PointSourceDefinition(string Id, PropertyInfo Property, PropertyInfo? ItemsProperty, Type ElementType,
-    DataType? MeteringType = null)
+    DataType? MeteringType = null, bool IsComputed = false)
 {
     public string DisplayName => string.Join(" / ", GradeMetadata.Collections(typeof(ResultItem)).Where(c => c.SourceId == Id).Select(c => c.DisplayName));
     public object? Owner(object station)
@@ -24,6 +24,7 @@ public sealed record PointSourceDefinition(string Id, PropertyInfo Property, Pro
     /// <summary>从已深拷贝的工位复制此来源。计量来源只复制对应类别。</summary>
     public void CopyTo(object detachedStation, object targetStation)
     {
+        if (IsComputed) return;
         if (MeteringType is not { } type)
         {
             Property.SetValue(targetStation, Property.GetValue(detachedStation));
@@ -58,8 +59,12 @@ public static class PointSourceCatalogue
             foreach (var attribute in property.GetCustomAttributes<PointSourceAttribute>())
             {
                 GradeMetadata.ValidateId(attribute.Id);
-                if (property.GetMethod?.IsPublic != true || property.SetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
+                if (property.GetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
+                    throw new InvalidOperationException($"配置来源 {property.Name} 必须是公共可读属性。");
+                if (!attribute.IsComputed && property.SetMethod?.IsPublic != true)
                     throw new InvalidOperationException($"配置来源 {property.Name} 必须是公共可读写属性。");
+                if (attribute.IsComputed && (attribute.ItemsProperty is not null || property.SetMethod?.IsPublic == true))
+                    throw new InvalidOperationException($"计算来源 {property.Name} 必须直接声明为只读集合。");
                 if (attribute.MeteringType is not null && property.PropertyType != typeof(Condition))
                     throw new InvalidOperationException($"来源 {attribute.Id} 的计量类别必须声明在 Condition 属性上。");
                 var ownerType = attribute.MeteringType is null ? property.PropertyType : typeof(ConditionItem);
@@ -70,7 +75,7 @@ public static class PointSourceCatalogue
                     .FirstOrDefault(t => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
                 if (!typeof(IList).IsAssignableFrom(itemsType) || element is null || !typeof(PointConditionBase).IsAssignableFrom(element))
                     throw new InvalidOperationException($"来源 {attribute.Id} 必须是实现 IList 的配置点集合，元素继承 PointConditionBase。");
-                if (!typeof(System.Collections.Specialized.INotifyCollectionChanged).IsAssignableFrom(itemsType))
+                if (!attribute.IsComputed && !typeof(System.Collections.Specialized.INotifyCollectionChanged).IsAssignableFrom(itemsType))
                     throw new InvalidOperationException($"来源 {attribute.Id} 必须使用支持变更通知的集合，例如 ObservableCollection<T>。");
                 if (itemsProperty is not null && (itemsProperty.GetMethod?.IsPublic != true || itemsProperty.SetMethod?.IsPublic != true
                     || !typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(ownerType)))
@@ -78,7 +83,7 @@ public static class PointSourceCatalogue
                 if (!typeof(System.ComponentModel.INotifyPropertyChanged).IsAssignableFrom(type))
                     throw new InvalidOperationException("工位配置必须通知来源属性替换。");
                 if (sources.Any(s => s.Id == attribute.Id)) throw new InvalidOperationException($"配置来源标识重复：{attribute.Id}。");
-                sources.Add(new(attribute.Id, property, itemsProperty, element, attribute.MeteringType));
+                sources.Add(new(attribute.Id, property, itemsProperty, element, attribute.MeteringType, attribute.IsComputed));
             }
         }
         foreach (var collection in GradeMetadata.Collections(typeof(ResultItem)))

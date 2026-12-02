@@ -64,8 +64,11 @@ public sealed class CsvTemplateDefinition
         var wavelengths = wavelengthGroups.Length > 1
             ? wavelengthGroups[0].Take(2).Concat(wavelengthGroups[1].Take(1))
             : wavelengthGroups.SelectMany(group => group.Take(3));
+        var livIthFields = fields.Where(item => item.Kind == CsvTemplateFieldKind.Result
+            && item.Binding.CollectionPath == $"Result.{nameof(ResultItem.LivResults)}"
+            && item.Binding.Path == nameof(LivScanResult.Ith)).ToArray();
         var initialColumns = fields.Where(item => item.Key == PublicPrefix + "ChipNumber")
-            .Concat(fields.Where(item => item.Kind == CsvTemplateFieldKind.Result && item.Binding.Path == "Result.Ith").Take(1))
+            .Concat(livIthFields.Length == 1 ? livIthFields : [])
             .Concat(wavelengths)
             .Concat(fields.Where(item => item.Kind == CsvTemplateFieldKind.Result && item.Binding.Path == "Result.Passed").TakeLast(1));
         definition.Columns.AddRange(initialColumns.Select(definition.CreateBoundColumn));
