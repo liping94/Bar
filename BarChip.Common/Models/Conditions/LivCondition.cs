@@ -1,50 +1,46 @@
+using BarChip.Common.Serialization;
 using Newtonsoft.Json;
 
 namespace BarChip.Common.Models.Conditions;
 
 public enum LivTimingMode { Pulse, Continuous }
 
-/// <summary>一轮完整 LIV 扫描期间使用的 EA 条件。</summary>
-public sealed class LivEaScanCondition
+/// <summary>一组 LIV 的 LD 加电、联动偏置和计量条件。</summary>
+public sealed class LivCondition : TestConditionConfiguration
 {
-   public bool Enabled { get; set; } = true;
-   public bool EaBiased { get; set; }
-   public double? EaVoltage { get; set; }
+   [JsonProperty(Required = Required.DisallowNull)]
+   public BiasCondition EaBias { get; set; } = new();
+   [JsonProperty(Required = Required.DisallowNull)]
+   public BiasCondition SoaBias { get; set; } = new();
+   [JsonProperty(Required = Required.DisallowNull)]
+   public Condition Metering { get; set => SetProperty(ref field, value); } = new();
 
-   public bool HasValidVoltage() => !Enabled || !EaBiased || EaVoltage is { } voltage && double.IsFinite(voltage);
-}
+   [JsonIgnore]
+   public int PointCount => Metering.Items?.Sum(group => group.ConditionItems.Count) ?? 0;
 
-/// <summary>
-/// 工位 LD 参数；沿用现有 LivCondition 保存位置，不启动设备操作。
-/// </summary>
-public class LivCondition : ObservableConfiguration
-{
-   
-
-   /// <summary>按表格顺序保存的 EA 条件，包含停用行。</summary>
-   public List<LivEaScanCondition> EaScans { get; set; } = [];
-
-   public LivEaScanCondition[] GetEnabledEaScans() => EaScans.Where(scan => scan.Enabled).ToArray();
-
-   public string? GetEaScanValidationError()
+   /// <summary>复制条件时给副本中的计量点分配新标识。</summary>
+   public LivCondition Duplicate()
    {
-      return EaScans.All(scan => scan.HasValidVoltage()) ? null : "LivEaInvalidVoltage";
+      var copy = ConfigurationSnapshot.Capture(this);
+      foreach (var point in (copy.Metering.Items ?? []).SelectMany(group => group.ConditionItems))
+         point.PointId = Guid.NewGuid();
+      return copy;
    }
 
    /// <summary>
    /// 扫描起始电流。
    /// </summary>
-   [CsvTemplateField("UiStartCurrent", Id = "StartCurrent", Unit = "mA")]
+   [DataField("StartCurrent", "UiStartCurrent", Unit = "mA")]
    public double StartCurrent { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 扫描终止电流。
    /// </summary>
-   [CsvTemplateField("UiEndCurrent", Id = "EndCurrent", Unit = "mA")]
+   [DataField("EndCurrent", "UiEndCurrent", Unit = "mA")]
    public double EndCurrent { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 扫描电流步长。
    /// </summary>
-   [CsvTemplateField("UiCurrentStep", Id = "StepCurrent", Unit = "mA")]
+   [DataField("StepCurrent", "UiCurrentStep", Unit = "mA")]
    public double StepCurrent { get; set => SetProperty(ref field, value); } = 1;
    /// <summary>
    /// 监测光电二极管的反向偏置电压。
@@ -53,14 +49,17 @@ public class LivCondition : ObservableConfiguration
    /// <summary>
    /// 脉冲宽度。
    /// </summary>
+   [DataField("PulseWidth", "UiPulseWidth", Unit = "μs")]
    public double PulseWidth { get; set => SetProperty(ref field, value); } = 100;
    /// <summary>
    /// 脉冲周期。
    /// </summary>
+   [DataField("PulsePeriod", "UiPulseScanPeriod", Unit = "μs")]
    public double PulsePeriod { get; set => SetProperty(ref field, value); } = 1000;
    /// <summary>
    /// 连续输出周期。
    /// </summary>
+   [DataField("ContinuousPeriod", "SoaPeriod", Unit = "μs")]
    public double ContinuousPeriod { get; set => SetProperty(ref field, value); } = 1000;
    /// <summary>
    /// 当前档位或数值范围。
@@ -101,6 +100,7 @@ public class LivCondition : ObservableConfiguration
    /// <summary>
    /// 采样时序模式。
    /// </summary>
+   [DataField("TimingMode", "UiTimingMode")]
    public LivTimingMode TimingMode
    {
       get;

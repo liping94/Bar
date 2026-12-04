@@ -11,14 +11,23 @@ public static class StationMeasurementCatalogue
 {
     public static IReadOnlyList<MeasurementGroup> Groups() =>
         new[] { new MeasurementGroup("scalar", Language.LangService.Instance.GetValue("UiScalarProperties")) }
-            .Concat(GradeMetadata.Collections(typeof(ResultItem)).Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
+            .Concat(ResultMetadata.Collections(typeof(ResultItem)).Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
+
+    internal static IReadOnlyDictionary<Guid, string> VfConditionTitles(StationCondition station) => station.LivConditions
+        .SelectMany((condition, position) => (condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
+            .Select(point => (point.PointId, Title: $"LIV {position + 1}")))
+        .ToDictionary(entry => entry.PointId, entry => entry.Title);
+
+    internal static string? PointLabel(string source, Guid point, string? label, IReadOnlyDictionary<Guid, string> vfConditions)
+        => source == VfPoint.SourceId && vfConditions.TryGetValue(point, out var title) ? $"{title} · {label ?? "Vf"}" : label;
 
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
     {
         var sources = PointSourceCatalogue.Describe(station.GetType()).ToDictionary(s => s.Id,
             s => PointSourceCatalogue.Points(station, s));
+        var vfConditions = VfConditionTitles(station);
         var result = new List<GradeMetricDefinition>();
-        foreach (var member in GradeMetadata.Describe(typeof(ResultItem)))
+        foreach (var member in ResultMetadata.Fields(typeof(ResultItem)).Where(field => field.IsRuleMetric))
         {
             if (member.Collection is not { } collection)
             {
@@ -35,6 +44,7 @@ public static class StationMeasurementCatalogue
                 if (point is WavelengthDifferenceRule { IsEnabled: false })
                     continue;
                 var name = string.IsNullOrWhiteSpace(point.Name) ? $"{collection.DisplayName} {i + 1}" : point.Name;
+                name = PointLabel(collection.SourceId, point.PointId, name, vfConditions)!;
                 var condition = point.Describe();
                 if (!string.IsNullOrWhiteSpace(condition) && condition != name) name += " · " + condition;
                 result.Add(new(new(member.MetricId, collection.Id, point.PointId), member.MemberPath, member.Label,

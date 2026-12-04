@@ -70,23 +70,16 @@ public sealed record OperationCurveUpdate(int ChipNumber,
 /// <summary>
 /// 单颗芯片测量完成时的结果快照。
 /// </summary>
-/// <param name="ChipNumber">芯片编号。</param>
-/// <param name="Passed">是否通过测试。</param>
+/// <param name="Result">本次测量的独立结果。</param>
 /// <param name="Curves">按图表键组织的曲线数据。</param>
-/// <param name="Power">功率。</param>
-/// <param name="Voltage">电压。</param>
-/// <param name="Wavelength">波长。</param>
-public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
-   IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves,
-   double? Power, double? Voltage, double? Wavelength)
+public sealed record OperationChipMeasurement(ResultItem Result,
+   IReadOnlyDictionary<string, IReadOnlyList<OperationCurveSeries>> Curves)
 {
    /// <summary>保存各测量实例的结束状态，历史图无需从曲线是否为空推断是否执行过。</summary>
    public IReadOnlyDictionary<string, OperationChartProgress> ChartProgress { get; init; }
       = new Dictionary<string, OperationChartProgress>();
-   /// <summary>
-   /// 操作结果。
-   /// </summary>
-   public ResultItem Result { get; init; } = new();
+   public int ChipNumber => Result.ChipNumber;
+   public bool? Passed => Result.Passed;
    /// <summary>
    /// 获取捕获测量记录时保存的属性分档明细。
    /// </summary>
@@ -94,24 +87,23 @@ public sealed record OperationChipMeasurement(int ChipNumber, bool? Passed,
    /// <summary>
    /// 获取捕获测量记录时保存的合格性判定；尚未记录判定时为 <see langword="null" />。
    /// </summary>
-   public QualificationEvaluationResult? Qualification { get; init; }
+   public QualificationEvaluationResult? Qualification => Result.Qualification;
 }
 
 /// <summary>
 /// 生产流程的业务数据。Action 或脚本通过 Context.GetData&lt;OperationRunData&gt;() 上报测量值。
 /// </summary>
-/// <param name="stationId">工位的稳定标识。</param>
+/// <param name="stationPlan">工位的测试条件、流程、点位和判定计划。</param>
 /// <param name="barId">Bar 的稳定标识。</param>
 /// <param name="barName">Bar 名称。</param>
 /// <param name="slotNumber">料盒槽位号。</param>
 /// <param name="chipCount">芯片数量。</param>
-/// <param name="pointPlan">冻结的测量点计划。</param>
-/// <param name="settings">当前工位本次运行的完整测试参数。</param>
-public sealed class OperationRunData(Guid stationId, Guid barId, string barName, int slotNumber,
-   int chipCount, PointPlan pointPlan, StationTestSettings settings)
+public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barId, string barName, int slotNumber,
+   int chipCount)
 {
+   internal OperationStationPlan StationPlan { get; } = stationPlan ?? throw new ArgumentNullException(nameof(stationPlan));
    public Guid TestRunId { get; init; } = Guid.NewGuid();
-   public string StationName { get; init; } = "";
+   public string StationName { get; init; } = stationPlan.Station.StationName;
    public string? Operator { get; init; }
    public string? Product { get; init; }
    public string? Batch { get; init; }
@@ -123,7 +115,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>当前实际路线到达的首个 CSV 节点；只有完整成功的 Bar 才执行延迟导出。</summary>
    public Guid? DeferredCsvNodeId { get; set; }
 
-   private const string IrvrCurrentName = "反向电流 (μA)";
    private readonly object _curveSync = new();
    private readonly Dictionary<string, List<CurveBuffer>> _curves = new();
    private readonly Dictionary<string, OperationChartProgress> _chartProgress = new();
@@ -168,7 +159,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>
    /// 工位的稳定标识。
    /// </summary>
-   public Guid StationId { get; } = stationId;
+   public Guid StationId => StationPlan.Station.StationId;
    /// <summary>
    /// Bar 的稳定标识。
    /// </summary>
@@ -190,18 +181,9 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>
    /// 本次运行的全部测量点计划。
    /// </summary>
-   public PointPlan PointPlan { get; } = pointPlan ?? throw new ArgumentNullException(nameof(pointPlan));
-   /// <summary>
-   /// 本次运行独立的配置快照。Action 按只读约定使用，计算结果写入 Result。
-   /// </summary>
-   public StationTestSettings Settings { get; } = CaptureSettings(settings);
-
-   // 在运行数据边界统一深复制，界面和不同 Bar 之间不会共用可变配置实例。
-   private static StationTestSettings CaptureSettings(StationTestSettings settings)
-   {
-      ArgumentNullException.ThrowIfNull(settings);
-      return settings.Capture();
-   }
+   public PointPlan PointPlan => StationPlan.Points;
+   /// <summary>本次任务的工位配置快照。动作只读条件，测量值写入 Result。</summary>
+   public StationTestSettings Settings => StationPlan.Station.TestSettings;
    /// <summary>
    /// 芯片编号。
    /// </summary>
@@ -213,19 +195,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>
    /// 是否通过测试。
    /// </summary>
-   public bool? Passed { get; private set; }
-   /// <summary>
-   /// 功率。
-   /// </summary>
-   public double? Power { get; set; }
-   /// <summary>
-   /// 电压。
-   /// </summary>
-   public double? Voltage { get; set; }
-   /// <summary>
-   /// 波长。
-   /// </summary>
-   public double? Wavelength { get; set; }
+   public bool? Passed => Result.Passed;
    /// <summary>
    /// 操作结果。
    /// </summary>
@@ -233,7 +203,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// <summary>
    /// 获取当前 Chip 最近记录的合格性判定；开始新 Chip 后重置为 <see langword="null" />。
    /// </summary>
-   public QualificationEvaluationResult? Qualification { get; private set; }
+   public QualificationEvaluationResult? Qualification => Result.Qualification;
    /// <summary>
    /// 获取当前 Chip 最近记录的只读分档明细；开始新 Chip 后重置为空集合。
    /// </summary>
@@ -440,9 +410,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       {
          ChipNumber = chipNumber;
          EndAction();
-         CurrentPoint = null;
-         Passed = null;
-         Power = Voltage = Wavelength = null;
          Result = new()
          {
             TestRunId = TestRunId, StationId = StationId, StationName = StationName,
@@ -450,7 +417,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
             Operator = Operator, ProductNo = Product, LotNo = Batch, WaferNo = Wafer,
             TestTime = DateTimeOffset.Now
          };
-         Qualification = null;
          Grades = Array.Empty<GradeMatchResult>();
          _curves.Clear();
          _chartProgress.Clear();
@@ -505,41 +471,6 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       RecordCurves(CurrentChartKey,
          [new OperationCurveSeries(CurrentPoint.Name, wavelength, intensity) { SourceKey = "intensity" }]);
    }
-
-   /// <summary>
-   /// 保存当前芯片的 LIV 测量数据。
-   /// </summary>
-   /// <param name="current">当前实例。</param>
-   /// <param name="power">功率。</param>
-   /// <param name="voltage">电压。</param>
-   public void RecordLiv(double[] current, double[] power, double[] voltage)
-   {
-      var channels = new OperationCurveChannel[]
-      {
-         new("power", power) { Name = "Po (mW)" },
-         new("voltage", voltage) { Name = "Vf (V)" }
-      };
-      RecordCurrentCurves(current, channels);
-   }
-
-   /// <summary>
-   /// 一次性替换此图的 IRVR 数据；边采集边显示请使用 AppendIrvrPoint。
-   /// </summary>
-   /// <param name="chartKey">图表键。</param>
-   /// <param name="voltageVolts">以伏为单位的电压数据。</param>
-   /// <param name="currentMicroamps">以微安为单位的电流数据。</param>
-   public void RecordIrvr(string chartKey, double[] voltageVolts, double[] currentMicroamps)
-      => RecordCurves(chartKey,
-         [new OperationCurveSeries(IrvrCurrentName, voltageVolts, currentMicroamps) { SourceKey = OperationCurveSources.ReverseCurrent }]);
-
-   /// <summary>
-   /// 追加一个 IRVR 点。X 单位 V，Y 单位 μA；当前 Chip 内持续累积。
-   /// </summary>
-   /// <param name="chartKey">图表键。</param>
-   /// <param name="voltageVolts">以伏为单位的电压数据。</param>
-   /// <param name="currentMicroamps">以微安为单位的电流数据。</param>
-   public void AppendIrvrPoint(string chartKey, double voltageVolts, double currentMicroamps)
-      => AppendCurvePoint(chartKey, OperationCurveSources.ReverseCurrent, voltageVolts, currentMicroamps, IrvrCurrentName);
 
    /// <summary>
    /// 通用逐点入口。chartKey 匹配首页图表，sourceKey 匹配公共配置中的 Series 数据键。
@@ -790,7 +721,18 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
    /// 将一次合格性结论合并到当前 Chip 的总体结论。
    /// </summary>
    /// <param name="passed">本次结论；<see langword="true" /> 表示合格，<see langword="false" /> 表示不合格。</param>
-   public void SetVerdict(bool passed) => Passed = Passed == false ? false : passed;
+   public void SetVerdict(bool passed) => Result.Passed = Result.Passed != false && passed;
+
+   /// <summary>按本工位的计划评价当前 Chip，供显式判定节点和生产收尾共用。</summary>
+   public void EvaluateResult(CancellationToken cancellationToken = default)
+   {
+      cancellationToken.ThrowIfCancellationRequested();
+      var (qualificationPlan, gradePlan) = StationPlan.Evaluation;
+      var qualification = Result.EvaluateQualification(qualificationPlan);
+      var grades = Result.EvaluateGrades(gradePlan);
+      cancellationToken.ThrowIfCancellationRequested();
+      RecordEvaluation(qualification, grades);
+   }
 
    /// <summary>
    /// 替换当前 Chip 的合格性及分档明细，并合并合格性结论。
@@ -803,7 +745,7 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       lock (_curveSync)
       {
          EnsureChip();
-         Qualification = qualification;
+         Result.Qualification = qualification;
          Grades = Array.AsReadOnly(grades.ToArray());
          if (qualification.Passed is { } passed) SetVerdict(passed);
       }
@@ -823,15 +765,13 @@ public sealed class OperationRunData(Guid stationId, Guid barId, string barName,
       lock (_curveSync)
       {
          Result.TestTime = DateTimeOffset.Now;
-         Result.Passed = Passed;
-         Result.Qualification = Qualification;
          // 使用结果字段保存本次分档摘要，逐项明细供运行界面显示。
          if (Result.Rank is null && Grades.Count > 0)
             Result.Rank = string.Join("；", Grades.Select(grade =>
                $"{grade.DisplayName}={grade.Grade?.Name ?? grade.Status.ToString()}"));
-         return new(ChipNumber, Passed, SnapshotCurves(), Power, Voltage, Wavelength)
+         return new(Result.Snapshot(), SnapshotCurves())
          {
-            Result = Result.Snapshot(), Grades = Grades, Qualification = Qualification,
+            Grades = Grades,
             ChartProgress = new Dictionary<string, OperationChartProgress>(_chartProgress)
          };
       }

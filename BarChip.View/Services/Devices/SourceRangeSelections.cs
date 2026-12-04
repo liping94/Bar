@@ -145,23 +145,25 @@ public static class SourceRangeSelections
         var ld = station.FindSource(StationSourceRole.LdOutput)?.Binding.Key;
         var eaKey = station.FindSource(StationSourceRole.EaOutput)?.Binding.Key;
         var soaKey = station.FindSource(StationSourceRole.SoaOutput)?.Binding.Key;
-        if (station.LivCondition is { } liv)
+        foreach (var (liv, index) in station.LivConditions.Select((condition, position) => (condition, position + 1)))
         {
+            var title = $"LIV {index}";
             if (ld is not null)
             {
-                yield return (ld, SourceRangeRole.Current, liv.CurrentRange, Language.LangService.Instance.GetValue("UiLIVCurrent"));
-                yield return (ld, SourceRangeRole.Voltage, liv.VoltageRange, Language.LangService.Instance.GetValue("UiLIVVoltage"));
+                yield return (ld, SourceRangeRole.Current, liv.CurrentRange, $"{title} · {Language.LangService.Instance.GetValue("UiLIVCurrent")}");
+                yield return (ld, SourceRangeRole.Voltage, liv.VoltageRange, $"{title} · {Language.LangService.Instance.GetValue("UiLIVVoltage")}");
             }
             if (station.FindSource(GetLivSourceRole(SourceRangeRole.Power)) is { } front)
-                yield return (front.Binding.Key, SourceRangeRole.Power, liv.PowerRange, Language.LangService.Instance.GetValue("UiLIVPower"));
+                yield return (front.Binding.Key, SourceRangeRole.Power, liv.PowerRange, $"{title} · {Language.LangService.Instance.GetValue("UiLIVPower")}");
             if (station.FindSource(GetLivSourceRole(SourceRangeRole.Backlight)) is { } back)
-                yield return (back.Binding.Key, SourceRangeRole.Backlight, liv.BacklightRange, Language.LangService.Instance.GetValue("UiLIVBackPower"));
+                yield return (back.Binding.Key, SourceRangeRole.Backlight, liv.BacklightRange, $"{title} · {Language.LangService.Instance.GetValue("UiLIVBackPower")}");
         }
-        if (soaKey is not null && station.SoaCondition is { } soa)
-            yield return (soaKey, SourceRangeRole.Current,
-                soa.CurrentRange, Language.LangService.Instance.GetValue("TsvMenuSoa"));
-        if (eaKey is not null && station.EaCondition is { } ea)
-            yield return (eaKey, SourceRangeRole.Current, ea.CurrentRangeSelection, Language.LangService.Instance.GetValue("UiEACurrent"));
+        if (soaKey is not null)
+            foreach (var (soa, index) in station.SoaConditions.Select((condition, position) => (condition, position + 1)))
+                yield return (soaKey, SourceRangeRole.Current, soa.CurrentRange, $"SOA {index}");
+        if (eaKey is not null)
+            foreach (var (ea, index) in station.EaConditions.Select((condition, position) => (condition, position + 1)))
+                yield return (eaKey, SourceRangeRole.Current, ea.CurrentRangeSelection, $"EA {index}");
         if (station.FindSource(GetLivSourceRole(SourceRangeRole.Power)) is { } powerSource)
             yield return (powerSource.Binding.Key, SourceRangeRole.Power, station.DivergenceCondition.PowerRange,
                 Language.LangService.Instance.GetValue("TsvMenuDivergence"));

@@ -1,19 +1,19 @@
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.Flow.Operation;
 using FlowEngine;
 
-using BarChip.Hardware.Abstractions;
-
 namespace BarChip.Flow.Actions;
 
-/// <summary>
-/// 初始化 LivScanAction 实例。
-/// </summary>
-/// <param name="hardware">硬件访问服务。</param>
+/// <summary>按工位条件生成 LIV 演示结果和曲线。</summary>
 [FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
-public class LivScanAction(IStationHardware hardware) : BaseAction
+public class LivScanAction : BaseAction
 {
    public const string ActionId = "builtin.liv";
+
+   [FlowParameter("LIV 条件索引", Description = "从 1 开始，对应工位参数页的条件顺序。",
+      DefaultValue = "", Required = true, Minimum = 1, Maximum = int.MaxValue)]
+   public int Index { get; set; }
 
    /// <summary>
    /// 名称。
@@ -28,20 +28,30 @@ public class LivScanAction(IStationHardware hardware) : BaseAction
    /// <returns>表示异步操作完成的任务。</returns>
    public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
-      //using var devices = await hardware.AcquireAsync(context,
-      //   new[] { new StationDeviceRequest(StationDeviceKinds.SourceMeter | StationDeviceKinds.OpticalSwitch | StationDeviceKinds.MotionController, StationDeviceKeys.SourceMeter) }, cancellationToken);
-      //var sourceMeter = devices.GetSourceMeter(StationDeviceKeys.SourceMeter);
-      //context.Log($"LIV 已取得当前工位源表，通道：{string.Join(", ", sourceMeter.Channels.Select(c => c.Name))}。" +
-      //            "当前仅完成设备访问，尚未执行 LIV 扫描算法。");
-      //// 在这个 using 作用域内实现扫描；长循环检查暂停及取消，异常时也会释放设备使用权。
+      await context.WaitIfPausedAsync(cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
 
       var data = context.GetData<OperationRunData>();
+      var condition = data.Settings.GetLivCondition(Index);
+      var count = ScanCount(condition, Index);
       var slim = new LivSimulator(seed: 42);
-      var liv = slim.Generate(0, 500, 1);
+      var liv = slim.Generate(condition.StartCurrent, condition.StepCurrent, count);
       data.RecordCurrentCurves(liv.Select(p=>p.CurrentMa).ToArray(), [new OperationCurveChannel("voltage", liv.Select(p => p.VoltageV).ToArray()), new OperationCurveChannel("po", liv.Select(p => p.PowerMw).ToArray()),
       new OperationCurveChannel("im",liv.Select(p=>p.MonitorMw).ToArray()),new OperationCurveChannel("se",liv.Select(p=>p.SeWa).ToArray()),new OperationCurveChannel("rd",liv.Select(p=>p.RdOhm).ToArray())]);
       data.RecordLivResult(new LivScanResult { Ith = slim.IthMa });
+   }
+
+   internal static int ScanCount(LivCondition condition, int index)
+   {
+      var intervals = (condition.EndCurrent - condition.StartCurrent) / condition.StepCurrent;
+      if (condition.StartCurrent < 0 || condition.StepCurrent <= 0 || !double.IsFinite(intervals)
+          || intervals < 0 || intervals >= 100_000)
+         throw new InvalidOperationException($"LIV {index} 的电流范围或步进无效，演示扫描最多支持 100,000 点。");
+      var rounded = Math.Round(intervals);
+      var whole = Math.Abs(intervals - rounded) <= 1e-9 ? rounded : Math.Floor(intervals);
+      if (whole >= 100_000)
+         throw new InvalidOperationException($"LIV {index} 的演示扫描最多支持 100,000 点。");
+      return (int)whole + 1;
    }
 }
 
@@ -72,14 +82,14 @@ public sealed class LivSimulator(int? seed = null)
 
    private readonly Random _rng = seed.HasValue ? new Random(seed.Value) : new Random();
 
-   public List<LivPoint> Generate(double startMa = 0, double stopMa = 500, double stepMa = 1)
+   internal List<LivPoint> Generate(double startMa, double stepMa, int count)
    {
-      if (stepMa <= 0) throw new ArgumentOutOfRangeException(nameof(stepMa));
-      var pts = new List<LivPoint>();
+      var pts = new List<LivPoint>(count);
 
       // 1) 理想模型
-      for (double i = startMa; i <= stopMa + 1e-9; i += stepMa)
+      for (var index = 0; index < count; index++)
       {
+         var i = startMa + index * stepMa;
          // 电压：二极管开启拐点 + 串联电阻压降
          double v = VOnV * (1 - Math.Exp(-i / 2.0)) + RsOhm * i / 1000.0;
 
@@ -106,7 +116,7 @@ public sealed class LivSimulator(int? seed = null)
       }
 
       // 2) 中心差分求 SE(W/A) 和 Rd(Ω)，用无噪声数据保证曲线平滑
-      int w = Math.Max(1, (int)(2 / stepMa)); // ±2mA 窗口
+      int w = (int)Math.Clamp(2 / stepMa, 1, count); // ±2mA 窗口
       for (int k = 0; k < pts.Count; k++)
       {
          int a = Math.Max(k - w, 0);

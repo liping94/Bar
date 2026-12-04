@@ -21,28 +21,36 @@ namespace BarChip.View.ViewModels;
 public sealed partial class SoaConditionViewModel : StationPageViewModel
 {
     private readonly HardwareService _hardware;
-    // 保留尚未输入完成的文本，随工位切换恢复。移除工位后草稿随配置释放。
-    private readonly ConditionalWeakTable<StationCondition, SoaEditorViewModel> _editors = new();
+    // 切换条件时保留尚未输入完成的文本。删除条件后草稿随配置释放。
+    private readonly ConditionalWeakTable<SoaCondition, SoaEditorViewModel> _editors = new();
 
     public SoaConditionViewModel(AppContext context, HardwareService hardware) : base(context)
     {
         _hardware = hardware;
+        ConditionList = new("SOA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged);
         context.BindHardware(hardware);
         WeakEventManager<HardwareService, EventArgs>.AddHandler(hardware, nameof(hardware.CatalogChanged), OnCatalogChanged);
         WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
             nameof(context.StationConfigurationChanged), OnStationConfigurationChanged);
     }
 
+    public TestConditionListViewModel<SoaCondition> ConditionList { get; }
     public SoaEditorViewModel? Editor { get; private set => SetProperty(ref field, value); }
     public SoaPointViewModel? FocusPoint { get; private set => SetProperty(ref field, value); }
 
-    protected override void OnStationChanged(StationCondition? station)
+    protected override void OnStationChanged(StationCondition? station) => ConditionList.Load(station?.SoaConditions);
+
+    private void LoadCondition(SoaCondition? condition)
     {
         FocusPoint = null;
-        Editor = station is null ? null : _editors.GetValue(station,
-            item => new SoaEditorViewModel(item.SoaCondition, () => Context.NotifyStationConfigurationChanged(item.Id)));
+        Editor = condition is null ? null : _editors.GetValue(condition, item => new SoaEditorViewModel(item, NotifyChanged));
         AddPointCommand.NotifyCanExecuteChanged();
         RefreshRanges();
+    }
+
+    private void NotifyChanged()
+    {
+        if (Station is { } station) Context.NotifyStationConfigurationChanged(station.Id);
     }
 
     private bool CanAddPoint() => Editor?.Settings.NextPointIndex is > 0 and < int.MaxValue;
@@ -113,8 +121,8 @@ public sealed class SoaEditorViewModel : LocalizedBindableBase
         PulsePeriod = Number("UiPulseScanPeriod", "μs", () => settings.PulsePeriod, value => settings.PulsePeriod = value,
             () => PulseWidth.Number is { } width && settings.PulsePeriod < width ? "SoaPeriodAtLeastWidth" : null, positive: true);
         LdCurrent = Number("UiLDCurrent", "mA", () => settings.LdCurrent, value => settings.LdCurrent = value);
-        EaVoltage = Number("SoaEaVoltage", "V", () => settings.EaVoltage, value => settings.EaVoltage = value, signed: true);
-        _scanFields = [Start, End, Step, ContinuousPeriod, PulseWidth, PulsePeriod, LdCurrent, EaVoltage];
+        EaBias = new(settings.EaBias, "SoaEaBias", changed);
+        _scanFields = [Start, End, Step, ContinuousPeriod, PulseWidth, PulsePeriod, LdCurrent];
 
         Calculations =
         [
@@ -135,7 +143,7 @@ public sealed class SoaEditorViewModel : LocalizedBindableBase
     public SoaNumberField PulseWidth { get; }
     public SoaNumberField PulsePeriod { get; }
     public SoaNumberField LdCurrent { get; }
-    public SoaNumberField EaVoltage { get; }
+    public BiasEditorViewModel EaBias { get; }
     public IReadOnlyList<SoaCalculationViewModel> Calculations { get; }
     public ReadOnlyObservableCollection<SoaPointViewModel> Points { get; }
     public SoaSweepPreview? Sweep { get; private set => SetProperty(ref field, value); }
@@ -168,13 +176,6 @@ public sealed class SoaEditorViewModel : LocalizedBindableBase
         }
     }
     public bool IsPulse => TimingMode == LivTimingMode.Pulse;
-
-    public IReadOnlyList<SoaOption<bool>> EaModes { get; } = [new(false, "SoaFloating"), new(true, "SoaBiased")];
-    public bool EaBiased
-    {
-        get => Settings.EaBiased;
-        set { if (Settings.EaBiased != value) { Settings.EaBiased = value; ScanChanged(nameof(EaBiased)); } }
-    }
 
     public IReadOnlyList<InstrumentRange> CurrentRanges { get; private set; } = [];
     public bool HasRanges => CurrentRanges.Count > 0;

@@ -1,6 +1,6 @@
 # Vf 电压测量点接入说明
 
-Vf 是[计量点工作台](计量点工作台说明.md)中的一个计量类别。当前型号按工位保存 `MeteringCondition.Items`，Vf 点位于 `Type == DataType.Vf` 的条目的 `ConditionItems` 中。来源目录使用稳定标识 `vf` 读取这组点，供分档、合格条件、运行点计划和 CSV 使用。
+Vf 是[计量点工作台](计量点工作台说明.md)中的一个计量类别。每组 LIV 条件保存自己的 `Metering.Items`，Vf 点位于 `Type == DataType.Vf` 的类别中。工位通过 `LivVfPoints` 汇总各组的 Vf 配置点，来源标识为 `vf`。
 
 实际电压计算、曲线插值及 Ith 修正由业务 Action 实现。本文说明怎样从一次扫描的结果按配置点提交电压。
 
@@ -10,7 +10,7 @@ Vf 是[计量点工作台](计量点工作台说明.md)中的一个计量类别�
 
 | 数据 | 保存位置 | 内容 |
 | --- | --- | --- |
-| Vf 配置点 | `StationCondition.MeteringCondition?.Find(DataType.Vf)?.ConditionItems` | 名称、指定电流或功率、Ith 选项、`PointId` |
+| Vf 配置点 | `liv.Metering.Find(DataType.Vf)?.ConditionItems` | 名称、指定电流或功率、Ith 选项、`PointId` |
 | Vf 测量结果 | `ResultItem.VfPoints` | 实际电压、对应配置点的 `PointId` |
 
 两者通过相同的 `PointId` 关联：
@@ -46,15 +46,17 @@ Voltage = 1.85 V
 
 ```text
 StationCondition
-└─ MeteringCondition
-   └─ Items
-      └─ ConditionItem (Type = Vf)
-         └─ ConditionItems
-            ├─ SingleConditionWithIth（指定电流）
-            └─ CustomConditionItem（指定功率）
+└─ LivConditions
+   └─ LivCondition
+      └─ Metering
+         └─ Items
+            └─ ConditionItem (Type = Vf)
+               └─ ConditionItems
+                  ├─ SingleConditionWithIth（指定电流）
+                  └─ CustomConditionItem（指定功率）
 ```
 
-编辑时通过 `GetOrCreateCondition(DataType.Vf, title)` 获取类别，读取时通过 `MeteringCondition?.Find(DataType.Vf)` 查询。找不到类别时，运行点计划中的 `vf` 来源为空。
+编辑时通过 `GetOrCreateCondition(DataType.Vf, title)` 获取类别，读取时通过 `liv.Metering.Find(DataType.Vf)` 查询。缺少 Vf 类别的条件组不会向工位级目录添加点。
 
 ## 四、步骤 1：定义 Vf 结果点
 
@@ -74,15 +76,14 @@ public sealed class VfPoint : ResultPointBase
     /// <summary>
     /// 电压，单位为 V；null 表示尚无有效结果。
     /// </summary>
-    [Grade("电压", Id = "voltage", Unit = "V")]
-    [CsvTemplateField("Vf", Id = "voltage", DisplayName = "电压", Unit = "V")]
+    [DataField("voltage", "电压", Unit = "V", CsvHeader = "Vf")]
     public double? Voltage { get; set; }
 }
 ```
 
 继承的 `ResultPointBase` 已经提供 `PointId`，不要重复声明，也不要给结果点的身份添加 `Guid.NewGuid()` 初始化。
 
-`Voltage` 使用可空数值类型：`null` 表示缺测，`0` 表示实际得到零。`Grade` 声明可以参与判断的指标，`CsvTemplateField` 声明可以在 CSV 模板中选择的字段及默认导出名称。
+`Voltage` 使用可空数值类型：`null` 表示缺测，`0` 表示实际得到零。`DataField` 同时提供电压的规则指标和显示、导出定义。
 
 ## 五、步骤 2：在 ResultItem 声明集合
 
@@ -92,7 +93,7 @@ public sealed class VfPoint : ResultPointBase
 /// <summary>
 /// 当前芯片在各个 Vf 配置点上的电压结果。
 /// </summary>
-[Grade("Vf电压", Id = VfPoint.SourceId)]
+[ResultCollection(VfPoint.SourceId, "Vf电压")]
 [NotMapped, JsonIgnore]
 public List<VfPoint> VfPoints { get; set; } = [];
 ```
@@ -101,10 +102,10 @@ public List<VfPoint> VfPoints { get; set; } = [];
 
 | 声明 | 作用 |
 | --- | --- |
-| 集合的 `Grade.Id = VfPoint.SourceId` | Vf 结果集合的稳定身份 |
-| 指标的 `Grade.Id = "voltage"` | 集合内部电压指标的稳定身份 |
+| 集合的 `ResultCollection(VfPoint.SourceId, "Vf电压")` | Vf 结果集合的稳定身份 |
+| 指标的 `DataField.Id` 为 `voltage` | 集合内部电压指标的稳定身份 |
 | `NotMapped, JsonIgnore` | 通过现有 `MeasurementData` 保存集合 |
-| `CsvTemplateField("Vf")` | 声明可导出字段及默认名称 |
+| `DataField.CsvHeader` 为 `Vf` | 声明可导出字段及默认名称 |
 
 不要给 `VfPoints` 添加独立的 `JsonColumn`。现有 `MeasurementPayload` 会发现它，并把结果放入固定的 `MeasurementData` JSON 列。
 
@@ -112,15 +113,15 @@ public List<VfPoint> VfPoints { get; set; } = [];
 
 ## 六、声明 Vf 点来源
 
-在 `StationTestSettings.MeteringCondition` 上用 `[PointSource(VfPoint.SourceId, DataType.Vf)]` 将结果集合 `vf` 关联到计量组。来源目录按 `DataType.Vf` 查找对应的 `ConditionItem`，读取其中的 `ConditionItems`。
+`StationTestSettings.LivVfPoints` 汇总各组的 Vf 类别，并声明 `[PointSource(VfPoint.SourceId, IsComputed = true)]`。分档、合格条件和 CSV 通过点 ID 关联结果。
 
 ## 七、计量点工作台编辑 Vf
 
-`MeteringConditionViewModel` 把当前工位 Vf 类别传给 `VoltageMeteringViewModel`。添加、删除、修改和调整顺序都直接操作该类别的点集合。指定电流点沿用 Ith 选项，指定功率点使用单值条件。
+`MeteringConditionViewModel` 把当前 LIV 条件的 Vf 类别传给 `VoltageMeteringViewModel`。添加、删除、修改和调整顺序都直接操作该类别的点集合。指定电流点沿用 Ith 选项，指定功率点使用单值条件。
 
 ### 此时先验证页面
 
-完成结果、来源和卡片绑定后再启动程序，避免新增 Grade 集合还没有来源声明时触发来源校验。
+完成结果、来源和卡片绑定后再启动程序，避免新增结果集合还没有来源声明时触发来源校验。
 
 在电压卡片中添加：
 
@@ -136,13 +137,13 @@ Vf1：指定功率 5 mW
 完整的候选目录生成过程如下：
 
 ```text
-ResultItem.VfPoints 上的 Grade
+ResultItem.VfPoints 上的 ResultCollection
     提供集合身份 vf 和名称 Vf电压
          +
-VfPoint.Voltage 上的 Grade
+VfPoint.Voltage 上的 DataField
     提供指标身份 voltage 和单位 V
          +
-MeteringCondition 中 Vf 类别的 ConditionItems
+当前 LIV 条件 Metering 中 Vf 类别的 ConditionItems
     提供配置点身份、名称和条件
          ↓
 StationMeasurementCatalogue
@@ -343,20 +344,14 @@ Voltage
 比较规则范围
 ```
 
-现有扩展方法可直接使用。在 Action 中按需要读取判定明细：
+生产执行器在单颗 Chip 正常完成后自动判定。流程中要提前取得明细时，可在完成测量后用当前运行数据调用：
 
 ```csharp
-var settings = context.GetStationSettings<IResultEvaluationSettings>();
-
-var qualification = data.Result.EvaluateQualification(settings);
-var grades = data.Result.EvaluateGrades(settings);
-
-data.RecordEvaluation(qualification, grades);
+data.EvaluateResult(cancellationToken);
+var qualification = data.Qualification;
 ```
 
-调用代码需要 `using BarChip.Common.Models;`，并且 `data` 为当前 `OperationRunData`。脚本使用同样入口时，将现有脚本上下文的名称代入。
-
-正常生产执行器已经在单颗 Chip 的所有动作完成后执行判定。只有需要提前计算明细时，才在自定义 Action 中额外调用上述方法。
+脚本使用 `Run.EvaluateResult(CancellationToken)`，通过 `Run.Qualification` 或 `Run.Grades` 读取明细。
 
 | 功能 | 范围或行为 |
 | --- | --- |
@@ -371,7 +366,7 @@ data.RecordEvaluation(qualification, grades);
 
 ## 十二、型号复制
 
-复制“计量条件”时，Vf 随 `MeteringCondition` 一起复制。复制“测量点条件”或依赖它的判断规则与 CSV 模板时，点来源目录从计量条件中复制 `DataType.Vf` 的类别并保留 `PointId`。同时选择两项时，同一类别只进入目标工位一次。
+复制计划时，Vf 随 LIV 条件复制并保留 `PointId`，供判断规则与 CSV 模板继续引用。在同一工位复制一组 LIV 条件时，所有 Vf 点使用新的 `PointId`。
 
 ## 十三、快照、存储和 CSV
 
@@ -404,11 +399,11 @@ var snapshot = data.Result.Snapshot();
 
 ### 3. CSV
 
-模板通过 `ResultExportMetadata` 发现带 `CsvTemplateField` 的字段，从该特性取得字段 Id `voltage`、说明“电压”、单位 `V` 和默认导出名称 `Vf`。集合 `vf` 只用于定位测量点，不作为表头前缀；例如第一个点输出 `N_Vf0_条件`。仅有 `Grade` 的属性不成为导出选项；只有 `CsvTemplateField` 的字符串或日期属性也能导出。
+模板通过 `ResultMetadata` 读取 `VfPoint.Voltage` 的 `voltage`、名称“电压”、单位 `V` 和默认表头 `Vf`。集合 `vf` 与点身份用于定位结果，表头仍按模板设置组合，例如 `N_Vf0_条件`。
 
 之后需要在模板页面选择相应指标和点位并保存模板。指标自动进入目录，不代表已保存模板会自动增加输出列。
 
-生产 CSV 使用任务启动时冻结的型号模板和测点配置。给 Vf 结果增加 CSV 字段时，在属性上标注 `[CsvTemplateField]`，并在测量代码给它赋值。详见 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
+生产 CSV 使用任务启动时冻结的型号模板和测点配置。给 Vf 结果增加字段时，在属性上标注 `[DataField]`，并在测量代码给它赋值。详见 [CSV 文件模板说明](../FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 
 ## 十四、步骤 8：按顺序验证
 
@@ -451,13 +446,13 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 
 ### 1. 只有 Vf电压分组，没有配置点
 
-检查 `station.MeteringCondition?.Find(DataType.Vf)?.ConditionItems.Count`，确认计量点工作台的 Vf 类别含有所需的点。
+检查 `liv.Metering.Find(DataType.Vf)?.ConditionItems.Count`，确认计量点工作台的 Vf 类别含有所需的点。
 
 来源为空或点集合为空时，没有点候选是正常现象。默认初始化条件容器不会自动创建测试点。
 
 ### 2. 提示结果集合缺少配置来源
 
-检查集合的 `Grade.Id = VfPoint.SourceId` 与 `StationTestSettings.MeteringCondition` 上的 `PointSource(VfPoint.SourceId, DataType.Vf)` 是否一致。
+检查集合的 `ResultCollection(VfPoint.SourceId, "Vf电压")` 与 `StationTestSettings.LivVfPoints` 上的 `PointSource(VfPoint.SourceId, IsComputed = true)` 是否一致。
 
 ### 3. 页面可以选择，判断时没有结果
 
@@ -483,13 +478,13 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 
 ### 8. 只复制计量条件后 Vf 丢失
 
-检查源型号的 `MeteringCondition.Items` 是否保存了 Vf 类别。它随计量条件整组复制。
+检查源型号对应条件的 `LivCondition.Metering.Items` 是否保存了 Vf 类别。它随计量条件整组复制。
 
 ## 十六、维护和后续扩展
 
 ### 1. 给现有 Vf 点增加指标
 
-在 `VfPoint` 中增加带稳定 `Grade.Id` 的数值属性，并在业务结果对象中赋值。现有配置来源可以继续复用，一般不需要改公共目录、判断服务或快照服务。
+在 `VfPoint` 中增加带稳定 `DataField.Id` 的数值属性，并在业务结果对象中赋值。现有配置来源可以继续复用，一般不需要改公共目录、判断服务或快照服务。
 
 新增指标会增加每个配置点下的候选指标数量，不会增加配置点数量。
 
@@ -498,7 +493,7 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 沿用相同接入顺序：
 
 1. 定义继承 ResultPointBase 的结果类型。
-2. 用 Grade 声明结果指标。
+2. 用 `[DataField]` 声明结果指标。
 3. 在 ResultItem 声明集合及稳定集合 Id。
 4. 将对应配置集合通过 PointSource 暴露给工位来源目录。
 5. 让业务页面与来源目录读取同一份配置。
@@ -506,7 +501,7 @@ dotnet build D:\git\Bar\BarChip.App\BarChip.App.csproj
 7. 补齐其业务配置模块的复制处理。
 8. 验证候选数量、身份关联、判断和存储。
 
-若第二个结果集合共用已有来源，可显式指定集合的 `Grade.Source`。集合 Id 与来源 Id 此时可以不同，具体示例见 [从零接入测量集合](分档扩展与集合来源接入说明.md)。
+若第二个结果集合共用已有来源，可显式指定集合的 `ResultCollection.Source`。集合 Id 与来源 Id 此时可以不同，具体示例见 [从零接入测量集合](分档扩展与集合来源接入说明.md)。
 
 ### 3. 文档维护约定
 

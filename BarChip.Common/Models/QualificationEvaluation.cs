@@ -100,7 +100,7 @@ public sealed class QualificationRuleDefinition
         if (ruleNumber < 1) throw new ArgumentOutOfRangeException(nameof(ruleNumber));
         if (!double.IsFinite(min) || !double.IsFinite(max) || min > max)
             throw new ArgumentException("合格范围必须为有限数值，并满足 Min ≤ Max。");
-        GradeMetadata.ValidateTarget(target);
+        ResultMetadata.ValidateTarget(target);
         RuleNumber = ruleNumber; Target = target; DisplayName = displayName; Min = min; Max = max;
     }
     /// <summary>
@@ -111,7 +111,7 @@ public sealed class QualificationRuleDefinition
     public QualificationMatchResult Evaluate(ResultItem result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        if (!GradeMetadata.TryRead(result, Target, out var value, out var error))
+        if (!ResultMetadata.TryRead(result, Target, out var value, out var error))
             return new(RuleNumber, Target, DisplayName, Min, Max, null, QualificationStatus.InvalidResult, error);
         var passed = value >= Min && value <= Max;
         return new(RuleNumber, Target, DisplayName, Min, Max, value,

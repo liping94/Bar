@@ -12,22 +12,22 @@ public sealed class TemperatureCondition : ObservableConfiguration
     /// <summary>
     /// 温度控制模式。
     /// </summary>
-    [CsvTemplateField("UiTemperatureMode", Id = "Mode")]
+    [DataField("Mode", "UiTemperatureMode")]
     public TemperatureControlMode Mode { get; set => SetProperty(ref field, value); }
     /// <summary>
     /// 目标温度。
     /// </summary>
-    [CsvTemplateField("UiTargetTemperature", Id = "TargetTemperature", Unit = "°C")]
+    [DataField("TargetTemperature", "UiTargetTemperature", Unit = "°C")]
     public double? TargetTemperature { get; set => SetProperty(ref field, value); } = 25;
     /// <summary>
     /// 相对目标温度的下限偏差，单位 ℃。
     /// </summary>
-    [CsvTemplateField("UiTemperatureLowerTolerance", Id = "LowerTolerance", Unit = "°C")]
+    [DataField("LowerTolerance", "UiTemperatureLowerTolerance", Unit = "°C")]
     public double? LowerTolerance { get; set => SetProperty(ref field, value); } = -1;
     /// <summary>
     /// 相对目标温度的上限偏差，单位 ℃。
     /// </summary>
-    [CsvTemplateField("UiTemperatureUpperTolerance", Id = "UpperTolerance", Unit = "°C")]
+    [DataField("UpperTolerance", "UiTemperatureUpperTolerance", Unit = "°C")]
     public double? UpperTolerance { get; set => SetProperty(ref field, value); } = 1;
     /// <summary>
     /// 是否启用温度控制。

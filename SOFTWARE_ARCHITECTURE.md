@@ -37,17 +37,21 @@ flowchart TB
 ```mermaid
 flowchart LR
     Model[型号与工位配置] --> Snapshot[捕获运行快照]
-    Snapshot --> Validate[流程与设备引用校验]
-    Validate --> Build[生成 StationDefinition]
+    Snapshot --> Plan[PrepareStation 准备工位点位和规则]
+    Plan --> Preflight[总流程预检放行]
+    Preflight --> Build[每根 Bar 创建 OperationRunData 和运行器]
     Build --> Runner[ProcessRunner 顺序执行]
-    Runner --> Lease[按工位键申请设备租约]
-    Lease --> Action[执行 Action 或脚本]
-    Action --> Data[OperationRunData]
+    Runner --> Action[执行 Action 或脚本]
+    Action --> Lease[按需申请设备租约]
+    Action --> Data[测量结果与曲线]
     Data --> Curves[曲线更新快照]
-    Data --> Results[芯片结果快照]
+    Data --> Results[逐颗评价并捕获结果]
     Curves --> UI[生产页图表与对比]
     Results --> Stats[SQLite 轮次、逐工位结果与良率]
+    Stats --> Report[完整 Bar 按流程请求生成 CSV]
 ```
+
+同一生产任务的各根 Bar 复用工位快照、点计划和规则。`OperationRunData.Settings` 读取冻结的工位条件，硬件租约读取同一快照中的设备绑定。脚本可用 `Run.Settings`、`Run.CurrentPoint`、`Run.Result` 和 `AcquireDevicesAsync` 访问当前执行所需的数据和设备。详见 [运行参数接入说明](BarChip.Flow/运行参数接入说明.md)。
 
 流程图支持条件、异常分支和汇合，执行时选择一条路线；画布位置不决定顺序。禁用节点统一跳过。暂停与停止由动作协作响应。设备租约在使用结束时释放，不依赖结束节点必然执行。
 
@@ -85,6 +89,8 @@ flowchart LR
 ```
 
 模板保存每列的字段身份和表头规则。预览与导出共用取值、格式及转义逻辑。生产任务启动时按冻结的工位参数生成表头，整根 Bar 完整成功后使用本轮 Chip 结果导出。结果列表也保留固定格式导出入口。
+
+`[DataField]` 声明公共信息、工位条件和实测属性的字段 ID、显示名称、单位和可选 CSV 表头。实测属性的同一声明供生产结果列使用，数值默认也进入合格和分档候选。逐点结果通过 `[ResultCollection]`、`[PointSource]` 和 `PointId` 关联配置点。新增字段的代码示例见 [分档、合格性与 CSV 字段接入](manual/编程手册/09-分档合格与CSV字段接入.md)。
 
 ## 配置和数据边界
 

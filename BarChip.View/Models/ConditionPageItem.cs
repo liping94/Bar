@@ -1,4 +1,4 @@
-﻿namespace BarChip.View.Models;
+namespace BarChip.View.Models;
 
 public class ConditionPageItem
 {

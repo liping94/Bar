@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using Condition = BarChip.Common.Models.Conditions.Condition;
 
 namespace BarChip.View.Services.Evaluation;
@@ -27,6 +28,21 @@ public sealed class PointSourceObserver : IDisposable
     {
         Detach();
         Add(_station);
+        // Vf 来源汇总各组 LIV 条件，观察实际的类别和条目，不订阅临时数组。
+        if (_station is StationTestSettings settings)
+        {
+            AddCollection(settings.LivConditions);
+            foreach (var condition in settings.LivConditions)
+            {
+                Add(condition);
+                Add(condition.Metering);
+                AddCollection(condition.Metering.Items);
+                if (condition.Metering.Find(DataType.Vf) is not { } vf) continue;
+                Add(vf);
+                AddCollection(vf.ConditionItems);
+                foreach (var point in vf.ConditionItems) Add(point);
+            }
+        }
         foreach (var source in _sources)
         {
             // 计算来源由工位属性通知，临时集合和点无需单独订阅。
@@ -59,7 +75,9 @@ public sealed class PointSourceObserver : IDisposable
     private void PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (ReferenceEquals(sender, _station) && !string.IsNullOrEmpty(e.PropertyName)
+            && e.PropertyName != nameof(StationTestSettings.LivConditions)
             && _sources.All(s => s.Property.Name != e.PropertyName)) return;
+        if (sender is LivCondition && e.PropertyName != nameof(LivCondition.Metering)) return;
         Refresh();
     }
     private void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => Refresh();

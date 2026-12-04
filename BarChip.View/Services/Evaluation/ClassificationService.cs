@@ -22,7 +22,7 @@ public sealed record GradeMetricDefinition(GradeMetricTarget Target, string Prop
     /// <summary>
     /// 用于查找或绑定的键。
     /// </summary>
-    public string Key => GradeMetadata.Key(Target);
+    public string Key => ResultMetadata.Key(Target);
 }
 
 /// <summary>

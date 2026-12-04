@@ -116,8 +116,8 @@
     <DataTemplate x:Key="SoaNumberRow">
         <Grid Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="94" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="118" />
+                <ColumnDefinition Width="*" MaxWidth="170" />
                 <ColumnDefinition Width="30" />
             </Grid.ColumnDefinitions>
             <TextBlock

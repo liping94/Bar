@@ -17,7 +17,7 @@ public static class MeasurementPayload
         protected override JsonProperty CreateProperty(MemberInfo member, MemberSerialization serialization)
         {
             var property = base.CreateProperty(member, serialization);
-            if (member.GetCustomAttribute<GradeAttribute>() is { } grade) property.PropertyName = grade.Id;
+            if (member.GetCustomAttribute<DataFieldAttribute>() is { } field) property.PropertyName = field.Id;
             else if (member.Name == nameof(ResultPointBase.PointId)) property.PropertyName = "pointId";
             return property;
         }
@@ -31,7 +31,7 @@ public static class MeasurementPayload
     public static Dictionary<string, JArray> Capture(ResultItem result)
     {
         var serializer = Serializer();
-        var payload = GradeMetadata.Collections(typeof(ResultItem)).ToDictionary(c => c.Id,
+        var payload = ResultMetadata.Collections(typeof(ResultItem)).ToDictionary(c => c.Id,
             c => c.Read(result) is { } value ? JArray.FromObject(value, serializer) : new JArray());
         if (result.Qualification is { } qualification)
             payload.Add(QualificationKey, JArray.FromObject(qualification.Items, serializer));
@@ -41,7 +41,7 @@ public static class MeasurementPayload
     public static void Restore(ResultItem result, Dictionary<string, JArray> payload)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        var collections = GradeMetadata.Collections(typeof(ResultItem));
+        var collections = ResultMetadata.Collections(typeof(ResultItem));
         if (payload.Keys.Any(id => id != QualificationKey && collections.All(c => c.Id != id)))
             throw new InvalidDataException("测量载荷包含未声明的集合。");
         // 所有集合先解析验证，成功后一次性替换，避免读取失败留下部分结果。

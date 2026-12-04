@@ -40,9 +40,10 @@
             SelectedItem="{Binding CurrentPage,Mode=TwoWay}"
             Background="Transparent"
             BorderThickness="0"
-            Padding="0,0,0,12"
+            Padding="0,0,0,6"
             d:ItemsSource="{d:SampleData ItemCount=2}"
             ItemsSource="{Binding Items}"
+            ItemContainerStyle="{StaticResource ConditionPageTabItem}"
             VerticalAlignment="Center"
             ScrollViewer.HorizontalScrollBarVisibility="Auto"
             ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -52,10 +53,13 @@
                         Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <StaticResource
-                    ResourceKey="CommonParamListBoxItemStyle" />
-            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock
+                        Text="{loc:Display Value={Binding Title}}"
+                        Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
         </ListBox>
         <TextBlock
             Grid.Row="1"
@@ -69,7 +73,8 @@
         </TextBlock>
         <ContentControl
             Grid.Row="2"
-            Margin="0"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch"
             prism:RegionManager.RegionName="{x:Static constant:RegionConstant.ConditionRegion}" />
     </Grid>
 </UserControl>

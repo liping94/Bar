@@ -16,6 +16,7 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
     public int StationCount { get; private set; }
     public ModelCopyModule Available { get; private set; }
     public ModelCopyModule TemplateDependencies { get; private set; }
+    internal ModelCopyModule LivRequiredBy { get; private set; }
     internal bool GradeNeedsFlow { get; private set; }
     internal bool QualificationNeedsFlow { get; private set; }
     public IReadOnlyList<string> StationNames { get; private set; } = Array.Empty<string>();
@@ -33,6 +34,7 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
             ?? Language.LangService.Instance.Format("UiStation0", index + 1)).ToArray();
         Available = available;
         TemplateDependencies = package.TemplateDependencies;
+        LivRequiredBy = package.LivRequiredBy;
         GradeNeedsFlow = package.GradeNeedsFlow;
         QualificationNeedsFlow = package.QualificationNeedsFlow;
         IsLoaded = true;

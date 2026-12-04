@@ -9,6 +9,7 @@
     <Geometry x:Key="ConditionPulseIcon">M2,18 L6,18 6,5 12,5 12,18 17,18 17,5 22,5</Geometry>
     <Geometry x:Key="ConditionThresholdIcon">M3,3 L3,21 22,21 M5,18 L11,17 19,4 M11,13 L11,21</Geometry>
     <Geometry x:Key="ConditionSpectrumIcon">M3,3 L3,21 22,21 M5,18 C9,18 8,5 12,5 C16,5 15,18 21,18 M12,3 L12,8</Geometry>
+    <Geometry x:Key="ConditionPreviewIcon">M2,12 Q12,0 22,12 Q12,24 2,12 Z M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9</Geometry>
     <Style x:Key="ConditionSectionIcon" TargetType="Path" BasedOn="{StaticResource EaSectionIcon}"/>
     <Style x:Key="MeteringSectionIcon" TargetType="Path" BasedOn="{StaticResource ConditionSectionIcon}">
         <Setter Property="Data" Value="{StaticResource ConditionThresholdIcon}"/>

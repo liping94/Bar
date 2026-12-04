@@ -36,7 +36,6 @@ public class OsaScanAction : BaseAction
       var point = data.CurrentPoint ?? throw new InvalidOperationException("光谱测试需要当前测量点。");
       //参数获取示例
       var condition = point.Configuration<CustomConditionItem>();
-      var ith = data.Settings.MeteringCondition?.Find(DataType.Ith)?.ConditionItems;
 
       //var func = condition?.AddFunItem;
       //switch (func?.AddMode)

@@ -17,17 +17,20 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// </summary>
    /// <param name="context">应用型号与测试参数上下文。</param>
    /// <param name="hardware">硬件访问服务。</param>
-   public EaConditionViewModel(AppContext context, HardwareService? hardware = null) : base(context, hardware) => _context = context;
+   public EaConditionViewModel(AppContext context, HardwareService? hardware = null) : base(context, hardware)
+   {
+      _context = context;
+      ConditionList = new("EA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged);
+   }
+
+   public TestConditionListViewModel<EaCondition> ConditionList { get; }
+   public BiasEditorViewModel? SoaBias { get; private set => SetProperty(ref field, value); }
    private EaCondition? _observed;
    /// <summary>
    /// 配置参数。
    /// </summary>
-   public EaCondition? Parameters => Station?.EaCondition;
+   public EaCondition? Parameters => _observed;
    public EaPointListViewModel? PointList { get; private set => SetProperty(ref field, value); }
-   /// <summary>
-   /// 是否具有工位。
-   /// </summary>
-   public bool HasStation => Station is not null;
    protected override StationSourceRole GetSourceRole(SourceRangeRole role) => StationSourceRole.EaOutput;
    protected override IReadOnlyList<SourceRangeRole> UsedRoles => [SourceRangeRole.Current];
    /// <summary>
@@ -51,21 +54,23 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// 在工位切换后加载该工位的配置。
    /// </summary>
    /// <param name="station">工位。</param>
-   protected override void OnStationChanged(StationCondition? station)
+   protected override void OnStationChanged(StationCondition? station) => ConditionList.Load(station?.EaConditions);
+
+   private void LoadCondition(EaCondition? condition)
    {
+      var station = Station;
       if (_observed is not null)
          PropertyChangedEventManager.RemoveHandler(_observed, ParametersChanged, "");
-      if (station is not null) station.EaCondition ??= new EaCondition();
-      _observed = station?.EaCondition;
+      _observed = condition;
+      SoaBias = condition is null ? null : new(condition.SoaBias, "TestSoaBias", NotifyChanged);
       EaPointListViewModel? pointList = null;
       if (station is not null && _observed is { } parameters)
-         pointList = new EaPointListViewModel(parameters, () => _context.NotifyStationConfigurationChanged(station.Id),
+         pointList = new EaPointListViewModel(parameters, NotifyChanged,
             () => ReferenceEquals(PointList, pointList) && ReferenceEquals(Station, station));
       PointList = pointList;
       if (_observed is not null)
          PropertyChangedEventManager.AddHandler(_observed, ParametersChanged, "");
       RaisePropertyChanged(nameof(Parameters));
-      RaisePropertyChanged(nameof(HasStation));
       RefreshSourceRanges();
    }
 
@@ -76,8 +81,13 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// <param name="e">事件参数。</param>
    private void ParametersChanged(object? sender, PropertyChangedEventArgs e)
    {
-      if (_context.IsSynchronizingSourceRanges) return;
-      if (Station is { } station && e.PropertyName is not (nameof(EaCondition.IsPulse) or nameof(EaCondition.IsContinuous)))
+      if (e.PropertyName is not (nameof(EaCondition.IsPulse) or nameof(EaCondition.IsContinuous)))
+         NotifyChanged();
+   }
+
+   private void NotifyChanged()
+   {
+      if (Station is { } station && !_context.IsSynchronizingSourceRanges)
          _context.NotifyStationConfigurationChanged(station.Id);
    }
 }

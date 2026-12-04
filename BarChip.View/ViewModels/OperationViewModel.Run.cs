@@ -249,6 +249,11 @@ public partial class OperationViewModel
       {
          // 同一次任务的预检、各工位及生产记录共用这份机台设置。
          common.MachineTestSettings = await _context.MachineTestSettingsStore.ReadAsync(job.Cancellation.Token);
+         var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
+         // 预检前为每个工位准备一次点位和判定计划，后续各根 Bar 直接复用。
+         var stationPlans = await Task.Run(() => snapshots
+            .ToDictionary(snapshot => snapshot.Id, snapshot => execution.PrepareStation(snapshot, job.Cancellation.Token)),
+            job.Cancellation.Token);
          var configurationJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
          {
             Conditions = common,
@@ -260,16 +265,6 @@ public partial class OperationViewModel
          var csvTemplate = usesCsv
             ? await LoadCsvTemplateAsync(common, snapshots.Select(station => station.Id).ToHashSet(), job.Cancellation.Token)
             : null;
-         var execution = await _execution.GetAsync().WaitAsync(job.Cancellation.Token);
-         // 所有工位的参数均在任何设备动作和记录重置之前验证；各根 Bar 创建运行数据时再独立深复制。
-         await Task.Run(() =>
-         {
-            foreach (var snapshot in snapshots)
-            {
-               execution.Validate(snapshot, job.Cancellation.Token);
-               snapshot.Validate();
-            }
-         }, job.Cancellation.Token);
          var stationIds = stations.Select(s => s.Id).ToArray();
          if (materialController is not null) session.ValidateSequential(stationIds);
          job.Cancellation.Token.ThrowIfCancellationRequested();
@@ -307,7 +302,7 @@ public partial class OperationViewModel
          var chartImageTargets = snapshots.ToDictionary(snapshot => snapshot.Id, snapshot =>
          {
             var (library, catalog) = plotConfiguration[snapshot.Id];
-            return OperationChartInstances.CreateTargets(snapshot, library.Types, catalog);
+            return OperationChartInstances.CreateTargets(snapshot, library.Types, catalog, stationPlans[snapshot.Id].Points);
          });
          var orderedBars = bars.OrderBy(bar => bar.SlotNumber).ToArray();
          if (materialController is null)
@@ -403,14 +398,13 @@ public partial class OperationViewModel
                      station.ResetChartPreview();
                      station.SetChartConfigurationSnapshot(true);
                      job.ActiveBars[station.Id] = bar; NotifyState();
-                     var data = new OperationRunData(station.Id, bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
-                        PointSourceCatalogue.Capture(snapshots[i]), snapshots[i])
+                     var data = new OperationRunData(stationPlans[station.Id], bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount)
                      {
                         TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
                         MagazinePosition = bar.MagazinePosition,
                         ChartImageExporter = new OperationChartImageExporter(plotConfiguration[station.Id].Library.Types),
                         ChartImageTargets = chartImageTargets[station.Id],
-                        Product = common.OperationCondition.Product, Batch = common.OperationCondition.Batch, Wafer = common.OperationCondition.Wafer
+                        Wafer = csvFileInfo.Wafer
                      };
                      previewData = data;
                      var latestStep = "";
@@ -445,7 +439,7 @@ public partial class OperationViewModel
                         await pendingMeasurements.Writer.WriteAsync(m).ConfigureAwait(false);
                      }
                      var scope = session.CreateScope(station.Id);
-                     var runner = await Task.Run(() => execution.CreateRunner(snapshots[i], common, progress, logger, records,
+                     var runner = await Task.Run(() => execution.CreateRunner(data, common, progress, logger, records,
                         token, scope, Commit));
                      job.Runners[station.Id] = runner;
                      // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。

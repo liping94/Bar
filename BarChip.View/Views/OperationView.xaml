@@ -921,14 +921,30 @@
                 x:Name="TestSelectors"
                 VerticalAlignment="Center">
                 <WrapPanel.Resources>
-                    <Style TargetType="StackPanel" BasedOn="{StaticResource OperationSetupField}"/>
+                    <Style
+                        TargetType="StackPanel"
+                        BasedOn="{StaticResource OperationSetupField}" />
+                    <Style
+                        TargetType="TextBlock"
+                        BasedOn="{StaticResource Muted}">
+                        <Setter
+                            Property="Margin"
+                            Value="10,0 "/>
+                    </Style>
+                    <Style
+                        TargetType="TextBox"
+                        BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="Height" Value="30" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        <Setter Property="IsEnabled" Value="{Binding CanEdit}" />
+                        <Setter Property="MaxLength" Value="48" />
+                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    </Style>
                 </WrapPanel.Resources>
-                <StackPanel
-                    >
+                <StackPanel>
                     <TextBlock
-                        Text="{DynamicResource UiTestModel}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
+                        Text="{DynamicResource UiTestModel}" />
                     <Button
                         x:Name="TestModelSelector"
                         Style="{StaticResource ModelSelector}"
@@ -939,13 +955,8 @@
                         Content="{Binding ActiveModelName}"
                         Command="{Binding OpenModelDialogCommand}"
                         IsEnabled="{Binding CanOpenModels}" />
-                </StackPanel>
-                <StackPanel
-                   >
                     <TextBlock
-                        Text="{DynamicResource UiTestMode}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
+                        Text="{DynamicResource UiTestMode}" />
                     <ComboBox
                         x:Name="TestModeSelector"
                         Width="130"
@@ -956,6 +967,44 @@
                         SelectedValuePath="Value"
                         SelectedValue="{Binding Settings.Mode}"
                         IsEnabled="{Binding CanEdit}" />
+
+                    <TextBlock
+                        Text="{DynamicResource UiWafer}" />
+                    <TextBox
+                        Width="120"
+                        Text="{Binding Settings.Wafer, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock
+                        Text="{DynamicResource UiUnloadPosition}" />
+                    <TextBox
+                        Width="60"
+                        Text="{Binding Settings.UnloadPosition, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock
+                        Text="{DynamicResource UiWorkOrder}" />
+                    <TextBox
+                        Width="168"
+                        Text="{Binding Settings.WorkOrder, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock
+                        Text="{DynamicResource UiOperatorNo}" />
+                    <TextBox
+                        Width="88"
+                        Text="{Binding Settings.EmployeeNo, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock
+                        Text="{DynamicResource UiRecipe}" />
+                    <TextBox
+                        Width="118"
+                        Text="{Binding Settings.Recipe, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock
+                        Text="{DynamicResource UiUnloadMethod}" />
+                    <ComboBox
+                        Width="108"
+                        MinHeight="0"
+                        Height="30"
+                        ItemsSource="{Binding UnloadMethods}"
+                        ItemTemplate="{StaticResource LocalizedOptionTemplate}"
+                        SelectedItem="{Binding Settings.UnloadMethod}"
+                        IsEnabled="{Binding CanEdit}" />
                 </StackPanel>
                 <CheckBox
                     x:Name="RecordSimulationOption"
@@ -964,64 +1013,6 @@
                     Content="{DynamicResource UiRecordAsSimulation}"
                     IsChecked="{Binding RecordSimulation,Mode=TwoWay}"
                     IsEnabled="{Binding CanEdit}" />
-                <StackPanel
-                    >
-                    <TextBlock
-                        Text="{DynamicResource UiProduct}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
-                    <TextBox
-                        Width="145"
-                        MinHeight="0"
-                        Height="30"
-                        HorizontalContentAlignment="Center"
-                        Text="{Binding Settings.Product,UpdateSourceTrigger=PropertyChanged}"
-                        IsEnabled="{Binding CanEdit}"
-                        MaxLength="48"
-                        ToolTip="{Binding Settings.Product}" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock
-                        Text="{DynamicResource UiBatch}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
-                    <TextBox
-                        Width="165"
-                        MinHeight="0"
-                        Height="30"
-                        HorizontalContentAlignment="Center"
-                        Text="{Binding Settings.Batch,UpdateSourceTrigger=PropertyChanged}"
-                        IsEnabled="{Binding CanEdit}"
-                        MaxLength="48"
-                        ToolTip="{Binding Settings.Batch}" />
-                </StackPanel>
-                <StackPanel
-                    >
-                    <TextBlock
-                        Text="{DynamicResource UiWafer}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
-                    <TextBox
-                        Width="145"
-                        MinHeight="0"
-                        Height="30"
-                        HorizontalContentAlignment="Center"
-                        Text="{Binding Settings.Wafer,UpdateSourceTrigger=PropertyChanged}"
-                        IsEnabled="{Binding CanEdit}"
-                        MaxLength="48"
-                        ToolTip="{Binding Settings.Wafer}" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock
-                        Text="{DynamicResource UiOperator}"
-                        Style="{StaticResource Muted}"
-                        Margin="0,0,6,0" />
-                    <TextBlock
-                        Text="{Binding OperatorName}"
-                        MaxWidth="130"
-                        TextTrimming="CharacterEllipsis"
-                        VerticalAlignment="Center" />
-                </StackPanel>
             </WrapPanel>
         </Border>
         <Grid

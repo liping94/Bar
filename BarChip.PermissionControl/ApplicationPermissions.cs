@@ -48,7 +48,6 @@ public static class ApplicationPermissions
       new Group(Parameters, Language.LangService.Instance.GetValue("HpParams"), "TestSettingView", new[] {
          new Page(CommonParameters, Language.LangService.Instance.GetValue("TsvMenuOther"), "CommonTestSettingsView"),
          new Page(Parameters + ".Test", Language.LangService.Instance.GetValue("TsvMenuTest"), "TestConditionView"),
-         new Page(Parameters + ".Metering", Language.LangService.Instance.GetValue("TsvMenuMetering"), "MeteringConditionView"),
          new Page(Parameters + ".Spectral", Language.LangService.Instance.GetValue("TsvMenuSpectral"), "SpectralConditionView"),
          new Page(Parameters + ".Divergence", Language.LangService.Instance.GetValue("TsvMenuDivergence"), "DivergenceConditionView"),
          new Page(Parameters + ".Ea", Language.LangService.Instance.GetValue("TsvMenuEa"), "EaConditionView"),

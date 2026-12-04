@@ -129,11 +129,11 @@ var millisecondsPerNplc = 1000d / machine.LineFrequencyHz;
 var run = context.GetData<OperationRunData>();
 var station = run.Settings;
 
-var liv = station.LivCondition;
-var enabledEaScans = liv?.GetEnabledEaScans();
-var ea = station.EaCondition;
-var eaPoints = ea?.Points;
-var soa = station.SoaCondition;
+// 各索引来自对应节点的参数，从 1 开始。
+var liv = station.GetLivCondition(livIndex);
+var ea = station.GetEaCondition(eaIndex);
+var eaPoints = ea.Points;
+var soa = station.GetSoaCondition(soaIndex);
 var soaCalculations = (soa.Linearity, soa.Kink, soa.Resistance);
 var irScan = station.IrVrCondition.IrScan;
 var vrScan = station.IrVrCondition.VrScan;
@@ -142,9 +142,9 @@ var irvrPoints = station.IrVrCondition.Points;
 var osa = station.SpectralCondition;
 var osaRules = osa?.WavelengthDifferenceRules;
 var divergence = station.DivergenceCondition;
-var ithGroup = station.MeteringCondition?.Find(DataType.Ith);
+var ithGroup = liv.Metering.Find(DataType.Ith);
 var ithAlgorithm = ithGroup?.Func?.FuncMode;
-var vfGroup = station.MeteringCondition?.Find(DataType.Vf);
+var vfGroup = liv.Metering.Find(DataType.Vf);
 var vfPointPlan = run.PointPlan.Points(VfPoint.SourceId);
 
 var temp = station.TemperatureCondition;
@@ -156,7 +156,7 @@ var calibration = station.Calibration;
 
 | 从参数对象往下读 | 适合在动作里怎样使用 |
 | --- | --- |
-| `liv.StartCurrent`、`EndCurrent`、`StepCurrent`、`TimingMode`、`IsPulse`、`PulseWidth`、`PulsePeriod`、`ContinuousPeriod` | 起止与步长是 mA。采集动作应检查扫描方向和点数，并按连续或脉冲模式组装仪表配置。`GetEnabledEaScans()` 返回启用的 EA 行，读取 `EaBiased` 和 `EaVoltage` 可为每次完整 LIV 设定偏置。 |
+| `liv.StartCurrent`、`EndCurrent`、`StepCurrent`、`TimingMode`、`IsPulse`、`PulseWidth`、`PulsePeriod`、`ContinuousPeriod` | 起止与步长是 mA。采集动作应检查扫描方向和点数，并按连续或脉冲模式组装仪表配置。本轮的 `EaBias` 和 `SoaBias` 各有一个模式和对应的电流 mA 或电压 V。 |
 | `osa.TestMode`、`AnalysisMode`、`CenterWavelength`、`UseSpan` / `Span`、`UseMask` / `Mask` | DFB 和 FP 的分析参数从工位对象取值。通过 `CurrentPoint.Configuration<SpectralPointCondition>()` 读取点的 `UseResolution` / `Resolution` 和 `UseSensitivity` / `Sensitivity` 或 `VideoBandwidthHz`。组装 `SpectrumSweepSettings` 时，分辨率使用 `ResolutionNm`，灵敏度按实际型号使用 `Sensitivity` 或 `VideoBandwidthHz`。关闭的参数传 `null`。 |
 | `ea.ScanEnabled`、`ScanMode`、`StartVoltage`、`EndVoltage`、`StepVoltage`、`LdCurrent`、`Points` | EA 扫描和定点是两套读取路径。做定点计算时按 `PointId` 解析点间引用，名称用于显示。 |
 | `soa.Enabled`、`StartCurrent`、`EndCurrent`、`StepCurrent`、`Linearity`、`Kink`、`Resistance`、`Points` | SOA 的计算条件含 `Algorithm` 和 `Basis`，根据区间类型读取 `CurrentStart` / `CurrentEnd` 或 `PowerStart` / `PowerEnd`。定点从 `Points` 的 `Current` 取得。 |
@@ -276,10 +276,10 @@ var channel = meter.Channels.ElementAtOrDefault(channelNumber - 1)
 context.Log($"LD 输出映射到 {binding.Key}/{channel.Name}。");
 ```
 
-需要固定量程时，在获取租约前为 `StationDeviceRequest.Ranges` 填入冻结量程。以下片段替换上一例的 `request` 声明，需要 `Instrument.Models` 和 `BarChip.Flow.Operation`。该示例假定 LIV 的电流档位选自本用途对应的源表。用途和各档位的实际绑定以保存值为准。
+需要固定量程时，在获取租约前为 `StationDeviceRequest.Ranges` 填入冻结量程。以下片段替换上一例的 `request` 声明，需要 `Instrument.Models` 和 `BarChip.Flow.Operation`。`livIndex` 来自节点的 LIV 条件索引，从 1 开始对应工位参数页的页签。该组电流档位应选自 `LdOutput` 对应的源表。
 
 ```csharp
-var range = context.GetData<OperationRunData>().Settings.LivCondition?.CurrentRange
+var range = context.GetData<OperationRunData>().Settings.GetLivCondition(livIndex).CurrentRange
     ?? throw new InvalidOperationException("请选择 LIV 电流档位。");
 if (range.DeviceKey != binding.Key || range.ModelId is null
     || range.RangeId is null || range.CapabilityVersion is null)
@@ -310,7 +310,7 @@ var request = new StationDeviceRequest(StationDeviceKinds.SourceMeter, binding.K
 
 ### 完整示例 按指定电流采集 Vf
 
-将下列类加入 `BarChip.Flow/Actions/MeasureFixedCurrentVfAction.cs`。测点提供电流或 Ith 偏移，LIV 条件提供 LD 源表的电流和电压量程，节点参数提供本次定点直流测量的电压限制和积分时间。把技术员为当前产品、接线和驱动核对过的值填入配置。`VoltageLimitVolts` 和 `IntegrationNplc` 默认为 0，代码在申请设备前要求它们为正值。
+将下列类加入 `BarChip.Flow/Actions/MeasureFixedCurrentVfAction.cs`。测点提供电流或 Ith 偏移，节点的 `LivIndex` 指定读取哪组 LIV 的电流和电压量程。把技术员为当前产品、接线和驱动核对过的值填入配置。`VoltageLimitVolts` 和 `IntegrationNplc` 默认为 0，代码在申请设备前要求它们为正值。
 
 ```csharp
 using System;
@@ -341,6 +341,9 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
     [FlowParameter("积分时间 (NPLC)", DefaultValue = 0d, Minimum = 0, Order = 2)]
     public double IntegrationNplc { get; set; }
 
+    [FlowParameter("LIV 条件索引", DefaultValue = 1, Minimum = 1, Order = 3)]
+    public int LivIndex { get; set; } = 1;
+
     public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         await context.WaitIfPausedAsync(cancellationToken);
@@ -368,7 +371,7 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
         var station = context.GetStationSettings<IStationHardwareBindings>();
         var (binding, position) = station.FindSource(StationSourceRole.LdOutput)
             ?? throw new InvalidOperationException("请设置 LD 输出设备和物理通道。");
-        var liv = run.Settings.LivCondition ?? throw new InvalidOperationException("缺少 LIV 量程配置。");
+        var liv = run.Settings.GetLivCondition(LivIndex);
         var currentRange = RequireRange(liv.CurrentRange, binding.Key, SourceRangeRole.Current);
         var voltageRange = RequireRange(liv.VoltageRange, binding.Key, SourceRangeRole.Voltage);
         var sourceRangeAmps = UnitCatalog.ParseValue(currentRange.Value, currentRange.UnitCode,
@@ -418,21 +421,20 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
 ```
 
 1. 在「系统配置」连接源表。在工位设置设备绑定及 `LdOutput`，核对物理通道的顺序。在 LIV 条件中为这台源表选择电流和电压档位。
-2. 在「通用计量」添加指定电流 Vf 点。启用 Ith 偏移时，将 Vf 节点放在名为「常温 LIV」的上游节点之后。指定功率点需要依据已采集的功率与电压曲线作插值或按实际业务定义取值，这个定电流节点会明确拒绝该模式。
-3. 在工位流程加入新节点，配置电压限制和积分时间。积分时间直接输入 NPLC，若配置/协议给的是测量时间 `t` 毫秒，换算为 `t × LineFrequencyHz / 1000` 后再校对驱动范围。本例采用固定直流。脉冲或扫描应根据 [SmuConfiguration](../../Instrument/Models/SmuConfiguration.cs) 显式传入相关时序和扫描配置。
+2. 在 LIV 条件的计量点区添加指定电流 Vf 点。启用 Ith 偏移时，将 Vf 节点放在名为「常温 LIV」的上游节点之后。指定功率点需要依据已采集的功率与电压曲线作插值或按实际业务定义取值，这个定电流节点会明确拒绝该模式。
+3. 在工位流程加入新节点，配置 LIV 条件索引、电压限制和积分时间。积分时间直接输入 NPLC，若配置/协议给的是测量时间 `t` 毫秒，换算为 `t × LineFrequencyHz / 1000` 后再校对驱动范围。本例采用固定直流。脉冲或扫描应根据 [SmuConfiguration](../../Instrument/Models/SmuConfiguration.cs) 显式传入相关时序和扫描配置。
 4. 切到试运行检查设备、通道、测点和原始读数日志。`RecordPoint` 保留本轮次的 `PointId` 并应用 Vf 点补偿。进入生产后可在同一工位关联该点的合格规则、分档和 CSV 列，检验最终保存的是补偿结果。遇到量程校验失败，检查保存的设备及型号后重新选择档位。
 
 ## C# 脚本
 
-在第一个示例节点启用脚本并保存以下内容。Roslyn 暴露 `Context`、`Parameters`、`CancellationToken` 与 `Hardware`。脚本开始前校验、编译，节点选择脚本后直接执行脚本文本。显式加上当前项目未预导入的命名空间，例如 `BarChip.Common.Models.Conditions`、`Instrument.Models`。
+在第一个示例节点启用脚本并保存以下内容。脚本可用 `Run` 读取工位运行数据，用 `AcquireDevicesAsync` 申请设备，也可通过 `Context`、`Parameters`、`Hardware` 和 `CancellationToken` 访问完整接口。未预导入的命名空间可显式引用，例如 `Instrument.Models`。
 
 ```csharp
 await Context.WaitIfPausedAsync(CancellationToken);
 CancellationToken.ThrowIfCancellationRequested();
-var run = Context.GetData<OperationRunData>();
 var delay = (int)Parameters["DelayMs"]!;
 var label = (string)Parameters["Label"]!;
-Context.Log($"{label}：工位 {run.StationName}，Chip {run.ChipNumber}。");
+Context.Log($"{label}：工位 {Run.StationName}，Chip {Run.ChipNumber}。");
 if (delay > 0)
     await Task.Delay(delay, CancellationToken);
 ```
@@ -445,7 +447,7 @@ var requests = new[]
     new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"),
     new StationDeviceRequest(StationDeviceKinds.Spectrometer, "osa1")
 };
-using (var devices = await Hardware.AcquireAsync(Context, requests, CancellationToken))
+using (var devices = await AcquireDevicesAsync(requests))
 {
     var meter = devices.GetSourceMeter("smu1");
     var optical = devices.GetSpectrometer("osa1");
@@ -519,4 +521,4 @@ var earlier = run.SaveChartImage(earlierPath, chartName: "Liv曲线",
 | `builtin.ea`、`builtin.monitor`、`builtin.csv-sourceData` | 当前标记为 `Unimplemented`。开发相应业务时，用已实现的 Action ID 添加到工位流程。分别见 [EA](../../BarChip.Flow/Actions/EaScanAction.cs)、[运控](../../BarChip.Flow/Actions/MonitorAction.cs) 与 [原始数据](../../BarChip.Flow/Actions/SourceDataExportAction.cs)。 |
 | `preflight.hardware-connection`、`preflight.temperature`、`preflight.organize-startup` | 总流程默认三个节点，依次检查连接、温度及放行前连接状态。 |
 
-`RepeatLogAction` 位于构建排除的 `Examples`，`DualSourceAccessAction` 的发现特性在源码中处于注释状态。`BuiltInActions.cs` 中的延时和日志代码也以注释保存。需要这些教程动作时，把代码纳入编译并使用唯一 ID 注册。
+`RepeatLogAction` 位于构建排除的 `Examples`，`DualSourceAccessAction` 保留为设备接入示例。需要注册示例时，使用唯一 Action ID 和声明特性。

@@ -13,7 +13,6 @@ public partial class OperationViewModel
     /// <summary>任务启动时捕获公共参数。后续每根 Bar 只补充自己的编号和测试时间。</summary>
     private CsvFileInfo CaptureCsvFileInfo(ProcessCondition common) => new()
     {
-        Product = common.OperationCondition.Product, Batch = common.OperationCondition.Batch,
         Wafer = common.OperationCondition.Wafer, Tester = AccountInfo.Instance.User?.EffectiveDisplayName,
         ModelName = _context.ActiveModel?.Name, ModelCode = _context.ActiveModel?.Code,
         SoftwareVersion = AppInfo.Instance.Version?.ToString()

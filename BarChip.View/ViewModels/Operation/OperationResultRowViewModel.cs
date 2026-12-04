@@ -46,9 +46,11 @@ public sealed class OperationResultRowViewModel
       _qualificationItems = (Qualification?.Items ?? []).ToLookup(item => item.Target);
       GradeResults = Grades.Select(grade => new GradeResultViewModel(grade)).ToArray();
 
+      var vfConditions = Services.Evaluation.StationMeasurementCatalogue.VfConditionTitles(station.Model);
       var pointNames = PointSourceCatalogue.Describe(station.Model.GetType())
          .SelectMany(source => PointSourceCatalogue.Points(station.Model, source)
-            .Select(point => ((source.Id, point.PointId), point.Name)))
+            .Select(point => ((source.Id, point.PointId), Name: Services.Evaluation.StationMeasurementCatalogue.PointLabel(
+               source.Id, point.PointId, point.Name, vfConditions))))
          .ToDictionary(point => point.Item1, point => point.Name);
       var measurements = OperationResultFieldCatalogue.Measurements(Result, pointNames).ToArray();
       Columns = measurements.Select(entry => entry.Column).ToArray();

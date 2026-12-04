@@ -78,7 +78,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       _lineMaterial = lineMaterial;
       DockPage = RecordsDockPage;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
-      PropertyChangedEventManager.AddHandler(AccountInfo.Instance, OnAccountChanged, nameof(AccountInfo.User));
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
          nameof(context.StationPlotsChanged), (_, _) =>
          {
@@ -144,6 +143,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 可选运行模式。
    /// </summary>
    public IReadOnlyList<OperationModeItem> Modes => OperationModes.All;
+   /// <summary>可选下料方式，显示名称由语言资源提供。</summary>
+   public IReadOnlyList<OperationUnloadMethod> UnloadMethods { get; } = Enum.GetValues<OperationUnloadMethod>();
    /// <summary>
    /// 可参与对比的曲线类型。
    /// </summary>
@@ -204,20 +205,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// 配置加载错误。
    /// </summary>
    public string LoadError { get; private set => SetProperty(ref field, value); } = "";
-   /// <summary>
-   /// 操作员姓名。
-   /// </summary>
-   public string OperatorName => AccountInfo.Instance.User?.EffectiveDisplayName ?? "—";
-   /// <summary>
-   /// 在账号信息变化后更新关联状态。
-   /// </summary>
-   /// <param name="sender">触发事件的对象。</param>
-   /// <param name="e">事件参数。</param>
-   private void OnAccountChanged(object? sender, PropertyChangedEventArgs e)
-   {
-      if (_dispatcher.CheckAccess()) RaisePropertyChanged(nameof(OperatorName));
-      else _dispatcher.BeginInvoke(new Action(() => RaisePropertyChanged(nameof(OperatorName))));
-   }
+  
+ 
    /// <summary>
    /// 料盒列数。
    /// </summary>
@@ -526,7 +515,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
          _initialized = true; IsLoading = false;
          RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
          if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
-         RaisePropertyChanged(nameof(IsReady)); RaisePropertyChanged(nameof(OperatorName));
+         RaisePropertyChanged(nameof(IsReady)); 
          NotifyState();
          OperationStartupMetrics.Mark("dashboard-ready");
          // 统计是展示数据。先让工作区布局和绘制，再启动首次查询。
@@ -958,7 +947,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    public void OnNavigatedTo(NavigationContext navigationContext)
    {
       _active = true;
-      RaisePropertyChanged(nameof(OperatorName));
       if (_initialized && !IsBusy && _configurationPending) SynchronizeStations();
       if (_initialized) UpdateDevices();
    }

@@ -10,6 +10,54 @@
     <Style TargetType="ListBoxItem" BasedOn="{StaticResource WorkspaceTabItem}" x:Key="CommonParamListBoxItemStyle">
         <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}"/>
     </Style>
+    <Style x:Key="ConditionTabItem" TargetType="ListBoxItem">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Margin" Value="0,0,3,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ControlKeyboardFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+                        <Border
+                            x:Name="ActiveMark"
+                            Width="3"
+                            Margin="0,5"
+                            CornerRadius="1.5"
+                            HorizontalAlignment="Left"
+                            Background="{DynamicResource AccentTextBrush}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                            <Setter TargetName="ActiveMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ConditionPageTabItem" TargetType="ListBoxItem" BasedOn="{StaticResource ConditionTabItem}">
+        <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}" />
+    </Style>
     <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="CommonParamNavigationErrorTextBlockStyle">
         <Style.Triggers>
             <DataTrigger Binding="{Binding NavigationError}" Value="{x:Null}">

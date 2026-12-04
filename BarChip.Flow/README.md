@@ -61,17 +61,16 @@ CSV 是完整 Bar 的延迟收尾节点，只提供右侧继续出口。导出�
 
 停止、切换／删除当前工位、离开页面都会请求协作取消。当前操作真正退出前仍显示“正在停止”，不能再次启动；`using` 释放设备使用权后才能被其他流程使用。不响应令牌的脚本、同步设备 I/O 无法被强制终止。历史日志保留运行时工位名称，旧运行的回调不会更新新工位的节点。
 
-默认业务数据是每次独立创建的 `OperationRunData`，带一颗试运行 Chip 和独立配置快照 `Settings`。`CreateTrialRunner` 复用生产的逐颗、扫描及测量点执行器，Action 可直接读取当前点条件和前序计算结果；试运行跳过自动分档／合格计划校验及最终判定，显式配置的判定节点仍按流程执行。记录不提交数据库或生产统计；经过内置 CSV 节点时记录跳过日志，不调用报告导出器。
+默认业务数据是每次独立创建的 `OperationRunData`，带一颗试运行 Chip 和独立配置快照 `Settings`。`CreateRunner` 的试运行模式复用生产的逐颗、扫描及测量点执行器，Action 可直接读取当前点条件和前序计算结果；试运行跳过自动分档／合格计划校验及最终判定，显式配置的判定节点仍按流程执行。记录不提交数据库或生产统计；经过内置 CSV 节点时记录跳过日志，不调用报告导出器。
 
 ```csharp
-var data = Context.GetData<OperationRunData>();
-var ith = data.Settings.MeteringCondition?.Find(DataType.Ith);
-var liv = data.Settings.LivCondition;
+var liv = Run.Settings.GetLivCondition((int)Parameters["Index"]);
+var ith = liv.Metering.Find(DataType.Ith);
 // 在 LIV 节点内，框架用当前节点 ID 保存结果。
-data.RecordLivResult(new LivScanResult { Ith = 30d });
+Run.RecordLivResult(new LivScanResult { Ith = 30d });
 ```
 
-`Context.GetStationSettings<StationCondition>()` 和 `Context.GetCommonSettings<ProcessCondition>()` 仍提供独立的宿主配置快照；Flow 内的 Action 使用 Common 共用配置模型，普通属性只声明一次；不要为读取配置添加 View 引用。各组参数、当前点匹配和维护步骤见 [运行参数接入说明](运行参数接入说明.md)。
+脚本用 `Run.Settings` 读取本任务的工位条件，用 `Run.Result` 读取当前 Chip 的结果。C# Action 用 `context.GetData<OperationRunData>()` 取得同一运行数据。宿主工位和公共配置仍可从 `Context` 查询。各组参数、当前点匹配和维护步骤见 [运行参数接入说明](运行参数接入说明.md)。
 
 如果图节点要通过 `context.GetData<YourData>()` 读取自定义试运行数据，在应用注册阶段提供 `IFlowRunDataFactory`，每次返回新的业务数据。工厂优先于宿主提供的默认数据。返回 `OperationRunData` 时使用逐颗执行器，返回其他类型时使用通用图执行。
 
@@ -297,7 +296,7 @@ Monaco 提供 C# 高亮、折叠、查找替换、上下文提示及 Roslyn 错�
 
 ## 转换为现有引擎流程
 
-`BarChip.Flow` 不依赖 WPF 或 Prism，`FlowDefinitionBuilder.BuildStation` 接收图配置和 Action 工厂，输出原有 `StationDefinition`。宿主在 UI 线程通过 Common 的 `ConfigurationSnapshot.Capture` 复制整份工位参数（包括派生计量参数），再将快照交给构建器。生产入口的 `OperationExecutionService.CreateRunner` 也会捕获自己的工位副本。
+`BarChip.Flow` 不依赖 WPF 或 Prism。`FlowDefinitionBuilder.BuildStation` 接收图配置和 Action 工厂，生成 `StationDefinition`。生产由宿主捕获计划快照，`OperationExecutionService.PrepareStation` 为每个工位准备一次点计划和判定规则。`CreateRunner` 读取 `OperationRunData` 中已准备好的工位计划，构建本根 Bar 的执行器。
 
 ```csharp
 using BarChip.Common.Serialization;
@@ -364,7 +363,7 @@ Action 通过 FlowAction.PointSource 声明逐点执行，生产执行器从 Ope
 
 快照是本次运行开始时实际测试条件的完整副本，保留派生类型和全部配置字段。下次启动时重新生成快照和顺序。LIV 的结果候选从冻结的工位流程生成，节点 ID 用于结果绑定，节点名用于显示。
 
-每个 Chip 到达一个启用的 LIV 节点时扫描一次。需要在不同条件下采集时，在流程中放置多个 LIV 节点并按需命名，通过各节点的采集逻辑应用实际测试条件。各节点用自身 ID 区分曲线，`data.ScanNumber` 在 LIV 节点内为 `1`。业务 Action 或脚本可从 `data.Settings.LivCondition?.EaScans` 读取保留表格顺序和停用行的 EA 配置，并在对应节点应用实际采集条件。
+每个 Chip 到达一个启用的 LIV 节点时扫描一次。多次采集时，在流程中放置多个 LIV 节点并手填各自的 `Index`。从 1 开始对应工位的 LIV 条件页签，`GetLivCondition(Index)` 返回该位置的扫描条件、计量点与偏置。曲线和结果按节点 ID 区分，`data.ScanNumber` 在 LIV 节点内为 `1`。
 
 其它动作可声明 `ActionTimes` 节点参数表示扫描次数（1–5，默认为 1）。生产执行器先循环扫描，再遍历点位，每次调用 Action 只处理当前轮次和点位。运行图表键由 Action、节点、扫描序号和 PointId 共同决定。
 
@@ -384,4 +383,4 @@ var differences = data.Result.WavelengthDifferences;
 double? deltaNm = data.Result.GetWavelengthDifference("DCwl1");
 ```
 
-`GetWavelengthDifference` 忽略规则名大小写与首尾空格。查不到规则或规则缺测都返回 `null`，可以用当前 `WavelengthDifferences` 中是否有对应条目区分。规则改名后同步修改按名称读取的脚本。该集合当前未启用集合级 `[Grade]`，用途是给同颗 Chip 的后续节点读取。若业务要将它接入通用判定、CSV 和 `MeasurementData`，需完整接入结果集合并按计划点写入，步骤见[新增字段与测量点](../PROJECT_GUIDE.md#10-新增字段与测量点)。
+`GetWavelengthDifference` 忽略规则名大小写与首尾空格。查不到规则或规则缺测时返回 `null`，可通过 `WavelengthDifferences` 是否包含对应条目区分。结果同时按规则 `PointId` 写入 `MeasurementData`，可在合格条件、分档、结果列表和 CSV 使用。停用的规则跳过计算，也不出现在当前工位的候选中。

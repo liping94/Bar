@@ -9,6 +9,9 @@ namespace BarChip.Flow.Operation;
 /// </summary>
 public interface IOperationStationSettings : IStationRuntimeSettings, IResultEvaluationSettings
 {
+    /// <summary>同一工位快照中的测试条件。</summary>
+    StationTestSettings TestSettings { get; }
+
     /// <summary>当前工位的流程图配置。</summary>
     FlowConfiguration? FlowConfiguration { get; }
 }

@@ -127,7 +127,6 @@ public class ConditionNavigationModule : IModule
       // 这能避免应用启动或只停留在其它主菜单时，为条件页面做不必要的容器注册。
       containerRegistry.RegisterForNavigation<CommonTestSettingsView, ViewModels.CommonTestSettingsViewModel>();
       containerRegistry.RegisterForNavigation<TestConditionView>();
-      containerRegistry.RegisterForNavigation<MeteringConditionView>();
       containerRegistry.RegisterForNavigation<EaConditionView>();
       containerRegistry.RegisterForNavigation<SoaConditionView>();
       containerRegistry.RegisterForNavigation<IrVrConditionView>();

@@ -20,18 +20,24 @@ public sealed class OperationCondition : BindableBase
       set { if (CanEdit) SetProperty(ref field, value); }
    }
 
-   /// <summary>
-   /// 产品信息。
-   /// </summary>
-   [Language.LocalizedDisplayName("UiProduct")] public string Product { get; set => SetProperty(ref field, value); } = "";
-   /// <summary>
-   /// 生产批次。
-   /// </summary>
-   [Language.LocalizedDisplayName("UiBatch")] public string Batch { get; set => SetProperty(ref field, value); } = "";
-   /// <summary>
-   /// 晶圆信息。
-   /// </summary>
+   /// <summary>本次生产的晶圆编号。</summary>
    [Language.LocalizedDisplayName("UiWafer")] public string Wafer { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>现场填写的下料位置标识。</summary>
+   public string UnloadPosition { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>本次生产的工单号。</summary>
+   public string WorkOrder { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>现场录入的工号，和登录账号分别记录。</summary>
+   public string EmployeeNo { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>本次生产的 Recipe 标识。</summary>
+   public string Recipe { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>本次生产使用的下料方式。</summary>
+   public OperationUnloadMethod UnloadMethod { get; set => SetProperty(ref field, value); } = OperationUnloadMethod.BlueFilm;
+
    /// <summary>
    /// 料盒显示列数。
    /// </summary>
@@ -87,4 +93,10 @@ public sealed class OperationCondition : BindableBase
    /// 是否允许编辑。
    /// </summary>
    [JsonIgnore, System.ComponentModel.Browsable(false)] public bool CanEdit => !IsLocked;
+}
+
+public enum OperationUnloadMethod
+{
+   BlueFilm = 0,
+   MaterialBox
 }

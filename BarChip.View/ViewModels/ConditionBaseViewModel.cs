@@ -60,7 +60,6 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    /// </summary>
    public ObservableCollection<ConditionPageItem> Items { get; } = [
       new() { Title = "TsvMenuTest", NavigateView = "TestConditionView" },
-      new() { Title = "TsvMenuMetering", NavigateView = "MeteringConditionView" },
       new() { Title = "TsvMenuSpectral", NavigateView = "SpectralConditionView" },
       new() { Title = "TsvMenuDivergence", NavigateView = nameof(Views.DivergenceConditionView) },
       new() { Title = "TsvMenuEa", NavigateView = "EaConditionView" },
@@ -225,11 +224,6 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       _currentPage = Items.FirstOrDefault(p => p.NavigateView == previous) ?? Items.FirstOrDefault();
       RaisePropertyChanged(nameof(CurrentPage)); _pendingNavigation = true;
    }
-   /// <summary>
-   /// 在权限变化后刷新可见内容和命令状态。
-   /// </summary>
-   /// <param name="sender">触发事件的对象。</param>
-   /// <param name="e">事件参数。</param>
    private void OnAccessChanged(object? sender, EventArgs e)
    {
       RefreshPages(); _childRegion?.NavigationService.Journal.Clear();

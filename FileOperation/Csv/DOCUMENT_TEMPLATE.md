@@ -10,7 +10,7 @@
 
 文件信息、每颗 Chip 的属性、工位条件及结果都来自字段库。文件开头支持固定文本和文件级占位符。取值行可以选用文件信息、Chip 属性、工位条件或工位结果。
 
-字段库统一使用 `[CsvTemplateField]`。`CsvFieldMetadata` 从 `CsvFileInfo` 和 `CsvChipInfo` 读取标注，`CsvPublicFieldCatalog` 将稳定 ID 对应到当前属性路径并解析标题。工位条件从 `StationTestSettings` 共享配置和已注册测点上的标注自动发现。生产导出使用任务启动时捕获的条件值。
+字段库统一使用 `[DataField]`。`CsvFieldMetadata` 从 `CsvFileInfo` 和 `CsvChipInfo` 读取标注，`CsvPublicFieldCatalog` 将稳定 ID 对应到当前属性路径并解析标题。工位条件从 `StationTestSettings` 共享配置和已注册测点上的标注自动发现。生产导出使用任务启动时捕获的条件值。
 
 真实导出时，业务先在对象初始化处赋值，再通过统一入口冻结一根 Bar：
 
@@ -166,27 +166,26 @@ BAR001,2,12.410,
 
 ## 结果属性的导出名称
 
-在 `ResultItem` 或现有测量集合的结果属性上添加 `[CsvTemplateField]`，模板通过 `ResultExportMetadata` 自动发现该字段。需要参与合格、分档的数值指标同时添加 `[Grade]`：
+在 `ResultItem` 或现有点结果类型上添加 `[DataField]`，模板经 `ResultMetadata` 自动发现。数值字段同时供合格条件和分档使用，可用 `CsvHeader` 覆盖默认表头。
 
 ```csharp
-[Grade("中心波长", Id = "wavelength", Unit = "nm")]
-[CsvTemplateField("WL", Id = "wavelength", DisplayName = "中心波长", Unit = "nm")]
+[DataField("wavelength", "中心波长", Unit = "nm", CsvHeader = "WL")]
 public double? CenterWavelength { get; set; }
 ```
 
-字段库显示中心波长及单位 `nm`。模板保存工位、点位及指标的稳定身份，编译时用当前元数据查找 `CenterWavelength`。保持 `CsvTemplateField.Id` 与测量集合身份时，可以重命名 CLR 属性。
+字段库显示中心波长及单位 `nm`。模板保存工位、点位及指标的稳定身份，编译时用当前元数据查找 `CenterWavelength`。保持 `DataField.Id` 与测量集合身份时，可以重命名 CLR 属性。
 
 字符串、日期等仅导出字段直接声明即可：
 
 ```csharp
-[CsvTemplateField("NgCode", DisplayName = "不合格代码")]
+[DataField("NgCode", "不合格代码", CsvHeader = "NgCode")]
 public string? NgCode { get; set; }
 
-[CsvTemplateField("FileTime", DisplayName = "文件时间")]
+[DataField("FileTime", "文件时间", CsvHeader = "FileTime")]
 public DateTime? FileTime { get; set; }
 ```
 
-字段库按所属工位及测点显示字段。未声明 `CsvTemplateField.Id` 时使用 CLR 属性路径作为指标身份。业务先计算需要导出的值，再赋给带 `CsvTemplateField` 的属性或 `CsvChipInfo`。
+字段库按所属工位及测点显示字段。字段声明显式提供 `DataField.Id`，模板用它标识属性。业务先计算需要导出的值，再赋给带 `DataField` 的属性或 `CsvChipInfo`。
 
 ## 模板校验与实现入口
 

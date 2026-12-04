@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
+    xmlns:views="clr-namespace:BarChip.View.Views"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -12,6 +13,11 @@
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:TestConditionViewModel, IsDesignTimeCreatable=False}"
     security:PermissionGate.Code="Test.Parameters.Test">
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding Metering.ClosePointEditorCommand}" />
+    </UserControl.InputBindings>
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -21,660 +27,529 @@
                     Source="/BarChip.View;component/Resources/Scopes/TestCondition.xaml" />
                 <ResourceDictionary
                     Source="/BarChip.View;component/Resources/Templates/ConditionIcons.xaml" />
+                <ResourceDictionary
+                    Source="/BarChip.View;component/Resources/Templates/TestConditions.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer
-        VerticalScrollBarVisibility="Auto"
-        HorizontalScrollBarVisibility="Disabled"
-        ScrollChanged="PreviewViewportScrolled">
-        <hc:UniformSpacingPanel
-            Orientation="Horizontal"
-            Spacing="8"
-            ChildWrapping="Wrap">
-            <Border
-                x:Name="LdModule"
-                MaxWidth="560"
-                VerticalAlignment="Top"
-                Background="{DynamicResource SurfaceAltBrush}"
-                CornerRadius="8">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ContentControl
+            Content="{Binding ConditionList}"
+            ContentTemplate="{StaticResource TestConditionSelector}"
+            HorizontalContentAlignment="Stretch" />
+        <ScrollViewer
+            x:Name="ConditionViewport"
+            Grid.Row="1"
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled">
+            <uc:ResponsivePairPanel
+                StackBelow="1040"
+                LeftShare=".42"
+                Gap="14"
+                ViewportHeight="{Binding ViewportHeight,ElementName=ConditionViewport}"
+                Visibility="{Binding ConditionList.HasSelection,Converter={StaticResource Boolean2VisibilityConverter}}">
                 <StackPanel>
-                    <Grid
-                        Height="40"
-                        Margin="16,0">
-                        <StackPanel
-                            Orientation="Horizontal">
-                            <Path
-                                Style="{StaticResource ConditionSectionIcon}"
-                                Data="{StaticResource EaVoltageIcon}" />
-                            <TextBlock
-                                Text="{DynamicResource UiLDPowerSettings}"
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                MaxWidth="240" />
+                    <Border Style="{StaticResource LivConditionCard}">
+                        <StackPanel>
+                            <Grid
+                                Height="40"
+                                Margin="16,0">
+                                <StackPanel
+                                    Orientation="Horizontal">
+                                    <Path
+                                        Style="{StaticResource ConditionSectionIcon}"
+                                        Data="{StaticResource EaVoltageIcon}" />
+                                    <TextBlock
+                                        Text="{DynamicResource UiLDPowerSettings}"
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        MaxWidth="240" />
+                                </StackPanel>
+                                <ToggleButton
+                                    x:Name="PreviewToggle"
+                                    Width="28"
+                                    Height="28"
+                                    HorizontalAlignment="Right"
+                                    IsChecked="{Binding IsLdPreviewOpen,Mode=TwoWay}"
+                                    Style="{StaticResource LivPreviewToggle}"
+                                    ToolTip="{DynamicResource UiShowOrHideParameterPreview}">
+                                    <Path
+                                        Data="{StaticResource ConditionPreviewIcon}"
+                                        Style="{StaticResource MeteringActionIcon}"
+                                        Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                                </ToggleButton>
+                            </Grid>
+                            <StackPanel Margin="14,0,14,8">
+                                <uc:ResponsivePairPanel
+                                    StackBelow="440"
+                                    Gap="16">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Style="{StaticResource LivGroupHeading}"
+                                            Text="{DynamicResource TestConditionSweep}" />
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiStartCurrent}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.StartCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="mA"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiEndCurrent}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.EndCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="mA"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiCurrentStep}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.StepCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="mA"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiMPDReverseBias}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.MpdReverseVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="V"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock
+                                            Style="{StaticResource LivGroupHeading}"
+                                            Text="{DynamicResource UiTimingSettings}" />
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource SoaMode}" />
+                                            <ComboBox
+                                                Grid.Column="1"
+                                                Height="30"
+                                                SelectedValuePath="Tag"
+                                                SelectedValue="{Binding Parameters.TimingMode,Mode=TwoWay}">
+                                                <ComboBoxItem
+                                                    Content="{DynamicResource CalPulse}"
+                                                    Tag="{x:Static conditions:LivTimingMode.Pulse}" />
+                                                <ComboBoxItem
+                                                    Content="{DynamicResource CalContinuous}"
+                                                    Tag="{x:Static conditions:LivTimingMode.Continuous}" />
+                                            </ComboBox>
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}"
+                                            Visibility="{Binding Parameters.IsPulse,Converter={StaticResource Boolean2VisibilityConverter}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiPulseWidth}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="μs"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}"
+                                            Visibility="{Binding Parameters.IsPulse,Converter={StaticResource Boolean2VisibilityConverter}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource UiPulseScanPeriod}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="μs"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Grid
+                                            Style="{StaticResource LivFieldRow}"
+                                            Visibility="{Binding Parameters.IsContinuous,Converter={StaticResource Boolean2VisibilityConverter}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="*" MaxWidth="170" />
+                                                <ColumnDefinition Width="25" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                Text="{DynamicResource SoaPeriod}" />
+                                            <hc:NumericUpDown
+                                                Grid.Column="1"
+                                                Style="{StaticResource ParameterNumberInput}"
+                                                Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="5,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Text="μs"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </uc:ResponsivePairPanel>
+                            </StackPanel>
                         </StackPanel>
-                        <ToggleButton
-                            x:Name="PreviewToggle"
-                            Content="{DynamicResource UiPreview}"
-                            Width="48"
-                            Height="28"
-                            HorizontalAlignment="Right"
-                            Style="{StaticResource ToggleDefault}"
-                            ToolTip="{DynamicResource UiShowOrHideParameterPreview}" />
-                    </Grid>
-                    <WrapPanel
-                        Margin="8,0,8,14"
-                        ItemWidth="272">
-                        <Grid
-                            Margin="8,0"
-                            Width="256">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="88" />
-                                <ColumnDefinition
-                                    Width="*" />
-                                <ColumnDefinition
-                                    Width="27" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition
-                                    Height="26" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                            </Grid.RowDefinitions>
+                    </Border>
+                    <Border
+                        Padding="16,10"
+                        Style="{StaticResource LivConditionCard}"
+                        Visibility="{Binding IsLdPreviewOpen,Converter={StaticResource Boolean2VisibilityConverter}}">
+                        <uc:LivParameterPreview
+                            x:Name="TimingPreview"
+                            Height="134"
+                            Parameters="{Binding Parameters}"
+                            LineBrush="{DynamicResource AccentTextBrush}"
+                            TextBrush="{DynamicResource TextSecondaryBrush}" />
+                    </Border>
+                    <Border Style="{StaticResource LivConditionCard}">
+                        <StackPanel Margin="14,10">
                             <TextBlock
-                                Text="{DynamicResource CalConditions}"
-                                Foreground="{DynamicResource AccentTextBrush}" />
-                            <TextBlock
-                                Grid.Row="1"
-                                Text="{DynamicResource UiStartCurrent}" />
-                            <hc:NumericUpDown
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                x:Name="StartCurrent"
-                                Value="{Binding Parameters.StartCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0" />
-                            <TextBlock
-                                Grid.Row="1"
-                                Grid.Column="2"
-                                Text="mA"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                            <TextBlock
-                                Grid.Row="2"
-                                Text="{DynamicResource UiEndCurrent}" />
-                            <hc:NumericUpDown
-                                Grid.Row="2"
-                                Grid.Column="1"
-                                x:Name="EndCurrent"
-                                Value="{Binding Parameters.EndCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0" />
-                            <TextBlock
-                                Grid.Row="2"
-                                Grid.Column="2"
-                                Text="mA"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                            <TextBlock
-                                Grid.Row="3"
-                                Text="{DynamicResource UiCurrentStep}" />
-                            <hc:NumericUpDown
-                                Grid.Row="3"
-                                Grid.Column="1"
-                                x:Name="StepCurrent"
-                                Value="{Binding Parameters.StepCurrent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0" />
-                            <TextBlock
-                                Grid.Row="3"
-                                Grid.Column="2"
-                                Text="mA"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                            <TextBlock
-                                Grid.Row="4"
-                                Text="{DynamicResource UiMPDReverseBias}" />
-                            <hc:NumericUpDown
-                                Grid.Row="4"
-                                Grid.Column="1"
-                                x:Name="MpdReverseVoltage"
-                                Value="{Binding Parameters.MpdReverseVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0" />
-                            <TextBlock
-                                Grid.Row="4"
-                                Grid.Column="2"
-                                Text="V"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                        </Grid>
-                        <Grid
-                            Margin="8,0"
-                            Width="256">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="88" />
-                                <ColumnDefinition
-                                    Width="*" />
-                                <ColumnDefinition
-                                    Width="27" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition
-                                    Height="26" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                                <RowDefinition
-                                    Height="38" />
-                            </Grid.RowDefinitions>
-                            <TextBlock
-                                Text="{DynamicResource UiTimingSettings}"
-                                Foreground="{DynamicResource AccentTextBrush}" />
-                            <TextBlock
-                                Grid.Row="1"
-                                Text="{DynamicResource UiTimingMode}" />
-                            <ComboBox
-                                x:Name="TimingMode"
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                Grid.ColumnSpan="2"
-                                SelectedValuePath="Tag"
-                                SelectedValue="{Binding Parameters.TimingMode,Mode=TwoWay}">
-                                <ComboBoxItem
-                                    Content="{DynamicResource CalPulse}"
-                                    Tag="{x:Static conditions:LivTimingMode.Pulse}" />
-                                <ComboBoxItem
-                                    Content="{DynamicResource CalContinuous}"
-                                    Tag="{x:Static conditions:LivTimingMode.Continuous}" />
-                            </ComboBox>
-                            <TextBlock
-                                Grid.Row="2"
-                                Text="{DynamicResource UiPulseWidth}" />
-                            <hc:NumericUpDown
-                                Grid.Row="2"
-                                Grid.Column="1"
-                                x:Name="PulseWidth"
-                                Value="{Binding Parameters.PulseWidth,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"
-                                IsEnabled="{Binding Parameters.IsPulse}" />
-                            <TextBlock
-                                Grid.Row="2"
-                                Grid.Column="2"
-                                Text="μs"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                            <TextBlock
-                                Grid.Row="3"
-                                Text="{DynamicResource CalPulsePeriod}" />
-                            <hc:NumericUpDown
-                                Grid.Row="3"
-                                Grid.Column="1"
-                                x:Name="PulsePeriod"
-                                Value="{Binding Parameters.PulsePeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"
-                                IsEnabled="{Binding Parameters.IsPulse}" />
-                            <TextBlock
-                                Grid.Row="3"
-                                Grid.Column="2"
-                                Text="μs"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                            <TextBlock
-                                Grid.Row="4"
-                                Text="{DynamicResource CalContinuousPeriod}" />
-                            <hc:NumericUpDown
-                                Grid.Row="4"
-                                Grid.Column="1"
-                                x:Name="ContinuousPeriod"
-                                Value="{Binding Parameters.ContinuousPeriod,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                Style="{StaticResource ParameterNumberInput}"
-                                Minimum="0"
-                                IsEnabled="{Binding Parameters.IsContinuous}" />
-                            <TextBlock
-                                Grid.Row="4"
-                                Grid.Column="2"
-                                Text="μs"
-                                FontSize="11"
-                                Foreground="{DynamicResource TextSecondaryBrush}"
-                                Margin="5,0,0,0" />
-                        </Grid>
-                    </WrapPanel>
-                    <!-- 浮层锚定在 LD 卡片底部，开关由预览按钮控制。 -->
-                    <Popup
-                        x:Name="PreviewPopup"
-                        PlacementTarget="{Binding ElementName=LdModule}"
-                        Placement="Bottom"
-                        VerticalOffset="1"
-                        AllowsTransparency="True"
-                        IsHitTestVisible="False"
-                        StaysOpen="True"
-                        Opened="PreviewPopupOpened"
-                        Closed="PreviewPopupClosed">
-                        <Popup.Style>
-                            <Style
-                                TargetType="{x:Type Popup}">
-                                <Style.Triggers>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition
-                                                Binding="{Binding IsChecked, ElementName=PreviewToggle}"
-                                                Value="True" />
-                                            <Condition
-                                                Binding="{Binding IsVisible, ElementName=LdModule}"
-                                                Value="True" />
-                                        </MultiDataTrigger.Conditions>
-                                        <Setter
-                                            Property="IsOpen"
-                                            Value="True" />
-                                    </MultiDataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Popup.Style>
-                        <Border
-                            Width="{Binding ActualWidth, ElementName=LdModule}"
-                            Padding="16,12"
-                            Background="{DynamicResource SurfaceAltBrush}"
-                            CornerRadius="8">
-                            <uc:LivParameterPreview
-                                x:Name="TimingPreview"
-                                Height="134"
-                                Parameters="{Binding Parameters}"
-                                LineBrush="{DynamicResource AccentTextBrush}"
-                                TextBrush="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                    </Popup>
-                </StackPanel>
-            </Border>
-            <Border Width="250"
-                x:Name="InstrumentRangeModule"
-                Background="{DynamicResource SurfaceAltBrush}"
-                CornerRadius="8">
-                <StackPanel
-                    Margin="16,0,16,14">
-                    <Grid
-                        Height="40">
-                        <StackPanel
-                            Orientation="Horizontal">
-                            <Path
-                                Style="{StaticResource ConditionSectionIcon}"
-                                Data="{StaticResource ConditionRangeIcon}" />
-                            <TextBlock
-                                Text="{DynamicResource UiInstrumentRanges}"
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                MaxWidth="240" />
+                                Style="{StaticResource LivGroupHeading}"
+                                Text="{DynamicResource TestBias}" />
+                            <ContentPresenter
+                                Content="{Binding EaBias}"
+                                ContentTemplate="{StaticResource TestBiasEditor}" />
+                            <ContentPresenter
+                                Content="{Binding SoaBias}"
+                                ContentTemplate="{StaticResource TestBiasEditor}" />
                         </StackPanel>
-                    </Grid>
-                    <Grid
-                        Height="26">
-                        <TextBlock
-                            Text="{DynamicResource UiMeasurementRange}"
-                            Foreground="{DynamicResource AccentTextBrush}" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiCurrentRange}" />
-                        <ComboBox
-                            x:Name="CurrentRange"
-                            Grid.Column="1"
-                            Height="30"
-                            VerticalAlignment="Center"
-                            ItemsSource="{Binding CurrentRanges}"
-                            DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedCurrentRange,Mode=TwoWay}" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiVoltageRange}" />
-                        <ComboBox
-                            x:Name="VoltageRange"
-                            Grid.Column="1"
-                            Height="30"
-                            VerticalAlignment="Center"
-                            ItemsSource="{Binding VoltageRanges}"
-                            DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedVoltageRange,Mode=TwoWay}" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiPowerRange}" />
-                        <ComboBox
-                            x:Name="PowerRange"
-                            Grid.Column="1"
-                            Height="30"
-                            VerticalAlignment="Center"
-                            ItemsSource="{Binding PowerRanges}"
-                            DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedPowerRange, Mode=TwoWay}" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiBackPowerRange2}" />
-                        <ComboBox
-                            x:Name="BacklightRange"
-                            Grid.Column="1"
-                            Height="30"
-                            VerticalAlignment="Center"
-                            ItemsSource="{Binding BacklightRanges}"
-                            DisplayMemberPath="DisplayText"
-                            SelectedItem="{Binding SelectedBacklightRange, Mode=TwoWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <Border 
-                x:Name="PulseParameterModule"
-                Background="{DynamicResource SurfaceAltBrush}"
-                CornerRadius="8">
-                <StackPanel
-                    Margin="16,0,16,14">
-                    <Grid
-                        Height="40">
-                        <StackPanel
-                            Orientation="Horizontal">
-                            <Path
-                                Style="{StaticResource ConditionSectionIcon}"
-                                Data="{StaticResource ConditionPulseIcon}" />
-                            <TextBlock
-                                Text="{DynamicResource UiPulseSettings}"
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                MaxWidth="240" />
-                        </StackPanel>
-                    </Grid>
-                    <Grid
-                        Height="26">
-                        <TextBlock
-                            Text="{DynamicResource UiPulseSettings}"
-                            Foreground="{DynamicResource AccentTextBrush}" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="100" />
-                            <ColumnDefinition
-                                Width="27" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiIoSampleDelay}" />
-                        <hc:NumericUpDown
-                            x:Name="IoSamplingDelay"
-                            Grid.Column="1"
-                            Value="{Binding Parameters.IoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource ParameterNumberInput}"
-                            Minimum="0" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Text="μs"
-                            FontSize="11"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="5,0,0,0" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="27" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiVfSampleDelay}" />
-                        <hc:NumericUpDown
-                            x:Name="VfSamplingDelay"
-                            Grid.Column="1"
-                            Value="{Binding Parameters.VfSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource ParameterNumberInput}"
-                            Minimum="0" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Text="μs"
-                            FontSize="11"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="5,0,0,0" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="27" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiPoSampleDelay}" />
-                        <hc:NumericUpDown
-                            x:Name="PoSamplingDelay"
-                            Grid.Column="1"
-                            Value="{Binding Parameters.PoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource ParameterNumberInput}"
-                            Minimum="0" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Text="μs"
-                            FontSize="11"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="5,0,0,0" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="27" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource UiImSampleDelay}" />
-                        <hc:NumericUpDown
-                            x:Name="ImSamplingDelay"
-                            Grid.Column="1"
-                            Value="{Binding Parameters.ImSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource ParameterNumberInput}"
-                            Minimum="0" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Text="μs"
-                            FontSize="11"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="5,0,0,0" />
-                    </Grid>
-                    <Grid
-                        Height="38">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="112" />
-                            <ColumnDefinition
-                                Width="*" />
-                            <ColumnDefinition
-                                Width="27" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{DynamicResource CalIntegrationTime}" />
-                        <hc:NumericUpDown
-                            x:Name="IntegrationTime"
-                            Grid.Column="1"
-                            Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                            Style="{StaticResource ParameterNumberInput}"
-                            Minimum="0" />
-                        <TextBlock
-                            Grid.Column="2"
-                            Text="μs"
-                            FontSize="11"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="5,0,0,0" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-            <Border
-                x:Name="EaBiasModule"
-                Width="560"
-                VerticalAlignment="Top"
-                Background="{DynamicResource SurfaceAltBrush}"
-                CornerRadius="8">
-                <StackPanel Margin="16,0,16,14">
-                    <DockPanel Height="40">
-                        <Button
-                            x:Name="EaScanAddButton"
-                            DockPanel.Dock="Right"
-                            Height="28"
-                            Padding="9,3"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource StationSecondaryAction}"
-                            Command="{Binding AddEaScanCommand}"
-                            Content="{DynamicResource LivEaAddScan}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Path
-                                Style="{StaticResource ConditionSectionIcon}"
-                                Data="{StaticResource EaScanIcon}" />
-                            <TextBlock
-                                FontSize="14"
-                                FontWeight="SemiBold"
-                                Text="{DynamicResource LivEaScanConditions}" />
-                        </StackPanel>
-                    </DockPanel>
-                    <DataGrid
-                        Style="{StaticResource MeteringGrid}"
-                        IsReadOnly="True"
-                        ItemsSource="{Binding EaScans}"
-                        MinHeight="{StaticResource CompactDataListHeight}"
-                        ColumnHeaderHeight="32"
-                        RowHeight="NaN"
-                        MinRowHeight="38">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn
-                                Header="{DynamicResource LivEaScanOrder}"
-                                Binding="{Binding Position,Mode=OneWay}"
-                                Width="66"
-                                ElementStyle="{StaticResource MeteringCellText}" />
-                            <DataGridTextColumn
-                                Header="{DynamicResource UiEnabled}"
-                                Binding="{Binding EnabledText,Mode=OneWay}"
-                                Width="70"
-                                ElementStyle="{StaticResource MeteringCellText}" />
-                            <DataGridTextColumn
-                                Header="{DynamicResource SoaEaMode}"
-                                Binding="{Binding EaModeText,Mode=OneWay}"
-                                Width="*"
-                                MinWidth="106"
-                                ElementStyle="{StaticResource MeteringCellText}" />
-                            <DataGridTextColumn
-                                Header="{DynamicResource LivEaVoltageV}"
-                                Binding="{Binding VoltageText,Mode=OneWay}"
-                                Width="*"
-                                MinWidth="104"
-                                ElementStyle="{StaticResource MeteringCellText}" />
-                            <DataGridTemplateColumn
-                                Header="{DynamicResource UiActions}"
-                                Width="148">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel
-                                            Margin="5,0"
+                    </Border>
+                    <Border Style="{StaticResource LivConditionCard}">
+                        <StackPanel Margin="14,10">
+                            <uc:ResponsivePairPanel
+                                StackBelow="440"
+                                Gap="16">
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource LivGroupHeading}"
+                                        Text="{DynamicResource UiInstrumentRanges}" />
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
                                             VerticalAlignment="Center"
-                                            Orientation="Horizontal">
-                                            <Button
-                                                Style="{StaticResource MeteringAction}"
-                                                ToolTip="{DynamicResource MeteringMoveUp}"
-                                                IsEnabled="{Binding CanMoveUp}"
-                                                Command="{Binding DataContext.MoveEaScanUpCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                                <Path
-                                                    Style="{StaticResource MeteringActionIcon}"
-                                                    Data="{StaticResource MeteringMoveUpIcon}" />
-                                            </Button>
-                                            <Button
-                                                Style="{StaticResource MeteringAction}"
-                                                ToolTip="{DynamicResource MeteringMoveDown}"
-                                                IsEnabled="{Binding CanMoveDown}"
-                                                Command="{Binding DataContext.MoveEaScanDownCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                                <Path
-                                                    Style="{StaticResource MeteringActionIcon}"
-                                                    Data="{StaticResource MeteringMoveDownIcon}" />
-                                            </Button>
-                                            <Button
-                                                Style="{StaticResource MeteringAction}"
-                                                ToolTip="{DynamicResource UiEdit2}"
-                                                Command="{Binding DataContext.EditEaScanCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                                <Path
-                                                    Style="{StaticResource MeteringActionIcon}"
-                                                    Data="{StaticResource MeteringEditIcon}" />
-                                            </Button>
-                                            <Button
-                                                Style="{StaticResource MeteringDeleteAction}"
-                                                ToolTip="{DynamicResource LivEaDeleteScan}"
-                                                Command="{Binding DataContext.DeleteEaScanCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                CommandParameter="{Binding}">
-                                                <Path
-                                                    Style="{StaticResource MeteringActionIcon}"
-                                                    Data="{StaticResource MeteringDeleteIcon}" />
-                                            </Button>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiCurrentRange}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Height="30"
+                                            ItemsSource="{Binding CurrentRanges}"
+                                            DisplayMemberPath="DisplayText"
+                                            SelectedItem="{Binding SelectedCurrentRange,Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiVoltageRange}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Height="30"
+                                            ItemsSource="{Binding VoltageRanges}"
+                                            DisplayMemberPath="DisplayText"
+                                            SelectedItem="{Binding SelectedVoltageRange,Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiPowerRange}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Height="30"
+                                            ItemsSource="{Binding PowerRanges}"
+                                            DisplayMemberPath="DisplayText"
+                                            SelectedItem="{Binding SelectedPowerRange,Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiBackPowerRange2}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Height="30"
+                                            ItemsSource="{Binding BacklightRanges}"
+                                            DisplayMemberPath="DisplayText"
+                                            SelectedItem="{Binding SelectedBacklightRange,Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource LivGroupHeading}"
+                                        Text="{DynamicResource TestConditionSampling}" />
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiIoSampleDelay}" />
+                                        <hc:NumericUpDown
+                                            Grid.Column="1"
+                                            Style="{StaticResource ParameterNumberInput}"
+                                            Value="{Binding Parameters.IoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                            Minimum="0" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="μs"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiVfSampleDelay}" />
+                                        <hc:NumericUpDown
+                                            Grid.Column="1"
+                                            Style="{StaticResource ParameterNumberInput}"
+                                            Value="{Binding Parameters.VfSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                            Minimum="0" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="μs"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiPoSampleDelay}" />
+                                        <hc:NumericUpDown
+                                            Grid.Column="1"
+                                            Style="{StaticResource ParameterNumberInput}"
+                                            Value="{Binding Parameters.PoSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                            Minimum="0" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="μs"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource UiImSampleDelay}" />
+                                        <hc:NumericUpDown
+                                            Grid.Column="1"
+                                            Style="{StaticResource ParameterNumberInput}"
+                                            Value="{Binding Parameters.ImSamplingDelay,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                            Minimum="0" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="μs"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid
+                                        Style="{StaticResource LivFieldRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="92" />
+                                            <ColumnDefinition Width="*" MaxWidth="170" />
+                                            <ColumnDefinition Width="25" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            Text="{DynamicResource CalIntegrationTime}" />
+                                        <hc:NumericUpDown
+                                            Grid.Column="1"
+                                            Style="{StaticResource ParameterNumberInput}"
+                                            Value="{Binding Parameters.IntegrationTime,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                            Minimum="0" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="μs"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+                            </uc:ResponsivePairPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-        </hc:UniformSpacingPanel>
-    </ScrollViewer>
+                <views:MeteringConditionView DataContext="{Binding Metering}" />
+            </uc:ResponsivePairPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

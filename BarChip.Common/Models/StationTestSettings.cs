@@ -1,10 +1,8 @@
 using System.Collections;
+using System.Collections.ObjectModel;
 using System.Reflection;
 using BarChip.Common.Models.Conditions;
-using BarChip.Common.Serialization;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json.Serialization;
 
 namespace BarChip.Common.Models;
 
@@ -14,9 +12,12 @@ namespace BarChip.Common.Models;
 /// </summary>
 public class StationTestSettings : ObservableConfiguration
 {
-    /// <summary>阈值电流、Vf、功率等计量类别及其算法和条件点。</summary>
-    [PointSource(VfPoint.SourceId, DataType.Vf)]
-    public Condition? MeteringCondition { get; set => SetProperty(ref field, value); } = new();
+    /// <summary>汇总各组 LIV 条件的 Vf 点，供结果字段目录使用。</summary>
+    [JsonIgnore]
+    [PointSource(VfPoint.SourceId, IsComputed = true)]
+    public PointConditionBase[] LivVfPoints => LivConditions
+        .SelectMany(condition => condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
+        .ToArray();
 
     /// <summary>光谱仪工作参数、加电时序和逐点条件，也是 osa 测量来源。</summary>
     [PointSource(OsaPoint.SourceId, nameof(ConditionItem.ConditionItems))]
@@ -27,8 +28,9 @@ public class StationTestSettings : ObservableConfiguration
     [JsonProperty(Required = Required.DisallowNull)]
     public DivergenceCondition DivergenceCondition { get; set; } = new();
 
-    /// <summary>LIV 扫描、采样时序和仪表档位。</summary>
-    public LivCondition? LivCondition { get; set => SetProperty(ref field, value); } = new();
+    /// <summary>按页面顺序保存的 LIV 条件和各组计量点。</summary>
+    [JsonProperty(Required = Required.DisallowNull, ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public ObservableCollection<LivCondition> LivConditions { get; set => SetProperty(ref field, value); } = [new()];
 
     /// <summary>LIV 结果在宿主工位中按流程节点生成。</summary>
     [JsonIgnore]
@@ -37,10 +39,23 @@ public class StationTestSettings : ObservableConfiguration
 
     protected virtual PointConditionBase[] GetLivResultPoints() => [];
 
-    /// <summary>EA 扫描、共用采集条件和按工位保存的测点。</summary>
-    public EaCondition? EaCondition { get; set; } = new();
-    /// <summary>SOA 扫描、计算区间和固定电流点。</summary>
-    public SoaCondition SoaCondition { get; set; } = new();
+    [JsonProperty(Required = Required.DisallowNull, ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public ObservableCollection<EaCondition> EaConditions { get; set => SetProperty(ref field, value); } = [new()];
+    [JsonProperty(Required = Required.DisallowNull, ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public ObservableCollection<SoaCondition> SoaConditions { get; set => SetProperty(ref field, value); } = [new()];
+
+    /// <summary>条件序号从 1 开始，与参数页页签顺序一致。</summary>
+    public LivCondition GetLivCondition(int index) => GetCondition(LivConditions, index, "LIV");
+    public EaCondition GetEaCondition(int index) => GetCondition(EaConditions, index, "EA");
+    public SoaCondition GetSoaCondition(int index) => GetCondition(SoaConditions, index, "SOA");
+
+    private static T GetCondition<T>(IReadOnlyList<T> conditions, int index, string kind)
+    {
+        if (index < 1 || index > conditions.Count)
+            throw new InvalidOperationException($"{kind} 条件索引 {index} 无效，当前工位有 {conditions.Count} 组条件。");
+        return conditions[index - 1];
+    }
+
     /// <summary>独立的 Ir、Vr 扫描条件与有序定点列表。</summary>
     public IrVrCondition IrVrCondition { get; set; } = new();
     /// <summary>温控模式、目标温度和允许偏差。</summary>
@@ -50,38 +65,37 @@ public class StationTestSettings : ObservableConfiguration
     /// <summary>随型号保存的工位系统校准参数。</summary>
     public CalibrationCondition Calibration { get; set; } = new();
 
-    /// <summary>只复制共用配置，保留点的真实派生类型和身份；排序不会改变编辑集合。</summary>
-    public StationTestSettings Capture()
+    /// <summary>在独立的工位快照上验证并整理测量顺序，供动作直接读取配置列表。</summary>
+    public void PrepareForRun()
     {
         Validate();
-        var settings = ConfigurationJson.CreateSettings();
-        settings.ContractResolver = new SharedRootResolver();
-        var serializer = JsonSerializer.Create(settings);
-        var json = JObject.FromObject(this, serializer);
-        // 根对象可能是宿主派生类型，运行侧始终使用共用根类型。
-        json.Remove("$type");
-        var snapshot = json.ToObject<StationTestSettings>(serializer)
-            ?? throw new InvalidOperationException("无法创建运行配置快照。");
-        snapshot.Validate();
-        foreach (var group in snapshot.Graph().OfType<ConditionItem>())
+        foreach (var group in Graph().OfType<ConditionItem>().ToArray())
         {
             var ordered = group.ConditionItems.OrderBy(point => point.Index).ToArray();
-            group.ConditionItems = [.. ordered];
+            if (!group.ConditionItems.SequenceEqual(ordered))
+                group.ConditionItems = [.. ordered];
         }
-        return snapshot;
     }
 
     /// <summary>自动检查对象图内的数值和枚举；点身份及类别唯一性在配置边界统一检查。</summary>
     public void Validate()
     {
-        if (LivCondition?.GetEaScanValidationError() is { })
-            throw new InvalidOperationException("LIV 的 EA 扫描轮数或偏置电压无效。");
+        ValidateConditionCollections();
+        foreach (var (liv, index) in LivConditions.Select((item, position) => (item, position + 1)))
+            if (!liv.EaBias.IsValid || !liv.SoaBias.IsValid)
+                throw new InvalidOperationException($"LIV {index} 的偏置条件无效。");
+        foreach (var (ea, index) in EaConditions.Select((item, position) => (item, position + 1)))
+        {
+            if (!ea.SoaBias.IsValid)
+                throw new InvalidOperationException($"EA {index} 的 SOA 偏置无效。");
+            ea.ValidatePoints();
+        }
+        foreach (var (soa, index) in SoaConditions.Select((item, position) => (item, position + 1)))
+            if (soa.GetValidationError() is { })
+                throw new InvalidOperationException($"SOA {index} 包含无效的扫描、偏置、计算或定点配置。");
         if (DivergenceCondition.GetValidationErrors().Any())
             throw new InvalidOperationException("发散角测试条件包含无效的工作参数、计算条件或加电时序。");
         IrVrCondition.Validate();
-        if (SoaCondition.GetValidationError() is { })
-            throw new InvalidOperationException("SOA 测试条件包含无效的扫描、计算或定点配置。");
-        EaCondition?.ValidatePoints();
         foreach (var value in Graph())
         {
             if (value is double number && !double.IsFinite(number)
@@ -117,6 +131,15 @@ public class StationTestSettings : ObservableConfiguration
         SpectralCondition?.ValidateWavelengthDifferenceRules();
     }
 
+    /// <summary>空列表表示该项测试没有配置，列表中的每个位置都必须有条件。</summary>
+    public void ValidateConditionCollections()
+    {
+        if (LivConditions.Any(condition => condition is null)
+            || EaConditions.Any(condition => condition is null)
+            || SoaConditions.Any(condition => condition is null))
+            throw new InvalidOperationException("LIV、EA 或 SOA 条件列表包含空项。");
+    }
+
     // 只走可序列化的共用配置属性。根限制为基类，避免校验/复制时意外访问宿主服务或设备。
     private IEnumerable<object> Graph()
     {
@@ -144,10 +167,4 @@ public class StationTestSettings : ObservableConfiguration
         }
     }
 
-    private sealed class SharedRootResolver : DefaultContractResolver
-    {
-        protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
-            => base.CreateProperties(typeof(StationTestSettings).IsAssignableFrom(type)
-                ? typeof(StationTestSettings) : type, memberSerialization);
-    }
 }

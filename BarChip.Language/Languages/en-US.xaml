@@ -41,10 +41,10 @@
     <sys:String x:Key="HpSetting">Settings</sys:String>
     <sys:String x:Key="HpCalibration">Calibration</sys:String>
     <!--TestSettingView-->
-    <sys:String x:Key="TsvMenuTest">Conditions</sys:String>
+    <sys:String x:Key="TsvMenuTest">LIV Conditions</sys:String>
     <sys:String x:Key="TsvMenuMetering">Metering</sys:String>
-    <sys:String x:Key="TsvMenuEa">EA test</sys:String>
-    <sys:String x:Key="TsvMenuSoa">SOA test</sys:String>
+    <sys:String x:Key="TsvMenuEa">EA Test Conditions</sys:String>
+    <sys:String x:Key="TsvMenuSoa">SOA Test Conditions</sys:String>
     <sys:String x:Key="SoaScan">SOA sweep</sys:String>
     <sys:String x:Key="SoaEnableScan">Enable sweep</sys:String>
     <sys:String x:Key="SoaScanCurrent">Sweep current</sys:String>
@@ -447,7 +447,6 @@
     <sys:String x:Key="CsvTemplateLiteral">Fixed text</sys:String>
     <sys:String x:Key="CsvTemplateStation">Station</sys:String>
     <sys:String x:Key="CsvTemplateGroup">Test/spectral point</sys:String>
-    <sys:String x:Key="CsvTemplateField">Field</sys:String>
     <sys:String x:Key="CsvTemplateFormat">Format (opt.)</sys:String>
     <sys:String x:Key="TcResultTab">Test results</sys:String>
     <sys:String x:Key="TcTemperatureTab">Temperature</sys:String>
@@ -591,7 +590,6 @@
     <sys:String x:Key="UiNoTemperatureControl">Monitor only</sys:String>
     <sys:String x:Key="UiSerialPort">Serial port</sys:String>
     <sys:String x:Key="UiMajorTickInterval">Major step</sys:String>
-    <sys:String x:Key="UiProduct">Product</sys:String>
     <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">Latest complete round within the selected range</sys:String>
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">Retest the selected Bar at this station, keeping other station results and history</sys:String>
     <sys:String x:Key="UiUnsavedOnly">Unsaved only</sys:String>
@@ -851,7 +849,6 @@
     <sys:String x:Key="UiPanDragWithTheLeftMouseButtonClickAgain">Pan: drag with the left mouse button; click again to exit</sys:String>
     <sys:String x:Key="UiExecutionMode">Execution mode</sys:String>
     <sys:String x:Key="UiScanMode">Scan mode</sys:String>
-    <sys:String x:Key="UiBatch">Batch</sys:String>
     <sys:String x:Key="UiCollapseOrExpandRecords">Collapse or expand records</sys:String>
     <sys:String x:Key="UiDeny">Deny</sys:String>
     <sys:String x:Key="UiDragToChangeEndEscToCancel">Drag to change end; Esc to cancel</sys:String>
@@ -878,7 +875,6 @@
     <sys:String x:Key="UiRevertChanges">Revert</sys:String>
     <sys:String x:Key="UiUndoCtrlZ">Undo (Ctrl+Z)</sys:String>
     <sys:String x:Key="UiActions">Actions</sys:String>
-    <sys:String x:Key="UiOperator">Operator</sys:String>
     <sys:String x:Key="UiCollapseActionLibrary">Hide Actions</sys:String>
     <sys:String x:Key="UiCollapseProperties">Hide properties</sys:String>
     <sys:String x:Key="UiCollapsePropertiesEsc">Hide properties (Esc)</sys:String>
@@ -967,7 +963,7 @@
     <sys:String x:Key="UiShowThisSeries">Show this series</sys:String>
     <sys:String x:Key="UiShowGridForThisAxis">Show grid</sys:String>
     <sys:String x:Key="UiTestResults">Test results</sys:String>
-    <sys:String x:Key="UiWafer">Wafer</sys:String>
+    <sys:String x:Key="UiWafer">WaferNo</sys:String>
     <sys:String x:Key="UiPause">Pause</sys:String>
     <sys:String x:Key="UiNoEvaluationData">No evaluations</sys:String>
     <sys:String x:Key="UiNoChartConfiguration">No charts</sys:String>
@@ -2426,4 +2422,27 @@ New Actions declare their identity through attributes and submit data through th
     <sys:String x:Key="UiMeasurementCsvExportFailed">Measurement completed, but CSV export failed. Check the report destination.</sys:String>
     <sys:String x:Key="UiChartSettingsLoadFailed">Could not load chart settings. Check the station chart configuration.</sys:String>
     <sys:String x:Key="CloseApp">Sure to close the App?</sys:String>
+    <sys:String x:Key="TestConditionAdd">Add condition</sys:String>
+    <sys:String x:Key="TestConditionDuplicate">Duplicate condition</sys:String>
+    <sys:String x:Key="TestConditionRename">Rename condition</sys:String>
+    <sys:String x:Key="TestConditionRenameApply">Apply condition name</sys:String>
+    <sys:String x:Key="TestConditionDeletePrompt">Delete condition “{0}” and its {1} points?</sys:String>
+    <sys:String x:Key="TestConditionEmpty">Add a test condition.</sys:String>
+    <sys:String x:Key="LivConditionIndex">LIV condition index</sys:String>
+    <sys:String x:Key="LivConditionIndexDescription">Starts at 1 and follows the station's condition tab order.</sys:String>
+    <sys:String x:Key="TestConditionSweep">Sweep range</sys:String>
+    <sys:String x:Key="TestConditionSampling">Sampling</sys:String>
+    <sys:String x:Key="TestBiasOff">Off</sys:String>
+    <sys:String x:Key="TestBiasMode">Mode</sys:String>
+    <sys:String x:Key="TestBiasVoltage">Voltage</sys:String>
+    <sys:String x:Key="TestBiasInvalid">Enter a finite bias value.</sys:String>
+    <sys:String x:Key="TestSoaBias">SOA bias</sys:String>
+    <sys:String x:Key="TestBias">Bias</sys:String>
+    <sys:String x:Key="UiOperatorNo">Employee No.</sys:String>
+    <sys:String x:Key="UiOperator">Operator</sys:String>
+    <sys:String x:Key="UiUnloadPosition">Unload position</sys:String>
+    <sys:String x:Key="UiWorkOrder">Work order</sys:String>
+    <sys:String x:Key="UiRecipe">Recipe</sys:String>
+    <sys:String x:Key="UiUnloadMethod">Unload method</sys:String>
+    <sys:String x:Key="BlueFilm">Blue film</sys:String>
 </ResourceDictionary>

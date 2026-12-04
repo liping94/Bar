@@ -20,9 +20,8 @@ public sealed record CsvPublicField(CsvFieldDescriptor Field)
     public PropertyInfo Property => Field.Property;
     public string Id => Field.Id;
     public string Path => Field.Path;
-    public string Label => string.IsNullOrWhiteSpace(Field.Metadata.DisplayName)
-        ? DefaultHeader : Language.LangService.Instance.GetValue(Field.Metadata.DisplayName);
-    public string DefaultHeader => Language.LangService.Instance.GetValue(Field.Metadata.Name);
+    public string Label => Language.LangService.Instance.GetValue(Field.Metadata.DisplayName);
+    public string DefaultHeader => Language.LangService.Instance.GetValue(Field.Metadata.DefaultHeader);
     public string Unit => Field.Metadata.Unit;
     public bool PerChip => Field.PerChip;
     public CsvValueBinding Binding => new()

@@ -36,7 +36,7 @@ xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
 
 新增文案必须同时更新两套字典，保证键及格式占位符一致。优先复用已有键，新增键使用能表达业务用途的名称。不要翻译内部枚举、筛选标识、设备命令、文件扩展名或导出路径。
 
-新增 CSV 字段时，`CsvTemplateField.Name` 和 `DisplayName` 可以使用资源键。判定指标和模板绑定持久化的是业务 ID，语言字典只提供显示文案。可对照[LIV 条件字段示例](../PROJECT_GUIDE.md#105-让设定值出现在模板配置)。
+新增 CSV 字段时，`DataField.DisplayName` 和 `CsvHeader` 可以使用资源键。判定指标和模板绑定持久化的是业务 ID，语言字典只提供显示文案。可对照[LIV 条件字段示例](../PROJECT_GUIDE.md#105-让设定值出现在模板配置)。
 
 CSV 模板使用 `CsvUnifiedOutputMetrics`、`CsvExpandMetrics` / `CsvCollapseMetrics`、`CsvDragStation`、`CsvDragReportHint`、`CsvRenameHeader` 等资源描述统一指标、整组拖拽和表头改名；用户输入的公共名称和表头仍按原文保存。旧格式提示使用“当前版本”，不在资源中硬编码编辑定义版本号。
 

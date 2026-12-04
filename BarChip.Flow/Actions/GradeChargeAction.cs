@@ -1,6 +1,5 @@
 ﻿using BarChip.Flow.Operation;
 using FlowEngine;
-using BarChip.Common.Models;
 
 namespace BarChip.Flow.Actions;
 
@@ -15,21 +14,17 @@ public class GradeChargeAction : BaseAction
    /// </summary>
    public override string Name => "合格判定与分档";
    /// <summary>
-   /// 创建当前配置的判定计划，计算合格性与分档结果，并写入当前 Chip 的运行数据。
+   /// 使用工位的判定计划计算合格性与分档，并写入当前 Chip 的运行数据。
    /// </summary>
-   /// <param name="context">流程上下文，必须提供 <see cref="OperationRunData" /> 业务数据及实现 <see cref="IResultEvaluationSettings" /> 的工位配置。</param>
+   /// <param name="context">提供当前 <see cref="OperationRunData" /> 的流程上下文。</param>
    /// <param name="cancellationToken">流程取消令牌，在开始判定前及写入结果前检查。</param>
    /// <returns>判定、记录和日志写入完成后返回的已完成任务；本方法同步执行上述操作。</returns>
    public override Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
-      cancellationToken.ThrowIfCancellationRequested();
       var data = context.GetData<OperationRunData>();
-      var settings = context.GetStationSettings<IResultEvaluationSettings>();
-      var qualification = data.Result.EvaluateQualification(settings);
-      var grades = data.Result.EvaluateGrades(settings);
-      cancellationToken.ThrowIfCancellationRequested();
-      data.RecordEvaluation(qualification, grades);
-      context.Log($"合格判定：{qualification.Status}，{qualification.Items.Count} 个判断项；分档：{grades.Count} 个判断项。");
+      data.EvaluateResult(cancellationToken);
+      var qualification = data.Qualification!;
+      context.Log($"合格判定：{qualification.Status}，{qualification.Items.Count} 个判断项；分档：{data.Grades.Count} 个判断项。");
       return Task.CompletedTask;
    }
 }

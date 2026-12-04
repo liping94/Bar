@@ -25,7 +25,7 @@ public class ResultItem
    [DatabaseIndex]
    public Guid StationId { get; set; }
    public string StationName { get; set; } = "";
-   [CsvTemplateField("Pass", Id = "passed", DisplayName = "工位判定")]
+   [DataField("passed", "工位判定", CsvHeader = "Pass")]
    public bool? Passed { get; set; }
 
    /// <summary>实物 Bar 的稳定身份。</summary>
@@ -64,21 +64,21 @@ public class ResultItem
    public string? LotNo { get; set; }
 
    /// <summary>当前 Chip 在各个 LIV 流程节点的测量结果，PointId 对应节点 ID。</summary>
-   [Grade("LIV", Id = LivScanResult.SourceId)]
+   [ResultCollection(LivScanResult.SourceId, "LIV")]
    [NotMapped, JsonIgnore]
    public List<LivScanResult> LivResults { get; set; } = [];
 
    /// <summary>本次测量的分档结果。</summary>
-   [CsvTemplateField("Rank", DisplayName = "分档结果")]
+   [DataField("Rank", "分档结果", CsvHeader = "Rank")]
    [TextColumn]
    public string? Rank { get; set; }
 
    /// <summary>本次测量的不合格代码。</summary>
-   [CsvTemplateField("NgCode", DisplayName = "不合格代码")]
+   [DataField("NgCode", "不合格代码", CsvHeader = "NgCode")]
    public string? NgCode { get; set; }
 
    /// <summary>关联文件的时间，保留现有字段；实际测量时间使用 TestTime。</summary>
-   [CsvTemplateField("FileTime", DisplayName = "文件时间")]
+   [DataField("FileTime", "文件时间", CsvHeader = "FileTime")]
    public DateTime? FileTime { get; set; }
 
 
@@ -86,12 +86,12 @@ public class ResultItem
    /// <summary>
    /// 光谱点。
    /// </summary>
-   [Grade("光谱点", Id = OsaPoint.SourceId)]
+   [ResultCollection(OsaPoint.SourceId, "光谱点")]
    [NotMapped, JsonIgnore]
    public List<OsaPoint> OsaPoints { get; set; } = [];
 
    /// <summary>当前 Chip 按工位的启用规则计算出的波长差，单位为 nm。</summary>
-   //[Grade("波长差规则", Id = Conditions.WavelengthDifferenceRule.SourceId)]
+   [ResultCollection(Conditions.WavelengthDifferenceRule.SourceId, "波长差规则")]
    [NotMapped, JsonIgnore]
    public List<WavelengthDifferenceResult> WavelengthDifferences { get; set; } = [];
 
@@ -107,7 +107,7 @@ public class ResultItem
    /// <summary>
    /// 当前芯片在各个 Vf 配置点上的电压结果。
    /// </summary>
-   [Grade("Vf电压", Id = VfPoint.SourceId)]
+   [ResultCollection(VfPoint.SourceId, "Vf电压")]
    [NotMapped, JsonIgnore]
    public List<VfPoint> VfPoints { get; set; } = [];
 
@@ -145,14 +145,12 @@ public sealed class LivScanResult : ResultPointBase
    /// <summary>
    /// 阈值电流
    /// </summary>
-   [Grade("Ith", Id = IthMetricId, Unit = "mA")]
-   [CsvTemplateField("Ith", Id = IthMetricId, DisplayName = "Ith", Unit = "mA")]
+   [DataField(IthMetricId, "Ith", Unit = "mA")]
    public double? Ith { get; set; }
    /// <summary>
    /// 阈值功率
    /// </summary>
-   [Grade("IthPo",Id = "ith-po",Unit = "mW")]
-   [CsvTemplateField("IthPo",Id = "ith-po",DisplayName = "IthPo",Unit = "mW")]
+   [DataField("ith-po", "IthPo", Unit = "mW")]
    public double? IthPo { get; set; }
 }
 
@@ -161,8 +159,7 @@ public sealed class WavelengthDifferenceResult : ResultPointBase
 {
    public string RuleName { get; set; } = "";
 
-   [Grade("波长差", Id = "delta-wavelength", Unit = "nm")]
-   [CsvTemplateField("DeltaWavelength", Id = "delta-wavelength", DisplayName = "波长差", Unit = "nm")]
+   [DataField("delta-wavelength", "波长差", Unit = "nm", CsvHeader = "DeltaWavelength")]
    public double? Delta { get; set; }
 }
 
@@ -173,19 +170,16 @@ public sealed class OsaPoint : ResultPointBase
    /// <summary>
    /// 中心波长 / nm。
    /// </summary>
-   [Grade("中心波长", Id = "wavelength", Unit = "nm")]
-   [CsvTemplateField("WL", Id = "wavelength", DisplayName = "中心波长", Unit = "nm")]
+   [DataField("wavelength", "中心波长", Unit = "nm", CsvHeader = "WL")]
    public double? CenterWavelength { get; set; }
    /// <summary>
    /// 峰值功率 / dBm。
    /// </summary>
-   [Grade("峰值功率", Id = "peak-power", Unit = "dBm")]
-   [CsvTemplateField("PeakPower", Id = "peak-power", DisplayName = "峰值功率", Unit = "dBm")]
+   [DataField("peak-power", "峰值功率", Unit = "dBm", CsvHeader = "PeakPower")]
    public double? PeakPower { get; set; }
    /// <summary>
    /// 边模抑制比。
    /// </summary>
-   [Grade("边模抑制比", Id = "smsr", Unit = "dB")]
-   [CsvTemplateField("SmSr", Id = "smsr", DisplayName = "边模抑制比")]
+   [DataField("smsr", "边模抑制比", Unit = "dB", CsvHeader = "SmSr")]
    public double? SmSr { get; set; }
 }

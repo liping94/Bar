@@ -2,7 +2,7 @@
 
 合格条件页使用当前工位的配置，保存位置为 `StationCondition.Qualification`。与参数分档规格一样，左侧 `EnabledMetricKeys` 只控制可选属性，右侧 `Rules` 单独控制判断行及是否参与判断。左侧停用属性会保留已有行、目标和范围；启用行引用不可用属性时，保存和运行都会报告配置错误。
 
-单值组使用 `ResultItem` 外层的 `[Grade]` 数值属性。集合按 `PointSource` 和配置点 `PointId` 展开，左侧分组默认折叠。展开分组启用指标，再添加规则行。加了同一个数值的 `[CsvTemplateField]` 后，还可在模板中选择对应工位或点的结果。完整步骤见[结果字段接入](../PROJECT_GUIDE.md#10-新增字段与测量点)。
+单值组使用 `ResultItem` 上的数值 `[DataField]`。逐点结果按 `[ResultCollection]` 关联的 `[PointSource]` 和 `PointId` 展开。展开左侧分组启用指标后添加规则行。CSV 模板也能从同一字段目录选择该值。完整步骤见[结果字段接入](../PROJECT_GUIDE.md#10-新增字段与测量点)。
 
 规则列表中每行最前面的复选框均绑定该行的 `IsEnabled`，同时控制编辑状态和是否参与计算。未勾选的行保留属性和范围，跳过该行的属性及范围校验，不进入判定计划，也不产生判定或分档明细；重新勾选后按保留的配置参与判定。左侧属性仍然可选，不会因右侧取消勾选而被停用。
 
@@ -14,9 +14,9 @@
 
 参数分档规格页不显示底部错误摘要，`ClassificationViewModel` 不再在编辑时汇总整页校验消息。判断项旁的选择提示继续保留，保存和运行创建分档计划时仍由 `ClassificationService.Validate` 校验配置；后续扩展校验规则时集中维护该服务。属性目录加载异常使用 `HomePage` Token 的 Growl 通知。
 
-## 在 Action 中调用扩展方法
+## 在 Action 和脚本中提前评价
 
-扩展方法位于 `BarChip.Common.Models.ResultEvaluationExtensions`，判定只读取传入的 `ResultItem`，不访问硬件或数据库。`BarChip.Flow` 无需引用 WPF 或 `BarChip.View`。
+`OperationRunData.EvaluateResult` 使用本次工位计划计算两套规则，并将明细和合格结论写入当前 Chip。
 
 ```csharp
 using BarChip.Common.Models;
@@ -25,33 +25,20 @@ using FlowEngine;
 
 public Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
 {
-    cancellationToken.ThrowIfCancellationRequested();
-    var data = context.GetData<OperationRunData>();
-    var settings = context.GetStationSettings<IResultEvaluationSettings>();
-
-    // 使用当前工位的配置，两个方法均针对同一个 ResultItem。
-    var qualification = data.Result.EvaluateQualification(settings);
-    var grades = data.Result.EvaluateGrades(settings);
-
-    // 将明细写入当前 Chip，并按合格结果更新 Passed。
-    data.RecordEvaluation(qualification, grades);
+    var run = context.GetData<OperationRunData>();
+    run.EvaluateResult(cancellationToken);
     return Task.CompletedTask;
 }
 ```
 
-现有 `builtin.grade`（`GradeChargeAction`）已使用上述实现。把它放在需要判断的测量属性均赋值后；过早执行时缺测会判为无效结果。脚本可使用相同方法，显式写 `using BarChip.Common.Models;`，并把 `context` 换为 `Context`。
+现有 `builtin.grade`（`GradeChargeAction`）和生产收尾都调用此入口。需要让后续节点读到判定时，把显式评价放在相关测量之后。脚本可以直接通过 `Run` 调用。
 
 ```csharp
-using BarChip.Common.Models;
-var data = Context.GetData<BarChip.Flow.Operation.OperationRunData>();
-var settings = Context.GetStationSettings<IResultEvaluationSettings>();
-var qualification = data.Result.EvaluateQualification(settings);
-var grades = data.Result.EvaluateGrades(settings);
-data.RecordEvaluation(qualification, grades);
-Context.Log($"合格判定：{qualification.Status}");
+Run.EvaluateResult(CancellationToken);
+Context.Log($"合格判定：{Run.Qualification?.Status}");
 ```
 
-只想判断而不修改运行记录时，调用扩展方法即可；不要调用 `RecordEvaluation`。扩展方法返回结果，不会修改测量值。
+只需离线复算时，可用下一节的扩展方法直接读取结果。
 
 ## 一份配置复用多次
 
@@ -65,7 +52,7 @@ QualificationEvaluationResult qualification = result.EvaluateQualification(quali
 IReadOnlyList<GradeMatchResult> grades = result.EvaluateGrades(gradePlan);
 ```
 
-正常生产流程在开始前冻结这两份计划，每颗 Chip 的全部测量 Action 完成后自动判定并采集快照。因此，即使流程没有添加 `builtin.grade`，已配置的合格条件仍生效；自定义 Action 可用扩展方法提前读取判定明细。分档结果不决定整颗 Chip 的 OK/NG。
+生产任务启动时每个工位准备一次计划，该工位的各根 Bar 共用。每颗 Chip 正常完成后，执行器自动计算合格与分档并采集快照。工位试运行到达显式评价时才编译规则。
 
 如果只判断某一条属性，可直接使用单条规则（例如临时检查，无需界面配置）：
 

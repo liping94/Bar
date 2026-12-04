@@ -68,10 +68,13 @@ public sealed partial class EaPointListViewModel : LocalizedBindableBase
       {
          if (_refreshing || !SetProperty(ref field, value)) return;
          Editor = value is null ? null : new EaPointEditor(this, value);
+         RaisePropertyChanged(nameof(IsPointEditorOpen));
+         ClosePointEditorCommand.NotifyCanExecuteChanged();
       }
    }
 
    public EaPointEditor? Editor { get; private set => SetProperty(ref field, value); }
+   public bool IsPointEditorOpen => SelectedPoint is not null;
    public bool IsAddMenuOpen { get; set => SetProperty(ref field, value); }
 
    internal int IndexOf(EaPointRow row) => _rows.IndexOf(row);
@@ -86,6 +89,9 @@ public sealed partial class EaPointListViewModel : LocalizedBindableBase
 
    [RelayCommand]
    private void ToggleAddMenu() => IsAddMenuOpen = !IsAddMenuOpen;
+
+   [RelayCommand(CanExecute = nameof(IsPointEditorOpen))]
+   internal void ClosePointEditor() => SelectedPoint = null;
 
    [RelayCommand]
    private void AddPoint(EaPointType? type)

@@ -40,7 +40,7 @@
 
 目录与命名空间对应，例如 `BarChip.Flow.Operation.OperationExecutionService`。动作 Id、节点 Id 和曲线数据键不随文件移动改变。
 
-`IOperationStationSettings` 只要求流程图、工位名称和判定计划。View 的 `StationCondition` 继承 Common 的 `StationTestSettings` 并实现此接口。界面与 Action 使用同一套业务配置类型；`OperationRunData` 在构造时自动捕获独立的共用配置，Action 和脚本通过 `Context.GetData<OperationRunData>().Settings` 读取完整测试参数。普通字段只在 `Models/Conditions` 声明一次，无需 DTO 映射。上下文仍保留工位及公共配置快照，供宿主扩展使用。测量点配置遵循 Common 的 `PointSource` 来源及集合通知契约。参数字段、运行生命周期和扩展步骤见 [运行参数接入说明](BarChip.Flow/运行参数接入说明.md)。
+`IOperationStationSettings` 提供工位身份、测试条件、设备绑定、流程图和判定计划。`StationCondition` 继承 `StationTestSettings` 并提供这些成员。宿主在启动时捕获工位快照，由 `PrepareStation` 生成可跨 Bar 复用的点及判定计划。Action 通过 `OperationRunData.Settings` 访问本次测试条件，脚本可用 `Run.Settings`。详见 [运行参数接入说明](BarChip.Flow/运行参数接入说明.md)。
 
 `ConfigurationSnapshot.Capture` 位于 `BarChip.Common/Serialization`，沿用配置的 JSON 契约和派生类型信息；型号复制和运行准备共用它。结果数据的反射复制仍由 `DataSnapshot` 负责，两者服务于不同的序列化契约。
 

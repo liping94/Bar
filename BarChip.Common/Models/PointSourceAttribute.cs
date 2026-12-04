@@ -1,17 +1,7 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using BarChip.Common.Models.Conditions;
 
 namespace BarChip.Common.Models;
-
-/// <summary>数值指标或结果集合；Id 是稳定业务身份。</summary>
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class GradeAttribute(string displayName) : Attribute
-{
-    public string DisplayName { get; } = displayName;
-    public string Id { get; set; } = "";
-    public string? Source { get; set; }
-    public string Unit { get; set; } = "";
-}
 
 /// <summary>声明工位属性、工位条件的内部集合或指定计量类别为配置点来源。</summary>
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]

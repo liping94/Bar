@@ -178,7 +178,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 | `Common` | 当前 Chip 数据行 | 芯片号、槽位号、逐行计算字段 |
 | `Test` | 当前行中匹配工位键的结果对象 | LIV 节点的 Ith、光谱点指标 |
 
-CSV 模板统一发现 `[CsvTemplateField]` 标注的文件信息、Chip 信息、工位和测点条件以及测试结果。`Name`、`DisplayName`、`Unit`、`Id` 分别提供默认列名、字段库说明、单位和稳定字段身份。`[Grade]` 负责合格判定和分档。CSV 编辑器从 `StationTestSettings` 当前配置和已注册的测点读取条件，生产导出使用任务启动时的工位配置快照。字段键保存稳定身份，编译时解析实际属性路径。测量集合按来源 ID 和 `PointId` 定位结果项。扩展步骤见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
+CSV 模板通过 `[DataField]` 发现文件、Chip、测试条件和工位实测字段。数值结果同时出现在合格与分档配置及生产结果列。模板保存字段稳定身份，编译时解析当前属性路径。测量集合按来源 ID 和 `PointId` 定位结果。详见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
 
 `CsvFileInfo` 由业务提供文件信息。`CsvChipRecord` 每条代表一颗 Chip，包含 `CsvChipInfo` 和若干 `CsvStationResult(StationId, ResultItem)`。`BarChip.Flow.Export.CsvReportData` 复制公共属性和各工位结果，转换成 FileOperation 的导出输入。Action 使用当前任务传入的模板与数据。详细来源及赋值方法见 [模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
 
@@ -204,11 +204,11 @@ CSV 模板统一发现 `[CsvTemplateField]` 标注的文件信息、Chip 信息�
 
 | 需要表达的信息 | 放置位置 | 声明方式 |
 | --- | --- | --- |
-| 每颗 Chip 在一个工位只产生一个数值 | `ResultItem` | `[Grade]` 进入两种规则目录，`[CsvTemplateField]` 进入模板字段库，可同时使用 |
+| 每颗 Chip 在一个工位只产生一个数值 | `ResultItem` | 声明 `[DataField]`，填值后由 CSV、合格、分档和结果列共用 |
 | 每个光谱点或 Vf 点都有同一指标 | `OsaPoint` 或 `VfPoint` | 在点 DTO 上加属性，沿用现有来源和点身份 |
-| 新的点位类别，每个点独立产生测量结果 | `StationTestSettings` 的点来源、`ResultItem` 的集合、独立点 DTO | 配置声明 `[PointSource]`，结果集合及数值成员声明 `[Grade]`，导出成员声明 `[CsvTemplateField]` |
-| 扫描起点、偏置或其他工位设定值 | `StationTestSettings` 下实际条件类 | `[CsvTemplateField]` 进入模板条件，编辑控件绑定同一条件属性 |
-| 报告公共信息或逐行公共值 | `CsvFileInfo` 或 `CsvChipInfo` | `[CsvTemplateField]` 提供目录，报告调用方给实际对象赋值 |
+| 新的点位类别，每个点独立产生测量结果 | 配置点来源、`ResultItem` 集合、点结果 DTO | 配置声明 `[PointSource]`，结果集合声明 `[ResultCollection]`，结果属性声明 `[DataField]` |
+| 扫描起点、偏置或其他工位设定值 | `StationTestSettings` 下实际条件类 | `[DataField]` 进入模板条件，编辑控件绑定同一条件属性 |
+| 报告公共信息或逐行公共值 | `CsvFileInfo` 或 `CsvChipInfo` | `[DataField]` 提供目录，报告调用方给实际对象赋值 |
 
 ### 10.2 增加一个工位单值
 
@@ -216,8 +216,7 @@ CSV 模板统一发现 `[CsvTemplateField]` 标注的文件信息、Chip 信息�
 
 ```csharp
 /// <summary>当前 Chip 的暗电流，单位为 μA。</summary>
-[Grade("暗电流", Id = "dark-current", Unit = "μA")]
-[CsvTemplateField("Idark", Id = "dark-current", DisplayName = "暗电流", Unit = "μA")]
+[DataField("dark-current", "暗电流", Unit = "μA", CsvHeader = "Idark")]
 public double? DarkCurrentMicroamps { get; set; }
 ```
 
@@ -236,8 +235,7 @@ ALTER TABLE TestResult ADD COLUMN DarkCurrentMicroamps REAL NULL;
 把下面成员加到 [ResultItem.cs](BarChip.Common/Models/ResultItem.cs) 的 `OsaPoint`，并在 `OsaScanAction` 现有的 `new OsaPoint { ... }` 中给 `WidthNm` 赋实际分析值。若在演示采集验证目录和报告，可使用同一模拟器的 `simulator.WidthNm`。
 
 ```csharp
-[Grade("半高宽", Id = "width", Unit = "nm")]
-[CsvTemplateField("Fwhm", Id = "width", DisplayName = "半高宽", Unit = "nm")]
+[DataField("width", "半高宽", Unit = "nm", CsvHeader = "Fwhm")]
 public double? WidthNm { get; set; }
 ```
 
@@ -256,17 +254,16 @@ public double? WidthNm { get; set; }
    {
        public const string SourceId = "po";
 
-       [Grade("前光功率", Id = "power", Unit = "mW")]
-       [CsvTemplateField("Po", Id = "power", DisplayName = "前光功率", Unit = "mW")]
+       [DataField("power", "前光功率", Unit = "mW", CsvHeader = "Po")]
        public double? PowerMilliwatts { get; set; }
    }
    ```
 
-2. 给 `StationTestSettings.MeteringCondition` 增加 `[PointSource(PoPoint.SourceId, DataType.Po)]`，保留已有的 Vf 来源声明。在计量工作台填写当前工位的 Po 点。
+2. 参照 `StationTestSettings.LivVfPoints` 汇总各组 LIV 条件的 Po 类别，并声明 `[PointSource(PoPoint.SourceId, IsComputed = true)]`。在 LIV 计量工作台填写该组的 Po 点。
 3. 给 `ResultItem` 增加集合，沿用结果文件已有的映射和 JSON 命名空间。
 
    ```csharp
-   [Grade("前光功率点", Id = PoPoint.SourceId)]
+   [ResultCollection(PoPoint.SourceId, "前光功率点")]
    [NotMapped, JsonIgnore]
    public List<PoPoint> PoPoints { get; set; } = [];
    ```
@@ -277,16 +274,16 @@ public double? WidthNm { get; set; }
 
 ### 10.5 让设定值出现在模板配置
 
-以下是 [LivCondition.cs](BarChip.Common/Models/Conditions/LivCondition.cs) 的现有代码。界面通过 `TestConditionViewModel.Parameters` 绑定 `Parameters.StartCurrent`，Action 通过 `data.Settings.LivCondition?.StartCurrent` 读本次启动快照。
+以下是 [LivCondition.cs](BarChip.Common/Models/Conditions/LivCondition.cs) 的现有配置示例。页面绑定 `Parameters.StartCurrent`，Action 调用 `data.Settings.GetLivCondition(Index).StartCurrent` 读本次工位快照。
 
 ```csharp
-[CsvTemplateField("UiStartCurrent", Id = "StartCurrent", Unit = "mA")]
+[DataField("StartCurrent", "UiStartCurrent", Unit = "mA")]
 public double StartCurrent { get; set => SetProperty(ref field, value); }
 ```
 
 设定值按当前工位生成 CSV 条件候选，编译成该次报告使用的固定值。需要给逐点设定项加字段时，在真实配置点类上加同一特性。条件字段缺少父对象时目录不生成该项，已配置但值为空时仍可输出空值。设定值与实测值应独立建模，例如设定 `StartCurrent` 和实测 `Ith` 可放在同一报告的不同列。
 
-`CsvTemplateField.Id` 决定模板字段身份，`Grade.Id` 决定判定指标身份。两者独立，示例沿用相同的可读 ID。`Name` 用作默认列名，`DisplayName` 用作字段库说明，二者都可以引用语言资源键。文件级和 Chip 级公共字段的实际赋值入口见[模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
+`DataField.Id` 是字段的稳定身份。`DisplayName` 是字段库显示名，`CsvHeader` 可覆盖默认列名，两者都可以引用语言资源键。文件级和 Chip 级公共字段的实际赋值入口见[模板字段与数据填充](BarChip.View/模板字段与数据填充说明.md)。
 
 ## 11. 新增 Action 并接入曲线
 
@@ -367,19 +364,20 @@ data.RecordCurrentCurves(currentMa, new OperationCurveChannel[]
 | 当前 Chip、轮次、扫描号 | `data.ChipNumber`、`data.TestRunId`、`data.ScanNumber` |
 | 当前逐点条件 | `data.CurrentPoint?.Configuration<CustomConditionItem>()`，类型按实际点模型选择 |
 | 同一颗 Chip 的前序产物 | `data.Result.LivResults`、`data.Result.OsaPoints` 等 |
-| 工位设备绑定与判定规则 | `context.GetStationSettings<IStationHardwareBindings>()` 或 `context.GetStationSettings<IResultEvaluationSettings>()` |
+| 工位设备绑定与判定 | `context.GetStationSettings<IStationHardwareBindings>()` 查询绑定，`data.EvaluateResult(token)` 使用本工位的判定计划 |
 | 宿主传入的公共配置 | `context.GetCommonSettings<T>()`，`T` 必须与创建运行器时提供的类型兼容 |
 
-采集代码可以读取原始 EA 配置行或指定类别的测量点。`EaScans` 保留原表格顺序及各行的启用状态。
+采集代码按节点的 `Index` 读取对应条件的偏置和计量点。示例中的 `Index` 是当前 LIV Action 的属性，从 1 开始。脚本使用 `(int)Parameters["Index"]` 取得同一个值。
 
 ```csharp
 var data = context.GetData<OperationRunData>();
-var eaRows = data.Settings.LivCondition?.EaScans;
-var vfPoints = data.PointPlan.Points(VfPoint.SourceId);
+var liv = data.Settings.GetLivCondition(Index);
+var eaBias = liv.EaBias;
+var vfPoints = liv.Metering.Find(DataType.Vf)?.ConditionItems;
 // 示例选取名为「常温 LIV」的唯一上游节点，得到节点 ID 后按 ID 取值。
 var sourceNodeId = data.PointPlan.Points(LivScanResult.SourceId).Single(p => p.Name == "常温 LIV").PointId;
 var previousIth = data.Result.LivResults.SingleOrDefault(scan => scan.PointId == sourceNodeId)?.Ith;
-context.Log($"Vf 配置点 {vfPoints.Count} 个，Ith {previousIth:G} mA");
+context.Log($"Vf 配置点 {vfPoints?.Count ?? 0} 个，Ith {previousIth:G} mA");
 ```
 
 开始节点执行于首颗 Chip 之前，普通采集节点才有对应的 Chip 和图表上下文。数据按工位与 Bar 捕获，运行时按只读约定使用配置，结果写回 `data.Result`。后续工位如果需要查询上一工位已提交数据，从两张表按轮次、芯片和工位取值，当前工位运行数据不会自动注入别的工位结果。详见[运行参数说明](BarChip.Flow/运行参数接入说明.md)。
@@ -409,7 +407,7 @@ public override async Task ExecuteAsync(IProcessContext context, CancellationTok
 
 ### 12.3 在流程 C# 脚本访问设备与节点参数
 
-脚本全局提供 `Context`、`Parameters`、`Hardware` 和 `CancellationToken`。下面可以放入「Liv测试」节点的脚本。工位需要有 `smu1`。示例写入固定的演示值并发布曲线，接入实测时用采集和计算结果替换演示值。
+脚本可通过 `Run` 读取工位条件和结果，通过 `AcquireDevicesAsync` 用当前上下文和取消令牌申请设备。以下示例可用于「Liv测试」脚本节点，工位需绑定 `smu1`。实测时以采集与计算结果替换示例值。
 
 ```csharp
 var data = Context.GetData<OperationRunData>();
@@ -475,8 +473,8 @@ XAML 使用四空格缩进，元素和属性分行。业务结果与条件通过
 
 | 现象 | 从哪里查起 |
 | --- | --- |
-| 能在模板选字段，但分档或合格页没有 | 检查数值成员的 `Grade.Id`、集合来源和是否有配置点，展开左侧组并启用指标 |
-| 能选指标，但导出是空值 | 检查 `CsvTemplateField`、按实际工位和点 ID 编译的列、Action 是否填结果、轮次是否完整和实际走到 CSV 节点 |
+| 能在模板选字段，但分档或合格页没有 | 检查 `DataField` 是否为可用于规则的数值、集合来源和配置点，展开左侧组并启用指标 |
+| 能选指标，但导出是空值 | 检查 `DataField`、按实际工位和点 ID 编译的列、Action 是否填结果、轮次是否完整和实际走到 CSV 节点 |
 | 页面有图，采集时没曲线 | 检查图表关联的 Action ID、当前节点及轮次、Series 的 `SourceKey`、轴范围和点是否有限 |
 | 报找不到设备 | 检查运行工位、设备分类和流程 Key，确认已连接且该型号注册了真实驱动 |
 | 按图名保存时有多个匹配 | 使用节点名、扫描号和点名定位到唯一配置，或用采集节点的实际运行图表键 |

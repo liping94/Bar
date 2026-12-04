@@ -6,8 +6,7 @@ public sealed class VfPoint : ResultPointBase, ICompensatedMeteringResult
 {
    public const string SourceId = "vf";
 
-   [Grade("电压",Id = "voltage",Unit = "V")]
-   [CsvTemplateField("Vf", Id = "voltage", DisplayName = "电压", Unit = "V")]
+   [DataField("voltage", "电压", Unit = "V", CsvHeader = "Vf")]
    public double? Voltage { get; set; }
 
    void ICompensatedMeteringResult.ApplyCompensation(LinearCompensation compensation)

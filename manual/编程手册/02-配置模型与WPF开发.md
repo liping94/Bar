@@ -10,10 +10,10 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 
 `TestPlanFile` 在文件锁内读取、更新指定片段，再通过临时文件替换。计划文档包含条件树、工位曲线和 CSV 模板。不同页面维护自己的草稿及保存基线，`IModelDraft` 提供变更检测与保存入口，`IModelDraftCheckpoint` 可在计划切换失败时恢复草稿。统一保存依次保存模块，各模块独立提交。详见 [计划配置说明](../../BarChip.View/测试型号配置说明.md)、[TestModelStore](../../BarChip.View/Store/TestModelStore.cs)、[TestPlanFile](../../BarChip.View/Store/TestPlanFile.cs)、[AppContext](../../BarChip.View/Store/AppContext.cs)。
 
-运行前会创建工位快照和业务参数副本。
+运行前由宿主捕获一次计划快照，供本次任务读取。
 
 1. View 捕获 `ProcessCondition`、工位及其他本次运行所需的配置，随后把计划和机台设置通过公共上下文交给执行器。工位完整快照可用 `IStationRuntimeSettings`、`IStationHardwareBindings` 或 `IOperationStationSettings` 读取。
-2. `OperationRunData` 调用 `StationTestSettings.Capture()` 生成纯业务配置副本，保留条件点的真实类型，把计量组里的点按 `Index` 稳定排序。另由 `PointSourceCatalogue.Capture` 生成可执行的点计划。Action 读 `Settings`，对当前 Chip 的输出写入 `Result` 和曲线入口。
+2. `PrepareStation` 在宿主的工位快照上准备按 `Index` 排序的测点、点计划和生产判定规则。`OperationRunData.Settings` 指向同一份测试配置，设备租约也使用这个工位的绑定。每根 Bar 各自保存结果和曲线缓冲。
 
 快照由统一 JSON 契约创建。`ConfigurationJson` 管理允许恢复的类型，`StationTestSettings.Validate()` 校验有限数、枚举、配置类别和条件点身份，专题对象仍负责各自的约束。测点改名或重排保留 `PointId`，删除后重建会形成新身份。详情见 [ConfigurationJson](../../BarChip.Common/Serialization/ConfigurationJson.cs)、[StationTestSettings](../../BarChip.Common/Models/StationTestSettings.cs)、[PointSourceCatalogue](../../BarChip.Common/Models/PointSourceCatalogue.cs)。
 
@@ -34,12 +34,12 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 
 | 条件 | 编辑与模型 | 内容及连接点 |
 | --- | --- | --- |
-| LIV | [TestConditionViewModel](../../BarChip.View/ViewModels/TestConditionViewModel.cs)、[LivCondition](../../BarChip.Common/Models/Conditions/LivCondition.cs) | 起止与步长、连续或脉冲时序、采样延迟与积分时间、四类量程及可选 EA 扫描。EA 扫描配置最多 5 行。 |
-| 通用计量 | [MeteringConditionViewModel](../../BarChip.View/ViewModels/MeteringConditionViewModel.cs)、[计量点工作台](../../BarChip.View/计量点工作台说明.md) | Ith、Rs、Io、Vf、SE、前背光 Kink、前背光功率、RsTd、前背光比和 WPE。按 `DataType` 查找类别，点位模型提供扫描条件、计算规则及线性补偿。 |
+| LIV | [TestConditionViewModel](../../BarChip.View/ViewModels/TestConditionViewModel.cs)、[LivCondition](../../BarChip.Common/Models/Conditions/LivCondition.cs) | 按页签保存多组扫描条件。每组含起止与步长、连续或脉冲时序、采样延迟与积分时间、四类量程、EA／SOA 偏置和计量点。 |
+| LIV 计量点 | [MeteringConditionViewModel](../../BarChip.View/ViewModels/MeteringConditionViewModel.cs)、[计量点工作台](../../BarChip.View/计量点工作台说明.md) | Ith、Rs、Io、Vf、SE、前背光 Kink、前背光功率、RsTd、前背光比和 WPE。按 `liv.Metering.Find(DataType)` 查找当前组的类别，点位模型提供扫描条件、计算规则及线性补偿。 |
 | 光谱 | [SpectralConditionViewModel](../../BarChip.View/ViewModels/SpectralConditionViewModel.cs)、[SpectralCondition](../../BarChip.Common/Models/Conditions/SpectralCondition.cs)、[SpectralPointCondition](../../BarChip.Common/Models/Conditions/SpectralPointCondition.cs) | 工位保存测试模式、DFB/FP 分析、中心波长、跨度、衰减、Mask、加电时序和采样。每个光谱测试点保存分辨率和灵敏度及各自的启用状态。波长差规则引用两个稳定点，光谱 Overlap 配置另可选定扫描号。 |
 | 发散角 | [DivergenceConditionViewModel](../../BarChip.View/ViewModels/DivergenceConditionViewModel.cs)、[DivergenceCondition](../../BarChip.Common/Models/Conditions/DivergenceCondition.cs) | 起止角、峰值比例、平滑点数、脉冲或连续、Ith 偏置、LD、EA、SOA 状态及前光量程。 |
-| EA | [EaConditionViewModel](../../BarChip.View/ViewModels/EaConditionViewModel.cs)、[EaCondition](../../BarChip.Common/Models/Conditions/EaCondition.cs) | 电压扫描、脉冲或连续、采样与积分、LD 电流、EA 测量点及点间引用。 |
-| SOA | [SoaConditionViewModel](../../BarChip.View/ViewModels/SoaConditionViewModel.cs)、[SOA 条件说明](../../BarChip.View/SOA测试条件说明.md) | SOA 电流扫描、限选档位、连续或脉冲、EA 偏置、线性、Kink、电阻及按电流取值的定点。 |
+| EA | [EaConditionViewModel](../../BarChip.View/ViewModels/EaConditionViewModel.cs)、[EaCondition](../../BarChip.Common/Models/Conditions/EaCondition.cs) | 按页签保存多组电压扫描条件。每组含脉冲或连续、采样与积分、LD 电流、SOA 偏置、EA 测量点及点间引用。 |
+| SOA | [SoaConditionViewModel](../../BarChip.View/ViewModels/SoaConditionViewModel.cs)、[SOA 条件说明](../../BarChip.View/SOA测试条件说明.md) | 按页签保存多组电流扫描条件。每组含量程、连续或脉冲、EA 偏置、线性、Kink、电阻及按电流取值的定点。 |
 | IRVR | [IrVrConditionViewModel](../../BarChip.View/ViewModels/IrVrConditionViewModel.cs)、[IRVR 条件说明](../../BarChip.View/IRVR测试条件说明.md) | Ir 和 Vr 分别维护扫描启用、起止、步长、时间、量程及按类型排列的定点。 |
 | 温度 | [TemperatureViewModel](../../BarChip.View/ViewModels/TemperatureViewModel.cs)、[TemperatureCondition](../../BarChip.Common/Models/Conditions/TemperatureCondition.cs) | 温控/非温控、目标温度、上偏差和下偏差用于预检。图表显示样式单独保存在 View 的工位设置。 |
 | 系统校准 | [CalibrationViewModel](../../BarChip.View/ViewModels/CalibrationViewModel.cs)、[校准说明](../../BarChip.View/系统校准页面说明.md) | 光功率校准、温度偏移及温控器现场交互。 |
@@ -98,7 +98,7 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
        await Task.Delay(delay, cancellationToken);
    ```
 
-4. 现有 JSON 契约保存新属性并纳入快照。如果各工位要配置不同值，将此字段改放在 `LivCondition`，从 `TestConditionViewModel.Parameters` 绑定并在 `StationTestSettings.Validate()` 校验，Action 改读 `run.Settings.LivCondition`。要把工位值加入 CSV，再依照 [模板字段说明](../../BarChip.View/模板字段与数据填充说明.md) 注册字段并验证设计器选列。
+4. 现有 JSON 契约保存新属性并纳入快照。如果每组 LIV 要配置不同值，将此字段放在 `LivCondition`，从 `TestConditionViewModel.Parameters` 绑定并在 `StationTestSettings.Validate()` 校验。Action 用节点的 `Index` 读取 `run.Settings.GetLivCondition(Index)`。要把工位值加入 CSV，在属性上加 `[DataField]` 并在模板设计器中验证选列。详见 [模板字段说明](../../BarChip.View/模板字段与数据填充说明.md)。
 5. 保存并重新加载计划，验证 0 和一个正值，确认编辑器试运行与生产都读到保存值。再验证输入非法值、切换工位、保存后读回和运行时快照隔离。
 
 新增整组条件时，先加 Common 模型和 `StationTestSettings` 属性，再接入 ViewModel、显示资源和条件页导航。需要可独立选择的逐点来源时，继续走 [测量集合扩展教程](05-结果图表分档与报告.md#扩展测量结果)。

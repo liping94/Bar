@@ -8,6 +8,32 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share">
-    <!-- Scoped aliases only; visual definitions live in the global style catalogs. -->
     <Style x:Key="{x:Type TextBlock}" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TestConditionTextBlockStyle}"/>
+    <Style x:Key="LivConditionCard" TargetType="Border">
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style x:Key="LivFieldRow" TargetType="Grid">
+        <Setter Property="MinHeight" Value="31" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style x:Key="LivGroupHeading" TargetType="TextBlock" BasedOn="{StaticResource TestConditionTextBlockStyle}">
+        <Setter Property="Margin" Value="0,3,0,5" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="LivPreviewToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToggleDefault}">
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ControlKeyboardFocus}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

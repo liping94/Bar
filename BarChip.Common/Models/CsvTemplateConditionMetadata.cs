@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using Newtonsoft.Json;
 
@@ -30,7 +31,21 @@ public static class CsvTemplateConditionMetadata
 
     public static IReadOnlyList<CsvTemplateConditionMember> StationFields => Describe(typeof(StationTestSettings));
 
+    public static IReadOnlyList<CsvTemplateConditionMember> ConditionFields(Type conditionType) => Describe(conditionType);
     public static IReadOnlyList<CsvTemplateConditionMember> PointFields(Type pointType) => Describe(pointType);
+
+    /// <summary>读取形如 LivConditions[2] 的定位，序号与条件页签一致。</summary>
+    public static string? ConditionCollection(string locator)
+    {
+        var bracket = locator.IndexOf('[');
+        if (bracket < 0 || locator[^1] != ']'
+            || !int.TryParse(locator.AsSpan(bracket + 1, locator.Length - bracket - 2),
+                NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index < 1)
+            return null;
+        var collection = locator[..bracket];
+        return collection is nameof(StationTestSettings.LivConditions) or nameof(StationTestSettings.EaConditions)
+            or nameof(StationTestSettings.SoaConditions) ? collection : null;
+    }
 
     private static IReadOnlyList<CsvTemplateConditionMember> Describe(Type type) => Cache.GetOrAdd(type, Discover);
 
@@ -44,7 +59,7 @@ public static class CsvTemplateConditionMetadata
 
             foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
-                var field = property.GetCustomAttribute<CsvTemplateFieldAttribute>();
+                var field = property.GetCustomAttribute<DataFieldAttribute>();
                 var valueType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
                 if (property.GetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
                 {
@@ -58,12 +73,10 @@ public static class CsvTemplateConditionMetadata
                 {
                     if (!IsScalar(valueType))
                         throw new InvalidOperationException($"CSV 条件字段 {type.Name}.{property.Name} 必须是标量。");
-                    var id = string.IsNullOrWhiteSpace(field.Id) ? property.Name : field.Id;
-                    GradeMetadata.ValidateId(id);
-                    // 保留现有父路径和模板键，显式 Id 可把末段与属性改名解耦。
-                    var key = string.Join(".", path.Select(parent => parent.Name).Append(id));
-                    var displayName = string.IsNullOrWhiteSpace(field.DisplayName) ? field.Name : field.DisplayName;
-                    fields.Add(new(key, field.Name, displayName, field.Unit, Array.AsReadOnly(access)));
+                    ResultMetadata.ValidateId(field.Id);
+                    // 父路径定位配置组，字段的显式 ID 标识末段。
+                    var key = string.Join(".", path.Select(parent => parent.Name).Append(field.Id));
+                    fields.Add(new(key, field.DefaultHeader, field.DisplayName, field.Unit, Array.AsReadOnly(access)));
                 }
                 else if (CanDescend(valueType, root) && !property.IsDefined(typeof(JsonIgnoreAttribute)))
                 {
@@ -81,7 +94,7 @@ public static class CsvTemplateConditionMetadata
         return fields.AsReadOnly();
     }
 
-    private static bool IsScalar(Type type) => GradeMetadata.IsNumber(type) || type.IsEnum
+    private static bool IsScalar(Type type) => ResultMetadata.IsNumber(type) || type.IsEnum
         || type == typeof(string) || type == typeof(char) || type == typeof(bool) || type == typeof(Guid)
         || type == typeof(DateTime) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan);
 

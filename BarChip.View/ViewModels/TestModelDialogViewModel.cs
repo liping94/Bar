@@ -296,7 +296,6 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         TestModules = new[]
         {
             new ModelModuleItemViewModel(ModelCopyModule.Liv, Language.LangService.Instance.GetValue("UiPowerLIV"), Language.LangService.Instance.GetValue("UiCurrentPulseAndScanSettings"), OnModuleChanged),
-            new ModelModuleItemViewModel(ModelCopyModule.Metering, Language.LangService.Instance.GetValue("UiMeteringPoints"), Language.LangService.Instance.GetValue("UiTestPointsAndMeteringSettings"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Measurements, Language.LangService.Instance.GetValue("UiMeasurementPointSettings"), Language.LangService.Instance.GetValue("UiAllDeclaredMeasurementCollectionSourcesAndSettings"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Divergence, Language.LangService.Instance.GetValue("TsvMenuDivergence"), Language.LangService.Instance.GetValue("DivergenceCopySummary"), OnModuleChanged),
             new ModelModuleItemViewModel(ModelCopyModule.Ea, Language.LangService.Instance.GetValue("UiEATest"), Language.LangService.Instance.GetValue("UiEAScanSettings"), OnModuleChanged),
@@ -489,6 +488,8 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
         if (((requested | dependencies).HasFlag(ModelCopyModule.Grade) && SelectedSource?.GradeNeedsFlow == true)
             || ((requested | dependencies).HasFlag(ModelCopyModule.Qualification) && SelectedSource?.QualificationNeedsFlow == true))
             dependencies |= ModelCopyModule.Flow;
+        if (SelectedSource is { } source && ((requested | dependencies) & source.LivRequiredBy) != 0)
+            dependencies |= ModelCopyModule.Liv;
         if ((requested | dependencies).HasFlag(ModelCopyModule.Devices) || TestModules.Any(item => (requested | dependencies).HasFlag(item.Module)))
             dependencies |= ModelCopyModule.Stations;
         _updatingModules = true;

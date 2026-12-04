@@ -18,6 +18,8 @@
 
 普通按钮复用 `ButtonSecondary`，主按钮复用 `ButtonAccent`；文字复用 `TextPrimary`、`TextBody`、`TextEllipsis`。所有复选框继承 `CheckBoxDefault`，业务变体只调整尺寸和间距，不复制模板。只有 `IsChecked` 控制勾选填色；鼠标点击不会留下焦点文字色或底色，Tab 键导航通过 `FocusVisualStyle` 显示独立提示。
 
+测试参数页的条件分类和条件实例菜单共用 `Styles/Navigation.xaml` 中的 `ConditionTabItem`。选中项在左侧显示使用 `AccentTextBrush` 的圆角竖线，新增条件菜单项时沿用该样式。
+
 字段验证复用 `BarChip.Share/Styles/Validation.xaml`：`RequiredFieldMark` 标记必填，`InlineValidationErrorTemplate` 在控件下方显示 `INotifyDataErrorInfo` 错误，`InlineValidationSpacer` 预留对应的换行高度。数据库页面已以 `[Required]` 和 `[CustomValidation]` 接入文本框、下拉框、密码控件和类型选择列表；不要另加页面级红框或用总错误标签代替字段原因。
 
 `Scopes` 不定义新的控件外观。不同区域确实需要不同默认尺寸、行样式或弹出层样式时，在这里选择现有全局样式，避免把某个业务页面的隐式样式应用到全程序。局部作用域和数据模板只引用已加载的全局资源，不能再次合并整个基础控件或业务样式目录，否则会覆盖父区域的隐式样式，改变嵌套控件的尺寸及布局。

@@ -479,13 +479,18 @@ public class AppContext
         condition.ValidateCommonTestSettings();
         foreach (var station in condition.EnabledStations)
         {
-            if (station.LivCondition?.GetEaScanValidationError() is { } livError)
+            station.ValidateConditionCollections();
+            var lang = Language.LangService.Instance;
+            var name = station.Info?.Description ?? lang.GetValue("CsvTemplateStation");
+            foreach (var (liv, index) in station.LivConditions.Select((item, position) => (item, position + 1)))
+                if (!liv.EaBias.IsValid || !liv.SoaBias.IsValid)
+                    throw new InvalidOperationException($"{name} · LIV {index} · {lang.GetValue("TestBiasInvalid")}");
+            foreach (var (ea, index) in station.EaConditions.Select((item, position) => (item, position + 1)))
             {
-                var language = Language.LangService.Instance;
-                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
-                throw new InvalidOperationException($"{stationName} · {language.GetValue(livError)}");
+                if (!ea.SoaBias.IsValid)
+                    throw new InvalidOperationException($"{name} · EA {index} · {lang.GetValue("TestBiasInvalid")}");
+                ea.ValidatePoints();
             }
-            station.EaCondition?.ValidatePoints();
             station.SpectralCondition?.ValidateWavelengthDifferenceRules();
             if (station.DivergenceCondition.GetValidationErrors().FirstOrDefault().MessageKey is { } divergenceError)
             {
@@ -493,13 +498,9 @@ public class AppContext
                 var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
                 throw new InvalidOperationException($"{stationName} · {language.GetValue("TsvMenuDivergence")} · {language.GetValue(divergenceError)}");
             }
-            var soaError = station.SoaCondition is { } soa ? soa.GetValidationError() : "SoaInvalidScan";
-            if (soaError is not null)
-            {
-                var language = Language.LangService.Instance;
-                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
-                throw new InvalidOperationException($"{stationName} · {language.GetValue(soaError)}");
-            }
+            foreach (var (soa, index) in station.SoaConditions.Select((item, position) => (item, position + 1)))
+                if (soa.GetValidationError() is { } soaError)
+                    throw new InvalidOperationException($"{name} · SOA {index} · {lang.GetValue(soaError)}");
             if (station.IrVrCondition.GetValidationError() is { } irVrError)
             {
                 var language = Language.LangService.Instance;

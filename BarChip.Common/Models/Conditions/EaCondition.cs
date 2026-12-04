@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BarChip.Common.Serialization;
 using Newtonsoft.Json;
 
 namespace BarChip.Common.Models.Conditions;
@@ -8,9 +9,31 @@ public enum EaScanMode { Continuous, Pulse }
 /// <summary>
 /// 工位 EA 测试条件，随当前测试型号统一保存。
 /// </summary>
-public class EaCondition : ObservableConfiguration
+public sealed class EaCondition : TestConditionConfiguration
 {
+   [JsonProperty(Required = Required.DisallowNull)]
+   public BiasCondition SoaBias { get; set; } = new();
+   [JsonIgnore]
+   public int PointCount => Points.Count;
+
+   /// <summary>复制条件时给副本中的点分配新标识，同时重建功率点引用。</summary>
+   public EaCondition Duplicate()
+   {
+      var copy = ConfigurationSnapshot.Capture(this);
+      var ids = copy.Points.ToDictionary(point => point.PointId, _ => Guid.NewGuid());
+      foreach (var point in copy.Points)
+      {
+         point.PointId = ids[point.PointId];
+         point.ReferenceId = Remap(point.ReferenceId);
+         point.OtherPointId = Remap(point.OtherPointId);
+      }
+      return copy;
+
+      Guid? Remap(Guid? id) => id is { } key && ids.TryGetValue(key, out var replacement) ? replacement : null;
+   }
+
    /// <summary>EA 曲线是否采集。仪器定点配置单独保存。</summary>
+   [DataField("ScanEnabled", "EaPointScanEnable")]
    public bool ScanEnabled { get; set => SetProperty(ref field, value); } = true;
 
    /// <summary>有序测试点，名称和顺序可以修改，功率引用始终按身份解析。</summary>
@@ -78,38 +101,47 @@ public class EaCondition : ObservableConfiguration
    /// <summary>
    /// 扫描起始电压。
    /// </summary>
+   [DataField("StartVoltage", "UiStartVoltage", Unit = "V")]
    public double StartVoltage { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 扫描步进电压。
    /// </summary>
+   [DataField("StepVoltage", "UiVoltageStep", Unit = "V")]
    public double StepVoltage { get; set => SetProperty(ref field, value); } = -0.05;
    /// <summary>
    /// 扫描终止电压。
    /// </summary>
+   [DataField("EndVoltage", "UiEndVoltage", Unit = "V")]
    public double EndVoltage { get; set => SetProperty(ref field, value); } = -5;
    /// <summary>
    /// 连续输出周期。
    /// </summary>
+   [DataField("ContinuousPeriod", "SoaPeriod", Unit = "μs")]
    public double ContinuousPeriod { get; set => SetProperty(ref field, value); } = 1000;
    /// <summary>
    /// 采样延迟。
    /// </summary>
+   [DataField("SamplingDelay", "CalSamplingDelay", Unit = "μs")]
    public double SamplingDelay { get; set => SetProperty(ref field, value); } = 500;
    /// <summary>
    /// 积分时间。
    /// </summary>
+   [DataField("IntegrationTime", "CalIntegrationTime", Unit = "μs")]
    public double IntegrationTime { get; set => SetProperty(ref field, value); } = 200;
    /// <summary>
    /// 脉冲宽度。
    /// </summary>
+   [DataField("PulseWidth", "UiPulseWidth", Unit = "μs")]
    public double PulseWidth { get; set => SetProperty(ref field, value); } = 200;
    /// <summary>
    /// 脉冲周期。
    /// </summary>
+   [DataField("PulsePeriod", "UiPulseScanPeriod", Unit = "μs")]
    public double PulsePeriod { get; set => SetProperty(ref field, value); } = 2000;
    /// <summary>
    /// 激光器驱动电流。
    /// </summary>
+   [DataField("LdCurrent", "UiLDCurrent", Unit = "mA")]
    public double LdCurrent { get; set => SetProperty(ref field, value); } = 50;
    /// <summary>
    /// EA 电流量程。
@@ -120,6 +152,7 @@ public class EaCondition : ObservableConfiguration
    /// <summary>
    /// 扫描方式。
    /// </summary>
+   [DataField("ScanMode", "UiTimingMode")]
    public EaScanMode ScanMode
    {
       get;

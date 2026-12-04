@@ -16,7 +16,7 @@ namespace BarChip.View.Models;
 public sealed class CsvTemplateDefinition
 {
     public const string CurrentKind = "bar-csv-resultitem-template";
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
     private const string Scalar = "scalar";
     private const string ConditionPrefix = "condition|";
     private const string PublicPrefix = "common|";
@@ -50,7 +50,7 @@ public sealed class CsvTemplateDefinition
         "condition prefix name", "condition name prefix"
     ];
 
-    private static readonly IReadOnlyList<ResultExportMember> ResultFields = ResultExportMetadata.Describe(typeof(ResultItem));
+    private static readonly IReadOnlyList<ResultFieldDefinition> ResultFields = ResultMetadata.Fields(typeof(ResultItem));
 
     /// <summary>新模板提供少量可直接预览的列，后续字段由用户逐个加入。</summary>
     public static CsvTemplateDefinition Create(CsvTemplateCatalog catalog)
@@ -119,7 +119,7 @@ public sealed class CsvTemplateDefinition
         {
             var kind = item.PerChip ? CsvTemplateFieldKind.Chip : CsvTemplateFieldKind.Document;
             var label = item.PerChip ? Text("CsvFieldsChip") : Text("CsvFieldsFile");
-            var numeric = GradeMetadata.IsNumber(Nullable.GetUnderlyingType(item.Property.PropertyType) ?? item.Property.PropertyType);
+            var numeric = ResultMetadata.IsNumber(Nullable.GetUnderlyingType(item.Property.PropertyType) ?? item.Property.PropertyType);
             fields.Add(new(PublicPrefix + item.Id, item.Label, item.PerChip ? "chip" : "bar", label,
                 item.Path, item.Unit, kind, numeric, item.DefaultHeader, numeric ? 0 : null, item.Binding));
         }
@@ -150,10 +150,10 @@ public sealed class CsvTemplateDefinition
         return fields;
     }
 
-    private static CsvTemplateFieldDescriptor DescribeResult(CsvStationSnapshot station, ResultExportMember member,
+    private static CsvTemplateFieldDescriptor DescribeResult(CsvStationSnapshot station, ResultFieldDefinition member,
         CsvPointSnapshot? point = null, int index = 0)
     {
-        var numeric = GradeMetadata.IsNumber(member.ValueType);
+        var numeric = ResultMetadata.IsNumber(member.ValueType);
         var binding = new CsvValueBinding
         {
             Source = CsvValueSource.Test,
@@ -266,7 +266,8 @@ public sealed class CsvTemplateDefinition
             var conditionIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var condition in station.Conditions)
                 Require(condition is not null && TryReadStationField(ConditionPrefix + station.StationId + "|" + condition.Key,
-                        out _, out var locator, out _) && (locator == Scalar || pointIds.Contains(locator))
+                        out _, out var locator, out _) && (locator == Scalar || pointIds.Contains(locator)
+                        || CsvTemplateConditionMetadata.ConditionCollection(locator) is not null)
                     && conditionIds.Add(condition.Key) && condition.Label is not null && condition.SourceLabel is not null
                     && condition.Unit is not null && ValidDecimals(condition.DefaultDecimals), "UiInvalidTemplateStructure");
         }

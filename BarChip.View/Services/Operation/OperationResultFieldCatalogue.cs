@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Globalization;
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using BarChip.View.Conditions;
 using BarChip.View.Models.Operation;
+using BarChip.View.Services.Evaluation;
 using BarChip.View.ViewModels.Operation;
 
 namespace BarChip.View.Services.Operation;
@@ -12,10 +14,8 @@ internal static class OperationResultFieldCatalogue
 {
    internal const string VerdictKey = "$verdict";
    internal const string BinningKey = "$binning";
-   private static readonly IReadOnlyList<ResultExportMember> Members = ResultExportMetadata.Describe(typeof(ResultItem));
-   private static readonly IReadOnlyDictionary<(string?, string), string> GradeIds = GradeMetadata.Describe(typeof(ResultItem))
-      .ToDictionary(member => (member.Collection?.Id, member.MemberPath), member => member.MetricId);
-   private static readonly ILookup<string, ResultExportMember> PointMembers = Members.Where(member => member.Collection is not null)
+   private static readonly IReadOnlyList<ResultFieldDefinition> Members = ResultMetadata.Fields(typeof(ResultItem));
+   private static readonly ILookup<string, ResultFieldDefinition> PointMembers = Members.Where(member => member.Collection is not null)
       .ToLookup(member => member.Collection!.SourceId);
    private static readonly IReadOnlyList<OperationResultColumn> ScalarFields = Members
       .Where(member => member.Collection is null).Select(member => Measurement(member)).ToArray();
@@ -40,12 +40,12 @@ internal static class OperationResultFieldCatalogue
    internal static IReadOnlyList<OperationResultColumnSetting> DefaultCommon { get; } =
       FixedFields.Select(field => DefaultSetting(field)).ToArray();
 
-   internal static OperationResultColumn Measurement(ResultExportMember member, Guid? pointId = null, string? pointName = null)
+   internal static OperationResultColumn Measurement(ResultFieldDefinition member, Guid? pointId = null, string? pointName = null)
    {
       var collectionId = member.Collection?.Id;
       var key = collectionId is null ? member.Key : $"{collectionId}/{pointId:N}/{member.MetricId}";
-      var target = GradeIds.TryGetValue((collectionId, member.MemberPath), out var gradeId) && pointId != Guid.Empty
-         ? new GradeMetricTarget(gradeId, collectionId, pointId) : null;
+      var target = member.IsRuleMetric && (collectionId is null || pointId is not null && pointId != Guid.Empty)
+         ? new GradeMetricTarget(member.MetricId, collectionId, pointId) : null;
       return new(key, member.DisplayName, member.Unit, pointName, target);
    }
 
@@ -53,16 +53,20 @@ internal static class OperationResultFieldCatalogue
    {
       // 单值字段由 ResultItem 的特性发现，具体工位可按流程产出独立选列。
       var fields = new List<OperationResultColumn>(ScalarFields);
+      var vfConditions = StationMeasurementCatalogue.VfConditionTitles(station);
       foreach (var source in PointSourceCatalogue.Describe(station.GetType()))
       {
          // 候选来自此工位已有的配置点，首条记录产生前即可选择。
-         var points = source.Items(station)?.OfType<PointConditionBase>().Where(point => point.PointId != Guid.Empty).ToArray() ?? [];
+         var points = source.Items(station)?.OfType<PointConditionBase>()
+            .Where(point => point.PointId != Guid.Empty && point is not WavelengthDifferenceRule { IsEnabled: false })
+            .ToArray() ?? [];
          for (var i = 0; i < points.Length; i++)
          foreach (var member in PointMembers[source.Id])
          {
             var point = points[i];
             var name = string.IsNullOrWhiteSpace(point.Name) ? $"{member.Collection!.DisplayName} {i + 1}" : point.Name;
-            fields.Add(Measurement(member, point.PointId, name));
+            fields.Add(Measurement(member, point.PointId,
+               StationMeasurementCatalogue.PointLabel(source.Id, point.PointId, name, vfConditions)));
          }
       }
       return fields.DistinctBy(field => field.Key).ToArray();
@@ -97,7 +101,7 @@ internal static class OperationResultFieldCatalogue
       {
          if (member.Collection is not { } collection)
          {
-            if (GradeMetadata.Read(result, member.Access) is { } value) yield return (Measurement(member), value);
+            if (member.Read(result) is { } value) yield return (Measurement(member), value);
             continue;
          }
 
@@ -108,7 +112,7 @@ internal static class OperationResultFieldCatalogue
             var name = point is WavelengthDifferenceResult difference
                ? difference.RuleName : pointNames?.GetValueOrDefault((collection.SourceId, point.PointId));
             if (string.IsNullOrWhiteSpace(name)) name = $"{collection.DisplayName} {i + 1}";
-            yield return (Measurement(member, point.PointId, name), GradeMetadata.Read(point, member.Access));
+            yield return (Measurement(member, point.PointId, name), member.Read(point));
          }
       }
    }

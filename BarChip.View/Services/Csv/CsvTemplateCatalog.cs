@@ -7,6 +7,7 @@ using BarChip.Flow.Export;
 using BarChip.Language;
 using BarChip.View.Conditions;
 using BarChip.View.Models;
+using BarChip.View.Services.Evaluation;
 using FileOperation.Csv;
 using Newtonsoft.Json.Linq;
 
@@ -102,7 +103,7 @@ public sealed class CsvTemplateCatalog
         {
             if (value is Enum or char) value = value.ToString();
             conditions.Add(new(key, label, path, unit, participates && value is not null ? new JValue(value) : null,
-                GradeMetadata.IsNumber(valueType) ? 1 : null) { DefaultHeader = header });
+                ResultMetadata.IsNumber(valueType) ? 1 : null) { DefaultHeader = header });
         }
 
         foreach (var field in CsvTemplateConditionMetadata.StationFields)
@@ -112,6 +113,67 @@ public sealed class CsvTemplateCatalog
                 field.Path, field.Unit, value, field.ValueType);
         }
 
+        void AddCondition(object condition, string locator, string title)
+        {
+            foreach (var field in CsvTemplateConditionMetadata.ConditionFields(condition.GetType()))
+            {
+                if (!field.TryRead(condition, out var value)) continue;
+                var label = field.Access[0].Name switch
+                {
+                    nameof(LivCondition.EaBias) => $"{title} · {lang.GetValue("SoaEaBias")}",
+                    nameof(LivCondition.SoaBias) => $"{title} · {lang.GetValue("TestSoaBias")}",
+                    _ => title
+                };
+                Add($"{locator}|{field.Key}", $"{label} · {lang.TranslateDisplay(field.DisplayName)}",
+                    $"{label} · {lang.TranslateDisplay(field.Name)}", $"{locator}.{field.Path}", field.Unit, value, field.ValueType);
+            }
+        }
+
+        // 先定位条件序号，再使用测点标识定位该组内的点。
+        void AddConditionPoint(string locator, string pointPath, PointConditionBase point, string label)
+        {
+            foreach (var field in CsvTemplateConditionMetadata.PointFields(point.GetType()))
+            {
+                if (point is EaPointCondition eaPoint && !eaPoint.HasCsvField(field.Path)) continue;
+                if (!field.TryRead(point, out var value)) continue;
+                var (name, displayName, unit) = point.DescribeCsvField(field);
+                Add($"{locator}|{pointPath}[{point.PointId:D}].{field.Key}",
+                    $"{label} · {lang.TranslateDisplay(displayName)}", $"{label} · {lang.TranslateDisplay(name)}",
+                    $"{locator}.{pointPath}[{point.PointId:D}].{field.Path}", unit, value, field.ValueType);
+            }
+        }
+
+        foreach (var (liv, index) in station.LivConditions.Select((item, position) => (item, position + 1)))
+        {
+            var locator = $"{nameof(station.LivConditions)}[{index}]";
+            var title = $"LIV {index}";
+            AddCondition(liv, locator, title);
+            // Vf 的条件和结果已经共用已发布的点来源，保留原列身份。
+            foreach (var group in (liv.Metering.Items ?? []).Where(group => group.Type != DataType.Vf))
+            foreach (var (point, position) in group.ConditionItems.OrderBy(point => point.Index).Select((point, position) => (point, position)))
+            {
+                var name = string.IsNullOrWhiteSpace(point.Name) ? lang.Format("UiPoint0", position + 1) : point.Name;
+                AddConditionPoint(locator, $"Metering[{group.Type}].ConditionItems", point, $"{title} · {group.Type} · {name}");
+            }
+        }
+        foreach (var (ea, index) in station.EaConditions.Select((item, position) => (item, position + 1)))
+        {
+            var locator = $"{nameof(station.EaConditions)}[{index}]";
+            var title = $"EA {index}";
+            AddCondition(ea, locator, title);
+            foreach (var point in ea.Points)
+                AddConditionPoint(locator, nameof(ea.Points), point, $"{title} · {point.Name}");
+        }
+        foreach (var (soa, index) in station.SoaConditions.Select((item, position) => (item, position + 1)))
+        {
+            var locator = $"{nameof(station.SoaConditions)}[{index}]";
+            var title = $"SOA {index}";
+            AddCondition(soa, locator, title);
+            foreach (var point in soa.Points.OrderBy(point => point.Index))
+                AddConditionPoint(locator, nameof(soa.Points), point, $"{title} · {lang.Format("UiPoint0", point.Index)}");
+        }
+
+        var vfConditions = StationMeasurementCatalogue.VfConditionTitles(station);
         foreach (var source in PointSourceCatalogue.Describe(station.GetType()))
         {
             var path = source.ItemsProperty is { } items ? $"{source.Property.Name}.{items.Name}" : source.Property.Name;
@@ -121,6 +183,7 @@ public sealed class CsvTemplateCatalog
             {
                 var pointId = point.PointId.ToString("D");
                 var label = string.IsNullOrWhiteSpace(point.Name) ? lang.Format("UiPoint0", index + 1) : point.Name;
+                label = StationMeasurementCatalogue.PointLabel(source.Id, point.PointId, label, vfConditions)!;
                 double? sampleValue = ReferenceEquals(point, sampleFixedPoint) ? sampleFixedPoint!.Value + 20 : null;
                 var conditionLabel = sampleValue is { } current
                     ? sampleFixedPoint!.DescribeValue(current) : point.Describe();
@@ -174,11 +237,11 @@ public sealed class CsvTemplateCatalog
     private static ResultItem SampleResult(CsvTemplateStation station, int chip, int stationIndex, int round)
     {
         var result = new ResultItem();
-        var members = ResultExportMetadata.Describe(typeof(ResultItem));
+        var members = ResultMetadata.Fields(typeof(ResultItem));
         foreach (var member in members.Where(m => m.Collection is null))
             SetSample(result, member, 16 + chip + stationIndex + round * 0.12);
         result.Passed = chip != 3;
-        foreach (var collection in GradeMetadata.Collections(typeof(ResultItem)))
+        foreach (var collection in ResultMetadata.Collections(typeof(ResultItem)))
         {
             var items = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(collection.ElementType))!;
             var points = station.Groups.Where(g => g.SourceId == collection.SourceId).ToArray();
@@ -205,7 +268,7 @@ public sealed class CsvTemplateCatalog
         return result;
     }
 
-    private static void SetSample(object owner, ResultExportMember member, double value)
+    private static void SetSample(object owner, ResultFieldDefinition member, double value)
     {
         foreach (var property in member.Access.Take(member.Access.Count - 1))
         {
@@ -228,7 +291,7 @@ public sealed class CsvTemplateCatalog
             : type == typeof(bool) ? true
             : type == typeof(char) ? 'A'
             : type.IsEnum ? Enum.GetValues(type).GetValue(0)
-            : GradeMetadata.IsNumber(type) ? Convert.ChangeType(value, type, CultureInfo.InvariantCulture)
+            : ResultMetadata.IsNumber(type) ? Convert.ChangeType(value, type, CultureInfo.InvariantCulture)
             : null;
         if (sample is not null) leaf.SetValue(owner, sample);
     }

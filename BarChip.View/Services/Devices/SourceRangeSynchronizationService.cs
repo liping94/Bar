@@ -81,7 +81,7 @@ internal sealed class SourceRangeSynchronizationService
                 setter(next);
                 changed = true;
             }
-            if (station.LivCondition is { } liv)
+            foreach (var liv in station.LivConditions)
             {
                 Apply(StationSourceRole.LdOutput, SourceRangeRole.Current, liv.CurrentRange, r => liv.CurrentRange = r);
                 Apply(StationSourceRole.LdOutput, SourceRangeRole.Voltage, liv.VoltageRange, r => liv.VoltageRange = r);
@@ -90,9 +90,9 @@ internal sealed class SourceRangeSynchronizationService
                 Apply(SourceRangeSelections.GetLivSourceRole(SourceRangeRole.Backlight), SourceRangeRole.Backlight,
                     liv.BacklightRange, r => liv.BacklightRange = r);
             }
-            if (station.SoaCondition is { } soa)
+            foreach (var soa in station.SoaConditions)
                 Apply(StationSourceRole.SoaOutput, SourceRangeRole.Current, soa.CurrentRange, r => soa.CurrentRange = r);
-            if (station.EaCondition is { } ea)
+            foreach (var ea in station.EaConditions)
                 Apply(StationSourceRole.EaOutput, SourceRangeRole.Current, ea.CurrentRangeSelection, r => ea.CurrentRangeSelection = r);
             var divergence = station.DivergenceCondition;
             Apply(SourceRangeSelections.GetLivSourceRole(SourceRangeRole.Power), SourceRangeRole.Power,

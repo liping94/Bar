@@ -29,6 +29,8 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 「记录为模拟」绑定 `RecordSimulation`，启动任务时固定记录类别，默认正式。「生产统计」弹层的「模拟数据」绑定 `ShowSimulationStatistics`，切换后按当前时间范围查询该类别。顶部「今日良率」显示当天正式数据的良率。
 
+测试操作页的运行信息栏依次显示 WaferNo、Operator、下料位置、工单号、工号、Recipe 和下料方式，宽度不足时按字段换行。Operator 显示当前登录人员，其他字段绑定 `OperationViewModel.Settings` 下的 `OperationCondition`，运行时锁定。启动任务时冻结输入并写入轮次配置快照，WaferNo 继续随测试结果和 CSV 保存。新增下料方式时，在 `OperationUnloadMethod` 和中英文语言资源中补充选项。下料位置和方式用于记录本次运行信息，物料控制器沿用现有调度配置。
+
 生产统计的环形图使用 HandyControl `CircleProgressBar`，通过 `ProductionSummary.YieldPercent` 显示已判定 Chip 的合格比例，绿色圆弧表示 OK，剩余红色轨道表示 NG。中心显示良率，底部显示 OK / NG 数量；无判定数据时显示空状态。尺寸、圆弧厚度和主题画刷集中在 `Resources/Styles/Operation.xaml` 的 `OperationYieldRing` 样式中。扩展统计展示时复用汇总模型的数值属性；`OperationYieldPlot` 仅在柱状图模式下创建 ScottPlot，切回环形图、关闭浮层或无数据时释放实例。
 
 曲线由 `PlotTypeConfiguration` 描述，`StationPlotConfigurationStore` 按工位持久化，`OperationChartInstances` 结合流程来源创建实例，`OperationPlot` 与 `ConfiguredPlotRenderer` 渲染。Action 来源键、运行图表键、Series 数据键分别承担不同的匹配职责。
@@ -73,15 +75,19 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 参数保存在 `StationTestSettings.DivergenceCondition`，支持按模块复制计划。扩展字段时同步维护 `DivergenceCondition`、同名 ViewModel 与视图，以及中英文资源。字段提示、保存和运行快照共用模型校验。后续接入发散角采集 Action 时，从 `OperationRunData.Settings.DivergenceCondition` 读取本次工位的条件。
 
-测试条件页的 LD 预览显示当前工位草稿中的电流扫描与时序波形。`TestConditionView.xaml` 用 `Popup` 在 LD 卡片下方显示预览，浮层宽度随卡片变化，打开时不参与参数区布局。点击参数输入框时浮层保持打开，再次点击预览按钮可收起。页面隐藏时暂时隐藏浮层，返回时恢复按钮选中的预览状态。窗口移动和页面滚动时，由视图代码重新定位浮层。维护波形内容时修改 `LivParameterPreview`。
+点击 LIV 的 LD 卡片右上角的眼睛图标，在卡片下方展开当前条件的电流扫描与时序波形。预览随参数区一起滚动，展开时把偏置、档位和采样条件下移，再次点击即可收起。`TestConditionViewModel.IsLdPreviewOpen` 管理开关，`LivParameterPreview` 负责绘制波形。
 
-「测试条件」页的独立卡片「EA 偏置条件」最多配置五行，供业务采集逻辑读取。固定偏置要求有效的电压值，允许 `0 V`。切换到悬空或停用行会保留已填电压。
+LIV、EA 和 SOA 共用条件页签。标签默认按列表位置显示 `LIV 1`、`EA 1`、`SOA 1` 等编号，右侧提供重命名、新增、复制和删除图标。点击重命名后在工具栏下方编辑名称，确认或按 Enter 保存，按 Esc 取消，清空名称可恢复自动编号。名称保存在对应的 `TestConditionConfiguration.Name`，跟随条件复制、排序和型号保存。共用样式在 `Resources/Templates/TestConditions.xaml` 维护。
 
-EA 偏置列表只读。单击数据行只选中，操作列的编辑按钮和「添加扫描」通过 `HomePage` 对话框宿主居中打开同一表单。编辑使用独立草稿，确认后写入当前工位，取消或按 Esc 时丢弃草稿。已保存和新建的行都可以排序，当前行的位置决定上下移按钮能否点击。删除使用独立的行内按钮。
+选中条件后，在左侧编辑扫描、采集和偏置，在右侧维护该组的计量点或定点。宽窗口由右侧点表填充剩余高度，窄窗口上下排列参数与点表，内容超出时可滚动。视图通过 `ResponsivePairPanel.ViewportHeight` 将滚动区的高度传给表格。
 
-`TestConditionViewModel` 编辑当前工位的 `LivCondition.EaScans`，列表顺序随工位保存和复制。保存和运行快照都检查启用偏置行的电压，字段错误在对应输入框旁显示。
+测试条件菜单和条件标签使用主题底色区分默认、悬停和选中状态。LIV 的类别与点数显示在点表上方。选中点位后，右侧属性栏随选中行更新，并与表格横向分配空间。详细操作见 [计量点工作台](计量点工作台说明.md)。
 
-在同一工位下用不同条件测量时，在流程中添加对应的 LIV 节点并为节点命名。每颗 Chip 到达一个启用的 LIV 节点时扫描一次，实际执行由流程连线和分支决定。分档与合格页面在只有一个启用的 LIV 节点时直接显示 Ith，有多个时按节点名展开。CSV 模板和生产记录可按节点选列。结果、判定和列设置使用节点 ID，节点改名或移动后仍指向原节点。删除节点或停用节点后，应检查引用它的规则和列。结果写入和读取见 [运行参数接入说明](../BarChip.Flow/运行参数接入说明.md)。
+每组 LIV 条件各有一个 EA 和 SOA 偏置。每组 EA 条件包含 SOA 偏置、扫描及实测点。每组 SOA 条件包含 EA 偏置。模式为关闭、电流（mA）或电压（V）。偏置输入框始终可见，关闭时禁用。切换模式后重新输入数值，零为有效值。保存全部及运行快照会检查条件和点位，字段错误显示在对应输入框旁。
+
+同一工位有多组 LIV 条件时，在各 LIV 节点手填「LIV 条件索引」。填 `1` 读取 `LIV 1`，填 `2` 读取 `LIV 2`。增删或调序后，按实际需要调整节点索引。流程连线决定执行顺序。LIV 曲线和 Ith 结果按节点 ID 区分。CSV 模板的条件字段按页签位置取值，Vf 点以 `PointId` 绑定，名称显示所属条件序号。运行侧见 [运行参数接入说明](../BarChip.Flow/运行参数接入说明.md)。
+
+旧测试条件采用新列表重新录入，已有 LIV 节点需补填索引。保存型号后写入新结构，读取型号时清除旧版 CSV 模板。
 
 光谱测试点按索引平铺在同一张表中，显示名称、条件、带单位及 Ith 的取值和补偿参数。操作列提供编辑和删除，单击行只选中。新增按钮和编辑操作使用 `HomePage` 对话框宿主居中显示编辑表单。新增和已有点都使用独立草稿，确认后写入当前工位，取消或按 Esc 时丢弃。新增点初始为指定电流，在编辑表单中可以切换为指定功率。表单复用计量点模板。补偿系数 `k` 与偏移 `b` 保存在各点的 `ConditionBaseItem.Compensation`，默认值为 `1` 和 `0`。
 
@@ -93,13 +99,13 @@ EA 偏置列表只读。单击数据行只选中，操作列的编辑按钮和�
 
 光谱页面按光谱仪工作参数、OSA 加电时序条件、测试点条件排列。工作参数可设置测试开关、DFB 或 FP 分析模式、中心波长，以及分别启用 Span、谱宽衰减和 MASK。分辨率与灵敏度在测试点的新增或编辑弹窗配置。加电时序支持连续和脉冲模式，时间以微秒保存。关闭可选项或切换时序模式时，输入值仍随配置保存，重新启用即可继续使用。
 
-`StationCondition.SpectralCondition` 统一保存工作参数、加电时序和测试点。`SpectralConditionViewModel.Parameters` 直接提供当前工位的光谱条件，`SpectralMetering` 通过共享 `MeteringGroupViewModel` 编辑该条件的测试点。保存通过当前型号的工位配置完成，运行时通过 `StationTestSettings.Capture()` 取得快照，Action 从 `data.Settings.SpectralCondition` 读取参数。扩展光谱仪工作参数时在 `SpectralCondition` 添加属性，在页面的 `Parameters` 下添加绑定，并更新中英文资源。光谱结果量包含中心波长、峰值功率与边模抑制比，各指标如何使用点级补偿由结果写入逻辑定义。
+`StationCondition.SpectralCondition` 统一保存工作参数、加电时序和测试点。`SpectralConditionViewModel.Parameters` 提供当前编辑条件，`SpectralMetering` 通过共享 `MeteringGroupViewModel` 编辑测点。Action 从本次工位快照的 `data.Settings.SpectralCondition` 读取；扩展时更新配置模型、`Parameters` 绑定和中英文资源。结果包含中心波长、峰值功率和边模抑制比。
 
 新工位的 SOA 定点、光谱测试点和波长差规则从空列表开始。第一个 SOA 定点由「添加定点」创建，输出编号为 `Po1 / Vf1 / Im1`。SOA 和 IRVR 定点、光谱测试点和波长差规则的表格高度均为 230 DIP，超出后在表内滚动。已有工位按保存的配置加载。空表格复用共享空态插图。
 
 「波长差规则」随当前工位的光谱条件保存，可添加多条。被减点和减数点的选项来自当前工位的 `SpectralMetering.Points`，界面显示测试点名称，配置保存 `PointId`。测试点改名或更改索引后，规则仍引用原点位。点击删除按钮移除被引用的点前会确认。引用的点被移除后，启用规则需要补选点位才能保存或运行。规则名称须在工位内唯一，比较时忽略大小写和首尾空格。
 
-页面编辑条件。运行时由流程中的「波长差计算」填充当前 Chip 的 `ResultItem.WavelengthDifferences`，后续 Action 可通过 `GetWavelengthDifference` 取值。该集合当前未启用结果目录声明。维护规则字段时同步检查 `WavelengthDifferenceRule`、`WavelengthDifferenceRuleViewModel` 和中英文资源。取值示例见[流程说明](../BarChip.Flow/README.md#波长差计算)。
+运行时由「波长差计算」填充 `ResultItem.WavelengthDifferences`。已启用的规则可用于合格判定、分档、记录列和 CSV，结果会随工位记录保存。Action 可调用 `GetWavelengthDifference` 读取，或直接按规则 `PointId` 查找。维护规则字段时检查 `WavelengthDifferenceRule`、`WavelengthDifferenceRuleViewModel` 和中英文资源。取值示例见[流程说明](../BarChip.Flow/README.md#波长差计算)。
 
 分档页的通知分为测量点来源和档位配置：`PointSourceObserver` 监听配置点集合及其属性；`ClassificationViewModel.OnConfigurationChanged` 监听档位名称、颜色，通过 `Edited()` 重新校验并发布工位配置变更。重构测量点监听时应保留档位订阅，切换工位时成对解绑，避免校验提示不更新或旧工位触发刷新。
 
@@ -123,7 +129,7 @@ EA 偏置列表只读。单击数据行只选中，操作列的编辑按钮和�
 
 - [字段接入实例](../PROJECT_GUIDE.md#10-新增字段与测量点)对应结果属性在模板、分档和合格性判断的实际目录入口。
 - [日志查询使用说明](日志查询使用说明.md)介绍独立主导航、权限配置、异常排查、生产追溯、导入及 CSV 导出。
-- [计量点工作台](计量点工作台说明.md)：分类、无分页表格与详情编辑，行内增删改名、零起始索引和顺序维护。
+- [计量点工作台](计量点工作台说明.md)说明类别列表、点位编辑浮层和执行顺序维护。
 - [IRVR 测试条件](IRVR测试条件说明.md)说明双扫描配置、定点列表和型号保存。
 - [SOA 测试条件](SOA测试条件说明.md)说明扫描预览、行内编辑、工位保存和量程来源。
 - [ViewModel 目录整理](ViewModel目录整理说明.md)：职责判断、类型去向、命名及 XAML 引用维护。
@@ -152,8 +158,8 @@ EA 偏置列表只读。单击数据行只选中，操作列的编辑按钮和�
 
 ## EA 测点条件
 
-EA 条件页按工位管理扫描、共用采集条件和测点。左列上下排列 EA 扫描条件和共用采集条件，字段行使用统一间距，高度不足时滚动左列。类型筛选和「添加」位于测点列表顶部。选中测点时，独立的属性栏在表格右侧，顶边与列表卡片对齐。选定测点类型后直接添加。详情编辑同步进入当前工位配置，字段有误时统一保存会拦截。点击页面右上角「保存全部」写入配置。选中点后在详情修改索引可直接移动，行末提供删除和按当前分类相邻可见点移动的操作。索引从 0 开始，代表工位全表顺序。
+EA 条件页按工位和条件组管理扫描、共用采集条件、SOA 偏置和测点。左栏编辑参数，测点的类型筛选和「添加」位于表格顶部。选中行时，点位编辑与表格并排显示在右侧，点击关闭或按 Esc 会恢复表格宽度。详情修改立即写入当前条件草稿，字段有误时保存会拦截。索引从 0 开始，表示组内测点顺序。
 
 `EaCondition.Points` 保存有序的 `EaPointCondition`。定点只配置电压，反查允许选择扫描首个、末个或唯一交点，新增反查点默认要求唯一。消光比、扣除杂光和相对衰减通过稳定的 `PointId` 引用前光功率点。改名和排序保留身份，被引用的功率点须先解除引用才可删除或更换类型。分类筛选无结果时显示共享空态插图。引用字段无候选项时提示在实测定点中添加前光功率点。
 
-点位类型和编辑字段在 `ViewModels/EaPointEditor.cs`，列表命令在 `ViewModels/EaPointListViewModel.cs`，界面复用计量点表格和行操作样式。EaRs、EaDex 可保存电压并显示「待接入」，配置模型始终将两类点保存为停用。接入实测时先确认公式、采样条件和结果单位，再登记测量结果及分档来源。当前 `builtin.ea` 仍是待实现的采集入口。
+点位类型和编辑字段在 `ViewModels/EaPointEditor.cs`，列表命令在 `ViewModels/EaPointListViewModel.cs`，编辑字段模板在 `Resources/Templates/EaPoints.xaml`。表格、筛选标签和右侧属性栏复用 `Resources/Styles/Metering.xaml`。EaRs、EaDex 可保存电压并显示「待接入」，配置模型始终将两类点保存为停用。接入实测时先确认公式、采样条件和结果单位，再登记测量结果及分档来源。当前 `builtin.ea` 仍是待实现的采集入口。

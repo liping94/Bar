@@ -17,16 +17,16 @@ public static class PointResultWriter
         MeasurementPoint point, T measurement) where T : ResultPointBase
     {
         ArgumentNullException.ThrowIfNull(measurement);
-        var collection = GradeMetadata.Collection(selector);
+        var collection = ResultMetadata.Collection(selector);
         if (point.SourceId != collection.SourceId || !plan.Contains(point))
             throw new InvalidOperationException("结果点不属于目标集合的本次运行计划。");
         var copy = DataSnapshot.Copy(measurement); copy.PointId = point.PointId;
         // 对本次写入的结果副本应用补偿，保留调用方持有的原始值。
         if (copy is ICompensatedMeteringResult compensated)
             compensated.ApplyCompensation(point.Configuration<ConditionBaseItem>().Compensation);
-        foreach (var member in GradeMetadata.Describe(typeof(ResultItem)).Where(m => m.Collection?.Id == collection.Id))
+        foreach (var member in ResultMetadata.Fields(typeof(ResultItem)).Where(field => field.Collection == collection && ResultMetadata.IsNumber(field.ValueType)))
         {
-            var value = GradeMetadata.Read(copy, member.Access);
+            var value = member.Read(copy);
             if (value is not null && !double.IsFinite(Convert.ToDouble(value, CultureInfo.InvariantCulture)))
                 throw new ArgumentException($"指标 {member.Label} 必须为有限数值；缺测使用 null。");
         }

@@ -3,7 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.MeteringConditionView"
@@ -11,175 +10,144 @@
     mc:Ignorable="d"
     d:DesignHeight="650"
     d:DesignWidth="1400"
-    security:PermissionGate.Code="Test.Parameters.Metering"
-    Background="{DynamicResource AppBackgroundBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
     FontSize="12">
     <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary
-                    Source="/BarChip.View;component/Resources/Templates/Metering.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
+        <ResourceDictionary Source="/BarChip.View;component/Resources/Templates/Metering.xaml" />
     </UserControl.Resources>
     <Grid IsEnabled="{Binding HasGroups}">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="180" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            Margin="2,0,0,7"
+            FontSize="14"
+            FontWeight="SemiBold"
+            Text="{DynamicResource UiMeteringPoints}" />
         <Border
-            Background="{DynamicResource SurfaceAltBrush}"
-            CornerRadius="6"
-            Padding="6,8">
-            <ListBox
-                ItemsSource="{Binding Groups}"
-                SelectedItem="{Binding SelectedGroup,Mode=TwoWay}"
-                Background="Transparent"
-                BorderThickness="0"
-                Padding="0"
-                ItemContainerStyle="{StaticResource MeteringCategoryItem}"
-                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                ScrollViewer.VerticalScrollBarVisibility="Auto">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                Text="{Binding Symbol}"
-                                FontFamily="Consolas"
-                                FontSize="11"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Grid.Column="1"
-                                Text="{Binding Title}"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Grid.Column="2"
-                                Text="{Binding Count}"
-                                Margin="5,0,0,0"
-                                FontSize="11"
-                                VerticalAlignment="Center" />
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Border>
-
-        <Border
-            Grid.Column="2"
+            Grid.Row="1"
             Background="{DynamicResource SurfaceBrush}"
             CornerRadius="6">
             <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Style="{StaticResource MeteringDrawerColumn}" />
+                </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="62" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid Margin="16,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        Text="{Binding SelectedGroup.Title}"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        VerticalAlignment="Center" />
+                <DockPanel
+                    Grid.ColumnSpan="2"
+                    Margin="10,8,10,4">
                     <Button
                         x:Name="AddButton"
-                        Grid.Column="1"
-                        Content="{DynamicResource UiAdd}"
+                        DockPanel.Dock="Right"
+                        Margin="6,0,0,4"
+                        VerticalAlignment="Top"
+                        ToolTip="{DynamicResource UiAdd}"
                         Command="{Binding ToggleAddMenuCommand}"
-                        Style="{StaticResource StationPrimaryAction}" />
-                    <Popup
-                        PlacementTarget="{Binding ElementName=AddButton}"
-                        Placement="Bottom"
-                        VerticalOffset="6"
-                        AllowsTransparency="True"
-                        StaysOpen="False"
-                        IsOpen="{Binding IsAddMenuOpen,Mode=TwoWay}"
-                        DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
-                        <Border
-                            Background="{DynamicResource PopupBrush}"
-                            CornerRadius="6"
-                            Padding="6">
-                            <ItemsControl ItemsSource="{Binding SelectedGroup.Modes}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button
-                                            Content="{loc:Display Value={Binding Description}}"
-                                            Command="{Binding PlacementTarget.DataContext.AddPointCommand,RelativeSource={RelativeSource AncestorType=Popup}}"
-                                            CommandParameter="{Binding}"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Left"
-                                            Margin="0,2"
-                                            Style="{StaticResource StationSecondaryAction}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Border>
-                    </Popup>
-                </Grid>
+                        Style="{StaticResource MeteringAction}">
+                        <Path
+                            Data="{StaticResource TestModelPlusIcon}"
+                            Style="{StaticResource MeteringActionIcon}" />
+                    </Button>
+                    <ListBox
+                        ItemsSource="{Binding Groups}"
+                        SelectedItem="{Binding SelectedGroup,Mode=TwoWay}"
+                        Style="{StaticResource MeteringFilterList}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    ToolTip="{Binding Title}">
+                                    <TextBlock Text="{Binding Symbol}" />
+                                    <TextBlock
+                                        Margin="6,0,0,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        Text="{Binding Count}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <Popup
+                    PlacementTarget="{Binding ElementName=AddButton}"
+                    Placement="Bottom"
+                    VerticalOffset="6"
+                    AllowsTransparency="True"
+                    StaysOpen="False"
+                    IsOpen="{Binding IsAddMenuOpen,Mode=TwoWay}"
+                    DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
+                    <Border
+                        Background="{DynamicResource PopupBrush}"
+                        CornerRadius="6"
+                        Padding="6">
+                        <ItemsControl ItemsSource="{Binding SelectedGroup.Modes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button
+                                        Content="{loc:Display Value={Binding Description}}"
+                                        Command="{Binding DataContext.AddPointCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Left"
+                                        Margin="0,2"
+                                        Style="{StaticResource StationSecondaryAction}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </Popup>
 
                 <!-- 不分页、不提供表头排序，列表次序始终就是保存的执行次序。 -->
                 <DataGrid
-                    x:Name="PointGrid"
+                    MinHeight="180"
                     Grid.Row="1"
                     ItemsSource="{Binding SelectedGroup.Points}"
                     SelectedItem="{Binding SelectedGroup.SelectedPoint,Mode=TwoWay}"
+                    RowStyle="{StaticResource MeteringPointEditorRow}"
                     Style="{StaticResource MeteringGrid}">
                     <DataGrid.Columns>
                         <DataGridTextColumn
                             Header="{DynamicResource UiIndex}"
                             Binding="{Binding Index}"
-                            Width="58"
+                            Width="52"
                             ElementStyle="{StaticResource MeteringCellText}" />
-                        <DataGridTemplateColumn
+                        <DataGridTextColumn
                             Header="{DynamicResource UiName}"
+                            Binding="{Binding Name}"
                             Width="1.1*"
-                            MinWidth="100">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock
-                                        Text="{Binding Name,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                         />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
+                            MinWidth="54"
+                            ElementStyle="{StaticResource MeteringCellText}" />
                         <DataGridTextColumn
                             Header="{DynamicResource MeteringCondition}"
                             Binding="{Binding ConditionText}"
-                            Width="1.2*"
-                            MinWidth="120"
-                            ElementStyle="{StaticResource MeteringCellText}" />
+                            Width="1.65*"
+                            MinWidth="102"
+                            ElementStyle="{StaticResource MeteringConditionCell}" />
                         <DataGridTextColumn
                             Header="{DynamicResource MeteringValues}"
                             Binding="{Binding ValueText}"
-                            Width="1.2*"
-                            MinWidth="120"
+                            Width="*"
+                            MinWidth="62"
                             ElementStyle="{StaticResource MeteringCellText}" />
                         <DataGridTextColumn
                             Header="{DynamicResource MeteringAlgorithm}"
                             Binding="{Binding AlgorithmText}"
                             Width="*"
-                            MinWidth="100"
+                            MinWidth="52"
                             ElementStyle="{StaticResource MeteringCellText}" />
                         <DataGridTemplateColumn
                             Header="{DynamicResource UiActions}"
-                            Width="110">
+                            Width="102">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel
                                         Orientation="Horizontal"
-                                        Margin="5,0"
+                                        Margin="2,0"
                                         VerticalAlignment="Center">
                                         <Button
                                             Command="{Binding DataContext.MoveUpCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -204,6 +172,7 @@
                                         <Button
                                             Command="{Binding DataContext.DeletePointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}"
+                                            Margin="0"
                                             ToolTip="{DynamicResource MeteringDeletePoint}"
                                             Style="{StaticResource MeteringDeleteAction}">
                                             <Path
@@ -216,12 +185,14 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <HeaderedContentControl
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Header="{DynamicResource EaPointEditorTitle}"
+                    Content="{Binding SelectedGroup.SelectedPoint}"
+                    ContentTemplate="{StaticResource MeteringPointEditorFields}"
+                    Style="{StaticResource MeteringDrawer}" />
             </Grid>
         </Border>
-
-        <ContentControl
-            Grid.Column="4"
-            Content="{Binding SelectedGroup.SelectedPoint}"
-            Style="{StaticResource MeteringDetails}" />
     </Grid>
 </UserControl>

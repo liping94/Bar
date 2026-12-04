@@ -8,6 +8,12 @@
 
 新增或移动文件时参照 [目录职责与依赖约定](FILE_LAYOUT.md)：Flow 承担流程与生产执行，View 承担 WPF 展示与宿主适配，文件目录与命名空间保持一致。
 
+## 运行与扩展
+
+- **读取硬件、参数和结果。** 生产启动时，`PrepareStation` 为每个工位准备一次点位和判定规则，同一任务的多根 Bar 复用工位快照及规则。Action 通过 `OperationRunData` 访问测试条件、当前测点和结果。脚本直接使用 `Run.Settings`、`Run.CurrentPoint`、`Run.Result` 和 `AcquireDevicesAsync`。LIV、EA 和 SOA 条件按页签顺序保存，节点按从 1 开始的索引取用。见 [运行参数接入说明](BarChip.Flow/运行参数接入说明.md)。
+- **把实测字段接入 CSV、生产结果列和判定。** 在结果属性上加 `[DataField]`，在采集 Action 中写入结果。CSV 和生产结果列共用字段声明，数值实测字段默认也进入合格判断和分档候选。配置值和报告公共字段同样使用 `[DataField]` 进入 CSV 字段库。见 [字段接入手册](manual/编程手册/09-分档合格与CSV字段接入.md)。
+- **新增一组测点。** 用 `[PointSource]` 和 `[ResultCollection]` 声明配置与结果，以来源 ID 和 `PointId` 关联。Vf 和光谱波长差是现有示例。见 [测量集合接入](BarChip.View/测量集合声明式接入方案.md)。
+
 ## 技术与开发环境
 
 - 应用及 UI：`net6.0-windows`，WPF、Prism/DryIoc 8.1.97、HandyControl 3.5.1、CommunityToolkit.Mvvm 8.4.2。
@@ -24,8 +30,8 @@ SDK 与语言版本分别固定在 `global.json`、`Directory.Build.props`，包
 | --- | --- |
 | [BarChip.App](BarChip.App/README.md) | 程序入口、容器注册、登录、资源和生命周期 |
 | [BarChip.View](BarChip.View/README.md) | 页面、视图模型、业务编排、型号与草稿管理 |
-| [BarChip.Common](BarChip.Common/README.md) | 公共结果模型、属性元数据、合格判定与分档 |
-| [BarChip.Flow](BarChip.Flow/README.md) | Action 目录、流程图配置、脚本、执行定义和曲线数据 |
+| [BarChip.Common](BarChip.Common/README.md) | 测试条件、测量点和结果模型、字段元数据、合格判定与分档 |
+| [BarChip.Flow](BarChip.Flow/README.md) | Action、流程图、脚本、工位执行和曲线数据 |
 | [FlowEngine](FlowEngine/README.md) | 顺序执行、运行上下文、暂停、停止和日志 |
 | [BarChip.Hardware.Abstractions](BarChip.Hardware.Abstractions/README.md) | 工位设备绑定、设备租约和驱动契约 |
 | [BarChip.Hardware](BarChip.Hardware/README.md) | 设备连接、驱动工厂、占用与租约释放 |
@@ -97,5 +103,3 @@ dotnet build .\BarChip.sln --artifacts-path "$env:TEMP\BarChip-verify"
 - [MatrixGrid 控件](BarChip.View/Uc/UcMatrix/MatrixGrid.md)
 
 当前测试算法的完成范围、生产列表导出与模板导出的区别见综合说明，避免将配置能力误认为完整设备采集能力。
-
-- [从零接入测量集合](BarChip.View/分档扩展与集合来源接入说明.md)：用结果与来源特性接入条件编辑、分档、合格判断和 CSV，无需逐项修改公共服务。

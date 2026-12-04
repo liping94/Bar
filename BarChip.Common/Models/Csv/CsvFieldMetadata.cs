@@ -3,9 +3,9 @@ using System.Reflection;
 namespace BarChip.Common.Models.Csv;
 
 /// <summary>公共字段的结构元数据，不包含界面资源或 CSV 写入器类型。</summary>
-public sealed record CsvFieldDescriptor(PropertyInfo Property, CsvTemplateFieldAttribute Metadata, bool PerChip)
+public sealed record CsvFieldDescriptor(PropertyInfo Property, DataFieldAttribute Metadata, bool PerChip)
 {
-    public string Id => string.IsNullOrWhiteSpace(Metadata.Id) ? Property.Name : Metadata.Id;
+    public string Id => Metadata.Id;
     public string Path => Property.Name;
 }
 
@@ -21,7 +21,7 @@ public static class CsvFieldMetadata
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in fields)
         {
-            GradeMetadata.ValidateId(field.Id);
+            ResultMetadata.ValidateId(field.Id);
             if (!ids.Add(field.Id))
                 throw new InvalidOperationException($"CSV 公共字段标识重复：{field.Id}。");
         }
@@ -31,7 +31,7 @@ public static class CsvFieldMetadata
     private static IEnumerable<CsvFieldDescriptor> Describe(Type type, bool perChip) => type
         .GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(property => property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0)
-        .Select(property => (Property: property, Attribute: property.GetCustomAttribute<CsvTemplateFieldAttribute>()))
+        .Select(property => (Property: property, Attribute: property.GetCustomAttribute<DataFieldAttribute>()))
         .Where(item => item.Attribute is not null)
         .Select(item => new CsvFieldDescriptor(item.Property, item.Attribute!, perChip));
 }

@@ -4,6 +4,7 @@ using FlowEngine;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
+using BarChip.Flow.Operation;
 using BarChip.Hardware.Abstractions;
 using BarChip.Hardware.Core.Interfaces;
 using BarChip.Switches.Interfaces;
@@ -31,6 +32,13 @@ public sealed class FlowScriptGlobals
     /// 硬件访问服务。
     /// </summary>
     public IStationHardware Hardware { get; init; } = UnavailableStationHardware.Instance;
+
+    /// <summary>工位脚本的本次运行数据，包含测试条件、当前测量点和结果。</summary>
+    public OperationRunData Run => Context.GetData<OperationRunData>();
+
+    /// <summary>使用当前工位和取消令牌申请设备。脚本须在 using 作用域内使用所取得的租约。</summary>
+    public Task<IStationDevicesLease> AcquireDevicesAsync(params StationDeviceRequest[] requests)
+        => Hardware.AcquireAsync(Context, requests, CancellationToken);
 }
 
 /// <summary>

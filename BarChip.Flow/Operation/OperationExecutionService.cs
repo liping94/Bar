@@ -1,10 +1,10 @@
 using BarChip.Flow.Configuration;
 using BarChip.Common.Models;
-using BarChip.Common.Serialization;
 using BarChip.Flow.Actions;
 using BarChip.Flow.Runtime;
 using BarChip.Flow.Preflight;
 using FlowEngine;
+using System.Globalization;
 
 namespace BarChip.Flow.Operation;
 
@@ -19,93 +19,73 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         if (issues.Length > 0) throw new FlowConfigurationException(issues);
         return ProductionPreflight.CreateRunner(services, graph, name, common, null, logger, cancellationToken);
     }
-    public void Validate<TStation>(TStation station, CancellationToken cancellationToken = default)
-        where TStation : class, IOperationStationSettings => ValidateStation(station, cancellationToken);
 
-    private (GradeEvaluationPlan Grading, QualificationEvaluationPlan Qualification) ValidateStation<TStation>(
-        TStation station, CancellationToken cancellationToken) where TStation : class, IOperationStationSettings
+    /// <summary>验证并准备宿主已捕获的工位快照；整个任务共用测量点和生产判定计划。</summary>
+    public OperationStationPlan PrepareStation(IOperationStationSettings snapshot, CancellationToken cancellationToken,
+        bool trial = false)
     {
-        ValidateFlow(station, cancellationToken);
-        GradeEvaluationPlan grading;
-        QualificationEvaluationPlan qualification;
-        try { grading = station.CreateGradePlan(); }
-        catch (InvalidOperationException ex) { throw new InvalidOperationException($"分档配置无效：{ex.Message}", ex); }
-        try { qualification = station.CreateQualificationPlan(); }
-        catch (InvalidOperationException ex) { throw new InvalidOperationException($"合格条件无效：{ex.Message}", ex); }
-        return (grading, qualification);
-    }
-
-    // 试运行同样检查流程、动作及测量点；尚未完成的结果判定配置不阻止调试采集。
-    private void ValidateFlow<TStation>(TStation station, CancellationToken cancellationToken)
-        where TStation : class, IOperationStationSettings
-    {
-        ArgumentNullException.ThrowIfNull(station);
-        if (station.FlowConfiguration is null) throw new InvalidOperationException($"{station.StationName} 未配置流程。");
-        var issues = services.Validator.Validate(station.FlowConfiguration, true, cancellationToken);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var graph = snapshot.FlowConfiguration ?? throw new InvalidOperationException($"{snapshot.StationName} 未配置流程。");
+        var issues = services.Validator.Validate(graph, true, cancellationToken);
         if (issues.Count != 0) throw new FlowConfigurationException(issues);
-        PointSourceCatalogue.Validate(station);
-        var settings = station as StationTestSettings;
-        settings?.SpectralCondition?.ValidateWavelengthDifferenceRules();
-        foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.IsEnabled()))
+
+        var settings = snapshot.TestSettings;
+        settings.PrepareForRun();
+        var points = PointSourceCatalogue.Capture(settings);
+        foreach (var node in graph.Nodes.Where(node => node.IsEnabled()))
         {
-            var descriptor = services.Catalog.Find(node.GetActionId())!;
-            if (descriptor.Metadata.Availability == FlowActionAvailability.Unimplemented)
+            var metadata = services.Catalog.Find(node.GetActionId())!.Metadata;
+            if (metadata.Availability == FlowActionAvailability.Unimplemented)
                 throw new FlowConfigurationException([new($"节点“{node.Name}”的动作不可用，请更换或停用此节点。", node.Id)]);
-            if (node.GetActionId() == LivScanAction.ActionId && node.Kind != FlowNodeKind.Action)
+            if (node.Kind == FlowNodeKind.Action && metadata.PointSource is { } sourceId
+                && !points.Sources.Any(source => source.Id == sourceId))
+                throw new FlowConfigurationException([new($"节点“{node.Name}”引用了不存在的测量来源：{sourceId}。", node.Id)]);
+            if (node.GetActionId() != LivScanAction.ActionId) continue;
+
+            if (node.Kind != FlowNodeKind.Action)
                 throw new FlowConfigurationException([new($"节点“{node.Name}”须作为单颗 Chip 的动作执行。", node.Id)]);
+            try
+            {
+                // 通用流程校验已确认 Index 是正整数，此处检查它是否指向本工位的条件。
+                var index = int.Parse(node.Parameters[nameof(LivScanAction.Index)]!, CultureInfo.InvariantCulture);
+                var condition = settings.GetLivCondition(index);
+                if (node.Mode == FlowExecutionMode.BuiltIn) _ = LivScanAction.ScanCount(condition, index);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new FlowConfigurationException([new($"节点“{node.Name}”：{ex.Message}", node.Id)]);
+            }
         }
-        foreach (var node in station.FlowConfiguration.Nodes.Where(n => n.Kind == FlowNodeKind.Action))
-            if (services.Catalog.Find(node.GetActionId())?.Metadata.PointSource is { } sourceId
-                && !PointSourceCatalogue.Describe(station.GetType()).Any(s => s.Id == sourceId))
-                throw new InvalidOperationException($"流程动作引用了不存在的测量来源：{sourceId}。");
+        var plan = new OperationStationPlan(snapshot, graph, points);
+        // 生产在接触设备前检查判定规则，试运行在首次显式评价时检查。
+        if (!trial) _ = plan.Evaluation;
+        return plan;
     }
 
-    public ProcessRunner<OperationRunData> CreateRunner<TStation>(TStation snapshot, object common,
+    public ProcessRunner<OperationRunData> CreateRunner(OperationRunData data, object? common,
         IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null,
-        Func<OperationChipMeasurement, Task>? commit = null)
-        where TStation : class, IOperationStationSettings
+        IProgress<OperationChipMeasurement>? measurements, CancellationToken cancellationToken, FlowRunScope? scope = null,
+        Func<OperationChipMeasurement, Task>? commit = null, bool trial = false)
     {
-        snapshot = ConfigurationSnapshot.Capture(snapshot);
-        var (grading, qualification) = ValidateStation(snapshot, cancellationToken);
-        return BuildRunner(snapshot, common, progress, logger, measurements, cancellationToken, scope,
-            grading, qualification, commit, false);
-    }
-
-    /// <summary>试运行复用采集上下文，不自动判定或提交结果；显式判定节点仍按流程执行。</summary>
-    public ProcessRunner<OperationRunData> CreateTrialRunner<TStation>(TStation snapshot, object common,
-        IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope = null)
-        where TStation : class, IOperationStationSettings
-    {
-        snapshot = ConfigurationSnapshot.Capture(snapshot);
-        ValidateFlow(snapshot, cancellationToken);
-        return BuildRunner(snapshot, common, progress, logger, measurements, cancellationToken, scope,
-            null, null, null, true);
-    }
-
-    private ProcessRunner<OperationRunData> BuildRunner<TStation>(TStation snapshot, object common,
-        IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement> measurements, CancellationToken cancellationToken, FlowRunScope? scope,
-        GradeEvaluationPlan? grading, QualificationEvaluationPlan? qualification,
-        Func<OperationChipMeasurement, Task>? commit, bool trial)
-        where TStation : class, IOperationStationSettings
-    {
-        var plan = services.Builder.BuildPlan(snapshot.FlowConfiguration!, services.CreateAction, progress, cancellationToken, scope);
-        var station = new StationDefinition(snapshot.StationName).WithSettings(snapshot)
-            .Add(new ProductionGraphAction(plan, measurements, grading, qualification, commit, trial))
+        var stationPlan = data.StationPlan;
+        var plan = services.Builder.BuildPlan(stationPlan.Flow, services.CreateAction, progress, cancellationToken, scope);
+        var station = new StationDefinition(stationPlan.Station.StationName).WithSettings(stationPlan.Station)
+            .Add(new ProductionGraphAction(plan, stationPlan, measurements, commit, trial))
             .WithCompletion(plan.CreateCompletionAction());
-        return new(new ProcessDefinition(station.Name).WithCommonSettings(common).Add(station), logger);
+        var process = new ProcessDefinition(station.Name).Add(station);
+        if (common is not null) process.WithCommonSettings(common);
+        return new(process, logger);
     }
 
-    private sealed class ProductionGraphAction(FlowExecutionPlan plan, IProgress<OperationChipMeasurement> measurements,
-        GradeEvaluationPlan? grading, QualificationEvaluationPlan? qualification,
-        Func<OperationChipMeasurement, Task>? commit, bool trial) : IFlowAction
+    private sealed class ProductionGraphAction(FlowExecutionPlan plan, OperationStationPlan stationPlan,
+        IProgress<OperationChipMeasurement>? measurements, Func<OperationChipMeasurement, Task>? commit, bool trial) : IFlowAction
     {
         public string Name => "Bar 流程";
         public async Task ExecuteAsync(IProcessContext context, CancellationToken token)
         {
             var data = context.GetData<OperationRunData>();
+            if (!ReferenceEquals(data.StationPlan, stationPlan))
+                throw new InvalidOperationException("运行数据与准备好的工位计划不一致。");
             var state = new FlowGraphState();
             var entry = await plan.ExecuteNodeAsync(plan.StartId, context, state, token);
             var normal = plan.NormalPath(entry);
@@ -135,12 +115,11 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                     return;
                 }
                 token.ThrowIfCancellationRequested();
-                if (grading is not null && qualification is not null)
-                    data.RecordEvaluation(data.Result.EvaluateQualification(qualification), data.Result.EvaluateGrades(grading));
+                if (!trial) data.EvaluateResult(token);
                 var measurement = data.Capture();
                 // 必须等待提交，保证结束处理及导出读取到完整结果，也限制待提交数据数量。
-                if (commit is not null) await commit(measurement).ConfigureAwait(false);
-                measurements.Report(measurement);
+                if (!trial && commit is not null) await commit(measurement).ConfigureAwait(false);
+                measurements?.Report(measurement);
             }
 
             bool IsDeferredCsv(Guid nodeId) => plan.Nodes[nodeId].GetActionId() == Actions.CsvExportAction.Id

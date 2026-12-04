@@ -76,7 +76,7 @@ public sealed class GradeRuleDefinition
     public GradeRuleDefinition(int ruleNumber, GradeMetricTarget target, string displayName, IEnumerable<GradeInterval> intervals)
     {
         ArgumentNullException.ThrowIfNull(target);
-        GradeMetadata.ValidateTarget(target);
+        ResultMetadata.ValidateTarget(target);
         if (ruleNumber < 1) throw new ArgumentOutOfRangeException(nameof(ruleNumber));
         ArgumentNullException.ThrowIfNull(intervals);
         var values = intervals.ToArray();
@@ -96,7 +96,7 @@ public sealed class GradeRuleDefinition
     public GradeMatchResult Evaluate(ResultItem result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        if (!GradeMetadata.TryRead(result, Target, out var value, out var error))
+        if (!ResultMetadata.TryRead(result, Target, out var value, out var error))
             return new(RuleNumber, Target, DisplayName, null, GradeMatchStatus.InvalidResult, Array.Empty<GradeInfo>(), error);
         var intervals = Array.AsReadOnly(Intervals.Where(i => value >= i.Min && value < i.Max).ToArray());
         var matches = Array.AsReadOnly(intervals.Select(i => i.Grade).ToArray());

@@ -122,6 +122,9 @@
         <Setter Property="Margin" Value="10,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style x:Key="MeteringConditionCell" TargetType="TextBlock" BasedOn="{StaticResource MeteringCellText}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <Style x:Key="MeteringFieldLabel" TargetType="TextBlock" BasedOn="{StaticResource EaHint}">
         <Setter Property="Margin" Value="0,16,0,6" />
     </Style>
@@ -142,14 +145,104 @@
         <Setter Property="Minimum" Value="{x:Static sys:Double.MinValue}" />
         <Setter Property="DecimalPlaces" Value="3" />
     </Style>
-    <Style x:Key="MeteringDetails" TargetType="ContentControl">
-        <Setter Property="Width" Value="280" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Style x:Key="MeteringFilterItem" TargetType="ListBoxItem" BasedOn="{StaticResource MeteringCategoryItem}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="Padding" Value="9,5" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style x:Key="MeteringFilterList" TargetType="ListBox">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource MeteringFilterItem}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="MeteringPointEditorRow" TargetType="DataGridRow" BasedOn="{StaticResource CalGridRow}">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- 抽屉打开后参与横向布局，窄窗口按比例给点表保留空间。 -->
+    <Style x:Key="MeteringDrawerColumn" TargetType="ColumnDefinition">
+        <Setter Property="Width" Value="0" />
+        <Setter Property="MaxWidth" Value="330" />
         <Style.Triggers>
-            <Trigger Property="Content" Value="{x:Null}">
-                <Setter Property="Visibility" Value="Collapsed" />
-            </Trigger>
+            <DataTrigger Binding="{Binding IsPointEditorOpen}" Value="True">
+                <Setter Property="Width" Value="0.62*" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="MeteringDrawer" TargetType="HeaderedContentControl">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Margin" Value="8,0,6,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <Grid ClipToBounds="True">
+                        <Border
+                            x:Name="DrawerSurface"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            CornerRadius="6"
+                            Padding="12,8,12,12">
+                            <Border.RenderTransform>
+                                <TranslateTransform />
+                            </Border.RenderTransform>
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Button
+                                        DockPanel.Dock="Right"
+                                        Command="{Binding ClosePointEditorCommand}"
+                                        Style="{StaticResource ButtonPanelClose}"
+                                        ToolTip="{DynamicResource UiCloseEsc}" />
+                                    <TextBlock
+                                        Text="{TemplateBinding Header}"
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        VerticalAlignment="Center" />
+                                </DockPanel>
+                                <ScrollViewer
+                                    VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Disabled">
+                                    <ContentPresenter ContentSource="Content" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Visibility" Value="Visible">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="DrawerSurface"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            From="330"
+                                            To="0"
+                                            Duration="0:0:0.20">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsPointEditorOpen}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 </ResourceDictionary>

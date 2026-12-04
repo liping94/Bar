@@ -89,6 +89,11 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
          station.Info ??= new StationInfo { Index = i };
          station.Info.Description ??= Language.LangService.Instance.Format("UiStation02", i + 1);
          station.Info.Prefix ??= "";
+         station.ValidateConditionCollections();
+         // 清除旧 LIV 节点的条件标识，索引由用户重新填写。
+         foreach (var node in station.FlowConfiguration?.Nodes ?? [])
+            if (node?.GetActionId() == LivScanAction.ActionId)
+               node.Parameters?.Remove("RoundId");
          PointSourceCatalogue.Validate(station);
          (station.Classification ??= new()).Normalize();
          (station.Qualification ??= new()).Normalize();
@@ -108,6 +113,8 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
 
 public class StationCondition : StationTestSettings, IOperationStationSettings
 {
+   StationTestSettings IOperationStationSettings.TestSettings => this;
+
    /// <summary>只在运行边界提供显示名称，不写入配置文件。</summary>
    string IStationRuntimeSettings.StationName
       => Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", Id);

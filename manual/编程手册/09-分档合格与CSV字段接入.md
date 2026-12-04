@@ -6,26 +6,26 @@
 
 | 要出现在什么位置 | 声明位置与特性 | 实际值的来源 |
 | --- | --- | --- |
-| 合格条件/分档指标树 | `ResultItem` 数值属性，或带集合级 `[Grade]` 的 `ResultPointBase` 数值成员，再标 `[Grade]` | Action 或后处理填写结果；测点从本工位对应的 `[PointSource]` 集合展开 |
-| CSV 文件级字段库 | `CsvFileInfo` 公共属性加 `[CsvTemplateField]` | 任务捕获或生成当轮报告时赋值；可用于文件开头和列 |
-| CSV Chip 公共字段库 | `CsvChipInfo` 公共属性加 `[CsvTemplateField]` | 每 Chip 组装报告行时赋值；可用于表格列 |
-| CSV 工位条件字段库 | `StationTestSettings` 内标量或实际点配置类型的属性加 `[CsvTemplateField]` | 任务启动的工位条件和点快照，可用于文件开头和列 |
-| CSV 工位结果字段库 | `ResultItem` 或已注册结果点类型属性加 `[CsvTemplateField]` | 当前轮次对应工位的实测字段，可用于表格列 |
+| 合格条件/分档指标树 | `ResultItem` 或已注册结果点类型上的数值 `[DataField]` | Action 或后处理填写结果；测点从本工位对应的 `[PointSource]` 集合展开 |
+| CSV 文件级字段库 | `CsvFileInfo` 公共属性加 `[DataField]` | 任务捕获或生成当轮报告时赋值；可用于文件开头和列 |
+| CSV Chip 公共字段库 | `CsvChipInfo` 公共属性加 `[DataField]` | 每 Chip 组装报告行时赋值；可用于表格列 |
+| CSV 工位条件字段库 | `StationTestSettings` 内标量或实际点配置类型的属性加 `[DataField]` | 任务启动的工位条件和点快照，可用于文件开头和列 |
+| CSV 工位结果字段库 | `ResultItem` 或已注册结果点类型属性加 `[DataField]` | 当前轮次对应工位的实测字段，可用于表格列 |
 | 生产结果表格自己的固定列 | 生产结果行 VM 的属性以及 `OperationView.xaml` 的列绑定 | `OperationChipMeasurement` 投影到 `OperationResultRowViewModel`。例如状态、时间、分档摘要 |
-| 生产结果表格的动态测量列 | 工位结果属性加 `[CsvTemplateField]`，通过 `ResultExportMetadata` 发现 | 从筛选后的实测行收集字段；逐点按已经写入的结果展开 |
+| 生产结果表格的动态测量列 | `OperationResultFieldCatalogue` 从 `ResultMetadata` 和工位配置读取候选列 | 在「列设置」中添加，通过稳定 ID 读取该行结果 |
 | 生产结果明细 | 现成的评价结果对象和行 VM 投影 | 自动评价生成 `GradeMatchResult` 和 `QualificationMatchResult`。生产页分档列展开逐项明细 |
 
-同一个数值需要进规则和报表时可以同时使用两个特性。两个目录各自读取 ID 和展示信息。例如 `VfPoint.Voltage` 同时有 `[Grade]` 和 `[CsvTemplateField]`，而 `ResultItem.Passed` 只标为 CSV，布尔值也不是数值阈值指标。
+同一个结果只声明一次。例如 `VfPoint.Voltage` 用 `[DataField]` 提供 ID、显示名称、单位和可选的 CSV 表头。数值默认也进入合格和分档候选，设置 `UseInRules = false` 可仅用于显示和导出。布尔值等非数值字段只进入显示和导出候选。
 
 ## 分档和合格候选数据怎样进入列表
 
-1. `GradeMetadata.Describe(typeof(ResultItem))` 扫公共结果类型。标量要是数值，支持可空数值。已声明的复杂结果可以继续向内部扫描。逐点集合通过集合级 `[Grade]` 指向来源，集合元素继承 `ResultPointBase`。
+1. `ResultMetadata.Fields(typeof(ResultItem))` 发现结果字段，规则目录使用其中的数值字段，支持可空数值。复杂结果可用 `[ResultGroup]` 声明嵌套字段。逐点结果通过 `[ResultCollection]` 指向来源，集合元素继承 `ResultPointBase`。
 2. `PointSourceCatalogue` 从工位的 `[PointSource]` 解析 `SourceId`，读实际配置出来的测点。`StationMeasurementCatalogue.Metrics(station)` 展开「标量指标」和「测点 × 该集合的各数值成员」，把点名、描述、指标名和单位放进显示项。
 3. `ClassificationViewModel` 生成 `VisibleGradeNodes`，`QualificationViewModel` 生成 `VisibleNodes`。页内勾选叶子后把 Key 放进本页设置的 `EnabledMetricKeys`；该项才进入本页规则选择列表 `AvailableMetrics`。规则 UI 用 `SelectedMetric` 绑定选择，配置落到 `Target`。
 4. `GradeMetricTarget(MetricId, CollectionId, PointId)` 按 ID 定位。逐点规格键形如 `liv/<PointId>/ith` 和 `vf/<PointId>/voltage`。只有一个启用的 LIV 节点时界面省略点位层级，规则键仍含节点 ID。测点或节点重命名、重排时保留 GUID。若删除重建点，已有规则找不到旧身份，须到配置页重新选定。
 5. `QualificationService.CreatePlan`、`ClassificationService.CreatePlan` 校验启用规则、目标是否存在且已勾选、区间和档位定义，生成测试中可复用的计划。生产在启动构建时检查，执行器每颗正常走完工位路线后按当时的计划评价。编辑器试运行跳过这一步自动评价。流程若到达显式「合格条件与分档」节点，它可以在流程中途主动评价，后续节点可读 `run.Qualification` 和 `run.Grades`。
 
-主要入口见 [指标反射](../../BarChip.Common/Models/GradeMetadata.cs)、[工位目录](../../BarChip.View/Services/Evaluation/StationMeasurementCatalogue.cs)、[分档列表](../../BarChip.View/ViewModels/ClassificationViewModel.cs)、[合格列表](../../BarChip.View/ViewModels/QualificationViewModel.cs)、[分档编译](../../BarChip.View/Services/Evaluation/ClassificationService.cs)、[合格编译](../../BarChip.View/Services/Evaluation/QualificationService.cs)、[显式节点](../../BarChip.Flow/Actions/GradeChargeAction.cs)。
+主要入口见 [结果目录](../../BarChip.Common/Models/ResultMetadata.cs)、[工位目录](../../BarChip.View/Services/Evaluation/StationMeasurementCatalogue.cs)、[分档列表](../../BarChip.View/ViewModels/ClassificationViewModel.cs)、[合格列表](../../BarChip.View/ViewModels/QualificationViewModel.cs)、[分档编译](../../BarChip.View/Services/Evaluation/ClassificationService.cs)、[合格编译](../../BarChip.View/Services/Evaluation/QualificationService.cs)、[显式节点](../../BarChip.Flow/Actions/GradeChargeAction.cs)。
 
 ### 评价边界、缺测和生产页显示
 
@@ -42,10 +42,10 @@
 
 ### 为什么生产结果列表也能自动出现新列
 
-1. `OperationResultRowViewModel` 从 `OperationChipMeasurement.Result` 读取 `ResultExportMetadata`。顶层标量只有当前行有值才提供列。逐点集合按实际已写入的每个点展开，点已写入而数值为空时单元格显示「—」。表头取测点名、指标显示名和单位，点名缺失用集合名称与序号。
-2. `OperationViewModel.RefreshResults` 筛选工位、Bar、Chip、判定后取最近 200 条，按列 Key 求并集。XAML 上的附加属性 `OperationResultColumns.Items` 接收 `ResultColumns`，生成只读 DataGrid 列，绑定结果行的索引器。其他行缺少该列的数据仍显示「—」。
-3. 新增测量字段复用工位结果的 CSV 特性和实际写入路径。只有 `[Grade]` 的成员进入规则目录，添加 `[CsvTemplateField]` 后参与实测列。若需求是增加一个总会显示的固定身份列，则在对应行 VM 增加值并更新 XAML 的固定列。
-4. 生产页「导出」走 `OperationViewModel.CreateCsv`，从全部当前筛选结果生成固定身份列、评价明细和动态测量列。按 Bar 的流程报告走已保存模板，有自己的表头、格式、参加工位和文件开头。调试时先根据使用的导出入口选断点。
+1. `OperationResultFieldCatalogue.StationFields` 从结果目录和工位配置生成可选列。测试前即可在「列设置」中选择工位、字段和测点。表头使用测点名、指标名和单位。
+2. 视图按已保存的列布局生成 DataGrid 列。`OperationResultRowViewModel` 从 `OperationChipMeasurement.Result` 读取已写入的测量值，缺测时显示「—」。
+3. 新增测量字段用 `[DataField]` 声明并由测量节点写入即可。固定身份列在结果行 VM 和 `OperationResultFieldCatalogue` 中维护。
+4. 生产页「导出」走 `OperationViewModel.CreateCsv`，从当前筛选结果及记录列配置生成 CSV。按 Bar 的流程报告走已保存模板，有自己的表头、格式、参加工位和文件开头。调试时先根据使用的导出入口选断点。
 
 见 [行数据和动态列身份](../../BarChip.View/ViewModels/Operation/OperationResultRowViewModel.cs)、[筛选、列和生产列表导出](../../BarChip.View/ViewModels/OperationViewModel.cs)、[DataGrid 附加属性](../../BarChip.View/Uc/OperationResultColumns.cs)。
 
@@ -64,13 +64,13 @@ var gradeResults = ClassificationService.Evaluate(station, result);
 ## CSV 字段库、模板、取值之间的关系
 
 1. 启动模板设计器后，`CsvFieldMetadata` 扫 `CsvFileInfo` 和 `CsvChipInfo`。`CsvPublicFieldCatalog` 将属性说明映射成公共来源。`CsvTemplateConditionMetadata.StationFields` 读共享工位根的可用标量，`PointFields(point.GetType())` 从实际点类型取得各点可用的值和单位。
-2. `CsvTemplateCatalog.DescribeStation` 将点目录与条件值放进工位快照。随后 `CsvTemplateDefinition.GetFields()` 把文件字段、Chip 字段、工位条件和 `ResultExportMetadata` 发现的可导出结果组装成设计器字段。结果字段按工位复制，逐点结果再按 `SourceId / PointId` 展开。空的条件属性可显示，父对象缺失则目录中没有该字段。
+2. `CsvTemplateCatalog.DescribeStation` 将点目录与条件值放进工位快照。随后 `CsvTemplateDefinition.GetFields()` 把文件字段、Chip 字段、工位条件和 `ResultMetadata` 发现的结果组装成设计器字段。结果字段按工位复制，逐点结果再按 `SourceId / PointId` 展开。空的条件属性可显示，父对象缺失则目录中没有该字段。
 3. `CsvTemplateDesignerViewModel` 刷新目录并按工位参加状态、类别、测点和搜索词筛选。左侧字段列表绑定 `CatalogGroups`，选列来源绑定 `BindingFields`，前奏字段绑定 `PreambleFields`。把字段添加或拖到列后，`Columns` 持有列序、`FieldKey`、表头组合及精度。只要字段身份稳定，就可重新解析属性路径。模板字段只在使用者选入布局后生成对应的 CSV 列。默认模板由独立的选列规则构造，新增候选项后若希望默认模板直接带列，改默认选列逻辑或把对应列保存到计划中。
 4. 在开始正式生产时，从已保存的模板恢复编辑定义，用本次任务的工位设置和参加集合重新 `CaptureSources`，再 `Compile()`。条件字段转成启动时固定的 literal 文本。文件和 Chip 公共字段绑定到各自快照，结果列绑定工位 ID 和结果路径。非本次任务参加的工位保持已有列的身份和表头，相应值留空。
 5. 路线实际到达 CSV 节点且 Bar 完整完成后，`CsvExportAction.ExportRoundAsync` 按 `run.Id` 读已提交的结果，按 `(ChipNumber, StationId)` 查值，每颗 Chip 拼为一行。`CsvReportData` 捕获文件、Chip 与工位结果。`ResolveDocumentValue` 用 `TestKey` 选工位，逐点列再用 `CollectionPath / ItemKey` 选结果对象，最后用 `Path` 取属性。不参加、缺点或数值为空时对应单元格留空。若轮次预计产生的某工位结果记录整条缺失，组装报告会抛错。
 6. 设计器的示例轮次和生产数据分开。验证候选、表头和绑定时用模拟预览。要验证实际值，分别检查字段组装处的赋值、结果提交、模板编译和最后导出。应用的生产列表导出与流程里的 Bar CSV 模板导出是各自的入口。
 
-源代码见 [字段属性](../../BarChip.Common/Models/CsvTemplateFieldAttribute.cs)、[公共字段](../../BarChip.Common/Models/Csv/CsvFieldMetadata.cs)、[条件字段](../../BarChip.Common/Models/CsvTemplateConditionMetadata.cs)、[结果字段](../../BarChip.Common/Models/ResultExportMetadata.cs)、[设计器目录](../../BarChip.View/Services/Csv/CsvTemplateCatalog.cs)、[模板定义和编译](../../BarChip.View/Models/CsvTemplateDefinition.cs)、[设计器 XAML](../../BarChip.View/Views/CsvTemplateDesignerView.xaml)、[CSV 取值](../../FileOperation/Csv/CsvExport.Document.cs)。
+源代码见 [字段属性](../../BarChip.Common/Models/DataFieldAttribute.cs)、[公共字段](../../BarChip.Common/Models/Csv/CsvFieldMetadata.cs)、[条件字段](../../BarChip.Common/Models/CsvTemplateConditionMetadata.cs)、[结果字段](../../BarChip.Common/Models/ResultMetadata.cs)、[设计器目录](../../BarChip.View/Services/Csv/CsvTemplateCatalog.cs)、[模板定义和编译](../../BarChip.View/Models/CsvTemplateDefinition.cs)、[设计器 XAML](../../BarChip.View/Views/CsvTemplateDesignerView.xaml)、[CSV 取值](../../FileOperation/Csv/CsvExport.Document.cs)。
 
 ## 代码教程 按四类接新 CSV 字段
 
@@ -81,7 +81,7 @@ var gradeResults = ClassificationService.Evaluate(station, result);
 在 `CsvFileInfo` 中新增属性。它属于每份 CSV 一次的轮次资料，所以在组装当前 Bar 的 `reportFile` 时填充。
 
 ```csharp
-[CsvTemplateField("TestRunId", Id = "TestRunId", DisplayName = "轮次编号")]
+[DataField("TestRunId", "轮次编号", CsvHeader = "TestRunId")]
 public Guid? TestRunId { get; init; }
 ```
 
@@ -92,7 +92,7 @@ public Guid? TestRunId { get; init; }
 在 `CsvChipInfo` 声明以下属性，再在 `CsvExportAction.ExportRoundAsync` 的 `new CsvChipInfo { … }` 中加入 `ChipIdentity = chip.ChipId`；这里的 `chip` 是当前轮次计划中对应的一颗。
 
 ```csharp
-[CsvTemplateField("ChipId", Id = "ChipIdentity", DisplayName = "芯片身份")]
+[DataField("ChipIdentity", "芯片身份", CsvHeader = "ChipId")]
 public string? ChipIdentity { get; init; }
 ```
 
@@ -103,7 +103,7 @@ public string? ChipIdentity { get; init; }
 在 `StationTestSettings` 或其配置子对象里给现有公开标量标注特性。下列是 `TemperatureCondition` 已使用的模式，目标温度已接入，可用它验证页面与报告链，新增条件时在需要的位置采用同样声明。
 
 ```csharp
-[CsvTemplateField("UiTargetTemperature", Id = "TargetTemperature", Unit = "°C")]
+[DataField("TargetTemperature", "UiTargetTemperature", Unit = "°C")]
 public double? TargetTemperature { get; set => SetProperty(ref field, value); } = 25;
 ```
 
@@ -111,11 +111,10 @@ public double? TargetTemperature { get; set => SetProperty(ref field, value); } 
 
 ### 4 工位实测字段 让同一个结果同时参与规则和报告
 
-先在已注册的 `OsaPoint` 内新增一个可空数值。`ResultItem.OsaPoints` 现有集合已经有集合级 `[Grade]`，所以不需要新增公共扫描代码。
+先在已注册的 `OsaPoint` 内新增一个可空数值。`ResultItem.OsaPoints` 已经用 `[ResultCollection]` 关联了工位光谱点，新增属性会随该集合被发现。
 
 ```csharp
-[Grade("谱宽", Id = "spectral-width", Unit = "nm")]
-[CsvTemplateField("SpectralWidth", Id = "spectral-width", DisplayName = "谱宽", Unit = "nm")]
+[DataField("spectral-width", "谱宽", Unit = "nm", CsvHeader = "SpectralWidth")]
 public double? SpectralWidthNm { get; set; }
 ```
 
@@ -134,19 +133,19 @@ run.RecordPoint(result => result.OsaPoints, new OsaPoint
 
 1. 给该工位添加两个命名不同的光谱测点。在合格、分档页分别勾选目标点的谱宽，然后新增规则。在 CSV 模板添加两列谱宽，表头配上点名或条件，核对各列对应的工位。
 2. 临时模拟或用现场驱动给两个点写不同值。规则边界测试可用下限、上限、相邻档交界和缺测，确保同一实测通过正确的标量单位和点身份被读取。模板设计器的示例值由 `CsvTemplateCatalog.SampleResult` 按结果元数据生成，可以先检查两个谱宽字段的表头和绑定。
-3. 让工位执行到谱宽采集和提交，回首页按本轮工位、Bar、Chip 筛选。只要结果行进入当前显示范围，两个点各自出现一列「测点名 · 谱宽 / nm」，并显示各自的值。对照该行的分档明细、生产列表导出和 Bar 模板 CSV，检查它们使用的是同一工位、同一测点的值。生产动态列通过元数据生成，无需在 XAML 再声明谱宽列。
-4. 生产提交后按轮次读回 `OsaPoints`，检查 `PointId` 和谱宽。此字段随已有集合进入 `MeasurementData` JSON，沿用已有数据库列。把只需导出的已有标量拿出来时，可直接给它追加 `[CsvTemplateField]`，例如 `ResultItem.TestTime`。新增需要数据库保存的顶层属性涉及表结构。初版开发数据库使用匹配新结构的空测试库验证。见 [数据库初始化](../../BarChip.Data/DatabaseSession.cs)。
-5. 要新建一整套不依附于光谱或 Vf 的测试集合，按 [稳定时间逐点接入教程](05-结果图表分档与报告.md#新增一套独立测量集合) 新增点配置、`[PointSource]`、结果集合、`[Grade]`、CSV 特性和采集赋值。已有波长差的条件提供 CSV 条件候选，结果根的 `WavelengthDifferences` 集合级 `[Grade]` 当前被注释。仅给集合元素标特性还不会生成逐点结果候选；需要同时接上集合身份和结果持久化。
+3. 让工位执行到谱宽采集和提交，回首页按本轮工位、Bar、Chip 筛选。在「列设置」中从对应工位添加两个点各自的「测点名 · 谱宽 / nm」，核对两列实测值。对照该行的分档明细、生产列表导出和 Bar 模板 CSV，检查它们使用的是同一工位、同一测点的值。生产动态列通过元数据生成，无需在 XAML 再声明谱宽列。
+4. 生产提交后按轮次读回 `OsaPoints`，检查 `PointId` 和谱宽。此字段随已有集合进入 `MeasurementData` JSON，沿用已有数据库列。需要显示和导出的已有结果标量可加 `[DataField]`，并用 `UseInRules = false` 排除数值规则。新增需要数据库保存的顶层属性涉及表结构。初版开发数据库使用匹配新结构的空测试库验证。见 [数据库初始化](../../BarChip.Data/DatabaseSession.cs)。
+5. 要新建一整套不依附于光谱或 Vf 的测试集合，按 [稳定时间逐点接入教程](05-结果图表分档与报告.md#新增一套独立测量集合) 给配置点和结果集合分别标记同一来源的 `[PointSource]` 和 `[ResultCollection]`，再声明和写入结果字段。波长差可直接作为示例，启用的差值规则以自己的 `PointId` 进入各处候选，计算结果随 `MeasurementData` 保存。
 
 ## 字段出现但取值异常时的断点
 
 | 症状 | 首选检查 |
 | --- | --- |
-| 合格或分档树都没有指标 | `GradeMetadata.Describe` 是否发现数值，集合有无 `[Grade]`，工位有无匹配的 `[PointSource]` 及实际已配置的点。 |
+| 合格或分档树都没有指标 | `ResultMetadata` 是否发现可参与规则的数值字段，结果集合与工位点来源是否通过同一 ID 关联。 |
 | 树看得到，规则下拉没有 | 当前页的 `EnabledMetricKeys` 和工位 GUID，规则是否仍绑定已删除的点。 |
 | 规则运行后值缺失 | 采集动作是否到达、是否填了 `Result` 或 `RecordPoint`、点 GUID 是否相同、显式评价节点是否早于采集。 |
 | CSV 字段库看不到 | 按四类所属目录找对应特性并清空搜索过滤，检查参加工位/测点和公共、前奏、数据列的可用范围。 |
 | CSV 里没有新增列 | 设计器是否把字段真正加入布局，模板是否保存到生产使用的测试计划，启动时拿到的是否是这份模板。 |
 | 预览有值而生产空白 | 预览示例和生产对象分别赋值。检查 `CaptureCsvFileInfo`、`CsvExportAction` 或实际采集，然后查 `ResolveDocumentValue` 的工位 ID、点 GUID 和路径。 |
-| 模板能选但生产结果表没有动态列 | 检查筛选后的测量行有无值或对应的点记录。动态列以当前显示的实测行为准。 |
+| 模板能选但生产结果表没有动态列 | 检查「列设置」是否已在当前工位添加并显示该列。若列值为空，再检查实测记录是否写入该点。 |
 | 已执行动作但没有生成文件 | 验证路线到达原生导出节点、轮次完成、模板编译、服务器或本地路径和任务日志。单独调试设计器预览可定位格式问题。 |

@@ -185,7 +185,9 @@ public partial class FlowConfigurationViewModel
         {
             // 在 UI 线程捕获未保存配置。整个执行链只持有这份独立快照。
             var common = _context.Condition is not null ? _context.CaptureRuntimeCondition() : null;
-            var snapshot = isPreflight ? null : ConfigurationSnapshot.Capture(station!);
+            var snapshot = isPreflight ? null
+                : common?.StationConditions.FirstOrDefault(candidate => candidate.Id == station!.Id)
+                  ?? ConfigurationSnapshot.Capture(station!);
             if (common is not null)
                 common.MachineTestSettings = await _context.MachineTestSettingsStore.ReadAsync(cancellation.Token);
             FlowConfiguration graph;
@@ -278,18 +280,18 @@ public partial class FlowConfigurationViewModel
         var scope = _trialSession.CreateScope(snapshot.Id);
         AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
             Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
-        // 工位试运行仍使用独立样片和逐点参数，保留宿主自定义的数据工厂。
+        // 默认业务数据使用同一份工位快照，宿主自定义数据仍可走通用引擎。
+        var execution = new OperationExecutionService(Services);
         var runData = await Task.Run(() => Services.CreateRunData(() => new OperationRunData(
-            snapshot.Id, trialId, "trial", 1, 1, PointSourceCatalogue.Capture(snapshot),
-            snapshot) { StationName = RunStationName }), cancellationToken);
+            execution.PrepareStation(snapshot, cancellationToken, trial: true), trialId, "trial", 1, 1)
+            { StationName = RunStationName }), cancellationToken);
         if (runData is OperationRunData operationData)
         {
-            var runner = await Task.Run(() => new OperationExecutionService(Services).CreateTrialRunner(
-                snapshot, (object?)common ?? new object(), mailbox, mailbox,
-                new TrialMeasurements(), cancellationToken, scope), cancellationToken);
+            var runner = await Task.Run(() => execution.CreateRunner(operationData, common, mailbox, mailbox,
+                null, cancellationToken, scope, trial: true), cancellationToken);
             operationData.ChartImageExporter ??= new OperationChartImageExporter(plotTypes);
             if (operationData.ChartImageTargets.Count == 0)
-                operationData.ChartImageTargets = OperationChartInstances.CreateTargets(snapshot, plotTypes, Services.Catalog);
+                operationData.ChartImageTargets = OperationChartInstances.CreateTargets(snapshot, plotTypes, Services.Catalog, operationData.PointPlan);
             return async () =>
             {
                 var result = await runner.RunAsync(operationData, cancellationToken).ConfigureAwait(false);
@@ -332,11 +334,6 @@ public partial class FlowConfigurationViewModel
             foreach (var edge in graph.Connections.Where(e => e.SourceId == node.Id))
                 if (--indegree[edge.TargetId] == 0) pending.Enqueue(indexed[edge.TargetId].node, indexed[edge.TargetId].index);
         }
-    }
-    /// <summary>试运行只保留当前数据，不提交数据库、生产统计或 CSV 报告。</summary>
-    private sealed class TrialMeasurements : IProgress<OperationChipMeasurement>
-    {
-        public void Report(OperationChipMeasurement value) { }
     }
 
     private sealed class RunMailbox(Guid? stationId, Guid trialId) : IFlowLogger, IProgress<FlowNodeRunProgress>

@@ -9,15 +9,5 @@ public abstract class BaseAction : IFlowAction
 
    [FlowParameter("是否启用", DefaultValue = true, Required = true)]
    public bool Enable { get; set; } = true;
-
-
-   //public enum  EnableMode
-   //{
-   //   Enable, Disable
-   //}
-
-   //[FlowParameter("是否启用",DefaultValue = EnableMode.Enable,Required = true,Order = 1)]
-   //public EnableMode Mode { get; set; } = EnableMode.Enable;
-
 }
 

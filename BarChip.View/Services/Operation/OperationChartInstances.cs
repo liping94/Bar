@@ -31,7 +31,7 @@ public static class OperationChartInstances
     public static IReadOnlyList<OperationChartViewModel> Create(StationCondition station,
         IReadOnlyList<PlotTypeDefinition> types, ActionCatalog? catalog = null, PlotTypeConfigurationService? plotTypes = null)
     {
-        return Describe(station, types, catalog ?? BuiltIns.Value).Select(chart =>
+        return Describe(station, types, catalog ?? BuiltIns.Value, PointSourceCatalogue.Capture(station)).Select(chart =>
         {
             var target = chart.Target;
             var type = chart.Type;
@@ -51,13 +51,12 @@ public static class OperationChartInstances
 
     /// <summary>为运行时捕获与界面一致的图表名称、轮次和点位，不创建图表控件或 ViewModel。</summary>
     internal static IReadOnlyList<OperationChartTarget> CreateTargets(StationCondition station,
-        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog catalog) =>
-        Array.AsReadOnly(Describe(station, types, catalog, enabledOnly: true).Select(chart => chart.Target).ToArray());
+        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog catalog, PointPlan points) =>
+        Array.AsReadOnly(Describe(station, types, catalog, points, enabledOnly: true).Select(chart => chart.Target).ToArray());
 
     private static IEnumerable<ChartDescription> Describe(StationCondition station,
-        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog catalog, bool enabledOnly = false)
+        IReadOnlyList<PlotTypeDefinition> types, ActionCatalog catalog, PointPlan points, bool enabledOnly = false)
     {
-        var points = PointSourceCatalogue.Capture(station);
         var language = Language.LangService.Instance;
         foreach (var node in station.FlowConfiguration?.Nodes.Where(n => n.Kind == FlowNodeKind.Action) ?? Enumerable.Empty<FlowNode>())
         {
@@ -69,7 +68,9 @@ public static class OperationChartInstances
             if (type is null) continue;
             var count = OperationChartIdentity.ScanCount(node);
             var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
-            IReadOnlyList<MeasurementPoint?> chartPoints = pointSource is null ? [null] : points.Points(pointSource);
+            IReadOnlyList<MeasurementPoint?> chartPoints;
+            if (pointSource is null) chartPoints = [null];
+            else chartPoints = points.Points(pointSource);
             for (var scan = 1; scan <= count; scan++)
             foreach (var point in chartPoints)
             {

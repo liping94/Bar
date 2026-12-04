@@ -41,9 +41,9 @@
     <sys:String x:Key="HpSetting">系统配置</sys:String>
     <sys:String x:Key="HpCalibration">系统校准</sys:String>
     <!--TestSettingView-->
-    <sys:String x:Key="TsvMenuTest">测试条件</sys:String>
+    <sys:String x:Key="TsvMenuTest">LIV 测试条件</sys:String>
     <sys:String x:Key="TsvMenuMetering">计量点条件</sys:String>
-    <sys:String x:Key="TsvMenuEa">EA测试条件</sys:String>
+    <sys:String x:Key="TsvMenuEa">EA 测试条件</sys:String>
     <sys:String x:Key="TsvMenuSoa">SOA 测试条件</sys:String>
     <sys:String x:Key="SoaScan">SOA 扫描</sys:String>
     <sys:String x:Key="SoaEnableScan">启用扫描</sys:String>
@@ -447,7 +447,6 @@
     <sys:String x:Key="CsvTemplateLiteral">固定内容</sys:String>
     <sys:String x:Key="CsvTemplateStation">工位</sys:String>
     <sys:String x:Key="CsvTemplateGroup">测试项 / 光谱点</sys:String>
-    <sys:String x:Key="CsvTemplateField">字段</sys:String>
     <sys:String x:Key="CsvTemplateFormat">格式（可留空）</sys:String>
     <sys:String x:Key="TcResultTab">测试结果校准</sys:String>
     <sys:String x:Key="TcTemperatureTab">温度校准</sys:String>
@@ -591,7 +590,6 @@
     <sys:String x:Key="UiNoTemperatureControl">不控温</sys:String>
     <sys:String x:Key="UiSerialPort">串口</sys:String>
     <sys:String x:Key="UiMajorTickInterval">主刻度间隔</sys:String>
-    <sys:String x:Key="UiProduct">产品</sys:String>
     <sys:String x:Key="UiResultsFromThisRunOnlyClearedOnRestart">采用所选范围内的最新完整轮次</sys:String>
     <sys:String x:Key="UiRetestTheSelectedBarAtThisStationKeepingOther">仅复测本站所选 Bar，保留其它工位结果和历史记录</sys:String>
     <sys:String x:Key="UiUnsavedOnly">仅未保存</sys:String>
@@ -851,7 +849,6 @@
     <sys:String x:Key="UiPanDragWithTheLeftMouseButtonClickAgain">手形：按住左键平移画布，再次点击退出</sys:String>
     <sys:String x:Key="UiExecutionMode">执行方式</sys:String>
     <sys:String x:Key="UiScanMode">扫描模式</sys:String>
-    <sys:String x:Key="UiBatch">批次</sys:String>
     <sys:String x:Key="UiCollapseOrExpandRecords">折叠或展开记录抽屉</sys:String>
     <sys:String x:Key="UiDeny">拒绝</sys:String>
     <sys:String x:Key="UiDragToChangeEndEscToCancel">拖动修改终点，Esc 取消</sys:String>
@@ -878,7 +875,6 @@
     <sys:String x:Key="UiRevertChanges">撤销更改</sys:String>
     <sys:String x:Key="UiUndoCtrlZ">撤销（Ctrl+Z）</sys:String>
     <sys:String x:Key="UiActions">操作</sys:String>
-    <sys:String x:Key="UiOperator">操作员</sys:String>
     <sys:String x:Key="UiCollapseActionLibrary">收起 Action 库</sys:String>
     <sys:String x:Key="UiCollapseProperties">收起属性</sys:String>
     <sys:String x:Key="UiCollapsePropertiesEsc">收起属性 · Esc</sys:String>
@@ -967,7 +963,7 @@
     <sys:String x:Key="UiShowThisSeries">显示此 Series</sys:String>
     <sys:String x:Key="UiShowGridForThisAxis">显示此轴网格</sys:String>
     <sys:String x:Key="UiTestResults">普通测试结果</sys:String>
-    <sys:String x:Key="UiWafer">晶圆</sys:String>
+    <sys:String x:Key="UiWafer">WaferNo</sys:String>
     <sys:String x:Key="UiPause">暂停</sys:String>
     <sys:String x:Key="UiNoEvaluationData">暂无判定数据</sys:String>
     <sys:String x:Key="UiNoChartConfiguration">暂无曲线配置</sys:String>
@@ -2426,4 +2422,27 @@
     <sys:String x:Key="UiMeasurementCsvExportFailed">测量已完成，CSV 导出失败。请检查报告保存位置。</sys:String>
     <sys:String x:Key="UiChartSettingsLoadFailed">无法加载曲线设置，请检查工位的曲线配置。</sys:String>
     <sys:String x:Key="CloseApp">确认关闭程序？</sys:String>
+    <sys:String x:Key="TestConditionAdd">新增条件</sys:String>
+    <sys:String x:Key="TestConditionDuplicate">复制条件</sys:String>
+    <sys:String x:Key="TestConditionRename">重命名条件</sys:String>
+    <sys:String x:Key="TestConditionRenameApply">确认重命名</sys:String>
+    <sys:String x:Key="TestConditionDeletePrompt">删除条件“{0}”及其 {1} 个点位？</sys:String>
+    <sys:String x:Key="TestConditionEmpty">请添加测试条件。</sys:String>
+    <sys:String x:Key="LivConditionIndex">LIV 条件索引</sys:String>
+    <sys:String x:Key="LivConditionIndexDescription">从 1 开始，对应工位参数页的条件顺序。</sys:String>
+    <sys:String x:Key="TestConditionSweep">扫描范围</sys:String>
+    <sys:String x:Key="TestConditionSampling">采样</sys:String>
+    <sys:String x:Key="TestBiasOff">关闭</sys:String>
+    <sys:String x:Key="TestBiasMode">模式</sys:String>
+    <sys:String x:Key="TestBiasVoltage">电压</sys:String>
+    <sys:String x:Key="TestBiasInvalid">请输入有效的偏置数值。</sys:String>
+    <sys:String x:Key="TestSoaBias">SOA 偏置</sys:String>
+    <sys:String x:Key="TestBias">联动偏置</sys:String>
+    <sys:String x:Key="UiOperatorNo">工号</sys:String>
+    <sys:String x:Key="UiOperator">Operator</sys:String>
+    <sys:String x:Key="UiUnloadPosition">下料位置</sys:String>
+    <sys:String x:Key="UiWorkOrder">工单号</sys:String>
+    <sys:String x:Key="UiRecipe">Recipe</sys:String>
+    <sys:String x:Key="UiUnloadMethod">下料方式</sys:String>
+    <sys:String x:Key="BlueFilm">蓝膜</sys:String>
 </ResourceDictionary>

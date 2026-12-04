@@ -1,0 +1,215 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share">
+    <Style x:Key="TestConditionTabItem" TargetType="ListBoxItem" BasedOn="{StaticResource ConditionTabItem}">
+        <Setter Property="MinWidth" Value="54" />
+        <Setter Property="MaxWidth" Value="160" />
+        <Setter Property="Tag" Value="{Binding DataContext,RelativeSource={RelativeSource AncestorType=ListBox}}" />
+        <Setter Property="ContextMenu">
+            <Setter.Value>
+                <ContextMenu>
+                    <MenuItem
+                        Header="{DynamicResource MeteringMoveUp}"
+                        Command="{Binding PlacementTarget.Tag.MoveUpCommand,RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        CommandParameter="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem
+                        Header="{DynamicResource MeteringMoveDown}"
+                        Command="{Binding PlacementTarget.Tag.MoveDownCommand,RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        CommandParameter="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                </ContextMenu>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Geometry x:Key="TestConditionRenameIcon">M3,14 L2,18 6,17 17,6 13,2 Z M11.5,3.5 L15.5,7.5</Geometry>
+
+    <DataTemplate x:Key="TestConditionSelector">
+        <StackPanel Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ListBox
+                    ItemsSource="{Binding Items}"
+                    SelectedItem="{Binding Selected,Mode=TwoWay}"
+                    ItemContainerStyle="{StaticResource TestConditionTabItem}"
+                    behaviors:ListSelection.ScrollIntoView="True"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="0"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                Text="{Binding Title}"
+                                Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip="{Binding Title}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Top"
+                    Orientation="Horizontal">
+                    <Button
+                        Style="{StaticResource MeteringAction}"
+                        ToolTip="{DynamicResource TestConditionRename}"
+                        IsEnabled="{Binding HasSelection}"
+                        Command="{Binding StartRenameCommand}">
+                        <Path
+                            Data="{StaticResource TestConditionRenameIcon}"
+                            Style="{StaticResource MeteringActionIcon}" />
+                    </Button>
+                    <Button
+                        Style="{StaticResource MeteringAction}"
+                        ToolTip="{DynamicResource TestConditionAdd}"
+                        IsEnabled="{Binding CanAdd}"
+                        Command="{Binding AddCommand}">
+                        <Path
+                            Data="{StaticResource TestModelPlusIcon}"
+                            Style="{StaticResource MeteringActionIcon}" />
+                    </Button>
+                    <Button
+                        Style="{StaticResource MeteringAction}"
+                        ToolTip="{DynamicResource TestConditionDuplicate}"
+                        IsEnabled="{Binding HasSelection}"
+                        Command="{Binding DuplicateCommand}">
+                        <Path
+                            Data="{StaticResource TestModelCopyIcon}"
+                            Style="{StaticResource MeteringActionIcon}" />
+                    </Button>
+                    <Button
+                        Margin="0"
+                        Style="{StaticResource MeteringDeleteAction}"
+                        ToolTip="{DynamicResource CsvTemplateDelete}"
+                        IsEnabled="{Binding HasSelection}"
+                        Command="{Binding DeleteCommand}">
+                        <Path
+                            Data="{StaticResource MeteringDeleteIcon}"
+                            Style="{StaticResource MeteringActionIcon}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Grid
+                Margin="0,6,0,0"
+                Visibility="{Binding IsRenaming,Converter={StaticResource Boolean2VisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    Height="30"
+                    Margin="0,0,6,0"
+                    Style="{StaticResource MeteringNameInput}"
+                    Text="{Binding RenameText,UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding
+                            Key="Enter"
+                            Command="{Binding ApplyRenameCommand}" />
+                        <KeyBinding
+                            Key="Escape"
+                            Command="{Binding CancelRenameCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button
+                    Grid.Column="1"
+                    Style="{StaticResource MeteringAction}"
+                    ToolTip="{DynamicResource TestConditionRenameApply}"
+                    Command="{Binding ApplyRenameCommand}">
+                    <Path
+                        Data="{StaticResource TestModelCheckIcon}"
+                        Style="{StaticResource MeteringActionIcon}" />
+                </Button>
+                <Button
+                    Grid.Column="2"
+                    Margin="0"
+                    Style="{StaticResource MeteringAction}"
+                    ToolTip="{DynamicResource DbCancel}"
+                    Command="{Binding CancelRenameCommand}">
+                    <Path
+                        Data="{StaticResource DeviceCloseIcon}"
+                        Style="{StaticResource MeteringActionIcon}" />
+                </Button>
+            </Grid>
+            <TextBlock
+                Margin="0,6,0,0"
+                Text="{DynamicResource TestConditionEmpty}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TestBiasEditor">
+        <Grid Margin="0,0,0,5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="118" />
+                <ColumnDefinition Width="*" MaxWidth="142" />
+                <ColumnDefinition Width="*" MaxWidth="142" />
+                <ColumnDefinition Width="32" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                VerticalAlignment="Top"
+                Margin="0,6,4,0"
+                TextWrapping="Wrap"
+                Text="{Binding Title}" />
+            <ComboBox
+                Grid.Column="1"
+                Height="30"
+                Margin="0,0,6,0"
+                VerticalAlignment="Top"
+                ItemsSource="{Binding Modes}"
+                DisplayMemberPath="Text"
+                SelectedValuePath="Value"
+                SelectedValue="{Binding Mode,Mode=TwoWay}" />
+            <StackPanel Grid.Column="2">
+                <TextBox
+                    Height="30"
+                    IsEnabled="{Binding IsActive}"
+                    Style="{StaticResource MeteringNameInput}"
+                    Text="{Binding Input,UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock
+                    Margin="0,2,0,0"
+                    FontSize="11"
+                    Foreground="{DynamicResource DangerBrush}"
+                    TextWrapping="Wrap"
+                    Text="{Binding Error}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            <TextBlock
+                Grid.Column="3"
+                Margin="5,6,0,0"
+                VerticalAlignment="Top"
+                FontSize="11"
+                Foreground="{DynamicResource TextSecondaryBrush}"
+                Text="{Binding Unit}" />
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

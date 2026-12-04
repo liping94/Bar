@@ -10,7 +10,7 @@ namespace BarChip.Common.Models;
 public sealed record PointSourceDefinition(string Id, PropertyInfo Property, PropertyInfo? ItemsProperty, Type ElementType,
     DataType? MeteringType = null, bool IsComputed = false)
 {
-    public string DisplayName => string.Join(" / ", GradeMetadata.Collections(typeof(ResultItem)).Where(c => c.SourceId == Id).Select(c => c.DisplayName));
+    public string DisplayName => string.Join(" / ", ResultMetadata.Collections(typeof(ResultItem)).Where(c => c.SourceId == Id).Select(c => c.DisplayName));
     public object? Owner(object station)
     {
         if (ItemsProperty is null) return station;
@@ -58,7 +58,7 @@ public static class PointSourceCatalogue
             // 同一个计量配置属性可按类别登记多个来源，各自只读取对应类别的点。
             foreach (var attribute in property.GetCustomAttributes<PointSourceAttribute>())
             {
-                GradeMetadata.ValidateId(attribute.Id);
+                ResultMetadata.ValidateId(attribute.Id);
                 if (property.GetMethod?.IsPublic != true || property.GetIndexParameters().Length != 0)
                     throw new InvalidOperationException($"配置来源 {property.Name} 必须是公共可读属性。");
                 if (!attribute.IsComputed && property.SetMethod?.IsPublic != true)
@@ -86,7 +86,7 @@ public static class PointSourceCatalogue
                 sources.Add(new(attribute.Id, property, itemsProperty, element, attribute.MeteringType, attribute.IsComputed));
             }
         }
-        foreach (var collection in GradeMetadata.Collections(typeof(ResultItem)))
+        foreach (var collection in ResultMetadata.Collections(typeof(ResultItem)))
             if (!sources.Any(s => s.Id == collection.SourceId))
                 throw new InvalidOperationException($"结果集合 {collection.Id} 缺少 PointSource(\"{collection.SourceId}\") 配置来源。");
         return sources.AsReadOnly();
@@ -104,7 +104,7 @@ public static class PointSourceCatalogue
             if (item is not PointConditionBase point || point.PointId == Guid.Empty || !ids.Add(point.PointId))
                 throw new InvalidOperationException($"来源 {source.Id} 包含空点、空身份或重复身份。");
             Validator.ValidateObject(point, new(point), true);
-            foreach (var property in point.GetType().GetProperties().Where(p => p.GetMethod?.IsPublic == true && p.GetIndexParameters().Length == 0 && GradeMetadata.IsNumber(p.PropertyType)))
+            foreach (var property in point.GetType().GetProperties().Where(p => p.GetMethod?.IsPublic == true && p.GetIndexParameters().Length == 0 && ResultMetadata.IsNumber(p.PropertyType)))
                 if (property.GetValue(point) is { } value && !double.IsFinite(Convert.ToDouble(value)))
                     throw new InvalidOperationException($"来源 {source.Id} 的 {property.Name} 必须是有限数值。");
             result.Add(point);

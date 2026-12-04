@@ -11,15 +11,6 @@
     </ResourceDictionary.MergedDictionaries>
 
     <converters:NonEmptyTextVisibilityConverter x:Key="EaPointTextVisible" />
-    <Style x:Key="EaPointFilterItem" TargetType="ListBoxItem" BasedOn="{StaticResource MeteringCategoryItem}">
-        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-        <Setter Property="Margin" Value="0,0,4,4" />
-        <Setter Property="Padding" Value="10,6" />
-        <Setter Property="MinHeight" Value="30" />
-    </Style>
-    <Style x:Key="EaPointConditionCell" TargetType="TextBlock" BasedOn="{StaticResource MeteringCellText}">
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
     <Style x:Key="EaPointFieldError" TargetType="TextBlock" BasedOn="{StaticResource MeteringFieldLabel}">
         <Setter Property="Margin" Value="0,3,0,0" />
         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -71,52 +62,37 @@
 
     <DataTemplate DataType="{x:Type vm:EaPointListViewModel}">
         <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="3*" />
-                <ColumnDefinition MaxWidth="292">
-                    <ColumnDefinition.Style>
-                        <Style TargetType="ColumnDefinition">
-                            <Setter Property="Width" Value="2*" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
-                                    <Setter Property="Width" Value="0" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ColumnDefinition.Style>
-                </ColumnDefinition>
-            </Grid.ColumnDefinitions>
             <Border
                 Background="{DynamicResource SurfaceBrush}"
                 CornerRadius="6">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Style="{StaticResource MeteringDrawerColumn}" />
+                    </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <DockPanel Margin="10,8,10,4">
+                    <DockPanel
+                        Grid.ColumnSpan="2"
+                        Margin="10,8,10,4">
                         <Button
                             x:Name="EaAddButton"
                             DockPanel.Dock="Right"
                             Margin="6,0,0,4"
                             VerticalAlignment="Top"
-                            Content="{DynamicResource UiAdd}"
+                            ToolTip="{DynamicResource UiAdd}"
                             Command="{Binding ToggleAddMenuCommand}"
-                            Style="{StaticResource StationPrimaryAction}" />
+                            Style="{StaticResource MeteringAction}">
+                            <Path
+                                Data="{StaticResource TestModelPlusIcon}"
+                                Style="{StaticResource MeteringActionIcon}" />
+                        </Button>
                         <ListBox
                             ItemsSource="{Binding Groups}"
                             SelectedItem="{Binding SelectedGroup,Mode=TwoWay}"
-                            ItemContainerStyle="{StaticResource EaPointFilterItem}"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Padding="0"
-                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                            ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
+                            Style="{StaticResource MeteringFilterList}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
@@ -160,32 +136,34 @@
                     </Popup>
                     <Grid Grid.Row="1">
                         <DataGrid
+                            MinHeight="200"
                             ItemsSource="{Binding Points}"
                             SelectedItem="{Binding SelectedPoint,Mode=TwoWay}"
+                            RowStyle="{StaticResource MeteringPointEditorRow}"
                             Style="{StaticResource MeteringGrid}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn
                                     Header="{DynamicResource UiIndex}"
                                     Binding="{Binding Index}"
-                                    Width="58"
+                                    Width="52"
                                     ElementStyle="{StaticResource MeteringCellText}" />
                                 <DataGridTextColumn
                                     Header="{DynamicResource UiName}"
                                     Binding="{Binding Name}"
                                     Width="*"
-                                    MinWidth="84"
+                                    MinWidth="64"
                                     ElementStyle="{StaticResource MeteringCellText}" />
                                 <DataGridTextColumn
                                     Header="{DynamicResource MeteringCondition}"
                                     Binding="{Binding ConditionText}"
                                     Width="1.5*"
-                                    MinWidth="138"
-                                    ElementStyle="{StaticResource EaPointConditionCell}" />
+                                    MinWidth="110"
+                                    ElementStyle="{StaticResource MeteringConditionCell}" />
                                 <DataGridTextColumn
                                     Header="{DynamicResource EaPointSetting}"
                                     Binding="{Binding SettingText}"
                                     Width="1.25*"
-                                    MinWidth="116"
+                                    MinWidth="92"
                                     ElementStyle="{StaticResource MeteringCellText}" />
                                 <DataGridTemplateColumn
                                     Header="{DynamicResource UiActions}"
@@ -232,93 +210,72 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
+                    <HeaderedContentControl
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Header="{DynamicResource EaPointEditorTitle}"
+                        Content="{Binding Editor}"
+                        Style="{StaticResource MeteringDrawer}" />
                 </Grid>
             </Border>
-
-            <ContentControl
-                Grid.Column="1"
-                Margin="12,0,0,0"
-                Width="Auto"
-                Content="{Binding Editor}"
-                Style="{StaticResource MeteringDetails}">
-                <ContentControl.ContentTemplate>
-                    <DataTemplate>
-                        <Border
-                            Background="{DynamicResource SurfaceBrush}"
-                            CornerRadius="6"
-                            Padding="12">
-                            <DockPanel>
-                                <DockPanel
-                                    DockPanel.Dock="Top"
-                                    LastChildFill="True">
-                                    <CheckBox
-                                        DockPanel.Dock="Right"
-                                        IsChecked="{Binding Enabled,Mode=TwoWay}"
-                                        IsEnabled="{Binding CanEnable}"
-                                        Content="{DynamicResource EaPointEnable}"
-                                        Style="{StaticResource CheckBoxDefault}" />
-                                    <TextBlock
-                                        Text="{DynamicResource EaPointEditorTitle}"
-                                        FontSize="15"
-                                        FontWeight="SemiBold"
-                                        VerticalAlignment="Center" />
-                                </DockPanel>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <StackPanel>
-                                        <TextBlock
-                                            Text="{DynamicResource UiName}"
-                                            Style="{StaticResource MeteringFieldLabel}" />
-                                        <TextBox
-                                            Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
-                                            Style="{StaticResource MeteringNameInput}" />
-                                        <TextBlock
-                                            Text="{Binding NameError}"
-                                            Style="{StaticResource EaPointFieldError}" />
-                                        <TextBlock
-                                            Text="{DynamicResource UiIndex}"
-                                            Style="{StaticResource MeteringFieldLabel}" />
-                                        <hc:NumericUpDown
-                                            Minimum="0"
-                                            Maximum="{Binding LastIndex}"
-                                            DecimalPlaces="0"
-                                            Value="{Binding Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                                            ToolTip="{DynamicResource MeteringOrderHint}"
-                                            Style="{StaticResource ParameterNumberInput}" />
-                                        <TextBlock
-                                            Text="{DynamicResource MeteringCondition}"
-                                            Style="{StaticResource MeteringFieldLabel}" />
-                                        <ComboBox
-                                            ItemsSource="{Binding Types}"
-                                            SelectedItem="{Binding SelectedType,Mode=TwoWay}"
-                                            DisplayMemberPath="Label"
-                                            IsEnabled="{Binding CanChangeType}">
-                                            <ComboBox.Style>
-                                                <Style TargetType="ComboBox" BasedOn="{StaticResource EaComboBox}">
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter Property="ToolTip" Value="{DynamicResource EaPointTypeReferenced}" />
-                                                            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ComboBox.Style>
-                                        </ComboBox>
-                                        <TextBlock
-                                            Text="{Binding TypeError}"
-                                            Style="{StaticResource EaPointFieldError}" />
-                                        <TextBlock
-                                            Margin="0,4,0,0"
-                                            Text="{Binding PendingStatus}"
-                                            Foreground="{DynamicResource TextMutedBrush}"
-                                            Visibility="{Binding PendingStatus,Converter={StaticResource EaPointTextVisible}}" />
-                                        <ItemsControl ItemsSource="{Binding Inputs}" />
-                                    </StackPanel>
-                                </ScrollViewer>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ContentControl.ContentTemplate>
-            </ContentControl>
         </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:EaPointEditor}">
+        <StackPanel>
+            <CheckBox
+                Margin="0,6,0,0"
+                IsChecked="{Binding Enabled,Mode=TwoWay}"
+                IsEnabled="{Binding CanEnable}"
+                Content="{DynamicResource EaPointEnable}"
+                Style="{StaticResource CheckBoxDefault}" />
+            <TextBlock
+                Text="{DynamicResource UiName}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <TextBox
+                Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
+                Style="{StaticResource MeteringNameInput}" />
+            <TextBlock
+                Text="{Binding NameError}"
+                Style="{StaticResource EaPointFieldError}" />
+            <TextBlock
+                Text="{DynamicResource UiIndex}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <hc:NumericUpDown
+                Minimum="0"
+                Maximum="{Binding LastIndex}"
+                DecimalPlaces="0"
+                Value="{Binding Index,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                ToolTip="{DynamicResource MeteringOrderHint}"
+                Style="{StaticResource ParameterNumberInput}" />
+            <TextBlock
+                Text="{DynamicResource MeteringCondition}"
+                Style="{StaticResource MeteringFieldLabel}" />
+            <ComboBox
+                ItemsSource="{Binding Types}"
+                SelectedItem="{Binding SelectedType,Mode=TwoWay}"
+                DisplayMemberPath="Label"
+                IsEnabled="{Binding CanChangeType}">
+                <ComboBox.Style>
+                    <Style TargetType="ComboBox" BasedOn="{StaticResource EaComboBox}">
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="ToolTip" Value="{DynamicResource EaPointTypeReferenced}" />
+                                <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ComboBox.Style>
+            </ComboBox>
+            <TextBlock
+                Text="{Binding TypeError}"
+                Style="{StaticResource EaPointFieldError}" />
+            <TextBlock
+                Margin="0,4,0,0"
+                Text="{Binding PendingStatus}"
+                Foreground="{DynamicResource TextMutedBrush}"
+                Visibility="{Binding PendingStatus,Converter={StaticResource EaPointTextVisible}}" />
+            <ItemsControl ItemsSource="{Binding Inputs}" />
+        </StackPanel>
     </DataTemplate>
 </ResourceDictionary>
