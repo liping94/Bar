@@ -2,18 +2,17 @@ using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using BarChip.Common.Models.Conditions;
 using BarChip.Language;
-using BarChip.Share.Uc;
+using BarChip.Share.Services;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Prism.Mvvm;
 
 namespace BarChip.View.ViewModels;
 
 public sealed partial class TestConditionListViewModel<T>(string kind, Func<T, T> duplicate,
-    Func<T, int> pointCount, Action<T?> loadCondition, Action changed)
+    Func<T, int> pointCount, Action<T?> loadCondition, Action changed, INotificationService? notifications = null)
     : BindableBase where T : TestConditionConfiguration, new()
 {
+    private readonly INotificationService _notifications = notifications ?? GrowlNotificationService.Default;
     private readonly ConditionalWeakTable<ObservableCollection<T>, Selection> _selections = new();
     private ObservableCollection<T>? _conditions;
     public ObservableCollection<TestConditionTab<T>> Items { get; } = [];
@@ -137,26 +136,22 @@ public sealed partial class TestConditionListViewModel<T>(string kind, Func<T, T
     {
         if (_conditions is not { } conditions || Selected is not { } tab) return;
         var lang = LangService.Instance;
-        Growl.Ask(new GrowlInfo
-        {
-            Token = GrowlHost.Token,
-            Message = lang.Format("TestConditionDeletePrompt", tab.Title, pointCount(tab.Settings)),
-            ConfirmStr = lang.GetValue("CsvTemplateDelete"),
-            CancelStr = lang.GetValue("DbCancel"),
-            ActionBeforeClose = confirmed =>
+        _notifications.Confirm(
+            lang.Format("TestConditionDeletePrompt", tab.Title, pointCount(tab.Settings)),
+            confirmed =>
             {
-                if (!confirmed || !ReferenceEquals(_conditions, conditions)) return true;
+                if (!confirmed || !ReferenceEquals(_conditions, conditions)) return;
                 var index = Items.IndexOf(tab);
-                if (index < 0) return true;
+                if (index < 0) return;
                 var wasSelected = Selected == tab;
                 conditions.RemoveAt(index);
                 Items.RemoveAt(index);
                 if (wasSelected) Selected = Items.Count == 0 ? null : Items[Math.Min(index, Items.Count - 1)];
                 RefreshTabTitles();
                 changed();
-                return true;
-            }
-        });
+            },
+            lang.GetValue("CsvTemplateDelete"),
+            lang.GetValue("DbCancel"));
     }
 
     private string TabTitle(T condition, int position) =>

@@ -7,11 +7,11 @@ using BarChip.Data;
 using BarChip.Data.Abstractions;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Models.Database;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using Microsoft.Win32;
 using Newtonsoft.Json.Linq;
@@ -24,6 +24,7 @@ public partial class DataBaseViewModel : BindableBase
 {
     private const string Permission = "System.Settings.Database";
     private readonly DatabaseConfigurationFile _file;
+    private readonly INotificationService _notifications;
     private DatabaseConfigurationSnapshot? _snapshot;
     private JObject? _document, _savedDocument;
     private string? _owner;
@@ -35,9 +36,10 @@ public partial class DataBaseViewModel : BindableBase
     private Action? _closeCreation;
 
     /// <summary>由容器注入配置文件服务，测试使用隔离路径。</summary>
-    public DataBaseViewModel(DatabaseConfigurationFile file)
+    public DataBaseViewModel(DatabaseConfigurationFile file, INotificationService notifications)
     {
         _file = file;
+        _notifications = notifications;
         ConnectionsView = CollectionViewSource.GetDefaultView(Connections);
         ConnectionsView.Filter = item => item is DatabaseConnectionViewModel connection &&
             (connection.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) || connection.ProviderName.Contains(Search, StringComparison.OrdinalIgnoreCase));
@@ -144,7 +146,7 @@ public partial class DataBaseViewModel : BindableBase
             var document = _file.Parse(await File.ReadAllTextAsync(path));
             if (!SessionValid(session)) return;
             ApplyDocument(document); _imported = !JToken.DeepEquals(_savedDocument, document); _initialized = true;
-            Growl.Success(new GrowlInfo { Message = Text("DbImported"), Token = "HomePage", ShowDateTime = false, WaitTime = 3 });
+            _notifications.Success(Text("DbImported"), waitTime: 3);
         }
         catch (Exception ex) { if (SessionValid(session)) ShowFailure(ex, "DbReadFailed"); }
         finally { IsBusy = false; }
@@ -183,7 +185,7 @@ public partial class DataBaseViewModel : BindableBase
             if (!SessionValid(session)) return;
             _snapshot = snapshot; _savedDocument = (JObject)document.DeepClone();
             ApplyDocument(document); _imported = false;
-            Growl.Success(new GrowlInfo { Message = Text("DbSavedRestart"), Token = "HomePage", ShowDateTime = false, WaitTime = 3 });
+            _notifications.Success(Text("DbSavedRestart"), waitTime: 3);
         }
         catch (Exception ex) { if (SessionValid(session)) ShowFailure(ex, "DbSaveFailed"); }
         finally { IsBusy = false; }
@@ -281,8 +283,7 @@ public partial class DataBaseViewModel : BindableBase
         IsBusy = true;
         try
         {
-            return await PermissionControl.ViewModels.PermissionConfirmation.ConfirmAsync(
-                message, cancellation.Token)
+            return await _notifications.ConfirmAsync(message, cancellationToken: cancellation.Token)
                 && !cancellation.IsCancellationRequested && SessionValid(session);
         }
         finally { _confirmationCancellation = null; IsBusy = false; }
@@ -298,7 +299,7 @@ public partial class DataBaseViewModel : BindableBase
     {
         // 原始 I/O 或驱动异常可能包含连接凭据，只展示安全提示。
         var message = ex is DatabaseConfigurationConflictException ? Text("DbConflict") : ex is DatabaseConfigurationException ? ex.Message : Text(fallback);
-        Growl.Error(new GrowlInfo { Message = LangService.Instance.TranslateMessage(message), Token = "HomePage", ShowDateTime = false, ShowCloseButton = true });
+        _notifications.Error(LangService.Instance.TranslateMessage(message));
     }
 
     private void CheckOwner()

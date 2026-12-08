@@ -1,8 +1,7 @@
 using BarChip.View.Services.Devices;
 using System.Windows;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Instrument.Models;
 using BarChip.Hardware.Abstractions;
 using AppContext = BarChip.View.Store.AppContext;
@@ -17,6 +16,7 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
 {
     protected readonly AppContext Context;
     protected readonly HardwareService? Hardware;
+    protected readonly INotificationService Notifications;
     protected bool RefreshingRanges;
     private readonly Dictionary<SourceRangeRole,IReadOnlyList<InstrumentRange>> _choices = new();
     /// <summary>
@@ -24,9 +24,10 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
     /// <param name="hardware">硬件访问服务。</param>
-    protected SourceRangeConditionViewModel(AppContext context,HardwareService? hardware) : base(context)
+    /// <param name="notifications">消息提示服务。</param>
+    protected SourceRangeConditionViewModel(AppContext context,HardwareService? hardware,INotificationService? notifications=null) : base(context)
     {
-        Context=context; Hardware=hardware;
+        Context=context; Hardware=hardware; Notifications=notifications ?? GrowlNotificationService.Default;
         if (hardware is not null) context.BindHardware(hardware);
         if (hardware is not null) WeakEventManager<HardwareService,EventArgs>.AddHandler(hardware,nameof(hardware.CatalogChanged),(_,_)=>RefreshSourceRanges());
         WeakEventManager<AppContext,Store.StationConfigurationChangedEventArgs>.AddHandler(context,nameof(context.StationConfigurationChanged),(_,e)=>
@@ -149,7 +150,7 @@ public abstract class SourceRangeConditionViewModel : StationPageViewModel
             RaisePropertyChanged(nameof(SelectedBacklightRange));
         }
         catch(Exception e) when(e is ArgumentException or InvalidOperationException or OverflowException)
-        { Growl.Error(new GrowlInfo { Message=Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message),Token="HomePage",WaitTime=5 }); }
+        { Notifications.Error(Language.LangService.Instance.Format("UiCannotParseRangeSettings0", e.Message)); }
         finally { RefreshingRanges=false; }
     }
 }

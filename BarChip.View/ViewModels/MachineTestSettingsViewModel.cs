@@ -4,9 +4,8 @@ using System.Windows.Data;
 using BarChip.Common.Models;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Prism.Mvvm;
 using AppContext = BarChip.View.Store.AppContext;
 
@@ -15,11 +14,13 @@ namespace BarChip.View.ViewModels;
 public sealed partial class MachineTestSettingsViewModel : BindableBase
 {
     private readonly AppContext _context;
+    private readonly INotificationService _notifications;
     private bool _hasChanges;
 
-    public MachineTestSettingsViewModel(AppContext context)
+    public MachineTestSettingsViewModel(AppContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
         WeakEventManager<LangService, EventArgs>.AddHandler(
             LangService.Instance, nameof(LangService.LanguageChanged), OnLanguageChanged);
     }
@@ -49,7 +50,7 @@ public sealed partial class MachineTestSettingsViewModel : BindableBase
         {
             LoadFailed = true;
             Serilog.Log.Error(ex, "读取机台测试设置失败");
-            Growl.Error(Notification(LangService.Instance.Format("UiLoadFailed0", ex.Message)));
+            _notifications.Error(LangService.Instance.Format("UiLoadFailed0", ex.Message));
         }
     }
 
@@ -65,12 +66,12 @@ public sealed partial class MachineTestSettingsViewModel : BindableBase
         {
             await _context.MachineTestSettingsStore.SaveAsync(parameters);
             _hasChanges = false;
-            Growl.Success(Notification(LangService.Instance.GetValue("UiSavedSuccessfully")));
+            _notifications.Success(LangService.Instance.GetValue("UiSavedSuccessfully"));
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "保存机台测试设置失败");
-            Growl.Error(Notification(LangService.Instance.GetValue("TcSaveFailed")));
+            _notifications.Error(LangService.Instance.GetValue("TcSaveFailed"));
         }
         finally
         {
@@ -89,11 +90,4 @@ public sealed partial class MachineTestSettingsViewModel : BindableBase
     private void OnLanguageChanged(object? sender, EventArgs e) => RaisePropertyChanged(Binding.IndexerName);
 
     private static bool HasAccess() => PermissionSession.Current.CanAccess(ApplicationPermissions.TestSettings);
-
-    private static GrowlInfo Notification(string message) => new()
-    {
-        Message = message,
-        Token = "HomePage",
-        ShowDateTime = false
-    };
 }

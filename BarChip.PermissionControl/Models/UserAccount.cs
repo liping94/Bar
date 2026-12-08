@@ -39,4 +39,15 @@ public class UserAccount
    /// 是否已设置密码凭据。
    /// </summary>
    public bool HasPassword => Credential is not null;
+
+   /// <summary>创建当前账号记录的独立副本。</summary>
+   public UserAccount Clone() => new()
+   {
+      Id = Id,
+      UserName = UserName,
+      DisplayName = DisplayName,
+      IsEnabled = IsEnabled,
+      IsSuperAdministrator = IsSuperAdministrator,
+      Credential = Credential
+   };
 }

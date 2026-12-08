@@ -1,12 +1,11 @@
 using System.Windows;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Constant;
 using BarChip.View.Profiles;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Prism.Mvvm;
 using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
@@ -19,13 +18,16 @@ public sealed partial class PlanConfigurationViewModel : BindableBase
     private readonly AppContext _context;
     private readonly IRegionManager _manager;
     private readonly OnDemandModuleLoader _modules;
+    private readonly INotificationService _notifications;
     private bool _loaded;
 
-    public PlanConfigurationViewModel(AppContext context, IRegionManager manager, OnDemandModuleLoader modules)
+    public PlanConfigurationViewModel(AppContext context, IRegionManager manager, OnDemandModuleLoader modules,
+        INotificationService notifications)
     {
         _context = context;
         _manager = manager;
         _modules = modules;
+        _notifications = notifications;
         WeakEventManager<PermissionSession, EventArgs>.AddHandler(
             PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
     }
@@ -96,9 +98,9 @@ public sealed partial class PlanConfigurationViewModel : BindableBase
         }
     }
 
-    private static void ShowError(string key, string detail)
+    private void ShowError(string key, string detail)
     {
         var language = LangService.Instance;
-        Growl.Error(new GrowlInfo { Message = language.Format(key, language.TranslateMessage(detail)), Token = "HomePage", ShowCloseButton = true });
+        _notifications.Error(language.Format(key, language.TranslateMessage(detail)));
     }
 }

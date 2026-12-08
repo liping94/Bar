@@ -1,6 +1,6 @@
 using BarChip.Flow.Operation;
 using BarChip.PermissionControl;
-using AutoMapper;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Models.Operation;
@@ -25,7 +25,7 @@ using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
 
-public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware
+public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBindableBase, INavigationAware, IOperationRunHost
 {
    /// <summary>
    /// 获取指定工位的独立曲线配置服务。
@@ -38,12 +38,11 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    internal Dispatcher UiDispatcher => _dispatcher;
    private readonly AppContext _context;
-   private readonly IOperationExecutionFactory _execution;
    private readonly HardwareService _hardware;
-   private readonly LineMaterialService _lineMaterial;
    private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
    private readonly ProductionResultStore _resultStore;
-   private readonly IMapper _mapper;
+   private readonly INotificationService _notifications;
+   private readonly ProductionRunCoordinator _runCoordinator;
    private readonly List<OperationResultRowViewModel> _records = [];
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
@@ -72,14 +71,15 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="hardware">硬件访问服务。</param>
    /// <param name="csvExporter">CSV 报告服务。</param>
    /// <param name="lineMaterial">整线物料控制器绑定服务。</param>
-   /// <param name="mapper">图表映射器。</param>
+   /// <param name="notifications">消息提示服务。</param>
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
-      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore, LineMaterialService lineMaterial, IMapper mapper)
+      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore, LineMaterialService lineMaterial,
+      INotificationService notifications)
    {
-      _context = context; _execution = execution; _hardware = hardware; _csvExporter = csvExporter;
+      _context = context; _hardware = hardware; _csvExporter = csvExporter;
       _resultStore = resultStore;
-      _lineMaterial = lineMaterial;
-      _mapper = mapper;
+      _notifications = notifications;
+      _runCoordinator = new ProductionRunCoordinator(context, execution, lineMaterial, resultStore, this);
       DockPage = RecordsDockPage;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -104,12 +104,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       _dispatcher.ShutdownStarted += (_, _) =>
       {
          _todayTimer?.Stop();
-         foreach (var job in _jobs.Values)
-         {
-            job.Cancellation.Cancel(); job.ResumeSignal?.TrySetResult(true);
-            foreach (var runner in job.Runners.Values) runner.Control.Stop();
-         }
-         DisposeSignalSession();
+         _runCoordinator.Shutdown();
       };
    }
 
@@ -187,7 +182,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <summary>
    /// 是否正在执行操作。
    /// </summary>
-   public bool IsBusy => _jobs.Count > 0;
+   public bool IsBusy => _runCoordinator.IsBusy;
    /// <summary>
    /// 是否允许编辑。
    /// </summary>
@@ -297,15 +292,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          if (!SetProperty(ref field, value) || string.IsNullOrWhiteSpace(value)) return;
          // 提示集中交给主窗口，后台回调也统一回到 UI 线程。
-         void Show() => HandyControl.Controls.Growl.Warning(new HandyControl.Data.GrowlInfo
-         {
-            Message = Language.LangService.Instance.TranslateMessage(value),
-            Token = "HomePage",
-            ShowCloseButton = true,
-            WaitTime = 5
-         });
-         if (_dispatcher.CheckAccess()) Show();
-         else _dispatcher.BeginInvoke(new Action(Show));
+         _notifications.Warning(Language.LangService.Instance.TranslateMessage(value), waitTime: 5);
       }
    } = "";
    /// <summary>
@@ -627,7 +614,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
 
    private void OnStationParticipationChanged(object? sender, EventArgs e)
    {
-      DisposeSignalSession();
+      _runCoordinator.DisposeSignalSession();
       if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
    }
 
@@ -811,10 +798,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
             foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
-               next.Add(_mapper.Map(c, new OperationChartViewModel($"{s.Id}:{c.Key}", c.Title, c.Subtitle, c.XLabel, c.YLabel)
-               {
-                  StationName = s.Name, StationLabelColor = s.LabelColor
-               }));
+               next.Add(c.CopyForStation($"{s.Id}:{c.Key}", s.Name, s.LabelColor));
          UpdateCharts(next);
          return;
       }

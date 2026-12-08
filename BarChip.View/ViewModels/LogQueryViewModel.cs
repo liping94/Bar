@@ -2,18 +2,17 @@ using System.IO;
 using BarChip.Language;
 using BarChip.PermissionControl;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using BarChip.View.Models.Diagnostics;
 using BarChip.View.Services.Diagnostics;
 using BarChip.View.ViewModels.Diagnostics;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Microsoft.Win32;
 
 namespace BarChip.View.ViewModels;
 
 /// <summary>管理三种日志视图的共享查询、分页、详情及当前用户生命周期。</summary>
-public sealed partial class LogQueryViewModel(LogQueryService service) : LocalizedBindableBase
+public sealed partial class LogQueryViewModel(LogQueryService service, INotificationService notifications) : LocalizedBindableBase
 {
     private const int PageSize = 50;
     private const string IncidentMode = "Incidents";
@@ -545,10 +544,9 @@ public sealed partial class LogQueryViewModel(LogQueryService service) : Localiz
     }
 
     private static string T(string key) => LangService.Instance.GetValue(key);
-    private static void Notice(string message, bool warning = false)
+    private void Notice(string message, bool warning = false)
     {
-        var info = new GrowlInfo { Message = message, Token = "HomePage", ShowDateTime = false, ShowCloseButton = true };
-        if (warning) Growl.Warning(info);
-        else Growl.Success(info);
+        if (warning) notifications.Warning(message, waitTime: 3);
+        else notifications.Success(message, waitTime: 2);
     }
 }

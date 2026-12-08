@@ -51,7 +51,7 @@ public partial class StationConfigurationViewModel
 
    private StationEdit CreateEdit(StationCondition station, StationInfoBase input)
    {
-      var editor = new StationInfoViewModel(_mapper);
+      var editor = new StationInfoViewModel();
       editor.Initialize(input, _hardware, key => station.FlowConfiguration?.Nodes
          .Where(n => StationDeviceUsage.Find(n).Any(r => r.Key == key))
          .Select(n => n.Name).Distinct().ToArray() ?? Array.Empty<string>());

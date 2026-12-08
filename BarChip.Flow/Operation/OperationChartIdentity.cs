@@ -1,5 +1,5 @@
-using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
+using FlowEngine;
 using System.Globalization;
 
 namespace BarChip.Flow.Operation;
@@ -21,10 +21,10 @@ public static class OperationChartIdentity
         => $"{actionId}:{nodeId:N}:{scanNumber}" + (pointId.HasValue ? $":{pointId:N}" : "");
 
     /// <summary>图表和执行器共用的扫描轮数，至少为 1。</summary>
-    public static int ScanCount(FlowNode node)
+    public static int ScanCount(FlowNode node, FlowActionAttribute? metadata = null)
     {
-        // 每个 LIV 节点对应一次采集，流程中的节点决定执行几次 LIV。
-        if (node.GetActionId() == LivScanAction.ActionId) return 1;
+        // 声明 SingleScanOnly 的节点只采集一次，由流程中的节点数量决定扫描次数。
+        if (metadata?.SingleScanOnly == true) return 1;
         var text = node.Parameters?.GetValueOrDefault("ActionTimes");
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 5)

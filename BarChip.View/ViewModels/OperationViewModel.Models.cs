@@ -78,13 +78,7 @@ public partial class OperationViewModel
             .GetResultAsync<bool?>();
         // 对话框返回成功时才提示，取消、重复选择和切换失败都不会显示成功消息。
         if (switched == true && _context.ActiveModel is { } activeModel)
-           Growl.Success(new GrowlInfo
-           {
-               Message = Language.LangService.Instance.Format("UiSwitchedTo0", activeModel.Name),
-               WaitTime = 2,
-               ShowDateTime = false,
-               Token = "HomePage"
-           });
+           _notifications.Success(Language.LangService.Instance.Format("UiSwitchedTo0", activeModel.Name), waitTime: 2);
     }
 
     /// <summary>
@@ -115,7 +109,7 @@ public partial class OperationViewModel
     /// <param name="args">事件参数。</param>
     private void OnActiveModelChanged(ActiveModelChangedEventArgs args)
     {
-        DisposeSignalSession();
+        _runCoordinator.DisposeSignalSession();
         RaisePropertyChanged(nameof(ActiveModelName));
         if (!_initialized) return;
         if (Settings is not null) PropertyChangedEventManager.RemoveHandler(Settings, OnSettingsChanged, "");

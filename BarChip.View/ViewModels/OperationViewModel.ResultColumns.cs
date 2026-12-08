@@ -85,7 +85,7 @@ public partial class OperationViewModel
       if (!CanOpenResultColumns() || _context.Condition is not { } condition) return;
       var editor = new OperationResultColumnsViewModel(ResultStations, _configuredResultFields,
          ResultStationId, condition.ResultColumnLayout, _resultPalette,
-         (layout, palette) => SaveResultViewAsync(condition, layout, palette));
+         (layout, palette) => SaveResultViewAsync(condition, layout, palette), _notifications);
       await Dialog.Show(new OperationResultColumnsView { DataContext = editor }, "HomePage").GetResultAsync<bool>();
    }
 

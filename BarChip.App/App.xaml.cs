@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using BarChip.Common;
+﻿using BarChip.Common;
 using BarChip.Data;
 using BarChip.Data.Abstractions;
 using BarChip.Hardware;
@@ -9,6 +8,7 @@ using BarChip.PermissionControl;
 using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Models;
 using BarChip.PermissionControl.Persistence;
+using BarChip.Share.Services;
 using BarChip.View.Profiles;
 using BarChip.View.Services.Appearance;
 using BarChip.View.Services.Devices;
@@ -44,6 +44,7 @@ namespace BarChip.App
       private readonly LanguagePreferenceService _languagePreference = new();
       private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
       private readonly HardwareService _hardwareService;
+      private readonly GrowlNotificationService _notificationService = new();
 
       /// <summary>
       /// 初始化 App 实例。
@@ -51,6 +52,7 @@ namespace BarChip.App
       public App()
       {
          Share.Behaviors.ToolTipPolicy.Initialize();
+         GrowlNotificationService.Default = _notificationService;
          _hardwareService = new HardwareService(new HardwareRuntimeService(_hardwareDrivers));
          AppContext.Instance.BindHardware(_hardwareService);
          _hardwareService.ConfigurationGuard = new SourceRangeReferenceService(AppContext.Instance).ValidateChangeAsync;
@@ -65,7 +67,7 @@ namespace BarChip.App
          containerRegistry.AddLogger();
          foreach (var diagnostic in HardwareModelCatalog.BuiltIn.Diagnostics)
             Log.Warning("硬件型号加载失败 {Diagnostic}", diagnostic);
-         containerRegistry.AddAutoMapper();
+         containerRegistry.RegisterInstance<INotificationService>(_notificationService);
          containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
          containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
          containerRegistry.RegisterSingleton<AppContext>(_ => AppContext.Instance);
@@ -233,12 +235,7 @@ namespace BarChip.App
          catch (Exception ex)
          {
             Log.Error(ex, "初始化硬件配置失败");
-            HandyControl.Controls.Growl.Error(new HandyControl.Data.GrowlInfo
-            {
-               Message = LangService.Instance.Format("HardwareStartupFailed", LangService.Instance.TranslateMessage(ex.Message)),
-               Token = "HomePage",
-               ShowCloseButton = true
-            });
+            _notificationService.Error(LangService.Instance.Format("HardwareStartupFailed", LangService.Instance.TranslateMessage(ex.Message)));
          }
       }
 

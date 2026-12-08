@@ -43,4 +43,30 @@ public class StationInfoBase : BindableBase
       get;
       set => SetProperty(ref field, value ?? new());
    } = new();
+
+   /// <summary>
+   /// 从源配置复制工位基础属性与设备引用；集合整体替换以触发绑定通知。
+   /// </summary>
+   public void CopyFrom(StationInfoBase source)
+   {
+      ArgumentNullException.ThrowIfNull(source);
+      var previousColor = _labelColor;
+      Description = source.Description;
+      IsEnabled = source.IsEnabled;
+      Prefix = source.Prefix;
+      Index = source.Index;
+      _labelColor = source._labelColor;
+      if (!string.Equals(previousColor, _labelColor, StringComparison.Ordinal))
+         RaisePropertyChanged(nameof(LabelColor));
+      DeviceBindings = source.DeviceBindings.ToList();
+      SourceAssignments = source.SourceAssignments.ToList();
+   }
+
+   /// <summary>创建指定工位配置类型的独立副本。</summary>
+   public T CloneAs<T>() where T : StationInfoBase, new()
+   {
+      var copy = new T();
+      copy.CopyFrom(this);
+      return copy;
+   }
 }

@@ -1,6 +1,5 @@
 using BarChip.View.Services.Devices;
 using BarChip.View.Services.Stations;
-using AutoMapper;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -23,17 +22,15 @@ public partial class StationConfigurationViewModel : BarChip.Share.Localization.
    private readonly IRegionManager _manager;
    private readonly OnDemandModuleLoader _modules;
    private readonly StationSelectionStore _selection;
-   private readonly IMapper _mapper;
    private IRegion? _flowRegion;
    private bool _active;
    private string _tab = "Basic";
 
    public StationConfigurationViewModel(TestSettingViewModel workspace, IRegionManager manager,
-      OnDemandModuleLoader modules, StationSelectionStore selection, AppContext context, HardwareService hardware, IMapper mapper)
+      OnDemandModuleLoader modules, StationSelectionStore selection, AppContext context, HardwareService hardware)
    {
       Workspace = workspace; _manager = manager; _modules = modules; _selection = selection;
       _context = context; _hardware = hardware;
-      _mapper = mapper;
       context.RegisterModelDraft(this);
       PropertyChangedEventManager.AddHandler(workspace, WorkspaceChanged, "");
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);

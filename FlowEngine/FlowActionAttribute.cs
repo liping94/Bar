@@ -47,6 +47,18 @@ public sealed class FlowActionAttribute(string id, string name) : Attribute
 
     /// <summary>条件节点额外提供“不满足”出口。</summary>
     public bool IsCondition { get; set; }
+
+    /// <summary>节点只提供右侧成功出口，不提供异常或条件分支。</summary>
+    public bool SingleSuccessOutput { get; set; }
+
+    /// <summary>整根 Bar 成功完成后统一执行，不参与逐颗 Chip 循环。</summary>
+    public bool DeferredAfterBar { get; set; }
+
+    /// <summary>由流程节点自身作为结果点来源时声明的来源标识。</summary>
+    public string? ResultPointSourceId { get; set; }
+
+    /// <summary>每个流程节点仅采集一次，忽略 ActionTimes 重复扫描次数。</summary>
+    public bool SingleScanOnly { get; set; }
 }
 
 /// <summary>

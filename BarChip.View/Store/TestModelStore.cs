@@ -56,7 +56,8 @@ public sealed record TestModelPackage(TestModelInfo Info, ProcessCondition Condi
 {
     public ModelCopyModule TemplateDependencies { get; init; }
     private bool FlowNeedsLiv => Condition.StationConditions.Any(station => station.LivConditions.Count > 0
-        && station.FlowConfiguration?.Nodes.Any(node => node.GetActionId() == Flow.Actions.LivScanAction.ActionId) == true);
+        && station.FlowConfiguration?.Nodes.Any(node =>
+            Flow.Operation.FlowActionMetadataIndex.MatchesResultPointSource(node.GetActionId(), LivScanResult.SourceId)) == true);
     private bool GradeNeedsLiv => Condition.StationConditions.Any(station => station.LivVfPoints.Length > 0
         && (station.Classification.EnabledMetricKeys.Any(TestModelStore.IsVfField)
             || station.Classification.Rules.Any(rule => rule.Target?.CollectionId == VfPoint.SourceId)));

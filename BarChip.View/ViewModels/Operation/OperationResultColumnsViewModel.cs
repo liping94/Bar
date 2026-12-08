@@ -1,11 +1,10 @@
 using BarChip.Language;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using BarChip.View.Models.Operation;
 using BarChip.View.Services.Operation;
 using BarChip.View.Uc;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -17,15 +16,18 @@ public sealed partial class OperationResultColumnsViewModel : LocalizedBindableB
 {
    private readonly Dictionary<Guid, ScopeDraft> _scopes = new();
    private readonly Func<OperationResultLayout?, OperationResultPalette, Task> _save;
+   private readonly INotificationService _notifications;
    private OperationResultScopeOption _selectedScope;
    private ScopeDraft CurrentScope => _scopes[_selectedScope.StationId ?? Guid.Empty];
    private OperationResultColorDraft? _editingColor;
 
    internal OperationResultColumnsViewModel(IReadOnlyList<OperationResultScopeOption> stations,
       IReadOnlyDictionary<Guid, IReadOnlyList<OperationResultColumn>> stationFields, Guid? initialStation,
-      OperationResultLayout? layout, OperationResultPalette palette, Func<OperationResultLayout?, OperationResultPalette, Task> save)
+      OperationResultLayout? layout, OperationResultPalette palette, Func<OperationResultLayout?, OperationResultPalette, Task> save,
+      INotificationService? notifications = null)
    {
       _save = save;
+      _notifications = notifications ?? GrowlNotificationService.Default;
       var commonFields = OperationResultFieldCatalogue.CommonFields;
       var commonKeys = commonFields.Select(field => field.Key).ToHashSet(StringComparer.Ordinal);
       _scopes.Add(Guid.Empty, new(commonFields,
@@ -196,12 +198,7 @@ public sealed partial class OperationResultColumnsViewModel : LocalizedBindableB
       }
       catch (Exception error)
       {
-         Growl.Error(new GrowlInfo
-         {
-            Message = LangService.Instance.Format("UiSaveFailed0", LangService.Instance.TranslateMessage(error.Message)),
-            Token = "HomePage",
-            ShowDateTime = false
-         });
+         _notifications.Error(LangService.Instance.Format("UiSaveFailed0", LangService.Instance.TranslateMessage(error.Message)));
       }
       finally { IsSaving = false; }
    }

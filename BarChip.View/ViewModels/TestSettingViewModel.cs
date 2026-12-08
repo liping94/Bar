@@ -6,8 +6,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.PermissionControl;
-using AutoMapper;
 using BarChip.Language;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
 using BarChip.View.Constant;
 using BarChip.View.Models;
@@ -16,7 +16,6 @@ using BarChip.View.Views;
 using BarChip.View.Utils;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 using Prism.Regions;
@@ -28,13 +27,15 @@ namespace BarChip.View.ViewModels;
 /// 初始化 TestSettingViewModel 实例。
 /// </summary>
 /// <param name="manager">Prism 区域管理器。</param>
-/// <param name="mapper">对象与文档的映射器。</param>
 /// <param name="moduleLoader">按需模块加载器。</param>
 /// <param name="context">应用型号与测试参数上下文。</param>
 /// <param name="hardware">硬件访问服务。</param>
+/// <param name="notifications">消息提示服务。</param>
+/// <param name="selection">工位选择状态。</param>
 public partial class TestSettingViewModel(
-   IRegionManager manager, IMapper mapper,
+   IRegionManager manager,
    OnDemandModuleLoader moduleLoader, AppContext context, HardwareService hardware,
+   INotificationService notifications,
    StationSelectionStore? selection = null) : BindableBase, INavigationAware
 {
    private bool _initialized;
@@ -307,7 +308,7 @@ public partial class TestSettingViewModel(
       }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = LangService.Instance.Format("UiInitializationFailed0", LangService.Instance.TranslateMessage(ex.Message)), WaitTime = 2, ShowDateTime = true, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage" });
+         notifications.Error(LangService.Instance.Format("UiInitializationFailed0", LangService.Instance.TranslateMessage(ex.Message)), waitTime: 2, showDateTime: true);
       }
    }
 
@@ -317,7 +318,7 @@ public partial class TestSettingViewModel(
       try { await hardware.InitializeAsync(); }
       catch (Exception ex)
       {
-         Growl.Error(new GrowlInfo { Message = LangService.Instance.Format("UiFailedToReadHardwareCatalog0", LangService.Instance.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true });
+         notifications.Error(LangService.Instance.Format("UiFailedToReadHardwareCatalog0", LangService.Instance.TranslateMessage(ex.Message)));
       }
    }
 
@@ -374,7 +375,7 @@ public partial class TestSettingViewModel(
    /// <returns>指定工位的测试条件。</returns>
    internal StationCondition AddStation(StationInfoBase info)
    {
-      var station = new StationCondition { Id = Guid.NewGuid(), Info = mapper.Map<StationInfo>(info) };
+      var station = new StationCondition { Id = Guid.NewGuid(), Info = info.CloneAs<StationInfo>() };
       Stations!.Add(station);
       context.NotifyStationConfigurationChanged(station.Id);
       CurrentStation = station;
@@ -393,7 +394,7 @@ public partial class TestSettingViewModel(
       if (station is null || Stations?.Contains(station) != true)
          return;
       var info = await Dialog.Show<StationInfoView>(token: "HomePage")
-         .Initialize<StationInfoViewModel>(vm => vm.Initialize(mapper.Map<StationInfoBase>(station.Info), hardware,
+         .Initialize<StationInfoViewModel>(vm => vm.Initialize(station.Info!.CloneAs<StationInfoBase>(), hardware,
             key => station.FlowConfiguration?.Nodes.Where(n => StationDeviceUsage.Find(n).Any(r => r.Key == key))
                .Select(n => n.Name).Distinct().ToArray() ?? Array.Empty<string>()))
          .GetResultAsync<StationInfoBase?>();
@@ -415,7 +416,7 @@ public partial class TestSettingViewModel(
           && saved.DeviceBindings.SequenceEqual(info.DeviceBindings)
           && saved.SourceAssignments.SequenceEqual(info.SourceAssignments))
          return;
-      mapper.Map(info, saved); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
+      saved.CopyFrom(info); // 更新工位信息和硬件引用，保留对象、稳定 ID 和条件参数。
       context.NotifyStationConfigurationChanged(station.Id);
       MarkStationChanged();
    }
@@ -429,19 +430,15 @@ public partial class TestSettingViewModel(
    {
       if (station is null || Stations?.Contains(station) != true)
          return;
-      Growl.Ask(new GrowlInfo
-      {
-         Message = LangService.Instance.Format("UiDelete02", station.Info?.Description),
-         CancelStr = LangService.Instance.GetValue("UiNo"),
-         ConfirmStr = LangService.Instance.GetValue("UiYes"),
-         Token = "HomePage",
-         ActionBeforeClose = confirmed =>
+      notifications.Confirm(
+         LangService.Instance.Format("UiDelete02", station.Info?.Description),
+         confirmed =>
          {
             if (confirmed)
                RemoveStation(station);
-            return true;
-         }
-      });
+         },
+         LangService.Instance.GetValue("UiYes"),
+         LangService.Instance.GetValue("UiNo"));
    }
 
    /// <summary>
@@ -486,21 +483,17 @@ public partial class TestSettingViewModel(
    {
       _savePromptOpen = true;
       SaveDataCommand.NotifyCanExecuteChanged();
-      Growl.Ask(new GrowlInfo
-      {
-         Message = LangService.Instance.GetValue("TsvSaveTip"),
-         ConfirmStr = LangService.Instance.GetValue("TsvSaveData"),
-         CancelStr = LangService.Instance.GetValue("TsvCancel"),
-         Token = "HomePage",
-         ActionBeforeClose = confirmed =>
+      notifications.Confirm(
+         LangService.Instance.GetValue("TsvSaveTip"),
+         confirmed =>
          {
             _savePromptOpen = false;
             if (confirmed)
                _ = SaveParametersAsync();
             SaveDataCommand.NotifyCanExecuteChanged();
-            return true;
-         }
-      });
+         },
+         LangService.Instance.GetValue("TsvSaveData"),
+         LangService.Instance.GetValue("TsvCancel"));
    }
 
    /// <summary>
@@ -522,12 +515,12 @@ public partial class TestSettingViewModel(
          if (success) await context.SavePendingModelDraftsAsync(includePlanConfiguration: false);
          if (success && version == _stationVersion) HasStationChanges = false;
          message = success ? LangService.Instance.GetValue("UiSavedSuccessfully") : LangService.Instance.GetValue("UiSaveFailedCheckFileAccessChangesAreRetainedIn");
-         Growl.Info(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+         notifications.Info(message, waitTime: 2, showDateTime: true);
       }
       catch (Exception ex)
       {
          message = LangService.Instance.Format("UiSaveFailed0", LangService.Instance.TranslateMessage(ex.Message));
-         Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+         notifications.Error(message, waitTime: 2, showDateTime: true);
       }
       finally
       {
@@ -566,7 +559,7 @@ public partial class TestSettingViewModel(
       {
          var message = result.Result != true ? LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? LangService.Instance.GetValue("UiCannotOpenSettings")) : null;
          if (result.Result != true)
-            Growl.Error(new GrowlInfo { Message = message, ShowDateTime = true, ShowCloseButton = true, Token = "HomePage", WaitTime = 2 });
+            notifications.Error(message!, waitTime: 2, showDateTime: true);
       }, parameters);
    }
    /// <summary>

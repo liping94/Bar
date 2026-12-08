@@ -112,8 +112,17 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    public IOperationChartImageExporter? ChartImageExporter { get; set; }
    /// <summary>由宿主在启动前提供的本工位图表实例快照。</summary>
    public IReadOnlyList<OperationChartTarget> ChartImageTargets { get; set; } = [];
-   /// <summary>当前实际路线到达的首个 CSV 节点；只有完整成功的 Bar 才执行延迟导出。</summary>
-   public Guid? DeferredCsvNodeId { get; set; }
+   private readonly List<DeferredBarActionRequest> _deferredBarActions = [];
+   /// <summary>当前实际路线到达且需在整根 Bar 完成后统一执行的延迟动作。</summary>
+   public IReadOnlyList<DeferredBarActionRequest> DeferredBarActions => _deferredBarActions;
+
+   /// <summary>登记整根 Bar 完成后需要执行的延迟动作（同一 Action 只登记首个到达节点）。</summary>
+   public void RegisterDeferredAction(Guid nodeId, string actionId)
+   {
+      if (nodeId == Guid.Empty || string.IsNullOrWhiteSpace(actionId)) return;
+      if (_deferredBarActions.Any(item => string.Equals(item.ActionId, actionId, StringComparison.Ordinal))) return;
+      _deferredBarActions.Add(new DeferredBarActionRequest(nodeId, actionId));
+   }
 
    private readonly object _curveSync = new();
    private readonly Dictionary<string, List<CurveBuffer>> _curves = new();

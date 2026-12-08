@@ -7,7 +7,7 @@ public enum IrVrTestType { Ir, Vr }
 public enum IrVrValidationError { IncompleteCondition, InvalidSweepStep, InvalidSweepTiming, InvalidFixedPoint }
 
 /// <summary>工位的 IRVR 条件。Ir 的设定量为 V，Vr 的设定量为 μA。</summary>
-public sealed class IrVrCondition
+public sealed class IrVrCondition : IConditionValidatable
 {
     public IrVrScanCondition IrScan { get; set; } = new()
     {
@@ -46,17 +46,25 @@ public sealed class IrVrCondition
         return null;
     }
 
-    public void Validate()
+    /// <inheritdoc />
+    public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
     {
-        var message = GetValidationError() switch
+        if (GetValidationError() is not { } error) yield break;
+        var message = error switch
         {
             IrVrValidationError.IncompleteCondition => "IRVR 条件的扫描或定点集合缺失。",
             IrVrValidationError.InvalidSweepStep => "IRVR 扫描步进应为非零值，且方向与起点到终点一致。",
             IrVrValidationError.InvalidSweepTiming => "IRVR 扫描时序必须为有限的非负数。",
             IrVrValidationError.InvalidFixedPoint => "IRVR 定点的名称、身份或设定值无效。",
-            _ => null
+            _ => "IRVR 条件无效。"
         };
-        if (message is not null) throw new InvalidOperationException(message);
+        yield return new("IRVR", $"IrVr{error}", message);
+    }
+
+    public void Validate()
+    {
+        if (ValidateCondition().FirstOrDefault() is { } issue)
+            throw new InvalidOperationException(issue.FallbackMessage);
     }
 }
 

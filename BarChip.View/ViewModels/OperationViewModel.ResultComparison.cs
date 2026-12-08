@@ -50,12 +50,7 @@ public partial class OperationViewModel
             throw new InvalidDataException("测试记录缺少对应的生产轮次快照。");
          if (run.Independent == true || run.ExpectedStations.Count < 2)
          {
-            Growl.Warning(new GrowlInfo
-            {
-               Message = LangService.Instance.GetValue("UiOperationCompareRequiresLineRun"),
-               Token = "HomePage",
-               ShowDateTime = false
-            });
+            _notifications.Warning(LangService.Instance.GetValue("UiOperationCompareRequiresLineRun"));
             return;
          }
 
@@ -63,13 +58,13 @@ public partial class OperationViewModel
          if (!CanShowComparison()) return;
          var fields = GetRunStationFields(run);
          var comparison = new OperationResultComparisonViewModel(anchor.Result, run, anchor.Slot, fields, _context.Condition?.ResultColumnLayout,
-            _resultPalette, results, LoadResults);
+            _resultPalette, results, LoadResults, _notifications);
          _openResultComparison = comparison;
          await Dialog.Show(new OperationResultComparisonView { DataContext = comparison }, "HomePage").GetResultAsync<bool>();
       }
       catch (Exception error)
       {
-         if (CanShowComparison()) OperationResultComparisonViewModel.ShowLoadError(error);
+         if (CanShowComparison()) OperationResultComparisonViewModel.ShowLoadError(error, _notifications);
       }
       finally { _openResultComparison = null; }
 

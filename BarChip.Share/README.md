@@ -22,7 +22,7 @@
 
 `Localization` 提供语言切换时只刷新标记属性的基类，具体接入和资源维护见 [国际化说明](../BarChip.Language/README.md)。
 
-`Uc/GrowlHost.cs` 集中定义 `HomePage` Token。主窗口和登录窗口的提示面板使用 `GrowlHost.IsEnabled=True`，随 Loaded / Unloaded 注册和注销，避免隐藏窗口或旧窗口抢占消息。业务页复用同一个 Growl Token。异步确认通过当前宿主识别新增实例，离页取消只清理该提示。主窗口在 `DialogContainer` 上设置 `hc:Dialog.Token="HomePage"`，将弹窗遮罩和背景禁用状态限制在该容器内。Growl 面板作为容器上方的同级元素，弹窗打开时仍可显示和接收点击。
+`Uc/GrowlHost.cs` 集中定义 `HomePage` Token，`Services/INotificationService.cs` 与 `Services/GrowlNotificationService.cs` 封装所有 `Info`/`Success`/`Warning`/`Error`/`Confirm`/`ConfirmAsync` 调用并固定投递到 `HomePage` 宿主。主窗口和登录窗口的提示面板使用 `GrowlHost.IsEnabled=True`，随 Loaded / Unloaded 注册和注销，避免隐藏窗口或旧窗口抢占消息。异步确认通过当前宿主识别新增实例，离页取消只清理该提示。主窗口在 `DialogContainer` 上设置 `hc:Dialog.Token="HomePage"`，将弹窗遮罩和背景禁用状态限制在该容器内。Growl 面板作为容器上方的同级元素，弹窗打开时仍可显示和接收点击。
 
 Growl 默认使用 HandyControl 主题提供的样式。`Styles/Growl.xaml` 保留自定义模板，样式键为 `CustomGrowlStyle`。需要使用该模板时，可合并此字典并显式应用该样式键。
 

@@ -8,6 +8,7 @@ using BarChip.PermissionControl;
 using BarChip.Language.Models;
 using BarChip.PermissionControl.ViewModels;
 using BarChip.PermissionControl.Views;
+using BarChip.Share.Services;
 using Prism.Mvvm;
 using Prism.Regions;
 using Prism.Ioc;
@@ -20,8 +21,6 @@ using BarChip.View.Models;
 using BarChip.View.Profiles;
 using BarChip.View.Utils;
 using BarChip.View.Views;
-using HandyControl.Controls;
-using HandyControl.Data;
 using AppContext = BarChip.View.Store.AppContext;
 using Dialog = HandyControl.Controls.Dialog;
 
@@ -35,12 +34,14 @@ namespace BarChip.View.ViewModels;
 /// <param name="context">应用型号与测试参数上下文。</param>
 /// <param name="themeService">主题切换服务。</param>
 /// <param name="languagePreference">界面语言偏好服务。</param>
+/// <param name="notifications">消息提示服务。</param>
 public partial class HomePageViewModel(
     IRegionManager manager,
     OnDemandModuleLoader moduleLoader,
     AppContext context,
     ThemeService themeService,
-    LanguagePreferenceService languagePreference) : BindableBase
+    LanguagePreferenceService languagePreference,
+    INotificationService notifications) : BindableBase
 {
    private Task? _initialization;
    private string? _navigationTarget;
@@ -156,10 +157,7 @@ public partial class HomePageViewModel(
       ThemeOpen = false;
       if (!await Theme.SetThemeAsync(theme))
       {
-         Growl.Warning(new GrowlInfo
-         {
-            Message = LangService.Instance.GetValue("ThemeSaveFailed"), Token = "HomePage"
-         });
+         notifications.Warning(LangService.Instance.GetValue("ThemeSaveFailed"));
       }
    }
 
@@ -185,16 +183,11 @@ public partial class HomePageViewModel(
          model.Initialize(operation);
          var succeeded = await Dialog.Show(new AccountDialogView { DataContext = model }, "HomePage").GetResultAsync<bool>();
          if (succeeded && operation == UserOperation.ChangeAccount)
-            Growl.Success(new GrowlInfo
-            {
-               Message = LangService.Instance.Format("UiUserSwitched0", model.CurrentName), Token = "HomePage",
-               ShowDateTime = false, WaitTime = 2
-            });
+            notifications.Success(LangService.Instance.Format("UiUserSwitched0", model.CurrentName), waitTime: 2);
       }
       catch
       {
-         Growl.Warning(new GrowlInfo
-         { Message = LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"), Token = "HomePage" });
+         notifications.Warning(LangService.Instance.GetValue("UiCannotOpenAccountActionsTryAgainLater"));
       }
       finally { model?.ClearSensitiveData(); }
    }
@@ -211,10 +204,7 @@ public partial class HomePageViewModel(
       LanguageOpen = false;
       if (!await languagePreference.SetLanguageAsync(language.Code))
       {
-         Growl.Warning(new GrowlInfo
-         {
-            Message = LangService.Instance.GetValue("LanguageSaveFailed"), Token = "HomePage"
-         });
+         notifications.Warning(LangService.Instance.GetValue("LanguageSaveFailed"));
       }
    }
 
@@ -243,17 +233,15 @@ public partial class HomePageViewModel(
    [RelayCommand]
    private void Close()
    {
-      Growl.Ask(new GrowlInfo
-      {
-         Message = LangService.Instance.GetValue("CloseApp"), Token = "HomePage", ActionBeforeClose =
-            s =>
-            {
-               if (s)
-                  Application.Current.MainWindow.Close();
-               return true;
-            },
-         ConfirmStr = LangService.Instance.GetValue("TsvSure"), CancelStr = LangService.Instance.GetValue("TsvCancel")
-      });
+      notifications.Confirm(
+         LangService.Instance.GetValue("CloseApp"),
+         confirmed =>
+         {
+            if (confirmed)
+               Application.Current.MainWindow.Close();
+         },
+         LangService.Instance.GetValue("TsvSure"),
+         LangService.Instance.GetValue("TsvCancel"));
    }
 
 

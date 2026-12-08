@@ -3,11 +3,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO.Ports;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Models;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 
 namespace BarChip.View.ViewModels;
@@ -16,7 +16,8 @@ namespace BarChip.View.ViewModels;
 /// 初始化 HardwareViewModel 实例。
 /// </summary>
 /// <param name="hardware">硬件访问服务。</param>
-public partial class HardwareViewModel(HardwareService hardware) : Share.Localization.LocalizedBindableBase
+/// <param name="notifications">消息提示服务。</param>
+public partial class HardwareViewModel(HardwareService hardware, INotificationService notifications) : Share.Localization.LocalizedBindableBase
 {
    private bool _initialized;
    private bool _permissionSubscribed;
@@ -275,18 +276,16 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
       if (item is null) return;
       _deletePromptOpen = true;
       NotifyCommands();
-      Growl.Ask(new GrowlInfo
-      {
-         Message = Language.LangService.Instance.Format("UiDeleteHardwareConfiguration0", item.Draft.Name),
-         ConfirmStr = Language.LangService.Instance.GetValue("CsvTemplateDelete"), CancelStr = Language.LangService.Instance.GetValue("DbCancel"), Token = "HomePage",
-         ActionBeforeClose = confirmed =>
+      notifications.Confirm(
+         Language.LangService.Instance.Format("UiDeleteHardwareConfiguration0", item.Draft.Name),
+         confirmed =>
          {
             _deletePromptOpen = false;
             if (confirmed) _ = RemoveDeviceAsync(item);
             NotifyCommands();
-            return true;
-         }
-      });
+         },
+         Language.LangService.Instance.GetValue("CsvTemplateDelete"),
+         Language.LangService.Instance.GetValue("DbCancel"));
    }
 
    /// <summary>
@@ -386,10 +385,10 @@ public partial class HardwareViewModel(HardwareService hardware) : Share.Localiz
    /// </summary>
    /// <param name="message">提示或日志消息。</param>
    /// <param name="isError">是否为错误提示。</param>
-   private static void ShowMessage(string message, bool isError)
+   private void ShowMessage(string message, bool isError)
    {
-      var notification = new GrowlInfo { Message = message, Token = "HomePage", ShowCloseButton = true, WaitTime = isError ? 5 : 3 };
-      if (isError) Growl.Error(notification); else Growl.Success(notification);
+      if (isError) notifications.Error(message, waitTime: 5);
+      else notifications.Success(message, waitTime: 3);
    }
    /// <summary>
    /// 通知更新命令可执行状态。

@@ -1,5 +1,6 @@
 using BarChip.View.Services.Devices;
 using BarChip.Hardware.Abstractions;
+using BarChip.Share.Services;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.View.Conditions;
@@ -17,10 +18,10 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    /// </summary>
    /// <param name="context">应用型号与测试参数上下文。</param>
    /// <param name="hardware">硬件访问服务。</param>
-   public EaConditionViewModel(AppContext context, HardwareService? hardware = null) : base(context, hardware)
+   public EaConditionViewModel(AppContext context, HardwareService? hardware = null, INotificationService? notifications = null) : base(context, hardware, notifications)
    {
       _context = context;
-      ConditionList = new("EA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged);
+      ConditionList = new("EA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged, Notifications);
    }
 
    public TestConditionListViewModel<EaCondition> ConditionList { get; }
@@ -66,7 +67,7 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
       EaPointListViewModel? pointList = null;
       if (station is not null && _observed is { } parameters)
          pointList = new EaPointListViewModel(parameters, NotifyChanged,
-            () => ReferenceEquals(PointList, pointList) && ReferenceEquals(Station, station));
+            () => ReferenceEquals(PointList, pointList) && ReferenceEquals(Station, station), Notifications);
       PointList = pointList;
       if (_observed is not null)
          PropertyChangedEventManager.AddHandler(_observed, ParametersChanged, "");

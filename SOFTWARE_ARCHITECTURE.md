@@ -30,7 +30,7 @@ flowchart TB
 
 图示为主要职责关系，完整编译依赖以各 `.csproj` 的 `ProjectReference` 为准。`WinApi` 保存 Windows API 生成配置。
 
-生产逐颗执行由 `BarChip.Flow.Operation.OperationExecutionService` 承担，通过 `IOperationStationSettings` 消费宿主配置。View 的 `StationCondition` 实现该契约。Flow 在 `Metadata/FlowActionIcon.cs` 提供图标数据，View 在 `ViewModels/Flow/FlowActionIconSource.cs` 负责 WPF 转换。`FlowRuntimeServices` 位于 Flow 的 `Runtime`，Prism 注册位于 View 的 `Profiles`。各目录的职责见[目录职责与依赖约定](FILE_LAYOUT.md)。
+生产逐颗执行由 `BarChip.Flow.Operation.OperationExecutionService` 承担，通过 `IOperationStationSettings` 消费宿主配置。Action 通过元数据属性（`SingleSuccessOutput`、`DeferredAfterBar`、`ResultPointSourceId`、`SingleScanOnly`）与扩展契约（`IStationFlowNodeValidator`、`IDeferredBarAction`、`FlowActionMetadataIndex`）接入预检、整 Bar 后处理和结果点识别。View 的 `StationCondition` 实现 `IOperationStationSettings` 契约，生产调度与信号协作由 `BarChip.View.Services.Operation.ProductionRunCoordinator` 统一管理。`INotificationService`（`GrowlNotificationService`）统一承载 `HomePage` Growl 通知与确认。Flow 在 `Metadata/FlowActionIcon.cs` 提供图标数据，View 在 `ViewModels/Flow/FlowActionIconSource.cs` 负责 WPF 转换。`FlowRuntimeServices` 位于 Flow 的 `Runtime`，Prism 注册位于 View 的 `Profiles`。各目录的职责见[目录职责与依赖约定](FILE_LAYOUT.md)。
 
 ## 一次生产运行的数据流
 
@@ -105,4 +105,4 @@ flowchart LR
 | 测量结果持久化 | `ProductionResultStore` 保存 `BarTestRuns` 和 `TestResult`，后者每颗 Chip 每个工位分别提交 |
 | 原始曲线 | `OperationRunData` 保存当前 Chip 的曲线，View 消费运行快照，图片按业务流程或界面导出 |
 
-配置复制时重建稳定身份并重映射引用，编辑草稿与运行快照分离。新增能力应进入对应模块，避免把图表渲染、协议访问或数据库连接逻辑直接写进页面。
+配置复制时重建稳定身份并重映射引用，编辑草稿与运行快照分离。工位测试条件通过 `IConditionValidatable` 与 `StationTestSettings.ValidateConditions()` 统一校验；对象复制使用显式 `Clone`/`CopyFrom` 与 `DataSnapshot`。新增能力应进入对应模块，避免把图表渲染、协议访问或数据库连接逻辑直接写进页面。

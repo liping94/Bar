@@ -406,12 +406,9 @@ public partial class OperationChipStrip : UserControl
 
     private static void ShowColorNotification(string key, bool success)
     {
-        var info = new HandyControl.Data.GrowlInfo
-        {
-            Message = BarChip.Language.LangService.Instance.GetValue(key), Token = "HomePage", ShowCloseButton = true, WaitTime = 5
-        };
-        if (success) HandyControl.Controls.Growl.Success(info);
-        else HandyControl.Controls.Growl.Warning(info);
+        var message = BarChip.Language.LangService.Instance.GetValue(key);
+        if (success) BarChip.Share.Services.GrowlNotificationService.Default.Success(message, waitTime: 5);
+        else BarChip.Share.Services.GrowlNotificationService.Default.Warning(message, waitTime: 5);
     }
 
     /// <summary>结果变化及配色变化只刷新可见项，不重建整根 Bar 的按钮。</summary>

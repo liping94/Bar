@@ -8,8 +8,9 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "CSV 数据导出", Display = "当前任务完成一根 Bar 的测试和结束处理后，按已保存模板导出一次 CSV。生产运行时不参与逐颗 Chip 循环。", Icon = "CsvExport")]
-public sealed class CsvExportAction(ICsvReportExporter exporter, ProductionResultStore resultStore) : BaseAction
+[FlowAction(Id, "CSV 数据导出", Display = "当前任务完成一根 Bar 的测试和结束处理后，按已保存模板导出一次 CSV。生产运行时不参与逐颗 Chip 循环。",
+   Icon = "CsvExport", SingleSuccessOutput = true, DeferredAfterBar = true)]
+public sealed class CsvExportAction(ICsvReportExporter exporter, ProductionResultStore resultStore) : BaseAction, IDeferredBarAction
 {
    public const string Id = "builtin.csv-export";
    public override string Name => "CSV 数据导出";
@@ -26,6 +27,18 @@ public sealed class CsvExportAction(ICsvReportExporter exporter, ProductionResul
 
       var path = await ExportRoundAsync(data.Run, data.Template, data.FileInfo, cancellationToken).ConfigureAwait(false);
       context.Log($"CSV 已导出：{path}");
+   }
+
+   /// <summary>
+   /// 整根 Bar 完成后按统一延迟动作契约导出 CSV 报告。
+   /// </summary>
+   public async Task<string?> ExecuteAfterBarAsync(BarCompletionContext context, CancellationToken cancellationToken)
+   {
+      var template = context.Get<CsvDocumentTemplate>()
+         ?? throw new InvalidOperationException("CSV 数据导出缺少已编译的导出模板。");
+      var fileInfo = context.Get<CsvFileInfo>()
+         ?? throw new InvalidOperationException("CSV 数据导出缺少文件公共信息。");
+      return await ExportRoundAsync(context.Run, template, fileInfo, cancellationToken).ConfigureAwait(false);
    }
 
    /// <summary>生产收尾入口。读取一根 Bar 本轮已提交的结果，按模板生成一份 CSV 并返回本地路径。</summary>

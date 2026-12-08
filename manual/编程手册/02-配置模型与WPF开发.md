@@ -15,7 +15,7 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 1. View 捕获 `ProcessCondition`、工位及其他本次运行所需的配置，随后把计划和机台设置通过公共上下文交给执行器。工位完整快照可用 `IStationRuntimeSettings`、`IStationHardwareBindings` 或 `IOperationStationSettings` 读取。
 2. `PrepareStation` 在宿主的工位快照上准备按 `Index` 排序的测点、点计划和生产判定规则。`OperationRunData.Settings` 指向同一份测试配置，设备租约也使用这个工位的绑定。每根 Bar 各自保存结果和曲线缓冲。
 
-快照由统一 JSON 契约创建。`ConfigurationJson` 管理允许恢复的类型，`StationTestSettings.Validate()` 校验有限数、枚举、配置类别和条件点身份，专题对象仍负责各自的约束。测点改名或重排保留 `PointId`，删除后重建会形成新身份。详情见 [ConfigurationJson](../../BarChip.Common/Serialization/ConfigurationJson.cs)、[StationTestSettings](../../BarChip.Common/Models/StationTestSettings.cs)、[PointSourceCatalogue](../../BarChip.Common/Models/PointSourceCatalogue.cs)。
+快照由统一 JSON 契约创建。`ConfigurationJson` 管理允许恢复的类型，`StationTestSettings.ValidateConditions()`（通过 `IConditionValidatable` 统一收集各条件校验结果）和 `StationTestSettings.Validate()` 校验有限数、枚举、配置类别、条件点身份和各专题条件约束，保存与运行准备共用同一套规则。测点改名或重排保留 `PointId`，删除后重建会形成新身份。详情见 [ConfigurationJson](../../BarChip.Common/Serialization/ConfigurationJson.cs)、[ConditionValidation](../../BarChip.Common/Models/Conditions/ConditionValidation.cs)、[StationTestSettings](../../BarChip.Common/Models/StationTestSettings.cs)、[PointSourceCatalogue](../../BarChip.Common/Models/PointSourceCatalogue.cs)。
 
 ## 参数归属和编辑入口
 
@@ -101,7 +101,7 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 4. 现有 JSON 契约保存新属性并纳入快照。如果每组 LIV 要配置不同值，将此字段放在 `LivCondition`，从 `TestConditionViewModel.Parameters` 绑定并在 `StationTestSettings.Validate()` 校验。Action 用节点的 `Index` 读取 `run.Settings.GetLivCondition(Index)`。要把工位值加入 CSV，在属性上加 `[DataField]` 并在模板设计器中验证选列。详见 [模板字段说明](../../BarChip.View/模板字段与数据填充说明.md)。
 5. 保存并重新加载计划，验证 0 和一个正值，确认编辑器试运行与生产都读到保存值。再验证输入非法值、切换工位、保存后读回和运行时快照隔离。
 
-新增整组条件时，先加 Common 模型和 `StationTestSettings` 属性，再接入 ViewModel、显示资源和条件页导航。需要可独立选择的逐点来源时，继续走 [测量集合扩展教程](05-结果图表分档与报告.md#扩展测量结果)。
+新增整组条件时，先加 Common 模型（实现 `IConditionValidatable`）并挂载到 `StationTestSettings` 与 `ValidateConditions()` 管线，再接入 ViewModel、显示资源和条件页导航。需要可独立选择的逐点来源时，继续走 [测量集合扩展教程](05-结果图表分档与报告.md#扩展测量结果)。
 
 ## 教程 增加一个受权限控制的页面
 
@@ -114,6 +114,6 @@ Action、ViewModel 和后台任务分别从哪里读取这些配置，见 [各�
 
 3. 若是条件子页，在所属目录项或 [ApplicationPermissions](../../BarChip.PermissionControl/ApplicationPermissions.cs) 的条件规格中登记。主页面才在 [menus.json](../../BarChip.View/Settings/menus.json) 增加导航项，使用相同 `code` 和已注册的 `viewName`。通过 `PermissionSession.Current` 检查页面级、命令级权限，调用区域导航时沿用当前项目的 `RegionConstant`。工位页面通过 `StationNavigation.For(stationId)` 携带身份。
 4. 在 [zh-CN.xaml](../../BarChip.Language/Languages/zh-CN.xaml) 和 [en-US.xaml](../../BarChip.Language/Languages/en-US.xaml) 增加同名文本资源。复用 [共享资源](../../BarChip.Share/Resources.xaml) 及 [View 资源](../../BarChip.View/Resources/README.md)，使用动态颜色资源、可点击悬浮状态及对应的输入样式。控件级操作通过附加属性或 Behavior 接入，业务命令留在 ViewModel。
-5. Growl 统一传 `Token = "HomePage"`。登录窗口临时承载同一 Token，主窗口作为日常宿主。确认取消只关闭当前消息。检查具有权限、无权限、主题语言切换和字段校验四条路径。
+5. 通知与确认统一注入 `INotificationService`（非 DI 控件使用 `GrowlNotificationService.Default`），内部固定使用 `HomePage` Token；确认取消只关闭当前消息，不直接散落调用 `Growl.*`。检查具有权限、无权限、主题语言切换和字段校验四条路径。
 
 样式、主题和通知的实现见 [BarChip.Share](../../BarChip.Share/README.md)，角色授权与命令接入见 [权限业务接入](../../BarChip.PermissionControl/INTEGRATION.zh-CN.md)。

@@ -6,13 +6,11 @@ using BarChip.Common.Models.Conditions;
 using BarChip.Hardware.Abstractions;
 using BarChip.Language;
 using BarChip.Share.Localization;
-using BarChip.Share.Uc;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
 using BarChip.View.Services.Devices;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Instrument.Models;
 using AppContext = BarChip.View.Store.AppContext;
 
@@ -21,13 +19,15 @@ namespace BarChip.View.ViewModels;
 public sealed partial class SoaConditionViewModel : StationPageViewModel
 {
     private readonly HardwareService _hardware;
+    private readonly INotificationService _notifications;
     // 切换条件时保留尚未输入完成的文本。删除条件后草稿随配置释放。
     private readonly ConditionalWeakTable<SoaCondition, SoaEditorViewModel> _editors = new();
 
-    public SoaConditionViewModel(AppContext context, HardwareService hardware) : base(context)
+    public SoaConditionViewModel(AppContext context, HardwareService hardware, INotificationService notifications) : base(context)
     {
         _hardware = hardware;
-        ConditionList = new("SOA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged);
+        _notifications = notifications;
+        ConditionList = new("SOA", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged, notifications);
         context.BindHardware(hardware);
         WeakEventManager<HardwareService, EventArgs>.AddHandler(hardware, nameof(hardware.CatalogChanged), OnCatalogChanged);
         WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -67,22 +67,18 @@ public sealed partial class SoaConditionViewModel : StationPageViewModel
     private void DeletePoint(SoaPointViewModel? row)
     {
         if (row is null || Editor is not { } editor || !editor.Points.Contains(row)) return;
-        Growl.Ask(new GrowlInfo
-        {
-            Token = GrowlHost.Token,
-            Message = LangService.Instance.Format("SoaDeletePointPrompt", row.Outputs),
-            ConfirmStr = LangService.Instance.GetValue("CsvTemplateDelete"),
-            CancelStr = LangService.Instance.GetValue("DbCancel"),
-            ActionBeforeClose = confirmed =>
+        _notifications.Confirm(
+            LangService.Instance.Format("SoaDeletePointPrompt", row.Outputs),
+            confirmed =>
             {
                 if (confirmed && ReferenceEquals(Editor, editor))
                 {
                     if (ReferenceEquals(FocusPoint, row)) FocusPoint = null;
                     editor.RemovePoint(row);
                 }
-                return true;
-            }
-        });
+            },
+            LangService.Instance.GetValue("CsvTemplateDelete"),
+            LangService.Instance.GetValue("DbCancel"));
     }
 
     private void OnCatalogChanged(object? sender, EventArgs e) => RefreshRanges();

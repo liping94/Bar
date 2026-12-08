@@ -2,8 +2,6 @@ using BarChip.PermissionControl;
 using BarChip.View.Services.Plots;
 using BarChip.View.ViewModels.Plots;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 
 namespace BarChip.View.ViewModels;
 
@@ -28,22 +26,17 @@ public partial class CurvilinearViewModel
         var request = new TypeDeletionRequest(Station!.Id, _context.Condition, Store, type, type.Saved?.Revision);
         _pendingTypeDeletion = request;
         DeleteTypeCommand.NotifyCanExecuteChanged();
-        Growl.Ask(new GrowlInfo
-        {
-            Message = Language.LangService.Instance.Format("UiConfirmDeleteChartType", Station.Info?.Description, type.Name),
-            ConfirmStr = Language.LangService.Instance.GetValue("CsvTemplateDelete"),
-            CancelStr = Language.LangService.Instance.GetValue("DbCancel"),
-            Token = "HomePage",
-            ActionBeforeClose = confirmed =>
+        _notifications.Confirm(
+            Language.LangService.Instance.Format("UiConfirmDeleteChartType", Station.Info?.Description, type.Name),
+            confirmed =>
             {
-                if (!ReferenceEquals(_pendingTypeDeletion, request)) return true;
+                if (!ReferenceEquals(_pendingTypeDeletion, request)) return;
                 _pendingTypeDeletion = null;
                 DeleteTypeCommand.NotifyCanExecuteChanged();
                 if (confirmed) _ = DeleteTypeConfirmedAsync(request);
-                // 只关闭这条确认，不清空 HomePage 上其他通知。
-                return true;
-            }
-        });
+            },
+            Language.LangService.Instance.GetValue("CsvTemplateDelete"),
+            Language.LangService.Instance.GetValue("DbCancel"));
     }
 
     /// <summary>废弃离开页面或工位后仍在等待用户响应的删除请求。</summary>
@@ -74,19 +67,11 @@ public partial class CurvilinearViewModel
 
             // 型号可能在异步写入期间切换；持久化完成后不再修改新型号的页面缓存。
             if (ReferenceEquals(_context.Condition, request.ModelScope)) RemoveDeletedType(request);
-            Growl.Success(new GrowlInfo
-            {
-                Message = Language.LangService.Instance.Format("UiChartTypeDeleted", request.Type.Name),
-                Token = "HomePage", ShowDateTime = false, WaitTime = 3
-            });
+            _notifications.Success(Language.LangService.Instance.Format("UiChartTypeDeleted", request.Type.Name), waitTime: 3);
         }
         catch (Exception ex)
         {
-            Growl.Error(new GrowlInfo
-            {
-                Message = Language.LangService.Instance.Format("UiDeleteFailed0", ex.GetBaseException().Message),
-                Token = "HomePage", ShowCloseButton = true
-            });
+            _notifications.Error(Language.LangService.Instance.Format("UiDeleteFailed0", ex.GetBaseException().Message));
         }
         finally
         {

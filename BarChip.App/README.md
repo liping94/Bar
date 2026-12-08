@@ -2,7 +2,7 @@
 
 PSS BAR 的 WPF 启动项目，目标为 `net6.0-windows`，平台为 Windows x64。Prism 使用 DryIoc 作为依赖注入容器。
 
-`App.xaml.cs` 负责注册日志、AutoMapper、数据库工厂、主题、硬件运行时、权限会话和按需模块；完成登录后显示主窗口，退出时释放持有的服务。资源入口位于 `App.xaml`，日志配置位于 `log.json`。
+`App.xaml.cs` 负责注册日志、统一通知服务（`INotificationService`）、数据库工厂、主题、硬件运行时、权限会话和按需模块；完成登录后显示主窗口，退出时释放持有的服务。资源入口位于 `App.xaml`，日志配置位于 `log.json`。
 
 新页面的 Prism 路由先接到 View 的 `Profiles` 和菜单。新增 Action 由 View 的 `FlowRuntimeModule` 组合，动作使用的应用级服务才在宿主登记。程序关闭时由 `RunCoordinator` 等待生产、试运行和设备工作退出，再释放共享资源，见[生产运行与追溯](../BarChip.Flow/生产运行与追溯.md)。
 

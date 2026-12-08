@@ -111,7 +111,7 @@ await exporter.ExportAsync(data.CsvTemplate!, data.CsvReport!, cancellationToken
 
 App 将 `ICsvTemplateProvider → 当前型号 CsvTemplateStore`、`ICsvDocumentExport → CsvExport`、`ICsvReportExporter → CsvReportExporter` 注册为单例。服务只保存服务依赖；模板和报告数据由当前任务传入。Action 按节点独立创建。
 
-生产启动时捕获人员、产品、批次、晶圆及型号信息，并冻结报表模板。图遍历经过启用的 CSV 节点时用 `DeferredCsvNodeId` 记录导出请求。当前 Bar 的测试和结束动作完整成功后，`OperationViewModel.ExportRoundAsync` 读取本轮已提交的工位结果，组装 `CsvReportData`，由报告导出器生成一次 CSV。[生产导出入口](../BarChip.View/ViewModels/OperationViewModel.Csv.cs)
+生产启动时捕获人员、产品、批次、晶圆及型号信息，并冻结报表模板。图遍历经过声明了 `DeferredAfterBar = true` 的内置节点（如 `CsvExportAction`）时，通过 `OperationRunData.RegisterDeferredAction` 记录延迟请求。当前 Bar 的测试和结束动作完整成功后，`ProductionRunCoordinator` 通过 `OperationExecutionService.ExecuteDeferredActionAsync` 调用 `IDeferredBarAction.ExecuteAfterBarAsync`，读取本轮已提交的工位结果并由报告导出器生成一次 CSV。[延迟动作契约](Operation/FlowActionContracts.cs) / [生产运行协调器](../BarChip.View/Services/Operation/ProductionRunCoordinator.cs)
 
 依次模式包含本任务各工位结果；独立模式只导出当前任务的工位结果，不等待其他任务或借用旧记录。模板中未参与工位的列留空。多个启用的 CSV 节点只选择实际经过的首个；未选分支中的节点不导出。提前结束、停止、测试失败或结束动作失败时不执行 CSV 收尾。
 

@@ -8,8 +8,18 @@ public enum SoaRangeBasis { Current, Power }
 public enum SoaAlgorithm { Ln, SeRatio, Polynomial, Derivative, TwoPoint, Linear }
 
 /// <summary>一组 SOA 的扫描、EA 偏置、计算条件和定点。</summary>
-public sealed class SoaCondition : TestConditionConfiguration
+public sealed class SoaCondition : TestConditionConfiguration, IConditionValidatable
 {
+    /// <inheritdoc />
+    public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+    {
+        if (GetValidationError() is not { } error) yield break;
+        yield return new("SOA", error,
+            index is { } i
+                ? $"SOA {i} 包含无效的扫描、偏置、计算或定点配置。"
+                : "SOA 包含无效的扫描、偏置、计算或定点配置。",
+            ConditionIndex: index);
+    }
     [DataField("Enabled", "SoaEnableScan")]
     public bool Enabled { get; set; } = true;
     [DataField("StartCurrent", "UiStartCurrent", Unit = "mA")]

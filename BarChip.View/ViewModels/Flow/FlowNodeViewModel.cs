@@ -44,7 +44,7 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
     public FlowPortViewModel NegativeOutput { get; }
     public FlowPortViewModel ErrorOutput { get; }
     public IReadOnlyList<FlowPortViewModel> Outputs => !HasOutput ? Array.Empty<FlowPortViewModel>()
-        : IsBoundary || Model.GetActionId() == CsvExportAction.Id ? new[] { Output }
+        : IsBoundary || Descriptor?.Metadata.SingleSuccessOutput == true ? new[] { Output }
         : Descriptor?.Metadata.IsCondition == true ? new[] { Output, NegativeOutput, ErrorOutput } : new[] { Output, ErrorOutput };
     public FlowPortViewModel OutputFor(FlowOutput output) => output switch
     {

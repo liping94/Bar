@@ -6,8 +6,15 @@ namespace BarChip.Common.Models.Conditions;
 public enum LivTimingMode { Pulse, Continuous }
 
 /// <summary>一组 LIV 的 LD 加电、联动偏置和计量条件。</summary>
-public sealed class LivCondition : TestConditionConfiguration
+public sealed class LivCondition : TestConditionConfiguration, IConditionValidatable
 {
+   /// <inheritdoc />
+   public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+   {
+      if (!EaBias.IsValid || !SoaBias.IsValid)
+         yield return new("LIV", "TestBiasInvalid",
+            index is { } i ? $"LIV {i} 的偏置条件无效。" : "LIV 的偏置条件无效。", ConditionIndex: index);
+   }
    [JsonProperty(Required = Required.DisallowNull)]
    public BiasCondition EaBias { get; set; } = new();
    [JsonProperty(Required = Required.DisallowNull)]

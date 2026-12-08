@@ -3,8 +3,16 @@ using Newtonsoft.Json;
 namespace BarChip.Common.Models.Conditions;
 
 /// <summary>工位发散角测试条件。角度用 °，时间用 μs，电流用 mA，电压用 V。</summary>
-public sealed class DivergenceCondition : ObservableConfiguration
+public sealed class DivergenceCondition : ObservableConfiguration, IConditionValidatable
 {
+    /// <inheritdoc />
+    public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+    {
+        foreach (var (fieldName, messageKey) in GetValidationErrors())
+            yield return new("TsvMenuDivergence", messageKey,
+                "发散角测试条件包含无效的工作参数、计算条件或加电时序。",
+                Field: fieldName, IsSectionKeyResource: true);
+    }
     public bool Enabled { get; set => SetProperty(ref field, value); }
     public double StartAngle { get; set => SetProperty(ref field, value); }
     public double EndAngle { get; set => SetProperty(ref field, value); } = 90;

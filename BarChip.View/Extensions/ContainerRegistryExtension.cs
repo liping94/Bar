@@ -1,12 +1,9 @@
-﻿using AutoMapper;
-using BarChip.View.Services.Diagnostics;
+﻿using BarChip.View.Services.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Prism.Ioc;
 using Serilog;
 using System.IO;
-using BarChip.View.Profiles;
 
 namespace BarChip.View.Extensions;
 
@@ -37,22 +34,5 @@ public static class ContainerRegistryExtension
          //注入Logger
          registry.RegisterInstance(loggerFactory);
       }
-
-      /// <summary>
-      /// 注入AutoMapper
-      /// </summary>
-      public void AddAutoMapper()
-      {
-         //创建AutoMapperConfiguration
-         var config = new MapperConfiguration(cfg =>
-         {
-            cfg.AddProfile<MappingProfile>();
-         }, NullLoggerFactory.Instance);
-         //检查配置是否有效
-         config.AssertConfigurationIsValid();
-         var mapper = config.CreateMapper();
-         registry.RegisterSingleton<IMapper>(_ => mapper);
-      }
-     
    }
 }

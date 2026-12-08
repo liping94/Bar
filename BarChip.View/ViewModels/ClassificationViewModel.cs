@@ -10,20 +10,25 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using BarChip.Common.Models;
+using BarChip.Share.Services;
 using Conditions;
 using Services;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 
 public partial class ClassificationViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
+    private readonly INotificationService _notifications;
     /// <summary>
     /// 初始化 ClassificationViewModel 实例。
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
-    public ClassificationViewModel(AppContext context) : base(context) => _context = context;
+    /// <param name="notifications">消息提示服务。</param>
+    public ClassificationViewModel(AppContext context, INotificationService notifications) : base(context)
+    {
+        _context = context;
+        _notifications = notifications;
+    }
     private readonly Dictionary<string, GradeNodeViewModel> _nodes = new();
     private readonly List<GradeNodeViewModel> _roots = new();
     private PointSourceObserver? _sourceObserver;
@@ -197,7 +202,7 @@ public partial class ClassificationViewModel : StationPageViewModel
             AvailableMetrics.Clear(); GradeProperties.Clear(); VisibleGradeNodes.Clear();
             foreach (var rule in Rules) rule.Refresh();
             // 目录加载异常使用共享通知，页面不保留底部错误摘要。
-            Growl.Error(new GrowlInfo { Message = ex.Message, Token = "HomePage" });
+            _notifications.Error(ex.Message);
         }
         finally { _refreshing = false; RefreshState(); }
     }

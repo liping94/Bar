@@ -4,9 +4,8 @@ using System.Windows.Data;
 using BarChip.Common.Models.Conditions;
 using BarChip.Language;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 
 namespace BarChip.View.ViewModels;
 
@@ -16,15 +15,18 @@ public sealed partial class EaPointListViewModel : LocalizedBindableBase
    private readonly EaCondition _condition;
    private readonly Action _changed;
    private readonly Func<bool> _isCurrent;
+   private readonly INotificationService _notifications;
    private readonly ObservableCollection<EaPointRow> _rows;
    private bool _refreshing;
    private EaPointGroup _selectedGroup;
 
-   internal EaPointListViewModel(EaCondition condition, Action changed, Func<bool> isCurrent)
+   internal EaPointListViewModel(EaCondition condition, Action changed, Func<bool> isCurrent,
+      INotificationService? notifications = null)
    {
       _condition = condition;
       _changed = changed;
       _isCurrent = isCurrent;
+      _notifications = notifications ?? GrowlNotificationService.Default;
       _rows = new(condition.Points.Select(point => new EaPointRow(this, point)));
       _selectedGroup = Groups[0];
       Points = CollectionViewSource.GetDefaultView(_rows);
@@ -179,18 +181,14 @@ public sealed partial class EaPointListViewModel : LocalizedBindableBase
    private void DeletePoint(EaPointRow? row)
    {
       if (row is null || row.Index < 0 || RejectReferenced(row)) return;
-      Growl.Ask(new GrowlInfo
-      {
-         Token = "HomePage",
-         Message = LangService.Instance.Format("UiDelete0", row.Name),
-         ConfirmStr = Text("CsvTemplateDelete"),
-         CancelStr = Text("DbCancel"),
-         ActionBeforeClose = confirmed =>
+      _notifications.Confirm(
+         LangService.Instance.Format("UiDelete0", row.Name),
+         confirmed =>
          {
             if (confirmed && _isCurrent() && row.Index >= 0 && !RejectReferenced(row)) Remove(row);
-            return true;
-         }
-      });
+         },
+         Text("CsvTemplateDelete"),
+         Text("DbCancel"));
    }
 
    private bool RejectReferenced(EaPointRow row)
@@ -198,12 +196,7 @@ public sealed partial class EaPointListViewModel : LocalizedBindableBase
       var id = row.Model.PointId;
       var dependents = _condition.Points.Where(point => point.References(id)).Select(point => point.Name ?? "—").ToList();
       if (dependents.Count == 0) return false;
-      Growl.Warning(new GrowlInfo
-      {
-         Token = "HomePage",
-         Message = LangService.Instance.Format("EaPointReferenced", row.Name, string.Join(", ", dependents)),
-         WaitTime = 4
-      });
+      _notifications.Warning(LangService.Instance.Format("EaPointReferenced", row.Name, string.Join(", ", dependents)), waitTime: 4);
       return true;
    }
 

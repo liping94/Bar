@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
-using AutoMapper;
 using BarChip.PermissionControl;
 using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Models;
@@ -16,8 +15,7 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="store">持久化存储。</param>
 /// <param name="authentication">账号认证服务。</param>
-/// <param name="mapper">账号草稿映射器。</param>
-public partial class AccountDialogViewModel(IPermissionStore store, IPermissionAuthenticationService authentication, IMapper mapper) : Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
+public partial class AccountDialogViewModel(IPermissionStore store, IPermissionAuthenticationService authentication) : Share.Localization.LocalizedBindableBase, IDialogResultable<bool>
 {
     private UserAccount? _session;
     private Dispatcher? _dispatcher;
@@ -349,7 +347,7 @@ public partial class AccountDialogViewModel(IPermissionStore store, IPermissionA
                 var newPassword = NewPassword;
                 var credential = await Task.Run(() => PasswordCredential.Create(newPassword));
                 // Use a new instance; a failed save must not mutate the authenticated session.
-                user = mapper.Map<UserAccount>(user);
+                user = user.Clone();
                 user.Credential = credential;
                 await Task.Run(() => store.UpsertUser(user));
             }

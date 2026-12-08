@@ -1,4 +1,5 @@
 using BarChip.Common.Enums;
+using BarChip.Common.Serialization;
 using Newtonsoft.Json;
 
 namespace BarChip.Common.Models.Conditions;
@@ -29,4 +30,7 @@ public sealed class SpectralPointCondition : CustomConditionItem
    public bool UsesIth => IthEnable && AddFunItem?.AddMode == FuncAddMode.SpecifiedCur;
 
    protected override bool UsesIthOffset => UsesIth;
+
+   /// <summary>创建当前光谱测量点的独立深拷贝，用于弹窗编辑草稿。</summary>
+   public SpectralPointCondition Clone() => ConfigurationSnapshot.Capture(this);
 }

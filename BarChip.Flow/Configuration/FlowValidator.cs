@@ -87,8 +87,8 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
                     issues.Add(new("此节点没有条件不满足出口。", node.Id));
                 if (node.Kind == FlowNodeKind.Start && outgoing.Any(e => e.SourceOutput != FlowOutput.Success))
                     issues.Add(new("开始节点只提供右侧出口。", node.Id));
-                if (node.GetActionId() == Actions.CsvExportAction.Id && outgoing.Any(e => e.SourceOutput != FlowOutput.Success))
-                    issues.Add(new("CSV 在完整 Bar 结束后统一导出，只提供右侧出口；导出异常按任务失败处理。", node.Id));
+                if (descriptor.Metadata.SingleSuccessOutput && outgoing.Any(e => e.SourceOutput != FlowOutput.Success))
+                    issues.Add(new($"节点“{node.Name}”只提供右侧出口，不支持条件或错误分支。", node.Id));
             }
             if (!node.IsEnabled()) continue;
             foreach (var parameter in descriptor.Parameters)

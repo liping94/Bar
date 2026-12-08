@@ -9,8 +9,28 @@ public enum EaScanMode { Continuous, Pulse }
 /// <summary>
 /// 工位 EA 测试条件，随当前测试型号统一保存。
 /// </summary>
-public sealed class EaCondition : TestConditionConfiguration
+public sealed class EaCondition : TestConditionConfiguration, IConditionValidatable
 {
+   /// <inheritdoc />
+   public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+   {
+      if (!SoaBias.IsValid)
+         yield return new("EA", "TestBiasInvalid",
+            index is { } i ? $"EA {i} 的 SOA 偏置无效。" : "EA 的 SOA 偏置无效。", ConditionIndex: index);
+      if (Points is null)
+      {
+         yield return new("EA", "", "EA 测点集合不能为空。", ConditionIndex: index);
+         yield break;
+      }
+      var ids = new HashSet<Guid>();
+      foreach (var point in Points)
+         if (point is null || point.PointId == Guid.Empty || !ids.Add(point.PointId))
+            yield return new("EA", "", "EA 测点包含空点、空身份或重复身份。", ConditionIndex: index);
+      foreach (var point in Points)
+         if (point is not null && GetPointIssue(point) is { } issue)
+            yield return new("EA", issue.MessageKey, $"EA 测点 {point.Name} 的配置无效（{issue.Field}）。",
+               ConditionIndex: index, Field: issue.Field, TargetName: point.Name);
+   }
    [JsonProperty(Required = Required.DisallowNull)]
    public BiasCondition SoaBias { get; set; } = new();
    [JsonIgnore]
@@ -84,14 +104,8 @@ public sealed class EaCondition : TestConditionConfiguration
 
    public void ValidatePoints()
    {
-      if (Points is null) throw new InvalidOperationException("EA 测点集合不能为空。");
-      var ids = new HashSet<Guid>();
-      foreach (var point in Points)
-         if (point is null || point.PointId == Guid.Empty || !ids.Add(point.PointId))
-            throw new InvalidOperationException("EA 测点包含空点、空身份或重复身份。");
-      foreach (var point in Points)
-         if (GetPointIssue(point) is { } issue)
-            throw new InvalidOperationException($"EA 测点 {point.Name} 的配置无效（{issue.Field}）。");
+      if (ValidateCondition().FirstOrDefault(issue => issue.MessageKey != "TestBiasInvalid") is { } issue)
+         throw new InvalidOperationException(issue.FallbackMessage);
    }
 
    /// <summary>

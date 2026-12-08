@@ -1,5 +1,6 @@
 using BarChip.View.Services.Devices;
 using BarChip.Hardware.Abstractions;
+using BarChip.Share.Services;
 using System.ComponentModel;
 using System.Windows;
 using BarChip.View.Conditions;
@@ -17,10 +18,10 @@ public class TestConditionViewModel : SourceRangeConditionViewModel
    /// </summary>
    /// <param name="context">应用型号与测试参数上下文。</param>
    /// <param name="hardware">硬件访问服务。</param>
-   public TestConditionViewModel(AppContext context, HardwareService? hardware = null) : base(context, hardware)
+   public TestConditionViewModel(AppContext context, HardwareService? hardware = null, INotificationService? notifications = null) : base(context, hardware, notifications)
    {
       _context = context;
-      ConditionList = new("LIV", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged);
+      ConditionList = new("LIV", item => item.Duplicate(), item => item.PointCount, LoadCondition, NotifyChanged, Notifications);
       Metering = new(NotifyChanged);
    }
 

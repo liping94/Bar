@@ -1,9 +1,8 @@
 using System.IO;
 using System.Windows;
 using BarChip.Language;
+using BarChip.Share.Services;
 using BarChip.View.Services.Plots;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Microsoft.Win32;
 using ScottPlot;
 using ScottPlot.WPF;
@@ -57,10 +56,7 @@ internal static class OperationPlotImageExport
       catch (Exception ex)
       {
          Serilog.Log.Warning(ex, "保存图表图片失败");
-         Growl.Error(new GrowlInfo
-         {
-            Message = language.GetValue("UiSaveChartImageFailed"), Token = "HomePage", ShowDateTime = false
-         });
+         GrowlNotificationService.Default.Error(language.GetValue("UiSaveChartImageFailed"));
       }
    }
 

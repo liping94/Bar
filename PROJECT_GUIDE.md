@@ -24,7 +24,6 @@ BarChip（界面名称 PSS BAR）是面向 Bar 芯片测试的 Windows 桌面软
 | Newtonsoft.Json | 各项目 13.0.x | 参数、型号、模板序列化及派生类型恢复 |
 | SqlSugar / LiteDB | 5.1.4.221 / 5.0.21 | 统一数据库接口，以及账号权限存储 |
 | Serilog | 见 `Directory.Packages.props` 和 `BarChip.App/log.json` | 应用日志、结构化生产诊断和日志查询 |
-| AutoMapper | 16.2.0 | 对象映射配置 |
 | System.Threading.Channels | 8.0.0 | TCP 请求队列和顺序消费 |
 | NI VISA / CsWin32 | 仓库引用的 NI 程序集 / 0.3.321 | 仪器访问和 Windows API 声明生成 |
 
@@ -32,7 +31,7 @@ CSV 写入由 `FileOperation.Csv` 自行实现转义、格式化和文件写入�
 
 ## 3. 模块分层与启动
 
-`BarChip.App` 是组合入口：读取日志配置，注册映射、数据库工厂、主题、硬件运行时、权限服务和导航模块。`BarChip.View` 负责业务编排及界面；`BarChip.Flow` 将配置转换为业务动作；`FlowEngine` 只关心执行顺序、上下文、暂停、取消和日志。
+`BarChip.App` 是组合入口：读取日志配置，注册统一通知服务、数据库工厂、主题、硬件运行时、权限服务和导航模块。`BarChip.View` 负责业务编排及界面；`BarChip.Flow` 将配置转换为业务动作；`FlowEngine` 只关心执行顺序、上下文、暂停、取消和日志。
 
 `BarChip.Hardware.Abstractions` 声明设备绑定和租约，`BarChip.Hardware` 管理连接、型号发现、驱动和占用。`BarChip.Hardware.Core` 提供型号特性及 TCP、COM 通信，`Instrument` 和 `BarChip.Switches` 分别实现源表和开关能力。光谱及运动控制由 `Spectrometer` 和 `TcpCommunication` 提供。配置通过 `FileOperation` 保存，数据库操作通过 `BarChip.Data.Abstractions` / `BarChip.Data` 提供。
 

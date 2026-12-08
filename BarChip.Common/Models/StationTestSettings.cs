@@ -77,58 +77,92 @@ public class StationTestSettings : ObservableConfiguration
         }
     }
 
-    /// <summary>自动检查对象图内的数值和枚举；点身份及类别唯一性在配置边界统一检查。</summary>
-    public void Validate()
+    /// <summary>
+    /// 统一校验工位下各测试条件与配置图结构；返回所有结构化校验错误。
+    /// </summary>
+    public IEnumerable<ConditionValidationIssue> ValidateConditions()
     {
-        ValidateConditionCollections();
-        foreach (var (liv, index) in LivConditions.Select((item, position) => (item, position + 1)))
-            if (!liv.EaBias.IsValid || !liv.SoaBias.IsValid)
-                throw new InvalidOperationException($"LIV {index} 的偏置条件无效。");
-        foreach (var (ea, index) in EaConditions.Select((item, position) => (item, position + 1)))
+        if (LivConditions.Any(condition => condition is null)
+            || EaConditions.Any(condition => condition is null)
+            || SoaConditions.Any(condition => condition is null))
         {
-            if (!ea.SoaBias.IsValid)
-                throw new InvalidOperationException($"EA {index} 的 SOA 偏置无效。");
-            ea.ValidatePoints();
+            yield return new("Station", "", "LIV、EA 或 SOA 条件列表包含空项。");
+            yield break;
         }
-        foreach (var (soa, index) in SoaConditions.Select((item, position) => (item, position + 1)))
-            if (soa.GetValidationError() is { })
-                throw new InvalidOperationException($"SOA {index} 包含无效的扫描、偏置、计算或定点配置。");
-        if (DivergenceCondition.GetValidationErrors().Any())
-            throw new InvalidOperationException("发散角测试条件包含无效的工作参数、计算条件或加电时序。");
-        IrVrCondition.Validate();
+
+        // 先按顺序校验多组索引型条件，再校验工位级单项条件；新增条件实现 IConditionValidatable 后加入即可。
+        foreach (IEnumerable<IConditionValidatable> collection in new IEnumerable<IConditionValidatable>[]
+                 { LivConditions, EaConditions, SoaConditions })
+        {
+            var index = 1;
+            foreach (var item in collection)
+            {
+                foreach (var issue in item.ValidateCondition(index))
+                    yield return issue;
+                index++;
+            }
+        }
+
+        IConditionValidatable?[] singles =
+        [
+            SpectralCondition,
+            DivergenceCondition,
+            IrVrCondition,
+            TemperatureCondition ??= new(),
+            TemperatureCalibration ??= new()
+        ];
+        foreach (var item in singles)
+        {
+            if (item is null) continue;
+            foreach (var issue in item.ValidateCondition())
+                yield return issue;
+        }
+
         foreach (var value in Graph())
         {
             if (value is double number && !double.IsFinite(number)
                 || value is float single && !float.IsFinite(single))
-                throw new InvalidOperationException("测试配置包含非有限数值。");
+                yield return new("Station", "", "测试配置包含非有限数值。");
             if (value is Enum enumeration && !Enum.IsDefined(enumeration.GetType(), enumeration))
-                throw new InvalidOperationException($"测试配置的枚举 {enumeration.GetType().Name} 无效。");
+                yield return new("Station", "", $"测试配置的枚举 {enumeration.GetType().Name} 无效。");
             if (value is InstrumentRange range && string.IsNullOrWhiteSpace(range.Unit))
-                throw new InvalidOperationException("仪表档位的单位不能为空。");
+                yield return new("Station", "", "仪表档位的单位不能为空。");
             if (value is Condition metering)
             {
-                if (metering.Items is null) throw new InvalidOperationException("计量类别集合不能为空。");
-                var types = new HashSet<DataType>();
-                foreach (var group in metering.Items)
+                if (metering.Items is null)
+                    yield return new("Station", "", "计量类别集合不能为空。");
+                else
                 {
-                    if (!types.Add(group.Type))
-                        throw new InvalidOperationException("计量配置包含空类别或重复类别。");
-                    if (group.Type == DataType.Osa)
-                        throw new InvalidOperationException("光谱条件应使用工位独立的光谱配置。");
+                    var types = new HashSet<DataType>();
+                    foreach (var group in metering.Items)
+                    {
+                        if (!types.Add(group.Type))
+                            yield return new("Station", "", "计量配置包含空类别或重复类别。");
+                        if (group.Type == DataType.Osa)
+                            yield return new("Station", "", "光谱条件应使用工位独立的光谱配置。");
+                    }
                 }
             }
             if (value is ConditionItem condition)
             {
-                if (condition.ConditionItems is null) throw new InvalidOperationException($"类别 {condition.Type} 的条件集合不能为空。");
-                var ids = new HashSet<Guid>();
-                foreach (var point in condition.ConditionItems)
-                    if (point.PointId == Guid.Empty || !ids.Add(point.PointId))
-                        throw new InvalidOperationException($"类别 {condition.Type} 包含空点、空身份或重复身份。");
+                if (condition.ConditionItems is null)
+                    yield return new("Station", "", $"类别 {condition.Type} 的条件集合不能为空。");
+                else
+                {
+                    var ids = new HashSet<Guid>();
+                    foreach (var point in condition.ConditionItems)
+                        if (point.PointId == Guid.Empty || !ids.Add(point.PointId))
+                            yield return new("Station", "", $"类别 {condition.Type} 包含空点、空身份或重复身份。");
+                }
             }
         }
-        if (SpectralCondition is { Type: not DataType.Osa })
-            throw new InvalidOperationException("光谱配置的类别与来源不一致。");
-        SpectralCondition?.ValidateWavelengthDifferenceRules();
+    }
+
+    /// <summary>自动检查对象图内的数值和枚举；点身份及类别唯一性在配置边界统一检查。</summary>
+    public void Validate()
+    {
+        if (ValidateConditions().FirstOrDefault() is { } issue)
+            throw new InvalidOperationException(issue.FallbackMessage);
     }
 
     /// <summary>空列表表示该项测试没有配置，列表中的每个位置都必须有条件。</summary>

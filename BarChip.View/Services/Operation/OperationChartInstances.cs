@@ -66,7 +66,7 @@ public static class OperationChartInstances
             var pointSource = action.Metadata.PointSource;
             var type = types.FirstOrDefault(t => t.ActionIds.Contains(actionId, StringComparer.Ordinal));
             if (type is null) continue;
-            var count = OperationChartIdentity.ScanCount(node);
+            var count = OperationChartIdentity.ScanCount(node, action.Metadata);
             var name = string.IsNullOrWhiteSpace(node.Name) ? type.Name : node.Name;
             IReadOnlyList<MeasurementPoint?> chartPoints;
             if (pointSource is null) chartPoints = [null];

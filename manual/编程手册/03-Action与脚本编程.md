@@ -70,7 +70,10 @@ public sealed class InspectChipAction : BaseAction
 | `Icon`、`IconGeometry`、`IconResource` | 动作可用内置图标、路径数据或本程序集的嵌入 PNG。参照 [动作图标元数据](../../BarChip.Flow/Metadata/FlowActionIcon.cs)。 |
 | `[FlowParameter]` | 加在公开可写实例属性上。支持字符串、布尔、枚举、数值和可空值等可转换类型。可用 `Description`、`Order`、`Required`、`DefaultValue`、`Minimum`、`Maximum`。动态下拉用 `OptionsSource`，项目实例为 `flow.signals`。 |
 | `BaseAction.Enable` | 节点参数中的 `Enable=false` 由执行计划直接跳过并沿成功出口继续。新增执行开关优先沿用它。 |
-| `ActionTimes` | 逐颗执行器通过这个参数键取得扫描次数，默认 1，允许 1–5。LIV 固定每个节点执行一轮。 |
+| `SingleSuccessOutput`、`DeferredAfterBar` | 分别声明节点仅提供右侧成功出口、整根 Bar 完成后统一执行；配合 `IDeferredBarAction` 由 `OperationExecutionService.ExecuteDeferredActionAsync` 调度，无需修改引擎特判。 |
+| `ResultPointSourceId`、`SingleScanOnly` | 声明该 Action 作为测量结果点来源时的 `SourceId` 及固定单次扫描特性，供 `FlowActionMetadataIndex` 与 `OperationChartIdentity.ScanCount` 识别。 |
+| `IStationFlowNodeValidator` | 动作实现此契约后，可在 `PrepareStation` 阶段自行校验节点与 `StationTestSettings` 的匹配性。 |
+| `ActionTimes` | 逐颗执行器通过这个参数键取得扫描次数，默认 1，允许 1–5；声明 `SingleScanOnly = true` 的动作固定每个节点执行一轮。 |
 
 下例给已从描述器创建的节点赋值。普通数字按不变区域规则转换，枚举按名称配置，可空数值留空时可成为 `null`。以 [FlowParameterDescriptor](../../BarChip.Flow/Metadata/ActionCatalog.cs) 的转换规则为准。
 

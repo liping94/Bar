@@ -1,15 +1,14 @@
 using BarChip.Common.Models.Conditions;
 using BarChip.Common.Models;
-using AutoMapper;
 using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
 using BarChip.View.Services.Devices;
 using BarChip.View.Uc.UcMetering.ViewModels;
 using BarChip.View.ViewModels.Metering;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using BarChip.View.Views;
 using System.Collections.ObjectModel;
@@ -23,8 +22,8 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="context">应用型号与测试参数上下文。</param>
 /// <param name="hardware">已保存的硬件配置。</param>
-/// <param name="mapper">编辑草稿映射器。</param>
-public partial class SpectralConditionViewModel(AppContext context, HardwareService hardware, IMapper mapper) : StationPageViewModel(context)
+/// <param name="notifications">消息提示服务。</param>
+public partial class SpectralConditionViewModel(AppContext context, HardwareService hardware, INotificationService notifications) : StationPageViewModel(context)
 {
    /// <summary>
    /// 当前工位保存的光谱配置。
@@ -125,7 +124,8 @@ public partial class SpectralConditionViewModel(AppContext context, HardwareServ
          return Task.CompletedTask;
 
       points.SelectedPoint = point;
-      var draft = new MeteringPointViewModel(points, mapper.Map<SpectralPointCondition>(point.Model), isDraft: true);
+      var cloned = point.Model is SpectralPointCondition sp ? sp.Clone() : DataSnapshot.Copy(point.Model);
+      var draft = new MeteringPointViewModel(points, cloned, isDraft: true);
       return ShowPointEditorAsync(points, draft, point);
    }
 
@@ -178,18 +178,14 @@ public partial class SpectralConditionViewModel(AppContext context, HardwareServ
       }
 
       var language = Language.LangService.Instance;
-      Growl.Ask(new GrowlInfo
-      {
-         Token = "HomePage",
-         Message = language.Format("UiWavelengthRuleDeleteReferencedPoint", point.Name, references),
-         ConfirmStr = language.GetValue("CsvTemplateDelete"),
-         CancelStr = language.GetValue("DbCancel"),
-         ActionBeforeClose = confirmed =>
+      notifications.Confirm(
+         language.Format("UiWavelengthRuleDeleteReferencedPoint", point.Name, references),
+         confirmed =>
          {
             if (confirmed && point.Group == SpectralMetering)
                point.Group.Remove(point);
-            return true;
-         }
-      });
+         },
+         language.GetValue("CsvTemplateDelete"),
+         language.GetValue("DbCancel"));
    }
 }

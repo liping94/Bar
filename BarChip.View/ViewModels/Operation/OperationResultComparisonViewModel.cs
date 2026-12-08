@@ -3,12 +3,11 @@ using System.Windows.Media;
 using BarChip.Common.Models;
 using BarChip.Language;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using BarChip.View.Models.Operation;
 using BarChip.View.Services.Operation;
 using BarChip.View.Uc;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using Prism.Mvvm;
 
@@ -19,6 +18,7 @@ public sealed partial class OperationResultComparisonViewModel : LocalizedBindab
    private static readonly HashSet<string> IdentityFields =
       ["$station", "$time", "$bar", "$chip", OperationResultFieldCatalogue.VerdictKey];
    private readonly Func<CancellationToken, Task<IReadOnlyList<ResultItem>>> _loadResults;
+   private readonly INotificationService _notifications;
    private readonly SolidColorBrush? _passBrush, _failBrush, _neutralBrush;
    private readonly string _slot;
    private IReadOnlyDictionary<Guid, StationResult> _results = new Dictionary<Guid, StationResult>();
@@ -29,9 +29,11 @@ public sealed partial class OperationResultComparisonViewModel : LocalizedBindab
    internal OperationResultComparisonViewModel(ResultItem anchor, BarTestRun run, string slot,
       IReadOnlyDictionary<Guid, IReadOnlyList<OperationResultColumn>> fields, OperationResultLayout? layout,
       OperationResultPalette palette, IReadOnlyList<ResultItem> results,
-      Func<CancellationToken, Task<IReadOnlyList<ResultItem>>> loadResults)
+      Func<CancellationToken, Task<IReadOnlyList<ResultItem>>> loadResults,
+      INotificationService? notifications = null)
    {
       _loadResults = loadResults;
+      _notifications = notifications ?? GrowlNotificationService.Default;
       _passBrush = OperationResultColumns.ColorBrush(palette.PassColor);
       _failBrush = OperationResultColumns.ColorBrush(palette.FailColor);
       _neutralBrush = OperationResultColumns.ColorBrush(palette.NeutralColor);
@@ -228,18 +230,13 @@ public sealed partial class OperationResultComparisonViewModel : LocalizedBindab
          Rebuild();
       }
       catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-      catch (Exception error) { ShowLoadError(error); }
+      catch (Exception error) { ShowLoadError(error, _notifications); }
    }
 
-   internal static void ShowLoadError(Exception error)
+   internal static void ShowLoadError(Exception error, INotificationService? notifications = null)
    {
       Serilog.Log.Error(error, "无法加载测试记录行对比");
-      Growl.Error(new GrowlInfo
-      {
-         Message = LangService.Instance.GetValue("UiOperationCompareLoadFailed"),
-         Token = "HomePage",
-         ShowDateTime = false
-      });
+      (notifications ?? GrowlNotificationService.Default).Error(LangService.Instance.GetValue("UiOperationCompareLoadFailed"));
    }
 
    [RelayCommand]

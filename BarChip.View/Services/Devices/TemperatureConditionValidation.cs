@@ -3,22 +3,21 @@ using BarChip.View.Conditions;
 
 namespace BarChip.View.Services.Devices;
 
-/// <summary>温控编辑页的本地化校验；共用模型不依赖语言或界面组件。</summary>
+/// <summary>温控编辑页的本地化校验；业务校验委托给共用模型，界面仅补充颜色检查。</summary>
 public static class TemperatureConditionValidation
 {
+    public static string? GetDisplayColorError(this TemperatureDisplaySettings? appearance)
+        => appearance is not null && !TemperatureDisplaySettings.IsValidColor(appearance.DisplayColor)
+            ? Language.LangService.Instance.GetValue("UiInvalidTemperatureColorSelectAnotherColor")
+            : null;
+
     public static string? GetValidationError(this TemperatureCondition condition, TemperatureDisplaySettings? appearance = null)
     {
-        if (!Enum.IsDefined(typeof(TemperatureControlMode), condition.Mode)) return Language.LangService.Instance.GetValue("UiSelectATemperatureControlMode");
-        if (appearance is not null && !TemperatureDisplaySettings.IsValidColor(appearance.DisplayColor))
-            return Language.LangService.Instance.GetValue("UiInvalidTemperatureColorSelectAnotherColor");
-        if (!condition.IsControlled) return null;
-        if (!TemperatureCondition.IsFinite(condition.TargetTemperature)) return Language.LangService.Instance.GetValue("UiTargetTemperatureMustBeAValidNumber");
-        if (!TemperatureCondition.IsFinite(condition.LowerTolerance)) return Language.LangService.Instance.GetValue("UiLowerTemperatureToleranceMustBeAValidNumber");
-        if (!TemperatureCondition.IsFinite(condition.UpperTolerance)) return Language.LangService.Instance.GetValue("UiUpperTemperatureToleranceMustBeAValidNumber");
-        if (condition.LowerTolerance > condition.UpperTolerance) return Language.LangService.Instance.GetValue("UiUpperToleranceCannotBeLessThanLowerTolerance");
-        if (!TemperatureCondition.IsFinite(condition.TargetTemperature + condition.LowerTolerance)
-            || !TemperatureCondition.IsFinite(condition.TargetTemperature + condition.UpperTolerance))
-            return Language.LangService.Instance.GetValue("UiAllowedTemperatureExceedsTheNumericRange");
-        return null;
+        if (!Enum.IsDefined(typeof(TemperatureControlMode), condition.Mode))
+            return Language.LangService.Instance.GetValue("UiSelectATemperatureControlMode");
+        if (appearance.GetDisplayColorError() is { } colorError)
+            return colorError;
+        var issue = condition.ValidateCondition().FirstOrDefault();
+        return issue is null ? null : Language.LangService.Instance.GetValue(issue.MessageKey);
     }
 }

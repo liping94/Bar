@@ -3,12 +3,11 @@ using BarChip.Flow.Preflight;
 using BarChip.Flow.Runtime;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Services.Appearance;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using FlowEngine;
-using HandyControl.Controls;
-using HandyControl.Data;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.View.ViewModels;
@@ -17,10 +16,13 @@ namespace BarChip.View.ViewModels;
 public sealed partial class ProductionPreflightViewModel : FlowConfigurationViewModel, IPlanConfigurationDraft
 {
     private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private readonly INotificationService _notifications;
 
-    public ProductionPreflightViewModel(AppContext context, FlowRuntimeServices services, ThemeService theme)
+    public ProductionPreflightViewModel(AppContext context, FlowRuntimeServices services, ThemeService theme,
+        INotificationService notifications)
         : base(context, services, theme, null, FlowActionScope.Preflight)
     {
+        _notifications = notifications;
         context.RegisterModelDraft(this);
         WeakEventManager<AppContext, EventArgs>.AddHandler(
             context, nameof(context.PreflightConfigurationChanged), PreflightChanged);
@@ -41,11 +43,11 @@ public sealed partial class ProductionPreflightViewModel : FlowConfigurationView
         try
         {
             await SavePendingAsync();
-            Growl.Success(new GrowlInfo { Message = language.GetValue("UiSavedSuccessfully"), Token = "HomePage", WaitTime = 2 });
+            _notifications.Success(language.GetValue("UiSavedSuccessfully"), waitTime: 2);
         }
         catch (Exception ex)
         {
-            Growl.Error(new GrowlInfo { Message = language.Format("UiSaveFailed0", language.TranslateMessage(ex.Message)), Token = "HomePage", ShowCloseButton = true });
+            _notifications.Error(language.Format("UiSaveFailed0", language.TranslateMessage(ex.Message)));
         }
     }
 

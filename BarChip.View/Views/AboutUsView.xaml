@@ -130,11 +130,7 @@
                 Foreground="{DynamicResource TextSecondaryBrush}"
                 TextWrapping="Wrap"
                 Text="{DynamicResource AuvCopyrightNotice}" />
-            <TextBlock
-                Margin="0,5,0,0"
-                FontSize="12"
-                Foreground="{DynamicResource TextSecondaryBrush}"
-                Text="{DynamicResource AuvBundledFont}" />
+          
             <Button
                 Margin="0,18,0,0"
                 MinWidth="88"

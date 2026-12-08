@@ -7,13 +7,13 @@ using BarChip.Common.Models.Conditions;
 using BarChip.Hardware.Abstractions;
 using BarChip.Language;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using BarChip.View.Conditions;
 using BarChip.View.Services.Devices;
 using BarChip.View.Store;
 using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
-using HandyControl.Data;
 using HandyControl.Tools.Extension;
 using Instrument.Models;
 using Prism.Regions;
@@ -26,15 +26,17 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
 {
     private readonly AppContext _context;
     private readonly HardwareService _hardware;
+    private readonly INotificationService _notifications;
     private readonly ObservableCollection<IrVrPointViewModel> _rows = [];
     private IrVrTestType? _filter;
     private IrVrPointEditorDialogViewModel? _pointEditor;
     private bool _refreshingRanges;
 
-    public IrVrConditionViewModel(AppContext context, HardwareService hardware) : base(context)
+    public IrVrConditionViewModel(AppContext context, HardwareService hardware, INotificationService notifications) : base(context)
     {
         _context = context;
         _hardware = hardware;
+        _notifications = notifications;
         Points = CollectionViewSource.GetDefaultView(_rows);
         Points.Filter = item => item is IrVrPointViewModel row && (_filter is null || row.Point.Type == _filter);
         context.BindHardware(hardware);
@@ -166,13 +168,9 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
     private void DeletePoint(IrVrPointViewModel? row)
     {
         if (row is null || Condition is not { } condition || !_rows.Contains(row)) return;
-        Growl.Ask(new GrowlInfo
-        {
-            Token = "HomePage",
-            Message = LangService.Instance.Format("IrVrDeletePointPrompt", row.Name),
-            ConfirmStr = LangService.Instance.GetValue("CsvTemplateDelete"),
-            CancelStr = LangService.Instance.GetValue("DbCancel"),
-            ActionBeforeClose = confirmed =>
+        _notifications.Confirm(
+            LangService.Instance.Format("IrVrDeletePointPrompt", row.Name),
+            confirmed =>
             {
                 // 从确认发起时的工位删除，切换工位后旧确认不会影响新列表。
                 if (confirmed && ReferenceEquals(Condition, condition) && _rows.Remove(row))
@@ -182,9 +180,9 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
                     NotifyPointsChanged();
                     NotifyChanged();
                 }
-                return true;
-            }
-        });
+            },
+            LangService.Instance.GetValue("CsvTemplateDelete"),
+            LangService.Instance.GetValue("DbCancel"));
     }
 
     [RelayCommand]

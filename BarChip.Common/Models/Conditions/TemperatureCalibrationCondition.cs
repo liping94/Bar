@@ -5,8 +5,14 @@ namespace BarChip.Common.Models.Conditions;
 /// <summary>
 /// 按工位保存的台面温度校准参数；不持久化设备读数或输出状态。
 /// </summary>
-public sealed class TemperatureCalibrationCondition
+public sealed class TemperatureCalibrationCondition : IConditionValidatable
 {
+    /// <inheritdoc />
+    public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+    {
+        if (!IsValid)
+            yield return new("TemperatureCalibration", "Ui0TemperatureCalibrationSettingsAreInvalid", "温度校准参数无效。");
+    }
     /// <summary>
     /// 工作温度。
     /// </summary>

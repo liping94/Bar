@@ -1,4 +1,3 @@
-using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using BarChip.Flow.Operation;
 using BarChip.Flow.Preflight;
@@ -90,10 +89,6 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
          station.Info.Description ??= Language.LangService.Instance.Format("UiStation02", i + 1);
          station.Info.Prefix ??= "";
          station.ValidateConditionCollections();
-         // 清除旧 LIV 节点的条件标识，索引由用户重新填写。
-         foreach (var node in station.FlowConfiguration?.Nodes ?? [])
-            if (node?.GetActionId() == LivScanAction.ActionId)
-               node.Parameters?.Remove("RoundId");
          PointSourceCatalogue.Validate(station);
          (station.Classification ??= new()).Normalize();
          (station.Qualification ??= new()).Normalize();
@@ -147,7 +142,9 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
    internal void NotifyFlowNodesChanged() => RaisePropertyChanged(nameof(LivResultPoints));
 
    protected override PointConditionBase[] GetLivResultPoints() => FlowConfiguration?.Nodes
-      ?.Where(node => node is { Kind: FlowNodeKind.Action } && node.GetActionId() == LivScanAction.ActionId && node.IsEnabled())
+      ?.Where(node => node is { Kind: FlowNodeKind.Action }
+         && FlowActionMetadataIndex.MatchesResultPointSource(node.GetActionId(), LivScanResult.SourceId)
+         && node.IsEnabled())
       .Select(node => new PointConditionBase { PointId = node.Id, Name = node.Name })
       .ToArray() ?? [];
 

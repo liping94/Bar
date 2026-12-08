@@ -4,16 +4,15 @@ using BarChip.Common.Models;
 using BarChip.Language;
 using BarChip.PermissionControl;
 using BarChip.Share.Localization;
+using BarChip.Share.Services;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using AppContext = BarChip.View.Store.AppContext;
 using Forms = System.Windows.Forms;
 
 namespace BarChip.View.ViewModels;
 
-public sealed partial class DataStorageViewModel(AppContext context) : LocalizedBindableBase
+public sealed partial class DataStorageViewModel(AppContext context, INotificationService notifications) : LocalizedBindableBase
 {
     private DataStorageSettings? _saved;
 
@@ -88,7 +87,7 @@ public sealed partial class DataStorageViewModel(AppContext context) : Localized
         {
             LoadFailed = true;
             Serilog.Log.Error(ex, "读取数据存储配置失败");
-            Growl.Error(Notification(LangService.Instance.Format("UiLoadFailed0", ex.Message)));
+            notifications.Error(LangService.Instance.Format("UiLoadFailed0", ex.Message));
         }
     }
 
@@ -103,12 +102,12 @@ public sealed partial class DataStorageViewModel(AppContext context) : Localized
         try
         {
             Apply(await context.DataStorage.SaveAsync(Draft()));
-            Growl.Success(Notification(LangService.Instance.GetValue("UiSavedSuccessfully")));
+            notifications.Success(LangService.Instance.GetValue("UiSavedSuccessfully"));
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "保存数据存储配置失败");
-            Growl.Error(Notification(LangService.Instance.GetValue("TcSaveFailed")));
+            notifications.Error(LangService.Instance.GetValue("TcSaveFailed"));
         }
         finally
         {
@@ -130,7 +129,7 @@ public sealed partial class DataStorageViewModel(AppContext context) : Localized
             ServerPath = path;
     }
 
-    private static string? SelectFolder(string currentPath, string titleKey)
+    private string? SelectFolder(string currentPath, string titleKey)
     {
         try
         {
@@ -148,7 +147,7 @@ public sealed partial class DataStorageViewModel(AppContext context) : Localized
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "打开目录选择对话框失败");
-            Growl.Error(Notification(LangService.Instance.GetValue("DataStorageBrowseFailed")));
+            notifications.Error(LangService.Instance.GetValue("DataStorageBrowseFailed"));
             return null;
         }
     }
@@ -178,11 +177,4 @@ public sealed partial class DataStorageViewModel(AppContext context) : Localized
         : "";
 
     private static bool HasAccess() => PermissionSession.Current.CanAccess(ApplicationPermissions.DataStorage);
-
-    private static GrowlInfo Notification(string message) => new()
-    {
-        Message = message,
-        Token = "HomePage",
-        ShowDateTime = false
-    };
 }

@@ -1,6 +1,5 @@
 using BarChip.View.Services.Devices;
 using BarChip.Flow.Runtime;
-using AutoMapper;
 using BarChip.View.Models;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
@@ -14,7 +13,7 @@ using BarChip.Hardware.Abstractions;
 
 namespace BarChip.View.ViewModels;
 
-public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialogResultable<StationInfoBase?>, IDisposable
+public partial class StationInfoViewModel : BindableBase, IDialogResultable<StationInfoBase?>, IDisposable
 {
    // 只有点击确定才返回草稿，关闭或取消时保持为空。
    /// <summary>
@@ -156,7 +155,7 @@ public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialo
    {
       Dispose();
       _hardware = hardware;
-      Result = mapper.Map<StationInfoBase>(draft);
+      Result = draft.CloneAs<StationInfoBase>();
       WeakEventManager<RunCoordinator, EventArgs>.AddHandler(
          RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
       _references = references ?? (_ => Array.Empty<string>());
@@ -245,7 +244,7 @@ public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialo
    /// <summary>读取页面输入，不修改正在编辑的文本，也不关闭编辑器。</summary>
    internal StationInfoBase ReadDraft()
    {
-      var draft = Result is null ? new StationInfoBase() : mapper.Map<StationInfoBase>(Result);
+      var draft = Result is null ? new StationInfoBase() : Result.CloneAs<StationInfoBase>();
       draft.SourceAssignments = ReadSourceAssignments();
       draft.DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
          .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList();
@@ -254,8 +253,8 @@ public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialo
 
    internal void AcceptChanges(StationInfoBase info)
    {
-      // 保留绑定对象和事件订阅，确认时由映射器同步全部配置。
-      mapper.Map(info, Result!);
+      // 保留绑定对象和事件订阅，确认时同步全部配置并触发绑定通知。
+      Result!.CopyFrom(info);
       foreach (var row in AllBindings)
       {
          var binding = info.DeviceBindings.Single(b => b.Id == row.Id);
@@ -325,7 +324,7 @@ public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialo
          }
          if (SourceAssignments.FirstOrDefault(row => row.NeedsChannel) is { } incomplete)
             throw new ArgumentException(Language.LangService.Instance.Format("UiStationSourceSelectChannelFor", incomplete.Title));
-         info = mapper.Map<StationInfoBase>(Result);
+         info = Result.CloneAs<StationInfoBase>();
          info.Description = Result.Description.Trim();
          info.Prefix = Result.Prefix?.Trim() ?? "";
          info.DeviceBindings = bindings;

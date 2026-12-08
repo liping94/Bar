@@ -1,13 +1,17 @@
+using System.Globalization;
 using BarChip.Common.Models;
 using BarChip.Common.Models.Conditions;
+using BarChip.Flow.Configuration;
 using BarChip.Flow.Operation;
 using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
 /// <summary>按工位条件生成 LIV 演示结果和曲线。</summary>
-[FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv", RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
-public class LivScanAction : BaseAction
+[FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv",
+   RequiresCurve = true, Availability = FlowActionAvailability.Demonstration,
+   ResultPointSourceId = LivScanResult.SourceId, SingleScanOnly = true)]
+public class LivScanAction : BaseAction, IStationFlowNodeValidator
 {
    public const string ActionId = "builtin.liv";
 
@@ -40,6 +44,21 @@ public class LivScanAction : BaseAction
       new OperationCurveChannel("im", [.. liv.Select(p => p.MonitorMw)]),new OperationCurveChannel("se",
          [.. liv.Select(p => p.SeWa)]),new OperationCurveChannel("rd", [.. liv.Select(p => p.RdOhm)])]);
       data.RecordLivResult(new LivScanResult { Ith = slim.IthMa });
+   }
+
+   /// <summary>
+   /// 校验流程节点与工位 LIV 条件索引及扫描步进是否匹配。
+   /// </summary>
+   public void ValidateNode(FlowNode node, StationTestSettings settings)
+   {
+      if (node.Kind != FlowNodeKind.Action)
+         throw new InvalidOperationException("须作为单颗 Chip 的动作执行。");
+      if (!node.Parameters.TryGetValue(nameof(Index), out var text)
+          || !int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index)
+          || index < 1)
+         throw new InvalidOperationException("LIV 条件索引无效。");
+      var condition = settings.GetLivCondition(index);
+      if (node.Mode == FlowExecutionMode.BuiltIn) _ = ScanCount(condition, index);
    }
 
    internal static int ScanCount(LivCondition condition, int index)

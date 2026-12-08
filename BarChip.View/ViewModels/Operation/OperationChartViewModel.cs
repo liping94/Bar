@@ -1,6 +1,5 @@
 using BarChip.Common.Serialization;
 using BarChip.Flow.Operation;
-using AutoMapper;
 using BarChip.View.Services.Plots;
 using BarChip.View.Models;
 
@@ -159,8 +158,37 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <summary>
    /// 复制当前选中项的数据。
    /// </summary>
-   /// <param name="mapper">图表映射器。</param>
    /// <returns>当前对象的副本。</returns>
-   public OperationChartViewModel Copy(IMapper mapper) => mapper.Map<OperationChartViewModel>(this);
+   public OperationChartViewModel Copy() => CopyForStation(Key, StationName, StationLabelColor);
+
+   /// <summary>
+   /// 按指定工位和图表键复制当前图表卡片；采集曲线共享引用，配置快照独立复制，视口重置。
+   /// </summary>
+   public OperationChartViewModel CopyForStation(string key, string stationName, string stationLabelColor) => new(
+      key, Title, Subtitle, XLabel, YLabel)
+   {
+      StationName = stationName,
+      StationLabelColor = stationLabelColor,
+      PlotTypes = PlotTypes,
+      PlotConfigId = PlotConfigId,
+      ActionId = ActionId,
+      NodeId = NodeId,
+      NodeName = NodeName,
+      PointId = PointId,
+      PointName = PointName,
+      PointPosition = PointPosition,
+      IsSpectrum = IsSpectrum,
+      ScanNumber = ScanNumber,
+      AcquisitionOrder = AcquisitionOrder,
+      AcquisitionState = AcquisitionState,
+      AcquisitionError = AcquisitionError,
+      ComparisonEnabled = ComparisonEnabled,
+      ComparisonName = ComparisonName,
+      ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(),
+      HistoricalConfiguration = HistoricalConfiguration?.Snapshot(),
+      Series = Series,
+      OverlapTraces = OverlapTraces,
+      IsMeasurementComplete = IsMeasurementComplete
+   };
 
 }

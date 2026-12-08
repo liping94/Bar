@@ -1,14 +1,12 @@
 using CommunityToolkit.Mvvm.Input;
-using HandyControl.Controls;
-using HandyControl.Data;
 using BarChip.Language;
+using BarChip.Share.Services;
 using Microsoft.Extensions.Logging;
 using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Models;
 using Prism.Mvvm;
 using Prism.Services.Dialogs;
 using System.Collections.ObjectModel;
-using System.Windows;
 
 
 namespace BarChip.View.ViewModels;
@@ -18,6 +16,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
     private readonly IPermissionStore _store;
     private readonly Logger<LoginViewModel> _logger;
     private readonly IPermissionAuthenticationService _authenticationService;
+    private readonly INotificationService _notifications;
     private UserAccount? _selectedUser;
     private string _password = string.Empty;
     private string? _errorMessage;
@@ -28,13 +27,16 @@ public partial class LoginViewModel : BindableBase, IDialogAware
     /// <param name="store">持久化存储。</param>
     /// <param name="logger">日志记录器。</param>
     /// <param name="authenticationService">账号认证服务。</param>
+    /// <param name="notifications">消息提示服务。</param>
     public LoginViewModel(
        IPermissionStore store, Logger<LoginViewModel> logger,
-       IPermissionAuthenticationService authenticationService)
+       IPermissionAuthenticationService authenticationService,
+       INotificationService notifications)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _logger = logger;
         _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
+        _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
         ReloadUsers();
     }
 
@@ -90,7 +92,7 @@ public partial class LoginViewModel : BindableBase, IDialogAware
         if (!result.IsAuthenticated || result.User is null)
         {
             ErrorMessage = LangService.Instance.GetValue(result.ErrorMessage!);
-            Growl.Warning(new GrowlInfo { Message = ErrorMessage, ShowCloseButton = true, WaitTime = 2, FlowDirection = FlowDirection.RightToLeft, Token = "HomePage", ShowDateTime = true });
+            _notifications.Warning(ErrorMessage, waitTime: 2, showCloseButton: true, showDateTime: true);
             return;
         }
 

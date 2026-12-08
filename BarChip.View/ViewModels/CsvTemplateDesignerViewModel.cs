@@ -2,13 +2,12 @@ using System.IO;
 using System.Windows;
 using BarChip.Language;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Models;
 using BarChip.View.Services.Csv;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using FileOperation.Csv;
-using HandyControl.Controls;
-using HandyControl.Data;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -22,6 +21,7 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
 {
     private const string PermissionCode = "Test.Parameters.TemplateCsv";
     private readonly AppContext _context;
+    private readonly INotificationService _notifications;
     private readonly Stack<string> _undo = new();
     private readonly Stack<string> _redo = new();
     private CsvTemplateCatalog _catalog = new(null);
@@ -33,9 +33,10 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
     private bool _initialized;
     private bool _resetConfirmationOpen;
 
-    public CsvTemplateDesignerViewModel(AppContext context)
+    public CsvTemplateDesignerViewModel(AppContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
         _sampleCatalog = _catalog;
         _context.RegisterModelDraft(this);
         WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current,
@@ -246,21 +247,13 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         var condition = _context.Condition;
         _resetConfirmationOpen = true;
         ResetCommand.NotifyCanExecuteChanged();
-        Growl.Ask(new GrowlInfo
-        {
-            Message = Label("CsvWorkspaceResetQuery"),
-            CancelStr = Label("DbCancel"),
-            ConfirmStr = Label("CsvWorkspaceRestoreConfirm"),
-            Token = "HomePage",
-            ActionBeforeClose = confirmed =>
+        _notifications.Confirm(Label("CsvWorkspaceResetQuery"), confirmed =>
             {
                 _resetConfirmationOpen = false;
                 ResetCommand.NotifyCanExecuteChanged();
                 if (confirmed && CanEdit && ReferenceEquals(_context.Condition, condition))
                     ResetTemplate();
-                return true;
-            }
-        });
+            }, Label("CsvWorkspaceRestoreConfirm"), Label("DbCancel"));
     }
 
     private void ResetTemplate()
@@ -357,8 +350,8 @@ public partial class CsvTemplateDesignerViewModel : BindableBase, INavigationAwa
         }
     }
 
-    private static void ShowInfo(string text) => Growl.Info(new GrowlInfo { Message = text, Token = "HomePage" });
-    private static void ShowError(string text) => Growl.Error(new GrowlInfo { Message = text, Token = "HomePage" });
+    private void ShowInfo(string text) => _notifications.Info(text);
+    private void ShowError(string text) => _notifications.Error(text);
 
     public Task ReloadForModelAsync() => LoadAsync();
 

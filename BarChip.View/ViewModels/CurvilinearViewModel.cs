@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Data;
 using BarChip.PermissionControl;
+using BarChip.Share.Services;
 using BarChip.View.Models;
 using BarChip.View.Models.Plots;
 using BarChip.View.Store;
@@ -25,14 +26,17 @@ public partial class CurvilinearViewModel : StationPageViewModel, IModelDraft, I
     private string _typeDialogMode = "new", _colorTarget = "axis";
     private int _viewportSequence;
     private readonly ActionCatalog _actionCatalog;
+    private readonly INotificationService _notifications;
     /// <summary>
     /// 初始化 CurvilinearViewModel 实例。
     /// </summary>
     /// <param name="context">应用型号与测试参数上下文。</param>
+    /// <param name="notifications">消息提示服务。</param>
     /// <param name="flowServices">流程编辑与执行服务。</param>
-    public CurvilinearViewModel(AppContext context, FlowRuntimeServices? flowServices = null) : base(context)
+    public CurvilinearViewModel(AppContext context, INotificationService notifications, FlowRuntimeServices? flowServices = null) : base(context)
     {
         _context = context;
+        _notifications = notifications;
         System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), AccessChanged);
         context.RegisterModelDraft(this);
         _actionCatalog = flowServices?.Catalog ?? new ActionCatalog(typeof(CurvilinearViewModel).Assembly, typeof(OperationRunData).Assembly);

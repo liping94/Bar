@@ -10,7 +10,7 @@ public enum SpectralTimingMode { Continuous, Pulse }
 /// <summary>
 /// 工位光谱仪工作参数、加电时序和测试点。
 /// </summary>
-public class SpectralCondition : ConditionItem
+public class SpectralCondition : ConditionItem, IConditionValidatable
 {
    /// <summary>
    /// 初始化 SpectralCondition 实例。
@@ -84,25 +84,43 @@ public class SpectralCondition : ConditionItem
          yield return WavelengthDifferenceRuleError.SamePoint;
    }
 
-   public void ValidateWavelengthDifferenceRules()
+   /// <inheritdoc />
+   public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
+   {
+      if (Type != DataType.Osa)
+         yield return new("Spectral", "", "光谱配置的类别与来源不一致。");
+      foreach (var issue in ValidateRuleIssues())
+         yield return issue;
+   }
+
+   private IEnumerable<ConditionValidationIssue> ValidateRuleIssues()
    {
       foreach (var rule in WavelengthDifferenceRules)
       {
          if (rule is null)
-            throw new InvalidOperationException("波长差规则集合包含空项。");
+         {
+            yield return new("Spectral", "", "波长差规则集合包含空项。");
+            continue;
+         }
          foreach (var error in GetWavelengthDifferenceRuleErrors(rule))
          {
-            var message = error switch
+            var (messageKey, message) = error switch
             {
-               WavelengthDifferenceRuleError.NameRequired => "请输入规则名称。",
-               WavelengthDifferenceRuleError.DuplicateName => "规则名称已存在。",
-               WavelengthDifferenceRuleError.MinuendRequired => "请选择有效的被减点。",
-               WavelengthDifferenceRuleError.SubtrahendRequired => "请选择有效的减数点。",
-               WavelengthDifferenceRuleError.SamePoint => "请选择两个不同的测试点。",
+               WavelengthDifferenceRuleError.NameRequired => ("UiWavelengthRuleNameRequired", "请输入规则名称。"),
+               WavelengthDifferenceRuleError.DuplicateName => ("UiWavelengthRuleDuplicateName", "规则名称已存在。"),
+               WavelengthDifferenceRuleError.MinuendRequired => ("UiWavelengthRuleMinuendRequired", "请选择有效的被减点。"),
+               WavelengthDifferenceRuleError.SubtrahendRequired => ("UiWavelengthRuleSubtrahendRequired", "请选择有效的减数点。"),
+               WavelengthDifferenceRuleError.SamePoint => ("UiWavelengthRuleSamePoint", "请选择两个不同的测试点。"),
                _ => throw new ArgumentOutOfRangeException(nameof(error))
             };
-            throw new InvalidOperationException($"波长差规则“{rule.Name}”：{message}");
+            yield return new("Spectral", messageKey, $"波长差规则“{rule.Name}”：{message}", TargetName: rule.Name);
          }
       }
+   }
+
+   public void ValidateWavelengthDifferenceRules()
+   {
+      if (ValidateRuleIssues().FirstOrDefault() is { } issue)
+         throw new InvalidOperationException(issue.FallbackMessage);
    }
 }

@@ -479,46 +479,18 @@ public class AppContext
         condition.ValidateCommonTestSettings();
         foreach (var station in condition.EnabledStations)
         {
-            station.ValidateConditionCollections();
             var lang = Language.LangService.Instance;
-            var name = station.Info?.Description ?? lang.GetValue("CsvTemplateStation");
-            foreach (var (liv, index) in station.LivConditions.Select((item, position) => (item, position + 1)))
-                if (!liv.EaBias.IsValid || !liv.SoaBias.IsValid)
-                    throw new InvalidOperationException($"{name} · LIV {index} · {lang.GetValue("TestBiasInvalid")}");
-            foreach (var (ea, index) in station.EaConditions.Select((item, position) => (item, position + 1)))
-            {
-                if (!ea.SoaBias.IsValid)
-                    throw new InvalidOperationException($"{name} · EA {index} · {lang.GetValue("TestBiasInvalid")}");
-                ea.ValidatePoints();
-            }
-            station.SpectralCondition?.ValidateWavelengthDifferenceRules();
-            if (station.DivergenceCondition.GetValidationErrors().FirstOrDefault().MessageKey is { } divergenceError)
-            {
-                var language = Language.LangService.Instance;
-                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
-                throw new InvalidOperationException($"{stationName} · {language.GetValue("TsvMenuDivergence")} · {language.GetValue(divergenceError)}");
-            }
-            foreach (var (soa, index) in station.SoaConditions.Select((item, position) => (item, position + 1)))
-                if (soa.GetValidationError() is { } soaError)
-                    throw new InvalidOperationException($"{name} · SOA {index} · {lang.GetValue(soaError)}");
-            if (station.IrVrCondition.GetValidationError() is { } irVrError)
-            {
-                var language = Language.LangService.Instance;
-                var message = language.GetValue($"IrVr{irVrError}");
-                var stationName = station.Info?.Description ?? language.GetValue("CsvTemplateStation");
-                throw new InvalidOperationException($"{stationName} · {message}");
-            }
-            if (!(station.TemperatureCalibration ??= new()).IsValid)
-                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0TemperatureCalibrationSettingsAreInvalid", station.Info?.Description));
-            var temperatureError = (station.TemperatureCondition ??= new()).GetValidationError(station.TemperatureDisplaySettings ??= new());
-            if (temperatureError is not null)
-                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0TemperatureSettingsAreIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), temperatureError));
+            var stationName = station.Info?.Description ?? lang.GetValue("CsvTemplateStation");
+            if (station.ValidateConditions().FirstOrDefault() is { } issue)
+                throw new InvalidOperationException(FormatConditionIssue(station, stationName, issue));
+            if ((station.TemperatureDisplaySettings ??= new()).GetDisplayColorError() is { } colorError)
+                throw new InvalidOperationException(lang.Format("Ui0TemperatureSettingsAreIncomplete1", stationName, colorError));
             var errors = ClassificationService.Validate(station);
             if (errors.Count > 0)
-                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0BinningConfigurationIsIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), errors[0]));
+                throw new InvalidOperationException(lang.Format("Ui0BinningConfigurationIsIncomplete1", stationName, errors[0]));
             var qualificationErrors = QualificationService.Validate(station);
             if (qualificationErrors.Count > 0)
-                throw new InvalidOperationException(Language.LangService.Instance.Format("Ui0PassCriteriaAreIncomplete1", station.Info?.Description ?? Language.LangService.Instance.GetValue("CsvTemplateStation"), qualificationErrors[0]));
+                throw new InvalidOperationException(lang.Format("Ui0PassCriteriaAreIncomplete1", stationName, qualificationErrors[0]));
         }
         // 指纹必须对应实际写入的快照，等待磁盘期间的新编辑仍保持未保存。
         var snapshot = ConfigurationSnapshot.Capture(condition);
@@ -553,6 +525,31 @@ public class AppContext
             return saved;
         }
         finally { IsSavingRunStructure = false; }
+    }
+
+    private static string FormatConditionIssue(StationCondition station, string stationName,
+        BarChip.Common.Models.Conditions.ConditionValidationIssue issue)
+    {
+        var lang = Language.LangService.Instance;
+        if (issue.MessageKey == "Ui0TemperatureCalibrationSettingsAreInvalid")
+            return lang.Format(issue.MessageKey, station.Info?.Description);
+        var detail = string.IsNullOrEmpty(issue.MessageKey) ? issue.FallbackMessage : lang.GetValue(issue.MessageKey);
+        if (issue.SectionKey == "Temperature")
+            return lang.Format("Ui0TemperatureSettingsAreIncomplete1", stationName, detail);
+        if (issue.SectionKey == "IRVR")
+            return $"{stationName} · {detail}";
+        if (issue.SectionKey == "Spectral")
+            return string.IsNullOrEmpty(issue.TargetName)
+                ? $"{stationName} · {detail}"
+                : $"{stationName} · {lang.GetValue("UiWavelengthDifferenceRules")}“{issue.TargetName}”：{detail}";
+        if (issue.SectionKey == "Station")
+            return $"{stationName} · {detail}";
+
+        var sectionTitle = issue.IsSectionKeyResource ? lang.GetValue(issue.SectionKey) : issue.SectionKey;
+        var sectionLabel = issue.ConditionIndex is { } idx ? $"{sectionTitle} {idx}" : sectionTitle;
+        return string.IsNullOrEmpty(issue.TargetName)
+            ? $"{stationName} · {sectionLabel} · {detail}"
+            : $"{stationName} · {sectionLabel} · {issue.TargetName}：{detail}";
     }
 
     /// <summary>先校验并合入页面草稿，再序列化工位参数，避免保存旧值或无效输入。</summary>

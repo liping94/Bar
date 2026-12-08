@@ -1,10 +1,8 @@
 using BarChip.Flow.Configuration;
 using BarChip.Common.Models;
-using BarChip.Flow.Actions;
 using BarChip.Flow.Runtime;
 using BarChip.Flow.Preflight;
 using FlowEngine;
-using System.Globalization;
 
 namespace BarChip.Flow.Operation;
 
@@ -34,26 +32,23 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         var points = PointSourceCatalogue.Capture(settings);
         foreach (var node in graph.Nodes.Where(node => node.IsEnabled()))
         {
-            var metadata = services.Catalog.Find(node.GetActionId())!.Metadata;
+            var descriptor = services.Catalog.Find(node.GetActionId())!;
+            var metadata = descriptor.Metadata;
             if (metadata.Availability == FlowActionAvailability.Unimplemented)
                 throw new FlowConfigurationException([new($"节点“{node.Name}”的动作不可用，请更换或停用此节点。", node.Id)]);
             if (node.Kind == FlowNodeKind.Action && metadata.PointSource is { } sourceId
                 && !points.Sources.Any(source => source.Id == sourceId))
                 throw new FlowConfigurationException([new($"节点“{node.Name}”引用了不存在的测量来源：{sourceId}。", node.Id)]);
-            if (node.GetActionId() != LivScanAction.ActionId) continue;
-
-            if (node.Kind != FlowNodeKind.Action)
-                throw new FlowConfigurationException([new($"节点“{node.Name}”须作为单颗 Chip 的动作执行。", node.Id)]);
-            try
+            if (typeof(IStationFlowNodeValidator).IsAssignableFrom(descriptor.ActionType))
             {
-                // 通用流程校验已确认 Index 是正整数，此处检查它是否指向本工位的条件。
-                var index = int.Parse(node.Parameters[nameof(LivScanAction.Index)]!, CultureInfo.InvariantCulture);
-                var condition = settings.GetLivCondition(index);
-                if (node.Mode == FlowExecutionMode.BuiltIn) _ = LivScanAction.ScanCount(condition, index);
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw new FlowConfigurationException([new($"节点“{node.Name}”：{ex.Message}", node.Id)]);
+                try
+                {
+                    ((IStationFlowNodeValidator)services.CreateAction(descriptor.ActionType)).ValidateNode(node, settings);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new FlowConfigurationException([new($"节点“{node.Name}”：{ex.Message}", node.Id)]);
+                }
             }
         }
         var plan = new OperationStationPlan(snapshot, graph, points);
@@ -75,6 +70,22 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         var process = new ProcessDefinition(station.Name).Add(station);
         if (common is not null) process.WithCommonSettings(common);
         return new(process, logger);
+    }
+
+    /// <summary>
+    /// 在整根 Bar 成功完成后执行通过 <see cref="IDeferredBarAction"/> 登记的延迟动作。
+    /// </summary>
+    public async Task<string?> ExecuteDeferredActionAsync(DeferredBarActionRequest request,
+        BarCompletionContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var descriptor = services.Catalog.Find(request.ActionId)
+            ?? throw new InvalidOperationException($"未找到延迟动作“{request.ActionId}”。");
+        if (!typeof(IDeferredBarAction).IsAssignableFrom(descriptor.ActionType))
+            throw new InvalidOperationException($"动作“{descriptor.Name}”未实现整 Bar 延迟执行契约。");
+        var action = (IDeferredBarAction)services.CreateAction(descriptor.ActionType);
+        return await action.ExecuteAfterBarAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed class ProductionGraphAction(FlowExecutionPlan plan, OperationStationPlan stationPlan,
@@ -102,9 +113,9 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                 {
                     if (normal.Contains(id)) state.OnAlternativePath = false;
                     var current = id;
-                    // 只登记实际经过的 CSV；整根 Bar 完整成功后统一导出。
-                    id = IsDeferredCsv(current)
-                        ? await DeferCsv(current, state)
+                    // 只登记实际经过且声明为整 Bar 后执行的动作；整根 Bar 完整成功后统一运行。
+                    id = IsDeferredAction(current)
+                        ? await DeferActionAsync(current, state)
                         : await plan.ExecuteNodeAsync(current, context, state, token, child => ExecuteChipNode(current, child));
                 }
                 if (context.IsEndRequested) return;
@@ -122,16 +133,16 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                 measurements?.Report(measurement);
             }
 
-            bool IsDeferredCsv(Guid nodeId) => plan.Nodes[nodeId].GetActionId() == Actions.CsvExportAction.Id
+            bool IsDeferredAction(Guid nodeId) => plan.Metadata[nodeId].DeferredAfterBar
                 && plan.Nodes[nodeId].Mode == FlowExecutionMode.BuiltIn;
 
-            Task<Guid> DeferCsv(Guid nodeId, FlowGraphState graphState)
+            Task<Guid> DeferActionAsync(Guid nodeId, FlowGraphState graphState)
             {
-                // 回调只在启用且真正经过该节点时执行，试运行明确说明没有验证报告导出。
+                // 回调只在启用且真正经过该节点时执行，试运行跳过后处理动作。
                 return plan.ExecuteNodeAsync(nodeId, context, graphState, token, child =>
                 {
-                    if (trial) child.Log("试运行跳过 CSV 报告导出；完整报告请从生产页面生成。");
-                    else data.DeferredCsvNodeId ??= nodeId;
+                    if (trial) child.Log($"试运行跳过延迟动作“{plan.Metadata[nodeId].Name}”；完整运行请从生产页面执行。");
+                    else data.RegisterDeferredAction(nodeId, plan.Nodes[nodeId].GetActionId());
                     return Task.CompletedTask;
                 });
             }
@@ -140,7 +151,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
             {
                 var node = plan.Nodes[nodeId];
                 var metadata = plan.Metadata[nodeId];
-                var scanCount = OperationChartIdentity.ScanCount(node);
+                var scanCount = OperationChartIdentity.ScanCount(node, metadata);
                 for (var scan = 1; scan <= scanCount; scan++)
                 {
                     data.BeginAction(node.GetActionId(), node.Id, scan);
