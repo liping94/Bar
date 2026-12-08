@@ -4,6 +4,8 @@
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
     xmlns:converters="clr-namespace:BarChip.View.Converters">
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+            Source="/BarChip.Share;component/Styles/Fonts.xaml" />
         <shared:SharedResourceDictionary
             Source="/BarChip.Share;component/Resources.xaml" />
         <shared:SharedResourceDictionary
@@ -15,4 +17,6 @@
     </ResourceDictionary.MergedDictionaries>
     <converters:LocalTimeConverter
         x:Key="LocalTimeConverter" />
+    <converters:ChartOverlayVisibilityConverter
+        x:Key="ChartOverlayVisibility" />
 </ResourceDictionary>

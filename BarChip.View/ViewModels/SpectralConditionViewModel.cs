@@ -1,5 +1,6 @@
 using BarChip.Common.Models.Conditions;
 using BarChip.Common.Models;
+using AutoMapper;
 using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
 using BarChip.View.Conditions;
@@ -22,7 +23,8 @@ namespace BarChip.View.ViewModels;
 /// </summary>
 /// <param name="context">应用型号与测试参数上下文。</param>
 /// <param name="hardware">已保存的硬件配置。</param>
-public partial class SpectralConditionViewModel(AppContext context, HardwareService hardware) : StationPageViewModel(context)
+/// <param name="mapper">编辑草稿映射器。</param>
+public partial class SpectralConditionViewModel(AppContext context, HardwareService hardware, IMapper mapper) : StationPageViewModel(context)
 {
    /// <summary>
    /// 当前工位保存的光谱配置。
@@ -123,7 +125,7 @@ public partial class SpectralConditionViewModel(AppContext context, HardwareServ
          return Task.CompletedTask;
 
       points.SelectedPoint = point;
-      var draft = new MeteringPointViewModel(points, CloneSpectralPoint(point.Model), isDraft: true);
+      var draft = new MeteringPointViewModel(points, mapper.Map<SpectralPointCondition>(point.Model), isDraft: true);
       return ShowPointEditorAsync(points, draft, point);
    }
 
@@ -161,33 +163,6 @@ public partial class SpectralConditionViewModel(AppContext context, HardwareServ
       await hardware.InitializeAsync();
       var device = hardware.Devices.FirstOrDefault(device => device.Id == bindings[0].DeviceId);
       return HardwareModelCatalog.BuiltIn.Find(device?.ModelId, StationDeviceKinds.Spectrometer)?.DriverType;
-   }
-
-   private static SpectralPointCondition CloneSpectralPoint(ConditionBaseItem source)
-   {
-      var point = (SpectralPointCondition)source;
-      return new SpectralPointCondition
-      {
-         PointId = point.PointId,
-         Name = point.Name,
-         Index = point.Index,
-         ShowIndex = point.ShowIndex,
-         AddFunItem = point.AddFunItem,
-         Compensation = point.Compensation,
-         Value = point.Value,
-         IthEnable = point.IthEnable,
-         UseCenterWavelength = point.UseCenterWavelength,
-         CenterWavelength = point.CenterWavelength,
-         UseSpan = point.UseSpan,
-         Span = point.Span,
-         UseResolution = point.UseResolution,
-         Resolution = point.Resolution,
-         UseSensitivity = point.UseSensitivity,
-         Sensitivity = point.Sensitivity,
-         VideoBandwidthHz = point.VideoBandwidthHz,
-         UseEaVoltage = point.UseEaVoltage,
-         EaVoltage = point.EaVoltage
-      };
    }
 
    [RelayCommand]

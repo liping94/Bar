@@ -502,8 +502,19 @@
                                             </ListBox.ItemTemplate>
                                         </ListBox>
                                         <ContentControl
-                                            x:Name="ConnectionEditor"
-                                            Content="{Binding Connection}" />
+                                            x:Name="ConnectionEditor">
+                                            <ContentControl.Style>
+                                                <Style TargetType="ContentControl">
+                                                    <Setter Property="Content" Value="{Binding Connection}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasTwoNetworkModules}" Value="True">
+                                                            <Setter Property="Content" Value="{Binding}" />
+                                                            <Setter Property="ContentTemplate" Value="{StaticResource Dmm7512Connections}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ContentControl.Style>
+                                        </ContentControl>
                                         <Grid
                                             Margin="0,16,0,0">
                                             <Grid.ColumnDefinitions>

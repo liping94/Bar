@@ -20,6 +20,7 @@
     <sys:String x:Key="AuvTitle">关于</sys:String>
     <sys:String x:Key="AuvBuildTime">构建时间</sys:String>
     <sys:String x:Key="AuvCopyrightNotice">本软件受著作权法律和国际条约保护。未经授权，不得复制或分发本软件的全部或部分内容。</sys:String>
+    <sys:String x:Key="AuvBundledFont">内置界面字体 MiSans © 小米科技</sys:String>
     <!--HomePage-->
     <sys:String x:Key="ThemeSwitch">切换主题</sys:String>
     <sys:String x:Key="ThemeDark">深色</sys:String>
@@ -232,6 +233,9 @@
     <sys:String x:Key="UiOsaCenterWavelength">中心波长（nm）</sys:String>
     <sys:String x:Key="UiOsaSpan">Span 范围（nm）</sys:String>
     <sys:String x:Key="UiOsaEaVoltage">EA 电压（V）</sys:String>
+    <sys:String x:Key="UiOsaEaBias">EA 偏置</sys:String>
+    <sys:String x:Key="UiOsaEaBiasOff">关闭</sys:String>
+    <sys:String x:Key="UiOsaEaCurrent">EA 电流（mA）</sys:String>
     <sys:String x:Key="UiOsaResolution">RES 分辨率（nm）</sys:String>
     <sys:String x:Key="UiOsaSensitivity">灵敏度</sys:String>
     <sys:String x:Key="UiOsaSensitivityMode">灵敏度模式</sys:String>
@@ -559,6 +563,11 @@
     <sys:String x:Key="UiEACurrentRange">EA 电流档位</sys:String>
     <sys:String x:Key="UiGPIBController">GPIB 控制器编号</sys:String>
     <sys:String x:Key="UiIPAddress">IP 地址</sys:String>
+    <sys:String x:Key="UiDmmModule1">模块 1</sys:String>
+    <sys:String x:Key="UiDmmModule2">模块 2</sys:String>
+    <sys:String x:Key="UiDmmModule1IpAddress">模块 1 IP 地址</sys:String>
+    <sys:String x:Key="UiDmmModule2IpAddress">模块 2 IP 地址</sys:String>
+    <sys:String x:Key="UiDmmModuleAddressesMustDiffer">两个模块的 IP 地址必须不同。</sys:String>
     <sys:String x:Key="UiImSampleDelay">Im 采样延时</sys:String>
     <sys:String x:Key="UiImSampleDelayS">Im 采样延时（μs）</sys:String>
     <sys:String x:Key="UiIoSampleDelay">Io 采样延时</sys:String>
@@ -1131,6 +1140,7 @@
     <sys:String x:Key="UiDeviceType">设备类型</sys:String>
     <sys:String x:Key="UiOpticalSwitch">光开关</sys:String>
     <sys:String x:Key="UiElectricalSwitch">电开关</sys:String>
+    <sys:String x:Key="UiDigitalMultimeter">数字万用表</sys:String>
     <sys:String x:Key="UiOpticalSwitchPort">光路端口</sys:String>
     <sys:String x:Key="UiElectricalSwitchRoute">电路回路</sys:String>
     <sys:String x:Key="UiInvalidOpticalSwitchPort">光路端口必须是非负整数。</sys:String>

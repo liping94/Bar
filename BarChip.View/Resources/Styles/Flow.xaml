@@ -137,7 +137,7 @@
                 Text="{Binding Symbol}"
                 Foreground="White"
                 FontSize="10"
-                FontWeight="Bold"
+                FontWeight="SemiBold"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center" />
         </Grid>

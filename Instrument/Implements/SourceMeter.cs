@@ -7,15 +7,24 @@ namespace Instrument.Implements;
 /// <summary>管理驱动创建的实际通道及其运行占用。</summary>
 public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(options), ISourceMeter
 {
-    private readonly Dictionary<string, ISmuChannel> _channels = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<ISmuChannel> _runningChannels = new(ReferenceEqualityComparer.Instance);
-    private ISmuChannel? _exclusiveChannel;
+    private readonly SortedDictionary<int, SmuChannel> _channels = new();
+    private readonly HashSet<SmuChannel> _runningChannels = new(ReferenceEqualityComparer.Instance);
+    private SmuChannel? _exclusiveChannel;
     public int ChannelCount { get { lock (SessionSync) return _channels.Count; } }
     internal object ChannelSync => SessionSync;
 
     public IReadOnlyCollection<ISmuChannel> Channels
     {
-        get { lock (SessionSync) return Array.AsReadOnly([.. _channels.Values]); }
+        get { lock (SessionSync) return Array.AsReadOnly<ISmuChannel>([.. _channels.Values]); }
+    }
+
+    public ISmuChannel Channel(int physicalNumber)
+    {
+        lock (SessionSync)
+        {
+            if (_channels.TryGetValue(physicalNumber, out var channel)) return channel;
+            throw new KeyNotFoundException($"仪器 {GetType().Name} 未定义物理通道 {physicalNumber}。");
+        }
     }
 
     public ISmuChannel Channel(string name)
@@ -23,49 +32,44 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("通道名称不能为空。", nameof(name));
         lock (SessionSync)
         {
-            if (_channels.TryGetValue(name.Trim(), out var channel)) return channel;
-            throw new KeyNotFoundException($"仪器 {GetType().Name} 未定义通道 {name}。");
+            var channelName = name.Trim();
+            return _channels.Values.FirstOrDefault(channel =>
+                string.Equals(channel.Name, channelName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new KeyNotFoundException($"仪器 {GetType().Name} 未定义通道 {name}。");
         }
     }
 
-    protected void RegisterChannel(ISmuChannel channel)
+    protected void RegisterChannel(SmuChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
         lock (SessionSync)
         {
-            if (string.IsNullOrWhiteSpace(channel.Name)) throw new ArgumentException("通道名称不能为空。", nameof(channel));
-            if (channel is SmuChannel smu)
-            {
-                if (!ReferenceEquals(smu.Instrument, this))
-                    throw new ArgumentException("通道必须使用当前源表的连接。", nameof(channel));
-                if (_channels.Values.OfType<SmuChannel>().Any(c => c.ProtocolAddress == smu.ProtocolAddress))
-                    throw new ArgumentException("通道协议地址重复。", nameof(channel));
-            }
-            if (!_channels.TryAdd(channel.Name, channel)) throw new InvalidOperationException($"通道 {channel.Name} 重复。");
+            if (!ReferenceEquals(channel.Instrument, this))
+                throw new ArgumentException("通道必须使用当前源表的连接。", nameof(channel));
+            if (_channels.Values.Any(c => c.ProtocolAddress == channel.ProtocolAddress))
+                throw new ArgumentException("通道协议地址重复。", nameof(channel));
+            if (_channels.Values.Any(c => string.Equals(c.Name, channel.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"通道 {channel.Name} 重复。");
+            if (!_channels.TryAdd(channel.PhysicalNumber, channel))
+                throw new InvalidOperationException($"物理通道 {channel.PhysicalNumber} 重复。");
         }
     }
 
-    internal T ChannelTransaction<T>(ISmuChannel owner, Func<T> action, CommandOptions? options = null)
+    internal T ChannelTransaction<T>(SmuChannel owner, Func<T> action, CommandOptions? options = null)
         => InTransaction(action, options, owner);
 
     private protected override void ValidateTransaction(object? owner)
     {
-        if (_runningChannels.Count != 0 && (owner is not ISmuChannel channel || !_runningChannels.Contains(channel))
+        // 有固定输出时仍允许其他通道采样。独占触发期间只能访问触发通道。
+        if (_runningChannels.Count != 0 && owner is null
             || _exclusiveChannel is not null && !ReferenceEquals(_exclusiveChannel, owner))
             throw new InvalidOperationException("通道运行期间不能插入无关的原始命令或其他通道查询。");
     }
 
-    internal void CheckChannelConfigurable(ISmuChannel channel)
-    {
-        lock (SessionSync)
-        {
-            ThrowIfDisposed();
-            if (_runningChannels.Contains(channel)) throw new InvalidOperationException("运行期间不能修改通道配置。");
-            if (_exclusiveChannel is not null) throw new InvalidOperationException("源表正在执行独占扫描或脉冲操作。");
-        }
-    }
+    // 在通道事务内调用。
+    internal bool IsExclusiveChannel(SmuChannel channel) => ReferenceEquals(_exclusiveChannel, channel);
 
-    internal void BeginChannelRun(ISmuChannel channel, bool exclusive)
+    internal void BeginChannelRun(SmuChannel channel, bool exclusive)
     {
         lock (SessionSync)
         {
@@ -80,7 +84,7 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
         }
     }
 
-    internal void EndChannelRun(ISmuChannel channel)
+    internal void EndChannelRun(SmuChannel channel)
     {
         lock (SessionSync)
         {
@@ -109,7 +113,7 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
             // 停止全部通道后再释放连接，清理失败仍要继续处理其余通道。
             foreach (var channel in _channels.Values)
             {
-                try { channel.Stop(); }
+                try { channel.DisableOutput(); }
                 catch (Exception error)
                 {
                     if (failure is null) failure = error;

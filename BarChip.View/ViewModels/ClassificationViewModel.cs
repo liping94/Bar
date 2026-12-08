@@ -67,7 +67,7 @@ public partial class ClassificationViewModel : StationPageViewModel
     /// <summary>
     /// 颜色编辑草稿。
     /// </summary>
-    public Brush ColorDraft { get; set => SetProperty(ref field, value); } = Brushes.Transparent;
+    public SolidColorBrush ColorDraft { get; set => SetProperty(ref field, value); } = new(Colors.Transparent);
 
     /// <summary>
     /// 在工位切换后加载该工位的配置。

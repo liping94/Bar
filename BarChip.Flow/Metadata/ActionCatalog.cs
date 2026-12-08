@@ -46,7 +46,7 @@ public sealed class FlowParameterDescriptor
     /// <summary>
     /// 可选项。
     /// </summary>
-    public IReadOnlyList<string> Choices => IsEnum ? Enum.GetNames(ValueType) : Array.Empty<string>();
+    public IReadOnlyList<string> Choices => IsEnum ? Enum.GetNames(ValueType) : [];
     /// <summary>
     /// 默认值的文本表示。
     /// </summary>
@@ -197,7 +197,7 @@ public sealed class ActionCatalog
     /// <param name="assemblies">用于发现动作的程序集。</param>
     public ActionCatalog(params Assembly[] assemblies)
     {
-        Assemblies = assemblies.Append(typeof(StartAction).Assembly).Distinct().ToArray();
+        Assemblies = [.. assemblies.Append(typeof(StartAction).Assembly).Distinct()];
         var diagnostics = new List<string>();
         var descriptors = new List<FlowActionDescriptor>();
         foreach (var assembly in Assemblies)
@@ -231,7 +231,7 @@ public sealed class ActionCatalog
                     parameters.Add(descriptor);
                 }
                 if (valid) descriptors.Add(new FlowActionDescriptor(type, metadata,
-                    parameters.OrderBy(p => p.Metadata.Order).ThenBy(p => p.Key).ToArray()));
+                   [.. parameters.OrderBy(p => p.Metadata.Order).ThenBy(p => p.Key)]));
             }
         }
         foreach (var group in descriptors.GroupBy(item => item.Id, StringComparer.Ordinal))
@@ -240,7 +240,7 @@ public sealed class ActionCatalog
                 diagnostics.Add($"Action ID 重复：{group.Key}（{string.Join("、", group.Select(item => item.ActionType.FullName))}）。");
             else _byId.Add(group.Key, group.Single());
         }
-        Actions = _byId.Values.OrderBy(item => item.Name, StringComparer.Ordinal).ToArray();
+        Actions = [.. _byId.Values.OrderBy(item => item.Name, StringComparer.Ordinal)];
         Diagnostics = diagnostics;
     }
 

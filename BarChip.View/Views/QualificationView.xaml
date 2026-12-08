@@ -13,7 +13,7 @@
     d:DesignHeight="800"
     d:DesignWidth="1280"
     security:PermissionGate.Code="Test.Parameters.Qualification"
-    FontFamily="Microsoft YaHei UI"
+    FontFamily="{DynamicResource UiFontFamily}"
     FontSize="12"
     Padding="5"
     Background="{DynamicResource AppBackgroundBrush}"

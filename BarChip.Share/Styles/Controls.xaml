@@ -50,6 +50,7 @@
     <Style
         TargetType="ToolTip"
         BasedOn="{StaticResource ToolTipBaseStyle}">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
         <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="{DynamicResource ToolTipBorderThickness}" />
@@ -70,6 +71,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- 右键菜单在独立弹层中，字体由全局资源直接提供。 -->
+    <Style
+        TargetType="ContextMenu"
+        BasedOn="{StaticResource {x:Type ContextMenu}}">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
     </Style>
     <Style TargetType="ComboBox" BasedOn="{StaticResource    ComboBoxExtend}">
         <Setter Property="BorderThickness" Value="0"/>

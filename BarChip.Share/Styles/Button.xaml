@@ -72,7 +72,7 @@
     <!-- 浮层标题栏使用固定大小的字形，按钮的点击区域独立于图标大小。 -->
     <Style x:Key="ButtonPanelClose" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
         <Setter Property="Content" Value="×"/>
-        <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
         <Setter Property="FontSize" Value="22"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>

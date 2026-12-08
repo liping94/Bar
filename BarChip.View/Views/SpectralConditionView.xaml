@@ -7,6 +7,7 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:behaviors="clr-namespace:BarChip.View.Uc"
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:converters="clr-namespace:BarChip.View.Converters"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
@@ -45,18 +46,10 @@
                     Property="Margin"
                     Value="0,2" />
             </Style>
-            <converters:NonEmptyTextVisibilityConverter
-                x:Key="SpectralErrorVisibility" />
             <Style
                 x:Key="SpectralRuleError"
                 TargetType="TextBlock"
-                BasedOn="{StaticResource TextBody}">
-                <Setter
-                    Property="Foreground"
-                    Value="{DynamicResource DangerBrush}" />
-                <Setter
-                    Property="TextWrapping"
-                    Value="Wrap" />
+                BasedOn="{StaticResource InlineValidationSlot}">
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -246,6 +239,7 @@
                             RowHeight="34"
                             ItemsSource="{Binding SpectralMetering.Points}"
                             SelectedItem="{Binding SpectralMetering.SelectedPoint,Mode=TwoWay}"
+                            behaviors:DataGridRowDoubleClick.Command="{Binding EditPointCommand}"
                             Style="{StaticResource MeteringGrid}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn
@@ -360,8 +354,7 @@
                                                     Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                                 <TextBlock
                                                     Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding NameError}"
-                                                    Visibility="{Binding NameError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                                    Text="{Binding NameError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -381,8 +374,7 @@
                                                     IsEnabled="{Binding IsEnabled}" />
                                                 <TextBlock
                                                     Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding MinuendError}"
-                                                    Visibility="{Binding MinuendError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                                    Text="{Binding MinuendError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -422,8 +414,7 @@
                                                     IsEnabled="{Binding IsEnabled}" />
                                                 <TextBlock
                                                     Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding SubtrahendError}"
-                                                    Visibility="{Binding SubtrahendError, Converter={StaticResource SpectralErrorVisibility}}" />
+                                                    Text="{Binding SubtrahendError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>

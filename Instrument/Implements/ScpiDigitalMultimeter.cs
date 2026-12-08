@@ -12,6 +12,9 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
 {
     private readonly string _measurementSource;
 
+    /// <summary>当前型号允许的最大电流量程。具体档位由设备校验。</summary>
+    private protected virtual double MaximumCurrentRangeAmps => double.PositiveInfinity;
+
     /// <summary>
     /// 初始化 ScpiDigitalMultimeter 实例。
     /// </summary>
@@ -96,6 +99,8 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
     {
         ValidatePositiveFinite(range, nameof(range));
         ValidatePositiveFinite(nplc, nameof(nplc));
+        if (measurementFunction == MeasurementFunction.Current && range is { } amps)
+            ValidateCurrentRange(amps, nameof(range));
 
         return Transaction(() =>
         {
@@ -120,6 +125,13 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
                 _measurementSource,
                 response);
         });
+    }
+
+    /// <summary>在下发命令前检查具体型号的电流量程上限。</summary>
+    private protected void ValidateCurrentRange(double range, string parameterName)
+    {
+        if (range > MaximumCurrentRangeAmps)
+            throw new ArgumentOutOfRangeException(parameterName, $"该仪表的最大电流量程为 {MaximumCurrentRangeAmps:G} A。");
     }
 
     /// <summary>

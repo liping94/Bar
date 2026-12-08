@@ -5,6 +5,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.IrVrConditionView"
     d:DataContext="{d:DesignInstance Type=vm:IrVrConditionViewModel,IsDesignTimeCreatable=False}"
@@ -46,99 +47,10 @@
                             Text="{DynamicResource IrVrFixedPoints}"
                             Style="{StaticResource IrVrHeading}" />
                         <Button
-                            x:Name="AddButton"
                             Grid.Column="1"
                             Content="{DynamicResource IrVrAddPoint}"
                             Command="{Binding OpenAddCommand}"
                             Style="{StaticResource StationPrimaryAction}" />
-                        <Popup
-                            Grid.Column="1"
-                            PlacementTarget="{Binding ElementName=AddButton}"
-                            Placement="Bottom"
-                            VerticalOffset="5"
-                            AllowsTransparency="True"
-                            StaysOpen="False"
-                            IsOpen="{Binding IsPointEditorOpen,Mode=TwoWay}"
-                            DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
-                            <Border
-                                Width="280"
-                                Padding="14"
-                                Background="{DynamicResource PopupBrush}"
-                                CornerRadius="6">
-                                <StackPanel>
-                                    <TextBlock
-                                        Margin="0,0,0,10"
-                                        Text="{Binding PointEditorTitle}"
-                                        Style="{StaticResource IrVrHeading}" />
-                                    <TextBlock
-                                        x:Name="PointTypeLabel"
-                                        Text="{DynamicResource IrVrPointType}"
-                                        Style="{StaticResource IrVrFieldLabel}" />
-                                    <ComboBox
-                                        AutomationProperties.LabeledBy="{Binding ElementName=PointTypeLabel}"
-                                        ItemsSource="{Binding PointTypes}"
-                                        SelectedItem="{Binding DraftType,Mode=TwoWay}" />
-                                    <TextBlock
-                                        x:Name="PointNameLabel"
-                                        Margin="0,9,0,3"
-                                        Text="{DynamicResource UiName}"
-                                        Style="{StaticResource IrVrFieldLabel}" />
-                                    <TextBox
-                                        AutomationProperties.LabeledBy="{Binding ElementName=PointNameLabel}"
-                                        MaxLength="30"
-                                        Style="{StaticResource MeteringNameInput}"
-                                        Text="{Binding DraftName,UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock
-                                        Style="{StaticResource IrVrFieldError}"
-                                        Text="{Binding DraftNameError}" />
-                                    <TextBlock
-                                        x:Name="PointValueLabel"
-                                        Margin="0,9,0,3"
-                                        Text="{Binding DraftValueLabel}"
-                                        Style="{StaticResource IrVrFieldLabel}" />
-                                    <DockPanel LastChildFill="True">
-                                        <TextBlock
-                                            DockPanel.Dock="Right"
-                                            Margin="6,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Text="{Binding DraftUnit}" />
-                                        <TextBox
-                                            AutomationProperties.LabeledBy="{Binding ElementName=PointValueLabel}"
-                                            Style="{StaticResource MeteringNameInput}"
-                                            Text="{Binding DraftValue,UpdateSourceTrigger=PropertyChanged}" />
-                                    </DockPanel>
-                                    <TextBlock
-                                        Style="{StaticResource IrVrFieldError}"
-                                        Text="{Binding DraftValueError}" />
-                                    <TextBlock
-                                        x:Name="PointIndexLabel"
-                                        Margin="0,9,0,3"
-                                        Text="{DynamicResource UiIndex}"
-                                        Style="{StaticResource IrVrFieldLabel}" />
-                                    <TextBox
-                                        AutomationProperties.LabeledBy="{Binding ElementName=PointIndexLabel}"
-                                        Style="{StaticResource MeteringNameInput}"
-                                        Text="{Binding DraftIndex,UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock
-                                        Style="{StaticResource IrVrFieldError}"
-                                        Text="{Binding DraftIndexError}" />
-                                    <StackPanel
-                                        Margin="0,12,0,0"
-                                        HorizontalAlignment="Right"
-                                        Orientation="Horizontal">
-                                        <Button
-                                            Margin="0,0,6,0"
-                                            Content="{DynamicResource DbCancel}"
-                                            Command="{Binding CancelPointEditCommand}"
-                                            Style="{StaticResource StationSecondaryAction}" />
-                                        <Button
-                                            Content="{Binding PointEditorSubmit}"
-                                            Command="{Binding SavePointCommand}"
-                                            Style="{StaticResource StationPrimaryAction}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                        </Popup>
                     </Grid>
 
                     <StackPanel
@@ -185,33 +97,45 @@
                         ItemsSource="{Binding Points}"
                         IsReadOnly="True"
                         IsSynchronizedWithCurrentItem="True"
-                        PreviewMouseLeftButtonDown="OnPointGridMouseDown"
-                        PreviewMouseLeftButtonUp="OnPointGridMouseUp"
-                        MouseLeave="OnPointGridMouseLeave"
                         Style="{StaticResource MeteringGrid}"
                         RowHeight="42"
                         Height="{StaticResource CompactDataListHeight}">
+                        <DataGrid.Resources>
+                            <Style
+                                x:Key="IrVrPointEditCell"
+                                TargetType="DataGridCell"
+                                BasedOn="{StaticResource CalGridCell}">
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter
+                                    Property="uc:DataGridCellClick.Command"
+                                    Value="{Binding DataContext.EditPointCommand,RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                            </Style>
+                        </DataGrid.Resources>
                         <DataGrid.Columns>
                             <DataGridTextColumn
                                 Header="{DynamicResource UiIndex}"
                                 Binding="{Binding Index,Mode=OneWay}"
+                                CellStyle="{StaticResource IrVrPointEditCell}"
                                 Width="58"
                                 ElementStyle="{StaticResource MeteringCellText}" />
                             <DataGridTextColumn
                                 Header="{DynamicResource UiName}"
                                 Binding="{Binding Name,Mode=OneWay}"
+                                CellStyle="{StaticResource IrVrPointEditCell}"
                                 Width="1.2*"
                                 MinWidth="78"
                                 ElementStyle="{StaticResource MeteringCellText}" />
                             <DataGridTextColumn
                                 Header="{DynamicResource IrVrMeasure}"
                                 Binding="{Binding Measurement,Mode=OneWay}"
+                                CellStyle="{StaticResource IrVrPointEditCell}"
                                 Width="*"
                                 MinWidth="77"
                                 ElementStyle="{StaticResource MeteringCellText}" />
                             <DataGridTextColumn
                                 Header="{DynamicResource IrVrSetpoint}"
                                 Binding="{Binding Setpoint,Mode=OneWay}"
+                                CellStyle="{StaticResource IrVrPointEditCell}"
                                 Width="1.2*"
                                 MinWidth="96"
                                 ElementStyle="{StaticResource MeteringCellText}" />

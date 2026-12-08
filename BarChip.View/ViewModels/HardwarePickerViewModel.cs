@@ -73,7 +73,7 @@ public sealed class HardwarePickerViewModel : BindableBase, IDisposable
       try
       {
          var options = new List<HardwareReferenceViewModel> { Choices.First(option => option.Id is null) };
-         foreach (var info in _hardware.Devices.Where(info => info.Kind == _kind))
+         foreach (var info in _hardware.StationDevices.Where(info => info.Kind == _kind))
          {
             var option = Choices.FirstOrDefault(item => item.Id == info.Id) ?? new HardwareReferenceViewModel(info.Id, _kind);
             option.Update(info, _hardware.GetRuntime(info.Id));

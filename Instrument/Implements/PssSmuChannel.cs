@@ -2,16 +2,11 @@
 
 namespace Instrument.Implements;
 
-/// <summary>PSS 通用测量通道的基类。具体协议实现使用整数通道号。</summary>
-public abstract class PssSmuChannel : SmuChannel
+/// <summary>PSS 的物理通道身份。型号协议确认后才声明可执行的源测能力。</summary>
+public sealed class PssSmuChannel : SmuChannel
 {
-    public int ChannelIndex { get; }
-
-    protected PssSmuChannel(PssSourceMeterBase instrument, int channelIndex)
-        : base(instrument, FormattableString.Invariant($"ch{channelIndex}"),
-            channelIndex.ToString(CultureInfo.InvariantCulture))
-    {
-        // 字符串由基类用于注册和结果标识；设备指令使用原始整数。
-        ChannelIndex = channelIndex;
-    }
+    /// <summary>登记通道物理号。内部标识只用于注册表去重，不发送给仪器。</summary>
+    internal PssSmuChannel(PssSourceMeterBase instrument, int physicalNumber)
+        : base(instrument, physicalNumber, physicalNumber.ToString(CultureInfo.InvariantCulture),
+            FormattableString.Invariant($"physical:{physicalNumber}")) { }
 }

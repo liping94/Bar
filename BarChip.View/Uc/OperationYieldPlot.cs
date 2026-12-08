@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using BarChip.View.Services.Plots;
 using ScottPlot;
 using ScottPlot.WPF;
 using Colors = ScottPlot.Colors;
@@ -112,6 +113,7 @@ public sealed class OperationYieldPlot : ContentControl
       plot.FigureBackground.Color = plot.DataBackground.Color = Colors.Transparent;
       plot.Axes.Color(Color(AxisBrush));
       plot.Axes.Frameless(false);
+      PlotTypography.Apply(plot);
       plot.Layout.Default();
       plot.Grid.IsVisible = true;
       plot.Grid.MajorLineColor = Color(AxisBrush).WithAlpha(.12);
@@ -122,6 +124,7 @@ public sealed class OperationYieldPlot : ContentControl
       });
       bars.ValueLabelStyle.ForeColor = Color(AxisBrush);
       bars.ValueLabelStyle.FontSize = 14;
+      bars.ValueLabelStyle.FontName = PlotTypography.FontName;
       plot.Axes.Bottom.SetTicks(new double[] { 0, 1 }, new[] { "OK", "NG" });
       plot.Axes.SetLimits(-.7, 1.7, 0, Math.Max(OkCount, NgCount) * 1.25);
       _plot.Refresh(); DrawCount++;

@@ -42,6 +42,67 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <DataTemplate
+        x:Key="Dmm7512Connections"
+        DataType="{x:Type vm:HardwareItemViewModel}">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock
+                        Text="{DynamicResource UiDmmModule1IpAddress}"
+                        Style="{StaticResource HardwareLabel}" />
+                    <TextBox
+                        Text="{Binding Connection.IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock
+                        Text="{DynamicResource UiDmmModule2IpAddress}"
+                        Style="{StaticResource HardwareLabel}" />
+                    <TextBox
+                        Text="{Binding Draft.Dmm7512Module2IpAddress,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Margin="0,16,0,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Draft.ConnectionMode}" Value="{x:Static models:HardwareConnectionMode.Lan}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock
+                    Text="{DynamicResource UiPort}"
+                    Style="{StaticResource HardwareLabel}" />
+                <TextBox
+                    Text="{Binding Draft.Lan.Port,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+            </StackPanel>
+            <StackPanel Margin="0,16,0,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Draft.ConnectionMode}" Value="{x:Static models:HardwareConnectionMode.Vxi11}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock
+                    Text="{DynamicResource UiInstrumentName}"
+                    Style="{StaticResource HardwareLabel}" />
+                <TextBox
+                    Text="{Binding Draft.Vxi.InstrumentName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type models:LanHardwareSettings}">
         <Grid>
             <Grid.ColumnDefinitions>

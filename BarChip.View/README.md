@@ -23,6 +23,8 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 ## 核心实现入口
 
+全局界面字体在 [Fonts.xaml](../BarChip.Share/Styles/Fonts.xaml) 的 `UiFontFamily` 维护。更换字体时修改这一个资源，重新构建并启动客户端。可直接填写已安装的字体族名。需要随应用打包时，将 TTF 或 OTF 放入 `BarChip.Share/Fonts/字体目录`，并参照默认值填写资源 URI 和字体族名。默认 MiSans 包含 Regular 和 Semibold，WPF 标准字重分别匹配这两个字形。应用窗口通过共有样式继承该字体，图表和参数预览也读取同一配置。脚本代码、CSV 模板和日志的对齐场景使用专用等宽字体。
+
 生产页底部的 [测试记录列设置](测试记录列设置说明.md) 说明公共列、工位单值和测点候选、合格着色、同轮跨工位行对比和新增结果字段的接入方式。
 
 生产页的「今日良率」入口位于 [OperationView.xaml](Views/OperationView.xaml) 的工具栏中。`YieldToggle` 是 `ToggleButton`，`YieldPopup` 紧跟在它下面，两者双向绑定到 `OperationViewModel.IsYieldOpen`。打开时查询当日统计，再点按钮、点击弹层外、按 Esc 或离开生产页会收起弹层。`PopupAnchor.FollowPlacementTarget` 在窗口移动或工具栏重排时保持弹层对齐按钮。
@@ -57,7 +59,11 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 `AppContext` 协调型号切换、统一保存及草稿恢复。设备目录变化通过 `SourceRangeSynchronizationService` 同步所有工位的档位引用，即使对应条件页面尚未打开也会同步。
 
-「测试参数」工位列表上方的「公共参数」用于编辑当前计划共用的 Chip 与 Bar 规格、定位与打点、电压判定与 LIV 恒流检查。首颗识别偏移以像素为单位。点击工位可返回工位条件。「保存全部」保存当前计划；NG 打点和 LIV 恒流检查关闭时仍保留各自的数值。
+「测试参数」左侧用分割线区分公共参数和工位参数。各入口带有对应图标，当前项用高亮、强调线和加粗文字标识。工位页顶部横向显示工位卡片和搜索框，卡片包含工位名称、前缀与索引。公共参数页的工作区直接显示公共表单。点击任意工位子页，会直接打开上次使用工位的该子页；上次的工位已停用或移除时，使用当前计划中的首个启用工位。点击工位卡片时保留当前子页。LIV 的扫描与时序预览在「LD 加电条件」卡片内展开。
+
+`TestSettingViewModel` 维护菜单、工位、子页和保存状态。`ConditionBaseView` 提供共享工位栏，`ConditionBaseViewModel` 通过 Prism 子区域加载指定视图。公共参数由外层区域直接加载，两类视图共享保存按钮模板。扩展工位子页时在 `ApplicationPermissions` 与条件导航模块中登记，并在 `Resources/Styles/Navigation.xaml` 配置菜单图标。
+
+「公共参数」用于编辑当前计划共用的 Chip 与 Bar 规格、定位与打点、电压判定与 LIV 恒流检查。首颗识别偏移以像素为单位。「保存全部」保存当前计划。NG 打点和 LIV 恒流检查关闭时仍保留各自的数值。
 
 `ProcessCondition.CommonTestSettings` 持有计划级字段。每根 Bar 的 Chip 数沿用当前料盒规格 `ChipsPerBar`，保存后运行页按新颗数刷新料盒布局。复制计划时可单独选「公共参数」，料盒规格随「运行默认值」复制。扩展字段时同步更新 `CommonTestSettings`、公共参数页绑定和中英文资源，字段提示与保存共用模型校验。Action 的读取方式见[运行参数接入说明](../BarChip.Flow/运行参数接入说明.md#读取公共参数)。
 
@@ -111,6 +117,14 @@ LIV、EA 和 SOA 共用条件页签。标签默认按列表位置显示 `LIV 1`�
 
 设计时数据上下文使用实际 ViewModel 类型及 `IsDesignTimeCreatable=False`。这提供绑定类型提示，不自动建立硬件连接或读取正式配置。XAML 元素、属性分行，业务资源组织见 [资源说明](Resources/README.md)。
 
+## 对象复制与映射
+
+界面层的同类型全量复制统一通过构造函数注入的 `IMapper` 完成，映射集中在 `Profiles/MappingProfile.cs`。光谱点编辑、工位草稿、账号改密副本和运行图表按约定复制属性；新增同名字段无需再添加逐属性赋值。启动注册时执行 `AssertConfigurationIsValid()`，新增映射后应验证配置。
+
+工位映射创建独立的设备绑定和通道分配列表，并在回写现有对象时通过属性 setter 发出通知，保留原对象上的绑定和事件订阅。列表中的不可变记录可以共享。图表复制共享采集曲线和配置服务，独立复制曲线配置快照，视口使用新实例。新增可变引用字段时，要明确是否需要独立映射，不能仅凭同名字段默认判断为深复制。
+
+底层配置沿用 `DataSnapshot.Copy`：流程节点、连线和参数字典递归复制，EA 点复制后只覆盖指定的 `PointId`；CSV 字段编译复制完整绑定后只调整格式。只更新部分业务字段、类型切换和不同模型之间的投影继续明确表达更新范围。
+
 ## 国际化与长文本
 
 首页、测试参数、工位、硬件、流程、图表、CSV、账号和权限界面统一沿用 `BarChip.Language` 的中英文资源。静态文案使用 `DynamicResource`，绑定格式使用 `loc:Format`，固定选项使用 `loc:Display` 或共享选项模板。详细维护规则见 [Language 说明](../BarChip.Language/README.md)。
@@ -130,6 +144,7 @@ LIV、EA 和 SOA 共用条件页签。标签默认按列表位置显示 `LIV 1`�
 - [字段接入实例](../PROJECT_GUIDE.md#10-新增字段与测量点)对应结果属性在模板、分档和合格性判断的实际目录入口。
 - [日志查询使用说明](日志查询使用说明.md)介绍独立主导航、权限配置、异常排查、生产追溯、导入及 CSV 导出。
 - [计量点工作台](计量点工作台说明.md)说明类别列表、点位编辑浮层和执行顺序维护。
+- [测试参数布局原型](Prototype/TestParameters/README.md)可离线查看公共参数和 10 个工位子页，演练表单、点位、规则及曲线预览。
 - [IRVR 测试条件](IRVR测试条件说明.md)说明双扫描配置、定点列表和型号保存。
 - [SOA 测试条件](SOA测试条件说明.md)说明扫描预览、行内编辑、工位保存和量程来源。
 - [ViewModel 目录整理](ViewModel目录整理说明.md)：职责判断、类型去向、命名及 XAML 引用维护。
@@ -145,6 +160,8 @@ LIV、EA 和 SOA 共用条件页签。标签默认按列表位置显示 `LIV 1`�
 - [模板字段与数据填充](模板字段与数据填充说明.md)介绍三栏工作台、字段拖放、逐列取值和表头配置、模拟预览及版本 7 模板维护。[HTML 原型](Prototype/CsvTemplate/README.md)可直接打开对照。
 
 从根目录执行 `dotnet build BarChip.View/BarChip.View.csproj`；界面修改后在开发环境中人工检查绑定、交互、主题和语言。脚本网页改动才需要进入 `FlowEditorWeb` 执行 `npm ci`、`npm run build`。
+
+图表叠层的显示状态通过 ChartOverlayVisibilityConverter 读取标题、绘图错误和采集错误，避免在样式触发器中跨命名范围引用模板元素。HandyControl 取色器的 SelectedBrush 只接受 SolidColorBrush，直接绑定的颜色草稿属性应保持该类型。
 
 ### 登录密码输入与规则
 
@@ -163,3 +180,5 @@ EA 条件页按工位和条件组管理扫描、共用采集条件、SOA 偏置�
 `EaCondition.Points` 保存有序的 `EaPointCondition`。定点只配置电压，反查允许选择扫描首个、末个或唯一交点，新增反查点默认要求唯一。消光比、扣除杂光和相对衰减通过稳定的 `PointId` 引用前光功率点。改名和排序保留身份，被引用的功率点须先解除引用才可删除或更换类型。分类筛选无结果时显示共享空态插图。引用字段无候选项时提示在实测定点中添加前光功率点。
 
 点位类型和编辑字段在 `ViewModels/EaPointEditor.cs`，列表命令在 `ViewModels/EaPointListViewModel.cs`，编辑字段模板在 `Resources/Templates/EaPoints.xaml`。表格、筛选标签和右侧属性栏复用 `Resources/Styles/Metering.xaml`。EaRs、EaDex 可保存电压并显示「待接入」，配置模型始终将两类点保存为停用。接入实测时先确认公式、采样条件和结果单位，再登记测量结果及分档来源。当前 `builtin.ea` 仍是待实现的采集入口。
+
+光谱点 EA 偏置由 `SpectralEaBiasMode` 选择关闭、电压或电流，模式互斥。编辑弹窗参照 SOA 联动偏置，标签、模式、数值和单位在同一行显示；数值框常驻，关闭时禁用。`SpectralPointEditorDialogViewModel` 按模式读写独立的电压、电流字段，切换模式保留原值。测试点行双击和编辑按钮均调用 `EditPointCommand`，使用同一个独立草稿弹窗；单击仍只选择，双击表头、空白区或行内按钮不会额外打开编辑。行双击通过 `Uc/DataGridRowDoubleClick.cs` 附加行为转发，不在视图后台写业务逻辑。光谱 Action 从当前运行点读取完整的 `SpectralPointCondition`，接入实测加电时应按 `EaBiasMode` 选择对应设定值。

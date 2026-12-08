@@ -90,17 +90,10 @@
         <Setter Property="Margin" Value="0,18,0,8"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" x:Key="AccountDialogError" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+    <Style BasedOn="{StaticResource InlineValidationSlot}" x:Key="AccountDialogError" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="0,6,0,0"/>
         <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
-        <Style.Triggers>
-            <Trigger Property="Text" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
     <Style x:Key="AccountDialogDialogButton" TargetType="Button">
         <Setter Property="MinHeight" Value="40"/>

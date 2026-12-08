@@ -81,8 +81,6 @@ public class ResultItem
    [DataField("FileTime", "文件时间", CsvHeader = "FileTime")]
    public DateTime? FileTime { get; set; }
 
-
-
    /// <summary>
    /// 光谱点。
    /// </summary>

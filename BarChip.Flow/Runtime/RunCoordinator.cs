@@ -5,7 +5,7 @@ public sealed class RunCoordinator
 {
     public static RunCoordinator Shared { get; } = new();
     private readonly object _sync = new();
-    private readonly HashSet<Registration> _runs = new();
+    private readonly HashSet<Registration> _runs = [];
     private bool _stopping;
     public event EventHandler<EventArgs>? ActivityChanged;
     public bool HasActiveRuns { get { lock (_sync) return _runs.Count != 0; } }
@@ -28,7 +28,7 @@ public sealed class RunCoordinator
     public async Task StopAsync()
     {
         Registration[] runs;
-        lock (_sync) { _stopping = true; runs = _runs.ToArray(); }
+        lock (_sync) { _stopping = true; runs = [.. _runs]; }
         var errors = new List<Exception>();
         foreach (var run in runs)
             try { run.Stop(); } catch (Exception ex) { errors.Add(ex); }

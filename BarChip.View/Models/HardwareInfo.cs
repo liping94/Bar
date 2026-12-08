@@ -3,12 +3,14 @@ using System.ComponentModel;
 using System.IO.Ports;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using Instrument.Implements;
 using Newtonsoft.Json;
 using Prism.Mvvm;
 
 namespace BarChip.View.Models;
 
-public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2, OpticalSwitch = 3, ElectricalSwitch = 4 }
+public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2, OpticalSwitch = 3, ElectricalSwitch = 4, DigitalMultimeter = 5 }
 public enum HardwareConnectionMode { Lan, Serial, Gpib, Vxi11 }
 public enum HardwareConnectionStatus { Disconnected, Connecting, Connected, Disconnecting, Failed, Reconnecting }
 
@@ -69,6 +71,24 @@ public class HardwareInfo : HardwareSettings
    /// VXI 连接配置。
    /// </summary>
    public VxiHardwareSettings Vxi { get; set; } = new();
+   /// <summary>DMM7512 第二模块地址。两个模块共享连接类型、端口或 VISA 资源名及超时设置。</summary>
+   [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+   public string? Dmm7512Module2IpAddress { get; set => SetProperty(ref field, value); }
+
+   private int? ModuleNumber { get; init; }
+
+   /// <summary>显示机箱名称和当前界面语言的模块编号。</summary>
+   internal string StationDisplayName => ModuleNumber is { } number
+      ? $"{Name} · {Language.LangService.Instance.GetValue(number == 1 ? "UiDmmModule1" : "UiDmmModule2")}"
+      : Name;
+
+   /// <summary>设备目录中的 DMM7512 机箱需要两个网络地址。</summary>
+   [JsonIgnore]
+   public bool HasTwoNetworkModules => ModuleNumber is null && Kind == HardwareKind.DigitalMultimeter
+      && string.Equals(ModelId, KeithleyDmm7512Module.ModelId, StringComparison.OrdinalIgnoreCase);
+
+   /// <summary>首个模块地址变化时重新校验第二模块是否用了同一 IP。</summary>
+   internal void RefreshModuleAddressValidation() => RaisePropertyChanged(nameof(Dmm7512Module2IpAddress));
 
    /// <summary>
    /// 通信连接。
@@ -86,12 +106,62 @@ public class HardwareInfo : HardwareSettings
    /// 连接端点。
    /// </summary>
    [JsonIgnore]
-   public string Endpoint => ConnectionMode switch
+   public string Endpoint => HasTwoNetworkModules
+      ? $"{SingleEndpoint} · {FormatNetworkEndpoint(Dmm7512Module2IpAddress ?? "")}"
+      : SingleEndpoint;
+
+   private string SingleEndpoint => ConnectionMode switch
    {
       HardwareConnectionMode.Serial => $"{Serial.PortName} · {Serial.BaudRate} bps",
       HardwareConnectionMode.Gpib => $"GPIB{Gpib.Board}::{Gpib.Address}::INSTR",
       HardwareConnectionMode.Vxi11 => $"TCPIP0::{Vxi.IpAddress}::{Vxi.InstrumentName}::INSTR",
       _ => $"{Lan.IpAddress}:{Lan.Port}"
+   };
+
+   private string FormatNetworkEndpoint(string address) => ConnectionMode == HardwareConnectionMode.Vxi11
+      ? $"TCPIP0::{address}::{Vxi.InstrumentName}::INSTR"
+      : $"{address}:{Lan.Port}";
+
+   /// <summary>将机箱配置展开成两个工位可单独绑定的会话端点。模块标识由机箱 ID 和模块号确定。</summary>
+   internal IEnumerable<HardwareInfo> StationEndpoints()
+   {
+      if (!HasTwoNetworkModules)
+      {
+         yield return this;
+         yield break;
+      }
+
+      yield return ModuleEndpoint(1, ActiveNetworkAddress);
+      yield return ModuleEndpoint(2, Dmm7512Module2IpAddress ?? "");
+   }
+
+   /// <summary>取得机箱对应的会话 ID，供机箱整体连接、断开和工位引用检查使用。</summary>
+   internal Guid[] StationEndpointIds() => HasTwoNetworkModules
+      ? [ModuleId(1), ModuleId(2)]
+      : [Id];
+
+   private string ActiveNetworkAddress => ConnectionMode == HardwareConnectionMode.Vxi11 ? Vxi.IpAddress : Lan.IpAddress;
+
+   private Guid ModuleId(byte number)
+   {
+      Span<byte> key = stackalloc byte[17];
+      Id.TryWriteBytes(key);
+      key[16] = number;
+      return new Guid(SHA256.HashData(key).AsSpan(0, 16));
+   }
+
+   private HardwareInfo ModuleEndpoint(byte number, string address) => new()
+   {
+      Id = ModuleId(number),
+      ModuleNumber = number,
+      Kind = Kind,
+      Name = Name,
+      Model = Model,
+      ModelId = ModelId,
+      ConnectionMode = ConnectionMode,
+      Timeout = Timeout,
+      Lan = new() { IpAddress = address, Port = Lan.Port },
+      Vxi = new() { IpAddress = address, InstrumentName = Vxi.InstrumentName }
    };
 
    /// <summary>
@@ -111,7 +181,7 @@ public class HardwareInfo : HardwareSettings
    /// <returns>首个无效配置的说明；通过验证时为空文本。</returns>
    public override string Validate()
    {
-      var errors = new[] { this[nameof(Name)], this[nameof(Model)], this[nameof(Timeout)] };
+      var errors = new[] { this[nameof(Name)], this[nameof(Model)], this[nameof(Timeout)], this[nameof(Dmm7512Module2IpAddress)] };
       if (!Enum.IsDefined(typeof(HardwareKind), Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), ConnectionMode))
          return Language.LangService.Instance.GetValue("UiInvalidDeviceOrConnectionType");
       var connectionError = HardwareConnectionRules.Validate(this);
@@ -137,6 +207,12 @@ public class HardwareInfo : HardwareSettings
       nameof(Name) when string.IsNullOrWhiteSpace(Name) => Language.LangService.Instance.GetValue("UiEnterADeviceName"),
       nameof(Model) when string.IsNullOrWhiteSpace(Model) => Language.LangService.Instance.GetValue("UiEnterADeviceModel"),
       nameof(Timeout) when !InRange(Timeout, 1, 600000) => Language.LangService.Instance.GetValue("UiCommunicationTimeoutMustBe1600000Ms"),
+      nameof(Dmm7512Module2IpAddress) when HasTwoNetworkModules && !IsIp(Dmm7512Module2IpAddress) =>
+         Language.LangService.Instance.GetValue("UiEnterAValidIPv4Address"),
+      nameof(Dmm7512Module2IpAddress) when HasTwoNetworkModules
+         && IPAddress.TryParse(ActiveNetworkAddress, out var first)
+         && IPAddress.TryParse(Dmm7512Module2IpAddress, out var second) && first.Equals(second) =>
+         Language.LangService.Instance.GetValue("UiDmmModuleAddressesMustDiffer"),
       nameof(ConnectionMode) => HardwareConnectionRules.Validate(this),
       _ => ""
    };
@@ -342,6 +418,7 @@ public static class HardwareLabels
       HardwareKind.MotionController => Language.LangService.Instance.GetValue("UiMotionControl"),
       HardwareKind.OpticalSwitch => Language.LangService.Instance.GetValue("UiOpticalSwitch"),
       HardwareKind.ElectricalSwitch => Language.LangService.Instance.GetValue("UiElectricalSwitch"),
+      HardwareKind.DigitalMultimeter => Language.LangService.Instance.GetValue("UiDigitalMultimeter"),
       _ => Language.LangService.Instance.GetValue("UiUnknownDevice")
    };
 }

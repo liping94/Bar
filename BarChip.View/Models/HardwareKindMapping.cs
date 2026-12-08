@@ -11,6 +11,7 @@ internal static class HardwareKindMapping
         HardwareKind.MotionController => StationDeviceKinds.MotionController,
         HardwareKind.OpticalSwitch => StationDeviceKinds.OpticalSwitch,
         HardwareKind.ElectricalSwitch => StationDeviceKinds.ElectricalSwitch,
+        HardwareKind.DigitalMultimeter => StationDeviceKinds.DigitalMultimeter,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "无效的设备类别。")
     };
 
@@ -21,9 +22,11 @@ internal static class HardwareKindMapping
         StationDeviceKinds.MotionController => HardwareKind.MotionController,
         StationDeviceKinds.OpticalSwitch => HardwareKind.OpticalSwitch,
         StationDeviceKinds.ElectricalSwitch => HardwareKind.ElectricalSwitch,
+        StationDeviceKinds.DigitalMultimeter => HardwareKind.DigitalMultimeter,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "无效的设备类别。")
     };
 
     public static bool UsesModelCatalog(this HardwareKind kind)
-        => kind is HardwareKind.SourceMeter or HardwareKind.Spectrometer or HardwareKind.OpticalSwitch or HardwareKind.ElectricalSwitch;
+        => kind is HardwareKind.SourceMeter or HardwareKind.Spectrometer or HardwareKind.OpticalSwitch
+            or HardwareKind.ElectricalSwitch or HardwareKind.DigitalMultimeter;
 }

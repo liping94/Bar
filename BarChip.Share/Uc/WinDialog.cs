@@ -98,6 +98,7 @@ namespace BarChip.Share.Uc
                 ResizeMode = ResizeMode.NoResize,
                 Title = info.Title ?? ""
             };
+            dialog.SetResourceReference(FontFamilyProperty, "UiFontFamily");
             hostCall?.Invoke(dialog);
 
             // --- 背景与边框 ---

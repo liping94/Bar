@@ -13,7 +13,9 @@ public enum StationDeviceKinds
     Spectrometer = 2,
     MotionController = 4,
     OpticalSwitch = 8,
-    ElectricalSwitch = 16
+    ElectricalSwitch = 16,
+    /// <summary>支持直流测量或外部触发采集的数字万用表。</summary>
+    DigitalMultimeter = 32
 }
 
 /// <summary>
@@ -84,6 +86,9 @@ public interface IStationDevicesLease : IDisposable
 
     /// <summary>获取已按指定 Key 申请的电开关。</summary>
     IElectricalSwitch GetElectricalSwitch(string key);
+
+    /// <summary>获取已按指定 Key 申请的数字万用表。</summary>
+    IDigitalMultimeter GetDigitalMultimeter(string key);
    /// <summary>
    /// 源表对象
    /// </summary>

@@ -15,9 +15,8 @@
     security:PermissionGate.Code="Test.Parameters"
     Background="{DynamicResource AppBackgroundBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
-    FontFamily="Microsoft YaHei UI"
-    FontSize="13"
-    SizeChanged="ViewSizeChanged">
+    FontFamily="{DynamicResource UiFontFamily}"
+    FontSize="13">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -49,159 +48,70 @@
                 Command="{Binding LoadedCommand}" />
         </hc:EventTrigger>
     </hc:Interaction.Triggers>
-    <Grid
-        x:Name="ParameterWorkspace"
-        Margin="16,8,16,12">
-        <Grid.RowDefinitions>
-            <RowDefinition
-                Height="44" />
-            <RowDefinition
-                Height="*" />
-        </Grid.RowDefinitions>
+    <Grid Margin="16,8,16,12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition
-                x:Name="StationColumn"
-                Width="224" />
-            <ColumnDefinition
-                x:Name="StationGap"
-                Width="16" />
-            <ColumnDefinition
-                Width="*" />
+            <ColumnDefinition Width="168" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <TextBlock
-            Text="{DynamicResource HpParams}"
-            FontSize="18"
-            FontWeight="SemiBold"
-            VerticalAlignment="Center" />
-        <Grid
-            x:Name="SaveBar"
-            Grid.Column="2"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center">
-            <Grid
-                Visibility="{Binding HasParameterContent,Converter={StaticResource StationHardwareVisibility}}">
-                <Button
-                    x:Name="SaveParametersButton"
-                    Height="34"
-                    Width="104"
-                    FontSize="13"
-                    Content="{DynamicResource UiSaveAll}"
-                    ToolTip="{DynamicResource UiSaveAllTestParametersAndStationSettings}"
-                    Command="{Binding SaveDataCommand}"
-                    Style="{StaticResource StationPrimaryAction}" />
-                <TextBlock
-                    x:Name="UnsavedMarker"
-                    Text="*"
-                    Foreground="{DynamicResource WarningBrush}"
-                    FontSize="20"
-                    FontWeight="SemiBold"
-                    Margin="0,-7,-3,0"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    IsHitTestVisible="False"
-                    Visibility="{Binding HasStationChanges,Converter={StaticResource StationHardwareVisibility}}" />
-            </Grid>
-        </Grid>
         <Border
-            x:Name="StationPanel"
-            Grid.Row="1"
             Background="{DynamicResource SurfaceBrush}"
             CornerRadius="4"
-            Padding="12">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
-                        Height="Auto" />
-                    <RowDefinition
-                        Height="*" />
-                </Grid.RowDefinitions>
-                <RadioButton HorizontalContentAlignment="Center"
-                    security:PermissionGate.Code="Test.Parameters.Common"
-                    Height="40"
-                    Margin="0,0,0,16"
-                    Padding="12,0"
-                    FontWeight="SemiBold"
-                    GroupName="CommonTestSettings"
-                    Content="{DynamicResource TsvMenuOther}"
-                    IsChecked="{Binding IsCommonParametersSelected, Mode=OneWay}"
-                    Command="{Binding OpenCommonParametersCommand}"
-                    Style="{StaticResource TestSettingRadioButtonStyle}" />
-                <Grid
-                    security:PermissionGate.Code="Test.Parameters.Station"
-                    Grid.Row="1"
-                    Margin="4,0,2,10">
-                    <StackPanel
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center">
-                        <TextBlock
-                            Text="{DynamicResource UiStations}"
-                            FontSize="14"
-                            FontWeight="SemiBold"
-                            MaxWidth="240" />
-                        <TextBlock
-                            Text="{Binding ParameterStations.Count}"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            FontSize="11"
-                            MaxWidth="240" />
-                    </StackPanel>
-                </Grid>
-                <Grid
-                    security:PermissionGate.Code="Test.Parameters.Station"
-                    Grid.Row="2"
-                    Margin="0,0,0,12">
-                    <TextBox
-                        x:Name="StationSearch"
-                        ToolTip="{DynamicResource UiSearchStations}"
-                        Style="{StaticResource StationTextInput}" />
-                    <TextBlock
-                        Text="{DynamicResource UiSearchStations}"
-                        Foreground="{DynamicResource TextSecondaryBrush}"
-                        FontSize="12"
-                        Margin="10,0"
-                        VerticalAlignment="Center"
-                        IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <StaticResource
-                                ResourceKey="TestSettingTextTextBlockStyle" />
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
+            Padding="6">
+            <DockPanel>
+                <StackPanel
+                    DockPanel.Dock="Top"
+                    security:PermissionGate.Code="Test.Parameters.Common">
+                    <RadioButton
+                        GroupName="CommonTestSettings"
+                        Content="{Binding CommonParameterPage}"
+                        ContentTemplate="{StaticResource ParameterNavigationLabel}"
+                        IsChecked="{Binding IsCommonParametersSelected,Mode=OneWay}"
+                        Command="{Binding OpenCommonParametersCommand}"
+                        Style="{StaticResource CommonParameterNavItem}" />
+                    <Separator>
+                        <Separator.Style>
+                            <Style
+                                TargetType="Separator"
+                                BasedOn="{StaticResource ParameterNavigationDivider}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.IsEmpty,ElementName=StationParameterMenu}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Separator.Style>
+                    </Separator>
+                </StackPanel>
                 <ListBox
-                    x:Name="StationList"
-                    security:PermissionGate.Code="Test.Parameters.Station"
-                    Grid.Row="3"
+                    x:Name="StationParameterMenu"
                     Background="Transparent"
-                    SelectionMode="Single"
-                    SelectedItem="{Binding ParameterStation,Mode=TwoWay}"
-                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    d:ItemsSource="{d:SampleData ItemCount=2}"
                     BorderThickness="0"
                     Padding="0"
-                    behaviors:ListEmptyState.Show="True"
-                    ItemsSource="{Binding ParameterStations}">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel
-                                Orientation="Vertical" />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemContainerStyle>
-                        <StaticResource
-                            ResourceKey="TestSettingStationListListBoxItemStyle" />
-                    </ListBox.ItemContainerStyle>
-                </ListBox>
-            </Grid>
+                    ItemsSource="{Binding StationParameterPages}"
+                    SelectedItem="{Binding SelectedStationPage,Mode=TwoWay}"
+                    IsEnabled="{Binding CanSelectStationPage}"
+                    ItemTemplate="{StaticResource ParameterNavigationLabel}"
+                    ItemContainerStyle="{StaticResource ConditionPageNavItem}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    behaviors:ListSelection.ScrollIntoView="True" />
+            </DockPanel>
         </Border>
-        <ContentControl
-            x:Name="ParameterContent"
-            Grid.Row="1"
-            Grid.Column="2"
-            prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}" />
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <ContentControl
+                Margin="0,5,0,6"
+                HorizontalAlignment="Right"
+                Content="{Binding}"
+                ContentTemplate="{StaticResource ParameterSaveAction}"
+                Visibility="{Binding IsCommonParametersSelected,Converter={StaticResource StationHardwareVisibility}}" />
+            <ContentControl
+                Grid.Row="1"
+                prism:RegionManager.RegionName="{x:Static constant:RegionConstant.TestSettingContentRegion}" />
+        </Grid>
     </Grid>
 </UserControl>

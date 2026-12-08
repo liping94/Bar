@@ -11,7 +11,7 @@
              xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
              xmlns:constant="clr-namespace:BarChip.View.Constant" x:Class="BarChip.View.Views.StationConfigurationView"
              security:PermissionGate.Code="Test.StationConfiguration" Background="{DynamicResource AppBackgroundBrush}"
-             Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Microsoft YaHei UI" FontSize="13" SizeChanged="ViewSizeChanged">
+             Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{DynamicResource UiFontFamily}" FontSize="13" SizeChanged="ViewSizeChanged">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

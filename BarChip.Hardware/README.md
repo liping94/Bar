@@ -12,7 +12,9 @@
 
 具体驱动在构造函数中直接创建通道，传入父仪器、通道名称和协议地址，`ChannelCount` 就是实际创建的通道数。模式和参数限制由具体通道在 `Configure` 时直接校验；无需规格对象、静态 `Model` 或额外提供器。通道运行状态及访问检查集中在 `SourceMeter`，固定直流通道可以并存，脉冲与扫描保持整机独占。
 
-自动注册表示已有驱动创建和原始命令入口，不代表通道及测量协议已经完成。PSS 三个型号目前可通过 `source.Execute(command)` / `source.Query(queryCommand)` 收发指令，命令须按设备手册填写 ch 地址。三个型号共用系列基类，当前未创建通道，`ChannelCount` 为 0，只表示驱动实现数量，不能据此推断物理通道数。
+内置源表包括 Keithley 2601B、2601B-PULSE、2602B 和普赛斯 SM13041/42/43。PSS 通过 `Channel(1)` 到 `Channel(4)` 提供物理通道身份，具体测量指令待对应型号的编程手册。DMM6500 和 DMM7512 注册在数字万用表目录。DMM7512 每个独立 IP 模块绑定一个工位 Key，可将任一或两个模块与源表放入同一个设备请求数组，再通过 `GetDigitalMultimeter(key)` 获取。
+
+DMM7512 在硬件目录中保存为一台设备。硬件服务按机箱 ID 和模块号派生两个稳定的工位设备 ID，修改 IP 或设备名称时工位绑定仍有效。两条通信会话全部打开成功后，运行时才一并接管。关闭机箱前会检查两个模块的占用状态，任一模块仍有租约时保留全部会话。
 
 源表工厂按型号稳定 ID 注册。`Attach(device, connection, connectionMode)` 接管已打开的会话及实际接口，`HardwareDriverContext` 将这些信息交给工厂。内置源表通过内部 `BorrowedInstrumentOption` 复用 `BorrowedCommunication`，与直接传 `LanOption` / `SerialOption` / `VisaOption` 使用同一个配置构造入口。创建驱动不会再次打开设备，释放驱动不会关闭共享会话；断开连接时由运行时统一释放底层资源。
 
@@ -22,7 +24,7 @@
 
 动作应在一次 `AcquireAsync` 中声明本次需要的设备，并在 `using` / `finally` 中释放租约。连接失败、驱动缺失、设备不存在或已被占用应明确报告，不应偷偷替换为模拟设备。真实测试算法由动作与仪器驱动实现，硬件运行时只协调访问。
 
-租约仍以整台设备为单位。通道配置统一使用 `SmuConfiguration`，按 `Configure → Start → ReadResult → Stop` 执行，停止输出和结果消费应在归还租约前完成。扫描和脉冲占用仪器共享触发资源，公开原始命令也受运行占用保护。`IsOutputOffConfirmed=false` 表示不能确认已关闭输出，断线不能替代设备确认。业务层可使用 `SourceMeterMeasurements.Measure` 组合测量及清理，详见 [Instrument](../Instrument/README.md)。
+租约以整台设备为单位。源表用途映射到设备绑定和从 1 开始的物理通道号，驱动通过 `ISourceMeter.Channel(int)` 解析通道。Action 通过通道能力接口操作，在归还租约前完成采样和关断确认。扫描和脉冲占用仪器共享触发资源。关闭状态以仪器读回为准。业务层可使用 `SourceMeterMeasurements.Measure` 组合测量及清理，详见 [Instrument](../Instrument/README.md#源表通道能力)。
 
 界面配置及档位引用检查在 `BarChip.View/Services/Devices/HardwareService.cs` 和相关同步服务中。接口见[硬件抽象](../BarChip.Hardware.Abstractions/README.md)，通信基类见[硬件基础层](../BarChip.Hardware.Core/README.md)，业务调用见[Action 设备接入](../PROJECT_GUIDE.md#122-从工位取得真实仪表)。
 

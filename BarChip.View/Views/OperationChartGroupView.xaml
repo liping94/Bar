@@ -73,21 +73,20 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border
-                    Margin="0,0,6,0">
-                    <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource OperationChartBadge}">
-                            <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Visibility, ElementName=ChartLabel}" Value="Collapsed" />
-                                        <Condition Binding="{Binding Visibility, ElementName=PlotWarning}" Value="Collapsed" />
-                                        <Condition Binding="{Binding Visibility, ElementName=AcquisitionWarning}" Value="Collapsed" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </MultiDataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
+                    Margin="0,0,6,0"
+                    Style="{StaticResource OperationChartBadge}">
+                    <Border.Visibility>
+                        <MultiBinding Converter="{StaticResource ChartOverlayVisibility}">
+                            <Binding Path="Title" />
+                            <Binding
+                                Path="(uc:OperationLayout.HasChartLaneSelector)"
+                                RelativeSource="{RelativeSource Self}" />
+                            <Binding
+                                Path="ErrorText"
+                                ElementName="GroupPlot" />
+                            <Binding Path="SelectedChart.AcquisitionError" />
+                        </MultiBinding>
+                    </Border.Visibility>
                     <DockPanel>
                         <TextBlock
                             x:Name="PlotWarning"

@@ -11,7 +11,7 @@
     x:Class="BarChip.View.Views.TemperatureCalibrationView"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:TemperatureCalibrationViewModel, IsDesignTimeCreatable=False}"
-    FontFamily="Microsoft YaHei UI"
+    FontFamily="{DynamicResource UiFontFamily}"
     FontSize="12"
     Foreground="{DynamicResource TextPrimaryBrush}"
     Loaded="ViewLoaded"

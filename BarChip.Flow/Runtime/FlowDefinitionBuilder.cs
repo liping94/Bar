@@ -45,7 +45,7 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                     foreach (var parameter in descriptor.Parameters) parameter.Property.SetValue(inner, parameters[parameter.Key]);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
-                { throw new FlowConfigurationException(new[] { new FlowIssue($"无法准备节点“{node.Name}”，请检查配置。", node.Id) }, ex); }
+                { throw new FlowConfigurationException([new FlowIssue($"无法准备节点“{node.Name}”，请检查配置。", node.Id)], ex); }
             }
             actions[node.Id] = new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
             metadata[node.Id] = descriptor.Metadata;

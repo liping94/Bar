@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Threading;
 using BarChip.Common.Models.Conditions;
 using BarChip.Hardware.Abstractions;
 using BarChip.Language;
@@ -10,9 +10,11 @@ using BarChip.Share.Localization;
 using BarChip.View.Conditions;
 using BarChip.View.Services.Devices;
 using BarChip.View.Store;
+using BarChip.View.Views;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Controls;
 using HandyControl.Data;
+using HandyControl.Tools.Extension;
 using Instrument.Models;
 using Prism.Regions;
 using AppContext = BarChip.View.Store.AppContext;
@@ -26,7 +28,7 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
     private readonly HardwareService _hardware;
     private readonly ObservableCollection<IrVrPointViewModel> _rows = [];
     private IrVrTestType? _filter;
-    private IrVrPointViewModel? _editingPoint;
+    private IrVrPointEditorDialogViewModel? _pointEditor;
     private bool _refreshingRanges;
 
     public IrVrConditionViewModel(AppContext context, HardwareService hardware) : base(context)
@@ -53,78 +55,9 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
     public int IrCount => _rows.Count(row => row.Point.Type == IrVrTestType.Ir);
     public int VrCount => AllCount - IrCount;
 
-    public bool IsPointEditorOpen
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value) && !value) _editingPoint = null;
-        }
-    }
-    [LocalizedProperty]
-    public string PointEditorTitle => LangService.Instance.GetValue(_editingPoint is null ? "IrVrNewPoint" : "IrVrEditPoint");
-    [LocalizedProperty]
-    public string PointEditorSubmit => LangService.Instance.GetValue(_editingPoint is null ? "UiAdd" : "UiSaveChanges");
-
-    public IReadOnlyList<IrVrTestType> PointTypes { get; } = [IrVrTestType.Ir, IrVrTestType.Vr];
-    public IrVrTestType DraftType
-    {
-        get;
-        set
-        {
-            if (!SetProperty(ref field, value)) return;
-            if (_editingPoint is null) DraftName = NextName(value);
-            RaisePropertyChanged(nameof(DraftUnit));
-            RaisePropertyChanged(nameof(DraftValueLabel));
-            RaisePropertyChanged(nameof(DraftNameError));
-        }
-    }
-    public string DraftUnit => DraftType == IrVrTestType.Ir ? "V" : "μA";
-    [LocalizedProperty]
-    public string DraftValueLabel => LangService.Instance.GetValue(DraftType == IrVrTestType.Ir
-        ? "IrVrSpecifiedVoltage" : "IrVrSpecifiedCurrent");
-    public string DraftName
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-                RaisePropertyChanged(nameof(DraftNameError));
-        }
-    } = "";
-    public string DraftValue
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-                RaisePropertyChanged(nameof(DraftValueError));
-        }
-    } = "";
-    public string DraftIndex
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-                RaisePropertyChanged(nameof(DraftIndexError));
-        }
-    } = "";
-    private bool CheckDraft { get; set; }
-    private int MaxDraftIndex => _rows.Count + (_editingPoint is null ? 1 : 0);
-    [LocalizedProperty]
-    public string? DraftNameError => CheckDraft ? GetNameError(DraftType, DraftName, _editingPoint?.Point) : null;
-    [LocalizedProperty]
-    public string? DraftValueError => CheckDraft && !TryGetDraftValue(out _)
-        ? LangService.Instance.GetValue("IrVrFiniteValue") : null;
-    [LocalizedProperty]
-    public string? DraftIndexError => CheckDraft && !TryGetDraftPosition(out _)
-        ? LangService.Instance.Format("IrVrPointIndexRange", MaxDraftIndex) : null;
-
     protected override void OnStationChanged(StationCondition? station)
     {
-        IsPointEditorOpen = false;
-        NotifyDraftErrors(false);
+        CancelPointEditor();
         IrScan?.Detach();
         VrScan?.Detach();
         IrScan = null;
@@ -143,14 +76,13 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
         NotifyPointsChanged();
     }
 
-    public override void OnNavigatedFrom(NavigationContext navigationContext) => IsPointEditorOpen = false;
+    public override void OnNavigatedFrom(NavigationContext navigationContext) => CancelPointEditor();
 
     [RelayCommand]
     private void FilterPoints(IrVrTestType? type)
     {
         if (_filter == type) return;
         _filter = type;
-        IsPointEditorOpen = false;
         Points.Refresh();
         RaisePropertyChanged(nameof(ShowAll));
         RaisePropertyChanged(nameof(ShowIr));
@@ -159,50 +91,48 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
     }
 
     [RelayCommand]
-    private void OpenAdd()
+    private Task OpenAddAsync() => ShowPointEditorAsync(null);
+
+    [RelayCommand]
+    private Task EditPointAsync(IrVrPointViewModel? row)
+        => row is not null && _rows.Contains(row) ? ShowPointEditorAsync(row) : Task.CompletedTask;
+
+    /// <summary>在弹窗草稿确认后提交定点，避免把改动写入导航后的其他工位。</summary>
+    private async Task ShowPointEditorAsync(IrVrPointViewModel? row)
     {
-        if (Condition is null) return;
-        if (IsPointEditorOpen && _editingPoint is null)
+        if (Condition is not { } condition || _pointEditor is not null) return;
+        var editor = new IrVrPointEditorDialogViewModel(condition, row?.Point, row?.Index ?? _rows.Count + 1,
+            _filter ?? IrVrTestType.Ir);
+        _pointEditor = editor;
+        try
         {
-            IsPointEditorOpen = false;
-            return;
+            var dialog = new IrVrPointEditorDialogView { DataContext = editor };
+            if (await Dialog.Show(dialog, "HomePage").GetResultAsync<bool>()
+                && ReferenceEquals(_pointEditor, editor) && ReferenceEquals(Condition, condition))
+                SavePoint(condition, row, editor);
         }
-        OpenPointEditor(null);
+        finally
+        {
+            if (ReferenceEquals(_pointEditor, editor)) _pointEditor = null;
+        }
     }
 
-    [RelayCommand]
-    private void EditPoint(IrVrPointViewModel? row)
+    private void CancelPointEditor()
     {
-        if (row is not null && _rows.Contains(row)) OpenPointEditor(row);
+        var editor = _pointEditor;
+        _pointEditor = null;
+        if (editor is null) return;
+
+        // 等待弹窗进入可视树后再关闭，确保对话框正常结束等待。
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => editor.CancelCommand.Execute(null)));
     }
 
-    private void OpenPointEditor(IrVrPointViewModel? row)
+    private void SavePoint(IrVrCondition condition, IrVrPointViewModel? row, IrVrPointEditorDialogViewModel editor)
     {
-        NotifyDraftErrors(false);
-        _editingPoint = row;
-        DraftType = row?.Point.Type ?? _filter ?? IrVrTestType.Ir;
-        DraftIndex = (row?.Index ?? MaxDraftIndex).ToString(CultureInfo.CurrentCulture);
-        DraftName = row?.Name ?? NextName(DraftType);
-        DraftValue = row?.Point.Value.ToString("R", CultureInfo.CurrentCulture) ?? "";
-        RaisePropertyChanged(nameof(PointEditorTitle));
-        RaisePropertyChanged(nameof(PointEditorSubmit));
-        IsPointEditorOpen = true;
-    }
-
-    [RelayCommand]
-    private void CancelPointEdit() => IsPointEditorOpen = false;
-
-    [RelayCommand]
-    private void SavePoint()
-    {
-        if (!IsPointEditorOpen || Condition is not { } condition) return;
-        NotifyDraftErrors(true);
-        if (DraftNameError is not null || !TryGetDraftValue(out var value) || !TryGetDraftPosition(out var position)) return;
-
-        var row = _editingPoint;
+        int position = editor.Position;
         if (row is null)
         {
-            var point = new IrVrPointCondition { Type = DraftType, Name = DraftName.Trim(), Value = value };
+            var point = new IrVrPointCondition { Type = editor.Type, Name = editor.Name.Trim(), Value = editor.Setpoint };
             condition.Points.Insert(position, point);
             row = new IrVrPointViewModel(point);
             _rows.Insert(position, row);
@@ -210,19 +140,15 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
         else
         {
             var previousPosition = _rows.IndexOf(row);
-            if (previousPosition < 0)
-            {
-                IsPointEditorOpen = false;
-                return;
-            }
-            var typeChanged = row.Point.Type != DraftType;
-            row.Point.Type = DraftType;
-            row.Point.Name = DraftName.Trim();
-            row.Point.Value = value;
+            if (previousPosition < 0) return;
+            var typeChanged = row.Point.Type != editor.Type;
+            row.Point.Type = editor.Type;
+            row.Point.Name = editor.Name.Trim();
+            row.Point.Value = editor.Setpoint;
             row.RefreshPoint();
 
             // 更新筛选结果后再移动集合，确保改了类型的定点也能按新索引移动。
-            if (typeChanged && _filter.HasValue) FilterPoints(DraftType);
+            if (typeChanged && _filter.HasValue) FilterPoints(editor.Type);
             if (previousPosition != position)
             {
                 condition.Points.Move(previousPosition, position);
@@ -230,7 +156,6 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
             }
         }
 
-        IsPointEditorOpen = false;
         if (_filter.HasValue) FilterPoints(row.Point.Type);
         Points.MoveCurrentTo(row);
         NotifyPointsChanged();
@@ -253,7 +178,7 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
                 if (confirmed && ReferenceEquals(Condition, condition) && _rows.Remove(row))
                 {
                     condition.Points.Remove(row.Point);
-                    if (ReferenceEquals(_editingPoint, row)) IsPointEditorOpen = false;
+                    if (ReferenceEquals(_pointEditor?.OriginalPoint, row.Point)) CancelPointEditor();
                     NotifyPointsChanged();
                     NotifyChanged();
                 }
@@ -300,42 +225,6 @@ public sealed partial class IrVrConditionViewModel : StationPageViewModel
             if (previous is not null) previous.CanMoveDown = true;
             previous = row;
         }
-        if (IsPointEditorOpen)
-        {
-            RaisePropertyChanged(nameof(DraftIndexError));
-            RaisePropertyChanged(nameof(DraftNameError));
-        }
-    }
-
-    private void NotifyDraftErrors(bool enabled)
-    {
-        CheckDraft = enabled;
-        RaisePropertyChanged(nameof(DraftNameError));
-        RaisePropertyChanged(nameof(DraftValueError));
-        RaisePropertyChanged(nameof(DraftIndexError));
-    }
-
-    private bool TryGetDraftPosition(out int position)
-    {
-        var parsed = int.TryParse(DraftIndex, NumberStyles.Integer, CultureInfo.CurrentCulture, out var index);
-        position = parsed && index >= 1 && index <= MaxDraftIndex ? index - 1 : -1;
-        return position >= 0;
-    }
-
-    private bool TryGetDraftValue(out double value)
-        => double.TryParse(DraftValue, NumberStyles.Float, CultureInfo.CurrentCulture, out value) && double.IsFinite(value);
-
-    private string NextName(IrVrTestType type)
-    {
-        var index = 1;
-        while (Condition?.HasPointName(type, $"{type}{index}") == true) index++;
-        return $"{type}{index}";
-    }
-
-    private string? GetNameError(IrVrTestType type, string? name, IrVrPointCondition? except)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return LangService.Instance.GetValue("IrVrPointNameRequired");
-        return Condition?.HasPointName(type, name, except) == true ? LangService.Instance.GetValue("IrVrPointNameDuplicate") : null;
     }
 
     private void NotifyChanged()

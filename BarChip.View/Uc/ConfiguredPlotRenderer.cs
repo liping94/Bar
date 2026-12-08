@@ -1,7 +1,7 @@
 using BarChip.Flow.Operation;
 using System.Globalization;
-using System.IO;
 using BarChip.View.Models;
+using BarChip.View.Services.Plots;
 using ScottPlot;
 using ScottPlot.AxisPanels;
 using ScottPlot.Grids;
@@ -34,23 +34,6 @@ internal sealed class ConfiguredPlotRenderer
     /// 失效的数据来源集合。
     /// </summary>
     internal string MissingSources { get; private set; } = "";
-    private static readonly Lazy<string> Font = new(ResolveFont);
-    /// <summary>
-    /// 选择适合当前环境的图表文字字体。
-    /// </summary>
-    /// <returns>可用于图表标签的字体名称。</returns>
-    private static string ResolveFont()
-    {
-        var fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-        var regular = Path.Combine(fonts, "msyh.ttc"); var bold = Path.Combine(fonts, "msyhbd.ttc");
-        if (File.Exists(regular))
-        {
-            Fonts.AddFontFile("BarChipPlot", regular);
-            Fonts.AddFontFile("BarChipPlot", File.Exists(bold) ? bold : regular, true);
-            return "BarChipPlot";
-        }
-        return Fonts.Detect("曲线坐标光功率");
-    }
     /// <summary>
     /// 根据轴、Series 和数据来源配置绘制曲线。
     /// </summary>
@@ -79,7 +62,7 @@ internal sealed class ConfiguredPlotRenderer
             plot.Title(heading);
             // 无标题时只保留刻度文字所需的顶部留白，避免最上方的 Y 轴刻度被裁切。
             plot.Axes.Title.MinimumSize = heading.Length > 0 ? 14 : 8;
-            plot.Axes.Title.Label.FontName = Font.Value;
+            plot.Axes.Title.Label.FontName = PlotTypography.FontName;
             plot.Axes.Title.Label.FontSize = 12;
             plot.Axes.Title.Label.ForeColor = foreground;
             var standard = new Dictionary<PlotAxisPosition, IAxis> { { PlotAxisPosition.Bottom, plot.Axes.Bottom }, { PlotAxisPosition.Top, plot.Axes.Top }, { PlotAxisPosition.Left, plot.Axes.Left }, { PlotAxisPosition.Right, plot.Axes.Right } };
@@ -101,10 +84,10 @@ internal sealed class ConfiguredPlotRenderer
                 panel.LabelText = horizontalTitle ? "" : definition.Title;
                 panel.LabelRotation = definition.Position switch { PlotAxisPosition.Left => 270, PlotAxisPosition.Right => 90, _ => 0 };
                 panel.LabelAlignment = Alignment.MiddleCenter;
-                panel.LabelFontName = Font.Value; panel.LabelFontSize = (float)definition.TitleFontSize; panel.LabelBold = false;
+                panel.LabelFontName = PlotTypography.FontName; panel.LabelFontSize = (float)definition.TitleFontSize; panel.LabelBold = false;
                 if (horizontalTitle && definition.Visible && !string.IsNullOrWhiteSpace(definition.Title))
-                    _horizontalTitles.Add(definition.Id, a, definition.Title, Font.Value, (float)definition.TitleFontSize, Color.FromHex(definition.Color));
-                a.TickLabelStyle.FontName = Font.Value; a.TickLabelStyle.FontSize = 10;
+                    _horizontalTitles.Add(definition.Id, a, definition.Title, PlotTypography.FontName, (float)definition.TitleFontSize, Color.FromHex(definition.Color));
+                a.TickLabelStyle.FontName = PlotTypography.FontName; a.TickLabelStyle.FontSize = 10;
                 panel.Color(Color.FromHex(definition.Color));
                 a.TickGenerator = definition.AutomaticTicks ? new NumericAutomatic { LabelFormatter = v => definition.ShowLabels ? v.ToString(definition.TickFormat, CultureInfo.InvariantCulture) : "", MinorTickGenerator = new EvenlySpacedMinorTickGenerator(Math.Max(0, definition.MinorDivisions - 1)) } : new ConfiguredTicks(definition);
             }
@@ -189,7 +172,7 @@ internal sealed class ConfiguredPlotRenderer
                 var grid = new DefaultGrid(x, y) { MajorLineColor = foreground.WithAlpha(.14), MinorLineColor = foreground.WithAlpha(configuration.ShowMinorGrid ? .06 : 0) };
                 grid.XAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.X; grid.YAxisStyle.IsVisible = definition.Direction == PlotAxisDirection.Y; plot.Axes.CustomGrids.Add(grid);
             }
-            plot.Legend.FontName = Font.Value; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
+            plot.Legend.FontName = PlotTypography.FontName; plot.Legend.FontSize = 11; plot.Legend.FontColor = foreground; plot.Legend.BackgroundColor = surface.WithAlpha(.92); plot.Legend.OutlineColor = Colors.Transparent;
             plot.Legend.ShadowColor = Colors.Transparent;
         }
         var showLegend = overlap is null ? configuration.ShowLegend : configuration.ShowOverlapLegend;

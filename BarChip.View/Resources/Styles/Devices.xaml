@@ -38,6 +38,11 @@
                 Value="{x:Static models:HardwareKind.ElectricalSwitch}">
                 <Setter Property="Data" Value="{StaticResource DeviceSwitchIcon}" />
             </DataTrigger>
+            <DataTrigger
+                Binding="{Binding}"
+                Value="{x:Static models:HardwareKind.DigitalMultimeter}">
+                <Setter Property="Data" Value="{StaticResource DeviceSpectrumIcon}" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
     <Geometry x:Key="DeviceGpibIcon">M2,4 H18 V14 H2 Z M5,7 V11 M8,7 V11 M11,7 V11 M14,7 V11 M7,14 V18 M13,14 V18</Geometry>

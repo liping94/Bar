@@ -1128,7 +1128,7 @@
                                                     Text="{Binding Temperature.DisplayValue,Mode=OneWay}" />
                                                 <Run
                                                     Text=" °C"
-                                                    FontFamily="Microsoft YaHei UI"
+                                                    FontFamily="{DynamicResource UiFontFamily}"
                                                     FontSize="10" />
                                             </TextBlock>
                                         </StackPanel>

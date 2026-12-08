@@ -123,7 +123,7 @@ data.RecordCurrentCurves(current, new OperationCurveChannel[]
 
 源表配置的“来源”与曲线数据来源属于不同机制。`BarChip.Hardware/HardwareModelCatalog.cs` 通过型号元数据发现源表和开关驱动。`Instrument/Models/SourceRanges.cs` 定义电流、电压、光功率、背光等角色的能力档位和用户配置。新增光开关或电开关型号见[开关设备接入与使用](BarChip.Switches/开关设备接入与使用.md)。
 
-具体源表在构造函数中直接创建通道，通道保存名称和协议地址，`ChannelCount` 就是实际通道数量；支持模式和参数限制由具体通道在配置时直接校验。PSS 尚未接入通道，返回的 0 只表示驱动实现数量。源表原始命令直接使用 `Execute / Query / Read`，通道通过 `SmuConfiguration` 选择直流/脉冲和固定/扫描，再执行 `Configure / Start / ReadResult / Stop`。字节传输留在 `ICommunication`，完整响应和超时归 `InstrumentBase`；故障会话必须新建，不能继续收取迟到响应。实现和扩展方法见 [Instrument](Instrument/README.md)。
+具体源表在构造函数中登记通道，按从 1 开始的物理编号取用。PSS 三个型号提供四个物理通道身份，等待编程手册接入测量能力。直流加电、单点 I/V、脉冲、有限扫描和 2601B-PULSE 的硬件快沿扫描使用各自的能力接口。源表可与 DMM6500 或 DMM7512 的独立模块组成硬件同步流程，各驱动负责协议和关停。字节传输留在 `ICommunication`，完整响应和超时归 `InstrumentBase`。发生会话故障后需要重新创建驱动和会话。实现和扩展方法见 [Instrument](Instrument/README.md#源表通道能力)。
 
 目录只读取型号特性并校验构造入口以自动注册，不创建仪器，也不需要静态规格对象。硬件页的档位候选、版本和校验独立保留。通道状态及共享资源由 `SourceMeter` 管理，多个固定直流通道可并存，脉冲或扫描独占整机。Keithley 的脚本格式集中在通道内，不再增加仪器继承层。
 

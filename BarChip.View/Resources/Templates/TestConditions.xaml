@@ -187,20 +187,10 @@
                     Style="{StaticResource MeteringNameInput}"
                     Text="{Binding Input,UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock
+                    Style="{StaticResource InlineValidationSlot}"
                     Margin="0,2,0,0"
                     FontSize="11"
-                    Foreground="{DynamicResource DangerBrush}"
-                    TextWrapping="Wrap"
                     Text="{Binding Error}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
                 </TextBlock>
             </StackPanel>
             <TextBlock

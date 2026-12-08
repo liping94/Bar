@@ -1,0 +1,6 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 修改这一项即可更换全局界面字体。MiSans 目录只包含 Regular 和 Semibold。 -->
+    <FontFamily x:Key="UiFontFamily">pack://application:,,,/BarChip.Share;component/Fonts/MiSans/#MiSans</FontFamily>
+</ResourceDictionary>

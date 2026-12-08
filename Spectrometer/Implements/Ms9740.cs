@@ -5,27 +5,36 @@ using Spectrometer.Models;
 
 namespace Spectrometer.Implements;
 
+/// <summary>Anritsu MS9740 / A / B 光谱仪驱动，使用该系列的专用短命令扫描、读取 A 轨迹并执行分析。</summary>
 [HardwareModel("spectrometer.ms9740", "MS9740 / A / B",
     SupportedConnectionModes = [InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11])]
 public sealed class Ms9740 : SpectrometerBase
 {
+    /// <summary>驱动接受的视频带宽档位（Hz），供参数校验和调用方选择。</summary>
     public static IReadOnlyList<int> SupportedVideoBandwidthsHz { get; } =
-        Array.AsReadOnly(new[] { 10, 100, 200, 1000, 2000, 10000, 100000, 1000000 });
+        Array.AsReadOnly([10, 100, 200, 1000, 2000, 10000, 100000, 1000000]);
 
+    /// <summary>使用受支持的 VISA 连接配置构造驱动。</summary>
+    /// <param name="options">GPIB 或 VXI-11 连接参数。</param>
     public Ms9740(InstrumentOption options) : base(options) { }
 
+    /// <inheritdoc />
     protected override void ValidateIdentity(string model)
     {
         if (model.ToUpperInvariant() is not ("MS9740" or "MS9740A" or "MS9740B"))
             throw new InvalidDataException($"配置的光谱仪为 MS9740 系列，实际设备为 {model}。");
     }
 
+    /// <inheritdoc />
+    /// <remarks>使用绝对电平显示，并设置 10 dB/div。扫描配置可以调整每格刻度。</remarks>
     protected override void InitializeProtocolCore()
     {
         Execute("DSP NRM");
         Execute("LOG 10");
     }
 
+    /// <inheritdoc />
+    /// <remarks>采样点数、视频带宽和平滑点数使用设备的离散档位。</remarks>
     protected override void ValidateModelSettings(SpectrumSweepSettings settings)
     {
         if (settings.Sensitivity.HasValue || settings.SmoothingEnabled.HasValue || settings.SweepSpeed.HasValue)
@@ -38,6 +47,8 @@ public sealed class Ms9740 : SpectrometerBase
             throw new ArgumentOutOfRangeException(nameof(settings.SmoothingPoints));
     }
 
+    /// <inheritdoc />
+    /// <remarks>DFB 的 SMSR 参数是搜索分辨率，单位 dB。</remarks>
     protected override void ValidateAnalysis(SpectrumAnalysisSettings settings)
     {
         if (settings.SmsrMaskNm.HasValue)
@@ -48,6 +59,8 @@ public sealed class Ms9740 : SpectrometerBase
             throw new ArgumentOutOfRangeException(nameof(settings.WidthThresholdDb));
     }
 
+    /// <inheritdoc />
+    /// <remarks>起止波长通过 WSS 一次写入。平均次数为 1 或平滑点数为 0 时关闭对应功能。</remarks>
     protected override void ConfigureCore(SpectrumSweepSettings settings)
     {
         Set("CNT", settings.CenterWavelengthNm);
@@ -67,6 +80,8 @@ public sealed class Ms9740 : SpectrometerBase
         if (settings.Analysis is not null) ConfigureAnalysisCore(settings.Analysis);
     }
 
+    /// <inheritdoc />
+    /// <remarks>FP 命令可携带谱宽阈值。DFB 模式的谱宽阈值和 SMSR 搜索分辨率分别设置。</remarks>
     protected override void ConfigureAnalysisCore(SpectrumAnalysisSettings settings)
     {
         if (settings.Mode == SpectrumAnalysisMode.FabryPerot) { Execute(FpCommand(settings)); return; }
@@ -77,6 +92,8 @@ public sealed class Ms9740 : SpectrometerBase
             Execute("AP DFB,SRES," + SpectrumProtocol.Number(settings.SmsrSearchResolutionDb.Value));
     }
 
+    /// <inheritdoc />
+    /// <remarks>选中 A 轨迹并设为可写，再由 SSI 启动单次扫描。</remarks>
     protected override void StartSweepCore()
     {
         Execute("TSL A");
@@ -84,6 +101,8 @@ public sealed class Ms9740 : SpectrometerBase
         Execute("SSI");
     }
 
+    /// <inheritdoc />
+    /// <remarks>使用 MOD? 查询运行状态。0 表示停止，1 和 2 继续等待。</remarks>
     protected override bool IsSweepCompleteCore()
     {
         var state = SpectrumProtocol.Integer(Query("MOD?"));
@@ -91,6 +110,8 @@ public sealed class Ms9740 : SpectrometerBase
         return state == 0;
     }
 
+    /// <inheritdoc />
+    /// <remarks>DCA? 返回起止波长和点数，DQA? 返回对应的功率数组。</remarks>
     protected override SpectrumTrace ReadSpectrumCore()
     {
         var configurationResponse = Query("DCA?");
@@ -102,6 +123,7 @@ public sealed class Ms9740 : SpectrometerBase
         var powerResponse = Query("DQA?");
         var powers = SpectrumProtocol.Values(powerResponse);
         if (powers.Length != count) throw new InvalidDataException("MS9740 功率数组与设备声明的点数不一致。");
+        // 设备未逐点返回波长，按起止值等距还原，并用设备返回的终止值固定最后一点。
         var wavelengths = new double[count];
         var step = (configuration[1] - configuration[0]) / (count - 1);
         for (var index = 0; index < count; index++) wavelengths[index] = configuration[0] + index * step;
@@ -109,6 +131,8 @@ public sealed class Ms9740 : SpectrometerBase
         return SpectrumProtocol.Trace(wavelengths, powers, configurationResponse, powerResponse);
     }
 
+    /// <inheritdoc />
+    /// <remarks>DFB 结果有 DFBNDW 标识和 11 个数值，FP 结果有 8 个数值。波长类指标已使用 nm。</remarks>
     protected override SpectrumAnalysisResult ReadAnalysisCore(SpectrumAnalysisSettings settings)
     {
         Execute("TSL A");
@@ -147,11 +171,13 @@ public sealed class Ms9740 : SpectrometerBase
         };
     }
 
+    /// <summary>只写入调用方已设置的数值，保留省略项的仪器设置。</summary>
     private void Set(string command, double? value)
     {
         if (value.HasValue) Execute(command + " " + SpectrumProtocol.Number(value.Value));
     }
 
+    /// <summary>生成 FP 分析命令。提供谱宽阈值时将其附在命令中。</summary>
     private static string FpCommand(SpectrumAnalysisSettings settings)
         => settings.WidthThresholdDb is { } width ? "AP FP," + SpectrumProtocol.Number(width) : "AP FP";
 }

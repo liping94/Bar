@@ -145,16 +145,16 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
       /// <summary>
       /// 横坐标。
       /// </summary>
-      public List<double> X { get; } = new();
+      public List<double> X { get; } = [];
       /// <summary>
       /// 纵坐标。
       /// </summary>
-      public List<double> Y { get; } = new();
+      public List<double> Y { get; } = [];
       /// <summary>
       /// 创建当前数据的快照。
       /// </summary>
       /// <returns>当前对象的副本。</returns>
-      public OperationCurveSeries Snapshot() => new(Name, X.ToArray(), Y.ToArray(), RightAxis) { SourceKey = SourceKey };
+      public OperationCurveSeries Snapshot() => new(Name, [.. X], [.. Y], RightAxis) { SourceKey = SourceKey };
    }
    /// <summary>
    /// 工位的稳定标识。
@@ -207,7 +207,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    /// <summary>
    /// 获取当前 Chip 最近记录的只读分档明细；开始新 Chip 后重置为空集合。
    /// </summary>
-   public IReadOnlyList<GradeMatchResult> Grades { get; private set; } = Array.Empty<GradeMatchResult>();
+   public IReadOnlyList<GradeMatchResult> Grades { get; private set; } = [];
    /// <summary>
    /// 当前执行动作的目录标识。
    /// </summary>
@@ -359,7 +359,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
          EnsureChip();
          if (!_curves.TryGetValue(key, out var series))
             throw new InvalidOperationException($"当前 Chip 的图表“{chartTitle ?? key}”尚未提交曲线数据。");
-         curves = series.Select(s => s.Snapshot()).ToArray();
+         curves = [.. series.Select(s => s.Snapshot())];
       }
 
       // 只在锁内复制数据，绘图和文件写入不占用采集锁。
@@ -417,7 +417,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
             Operator = Operator, ProductNo = Product, LotNo = Batch, WaferNo = Wafer,
             TestTime = DateTimeOffset.Now
          };
-         Grades = Array.Empty<GradeMatchResult>();
+         Grades = [];
          _curves.Clear();
          _chartProgress.Clear();
          _activeChartKey = null;
@@ -568,8 +568,11 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    private static OperationCurveSeries[] CreateSharedXSeries(double[] x, IReadOnlyList<OperationCurveChannel> channels)
    {
       ValidateSharedX(x, channels);
-      return channels.Select(channel => new OperationCurveSeries(
-         channel.Name ?? channel.SourceKey, x, channel.Y) { SourceKey = channel.SourceKey }).ToArray();
+      return
+      [
+         .. channels.Select(channel => new OperationCurveSeries(
+            channel.Name ?? channel.SourceKey, x, channel.Y) { SourceKey = channel.SourceKey })
+      ];
    }
 
    /// <summary>
@@ -654,7 +657,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    private CurveBuffer GetOrAddSeries(string chartKey, string sourceKey, string? name, bool rightAxis)
    {
       EnsureChip();
-      if (!_curves.TryGetValue(chartKey, out var series)) _curves[chartKey] = series = new();
+      if (!_curves.TryGetValue(chartKey, out var series)) _curves[chartKey] = series = [];
       var buffer = series.FirstOrDefault(s => s.SourceKey == sourceKey);
       if (buffer is null)
       {
@@ -715,7 +718,8 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    /// </summary>
    /// <returns>按运行图表键组织的曲线数据副本。</returns>
    private Dictionary<string, IReadOnlyList<OperationCurveSeries>> SnapshotCurves()
-      => _curves.ToDictionary(p => p.Key, p => (IReadOnlyList<OperationCurveSeries>)p.Value.Select(s => s.Snapshot()).ToArray());
+      => _curves.ToDictionary(p => p.Key, p => (IReadOnlyList<OperationCurveSeries>)
+         [.. p.Value.Select(s => s.Snapshot())]);
 
    /// <summary>
    /// 将一次合格性结论合并到当前 Chip 的总体结论。
@@ -746,7 +750,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
       {
          EnsureChip();
          Result.Qualification = qualification;
-         Grades = Array.AsReadOnly(grades.ToArray());
+         Grades = Array.AsReadOnly([.. grades]);
          if (qualification.Passed is { } passed) SetVerdict(passed);
       }
    }

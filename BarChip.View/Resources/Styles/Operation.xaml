@@ -25,12 +25,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationSettingsErrorMessageTextBlockStyle">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding ErrorMessage}" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
+    <Style BasedOn="{StaticResource InlineValidationSlot}" TargetType="TextBlock" x:Key="OperationSettingsErrorMessageTextBlockStyle">
     </Style>
     <controls:TemperatureReadingBrushConverter x:Key="TemperatureReadingBrush"/>
     <Style BasedOn="{StaticResource TextLayout}" x:Key="StationTemperatureValue" TargetType="TextBlock">
@@ -389,12 +384,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="OperationMagazineErrorTextBlockStyle">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding MagazineError}" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
+    <Style BasedOn="{StaticResource InlineValidationSlot}" TargetType="TextBlock" x:Key="OperationMagazineErrorTextBlockStyle">
     </Style>
     <Style
         x:Key="OperationMagazineMode"
@@ -476,16 +466,9 @@
     <Style
         x:Key="OperationSlotSelectionErrorStyle"
         TargetType="TextBlock"
-        BasedOn="{StaticResource TextLayout}">
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+        BasedOn="{StaticResource InlineValidationSlot}">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Margin" Value="0,4,0,0" />
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding SlotSelectionError}" Value="">
-                <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-        </Style.Triggers>
     </Style>
     <Style TargetType="Border" x:Key="OperationIsSelectedBorderStyle">
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>

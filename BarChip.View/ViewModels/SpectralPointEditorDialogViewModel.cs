@@ -21,8 +21,50 @@ public sealed partial class SpectralPointEditorDialogViewModel : LocalizedBindab
    public MeteringPointViewModel EditingPoint { get; }
    public SpectralPointCondition Parameters => (SpectralPointCondition)EditingPoint.Model;
    public bool IsAddingPoint { get; }
+   public IReadOnlyList<SoaOption<SpectralEaBiasMode>> EaBiasModes { get; } =
+   [
+      new(SpectralEaBiasMode.Off, "UiOsaEaBiasOff"),
+      new(SpectralEaBiasMode.Voltage, "TestBiasVoltage"),
+      new(SpectralEaBiasMode.Current, "SoaCurrent")
+   ];
    public bool ShowSensitivityMode { get; }
    public bool ShowVideoBandwidth { get; }
+   public SpectralEaBiasMode EaBiasMode
+   {
+      get => Parameters.EaBiasMode;
+      set
+      {
+         if (Parameters.EaBiasMode == value) return;
+         Parameters.EaBiasMode = value;
+         RaisePropertyChanged();
+         RaisePropertyChanged(nameof(EaBiasValue));
+         RaisePropertyChanged(nameof(EaBiasUnit));
+         RaisePropertyChanged(nameof(IsEaBiasActive));
+      }
+   }
+   public double EaBiasValue
+   {
+      // 一个常驻输入框按模式读写不同字段，切换时保留两种设定值。
+      get => EaBiasMode switch
+      {
+         SpectralEaBiasMode.Voltage => Parameters.EaVoltage,
+         SpectralEaBiasMode.Current => Parameters.EaCurrent,
+         _ => 0
+      };
+      set
+      {
+         if (EaBiasMode == SpectralEaBiasMode.Voltage) Parameters.EaVoltage = value;
+         else if (EaBiasMode == SpectralEaBiasMode.Current) Parameters.EaCurrent = value;
+         RaisePropertyChanged();
+      }
+   }
+   public string EaBiasUnit => EaBiasMode switch
+   {
+      SpectralEaBiasMode.Voltage => "V",
+      SpectralEaBiasMode.Current => "mA",
+      _ => string.Empty
+   };
+   public bool IsEaBiasActive => EaBiasMode != SpectralEaBiasMode.Off;
    public IReadOnlyList<KeyValuePair<SpectralSensitivityMode, string>> SensitivityModes { get; } =
    [
       new(SpectralSensitivityMode.NormalHold, "NHLD"),

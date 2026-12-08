@@ -111,12 +111,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="TestModelDialogErrorTextBlockStyle">
-        <Setter Property="Visibility" Value="Visible"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Error}" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
+    <Style BasedOn="{StaticResource InlineValidationSlot}" TargetType="TextBlock" x:Key="TestModelDialogErrorTextBlockStyle">
     </Style>
 </ResourceDictionary>

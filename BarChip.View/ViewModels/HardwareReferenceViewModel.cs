@@ -56,7 +56,7 @@ public sealed class HardwareReferenceViewModel : BarChip.Share.Localization.Loca
    /// <summary>
    /// 名称。
    /// </summary>
-   [Language.LocalizedProperty] public string Name => _configuration?.Name ?? (IsMissing ? Language.LangService.Instance.GetValue("UiOriginalDeviceRemoved") : Language.LangService.Instance.GetValue("UiNotSelected"));
+   [Language.LocalizedProperty] public string Name => _configuration?.StationDisplayName ?? (IsMissing ? Language.LangService.Instance.GetValue("UiOriginalDeviceRemoved") : Language.LangService.Instance.GetValue("UiNotSelected"));
    /// <summary>
    /// 型号或编辑模型。
    /// </summary>

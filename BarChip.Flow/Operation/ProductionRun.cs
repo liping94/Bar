@@ -15,7 +15,10 @@ public static class ProductionRun
         Simulation = simulation, Independent = independent, ConfigurationJson = configurationJson,
         ConfigurationVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(configurationJson))),
         RuleVersion = "1",
-        ExpectedChips = Enumerable.Range(1, chipCount).Select(n => new TestRunChip { ChipId = $"{barId:N}/{n}", ChipNumber = n }).ToList(),
-        ExpectedStations = stations.Select(s => s.Snapshot()).ToList()
+        ExpectedChips =
+        [
+           .. Enumerable.Range(1, chipCount).Select(n => new TestRunChip { ChipId = $"{barId:N}/{n}", ChipNumber = n })
+        ],
+        ExpectedStations = [.. stations.Select(s => s.Snapshot())]
     };
 }

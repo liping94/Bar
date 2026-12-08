@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using BarChip.Language;
 using BarChip.View.ViewModels.Calibration;
@@ -94,7 +95,8 @@ public sealed class CalibrationPlot : FrameworkElement
     {
         if (width < 1 || !double.IsFinite(x + y + width)) return;
         var value = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface("Microsoft YaHei UI"), 10, brush ?? TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+            10, brush ?? TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         { MaxTextWidth = width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis, TextAlignment = alignment };
         dc.DrawText(value, new Point(x, y));
     }

@@ -17,8 +17,8 @@ public sealed class KeithleyDmm7512 : IDisposable
     /// <param name="module2Options">第二个模块的仪器配置。</param>
     public KeithleyDmm7512(InstrumentOption module1Options, InstrumentOption module2Options)
     {
-        Module1 = new Dmm7512Module(module1Options, "module1");
-        try { Module2 = new Dmm7512Module(module2Options, "module2"); }
+        Module1 = new KeithleyDmm7512Module(module1Options, "module1");
+        try { Module2 = new KeithleyDmm7512Module(module2Options, "module2"); }
         catch
         {
             // 第二份配置无效时也释放第一模块的通信对象。
@@ -28,14 +28,14 @@ public sealed class KeithleyDmm7512 : IDisposable
     }
 
     /// <summary>
-    /// 获取第一个 DMM 模块。
+    /// 获取第一个独立 DMM 模块的点测及触发采集能力。
     /// </summary>
-    public IDigitalMultimeter Module1 { get; }
+    public ITriggeredDigitizer Module1 { get; }
 
     /// <summary>
-    /// 获取第二个 DMM 模块。
+    /// 获取第二个独立 DMM 模块的点测及触发采集能力。
     /// </summary>
-    public IDigitalMultimeter Module2 { get; }
+    public ITriggeredDigitizer Module2 { get; }
 
     /// <summary>
     /// 仅当两个模块均已连接时返回 true。
@@ -106,19 +106,5 @@ public sealed class KeithleyDmm7512 : IDisposable
     {
         if (_disposed)
             throw new ObjectDisposedException(nameof(KeithleyDmm7512));
-    }
-
-    private sealed class Dmm7512Module : ScpiDigitalMultimeter
-    {
-        /// <summary>
-        /// 初始化 Dmm7512Module 实例。
-        /// </summary>
-        /// <param name="options">配置选项。</param>
-        /// <param name="measurementSource">测量来源。</param>
-        public Dmm7512Module(InstrumentOption options, string measurementSource)
-            : base(options, measurementSource)
-        {
-        }
-
     }
 }

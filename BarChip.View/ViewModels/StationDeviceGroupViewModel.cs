@@ -87,7 +87,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
     {
         var old = Choices.ToDictionary(c => c.Device.Id!.Value);
         Choices.Clear();
-        foreach (var info in _hardware.Devices.Where(d => d.Kind == Kind))
+        foreach (var info in _hardware.StationDevices.Where(d => d.Kind == Kind))
         {
             if (!old.TryGetValue(info.Id, out var choice)) choice = new(this, new(info.Id, Kind));
             choice.Device.Update(info, _hardware.GetRuntime(info.Id)); Choices.Add(choice);
@@ -117,6 +117,7 @@ public sealed class StationDeviceGroupViewModel : Share.Localization.LocalizedBi
             HardwareKind.MotionController => "motion",
             HardwareKind.OpticalSwitch => "opticalSwitch",
             HardwareKind.ElectricalSwitch => "electricalSwitch",
+            HardwareKind.DigitalMultimeter => "dmm",
             _ => throw new InvalidOperationException("未知设备类别。")
         };
         var index = 1; while (Owner.AllBindings.Any(b => b.Key.Trim() == prefix + index)) index++;

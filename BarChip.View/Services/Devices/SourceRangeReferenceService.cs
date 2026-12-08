@@ -21,8 +21,8 @@ public sealed class SourceRangeReferenceService(AppContext context)
     {
         // 档位修改由同步服务更新条件；仅保留删除整台设备的工位引用保护。
         if (previous is null || next is not null) return "";
-        var references = await ReadAsync(previous.Id);
-        if (next is null && references.Count > 0) return Language.LangService.Instance.Format("UiDeviceIsStillReferencedBy0ReplaceStationDevices", references[0].Location);
+        var references = await ReadAsync(previous.StationEndpointIds());
+        if (references.Count > 0) return Language.LangService.Instance.Format("UiDeviceIsStillReferencedBy0ReplaceStationDevices", references[0].Location);
         return "";
     }
     /// <summary>
@@ -30,12 +30,14 @@ public sealed class SourceRangeReferenceService(AppContext context)
     /// </summary>
     /// <param name="deviceId">设备配置标识。</param>
     /// <returns>异步返回的已保存配置中的档位引用信息集合。</returns>
-    public async Task<IReadOnlyList<SourceRangeReference>> ReadAsync(Guid deviceId)
+    public Task<IReadOnlyList<SourceRangeReference>> ReadAsync(Guid deviceId) => ReadAsync([deviceId]);
+
+    private async Task<IReadOnlyList<SourceRangeReference>> ReadAsync(IReadOnlyCollection<Guid> deviceIds)
     {
         await context.InitParam;
         var result = new List<SourceRangeReference>();
-        if (context.Condition is { } live) Add(live,Language.LangService.Instance.GetValue("UiCurrentDraft"),deviceId,result);
-        foreach (var (name,condition) in await context.ReadSavedHardwareConditionsAsync()) Add(condition,name,deviceId,result);
+        if (context.Condition is { } live) Add(live,Language.LangService.Instance.GetValue("UiCurrentDraft"),deviceIds,result);
+        foreach (var (name,condition) in await context.ReadSavedHardwareConditionsAsync()) Add(condition,name,deviceIds,result);
         return result;
     }
     /// <summary>
@@ -43,13 +45,13 @@ public sealed class SourceRangeReferenceService(AppContext context)
     /// </summary>
     /// <param name="condition">测试条件。</param>
     /// <param name="name">名称。</param>
-    /// <param name="deviceId">设备配置标识。</param>
+    /// <param name="deviceIds">实际可绑定的设备配置标识。</param>
     /// <param name="result">操作结果。</param>
-    private static void Add(ProcessCondition condition,string name,Guid deviceId,List<SourceRangeReference> result)
+    private static void Add(ProcessCondition condition,string name,IReadOnlyCollection<Guid> deviceIds,List<SourceRangeReference> result)
     {
         foreach (var station in condition.StationConditions)
         {
-            foreach (var binding in station.Info?.DeviceBindings.Where(b=>b.DeviceId==deviceId) ?? Enumerable.Empty<Hardware.Abstractions.StationDeviceBinding>())
+            foreach (var binding in station.Info?.DeviceBindings.Where(b => b.DeviceId is { } id && deviceIds.Contains(id)) ?? Enumerable.Empty<Hardware.Abstractions.StationDeviceBinding>())
             {
                 var location=$"{name} / {station.Info?.Description} / {binding.Key}";
                 result.Add(new(location,binding.Key,Instrument.Models.SourceRangeRole.Current,null));

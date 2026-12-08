@@ -1,5 +1,6 @@
 using BarChip.Flow.Operation;
 using BarChip.PermissionControl;
+using AutoMapper;
 using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using BarChip.View.Models.Operation;
@@ -42,6 +43,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly LineMaterialService _lineMaterial;
    private readonly BarChip.Flow.Export.ICsvReportExporter _csvExporter;
    private readonly ProductionResultStore _resultStore;
+   private readonly IMapper _mapper;
    private readonly List<OperationResultRowViewModel> _records = [];
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
@@ -70,12 +72,14 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// <param name="hardware">硬件访问服务。</param>
    /// <param name="csvExporter">CSV 报告服务。</param>
    /// <param name="lineMaterial">整线物料控制器绑定服务。</param>
+   /// <param name="mapper">图表映射器。</param>
    public OperationViewModel(AppContext context, IOperationExecutionFactory execution, HardwareService hardware,
-      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore, LineMaterialService lineMaterial)
+      BarChip.Flow.Export.ICsvReportExporter csvExporter, ProductionResultStore resultStore, LineMaterialService lineMaterial, IMapper mapper)
    {
       _context = context; _execution = execution; _hardware = hardware; _csvExporter = csvExporter;
       _resultStore = resultStore;
       _lineMaterial = lineMaterial;
+      _mapper = mapper;
       DockPage = RecordsDockPage;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
@@ -656,7 +660,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    {
       string Name(Guid? id)
       {
-         if (_hardware.Devices.FirstOrDefault(d => d.Id == id) is not { } device) return "—";
+         if (_hardware.StationDevices.FirstOrDefault(d => d.Id == id) is not { } device) return "—";
          var state = _hardware.GetRuntime(device.Id);
          if (_deviceStates.Add(state)) PropertyChangedEventManager.AddHandler(state, HardwareChanged, "");
          var status = state.Status switch
@@ -668,7 +672,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
             Models.HardwareConnectionStatus.Failed => Language.LangService.Instance.Format("UiConnectionFailed0", state.Message),
             _ => Language.LangService.Instance.GetValue("UiDisconnected")
          };
-         return $"{device.Name} · {status}";
+         return $"{device.StationDisplayName} · {status}";
       }
       foreach (var s in Stations)
          s.Devices = s.Model.Info?.DeviceBindings is { Count: > 0 } bindings
@@ -807,15 +811,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          foreach (var s in Stations.Where(s => s.IsPinned))
             foreach (var c in s.Charts.Where(c => c.ComparisonEnabled && c.PlotConfigId == ComparisonKind))
-               next.Add(new($"{s.Id}:{c.Key}", c.Title, c.Subtitle, c.XLabel, c.YLabel)
+               next.Add(_mapper.Map(c, new OperationChartViewModel($"{s.Id}:{c.Key}", c.Title, c.Subtitle, c.XLabel, c.YLabel)
                {
-                  StationName = s.Name, StationLabelColor = s.LabelColor,
-                  Series = c.Series, PlotConfigId = c.PlotConfigId, PlotTypes = c.PlotTypes, ActionId = c.ActionId,
-                  NodeId = c.NodeId, ScanNumber = c.ScanNumber, IsMeasurementComplete = c.IsMeasurementComplete,
-                  NodeName = c.NodeName, PointId = c.PointId, PointName = c.PointName,
-                  AcquisitionState = c.AcquisitionState, AcquisitionError = c.AcquisitionError,
-                  ConfigurationSnapshot = c.ConfigurationSnapshot, HistoricalConfiguration = c.HistoricalConfiguration
-               });
+                  StationName = s.Name, StationLabelColor = s.LabelColor
+               }));
          UpdateCharts(next);
          return;
       }

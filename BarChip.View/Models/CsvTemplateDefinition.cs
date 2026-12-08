@@ -381,12 +381,9 @@ public sealed class CsvTemplateDefinition
         var format = source.IsNumeric && digits.HasValue ? "F" + digits.Value.ToString(CultureInfo.InvariantCulture) : source.Binding.Format;
         if (source.Kind == CsvTemplateFieldKind.Condition)
             return new() { Text = FormatCondition(source.ConditionValue, format) };
-        var binding = source.Binding;
-        return new()
-        {
-            Source = binding.Source, Path = binding.Path, TestKey = binding.TestKey,
-            CollectionPath = binding.CollectionPath, ItemKey = binding.ItemKey, Format = format
-        };
+        var binding = DataSnapshot.Copy(source.Binding);
+        binding.Format = format;
+        return binding;
     }
 
     private static string FormatCondition(JValue? condition, string format)

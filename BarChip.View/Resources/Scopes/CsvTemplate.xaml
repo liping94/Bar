@@ -97,13 +97,9 @@
     <Style
         x:Key="CsvError"
         TargetType="TextBlock"
-        BasedOn="{StaticResource CsvMuted}">
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        BasedOn="{StaticResource InlineValidationSlot}">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Margin" Value="0,4,0,0" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Visibility"
-                Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource CsvTextVisibility}}" />
     </Style>
     <Style
         x:Key="CsvAction"

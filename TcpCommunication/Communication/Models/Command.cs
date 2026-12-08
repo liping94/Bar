@@ -13,5 +13,6 @@ public record Command<T> where T : ParamData
 
    public string? Info { get; set; }
 
+
    public T? Data { get; set; }
 }

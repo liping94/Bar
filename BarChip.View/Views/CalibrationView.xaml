@@ -17,7 +17,7 @@
     d:DesignWidth="1200"
     d:DesignHeight="700"
     security:PermissionGate.Code="System.Calibration"
-    FontFamily="Microsoft YaHei UI"
+    FontFamily="{DynamicResource UiFontFamily}"
     FontSize="12"
     Background="{DynamicResource AppBackgroundBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"

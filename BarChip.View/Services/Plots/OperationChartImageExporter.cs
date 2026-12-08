@@ -60,7 +60,7 @@ internal sealed class OperationChartImageExporter : IOperationChartImageExporter
         plot.DataBackground.Color = Colors.White;
         plot.Axes.Color(Foreground);
         plot.Grid.MajorLineColor = Foreground.WithAlpha(.14);
-        plot.Legend.FontName = "Microsoft YaHei";
+        PlotTypography.Apply(plot);
         foreach (var curve in curves)
         {
             var scatter = plot.Add.Scatter(curve.X, curve.Y);

@@ -43,7 +43,7 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
         try
         {
             await _database.InsertAsync(run).ConfigureAwait(false);
-            _activeRuns[run.Id] = new(run.BarId, run.ExpectedStations.Select(s => s.StationId).ToHashSet(), run.ExpectedChips.ToDictionary(c => c.ChipNumber, c => c.ChipId));
+            _activeRuns[run.Id] = new(run.BarId, [.. run.ExpectedStations.Select(s => s.StationId)], run.ExpectedChips.ToDictionary(c => c.ChipNumber, c => c.ChipId));
         }
         finally { _writeGate.Release(); }
     }

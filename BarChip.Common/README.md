@@ -4,6 +4,8 @@
 
 `Serialization/ConfigurationSnapshot.Capture` 按 JSON 配置契约创建独立副本，供型号复制、生产准备和流程试运行共同使用。它保留派生配置类型，不依赖 Flow 或 View。结果数据的反射复制继续使用 `Models/DataSnapshot`。
 
+EA 点的 `Copy(pointId)` 复用 `DataSnapshot.Copy` 复制全部可写属性，再设置目标身份；编辑继续传入原 `PointId`，复制新增时传入新值。该方式不复制事件订阅，新增配置字段无需维护手工赋值清单。
+
 ## 界面与 Action 共用配置
 
 `Models/Conditions/` 的 LIV、EA、计量、光谱、温控和校准模型由界面与 Action 共用，命名空间为 `BarChip.Common.Models.Conditions`。`StationTestSettings` 保留在 `BarChip.Common.Models`，统一组织这些配置，View 的工位模型继承它并增加宿主属性。LIV、EA 和 SOA 分别按页签顺序保存于 `LivConditions`、`EaConditions` 和 `SoaConditions`，通过对应的 `Get*Condition(index)` 从 1 开始取值。LIV、EA 和 SOA 条件继承 `TestConditionConfiguration`，通过可选的 `Name` 保存页签自定义名称，未填写时由界面按顺序显示默认编号。每组 LIV 的计量类别保存在自己的 `Metering`，各组的 Vf 点由 `LivVfPoints` 汇总，来源标识为 `vf`。宿主按 JSON 契约捕获配置快照，`PrepareForRun()` 验证并整理点位顺序，动作通过运行数据读取该快照。

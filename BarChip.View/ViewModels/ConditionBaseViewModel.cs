@@ -1,9 +1,6 @@
-using System.Collections.ObjectModel;
 using System.Windows;
 using BarChip.PermissionControl;
 using BarChip.View.Constant;
-using BarChip.View.Models;
-using BarChip.View.Profiles;
 using BarChip.View.Store;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Mvvm;
@@ -13,19 +10,20 @@ using AppContext = BarChip.View.Store.AppContext;
 namespace BarChip.View.ViewModels;
 
 /// <summary>
-/// 工位子页的导航容器，切换工位时保留当前页签。
+/// 根据测试参数页传入的工位和视图，加载工位子页。
 /// </summary>
 public partial class ConditionBaseViewModel : BindableBase, INavigationAware
 {
+   internal const string StationPageParameter = "StationPage";
+
    private readonly AppContext _context;
    private readonly IRegionManager _manager;
-   private readonly OnDemandModuleLoader _modules;
    private IRegion? _childRegion;
    private Guid? _stationId;
    private bool _active;
    private bool _pendingNavigation;
    private bool _configurationEntry;
-   private ConditionPageItem? _currentPage;
+   private string? _targetView;
    private string? _navigationError;
 
    /// <summary>
@@ -33,12 +31,12 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    /// </summary>
    /// <param name="context">应用型号与测试参数上下文。</param>
    /// <param name="manager">Prism 区域管理器。</param>
-   /// <param name="modules">模块集合。</param>
-   public ConditionBaseViewModel(AppContext context, IRegionManager manager, OnDemandModuleLoader modules)
+   /// <param name="workspace">测试参数页共享的工位选择和保存状态。</param>
+   public ConditionBaseViewModel(AppContext context, IRegionManager manager, TestSettingViewModel workspace)
    {
       _context = context;
       _manager = manager;
-      _modules = modules;
+      Workspace = workspace;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnAccessChanged);
       WeakEventManager<AppContext, StationRemovedEventArgs>.AddHandler(
          context, nameof(context.StationRemoved), OnStationRemoved);
@@ -55,37 +53,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
          });
    }
 
-   /// <summary>
-   /// 条目集合。
-   /// </summary>
-   public ObservableCollection<ConditionPageItem> Items { get; } = [
-      new() { Title = "TsvMenuTest", NavigateView = "TestConditionView" },
-      new() { Title = "TsvMenuSpectral", NavigateView = "SpectralConditionView" },
-      new() { Title = "TsvMenuDivergence", NavigateView = nameof(Views.DivergenceConditionView) },
-      new() { Title = "TsvMenuEa", NavigateView = "EaConditionView" },
-      new() { Title = "TsvMenuSoa", NavigateView = nameof(Views.SoaConditionView) },
-      new() { Title = "TsvMenuIrVr", NavigateView = nameof(Views.IrVrConditionView) },
-      new() { Title = "TsvMenuTemperature", NavigateView = "TemperatureView" },
-      new() { Title = "TsvMenuQualification", NavigateView = "QualificationView" },
-      new() { Title = "TsvMenuClassification", NavigateView = "ClassificationView" },
-      new() { Title = "TsvMenuCurvilinear", NavigateView = "CurvilinearView" }
-   ];
-
-   /// <summary>
-   /// 当前页面。
-   /// </summary>
-   public ConditionPageItem? CurrentPage
-   {
-      get => _currentPage;
-      set
-      {
-         if (SetProperty(ref _currentPage, value))
-         {
-            _pendingNavigation = true;
-            NavigateCurrentPage();
-         }
-      }
-   }
+   public TestSettingViewModel Workspace { get; }
 
    /// <summary>
    /// 导航目标错误信息。
@@ -106,14 +74,9 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       {
          _stationId = StationNavigation.Resolve(_context, navigationContext.Parameters).Id;
          _configurationEntry = StationNavigation.IsConfigurationEntry(navigationContext.Parameters);
+         navigationContext.Parameters.TryGetValue<string>(StationPageParameter, out _targetView);
          _active = true;
          NavigationError = null;
-         RefreshPages();
-         if (_currentPage is null)
-         {
-            _currentPage = Items.FirstOrDefault();
-            RaisePropertyChanged(nameof(CurrentPage));
-         }
          _pendingNavigation = true;
          NavigateCurrentPage();
       }
@@ -151,7 +114,7 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
    }
 
    /// <summary>
-   /// 导航到当前工位已选中的条件页签。
+   /// 导航到指定工位的参数视图。
    /// </summary>
    private void NavigateCurrentPage()
    {
@@ -160,19 +123,18 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       if (!_manager.Regions.ContainsRegionWithName(RegionConstant.ConditionRegion))
          return;
       _childRegion = _manager.Regions[RegionConstant.ConditionRegion];
-      if (_stationId is not Guid id || string.IsNullOrEmpty(CurrentPage?.NavigateView))
+      _pendingNavigation = false;
+      if (_stationId is not Guid id || string.IsNullOrEmpty(_targetView))
       {
          ClearVisiblePage();
          return;
       }
 
-      _pendingNavigation = false;
-      if (!PermissionSession.Current.CanNavigate(CurrentPage.NavigateView))
+      if (!PermissionSession.Current.CanNavigate(_targetView))
       {
          ClearVisiblePage(); NavigationError = Language.LangService.Instance.GetValue("UiYourAccountCannotAccessThisTab"); return;
       }
-      if (CurrentPage.NavigateView == nameof(Views.FlowConfigurationView)) _modules.Load(PrismModuleNames.FlowRuntimeModule);
-      _manager.RequestNavigate(RegionConstant.ConditionRegion, CurrentPage.NavigateView, result =>
+      _manager.RequestNavigate(RegionConstant.ConditionRegion, _targetView, result =>
       {
          NavigationError = result.Result == true ? null : Language.LangService.Instance.Format("UiNavigationFailed0", result.Error?.Message ?? Language.LangService.Instance.GetValue("UiCannotOpenTheStationPage"));
          if (result.Result != true)
@@ -211,22 +173,5 @@ public partial class ConditionBaseViewModel : BindableBase, INavigationAware
       ClearVisiblePage();
    }
 
-   /// <summary>
-   /// 刷新可导航页面集合。
-   /// </summary>
-   private void RefreshPages()
-   {
-      var previous = _currentPage?.NavigateView;
-      Items.Clear();
-      foreach (var page in ApplicationPermissions.Leaves(ApplicationPermissions.StationParameters)
-         .Where(p => p.View != nameof(Views.FlowConfigurationView) && PermissionSession.Current.CanAccess(p.Code)))
-         Items.Add(new ConditionPageItem { Title = page.Name, NavigateView = page.View });
-      _currentPage = Items.FirstOrDefault(p => p.NavigateView == previous) ?? Items.FirstOrDefault();
-      RaisePropertyChanged(nameof(CurrentPage)); _pendingNavigation = true;
-   }
-   private void OnAccessChanged(object? sender, EventArgs e)
-   {
-      RefreshPages(); _childRegion?.NavigationService.Journal.Clear();
-      if (_active) NavigateCurrentPage();
-   }
+   private void OnAccessChanged(object? sender, EventArgs e) => _childRegion?.NavigationService.Journal.Clear();
 }

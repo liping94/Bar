@@ -30,14 +30,15 @@ public class LivScanAction : BaseAction
    {
       await context.WaitIfPausedAsync(cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
-
       var data = context.GetData<OperationRunData>();
       var condition = data.Settings.GetLivCondition(Index);
       var count = ScanCount(condition, Index);
       var slim = new LivSimulator(seed: 42);
       var liv = slim.Generate(condition.StartCurrent, condition.StepCurrent, count);
-      data.RecordCurrentCurves(liv.Select(p=>p.CurrentMa).ToArray(), [new OperationCurveChannel("voltage", liv.Select(p => p.VoltageV).ToArray()), new OperationCurveChannel("po", liv.Select(p => p.PowerMw).ToArray()),
-      new OperationCurveChannel("im",liv.Select(p=>p.MonitorMw).ToArray()),new OperationCurveChannel("se",liv.Select(p=>p.SeWa).ToArray()),new OperationCurveChannel("rd",liv.Select(p=>p.RdOhm).ToArray())]);
+      data.RecordCurrentCurves([.. liv.Select(p => p.CurrentMa)], [new OperationCurveChannel("voltage",
+            [.. liv.Select(p => p.VoltageV)]), new OperationCurveChannel("po", [.. liv.Select(p => p.PowerMw)]),
+      new OperationCurveChannel("im", [.. liv.Select(p => p.MonitorMw)]),new OperationCurveChannel("se",
+         [.. liv.Select(p => p.SeWa)]),new OperationCurveChannel("rd", [.. liv.Select(p => p.RdOhm)])]);
       data.RecordLivResult(new LivScanResult { Ith = slim.IthMa });
    }
 

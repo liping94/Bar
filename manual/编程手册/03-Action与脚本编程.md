@@ -220,11 +220,19 @@ public sealed class ExampleVfPointAction : BaseAction
 
 界面先在「系统配置」建立硬件目录和连接，再在「工位配置」绑定整台设备。绑定由 `Id`、`Key`、`Alias`、`Kind`、`DeviceId` 构成。代码用 `Key`，与现场显示名、目录实体 ID 和驱动通道名分别对应。Key 去除首尾空白后按大小写匹配。同工位同一实际设备保存一条绑定，其多个物理通道由源表用途配置引用。不同工位可绑定同一实际设备，运行时按实际 ID 排队。
 
-原生 Action 构造函数注入 `IStationHardware`。以下完整类申请两台源表，只读取驱动通道数量，可先用它核对现场绑定。把申请项删减到实际需要的集合即可用于自己的动作。
+原生 Action 构造函数注入 `IStationHardware`。引入 `BarChip.Flow.Extensions` 后可使用设备申请扩展方法，通过租约的 `Device` 属性访问设备。
+
+```csharp
+using var source = await hardware.AcquireSourceMeterAsync(context, "smu1", cancellationToken);
+context.Log($"smu1 有 {source.Device.ChannelCount} 个通道。");
+```
+
+光谱仪、运控、光开关和电开关分别使用 `AcquireSpectrometerAsync`、`AcquireMotionControllerAsync`、`AcquireOpticalSwitchAsync` 和 `AcquireElectricalSwitchAsync`。在 `using` 作用域内完成设备操作。同一操作需要多台设备时，用 `AcquireDevicesAsync` 一次申请全部设备。以下完整类申请两台源表，只读取驱动通道数量，可先用它核对现场绑定。
 
 ```csharp
 using System.Threading;
 using System.Threading.Tasks;
+using BarChip.Flow.Extensions;
 using BarChip.Hardware.Abstractions;
 using FlowEngine;
 
@@ -237,12 +245,9 @@ public sealed class InspectMetersAction(IStationHardware hardware) : BaseAction
 
     public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        StationDeviceRequest[] requests =
-        [
-            new(StationDeviceKinds.SourceMeter, "smu1"),
-            new(StationDeviceKinds.SourceMeter, "smu2")
-        ];
-        using var devices = await hardware.AcquireAsync(context, requests, cancellationToken);
+        using var devices = await hardware.AcquireDevicesAsync(context, cancellationToken,
+            (StationDeviceKinds.SourceMeter, "smu1"),
+            (StationDeviceKinds.SourceMeter, "smu2"));
         var primary = devices.GetSourceMeter("smu1");
         var secondary = devices.GetSourceMeter("smu2");
         context.Log($"smu1 有 {primary.ChannelCount} 个通道，smu2 有 {secondary.ChannelCount} 个通道。");
@@ -262,30 +267,29 @@ public sealed class InspectMetersAction(IStationHardware hardware) : BaseAction
 
 ## 用途与量程
 
-源表用途配置把 `LdOutput`、`EaOutput`、`FrontMeasurement`、`BackMeasurement`、`DivergenceMeasurement`、`SoaOutput` 映射到工位设备绑定 ID 和从 1 开始的物理通道序号。读取代码放在构造注入了 `IStationHardware hardware` 的 Action 方法体，需额外引入 `System.Linq`。使用经过该驱动确认的通道枚举顺序，或明确通过驱动通道名称映射。
+源表用途配置把 `LdOutput`、`EaOutput`、`FrontMeasurement`、`BackMeasurement`、`DivergenceMeasurement`、`SoaOutput` 映射到工位设备绑定 ID 和从 1 开始的物理通道号。[WithSourceChannelAsync](../../BarChip.Flow/Extensions/StationHardwareExtensions.cs) 在持有整机租约期间执行回调。以下示例中的 `targetAmps` 和 `voltageLimitVolts` 来自当前配方，`SourceMeterMeasurements` 位于 `BarChip.Flow.Measurements`。
 
 ```csharp
-var station = context.GetStationSettings<IStationHardwareBindings>();
-var (binding, channelNumber) = station.FindSource(StationSourceRole.LdOutput)
-    ?? throw new InvalidOperationException("工位需要配置 LD 输出用途及物理通道。");
-var request = new StationDeviceRequest(StationDeviceKinds.SourceMeter, binding.Key);
-using var devices = await hardware.AcquireAsync(context, new[] { request }, cancellationToken);
-var meter = devices.GetSourceMeter(binding.Key);
-var channel = meter.Channels.ElementAtOrDefault(channelNumber - 1)
-    ?? throw new InvalidOperationException($"源表 {binding.Key} 没有通道 {channelNumber}。");
-context.Log($"LD 输出映射到 {binding.Key}/{channel.Name}。");
+var source = new SmuSourceSettings(SourceMode.Current, voltageLimitVolts);
+var reading = await hardware.WithSourceChannelAsync(context, StationSourceRole.LdOutput,
+    (channel, token) => Task.FromResult(
+        SourceMeterMeasurements.Measure(channel, targetAmps, source, cancellationToken: token)),
+    cancellationToken);
 ```
 
-需要固定量程时，在获取租约前为 `StationDeviceRequest.Ranges` 填入冻结量程。以下片段替换上一例的 `request` 声明，需要 `Instrument.Models` 和 `BarChip.Flow.Operation`。`livIndex` 来自节点的 LIV 条件索引，从 1 开始对应工位参数页的页签。该组电流档位应选自 `LdOutput` 对应的源表。
+需要控制持有源表的范围时，用 `AcquireSourceChannelAsync` 取得租约，在 `using` 作用域内通过 `Device` 访问通道。已一次申请多台设备时，可在已有租约上调用 `GetSourceChannel<IDcSourceChannel>(context, role)` 取得直流输出能力。
+
+需要验证固定量程时，使用 `AcquireAsync` 传入设置了 `Ranges` 的请求。以下写法需要 `Instrument.Models` 和 `BarChip.Flow.Operation`。`livIndex` 来自节点的 LIV 条件索引，从 1 开始对应工位参数页的页签。该组电流档位应选自 `LdOutput` 对应的源表。
 
 ```csharp
+var (key, _) = context.FindSource(StationSourceRole.LdOutput);
 var range = context.GetData<OperationRunData>().Settings.GetLivCondition(livIndex).CurrentRange
     ?? throw new InvalidOperationException("请选择 LIV 电流档位。");
-if (range.DeviceKey != binding.Key || range.ModelId is null
+if (range.DeviceKey != key || range.ModelId is null
     || range.RangeId is null || range.CapabilityVersion is null)
     throw new InvalidOperationException("请使用当前 LD 源表重新选择并保存电流档位。");
 
-var request = new StationDeviceRequest(StationDeviceKinds.SourceMeter, binding.Key)
+var request = new StationDeviceRequest(StationDeviceKinds.SourceMeter, key)
 {
     Ranges = new[]
     {
@@ -293,9 +297,10 @@ var request = new StationDeviceRequest(StationDeviceKinds.SourceMeter, binding.K
             range.CapabilityVersion, range.DecimalValue, range.Unit)
     }
 };
+using var devices = await hardware.AcquireAsync(context, new[] { request }, cancellationToken);
 ```
 
-租约入口验证设备、型号、量程 ID、版本、单位、精确值以及档位是否启用和经过驱动确认。申请验证成功后，由 Action 把相应物理量换算成仪表 API 接收的基准单位，配置实际通道。前光/背光档位在仪表侧对应探测电流量程。不要把毫安值直接传给要求 Ampere 的属性，也要把配置时间和仪表 API 的单位核对清楚。通道工作流见 [SmuConfiguration](../../Instrument/Models/SmuConfiguration.cs)、[ISmuChannel](../../Instrument/Interfaces/ISmuChannel.cs)、[SourceMeterMeasurements](../../BarChip.Flow/Measurements/SourceMeterMeasurements.cs)。
+租约入口验证设备、型号、量程 ID、版本、单位、精确值以及档位是否启用和经过驱动确认。申请验证成功后，由 Action 把相应物理量换算成仪表 API 接收的基准单位，配置实际通道。前光/背光档位在仪表侧对应探测电流量程。不要把毫安值直接传给要求 Ampere 的属性，也要把配置时间和仪表 API 的单位核对清楚。通道工作流见 [源与测量设置](../../Instrument/Models/SmuSettings.cs)、[通道能力](../../Instrument/Interfaces/SmuChannelCapabilities.cs)、[SourceMeterMeasurements](../../BarChip.Flow/Measurements/SourceMeterMeasurements.cs)。
 
 下表按当前 [档位同步服务](../../BarChip.View/Services/Devices/SourceRangeSynchronizationService.cs) 列出设置和提供档位的用途。`SourceRangeRole` 描述档位物理量，`StationSourceRole` 描述工位接线用途，两者在申请时各有参数。
 
@@ -387,24 +392,19 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
             Ranges = new[] { currentRange, voltageRange }
         };
         using var devices = await hardware.AcquireAsync(context, new[] { request }, cancellationToken);
-        // 本例面向通道集合顺序已与工位物理编号核对的驱动。
-        var channel = devices.GetSourceMeter(binding.Key).Channels.ElementAtOrDefault(position - 1)
-            ?? throw new InvalidOperationException($"源表 {binding.Key} 缺少物理通道 {position}。");
-        var configuration = new SmuConfiguration
+        var channel = devices.GetSourceMeter(binding.Key).Channel(position);
+        var source = new SmuSourceSettings(SourceMode.Current, VoltageLimitVolts)
         {
-            SourceMode = SourceMode.Current,
-            OutputMode = SmuOutputMode.Dc,
-            Level = (double)targetAmps,
-            SourceRange = (double)sourceRangeAmps,
+            SourceRange = (double)sourceRangeAmps
+        };
+        var measurement = new SmuMeasurementSettings
+        {
             VoltageRangeVolts = (double)voltageRangeVolts,
-            VoltageLimitVolts = VoltageLimitVolts,
             Nplc = IntegrationNplc
         };
 
-        var reading = SourceMeterMeasurements.Measure(channel, configuration, cancellationToken);
-        if (!reading.OutputOffConfirmed || reading.Points.Count != 1)
-            throw new InvalidOperationException("未确认输出关闭，或返回的定点读数数量不正确。");
-        var rawVoltage = reading.Points[0].VoltageVolts;
+        var reading = SourceMeterMeasurements.Measure(channel, (double)targetAmps, source, measurement, cancellationToken);
+        var rawVoltage = reading.VoltageVolts;
         run.RecordPoint(result => result.VfPoints, new VfPoint { Voltage = rawVoltage });
         context.Log($"{binding.Key}/{channel.Name}，{point.Name}，{currentMa:G} mA，原始值 {rawVoltage:G} V。");
     }
@@ -420,9 +420,9 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
 }
 ```
 
-1. 在「系统配置」连接源表。在工位设置设备绑定及 `LdOutput`，核对物理通道的顺序。在 LIV 条件中为这台源表选择电流和电压档位。
+1. 在「系统配置」连接源表。在工位设置设备绑定及 `LdOutput`，核对物理通道号。在 LIV 条件中为这台源表选择电流和电压档位。
 2. 在 LIV 条件的计量点区添加指定电流 Vf 点。启用 Ith 偏移时，将 Vf 节点放在名为「常温 LIV」的上游节点之后。指定功率点需要依据已采集的功率与电压曲线作插值或按实际业务定义取值，这个定电流节点会明确拒绝该模式。
-3. 在工位流程加入新节点，配置 LIV 条件索引、电压限制和积分时间。积分时间直接输入 NPLC，若配置/协议给的是测量时间 `t` 毫秒，换算为 `t × LineFrequencyHz / 1000` 后再校对驱动范围。本例采用固定直流。脉冲或扫描应根据 [SmuConfiguration](../../Instrument/Models/SmuConfiguration.cs) 显式传入相关时序和扫描配置。
+3. 在工位流程加入新节点，配置 LIV 条件索引、电压限制和积分时间。积分时间直接输入 NPLC，若配置/协议给的是测量时间 `t` 毫秒，换算为 `t × LineFrequencyHz / 1000` 后再校对驱动范围。脉冲或扫描对应 [SmuPulseSettings 和 SmuSweepSettings](../../Instrument/Models/SmuSequenceSettings.cs)。
 4. 切到试运行检查设备、通道、测点和原始读数日志。`RecordPoint` 保留本轮次的 `PointId` 并应用 Vf 点补偿。进入生产后可在同一工位关联该点的合格规则、分档和 CSV 列，检验最终保存的是补偿结果。遇到量程校验失败，检查保存的设备及型号后重新选择档位。
 
 ## C# 脚本

@@ -20,6 +20,7 @@
     <sys:String x:Key="AuvTitle">About</sys:String>
     <sys:String x:Key="AuvBuildTime">Build time</sys:String>
     <sys:String x:Key="AuvCopyrightNotice">This software is protected by copyright laws and international treaties. Unauthorized reproduction or distribution of this software, in whole or in part, is prohibited.</sys:String>
+    <sys:String x:Key="AuvBundledFont">Bundled UI font MiSans © Xiaomi</sys:String>
     <!--HomePage-->
     <sys:String x:Key="ThemeSwitch">Theme</sys:String>
     <sys:String x:Key="ThemeDark">Dark</sys:String>
@@ -232,6 +233,9 @@
     <sys:String x:Key="UiOsaCenterWavelength">Center wavelength (nm)</sys:String>
     <sys:String x:Key="UiOsaSpan">Span (nm)</sys:String>
     <sys:String x:Key="UiOsaEaVoltage">EA voltage (V)</sys:String>
+    <sys:String x:Key="UiOsaEaBias">EA bias</sys:String>
+    <sys:String x:Key="UiOsaEaBiasOff">Off</sys:String>
+    <sys:String x:Key="UiOsaEaCurrent">EA current (mA)</sys:String>
     <sys:String x:Key="UiOsaResolution">RES resolution (nm)</sys:String>
     <sys:String x:Key="UiOsaSensitivity">Sensitivity</sys:String>
     <sys:String x:Key="UiOsaSensitivityMode">Sensitivity mode</sys:String>
@@ -559,6 +563,11 @@
     <sys:String x:Key="UiEACurrentRange">EA current range</sys:String>
     <sys:String x:Key="UiGPIBController">GPIB controller</sys:String>
     <sys:String x:Key="UiIPAddress">IP address</sys:String>
+    <sys:String x:Key="UiDmmModule1">Module 1</sys:String>
+    <sys:String x:Key="UiDmmModule2">Module 2</sys:String>
+    <sys:String x:Key="UiDmmModule1IpAddress">Module 1 IP address</sys:String>
+    <sys:String x:Key="UiDmmModule2IpAddress">Module 2 IP address</sys:String>
+    <sys:String x:Key="UiDmmModuleAddressesMustDiffer">The two modules must have different IP addresses.</sys:String>
     <sys:String x:Key="UiImSampleDelay">Im delay</sys:String>
     <sys:String x:Key="UiImSampleDelayS">Im delay (μs)</sys:String>
     <sys:String x:Key="UiIoSampleDelay">Io delay</sys:String>
@@ -1131,6 +1140,7 @@
     <sys:String x:Key="UiDeviceType">Device type</sys:String>
     <sys:String x:Key="UiOpticalSwitch">Optical switch</sys:String>
     <sys:String x:Key="UiElectricalSwitch">Electrical switch</sys:String>
+    <sys:String x:Key="UiDigitalMultimeter">Digital multimeter</sys:String>
     <sys:String x:Key="UiOpticalSwitchPort">Optical port</sys:String>
     <sys:String x:Key="UiElectricalSwitchRoute">Electrical route</sys:String>
     <sys:String x:Key="UiInvalidOpticalSwitchPort">Enter a non-negative whole number for the optical port.</sys:String>

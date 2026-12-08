@@ -88,7 +88,7 @@
                             Text="{Binding Source={x:Static commonModule:AppInfo.Instance},Path=AppName}"
                             FontSize="15"
                             VerticalAlignment="Center"
-                            FontWeight="Bold"
+                            FontWeight="SemiBold"
                             MaxWidth="240" />
                         <ToggleButton
                             x:Name="SidebarToggle"

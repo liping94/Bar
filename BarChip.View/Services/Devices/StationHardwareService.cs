@@ -83,7 +83,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                 var result = new Dictionary<string, HardwareDevice>(StringComparer.Ordinal);
                 foreach (var binding in resolved)
                 {
-                    var saved = hardware.Devices.SingleOrDefault(device => device.Id == binding.DeviceId)
+                    var saved = hardware.StationDevices.SingleOrDefault(device => device.Id == binding.DeviceId)
                         ?? throw new InvalidOperationException(Language.LangService.Instance.Format("UiTheDevice1ForKey0WasDeletedOr", binding.Key, binding.DeviceId));
                     var device = HardwareService.Describe(saved);
                     if (device.Kind != binding.Kind) throw new InvalidOperationException(Language.LangService.Instance.Format("UiThePhysicalDeviceForKey0IsNot1", binding.Key, DeviceTitle(binding.Kind)));
@@ -99,7 +99,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
                         if(error.Length>0)throw new InvalidOperationException(error);
                     }
                     result.Add(binding.Key, device);
-                    descriptions.Add(Language.LangService.Instance.Format("UiDeviceKey0123", binding.Key, saved.Name, saved.Model, saved.Endpoint));
+                    descriptions.Add(Language.LangService.Instance.Format("UiDeviceKey0123", binding.Key, device.Name, saved.Model, saved.Endpoint));
                 }
                 return result;
             }).ConfigureAwait(false);

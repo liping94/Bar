@@ -4,8 +4,6 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:converters="clr-namespace:BarChip.View.Converters"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels">
-    <converters:NonEmptyTextVisibilityConverter x:Key="IrVrErrorVisibility" />
-
     <Style
         x:Key="IrVrCard"
         TargetType="Border">
@@ -44,12 +42,9 @@
     <Style
         x:Key="IrVrFieldError"
         TargetType="TextBlock"
-        BasedOn="{StaticResource TextBody}">
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+        BasedOn="{StaticResource InlineValidationSlot}">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Margin" Value="0,3,0,0" />
-        <Setter Property="Visibility" Value="{Binding Text,RelativeSource={RelativeSource Self},Converter={StaticResource IrVrErrorVisibility}}" />
     </Style>
 
     <Style

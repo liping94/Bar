@@ -17,7 +17,7 @@
     MinHeight="540"
     Background="{DynamicResource SurfaceBrush}"
     Foreground="{DynamicResource TextPrimaryBrush}"
-    FontFamily="Microsoft YaHei UI"
+    FontFamily="{DynamicResource UiFontFamily}"
     FontSize="13"
     Style="{StaticResource ShadowUserControl}">
     <UserControl.DataContext>

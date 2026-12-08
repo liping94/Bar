@@ -122,6 +122,13 @@ public abstract class InstrumentBase : IInstrument
         _operation.Check();
     }
 
+    /// <summary>取得外层事务剩余预算，供同步触发的另一台仪器复用。</summary>
+    protected TimeSpan RemainingOperationTime()
+    {
+        if (_operation is null) throw new InvalidOperationException("当前没有仪器交换事务。");
+        return TimeSpan.FromMilliseconds(_operation.RemainingMilliseconds());
+    }
+
     /// <summary>在会话锁内检查本次调用来源，通用仪器默认允许访问。</summary>
     private protected virtual void ValidateTransaction(object? owner) { }
 
@@ -151,15 +158,16 @@ public abstract class InstrumentBase : IInstrument
         catch (Exception error)
         {
             if (outer && _operation is { } operation
-                && (error is IOException or InvalidDataException || error is TimeoutException && operation.Touched
-                    || error is OperationCanceledException && operation.ResponsePending))
+                && (error is IOException or InvalidDataException
+                    || error is TimeoutException or OperationCanceledException
+                       && (operation.WritePending || operation.ResponsePending)))
             {
                 Communication.Fault(error);
                 _received.Clear();
                 _nativeEnd = false;
             }
             if (outer && error is IOException or InvalidDataException or TimeoutException)
-                throw new InstrumentCommunicationException("仪器交换失败，响应不可继续使用。", error);
+                throw new InstrumentCommunicationException("仪器交换失败。", error);
             throw;
         }
         finally
@@ -178,8 +186,12 @@ public abstract class InstrumentBase : IInstrument
         var remaining = operation.RemainingMilliseconds();
         // 必须在写入前登记响应归属：写完即取消时，迟到响应也不能留给下一次查询。
         operation.ResponsePending |= expectsResponse;
-        operation.Touched = true;
-        try { Communication.Write(bytes, remaining); }
+        operation.WritePending = true;
+        try
+        {
+            Communication.Write(bytes, remaining);
+            operation.WritePending = false;
+        }
         catch (Exception error) when (error is not IOException and not TimeoutException and not OperationCanceledException)
         { throw new InstrumentCommunicationException("发送仪器命令失败。", error); }
         operation.Check();
@@ -259,7 +271,6 @@ public abstract class InstrumentBase : IInstrument
         var operation = _operation!;
         var remaining = operation.RemainingMilliseconds();
         var buffer = new byte[size];
-        operation.Touched = true;
         CommunicationReadResult read;
         try { read = Communication.Read(buffer, 0, buffer.Length, remaining, terminator); }
         catch (Exception error) when (error is not IOException and not TimeoutException and not OperationCanceledException)
@@ -296,7 +307,7 @@ public abstract class InstrumentBase : IInstrument
         private readonly CancellationToken _token;
         private int _bytes;
         public int Limit { get; }
-        public bool Touched { get; set; }
+        public bool WritePending { get; set; }
         public bool ResponsePending { get; set; }
         public object? Owner { get; set; }
         public Operation(CommandOptions? options, int defaultTimeout)

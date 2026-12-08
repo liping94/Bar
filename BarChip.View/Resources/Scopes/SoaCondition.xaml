@@ -3,7 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="clr-namespace:BarChip.View.Converters">
     <BooleanToVisibilityConverter x:Key="SoaVisible" />
-    <converters:NonEmptyTextVisibilityConverter x:Key="SoaErrorVisible" />
 
     <Style x:Key="SoaCard" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -105,11 +104,10 @@
                 ToolTip="{Binding Label}" />
             <TextBlock
                 Margin="0,2,0,0"
-                Foreground="{DynamicResource DangerBrush}"
+                Style="{StaticResource InlineValidationSlot}"
                 FontSize="11"
-                TextWrapping="Wrap"
                 Text="{Binding Error}"
-                Visibility="{Binding Error,Converter={StaticResource SoaErrorVisible}}" />
+                />
         </StackPanel>
     </DataTemplate>
 

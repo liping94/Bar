@@ -1,7 +1,7 @@
 namespace BarChip.Hardware.Abstractions;
 
 /// <summary>
-/// 工位内整台设备的引用；Key 不代表设备通道。
+/// 工位内可独立申请的设备引用，例如源表整机或双模块万用表的单个模块。
 /// </summary>
 /// <param name="Id">稳定标识。</param>
 /// <param name="Key">用于查找或绑定的键。</param>
@@ -43,7 +43,7 @@ public static class StationDeviceKeys
     /// <returns>绑定是否属于指定设备类型的判断结果。</returns>
     public static bool IsDeviceKind(StationDeviceKinds kind) => kind is StationDeviceKinds.SourceMeter
         or StationDeviceKinds.Spectrometer or StationDeviceKinds.MotionController
-        or StationDeviceKinds.OpticalSwitch or StationDeviceKinds.ElectricalSwitch;
+        or StationDeviceKinds.OpticalSwitch or StationDeviceKinds.ElectricalSwitch or StationDeviceKinds.DigitalMultimeter;
 
     /// <summary>
     /// 补齐缺省字段并规范化配置结构。

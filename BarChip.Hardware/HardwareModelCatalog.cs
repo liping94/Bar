@@ -40,7 +40,8 @@ public sealed class HardwareModelCatalog
             [StationDeviceKinds.SourceMeter] = typeof(ISourceMeter),
             [StationDeviceKinds.Spectrometer] = typeof(ISpectrometer),
             [StationDeviceKinds.OpticalSwitch] = typeof(IOpticalSwitch),
-            [StationDeviceKinds.ElectricalSwitch] = typeof(IElectricalSwitch)
+            [StationDeviceKinds.ElectricalSwitch] = typeof(IElectricalSwitch),
+            [StationDeviceKinds.DigitalMultimeter] = typeof(IDigitalMultimeter)
         };
 
     private static readonly Lazy<HardwareModelCatalog> BuiltInCatalog = new(() =>

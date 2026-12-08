@@ -6,31 +6,39 @@ using Spectrometer.Models;
 namespace Spectrometer.Implements;
 
 /// <summary>统一光谱采集事务、初始化和波长扫描等待。型号协议由具体驱动实现。</summary>
-/// <remarks>带 Core 后缀的受保护方法由基类在会话事务中调用，用于执行型号相关的设备操作。</remarks>
+/// <remarks>基类管理会话锁、初始化和轮询。型号驱动在会话事务内执行设备命令，参数校验在进入事务前完成。</remarks>
 public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
 {
     private string? _identity;
 
+    /// <summary>按连接配置构造光谱仪驱动。调用方通过 Open 打开连接。</summary>
+    /// <param name="options">仪器连接方式及对应的地址参数。</param>
     protected SpectrometerBase(InstrumentOption options) : base(options)
         => ConnectionMode = options.ConnectionMode;
 
+    /// <summary>当前驱动配置的连接方式，供型号驱动选择握手和命令终止符。</summary>
     protected InstrumentConnectionMode ConnectionMode { get; }
+    /// <inheritdoc />
     public string? Identity => IsConnected ? Volatile.Read(ref _identity) : null;
+    /// <summary>由身份响应提取并核对后的型号，供系列驱动选择协议差异。</summary>
     protected string ModelName { get; private set; } = "";
 
+    /// <inheritdoc />
     public Task InitializeAsync(CommandOptions? options = null)
         => InSessionAsync(() => 0, options);
 
+    /// <inheritdoc />
     public Task ConfigureAsync(SpectrumSweepSettings settings, CommandOptions? options = null)
     {
         ValidateSettings(settings);
         return InSessionAsync(() => { ConfigureCore(settings); return 0; }, options);
     }
 
+    /// <inheritdoc />
     public Task<SpectrumMeasurement> SweepAsync(SpectrumSweepSettings settings, CommandOptions? options = null)
     {
         ValidateSettings(settings);
-        // 总预算包括配置、扫描、轮询及整条轨迹读取，调用方可按工艺覆盖。
+        // 从进入事务开始计时，等待会话锁、初始化、配置、扫描与读回共用一个超时预算。
         var sweepOptions = (options ?? new CommandOptions()) with
         {
             Timeout = options?.Timeout ?? TimeSpan.FromSeconds(60)
@@ -42,6 +50,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
             try
             {
                 StartSweepCore();
+                // 各型号报告扫描完成的方式不同。重新查询前最多等 100 ms，取消可提前唤醒等待。
                 while (!IsSweepCompleteCore())
                 {
                     CheckOperation();
@@ -49,6 +58,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
                         sweepOptions.CancellationToken.ThrowIfCancellationRequested();
                 }
                 sweepCompleted = true;
+                // 轨迹和分析在同一把会话锁下读取，确保使用本次扫描的 A 轨迹。
                 var trace = ReadSpectrumCore();
                 var analysis = settings.Analysis is null ? null : ReadAnalysisCore(settings.Analysis);
                 CheckOperation();
@@ -63,9 +73,11 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }, sweepOptions);
     }
 
+    /// <inheritdoc />
     public Task<SpectrumTrace> ReadSpectrumAsync(CommandOptions? options = null)
         => InSessionAsync(ReadSpectrumCore, options);
 
+    /// <inheritdoc />
     public Task<SpectrumAnalysisResult> ReadAnalysisAsync(SpectrumAnalysisSettings settings, CommandOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -78,6 +90,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }, options);
     }
 
+    /// <summary>在线程池执行同步设备 I/O，并让初始化和本次操作共用同一个会话事务。</summary>
     private Task<T> InSessionAsync<T>(Func<T> action, CommandOptions? options)
         => Task.Run(() => Transaction(() =>
         {
@@ -87,6 +100,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
             return result;
         }, options), options?.CancellationToken ?? default);
 
+    /// <summary>同一连接首次操作时完成握手、身份核对及格式初始化。全部成功后才发布设备身份。</summary>
     private void EnsureInitializedCore()
     {
         if (_identity is not null) return;
@@ -109,6 +123,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }
     }
 
+    /// <summary>依次校验共用参数、型号特有的扫描选项和可选的分析设置。</summary>
     private void ValidateSettings(SpectrumSweepSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -117,6 +132,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         if (settings.Analysis is not null) ValidateAnalysis(settings.Analysis);
     }
 
+    /// <summary>关闭连接并清除设备身份，使下次连接后的首次操作重新初始化。</summary>
     public override void Close()
     {
         lock (SessionSync)
@@ -129,6 +145,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }
     }
 
+    /// <summary>释放连接资源并清除本会话缓存的设备身份。</summary>
     public override void Dispose()
     {
         lock (SessionSync)
@@ -138,15 +155,33 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }
     }
 
+    /// <summary>在读取设备身份前执行型号需要的会话握手。默认可以直接查询身份。</summary>
     protected virtual void PrepareSessionCore() { }
+    /// <summary>核对身份响应中的型号字段是否属于该驱动支持的系列。</summary>
+    /// <param name="model">从设备身份响应提取的型号。</param>
     protected abstract void ValidateIdentity(string model);
+    /// <summary>身份确认后设置轨迹的读写模式、输出格式和测量单位。</summary>
     protected abstract void InitializeProtocolCore();
+    /// <summary>检查型号支持的扫描选项、档位和数值范围。此步骤只检查参数。</summary>
+    /// <param name="settings">已通过通用校验的扫描参数。</param>
     protected abstract void ValidateModelSettings(SpectrumSweepSettings settings);
+    /// <summary>检查型号支持的分析选项及数值范围。此步骤只检查参数。</summary>
+    /// <param name="settings">已通过通用校验的分析参数。</param>
     protected abstract void ValidateAnalysis(SpectrumAnalysisSettings settings);
+    /// <summary>将扫描和可选的分析设置转换为设备命令并写入仪器。</summary>
+    /// <param name="settings">已校验的扫描参数。字段为 null 时沿用仪器设置。</param>
     protected abstract void ConfigureCore(SpectrumSweepSettings settings);
+    /// <summary>在仪器上选择分析模式并写入已提供的分析参数。</summary>
+    /// <param name="settings">已校验的分析参数。</param>
     protected abstract void ConfigureAnalysisCore(SpectrumAnalysisSettings settings);
+    /// <summary>设置单次扫描所需的轨迹状态并启动扫描。等待完成由基类负责。</summary>
     protected abstract void StartSweepCore();
+    /// <summary>查询本次扫描是否已结束，供基类轮询调用。</summary>
+    /// <returns>仪器报告扫描结束时为 true。</returns>
     protected abstract bool IsSweepCompleteCore();
+    /// <summary>读取并验证当前 A 轨迹，将波长和功率分别统一为 nm 和 dBm。</summary>
     protected abstract SpectrumTrace ReadSpectrumCore();
+    /// <summary>分析当前 A 轨迹并将设备响应映射为分析指标。</summary>
+    /// <param name="settings">已应用于设备的分析参数，包含解析时使用的分析模式。</param>
     protected abstract SpectrumAnalysisResult ReadAnalysisCore(SpectrumAnalysisSettings settings);
 }

@@ -7,7 +7,7 @@ namespace BarChip.Flow.Operation;
 public sealed class ProductionLineScheduler(ILineMaterialController controller, IReadOnlyList<Guid> stationIds,
     Func<CancellationToken, Task> waitIfPaused)
 {
-    private readonly Guid[] _stationIds = stationIds.ToArray();
+    private readonly Guid[] _stationIds = [.. stationIds];
 
     public async Task RunAsync<TBar>(IReadOnlyList<TBar> bars, Func<TBar, BarRoute, CancellationToken, Task> runBar,
         CancellationToken cancellationToken)

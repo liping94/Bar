@@ -7,7 +7,11 @@
         <Setter Property="Padding" Value="16,0"/>
         <Setter Property="Background" Value="{DynamicResource HeaderBrush}"/>
     </Style>
-    <Style TargetType="Window" x:Key="ShadowWindow">
+    <Style TargetType="Window" x:Key="UiWindow">
+        <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}" />
+    </Style>
+    <Style TargetType="Window" BasedOn="{StaticResource UiWindow}" />
+    <Style TargetType="Window" x:Key="ShadowWindow" BasedOn="{StaticResource UiWindow}">
         <Setter Property="WindowStyle" Value="None"/>
         <Setter Property="AllowsTransparency" Value="True"/>
         <Setter Property="ResizeMode" Value="NoResize"/>

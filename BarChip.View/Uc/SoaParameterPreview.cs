@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using BarChip.Language;
 using BarChip.View.ViewModels;
@@ -128,6 +129,7 @@ public sealed class SoaParameterPreview : FrameworkElement
     }
 
     private FormattedText Label(string text) => new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-        new Typeface("Microsoft YaHei UI"), 11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+        new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+        11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
     { MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
 }

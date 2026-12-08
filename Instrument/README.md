@@ -65,7 +65,7 @@ source.Open();
 
 串口默认 9600 / 8N1、无流控。RTS/CTS 使用 `Handshake.RequestToSend`，各参数必须与设备一致。13042、13043 使用相同配置类型，三个型号都通过 `PssSourceMeterBase` 复用系列结构。
 
-PSS 目前提供连接及原始指令入口。物理路数由各型号的 `PhysicalChannelCount` 声明。通用测量协议尚未接入，三个型号的 `Channels` 为空，运行时 `ChannelCount` 为 0。
+SM13041、SM13042 和 SM13043 均可通过 `Channel(1)` 到 `Channel(4)` 取得物理通道身份。普赛斯公布的系列能力包括独立四路、脉冲源测、100 µs 最小输出脉宽、四象限、SCPI 与同步触发。三个型号的最大脉冲电流分别为 500 mA、1 A 和 5 A，具体工作区间取决于型号、量程及负载。各通道目前只公开身份，型号地址、输出保护、测量、缓冲区和触发指令以厂家编程手册为准。握有手册时，可用现有 `Execute` / `Query` 调试协议。参见[普赛斯 SM1304X 产品规格](https://www.whprecise.com/guang_ejcate_list/1128736670121054208-6-6.html)。
 
 ### VISA
 
@@ -114,9 +114,17 @@ return Transaction(() =>
 
 正常 `Close` 后可以 `Open`；`Dispose` 后禁止使用；`Faulted` 后必须由连接所有者创建新会话和新驱动，不自动重发输出命令。停止输出失败时 `IsOutputOffConfirmed` 保持 `false`，并使会话失效；关闭连接本身不能作为已停止物理输出的确认。
 
-## 统一源表通道
+## 源表通道能力
 
-`ISourceMeter` 负责 `Definition`、`ChannelCount`、`Channels` 和 `Channel(name)`；`ISmuChannel` 只有统一的 `Configure / Start / ReadResult / Stop` 操作，以及规格和状态。电流/电压、直流/脉冲、固定/扫描都由 `SmuConfiguration` 表达。
+`ISourceMeter.Channel(int)` 按从 1 开始的物理编号取通道，`Channel(string)` 接受驱动声明的通道名。2602B 的 1 对应 A（`smua`），2 对应 B（`smub`）。`ISmuChannel` 提供 `PhysicalNumber` 和 `Name`，具体操作由[通道能力接口](Interfaces/SmuChannelCapabilities.cs)公开。
+
+| 能力 | 操作 |
+|---|---|
+| `IDcSourceChannel` | `EnableOutput(level, source)` 加直流偏置，`DisableOutput()` 关闭并确认。 |
+| `ISmuPointMeasurementChannel` | `Measure(settings, options)` 读取一次新的 I/V，保持当前输出状态。 |
+| `IPulsedSourceChannel` | `EnablePulseOutput(settings)` 开启重复脉冲，`ReadPulseSample(options)` 取最新缓冲样本，结束时调用 `DisableOutput()`。 |
+| `ISmuSweepChannel` | `RunSweep(settings, options)` 执行有限线性扫描，读回测点并确认关断。 |
+| `ISmuFastPulseChannel` | `RunFastPulseSweep(settings, options)` 使用 2601B-PULSE 的专用硬件执行有限电流脉冲扫描。 |
 
 ```csharp
 using BarChip.Hardware.Core.Interfaces;
@@ -130,38 +138,45 @@ using var smu = new Keithley2602B(new LanOption
     Port = 2025
 });
 smu.Open();
-var channel = smu.Channel("a"); // 等价于 smu.ChannelA，协议地址 smua
-channel.Configure(new SmuConfiguration
-{
-    SourceMode = SourceMode.Current,
-    OutputMode = SmuOutputMode.Dc,
-    Level = 0.001,                 // 1 mA，传入值单位为 A
-    VoltageLimitVolts = 5,
-    ResultTimeout = TimeSpan.FromSeconds(10)
-});
+var channel = smu.ChannelA;
+channel.EnableOutput(0.001, new SmuSourceSettings(SourceMode.Current, 5)); // 1 mA，限压 5 V
 try
 {
-    channel.Start();
-    var result = channel.ReadResult();
-    Console.WriteLine(result.Points[0].VoltageVolts);
+    Console.WriteLine(channel.Measure().VoltageVolts);
 }
 finally
 {
-    channel.Stop();
+    channel.DisableOutput();
 }
 ```
 
-以上展示基础生命周期；流程层优先调用 `BarChip.Flow.Measurements.SourceMeterMeasurements.Measure`，它在测量失败时保留原异常，并将停止失败附在异常数据中。
+- `SmuSourceSettings` 保存源模式、保护限值和可选源量程。电流源用 A 设值、V 限压，电压源用 V 设值、A 限流。`SmuMeasurementSettings` 保存测量量程、NPLC 和 `TimeSpan` 采样延时。`SmuReading` 直接返回有符号的 A/V。
+- `SmuPulseSettings` 保存脉宽和周期。`SmuSweepSettings` 保存扫描端点、点数、点间隔和可选脉宽，点数包含两个端点。扫描返回包含设定值和 `SmuReading` 的测点。扫描启动和读回共用 `CommandOptions` 预算，关断使用独立的默认通信预算。
+- 一台 2602B 的固定直流通道可同时输出，另一通道也可执行单点测量。脉冲和扫描独占整机触发资源，通道运行期间整机拒绝无关的原始命令。
+- `IsOutputOffConfirmed` 从 `false` 开始，每次尝试加电时重置。驱动收到关断确认后才设为 `true`，未能确认时会话进入故障状态。
 
-- 固定输出（直流或脉冲）持续到 `Stop`；`ReadResult` 读取一个 I/V 点，不自行停止。
-- 有限扫描设置 `Sweep = new SmuSweepConfiguration(start, stop, pointCount)`，完成后设备侧关闭输出，`ReadResult` 返回全部点并确认输出已关闭，完成结果可重复读取。仍应调用 `Stop` 释放本次运行资源。
-- 脉冲设置 `OutputMode = SmuOutputMode.Pulse`，并提供 `PulseWidth / PulsePeriod / MeasurementDelay`；扫描点周期使用脉冲周期或直流的 `PointInterval`。时间统一为 `TimeSpan`。
-- 输出、保护、量程和结果使用 A / V，数值保留正负号。`SmuReading.RawResponse` 保留单点文本，`SmuResult.RawResponses` 保存完整测量响应行及原始空白。
-- `Configure` 校验通用数值关系，并复制可变的触发线集合；具体通道通过 `ValidateConfiguration` 直接检查设备支持的模式和参数限制。`ResultTimeout` 覆盖本次结果读取的默认预算，包含等待扫描完成及完整读取。
-- 从 `Start` 到结果消费和 `Stop`，父仪器登记运行归属。原始命令入口拒绝无关调用；固定直流通道可并存，脉冲和扫描占用整机共享触发资源。
-- 通道状态为 `Unconfigured / Ready / Running / Completed / Faulted`；初始状态不宣称输出已关闭。`IsOutputOffConfirmed` 只有在设备实际确认后才为 `true`。
+Action 可使用 [SourceMeterMeasurements](../BarChip.Flow/Measurements/SourceMeterMeasurements.cs) 完成固定点采样，或让直流偏置持续到自定义采集完成。它在关断失败时保留主异常和关断异常。触发时序、脉冲精度和硬件行为需要实机验收。
 
-Keithley 2602B 直接继承 `SourceMeter`，a / b 分别映射 smua / smub；TSP 脚本构建、指令和解析集中在 `TspSmuChannel`，直接借用父仪器收发。当前通过模拟收发验证了脚本生成和解析，触发时序、脉冲精度和设备实际执行仍须实机验收。
+### 2601B-PULSE 专用快沿脉冲
+
+| 型号 | 工位物理通道 | 扫描入口 |
+|---|---|---|
+| Keithley 2601B | 1 → A / `smua` | `RunSweep` |
+| Keithley 2602B | 1 → A / `smua`、2 → B / `smub` | `RunSweep` |
+| Keithley 2601B-PULSE | 1 → A / `smua` | `RunSweep`、`RunFastPulseSweep` |
+
+`SmuFastPulseSettings` 使用 A、V 和 `TimeSpan`，分别设置脉冲电流、脉宽、周期、源测共用电流量程、电压采样量程、Sense 与 Force 电压保护、采样延时和积分窗口。专用 Pulser 只输出电流脉冲，支持 1、5、10 A 电流量程和 5、10 V 电压量程。驱动接收下至 10 µs 的脉宽，端点相同可运行单个脉冲。电流范围、负载、温度和占空比共同决定实际可用工作区间。驱动读取保护跳闸和仪表错误状态，校对两个 I/V 缓冲区后返回，并在收尾时恢复常规源模式。
+
+### 源表与数字万用表硬件同步
+
+1. 将采集表设为 SCPI 模式。DMM6500 使用背板 `EXT TRIG IN` 或通讯卡的数字输入 1–6。DMM7512 每个模块使用自己的背板 `EXT TRIG IN/OUT` 或前面板数字输入 1–6。源表用 `SmuTriggerSettings.OutputLines` 指定实际接线的数字输出。按设备手册接好触发线和参考地，确认下降沿和电平，再连接模拟测量输入。
+2. Action 一次租用源表及所有采集模块。`SynchronizedSmuMeasurements` 设置各模块的固定量程、采样率、每触发样本数和采样延时，并等待各自的触发模型进入 `WAITING`。双模块采集可给两个模块分别接入同一次扫描的逐点触发信号。
+3. 源表硬件按点发送低有效数字脉冲。采集表每检测到一个下降沿，就采一组电压或电流。`RunSweep` 用于 2601B、2602B 和 2601B-PULSE 的常规时序，`RunFastPulseSweep` 用于 2601B-PULSE 的专用脉冲时序。
+4. 按触发顺序匹配两台设备的缓冲区。DMM 数据包含本机相对时间，源表点包含设定值和本机 I/V。超时、取消、触发溢出和采样数量不符均以异常退出。DMM 使用 `defbuffer2`，每轮清空该缓冲区。关断和中止使用独立通信预算。
+
+若要在 10 µs 脉内采样，实机需测量从事件到模拟脉冲、DMM 输入和首个采样的延迟，确认整组样本落入所需窗口。数字边沿只负责硬件同步，外部触发延迟、脉冲稳定时间和 NPLC 积分分别计算。
+
+手册依据为 Keithley《Series 2600B System SourceMeter Instrument Reference Manual》（2600BS-901-01F）、《Model 2601B-PULSE System SourceMeter Instrument Reference Manual》（2601B-PULSE-901-01A，第 4、6、11 节）、《DMM6500 6½-Digit Multimeter Reference Manual》（DMM6500-901-01A，第 9、13 节），以及普赛斯官网《SM系列多通道源表》规格。
 
 ## 数字万用表
 
@@ -184,7 +199,13 @@ var error = dmm.GetNextError();
 
 `range: null` 使用自动量程，`nplc: null` 保留仪器设置；显式范围和 NPLC 必须是有限正数。DMM6500 结果来源标识为 `dmm6500`。
 
-DMM7512 由两个独立连接的模块组成：
+### Keithley DMM7512 双模块数字万用表
+
+DMM7512 同一机箱内装有两个独立采集模块，各有一个 IP、测量输入、触发模型和缓冲区。单模块数字化采样率最高 1 MS/s，电流测量量程最高 3 A。出厂默认使用 TSP，使用本驱动时需分别通过两个模块的网页虚拟面板切换到 SCPI。
+
+硬件页按「数字万用表 → Keithley DMM7512」添加一台机箱，在右侧通信配置填写两个模块的 IP。两个模块共用连接协议、TCP 端口或 VXI-11 仪器名，以及通信超时。机箱连接成功后，两个模块各有一条会话，可在工位分别绑定不同的 Key。Action 可以只申请其中一个模块，也可在同一次申请中租用两个模块和源表。
+
+独立应用可以用 `KeithleyDmm7512Module` 直连单个 IP，或通过 `KeithleyDmm7512` 管理两个连接。
 
 ```csharp
 using BarChip.Hardware.Core.Interfaces;
@@ -198,7 +219,7 @@ var voltage = dmm.Module1.MeasureDcVoltage();
 var current = dmm.Module2.MeasureDcCurrent();
 ```
 
-结果来源分别为 `module1`、`module2`。第二模块构造失败释放第一模块，第二模块打开失败关闭第一模块。
+双模块宿主的点测结果来源分别为 `module1`、`module2`。两个模块都支持 `ITriggeredDigitizer`，可在一次扫描中分别采电压和电流，或各采一路独立信号。结果按触发点对齐，每个模块保留自己的相对时间。第二模块构造失败释放第一模块，第二模块打开失败关闭第一模块。硬件和协议依据见 [DMM7512 仪表说明](https://download.tek.com/manual/071357601_DMM7512_Instrument_Instuctions_Oct_2018.pdf)及 [DMM7510 程控参考手册](https://download.tek.com/manual/DMM7510-901-01C_Sept_2019_Ref.pdf)。
 
 ## 创建通道和自动注册
 
@@ -220,15 +241,20 @@ public sealed class Keithley2602B : SourceMeter
 {
     public Keithley2602B(InstrumentOption options) : base(options)
     {
-        RegisterChannel(new TspSmuChannel(this, "a", "smua"));
-        RegisterChannel(new TspSmuChannel(this, "b", "smub"));
+        ChannelA = new TspSmuChannel(this, 1, "a", "smua");
+        ChannelB = new TspSmuChannel(this, 2, "b", "smub");
+        RegisterChannel(ChannelA);
+        RegisterChannel(ChannelB);
     }
+
+    public TspSmuChannel ChannelA { get; }
+    public TspSmuChannel ChannelB { get; }
 }
 ```
 
-`ChannelCount` 直接返回已创建通道的数量。型号只需展示物理路数时，声明 `PhysicalChannelCount` 即可。协议和编号规则一致的多路型号可以循环创建通用测量通道。名称与协议地址重复、通道借用错误父仪器的连接会在注册时拒绝。
+`ChannelCount` 返回已创建的通道数量。编号可稀疏，取通道时直接使用 `Channel(physicalNumber)`。型号只需展示物理路数时，声明 `PhysicalChannelCount` 即可。协议和编号规则一致的多路型号可以循环注册通道。注册时检查编号、名称、协议地址和所属仪器。
 
-通道继承 `SmuChannel`，构造时调用 `base(instrument, name, protocolAddress)`，实现 `StartCore / ReadCore / StopCore`；有设备模式或参数限制时覆盖 `ValidateConfiguration`，直接写判断并在配置时拒绝无效输入。比如 2602B 直接校验触发线只能是 1–14。未核实的电流、电压和脉宽极限不猜测，业务候选量程也不能代替硬件极限。
+通道继承 `SmuChannel`，构造时传入仪器、物理编号、名称和协议地址。按型号实现已接入的能力接口，在发送命令前校验参数。例如 2602B 支持 1–14 号数字触发线。加电通过基类登记关断操作，关断操作应查询并验证实际输出状态。
 
 `HardwareModelCatalog` 只扫描明确提供的程序集，读取型号特性并校验精确的公共 `InstrumentOption` 构造入口。目录离线读取可选物理通道数，型号选择和自动注册仍支持路数待确认的源表。
 
@@ -249,4 +275,4 @@ dotnet build BarChip.App/BarChip.App.csproj
 
 回归程序放在仓库外，验证后删除，不在解决方案内新增测试项目。自动回归覆盖分段、多行、CRLF、空白、定长字节、原生消息边界、超时和迟到响应隔离、总预算、取消、运行冲突、四种输出/扫描组合、虚拟 4 / 8 通道、有符号数据、DMM 组合事务、自动注册、借用连接、整机租约、重连与释放。
 
-实际 PSS 指令与通道规格、COM / VISA 收发及 Keithley 脉冲/扫描时序另行实机验收。本阶段不扩展硬件配置页面，不修改运动控制协议，也未将 LIV 等生产动作接入完整测试算法。
+PSS 的通道命令和型号工作区间待厂家编程手册。Keithley 脉冲、扫描及 DMM6500 同步需要按接线和产品负载完成实机验收。工位通过已有绑定界面添加数字万用表，当前 LIV 演示仍使用模拟数据。

@@ -64,10 +64,10 @@ public sealed class EaPointCondition : PointConditionBase
    public bool References(Guid pointId) => (UsesReference && ReferenceId == pointId) || (UsesPair && OtherPointId == pointId);
 
    /// <summary>复制编辑参数。普通编辑沿用身份，复制新增会传入新身份。</summary>
-   public EaPointCondition Copy(Guid pointId) => new()
+   public EaPointCondition Copy(Guid pointId)
    {
-      PointId = pointId, Name = Name, Kind = Kind, Enabled = Enabled, Voltage = Voltage, Target = Target,
-      Crossing = Crossing, ReferenceId = ReferenceId, OtherPointId = OtherPointId,
-      StartVoltage = StartVoltage, EndVoltage = EndVoltage, DeltaVoltage = DeltaVoltage
-   };
+      var copy = DataSnapshot.Copy(this);
+      copy.PointId = pointId;
+      return copy;
+   }
 }

@@ -1,3 +1,4 @@
+using BarChip.Flow.Extensions;
 using BarChip.Hardware.Abstractions;
 using FlowEngine;
 
@@ -23,11 +24,9 @@ public sealed class DualSourceAccessAction(IStationHardware hardware) : IFlowAct
     /// <returns>表示异步操作完成的任务。</returns>
     public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
-        using var devices = await hardware.AcquireAsync(context, new[]
-        {
-            new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu1"),
-            new StationDeviceRequest(StationDeviceKinds.SourceMeter, "smu2")
-        }, cancellationToken);
+        using var devices = await hardware.AcquireDevicesAsync(context, cancellationToken,
+            (StationDeviceKinds.SourceMeter, "smu1"),
+            (StationDeviceKinds.SourceMeter, "smu2"));
         var meter1 = devices.GetSourceMeter("smu1");
         var meter2 = devices.GetSourceMeter("smu2");
         context.Log($"已取得整台源表 smu1（{meter1.GetType().Name}）和 smu2（{meter2.GetType().Name}），未发送测量指令。");

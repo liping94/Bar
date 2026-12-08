@@ -671,7 +671,7 @@ public sealed class OperationPlot : ContentControl
       plot.XLabel(frame.XLabel); plot.YLabel(frame.YLabel);
       plot.Axes.Bottom.Label.FontSize = plot.Axes.Left.Label.FontSize = plot.Axes.Right.Label.FontSize = 12;
       plot.Axes.Right.Label.Text = frame.Series.Any(s => s.RightAxis) ? "V" : "";
-      plot.Legend.FontName = "Microsoft YaHei";
+      PlotTypography.Apply(plot);
       plot.Legend.BackgroundColor = frame.Surface;
       plot.Legend.FontColor = frame.Foreground;
       plot.Legend.OutlineColor = ScottPlot.Colors.Transparent;

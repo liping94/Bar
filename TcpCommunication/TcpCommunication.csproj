@@ -13,4 +13,9 @@
     <PackageReference Include="System.Threading.Channels" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Communication\Constants\" />
+    <Folder Include="Extensions\" />
+  </ItemGroup>
+
 </Project>

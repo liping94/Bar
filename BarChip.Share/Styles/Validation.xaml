@@ -21,6 +21,28 @@
         <Setter Property="Margin" Value="0,5,0,0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
+    <!--
+        行内校验提示预留固定高度。提示隐藏时使用 Hidden 而不是 Collapsed，
+        因此错误出现或消失不会重新测量字段所在的行。
+    -->
+    <Style
+        x:Key="InlineValidationSlot"
+        TargetType="TextBlock"
+        BasedOn="{StaticResource InlineValidationMessage}">
+        <Setter Property="Height" Value="18" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Visibility" Value="Visible" />
+        <Setter Property="ToolTip" Value="{Binding Text,RelativeSource={RelativeSource Self}}" />
+        <Style.Triggers>
+            <Trigger Property="Text" Value="" >
+                <Setter Property="Visibility" Value="Hidden" />
+            </Trigger>
+            <Trigger Property="Text" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Hidden" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <!-- ErrorTemplate 画在 Adorner 层；下方的占位样式使用相同文本尺寸参与布局。 -->
     <ControlTemplate
         x:Key="InlineValidationErrorTemplate">
@@ -30,21 +52,23 @@
                 x:Name="Field" />
             <TextBlock
                 Style="{StaticResource InlineValidationMessage}"
+                Visibility="Visible"
                 Width="{Binding AdornedElement.ActualWidth,ElementName=Field}"
                 Text="{Binding AdornedElement.(Validation.Errors)[0].ErrorContent,ElementName=Field}" />
         </StackPanel>
     </ControlTemplate>
-    <!-- DataContext 指向被验证控件；Hidden 保留换行后的真实高度，错误消失后折叠。 -->
+    <!-- DataContext 指向被验证控件；错误模板通过 Adorner 显示，字段下方保持固定槽位。 -->
     <Style
         x:Key="InlineValidationSpacer"
         TargetType="TextBlock"
         BasedOn="{StaticResource InlineValidationMessage}">
-        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Visibility" Value="Hidden" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding (Validation.HasError)}" Value="True">
                 <Setter Property="Visibility" Value="Hidden" />
-                <Setter Property="Width" Value="{Binding ActualWidth}" />
                 <Setter Property="Text" Value="{Binding (Validation.Errors)[0].ErrorContent}" />
             </DataTrigger>
         </Style.Triggers>

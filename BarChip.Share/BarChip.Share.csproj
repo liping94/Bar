@@ -34,6 +34,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Fonts\**\*.ttf;Fonts\**\*.otf" />
+    <None Update="Fonts\MiSans\MiSans-License.pdf"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Icons\Icon.ico" />
   </ItemGroup>
 

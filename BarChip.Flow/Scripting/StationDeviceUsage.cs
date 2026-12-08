@@ -19,7 +19,7 @@ public static class StationDeviceUsage
     public static IReadOnlyList<StationDeviceRequest> Find(FlowNode node)
     {
         if (node.Mode != FlowExecutionMode.Script)
-            return Array.Empty<StationDeviceRequest>();
+            return [];
         var requests = new List<StationDeviceRequest>();
         var root = CSharpSyntaxTree.ParseText(node.Script ?? "", new CSharpParseOptions(kind: SourceCodeKind.Script)).GetRoot();
         foreach (var creation in root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
@@ -43,10 +43,11 @@ public static class StationDeviceUsage
                 "GetMotionController" => StationDeviceKinds.MotionController,
                 "GetOpticalSwitch" => StationDeviceKinds.OpticalSwitch,
                 "GetElectricalSwitch" => StationDeviceKinds.ElectricalSwitch,
+                "GetDigitalMultimeter" => StationDeviceKinds.DigitalMultimeter,
                 _ => (StationDeviceKinds)0
             };
             if (kind != 0) requests.Add(new(kind, literal.Token.ValueText.Trim()));
         }
-        return requests.Distinct().ToArray();
+        return [.. requests.Distinct()];
     }
 }

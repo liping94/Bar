@@ -58,6 +58,10 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
          if (value is null || !value.Supports(Draft.Kind.ToStationKind()) || value.Id == SelectedModel?.Id || !CanChooseModel) return;
          Draft.ModelId = value.Id;
          Draft.Model = value.DisplayName;
+         if (Draft.HasTwoNetworkModules && string.IsNullOrWhiteSpace(Draft.Lan.Port))
+            Draft.Lan.Port = "5025";
+         if (!Draft.HasTwoNetworkModules)
+            Draft.Dmm7512Module2IpAddress = null;
          if (IsSourceMeter)
             Draft.SourceRanges = new() { ModelId = value.Id, CapabilityVersion = SourceRangeCapabilities.ForDriver(value.DriverType).Version };
       }
@@ -101,6 +105,8 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    /// 通信连接。
    /// </summary>
    public HardwareSettings Connection => Draft.Connection;
+   /// <summary>当前型号是否在同一设备卡片中编辑两个模块的地址。</summary>
+   public bool HasTwoNetworkModules => Draft.HasTwoNetworkModules;
    /// <summary>
    /// 连接端点。
    /// </summary>
@@ -213,6 +219,8 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    private void OnEdited(object? sender, PropertyChangedEventArgs args)
    {
       Notify();
+      if (Draft.HasTwoNetworkModules && args.PropertyName is nameof(LanHardwareSettings.IpAddress) or nameof(HardwareInfo.ConnectionMode))
+         Draft.RefreshModuleAddressValidation();
       if (args.PropertyName is nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
       { Ranges?.Reload(); RaisePropertyChanged(nameof(SelectedModel)); }
       if (args.PropertyName is nameof(HardwareInfo.Kind) or nameof(HardwareInfo.Model) or nameof(HardwareInfo.ModelId))
@@ -233,7 +241,7 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    private void Notify()
    {
       foreach (var property in new[] { nameof(IsDirty), nameof(HasSavedConfiguration), nameof(CanEdit),
-         nameof(Connection), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText),
+         nameof(Connection), nameof(HasTwoNetworkModules), nameof(Endpoint), nameof(StatusText), nameof(IsFailed), nameof(ConnectText), nameof(ModeText),
          nameof(CanChooseModel), nameof(SelectedModel), nameof(SelectedSourceMeterModel), nameof(SelectedConnectionMode) })
          RaisePropertyChanged(property);
    }

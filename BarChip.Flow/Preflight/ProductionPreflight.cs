@@ -9,9 +9,9 @@ public static class ProductionPreflight
 {
     /// <summary>预检草稿保存和正式启动共用同一套动作可用性检查。</summary>
     public static IEnumerable<FlowIssue> FindUnavailableActions(FlowRuntimeServices services, FlowConfiguration graph)
-        => (graph.Nodes ?? new()).Where(node => node is not null && node.IsEnabled()
-            && node.Mode == FlowExecutionMode.BuiltIn
-            && services.Catalog.Find(node.GetActionId()) is { Metadata.Availability: not FlowActionAvailability.Production })
+        => (graph.Nodes ?? []).Where(node => node is not null && node.IsEnabled()
+                                                              && node.Mode == FlowExecutionMode.BuiltIn
+                                                              && services.Catalog.Find(node.GetActionId()) is { Metadata.Availability: not FlowActionAvailability.Production })
             .Select(node => new FlowIssue($"节点“{node.Name}”的动作不可用于正式预检。", node.Id));
 
     public static FlowConfiguration CreateDefault()
@@ -26,14 +26,13 @@ public static class ProductionPreflight
         var organize = new FlowNode { ActionId = OrganizeStartupAction.Id, Name = "组织启动", X = 980, Y = 120 };
         end.X = 1200;
         end.Y = 280;
-        graph.Nodes.InsertRange(1, new[] { hardware, temperature, organize });
-        graph.Connections.AddRange(new[]
-        {
-            Link(start, hardware),
+        graph.Nodes.InsertRange(1, [hardware, temperature, organize]);
+        graph.Connections.AddRange([
+           Link(start, hardware),
             Link(hardware, temperature), Link(hardware, end, FlowOutput.ConditionNotMet), Link(hardware, end, FlowOutput.Error),
             Link(temperature, organize), Link(temperature, end, FlowOutput.ConditionNotMet), Link(temperature, end, FlowOutput.Error),
             Link(organize, end), Link(organize, end, FlowOutput.ConditionNotMet), Link(organize, end, FlowOutput.Error)
-        });
+        ]);
         return graph;
 
         static FlowConnection Link(FlowNode source, FlowNode target, FlowOutput output = FlowOutput.Success)

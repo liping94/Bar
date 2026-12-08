@@ -11,11 +11,9 @@
     </ResourceDictionary.MergedDictionaries>
 
     <converters:NonEmptyTextVisibilityConverter x:Key="EaPointTextVisible" />
-    <Style x:Key="EaPointFieldError" TargetType="TextBlock" BasedOn="{StaticResource MeteringFieldLabel}">
+
+    <Style x:Key="EaPointFieldError" TargetType="TextBlock" BasedOn="{StaticResource InlineValidationSlot}">
         <Setter Property="Margin" Value="0,3,0,0" />
-        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Visibility" Value="{Binding Text,RelativeSource={RelativeSource Self},Converter={StaticResource EaPointTextVisible}}" />
     </Style>
 
     <DataTemplate DataType="{x:Type vm:EaPointInput}">

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using BarChip.View.Conditions;
 using BarChip.Common.Models.Conditions;
@@ -71,7 +72,8 @@ public sealed class LivParameterPreview : FrameworkElement
       var pen = new Pen(LineBrush, 1.5);
       // 每段文字限定在所属半区内，英文或大数值不会覆盖旁边的示意图。
       void Label(string text, double x, double y) => dc.DrawText(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-         new Typeface("Microsoft YaHei"), 11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+         new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+         11, TextBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
          { MaxTextWidth = Math.Max(1, half - 16), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis }, new Point(x, y));
       Label(BarChip.Language.LangService.Instance.Format("UiCurrentScan0G51G5MA", p.StartCurrent, p.EndCurrent), 0, 0);
       Label(p.IsPulse ? BarChip.Language.LangService.Instance.Format("UiPulse0G51G5S", p.PulseWidth, p.PulsePeriod) : BarChip.Language.LangService.Instance.Format("UiContinuous0G5S", p.ContinuousPeriod), half + 8, 0);

@@ -1,6 +1,5 @@
 using BarChip.Hardware.Core.Interfaces;
 using BarChip.Hardware.Core.Metadata;
-using Instrument.Interfaces;
 
 namespace Instrument.Implements;
 
@@ -11,9 +10,11 @@ public sealed class Keithley2602B : SourceMeter
 {
     public Keithley2602B(InstrumentOption options) : base(options)
     {
-        RegisterChannel(new TspSmuChannel(this, "a", "smua"));
-        RegisterChannel(new TspSmuChannel(this, "b", "smub"));
+        ChannelA = new TspSmuChannel(this, 1, "a", "smua");
+        ChannelB = new TspSmuChannel(this, 2, "b", "smub");
+        RegisterChannel(ChannelA);
+        RegisterChannel(ChannelB);
     }
-    public ISmuChannel ChannelA => Channel("a");
-    public ISmuChannel ChannelB => Channel("b");
+    public TspSmuChannel ChannelA { get; }
+    public TspSmuChannel ChannelB { get; }
 }

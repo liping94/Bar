@@ -20,7 +20,7 @@
 
 测试参数页的条件分类和条件实例菜单共用 `Styles/Navigation.xaml` 中的 `ConditionTabItem`。选中项在左侧显示使用 `AccentTextBrush` 的圆角竖线，新增条件菜单项时沿用该样式。
 
-字段验证复用 `BarChip.Share/Styles/Validation.xaml`：`RequiredFieldMark` 标记必填，`InlineValidationErrorTemplate` 在控件下方显示 `INotifyDataErrorInfo` 错误，`InlineValidationSpacer` 预留对应的换行高度。数据库页面已以 `[Required]` 和 `[CustomValidation]` 接入文本框、下拉框、密码控件和类型选择列表；不要另加页面级红框或用总错误标签代替字段原因。
+字段验证复用 `BarChip.Share/Styles/Validation.xaml`：`RequiredFieldMark` 标记必填，`InlineValidationErrorTemplate` 在控件下方显示 `INotifyDataErrorInfo` 错误，`InlineValidationSpacer` 为错误提示预留固定槽位。绑定使用 `ObservableValidator`、`[Required]` / `[CustomValidation]` 和 `ValidatesOnNotifyDataErrors=True`。输入控件放在 `AdornerDecorator` 中，随后放置 `DataContext` 指向该控件的 `InlineValidationSpacer` 文本块；占位符保持固定高度，错误通过 Adorner 显示，不参与字段行的换行测量。普通 ViewModel 字段错误使用 `InlineValidationSlot`：空提示设为 Hidden，提示单行省略，完整内容可通过悬浮提示查看，避免提示显隐改变表单或表格行的位置。数据库页面已接入文本框、下拉框、密码控件和类型选择列表；不要另加页面级红框或用总错误标签代替字段原因。
 
 `Scopes` 不定义新的控件外观。不同区域确实需要不同默认尺寸、行样式或弹出层样式时，在这里选择现有全局样式，避免把某个业务页面的隐式样式应用到全程序。局部作用域和数据模板只引用已加载的全局资源，不能再次合并整个基础控件或业务样式目录，否则会覆盖父区域的隐式样式，改变嵌套控件的尺寸及布局。
 

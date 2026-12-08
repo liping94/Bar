@@ -73,11 +73,11 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 界面说明文字画刷。
     /// </summary>
-    public Brush DisplayBrush => ColorBrush(ColorHex);
+    public SolidColorBrush DisplayBrush => ColorBrush(ColorHex);
     /// <summary>
     /// 预览数据画刷。
     /// </summary>
-    public Brush PreviewBrush => IsColorPickerOpen && ColorDraft is SolidColorBrush draft
+    public SolidColorBrush PreviewBrush => IsColorPickerOpen && ColorDraft is { } draft
         ? new SolidColorBrush(Color.FromRgb(draft.Color.R, draft.Color.G, draft.Color.B)) : DisplayBrush;
     /// <summary>
     /// 是否打开颜色选择器。
@@ -90,7 +90,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// <summary>
     /// 颜色编辑草稿。
     /// </summary>
-    public Brush ColorDraft
+    public SolidColorBrush ColorDraft
     {
         get;
         set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(PreviewBrush)); }
@@ -186,7 +186,7 @@ public partial class TemperatureViewModel : StationPageViewModel
     /// </summary>
     /// <param name="color">颜色。</param>
     /// <returns>根据配置创建的绘制画刷。</returns>
-    private static Brush ColorBrush(string color)
+    private static SolidColorBrush ColorBrush(string color)
     {
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
             TemperatureDisplaySettings.IsValidColor(color) ? color : TemperatureDisplaySettings.DefaultDisplayColor));

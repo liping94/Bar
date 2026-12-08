@@ -1,5 +1,6 @@
 using BarChip.Flow.Actions;
 using FlowEngine;
+using BarChip.Common.Models;
 
 namespace BarChip.Flow.Configuration;
 
@@ -87,12 +88,12 @@ public sealed class FlowNode
     /// 复制当前对象及其配置。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public FlowNode Clone() => new()
+    public FlowNode Clone()
     {
-        Id = Id, Kind = Kind, ActionId = ActionId, Name = Name, X = X, Y = Y, Width = Width, Height = Height,
-        Mode = Mode, Script = Script,
-        Parameters = new Dictionary<string, string?>(Parameters ?? new())
-    };
+        var copy = DataSnapshot.Copy(this);
+        copy.Parameters ??= new();
+        return copy;
+    }
 }
 
 public sealed class FlowConnection
@@ -115,11 +116,11 @@ public sealed class FlowConfiguration
     /// <summary>
     /// 流程节点集合。
     /// </summary>
-    public List<FlowNode> Nodes { get; set; } = new();
+    public List<FlowNode> Nodes { get; set; } = [];
     /// <summary>
     /// 描述节点执行顺序的流程连线集合。
     /// </summary>
-    public List<FlowConnection> Connections { get; set; } = new();
+    public List<FlowConnection> Connections { get; set; } = [];
     /// <summary>
     /// 画布视口的横向偏移。
     /// </summary>
@@ -139,22 +140,25 @@ public sealed class FlowConfiguration
     /// <returns>包含开始节点和结束节点的空流程配置。</returns>
     public static FlowConfiguration CreateEmpty() => new()
     {
-        Nodes = new()
-        {
-            new() { Kind = FlowNodeKind.Start, ActionId = StartAction.Id, Name = "开始", X = 40, Y = 120 },
-            new() { Kind = FlowNodeKind.End, ActionId = EndAction.Id, Name = "结束", X = 560, Y = 120 }
-        }
+        Nodes =
+        [
+           new() { Kind = FlowNodeKind.Start, ActionId = StartAction.Id, Name = "开始", X = 40, Y = 120 },
+           new() { Kind = FlowNodeKind.End, ActionId = EndAction.Id, Name = "结束", X = 560, Y = 120 }
+        ]
     };
 
     /// <summary>
     /// 复制节点、参数及连线，隔离编辑状态与执行状态。
     /// </summary>
     /// <returns>当前对象的副本。</returns>
-    public FlowConfiguration Clone() => new()
+    public FlowConfiguration Clone()
     {
-        Nodes = (Nodes ?? new()).Select(node => node?.Clone()!).ToList(),
-        Connections = (Connections ?? new()).Select(edge => edge is null ? null! : new FlowConnection
-            { SourceId = edge.SourceId, SourceOutput = edge.SourceOutput, TargetId = edge.TargetId }).ToList(),
-        ViewportX = ViewportX, ViewportY = ViewportY, Zoom = Zoom
-    };
+        // 通用快照递归复制可变集合；新增配置字段自动纳入执行快照。
+        var copy = DataSnapshot.Copy(this);
+        copy.Nodes ??= [];
+        copy.Connections ??= [];
+        foreach (var node in copy.Nodes.OfType<FlowNode>())
+            node.Parameters ??= new();
+        return copy;
+    }
 }

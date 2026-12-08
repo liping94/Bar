@@ -40,5 +40,5 @@
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="TcHint" TargetType="TextBlock" BasedOn="{StaticResource TextBody}"><Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
-    <Style x:Key="TcMessage" TargetType="TextBlock" BasedOn="{StaticResource TcHint}"><Setter Property="Margin" Value="0,14,0,0"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style>
+    <Style x:Key="TcMessage" TargetType="TextBlock" BasedOn="{StaticResource InlineValidationSlot}"><Setter Property="Margin" Value="0,14,0,0"/><Setter Property="AutomationProperties.LiveSetting" Value="Polite"/></Style>
 </ResourceDictionary>

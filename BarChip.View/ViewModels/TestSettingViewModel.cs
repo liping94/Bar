@@ -44,6 +44,7 @@ public partial class TestSettingViewModel(
    private long _stationVersion;
    private StationCondition? _configurationStation;
    private Guid? _lastParameterStationId;
+   private ConditionPageItem? _lastStationPage;
 
    /// <summary>
    /// 工位配置是否存在修改。
@@ -86,17 +87,43 @@ public partial class TestSettingViewModel(
    /// </summary>
    public bool HasStation => CurrentStation is not null;
    public OperationCollection<StationCondition> ParameterStations { get; } = [];
-   public bool HasParameterContent => IsCommonParametersSelected || ParameterTarget is not null;
+   public ConditionPageItem CommonParameterPage { get; } = new() { Title = "TsvMenuOther", NavigateView = nameof(CommonTestSettingsView) };
+   public IReadOnlyList<ConditionPageItem> StationParameterPages
+   {
+      get;
+      private set => SetProperty(ref field, value);
+   } = [];
+
+   public bool CanSelectStationPage => StationParameterPages.Count > 0 &&
+      (ParameterTarget is not null || ParameterStations.Count > 0);
    private StationCondition? ParameterTarget => _configurationStation ?? ParameterStation;
    private bool CanOpenCommonParameters => PermissionSession.Current.CanNavigate(nameof(CommonTestSettingsView));
+
+   public ConditionPageItem? SelectedStationPage
+   {
+      get => !IsCommonParametersSelected && ParameterTarget is not null ? _lastStationPage : null;
+      set
+      {
+         // 集合刷新或离开工位视图时，ListBox 可能回写空选择。保留最后访问的子页。
+         if (value is null || !CanSelectStationPage || !StationParameterPages.Contains(value) || value == SelectedStationPage)
+            return;
+
+         _lastStationPage = value;
+         if (IsCommonParametersSelected)
+         {
+            IsCommonParametersSelected = false;
+            SynchronizeParameterStations();
+         }
+         else
+            RaisePropertyChanged(nameof(SelectedStationPage));
+         NavigateSelection();
+      }
+   }
 
    public bool IsCommonParametersSelected
    {
       get;
-      private set
-      {
-         if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(HasParameterContent));
-      }
+      private set => SetProperty(ref field, value);
    }
 
    [RelayCommand(CanExecute = nameof(CanOpenCommonParameters))]
@@ -121,7 +148,7 @@ public partial class TestSettingViewModel(
             _lastParameterStationId = value.Id;
             IsCommonParametersSelected = false;
          }
-         RaisePropertyChanged(nameof(HasParameterContent));
+         RaisePropertyChanged(nameof(SelectedStationPage));
          if (IsCommonParametersSelected) return;
          NavigateSelection();
       }
@@ -137,7 +164,7 @@ public partial class TestSettingViewModel(
       try
       {
          if (!ParameterStations.SequenceEqual(enabled)) ParameterStations.Replace(enabled);
-         var canOpenStation = PermissionSession.Current.CanNavigate(nameof(ConditionBaseView));
+         var canOpenStation = StationParameterPages.Count > 0;
          IsCommonParametersSelected = CanOpenCommonParameters && (IsCommonParametersSelected ||
             !canOpenStation || (_configurationStation is null && enabled.Length == 0));
          if (IsCommonParametersSelected || !canOpenStation)
@@ -159,7 +186,21 @@ public partial class TestSettingViewModel(
          if (ParameterStation is { } station) _lastParameterStationId = station.Id;
       }
       finally { _changingStations = wasChanging; }
-      RaisePropertyChanged(nameof(HasParameterContent));
+      RaisePropertyChanged(nameof(CanSelectStationPage));
+      RaisePropertyChanged(nameof(SelectedStationPage));
+   }
+
+   private void RefreshStationParameterPages()
+   {
+      var pages = ApplicationPermissions.Leaves(ApplicationPermissions.StationParameters)
+         .Where(page => page.View is not null && page.View != nameof(FlowConfigurationView) && PermissionSession.Current.CanAccess(page.Code))
+         .ToArray();
+      if (StationParameterPages.Select(item => item.NavigateView).SequenceEqual(pages.Select(page => page.View)))
+         return;
+
+      var items = pages.Select(page => new ConditionPageItem { Title = page.Name, NavigateView = page.View }).ToArray();
+      _lastStationPage = items.FirstOrDefault(item => item.NavigateView == _lastStationPage?.NavigateView) ?? items.FirstOrDefault();
+      StationParameterPages = items;
    }
 
    private void OnStationParticipationChanged(object? sender, EventArgs args)
@@ -253,6 +294,7 @@ public partial class TestSettingViewModel(
             WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.StationParticipationChanged), OnStationParticipationChanged);
             WeakEventManager<AppContext, EventArgs>.AddHandler(context, nameof(context.CommonTestSettingsChanged), OnCommonTestSettingsChanged);
             Stations = context.Condition!.StationConditions;
+            RefreshStationParameterPages();
             SynchronizeParameterStations();
             CurrentStation = Stations.FirstOrDefault(s => s.Id == selection?.StationId) ?? Stations.FirstOrDefault();
             HasStationChanges = context.HasUnsavedCondition;
@@ -506,9 +548,11 @@ public partial class TestSettingViewModel(
          NavigatePage(nameof(CommonTestSettingsView), new NavigationParameters());
          return;
       }
-      if (PermissionSession.Current.CanNavigate(nameof(ConditionBaseView)) && ParameterTarget is { } station)
+      if (SelectedStationPage?.NavigateView is { } stationView && ParameterTarget is { } station)
       {
-         NavigatePage(nameof(ConditionBaseView), StationNavigation.For(station.Id, _configurationStation is not null));
+         var parameters = StationNavigation.For(station.Id, _configurationStation is not null);
+         parameters.Add(ConditionBaseViewModel.StationPageParameter, stationView);
+         NavigatePage(nameof(ConditionBaseView), parameters);
          return;
       }
       if (manager.Regions.ContainsRegionWithName(RegionConstant.TestSettingContentRegion))
@@ -534,7 +578,11 @@ public partial class TestSettingViewModel(
    {
       AddStationCommand.NotifyCanExecuteChanged(); ModifyStationCommand.NotifyCanExecuteChanged(); DeleteStationCommand.NotifyCanExecuteChanged(); SaveDataCommand.NotifyCanExecuteChanged();
       OpenCommonParametersCommand.NotifyCanExecuteChanged();
-      if (_initialized) SynchronizeParameterStations();
+      if (_initialized)
+      {
+         RefreshStationParameterPages();
+         SynchronizeParameterStations();
+      }
       if (_viewLoaded) NavigateSelection();
    }
    /// <summary>

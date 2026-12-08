@@ -5,6 +5,8 @@ namespace BarChip.Common.Models.Conditions;
 
 public enum SpectralSensitivityMode { NormalHold, NormalAuto, Mid, High1, High2, High3, Normal }
 
+public enum SpectralEaBiasMode { Off, Voltage, Current }
+
 /// <summary>光谱测量点。工作参数覆盖值属于当前点，关闭开关时保留输入。</summary>
 public sealed class SpectralPointCondition : CustomConditionItem
 {
@@ -19,8 +21,9 @@ public sealed class SpectralPointCondition : CustomConditionItem
    public SpectralSensitivityMode Sensitivity { get; set => Set(ref field, value); } = SpectralSensitivityMode.NormalHold;
    /// <summary>使用视频带宽设置灵敏度的型号读取此值，单位 Hz。</summary>
    public int VideoBandwidthHz { get; set => Set(ref field, value); } = 1000;
-   public bool UseEaVoltage { get; set => Set(ref field, value); }
+   public SpectralEaBiasMode EaBiasMode { get; set => Set(ref field, value); }
    public double EaVoltage { get; set => Set(ref field, value); }
+   public double EaCurrent { get; set => Set(ref field, value); }
 
    [JsonIgnore]
    public bool UsesIth => IthEnable && AddFunItem?.AddMode == FuncAddMode.SpecifiedCur;

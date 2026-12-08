@@ -74,18 +74,27 @@ public sealed class StationSourceAssignmentViewModel(StationSourceRole role, Sta
                 _channel = null;
             }
 
+            var sourceChanged = !ReferenceEquals(_source, next);
+            var count = next.Model?.PhysicalChannelCount ?? 0;
+            var useLetters = next.Model?.DriverType == typeof(Keithley2602B);
+            var channelsChanged = Channels.Count != count + 1 ||
+                (count > 1 && (_source?.Model?.DriverType == typeof(Keithley2602B)) != useLetters);
             _source = next;
-            Sources = sources;
-            var model = next.Model;
-            var count = model?.PhysicalChannelCount ?? 0;
-            Channels = [new(null), .. Enumerable.Range(1, count).Select(number =>
-                new StationSourceChannel(number, model?.DriverType == typeof(Keithley2602B), count == 1))];
-            RaisePropertyChanged(nameof(Sources));
-            RaisePropertyChanged(nameof(SelectedSource));
+            if (!ReferenceEquals(Sources, sources))
+            {
+                Sources = sources;
+                RaisePropertyChanged(nameof(Sources));
+            }
+            if (sourceChanged) RaisePropertyChanged(nameof(SelectedSource));
             RaisePropertyChanged(nameof(CanSelectSource));
-            RaisePropertyChanged(nameof(Channels));
-            RaisePropertyChanged(nameof(SelectedChannel));
-            RaisePropertyChanged(nameof(CanSelectChannel));
+            if (channelsChanged)
+            {
+                Channels = [new(null), .. Enumerable.Range(1, count).Select(number =>
+                    new StationSourceChannel(number, useLetters, count == 1))];
+                RaisePropertyChanged(nameof(Channels));
+                RaisePropertyChanged(nameof(CanSelectChannel));
+            }
+            if (sourceChanged || channelsChanged) RaisePropertyChanged(nameof(SelectedChannel));
         }
         finally { _refreshing = false; }
     }
@@ -96,10 +105,11 @@ public sealed class StationSourceChoice(Guid? bindingId, Guid? deviceId, string?
 {
     public Guid? BindingId { get; } = bindingId;
     internal Guid? DeviceId { get; } = deviceId;
+    internal string? Alias { get; } = alias;
     internal HardwareModelDescriptor? Model { get; } = model;
 
     [LocalizedProperty]
-    public string DisplayText => alias ?? LangService.Instance.GetValue("UiNotSelected");
+    public string DisplayText => Alias ?? LangService.Instance.GetValue("UiNotSelected");
 }
 
 public sealed class StationSourceChannel(int? number, bool useLetters = false, bool single = false) : LocalizedBindableBase

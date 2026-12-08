@@ -26,13 +26,7 @@
             <Style
                 x:Key="DivergenceFieldError"
                 TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationMessage}">
-                <Style.Triggers>
-                    <Trigger Property="Text" Value="">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
+                BasedOn="{StaticResource InlineValidationSlot}" />
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer

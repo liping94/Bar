@@ -13,6 +13,7 @@
     <Style x:Key="ConditionTabItem" TargetType="ListBoxItem">
         <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="9,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,3,0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
@@ -28,7 +29,7 @@
                             CornerRadius="4"
                             Padding="{TemplateBinding Padding}">
                             <ContentPresenter
-                                HorizontalAlignment="Center"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center" />
                         </Border>
                         <Border
@@ -55,19 +56,214 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="ConditionPageTabItem" TargetType="ListBoxItem" BasedOn="{StaticResource ConditionTabItem}">
+    <Style
+        x:Key="ConditionPageNavItem"
+        TargetType="ListBoxItem"
+        BasedOn="{StaticResource ConditionTabItem}">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Visibility" Value="{Binding Visible,Converter={StaticResource Boolean2VisibilityConverter}}" />
-    </Style>
-    <Style BasedOn="{StaticResource TextLayout}" TargetType="TextBlock" x:Key="CommonParamNavigationErrorTextBlockStyle">
         <Style.Triggers>
-            <DataTrigger Binding="{Binding NavigationError}" Value="{x:Null}">
-                <Setter Property="Visibility" Value="Collapsed"/>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="CommonParameterNavItem" TargetType="RadioButton">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ControlKeyboardFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <Border
+                            x:Name="ActiveMark"
+                            Width="3"
+                            Margin="0,5"
+                            CornerRadius="1.5"
+                            HorizontalAlignment="Left"
+                            Background="{DynamicResource AccentTextBrush}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SelectionSurfaceBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="ActiveMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ParameterNavigationDivider" TargetType="Separator">
+        <Setter Property="Margin" Value="4,6" />
+        <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Rectangle Height="1" Fill="{TemplateBinding Background}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ParameterNavigationIcon" TargetType="Path">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Stroke" Value="{Binding Path=(TextElement.Foreground),RelativeSource={RelativeSource Self}}" />
+        <Setter Property="StrokeThickness" Value="1.4" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding NavigateView}" Value="CommonTestSettingsView">
+                <Setter Property="Data" Value="M10,2 A8,8 0 1 1 10,18 A8,8 0 1 1 10,2 M2,10 H18 M10,2 C5,6 5,14 10,18 C15,14 15,6 10,2" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding NavigationError}" Value="">
-                <Setter Property="Visibility" Value="Collapsed"/>
+            <DataTrigger Binding="{Binding NavigateView}" Value="TestConditionView">
+                <Setter Property="Data" Value="M1,11 H5 L7,5 10,16 13,8 15,11 H19" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="SpectralConditionView">
+                <Setter Property="Data" Value="M2,17 H18 M5,17 V11 M8,17 V7 M11,17 V3 M14,17 V8 M17,17 V12" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="DivergenceConditionView">
+                <Setter Property="Data" Value="M2,10 H18 M2,10 L17,3 M2,10 L17,17" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="EaConditionView">
+                <Setter Property="Data" Value="M3,5 H17 M3,10 H17 M3,15 H17 M8,3 V7 M13,8 V12 M7,13 V17" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="SoaConditionView">
+                <Setter Property="Data" Value="M2,10 H5 M5,3 L16,10 5,17 Z M16,10 H19 M7,10 H11 M9,8 V12" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="IrVrConditionView">
+                <Setter Property="Data" Value="M2,10 H5 M5,5 L13,10 5,15 Z M13,5 V15 M13,10 H18" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="TemperatureView">
+                <Setter Property="Data" Value="M8,12 V4 A2,2 0 0 1 12,4 V12 A4,4 0 1 1 8,12 M10,14 V7" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="QualificationView">
+                <Setter Property="Data" Value="M10,2 L17,5 V10 Q17,15 10,18 Q3,15 3,10 V5 Z M6.5,10 L9,12.5 13.5,8" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="ClassificationView">
+                <Setter Property="Data" Value="M2,4 H18 V16 H2 Z M2,8 H18 M2,12 H18 M7,8 V16" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding NavigateView}" Value="CurvilinearView">
+                <Setter Property="Data" Value="M3,3 V17 H18 M6,13 L9,9 12,11 17,5" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <DataTemplate x:Key="ParameterNavigationLabel">
+        <Grid ToolTip="{loc:Display Value={Binding Title}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="22" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Path
+                Style="{StaticResource ParameterNavigationIcon}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Grid.Column="1"
+                Text="{loc:Display Value={Binding Title}}"
+                TextTrimming="CharacterEllipsis"
+                VerticalAlignment="Center" />
+        </Grid>
+    </DataTemplate>
+    <Style
+        x:Key="ParameterStationCardItem"
+        TargetType="ListBoxItem"
+        BasedOn="{StaticResource ConditionTabItem}">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Width" Value="136" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <DataTemplate x:Key="ParameterStationCard">
+        <Grid ToolTip="{Binding Info.Description}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Grid.ColumnSpan="2"
+                Text="{Binding Info.Description}"
+                TextTrimming="CharacterEllipsis"
+                Foreground="{Binding Info.LabelColor}"
+                FontWeight="SemiBold" />
+            <TextBlock
+                Grid.Row="1"
+                Margin="0,1,6,0"
+                Text="{loc:Format Key=UiPrefix0, Value={Binding Info.Prefix}}"
+                TextTrimming="CharacterEllipsis"
+                FontSize="11" />
+            <TextBlock
+                Grid.Row="1"
+                Grid.Column="1"
+                Margin="0,1,0,0"
+                Text="{loc:Format Key=UiIndex0, Value={Binding Info.Index}}"
+                FontSize="11" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ParameterSaveAction">
+        <Grid VerticalAlignment="Top">
+            <Button
+                Height="34"
+                Width="104"
+                FontSize="13"
+                Content="{DynamicResource UiSaveAll}"
+                ToolTip="{DynamicResource UiSaveAllTestParametersAndStationSettings}"
+                Command="{Binding SaveDataCommand}"
+                Style="{DynamicResource StationPrimaryAction}" />
+            <TextBlock
+                Text="*"
+                Foreground="{DynamicResource WarningBrush}"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Margin="0,-7,-3,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                IsHitTestVisible="False">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasStationChanges}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </DataTemplate>
+
+    <Style BasedOn="{StaticResource InlineValidationSlot}" TargetType="TextBlock" x:Key="CommonParamNavigationErrorTextBlockStyle" />
     <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}" x:Key="HomePageButtonStyle">
         <Setter Property="Margin" Value="5 0 0 0"/>
     </Style>
@@ -190,7 +386,14 @@
                                     </Border.RenderTransform>
                                     <Image x:Name="MenuIcon" Width="18" Height="18" Stretch="Uniform" sharedControls:ImageResource.Key="{Binding Image}"/>
                                 </Border>
-                                <TextBlock x:Name="MenuTitle" Grid.Column="2" Text="{loc:Display Value={Binding Title}}" FontSize="13" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock
+                                    x:Name="MenuTitle"
+                                    Grid.Column="2"
+                                    Text="{loc:Display Value={Binding Title}}"
+                                    FontSize="13"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    VerticalAlignment="Center"
+                                    TextTrimming="CharacterEllipsis" />
                             </Grid>
                             <Grid x:Name="CollapsedMenuContent" Visibility="Collapsed">
                                 <Border x:Name="CollapsedIconPlate" Width="42" Height="42" CornerRadius="10" Background="{DynamicResource ControlBrush}" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -243,7 +446,7 @@
                             <Setter TargetName="IconPlate" Property="Background" Value="{DynamicResource TransparentBrush}"/>
                             <Setter TargetName="MenuIcon" Property="sharedControls:ImageResource.Key" Value="{Binding CheckImage}"/>
                             <Setter TargetName="MenuTitle" Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-                            <Setter TargetName="MenuTitle" Property="FontWeight" Value="Bold"/>
+                            <Setter TargetName="MenuTitle" Property="FontWeight" Value="SemiBold"/>
                             <Setter TargetName="CollapsedIconPlate" Property="Background" Value="{DynamicResource TransparentBrush}"/>
                             <Setter TargetName="CollapsedMenuIcon" Property="sharedControls:ImageResource.Key" Value="{Binding CheckImage}"/>
                         </Trigger>

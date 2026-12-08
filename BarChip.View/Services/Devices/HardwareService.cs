@@ -160,6 +160,9 @@ public sealed class HardwareService : IDisposable
    /// 设备集合。
    /// </summary>
    public ReadOnlyObservableCollection<HardwareInfo> Devices { get; }
+   /// <summary>工位绑定和流程访问的设备。双模块机箱按独立的通信会话展开。</summary>
+   internal IEnumerable<HardwareInfo> StationDevices => _devices.SelectMany(info => info.StationEndpoints());
+
    /// <summary>
    /// 将状态更新调度到界面线程并等待完成。
    /// </summary>
@@ -174,7 +177,7 @@ public sealed class HardwareService : IDisposable
    /// <param name="info">描述信息。</param>
    /// <returns>供驱动层使用的设备描述。</returns>
    internal static HardwareDevice Describe(HardwareInfo info) => new(info.Id,
-      info.Kind.ToStationKind(), info.Name, info.Kind.UsesModelCatalog() ? info.ModelId : info.Model);
+      info.Kind.ToStationKind(), info.StationDisplayName, info.Kind.UsesModelCatalog() ? info.ModelId : info.Model);
 
    /// <summary>
    /// 在通信连接变化后更新关联状态。
@@ -189,19 +192,15 @@ public sealed class HardwareService : IDisposable
          // 排队的旧会话通知不能覆盖手动断开/重新连接后的状态。
          var state = DeviceRuntime.GetConnectionState(args.DeviceId);
          if (!DeviceRuntime.IsCurrentConnection(args.DeviceId, args.SessionId) || state is null || state != args.State) return;
-         var runtime = GetRuntime(args.DeviceId);
-         runtime.Status = state switch
-         {
-            HardwareConnectionState.Connected => HardwareConnectionStatus.Connected,
-            HardwareConnectionState.Reconnecting => HardwareConnectionStatus.Reconnecting,
-            HardwareConnectionState.Connecting => HardwareConnectionStatus.Connecting,
-            HardwareConnectionState.Failed => HardwareConnectionStatus.Failed,
-            _ => HardwareConnectionStatus.Disconnected
-         };
          if (state == HardwareConnectionState.Failed && args.Error is { } error)
             Serilog.Log.Warning(error, "设备连接中断");
-         runtime.Message = state == HardwareConnectionState.Failed
-            ? Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished") : "";
+         UpdateConnectionStatus(GetRuntime(args.DeviceId), ToConnectionStatus(state));
+         if (FindModuleOwner(args.DeviceId) is { } owner)
+         {
+            var runtime = GetRuntime(owner.Id);
+            if (runtime.Status is not (HardwareConnectionStatus.Connecting or HardwareConnectionStatus.Disconnecting))
+               UpdateChassisStatus(owner);
+         }
       }
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
@@ -216,10 +215,49 @@ public sealed class HardwareService : IDisposable
    {
       void Update()
       {
-         if (!_disposed) GetRuntime(args.DeviceId).IsInUse = DeviceRuntime.IsInUse(args.DeviceId);
+         if (_disposed) return;
+         GetRuntime(args.DeviceId).IsInUse = DeviceRuntime.IsInUse(args.DeviceId);
+         if (FindModuleOwner(args.DeviceId) is { } owner)
+            GetRuntime(owner.Id).IsInUse = owner.StationEndpointIds().Any(DeviceRuntime.IsInUse);
       }
       if (_dispatcher.CheckAccess()) Update();
       else if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke((Action)Update);
+   }
+
+   private HardwareInfo? FindModuleOwner(Guid id) =>
+      _devices.FirstOrDefault(info => info.HasTwoNetworkModules && info.StationEndpointIds().Contains(id));
+
+   private static HardwareConnectionStatus ToConnectionStatus(HardwareConnectionState? state) => state switch
+   {
+      HardwareConnectionState.Connected => HardwareConnectionStatus.Connected,
+      HardwareConnectionState.Reconnecting => HardwareConnectionStatus.Reconnecting,
+      HardwareConnectionState.Connecting => HardwareConnectionStatus.Connecting,
+      HardwareConnectionState.Failed => HardwareConnectionStatus.Failed,
+      _ => HardwareConnectionStatus.Disconnected
+   };
+
+   private static void UpdateConnectionStatus(HardwareRuntime runtime, HardwareConnectionStatus status)
+   {
+      runtime.Message = status == HardwareConnectionStatus.Failed
+         ? Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished") : "";
+      runtime.Status = status;
+   }
+
+   /// <summary>机箱需两路在线。单路异常时，工位仍可访问在线模块。</summary>
+   private void UpdateChassisStatus(HardwareInfo configuration)
+   {
+      var allConnected = configuration.StationEndpointIds()
+         .All(id => DeviceRuntime.GetConnectionState(id) == HardwareConnectionState.Connected);
+      UpdateConnectionStatus(GetRuntime(configuration.Id), allConnected
+         ? HardwareConnectionStatus.Connected : HardwareConnectionStatus.Failed);
+   }
+
+   /// <summary>批量接管与摘除不会触发模块的通信事件，直接同步实际状态。</summary>
+   private void RefreshModuleStatuses(HardwareInfo configuration)
+   {
+      if (!configuration.HasTwoNetworkModules) return;
+      foreach (var id in configuration.StationEndpointIds())
+         UpdateConnectionStatus(GetRuntime(id), ToConnectionStatus(DeviceRuntime.GetConnectionState(id)));
    }
    /// <summary>
    /// 异步加载配置并初始化当前对象。
@@ -321,9 +359,11 @@ public sealed class HardwareService : IDisposable
             var referenceError = await guard(previous, draft);
             if (referenceError.Length > 0) throw new InvalidOperationException(referenceError);
          }
-         await DeviceRuntime.DisconnectAsync(draft.Id);
+         var current = previous ?? draft;
+         await DisconnectSessionsAsync(current);
          var saved = draft.Copy();
          saved.Name = saved.Name.Trim(); saved.Model = saved.Model.Trim();
+         saved.Dmm7512Module2IpAddress = saved.Dmm7512Module2IpAddress?.Trim();
          if (descriptor is not null) { saved.ModelId = descriptor.Id; saved.Model = descriptor.DisplayName; }
          if (saved.SourceRanges is { } profile) profile.Revision = (previous?.SourceRanges?.Revision ?? 0) + 1;
          var snapshot = _devices.Select(info => info.Copy()).ToList();
@@ -351,14 +391,15 @@ public sealed class HardwareService : IDisposable
       {
          if (GetRuntime(id).IsLocked)
             throw new InvalidOperationException(Language.LangService.Instance.GetValue("UiDisconnectTheDeviceBeforeDeletingSettings"));
-         if (ConfigurationGuard is { } guard)
-         {
-            var error = await guard(_devices.SingleOrDefault(d => d.Id == id), null);
-            if (error.Length > 0) throw new InvalidOperationException(error);
-         }
-         await DeviceRuntime.DisconnectAsync(id);
          var index = _devices.ToList().FindIndex(info => info.Id == id);
          if (index < 0) return true;
+         var previous = _devices[index];
+         if (ConfigurationGuard is { } guard)
+         {
+            var error = await guard(previous, null);
+            if (error.Length > 0) throw new InvalidOperationException(error);
+         }
+         await DisconnectSessionsAsync(previous);
          var snapshot = _devices.Where(info => info.Id != id).Select(info => info.Copy()).ToList();
          if (!await LocalStorage.Instance.WriteAsync(_storageKey, snapshot)) return false;
          _devices.RemoveAt(index);
@@ -392,7 +433,7 @@ public sealed class HardwareService : IDisposable
       try
       {
          // 清理已失败的旧会话；活动 lease 会在这里原子地拒绝断开。
-         await DeviceRuntime.DisconnectAsync(id);
+         await DisconnectSessionsAsync(configuration);
          if (configuration.Kind == HardwareKind.MotionController)
          {
             var client = _motionFactory.Create(configuration);
@@ -411,29 +452,13 @@ public sealed class HardwareService : IDisposable
             runtime.Status = HardwareConnectionStatus.Connected;
             return;
          }
-         // Open 是同步驱动调用。取消后等待驱动返回并释放，防止迟到的成功连接泄漏或重复占用端口。
-         var connection = await Task.Run(() =>
+         await ConnectInstrumentAsync(configuration, cancellation.Token);
+         if (configuration.HasTwoNetworkModules)
          {
-            ICommunication? created = null;
-            try
-            {
-               cancellation.Token.ThrowIfCancellationRequested();
-               created = _factory.Create(configuration);
-               created.Open();
-               cancellation.Token.ThrowIfCancellationRequested();
-               if (!created.IsConnected) throw new IOException(Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished"));
-               return created;
-            }
-            catch { created?.Dispose(); throw; }
-         });
-         if (_disposed || cancellation.IsCancellationRequested)
-         {
-            connection.Dispose();
-            throw new OperationCanceledException();
+            RefreshModuleStatuses(configuration);
+            UpdateChassisStatus(configuration);
          }
-         try { DeviceRuntime.Attach(Describe(configuration), connection, HardwareConnectionRules.ToInstrumentMode(configuration.ConnectionMode)); }
-         catch { connection.Dispose(); throw; }
-         runtime.Status = HardwareConnectionStatus.Connected;
+         else runtime.Status = HardwareConnectionStatus.Connected;
       }
       catch (OperationCanceledException)
       {
@@ -451,6 +476,55 @@ public sealed class HardwareService : IDisposable
          runtime.Cancellation = null;
          runtime.IsCancelling = false;
       }
+   }
+
+   /// <summary>全部端点打开成功后才交给运行时。失败或取消时释放本次已经创建的连接。</summary>
+   private async Task ConnectInstrumentAsync(HardwareInfo configuration, CancellationToken cancellationToken)
+   {
+      var error = configuration.Validate();
+      if (error.Length > 0) throw new ArgumentException(error);
+      var endpoints = configuration.StationEndpoints().ToArray();
+      var mode = HardwareConnectionRules.ToInstrumentMode(configuration.ConnectionMode);
+      var sessions = new List<(HardwareDevice, ICommunication, InstrumentConnectionMode)>(endpoints.Length);
+      try
+      {
+         // Open 是同步驱动调用。收到取消后等待 Open 返回，避免泄漏迟到的连接。
+         await Task.Run(() =>
+         {
+            foreach (var endpoint in endpoints)
+            {
+               cancellationToken.ThrowIfCancellationRequested();
+               var device = Describe(endpoint);
+               var connection = _factory.Create(endpoint);
+               sessions.Add((device, connection, mode));
+               connection.Open();
+               cancellationToken.ThrowIfCancellationRequested();
+               if (!connection.IsConnected)
+                  throw new IOException($"{device.Name} ({endpoint.Endpoint}): {Language.LangService.Instance.GetValue("UiCommunicationSessionCouldNotBeEstablished")}");
+            }
+         });
+         cancellationToken.ThrowIfCancellationRequested();
+         if (_disposed) throw new OperationCanceledException();
+         DeviceRuntime.Attach(sessions);
+      }
+      catch
+      {
+         foreach (var (device, connection, _) in sessions)
+         {
+            try { connection.Dispose(); }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "释放设备 {DeviceName} 的通信会话失败", device.Name); }
+         }
+         throw;
+      }
+   }
+
+   /// <summary>先原子检查全部模块的占用状态，再关闭会话并刷新工位状态。</summary>
+   private Task DisconnectSessionsAsync(HardwareInfo configuration)
+   {
+      // 保留同步抛出的占用错误，手动断开可在更新卡片前将其交给调用者。
+      var disconnect = DeviceRuntime.DisconnectAsync(configuration.StationEndpointIds());
+      RefreshModuleStatuses(configuration);
+      return disconnect;
    }
 
    /// <summary>
@@ -477,7 +551,8 @@ public sealed class HardwareService : IDisposable
       var runtime = GetRuntime(id);
       if (runtime.Status is not (HardwareConnectionStatus.Connected or HardwareConnectionStatus.Reconnecting or HardwareConnectionStatus.Failed)) return;
       // 在更改界面状态前原子地拒绝占用；设备服务负责连接的唯一释放。
-      var disconnect = DeviceRuntime.DisconnectAsync(id);
+      var configuration = _devices.Single(info => info.Id == id);
+      var disconnect = DisconnectSessionsAsync(configuration);
       runtime.Status = HardwareConnectionStatus.Disconnecting;
       try
       {

@@ -49,7 +49,7 @@ public static class ContainerRegistryExtension
             cfg.AddProfile<MappingProfile>();
          }, NullLoggerFactory.Instance);
          //检查配置是否有效
-         // config.AssertConfigurationIsValid();
+         config.AssertConfigurationIsValid();
          var mapper = config.CreateMapper();
          registry.RegisterSingleton<IMapper>(_ => mapper);
       }

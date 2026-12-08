@@ -4,7 +4,6 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:enums="clr-namespace:BarChip.Common.Enums;assembly=BarChip.Common"
-    xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:loc="clr-namespace:BarChip.Language;assembly=BarChip.Language"
     xmlns:models="clr-namespace:BarChip.Common.Models;assembly=BarChip.Common"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels.Metering">
@@ -136,7 +135,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <CheckBox
                     VerticalAlignment="Center"
@@ -165,22 +163,6 @@
                     DecimalPlaces="3"
                     Value="{Binding Span,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                     IsEnabled="{Binding UseSpan}"
-                    Style="{StaticResource ParameterNumberInput}" />
-                <CheckBox
-                    Grid.Row="2"
-                    Margin="0,6,0,0"
-                    VerticalAlignment="Center"
-                    Content="{DynamicResource UiOsaEaVoltage}"
-                    IsChecked="{Binding UseEaVoltage,Mode=TwoWay}"
-                    Style="{StaticResource CheckBoxDefault}" />
-                <hc:NumericUpDown
-                    Grid.Row="2"
-                    Grid.Column="1"
-                    Margin="0,6,0,0"
-                    Minimum="{x:Static sys:Double.MinValue}"
-                    DecimalPlaces="3"
-                    Value="{Binding EaVoltage,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{Binding UseEaVoltage}"
                     Style="{StaticResource ParameterNumberInput}" />
             </Grid>
         </StackPanel>

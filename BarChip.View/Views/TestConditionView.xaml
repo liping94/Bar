@@ -302,18 +302,15 @@
                                     </StackPanel>
                                 </uc:ResponsivePairPanel>
                             </StackPanel>
+                            <uc:LivParameterPreview
+                                x:Name="TimingPreview"
+                                Height="134"
+                                Margin="16,2,16,10"
+                                Parameters="{Binding Parameters}"
+                                LineBrush="{DynamicResource AccentTextBrush}"
+                                TextBrush="{DynamicResource TextSecondaryBrush}"
+                                Visibility="{Binding IsLdPreviewOpen,Converter={StaticResource Boolean2VisibilityConverter}}" />
                         </StackPanel>
-                    </Border>
-                    <Border
-                        Padding="16,10"
-                        Style="{StaticResource LivConditionCard}"
-                        Visibility="{Binding IsLdPreviewOpen,Converter={StaticResource Boolean2VisibilityConverter}}">
-                        <uc:LivParameterPreview
-                            x:Name="TimingPreview"
-                            Height="134"
-                            Parameters="{Binding Parameters}"
-                            LineBrush="{DynamicResource AccentTextBrush}"
-                            TextBrush="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                     <Border Style="{StaticResource LivConditionCard}">
                         <StackPanel Margin="14,10">

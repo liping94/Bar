@@ -1,5 +1,6 @@
 using BarChip.View.Services.Devices;
 using BarChip.Flow.Runtime;
+using AutoMapper;
 using BarChip.View.Models;
 using CommunityToolkit.Mvvm.Input;
 using HandyControl.Tools.Extension;
@@ -13,7 +14,7 @@ using BarChip.Hardware.Abstractions;
 
 namespace BarChip.View.ViewModels;
 
-public partial class StationInfoViewModel : BindableBase, IDialogResultable<StationInfoBase?>, IDisposable
+public partial class StationInfoViewModel(IMapper mapper) : BindableBase, IDialogResultable<StationInfoBase?>, IDisposable
 {
    // 只有点击确定才返回草稿，关闭或取消时保持为空。
    /// <summary>
@@ -61,6 +62,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    /// </summary>
    public IEnumerable<StationDeviceBindingViewModel> AllBindings => Groups.SelectMany(g => g.Bindings);
    public IReadOnlyList<StationSourceAssignmentViewModel> SourceAssignments { get; private set; } = [];
+   private readonly ObservableCollection<StationSourceChoice> _sourceChoices = [new(null, null, null, null)];
    private HardwareService? _hardware;
    private Func<string, IReadOnlyList<string>> _references = _ => Array.Empty<string>();
    /// <summary>
@@ -92,7 +94,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    }
 
    /// <summary>颜色弹窗只编辑草稿，确认前不修改工位配置。</summary>
-   public Brush ColorDraft
+   public SolidColorBrush ColorDraft
    {
       get;
       set { if (SetProperty(ref field, value)) RaisePropertyChanged(nameof(LabelColorPreviewBrush)); }
@@ -105,7 +107,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    }
 
    /// <summary>工位名称和自定义按钮共用当前颜色预览。</summary>
-   public Brush LabelColorPreviewBrush => IsColorPickerOpen && ColorDraft is SolidColorBrush draft
+   public SolidColorBrush LabelColorPreviewBrush => IsColorPickerOpen && ColorDraft is { } draft
       ? new SolidColorBrush(Color.FromRgb(draft.Color.R, draft.Color.G, draft.Color.B))
       : new SolidColorBrush((Color)ColorConverter.ConvertFromString(
          PlotConfigurationRules.ValidColor(Result?.LabelColor) ? Result!.LabelColor : StationLabelColors.ForIndex(0)));
@@ -154,12 +156,7 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       Dispose();
       _hardware = hardware;
-      Result = new StationInfoBase
-      {
-         Description = draft.Description, Prefix = draft.Prefix, Index = draft.Index,
-         LabelColor = draft.LabelColor, IsEnabled = draft.IsEnabled, DeviceBindings = draft.DeviceBindings.ToList(),
-         SourceAssignments = draft.SourceAssignments.ToList()
-      };
+      Result = mapper.Map<StationInfoBase>(draft);
       WeakEventManager<RunCoordinator, EventArgs>.AddHandler(
          RunCoordinator.Shared, nameof(RunCoordinator.ActivityChanged), RunActivityChanged);
       _references = references ?? (_ => Array.Empty<string>());
@@ -218,33 +215,47 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
    {
       if (_hardware is not { } hardware) return;
       var group = Groups.First(item => item.Kind == HardwareKind.SourceMeter);
-      StationSourceChoice[] sources = [new(null, null, null, null), .. group.Bindings.Select(row =>
-         new StationSourceChoice(row.Id, row.DeviceId, row.Alias,
-            SourceRangeSelections.Model(hardware.Devices.FirstOrDefault(device => device.Id == row.DeviceId))))];
-      foreach (var assignment in SourceAssignments) assignment.RefreshSources(sources);
+      var existing = _sourceChoices.Skip(1).ToDictionary(choice => choice.BindingId!.Value);
+      var desired = group.Bindings.Select(row =>
+      {
+         var model = SourceRangeSelections.Model(hardware.Devices.FirstOrDefault(device => device.Id == row.DeviceId));
+         return existing.TryGetValue(row.Id, out var choice) && choice.DeviceId == row.DeviceId
+            && choice.Alias == row.Alias && choice.Model == model
+            ? choice : new StationSourceChoice(row.Id, row.DeviceId, row.Alias, model);
+      }).ToArray();
+
+      // 逐项同步候选，让下拉框在新增或删除其他源表时保留原来的选中项。
+      var retained = desired.ToHashSet();
+      for (var index = _sourceChoices.Count - 1; index > 0; index--)
+         if (!retained.Contains(_sourceChoices[index]))
+            _sourceChoices.RemoveAt(index);
+      for (var index = 0; index < desired.Length; index++)
+      {
+         var currentIndex = _sourceChoices.IndexOf(desired[index]);
+         var targetIndex = index + 1;
+         if (currentIndex < 0) _sourceChoices.Insert(targetIndex, desired[index]);
+         else if (currentIndex != targetIndex) _sourceChoices.Move(currentIndex, targetIndex);
+      }
+      foreach (var assignment in SourceAssignments) assignment.RefreshSources(_sourceChoices);
    }
 
    private List<StationSourceAssignment> ReadSourceAssignments() =>
       SourceAssignments.Select(row => row.Assignment).OfType<StationSourceAssignment>().ToList();
 
    /// <summary>读取页面输入，不修改正在编辑的文本，也不关闭编辑器。</summary>
-   internal StationInfoBase ReadDraft() => new()
+   internal StationInfoBase ReadDraft()
    {
-      Description = Result?.Description, Prefix = Result?.Prefix, Index = Result?.Index ?? 0,
-      LabelColor = Result?.LabelColor ?? StationLabelColors.ForIndex(0),
-      IsEnabled = Result?.IsEnabled ?? true,
-      SourceAssignments = ReadSourceAssignments(),
-      DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
-         .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList()
-   };
+      var draft = Result is null ? new StationInfoBase() : mapper.Map<StationInfoBase>(Result);
+      draft.SourceAssignments = ReadSourceAssignments();
+      draft.DeviceBindings = AllBindings.Select(row => row.ToBinding() with { Key = row.Key, Alias = row.Alias })
+         .Concat(Result?.DeviceBindings.Where(b => !StationDeviceKeys.IsDeviceKind(b.Kind)) ?? Enumerable.Empty<StationDeviceBinding>()).ToList();
+      return draft;
+   }
 
    internal void AcceptChanges(StationInfoBase info)
    {
-      Result!.Description = info.Description; Result.Prefix = info.Prefix;
-      Result.LabelColor = info.LabelColor;
-      Result.IsEnabled = info.IsEnabled;
-      Result.DeviceBindings = info.DeviceBindings.ToList();
-      Result.SourceAssignments = info.SourceAssignments.ToList();
+      // 保留绑定对象和事件订阅，确认时由映射器同步全部配置。
+      mapper.Map(info, Result!);
       foreach (var row in AllBindings)
       {
          var binding = info.DeviceBindings.Single(b => b.Id == row.Id);
@@ -314,12 +325,11 @@ public partial class StationInfoViewModel : BindableBase, IDialogResultable<Stat
          }
          if (SourceAssignments.FirstOrDefault(row => row.NeedsChannel) is { } incomplete)
             throw new ArgumentException(Language.LangService.Instance.Format("UiStationSourceSelectChannelFor", incomplete.Title));
-         info = new()
-         {
-            Description = Result.Description.Trim(), Prefix = Result.Prefix?.Trim() ?? "", Index = Result.Index,
-            LabelColor = Result.LabelColor, IsEnabled = Result.IsEnabled, DeviceBindings = bindings,
-            SourceAssignments = ReadSourceAssignments()
-         };
+         info = mapper.Map<StationInfoBase>(Result);
+         info.Description = Result.Description.Trim();
+         info.Prefix = Result.Prefix?.Trim() ?? "";
+         info.DeviceBindings = bindings;
+         info.SourceAssignments = ReadSourceAssignments();
       }
       catch (ArgumentException ex) { ErrorMessage = ex.Message; return false; }
       ErrorMessage = "";

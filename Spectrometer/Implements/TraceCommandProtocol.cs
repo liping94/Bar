@@ -4,13 +4,18 @@ using Spectrometer.Models;
 
 namespace Spectrometer.Implements;
 
-/// <summary>封装 AQ6370、CY6362D 和 AE8600 原驱动共用的轨迹命令与响应格式。</summary>
+/// <summary>封装 AQ6370、CY6362D 和 AE8600 共用的远控会话、扫描命令和轨迹响应。</summary>
+/// <remarks>在 <see cref="SpectrometerBase"/> 建立的会话事务内读写，沿用同一会话锁和超时预算。</remarks>
 internal sealed class TraceCommandProtocol
 {
     private readonly IInstrument _instrument;
     private readonly string _averageCommand;
     private readonly string _powerQuery;
 
+    /// <summary>为型号驱动绑定通用命令，并允许指定该型号的命令差异。</summary>
+    /// <param name="instrument">负责发送命令和读取响应的仪器。</param>
+    /// <param name="averageCommand">写入平均次数的设备命令。</param>
+    /// <param name="powerQuery">读取轨迹功率数组的设备查询。</param>
     public TraceCommandProtocol(IInstrument instrument, string averageCommand = ":SENSe:AVERage:COUNt",
         string powerQuery = ":TRACE:DATA:Y? TRA")
     {
@@ -19,6 +24,7 @@ internal sealed class TraceCommandProtocol
         _powerQuery = powerQuery;
     }
 
+    /// <summary>为 TCP Socket 完成匿名握手，收到 READY 后才进入常规命令会话。</summary>
     public void PrepareSession(InstrumentConnectionMode connectionMode)
     {
         if (connectionMode != InstrumentConnectionMode.Tcp) return;
@@ -33,6 +39,7 @@ internal sealed class TraceCommandProtocol
             throw new InvalidDataException($"光谱仪未接受匿名口令，响应为 {response}。");
     }
 
+    /// <summary>设置 ASCII 输出、波长横轴和 dBm 功率纵轴，将 A 轨迹设为可写。</summary>
     public void Initialize()
     {
         Execute(":FORMat:DATA ASCii");
@@ -42,18 +49,21 @@ internal sealed class TraceCommandProtocol
         Execute(":TRACe:ATTRibute:TRA WRITe");
     }
 
+    /// <summary>校验本组驱动支持的扫描参数。灵敏度使用档位，平滑使用开关。</summary>
     public static void ValidateSweepSettings(SpectrumSweepSettings settings)
     {
         if (settings.VideoBandwidthHz.HasValue || settings.SmoothingPoints.HasValue)
             throw new NotSupportedException("该型号使用 Sensitivity 和 SmoothingEnabled 设置灵敏度及平滑。");
     }
 
+    /// <summary>校验分析参数。此协议的 SMSR 参数是以 nm 表示的掩蔽宽度。</summary>
     public static void ValidateAnalysisSettings(SpectrumAnalysisSettings settings)
     {
         if (settings.SmsrSearchResolutionDb.HasValue)
             throw new NotSupportedException("该型号使用单位为 nm 的 SmsrMaskNm 设置 SMSR 掩蔽宽度。");
     }
 
+    /// <summary>写入已设置的波长范围、分辨率、显示刻度、采样、滤波与分析参数。</summary>
     public void Configure(SpectrumSweepSettings settings)
     {
         Set(":SENSe:WAVelength:CENTer", settings.CenterWavelengthNm, "NM");
@@ -81,6 +91,7 @@ internal sealed class TraceCommandProtocol
         Set(_averageCommand, settings.AverageCount);
         if (settings.SampleCount.HasValue)
         {
+            // 写入固定点数前先退出自动模式，传入 0 时只开启自动模式。
             Execute(":SENSe:SWEep:POINts:AUTO " + (settings.SampleCount == 0 ? "ON" : "OFF"));
             if (settings.SampleCount > 0) Set(":SENSe:SWEep:POINts", settings.SampleCount);
         }
@@ -95,6 +106,7 @@ internal sealed class TraceCommandProtocol
         if (settings.Analysis is not null) ConfigureAnalysis(settings.Analysis);
     }
 
+    /// <summary>选择 DFB 或 FP 分析类别，按需设置谱宽阈值及 DFB 的 SMSR 掩蔽宽度。</summary>
     public void ConfigureAnalysis(SpectrumAnalysisSettings settings)
     {
         var category = settings.Mode == SpectrumAnalysisMode.Dfb ? "DFBLD" : "FPLD";
@@ -105,6 +117,7 @@ internal sealed class TraceCommandProtocol
             Execute($":CALCULATE:PARAMETER:DFBLD SMSR,SMASK,{SpectrumProtocol.Number(settings.SmsrMaskNm.Value)}nm");
     }
 
+    /// <summary>选中并启用 A 轨迹，清除上一次扫描事件后启动单次扫描。</summary>
     public void StartSweep()
     {
         Execute(":TRACe:STATe:TRA ON");
@@ -115,9 +128,11 @@ internal sealed class TraceCommandProtocol
         Execute("INITiate");
     }
 
+    /// <summary>读取会清零的操作事件寄存器，检查最低位的扫描完成标志。</summary>
     public bool IsSweepComplete()
         => (SpectrumProtocol.Integer(Query(":stat:oper:even?")) & 1) != 0;
 
+    /// <summary>依次读取 A 轨迹的声明点数、波长和功率，核对轨迹并保留原始响应。</summary>
     public SpectrumTrace ReadSpectrum()
     {
         var countResponse = Query(":TRACE:DATA:SNUMber? TRA");
@@ -127,10 +142,14 @@ internal sealed class TraceCommandProtocol
         if (wavelengths.Length != count) throw new InvalidDataException("光谱 X 轴与设备声明的点数不一致。");
         var yResponse = Query(_powerQuery);
         var powers = SpectrumProtocol.Values(yResponse);
+        // 设置命令接收 nm，轨迹 X 响应按 m 返回。转换在驱动层完成。
         for (var index = 0; index < wavelengths.Length; index++) wavelengths[index] *= 1e9;
         return SpectrumProtocol.Trace(wavelengths, powers, countResponse, xResponse, yResponse);
     }
 
+    /// <summary>对当前 A 轨迹执行仪器分析，并按分析模式查询结果。</summary>
+    /// <param name="settings">已应用的分析参数。</param>
+    /// <param name="legacyDfb">原版 AQ6370 的 DFB 使用通用查询和 5 项响应格式。</param>
     public SpectrumAnalysisResult ReadAnalysis(SpectrumAnalysisSettings settings, bool legacyDfb = false)
     {
         Execute(":TRACe:ACTive TRA");
@@ -141,6 +160,7 @@ internal sealed class TraceCommandProtocol
         return ParseAnalysis(Query(query), settings.Mode, legacyDfb);
     }
 
+    /// <summary>先核对响应项数，再按模式映射指标。设备波长类指标从 m 换算为 nm。</summary>
     private static SpectrumAnalysisResult ParseAnalysis(string response, SpectrumAnalysisMode mode, bool legacyDfb)
     {
         var values = SpectrumProtocol.Values(response);
@@ -187,11 +207,13 @@ internal sealed class TraceCommandProtocol
 
     private string Query(string command) => _instrument.Query(command);
 
+    /// <summary>仅对已设置的数值发送写入命令，并附加协议要求的单位。</summary>
     private void Set(string command, double? value, string unit = "")
     {
         if (value.HasValue) Execute(command + " " + SpectrumProtocol.Number(value.Value) + unit);
     }
 
+    /// <summary>把通用灵敏度枚举转换为设备命令接受的档位标识。</summary>
     private static string SensitivityCommand(SpectrumSensitivity sensitivity) => sensitivity switch
     {
         SpectrumSensitivity.NormalHold => "NHLD",

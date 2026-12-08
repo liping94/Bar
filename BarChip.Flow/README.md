@@ -1,5 +1,7 @@
 # 工位流程配置
 
+`FlowNode.Clone()` 和 `FlowConfiguration.Clone()` 复用 Common 的 `DataSnapshot.Copy`，自动递归复制所有可写属性、节点、连线和参数字典。新增配置字段无需扩展逐项赋值；空集合和空参数字典仍整理为空实例，集合中的空节点、空连线保留给原有校验处理。
+
 ## 类库目录与宿主边界
 
 本类库依赖 [FlowEngine](../FlowEngine/README.md)。`FlowEngine` 提供 Action 接口、运行上下文、工位顺序执行和暂停／停止控制。`BarChip.Flow` 在此基础上校验和编排流程图，处理出口选路、逐颗 Chip 执行和生产业务。
@@ -88,7 +90,7 @@ Action 工厂、业务数据工厂及脚本都不应直接操作 WPF 控件；�
 
 ## 源表测量组合
 
-`Measurements/SourceMeterMeasurements.cs` 提供 `Measure(channel, configuration, cancellationToken)`，统一组合通道的 `Configure → Start → ReadResult → Stop`。固定输出持续到停止，有限扫描读取完整结果后关闭输出；结果使用 A / V 并保留符号和原始响应。方法返回时 `OutputOffConfirmed` 反映实际停止确认，不能因连接关闭就标记安全停止。
+`SourceMeterMeasurements.Measure(channel, level, source, measurement, cancellationToken)` 组合直流加电、一次 I/V 采样及关断确认，返回有符号的 `SmuReading`。`WithDcOutputAsync` 保持偏置直到回调采集完成，两者都会在返回前确认关断。操作失败时，可能同时保留 `OutputShutdownError` 和 `OutputOffConfirmed` 异常数据。已有整机租约时，用 `lease.GetSourceChannel<TChannel>(context, role)` 按工位用途取得通道并检查所需能力。源表的脉冲和扫描能力见 [Instrument](../Instrument/README.md#源表通道能力)。
 
 测量失败时保留原异常，停止失败附在 `Exception.Data["OutputShutdownError"]` 中。`MeasureDarkCurrent` 将电压偏置和电流测量组合在流程层，返回有符号的 A。LIV、发散角等组合继续放在流程层，现有生产 Action 本轮未接入完整实测算法。
 

@@ -126,27 +126,54 @@ public sealed class HardwareRuntimeService : IDisposable
     /// <param name="connection">通信连接。</param>
     /// <param name="connectionMode">已经打开的会话使用的接口。</param>
     public void Attach(HardwareDevice device, ICommunication connection, InstrumentConnectionMode connectionMode)
+        => Attach([(device, connection, connectionMode)]);
+
+    /// <summary>一次发布机箱的全部模块会话。任一检查失败时，所有连接仍由调用者持有。</summary>
+    public void Attach(IReadOnlyCollection<(HardwareDevice Device, ICommunication Connection, InstrumentConnectionMode Mode)> sessions)
     {
-        ArgumentNullException.ThrowIfNull(connection);
-        if (device.Id == Guid.Empty || (!StationDeviceKeys.IsDeviceKind(device.Kind) || device.Kind == StationDeviceKinds.MotionController))
-            throw new ArgumentException("设备 ID 或类型无效。", nameof(device));
-        if (!Enum.IsDefined(typeof(InstrumentConnectionMode), connectionMode))
-            throw new ArgumentOutOfRangeException(nameof(connectionMode));
+        ArgumentNullException.ThrowIfNull(sessions);
+        var pending = sessions.ToArray();
+        if (pending.Length == 0 || pending.Select(s => s.Device.Id).Distinct().Count() != pending.Length
+            || pending.Select(s => s.Connection).Distinct(ReferenceEqualityComparer.Instance).Count() != pending.Length)
+            throw new ArgumentException("设备连接为空或重复。", nameof(sessions));
         lock (_sync)
         {
             ThrowIfDisposed();
-            if (!connection.IsConnected) throw new InvalidOperationException("不能注册尚未连接的通信会话。");
-            var entry = new Entry(device, connection, connectionMode);
-            if (!_connections.TryAdd(device.Id, entry))
-                throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
-            entry.CommunicationHandler = (_, args) => NotifyConnection(entry, args.State switch
+            foreach (var (device, connection, mode) in pending)
             {
-                CommunicationState.Open => HardwareConnectionState.Connected,
-                CommunicationState.Faulted => HardwareConnectionState.Failed,
-                CommunicationState.Disposed => HardwareConnectionState.Disposed,
-                _ => HardwareConnectionState.Disconnected
-            }, args.Error);
-            connection.StateChanged += entry.CommunicationHandler;
+                ArgumentNullException.ThrowIfNull(connection);
+                if (device.Id == Guid.Empty || !StationDeviceKeys.IsDeviceKind(device.Kind) || device.Kind == StationDeviceKinds.MotionController)
+                    throw new ArgumentException("设备 ID 或类型无效。", nameof(sessions));
+                if (!Enum.IsDefined(typeof(InstrumentConnectionMode), mode))
+                    throw new ArgumentOutOfRangeException(nameof(sessions));
+                if (!connection.IsConnected) throw new InvalidOperationException("不能注册尚未连接的通信会话。");
+                if (_connections.ContainsKey(device.Id)) throw new InvalidOperationException($"设备“{device.Name}”已有连接。");
+            }
+            var entries = pending.Select(s => new Entry(s.Device, s.Connection, s.Mode)).ToArray();
+            try
+            {
+                foreach (var entry in entries)
+                {
+                    entry.CommunicationHandler = (_, args) => NotifyConnection(entry, args.State switch
+                    {
+                        CommunicationState.Open => HardwareConnectionState.Connected,
+                        CommunicationState.Faulted => HardwareConnectionState.Failed,
+                        CommunicationState.Disposed => HardwareConnectionState.Disposed,
+                        _ => HardwareConnectionState.Disconnected
+                    }, args.Error);
+                    entry.Connection!.StateChanged += entry.CommunicationHandler;
+                    _connections.Add(entry.Device.Id, entry);
+                }
+            }
+            catch
+            {
+                foreach (var entry in entries.Where(e => e.CommunicationHandler is not null))
+                {
+                    _connections.Remove(entry.Device.Id);
+                    entry.Connection!.StateChanged -= entry.CommunicationHandler;
+                }
+                throw;
+            }
         }
     }
 
@@ -155,18 +182,26 @@ public sealed class HardwareRuntimeService : IDisposable
     /// </summary>
     /// <param name="id">稳定标识。</param>
     /// <returns>表示异步操作完成的任务。</returns>
-    public Task DisconnectAsync(Guid id)
+    public Task DisconnectAsync(Guid id) => DisconnectAsync([id]);
+
+    /// <summary>任一模块正在使用时，保留机箱内的全部会话。</summary>
+    public Task DisconnectAsync(IReadOnlyCollection<Guid> ids)
     {
-        Entry? entry;
+        ArgumentNullException.ThrowIfNull(ids);
+        Entry[] entries;
         lock (_sync)
         {
-            if (!_connections.TryGetValue(id, out entry)) return Task.CompletedTask;
-            if (entry.Active) throw new InvalidOperationException($"设备“{entry.Device.Name}”正在被流程使用，请等待操作完成。");
-            _connections.Remove(id);
-            entry.Retired = true;
+            entries = ids.Distinct().Select(id => _connections.GetValueOrDefault(id)).OfType<Entry>().ToArray();
+            if (entries.FirstOrDefault(e => e.Active) is { } active)
+                throw new InvalidOperationException($"设备“{active.Device.Name}”正在被流程使用，请等待操作完成。");
+            foreach (var entry in entries)
+            {
+                _connections.Remove(entry.Device.Id);
+                entry.Retired = true;
+            }
         }
-        Notify(id);
-        return Task.Run(entry.Dispose);
+        foreach (var entry in entries) Notify(entry.Device.Id);
+        return Task.WhenAll(entries.Select(entry => Task.Run(entry.Dispose)));
     }
 
     /// <summary>
@@ -499,6 +534,10 @@ public sealed class HardwareRuntimeService : IDisposable
         public IOpticalSwitch GetOpticalSwitch(string key) => (IOpticalSwitch)GetEntry(key, StationDeviceKinds.OpticalSwitch).Driver!;
 
         public IElectricalSwitch GetElectricalSwitch(string key) => (IElectricalSwitch)GetEntry(key, StationDeviceKinds.ElectricalSwitch).Driver!;
+
+        /// <summary>按工位绑定 Key 获取本次租用的数字万用表。</summary>
+        public IDigitalMultimeter GetDigitalMultimeter(string key) =>
+            (IDigitalMultimeter)GetEntry(key, StationDeviceKinds.DigitalMultimeter).Driver!;
         /// <summary>
         /// 运动控制器接口。
         /// </summary>

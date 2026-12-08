@@ -169,3 +169,40 @@ public enum ConObjectModel
    Vision
 }
 
+public enum TestType
+{
+   /// <summary>
+   /// 测试停止
+   /// </summary>
+   TestStop,
+   /// <summary>
+   /// 测试继续
+   /// </summary>
+   Continue,
+   /// <summary>
+   /// 重新上料-同一孔位
+   /// </summary>
+   ReLoadBar_Same,
+   /// <summary>
+   /// 下一孔位
+   /// </summary>
+   ReLoadBar_Next,
+   /// <summary>
+   /// 停止循环
+   /// </summary>
+   StopCycle,
+   /// <summary>
+   /// 重新下料
+   /// </summary>
+   ReUnLoad
+}
+
+/// <summary>
+/// 工位
+/// </summary>
+public enum TestStation
+{
+  Station1,
+  Station2,
+  Station3
+}

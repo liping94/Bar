@@ -50,7 +50,7 @@ public sealed class FlowRunScope(IFlowSignalSession session, Guid stationId, Gui
     public Guid Epoch { get; } = epoch;
     public Guid InvocationId { get; } = Guid.NewGuid();
     // 去重数据跟随单次节点调用释放，不随生产会话持续累积。
-    internal HashSet<FlowSignalAddress> Publications { get; } = new();
+    internal HashSet<FlowSignalAddress> Publications { get; } = [];
     internal FlowRunScope ForNode() => new(Session, StationId, Epoch);
 
     public static FlowRunScope From(IProcessContext context) => context is FlowNodeExecutionContext { Scope: { } scope }
@@ -62,7 +62,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
 {
     private sealed class Group
     {
-        public HashSet<Guid> Stations { get; } = new();
+        public HashSet<Guid> Stations { get; } = [];
         public Guid Epoch = Guid.NewGuid();
         public string? Error;
     }
@@ -89,7 +89,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
     private bool _disposed;
 
     public event Action<IReadOnlyCollection<Guid>, string>? Invalidated;
-    public IReadOnlyList<FlowSignalDeclaration> Signals => _channels.Values.Select(c => c.Declaration).ToArray();
+    public IReadOnlyList<FlowSignalDeclaration> Signals => [.. _channels.Values.Select(c => c.Declaration)];
 
     public FlowSignalSession(IEnumerable<FlowStationConfiguration> stations)
     {
@@ -147,7 +147,8 @@ public sealed class FlowSignalSession : IFlowSignalSession
     }
 
     public bool IsInvalid(Guid stationId) { lock (_sync) return GetGroup(stationId).Error is not null; }
-    public IReadOnlyCollection<Guid> RelatedStations(Guid stationId) { lock (_sync) return GetGroup(stationId).Stations.ToArray(); }
+    public IReadOnlyCollection<Guid> RelatedStations(Guid stationId) { lock (_sync) return
+       [.. GetGroup(stationId).Stations]; }
     public bool HasInvalidGroups { get { lock (_sync) return _groups.Values.Any(g => g.Error is not null); } }
 
     /// <summary>首根 Bar 到达某工位时，下游尚未收到物料；检查首根必经前缀上的无限等待。</summary>
@@ -240,7 +241,7 @@ public sealed class FlowSignalSession : IFlowSignalSession
             var group = GetGroup(stationId);
             if (group.Error is not null) return;
             group.Error = reason;
-            affected = group.Stations.ToArray();
+            affected = [.. group.Stations];
             foreach (var channel in _channels.Values.Where(c => ReferenceEquals(c.Group, group)))
             {
                 channel.Permit = false;

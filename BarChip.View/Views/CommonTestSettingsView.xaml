@@ -33,13 +33,7 @@
             <Style
                 x:Key="CommonParameterError"
                 TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationMessage}">
-                <Style.Triggers>
-                    <Trigger Property="Text" Value="">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
+                BasedOn="{StaticResource InlineValidationSlot}" />
             <Style
                 x:Key="CommonParameterCard"
                 TargetType="uc:ContainerFrame"

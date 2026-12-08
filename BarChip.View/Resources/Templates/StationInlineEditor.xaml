@@ -459,6 +459,7 @@
                 MinHeight="32"
                 ItemsSource="{Binding Sources}"
                 DisplayMemberPath="DisplayText"
+                IsSynchronizedWithCurrentItem="False"
                 SelectedItem="{Binding SelectedSource, Mode=TwoWay}"
                 IsEnabled="{Binding CanSelectSource}" />
             <ComboBox
@@ -466,6 +467,7 @@
                 MinHeight="32"
                 ItemsSource="{Binding Channels}"
                 DisplayMemberPath="DisplayText"
+                IsSynchronizedWithCurrentItem="False"
                 SelectedItem="{Binding SelectedChannel, Mode=TwoWay, ValidatesOnDataErrors=True}"
                 IsEnabled="{Binding CanSelectChannel}" />
         </Grid>

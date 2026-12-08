@@ -1,5 +1,6 @@
 using BarChip.Common.Serialization;
 using BarChip.Flow.Operation;
+using AutoMapper;
 using BarChip.View.Services.Plots;
 using BarChip.View.Models;
 
@@ -158,13 +159,8 @@ public sealed class OperationChartViewModel(string key, string title, string sub
    /// <summary>
    /// 复制当前选中项的数据。
    /// </summary>
+   /// <param name="mapper">图表映射器。</param>
    /// <returns>当前对象的副本。</returns>
-   public OperationChartViewModel Copy() => new(Key, Title, Subtitle, XLabel, YLabel)
-   { Series = Series, PlotTypes = PlotTypes, PlotConfigId = PlotConfigId, ActionId = ActionId, NodeId = NodeId, ScanNumber = ScanNumber,
-     NodeName = NodeName, PointId = PointId, PointName = PointName, PointPosition = PointPosition,
-     IsSpectrum = IsSpectrum, OverlapTraces = OverlapTraces,
-     AcquisitionState = AcquisitionState, AcquisitionOrder = AcquisitionOrder, AcquisitionError = AcquisitionError,
-     StationName = StationName, StationLabelColor = StationLabelColor,
-     ComparisonEnabled = ComparisonEnabled, ComparisonName = ComparisonName, IsMeasurementComplete = IsMeasurementComplete, ConfigurationSnapshot = ConfigurationSnapshot?.Snapshot(), HistoricalConfiguration = HistoricalConfiguration?.Snapshot() };
+   public OperationChartViewModel Copy(IMapper mapper) => mapper.Map<OperationChartViewModel>(this);
 
 }
