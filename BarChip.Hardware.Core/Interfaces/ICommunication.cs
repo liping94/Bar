@@ -21,4 +21,10 @@ public interface ICommunication : IDisposable
     CommunicationReadResult Read(byte[] buffer, int offset, int count,
         int timeoutMilliseconds, byte? textTerminator = null);
     void Fault(Exception error);
+
+    /// <summary>当前传输通道是否支持硬件带外清除（Device Clear）。</summary>
+    bool SupportsClear => false;
+
+    /// <summary>执行底层带外设备清除（例如 VISA viClear）。不支持时抛出 <see cref="NotSupportedException"/>。</summary>
+    void Clear(int timeoutMilliseconds) => throw new NotSupportedException("当前通信传输不支持设备清除（Device Clear）。");
 }

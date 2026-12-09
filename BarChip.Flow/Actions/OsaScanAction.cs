@@ -1,54 +1,75 @@
 using BarChip.Common.Enums;
 using BarChip.Common.Models;
 using BarChip.Common.Models.Conditions;
+using BarChip.Flow.Extensions;
+using BarChip.Flow.Measurements;
 using BarChip.Flow.Operation;
+using BarChip.Hardware.Abstractions;
+using BarChip.Hardware.Core.Interfaces;
+using BarChip.Switches.Interfaces;
 using FlowEngine;
+using Instrument.Interfaces;
+using Instrument.Models;
+using Spectrometer.Enums;
+using Spectrometer.Interfaces;
+using Spectrometer.Models;
 
 namespace BarChip.Flow.Actions;
 
 /// <summary>
-/// 光谱演示采集。扫描次数、测量点由流程执行器展开，Action 只采集当前实例。
+/// 光谱演示采集。扫描次数、测量点由流程执行器展开，Action 只采集当前实例，并示范读取工位光谱条件与原子租用多设备。
 /// </summary>
 [FlowAction("builtin.osa", "光谱测试", Display = "光谱测试", SupportsScript = true, Icon = "Osa",
    PointSource = OsaPoint.SourceId, RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
-public class OsaScanAction : BaseAction
+public class OsaScanAction(IStationHardware hardware) : BaseAction
 {
-   /// <summary>
-   /// 名称。
-   /// </summary>
+   /// <summary>名称。</summary>
    public override string Name => "光谱测试";
+
    [FlowParameter("执行次数", DefaultValue = 1, Description = "每个测量点的扫描次数", Order = 1, Maximum = 5, Minimum = 1, Required = true)]
    public int? ActionTimes { get; set; } = 1;
 
    [FlowParameter("中心波长 (nm)", DefaultValue = 1300d, Order = 2, Minimum = 400, Maximum = 1800, Required = true)]
    public double CenterWavelength { get; set; } = 1300;
+
    /// <summary>
-   /// 生成并提交当前测量点的光谱模拟数据。
+   /// 读取工位光谱条件与当前点位覆盖参数、检查光谱仪/源表/光开关配置，并提交光谱模拟数据。
    /// </summary>
-   /// <param name="context">执行上下文。</param>
-   /// <param name="cancellationToken">用于取消操作的令牌。</param>
-   /// <returns>表示异步操作完成的任务。</returns>
    public override async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
    {
       await context.WaitIfPausedAsync(cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
+      if (!Enable) return;
+
       var data = context.GetData<OperationRunData>();
       var point = data.CurrentPoint ?? throw new InvalidOperationException("光谱测试需要当前测量点。");
-      //参数获取示例
-      var condition = point.Configuration<SpectralPointCondition>();
 
-      //var func = condition?.AddFunItem;
-      //switch (func?.AddMode)
-      //{
-      //   case FuncAddMode.SpecifiedCur:
-      //      var osa = condition as SingleConditionWithIth;
-      //      break;
-      //   case FuncAddMode.SpecifiedPower:
-      //      var power = condition?.Value;
-      //      break;
-      //}
+      // 1. 读取工位光谱总配置与当前逐点条件
+      var spectral = data.Settings.SpectralCondition ?? new SpectralCondition();
+      var pointCondition = point.Configuration<SpectralPointCondition>();
+      var targetCenterNm = pointCondition.UseCenterWavelength ? pointCondition.CenterWavelength : spectral.CenterWavelength;
+      var targetSpanNm = pointCondition.UseSpan ? pointCondition.Span : spectral.Span;
 
-      // 执行器逐点调用 Action。按从 0 开始的点位顺序选择峰位、峰值和峰宽，首点沿用原曲线。
+      // 2. 计算本点驱动电流（若启用 Ith 偏置叠加，则读取当前 Chip 上游 LIV 测得的 Ith）
+      var latestIth = data.Result.LivResults.LastOrDefault()?.Ith;
+      var driveCurrentMa = pointCondition.UsesIth && latestIth is { } ithMa
+          ? ithMa + pointCondition.Value
+          : pointCondition.Value;
+
+      // 3. 检查工位设备绑定状态（未配置时打印推荐 Key 示例）
+      var ldSource = context.TryFindSource(StationSourceRole.LdOutput);
+      var osaBinding = context.TryFindDevice(StationDeviceKinds.Spectrometer);
+      var oswBinding = context.TryFindDevice(StationDeviceKinds.OpticalSwitch);
+      context.Log(
+          $"OSA 点位[{point.Position}:{point.Name}] 参数：目标中心={targetCenterNm} nm, Span={targetSpanNm} nm, "
+          + $"加电模式={pointCondition.AddFunItem?.AddMode}, 设定={driveCurrentMa:F2} (Ith参考={(latestIth?.ToString("F2") ?? "无")}), "
+          + $"分析={spectral.AnalysisMode}, 第 {data.ScanNumber}/{ActionTimes ?? 1} 轮。");
+      context.Log(
+          $"OSA 设备检查：LD={(ldSource is { } ld ? $"{ld.Key}#CH{ld.Channel}" : "未配置(示例: Role=LdOutput)")}, "
+          + $"光谱仪={(osaBinding is not null ? osaBinding.Key : "未配置(示例: Key=osa1)")}, "
+          + $"光开关={(oswBinding is not null ? $"{oswBinding.Key}(端口 {oswBinding.OpticalPort?.ToString() ?? "未指定"})" : "未配置(可选 Key=osw1)")}。");
+
+      // 实机接入时可调用 RunWithRealHardwareExampleAsync(...) 替代下面的演示模拟器。
       var simulator = new OsaSimulator(42 + point.Position);
       switch (point.Position % 3)
       {
@@ -75,6 +96,78 @@ public class OsaScanAction : BaseAction
          CenterWavelength = simulator.CenterNm,
          PeakPower = simulator.PeakDbm,
          SmSr = simulator.SmsrDb
+      });
+   }
+
+   /// <summary>
+   /// 实机接入示例：一次申请源表、光谱仪及可选光开关，切换光路并保持 LD 直流偏置完成光谱扫描后安全关断。
+   /// </summary>
+   private async Task RunWithRealHardwareExampleAsync(
+       IProcessContext context,
+       OperationRunData data,
+       SpectralCondition spectral,
+       SpectralPointCondition pointCondition,
+       double driveCurrentMa,
+       CancellationToken cancellationToken)
+   {
+      var (ldKey, ldChannelNumber) = context.TryFindSource(StationSourceRole.LdOutput) ?? ("smu1", 1);
+      var osaKey = context.TryFindDevice(StationDeviceKinds.Spectrometer)?.Key ?? StationDeviceKeys.Spectrometer;
+      var oswBinding = context.TryFindDevice(StationDeviceKinds.OpticalSwitch);
+
+      var requests = new List<StationDeviceRequest>
+      {
+          new(StationDeviceKinds.SourceMeter, ldKey),
+          new(StationDeviceKinds.Spectrometer, osaKey)
+      };
+      if (oswBinding is not null)
+         requests.Add(new(StationDeviceKinds.OpticalSwitch, oswBinding.Key));
+
+      // 在单次租约内同时锁定源表、光谱仪与光开关，避免通道占线或光路切换冲突
+      using var devices = await hardware.AcquireAsync(context, requests, cancellationToken).ConfigureAwait(false);
+      var ldChannel = devices.GetSourceMeter(ldKey).Channel(ldChannelNumber) as IDcSourceChannel
+          ?? throw new NotSupportedException($"源表 {ldKey}#{ldChannelNumber} 不支持直流输出。");
+      var osa = devices.GetSpectrometer(osaKey);
+
+      if (oswBinding?.OpticalPort is { } port)
+         await devices.GetOpticalSwitch(oswBinding.Key).SelectPortAsync(port, cancellationToken).ConfigureAwait(false);
+
+      var centerNm = pointCondition.UseCenterWavelength ? pointCondition.CenterWavelength : spectral.CenterWavelength;
+      var spanNm = pointCondition.UseSpan ? pointCondition.Span : spectral.Span;
+      var widthThresholdDb = spectral.UseSpectralWidthAttenuation ? spectral.SpectralWidthAttenuation : (double?)null;
+      var sweepSettings = new SpectrumSweepSettings
+      {
+         CenterWavelengthNm = centerNm,
+         SpanNm = spanNm,
+         ResolutionNm = pointCondition.UseResolution ? pointCondition.Resolution : 0.1,
+         Analysis = spectral.AnalysisMode == SpectralAnalysisMode.Dfb
+             ? SpectrumAnalysisSettings.Dfb(
+                 widthThresholdDb: widthThresholdDb,
+                 smsrMaskNm: spectral.UseMask ? spectral.Mask : null)
+             : SpectrumAnalysisSettings.FabryPerot(widthThresholdDb: widthThresholdDb)
+      };
+
+      // 加电保持期间扫描光谱；无论正常结束还是取消/异常，WithDcOutputAsync 都会自动确认关断 LD 输出
+      var measurement = await SourceMeterMeasurements.WithDcOutputAsync(
+          ldChannel,
+          level: driveCurrentMa / 1000.0,
+          new SmuSourceSettings(SourceMode.Current, ComplianceLimit: 5.0) { SenseMode = SmuSenseMode.FourWire },
+          async ct =>
+          {
+             await osa.InitializeAsync(new CommandOptions { CancellationToken = ct }).ConfigureAwait(false);
+             return await osa.SweepAsync(sweepSettings, new CommandOptions
+             {
+                Timeout = TimeSpan.FromSeconds(30),
+                CancellationToken = ct
+             }).ConfigureAwait(false);
+          },
+          cancellationToken).ConfigureAwait(false);
+
+      data.RecordSpectrum([.. measurement.Trace.WavelengthsNm], [.. measurement.Trace.PowersDbm]);
+      data.RecordPoint(r => r.OsaPoints, new OsaPoint
+      {
+         CenterWavelength = measurement.Analysis?.CenterWavelengthNm,
+         PeakPower = measurement.Analysis?.PeakPowerDbm,
+         SmSr = measurement.Analysis?.SmsrDb ?? measurement.Analysis?.LeftSmsrDb
       });
    }
 }

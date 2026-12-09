@@ -174,6 +174,49 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       foreach (var chart in Charts) chart.HistoricalConfiguration = capture ? chart.ConfigurationSnapshot?.Snapshot() : null;
       foreach (var group in ChartGroups) group.SyncOverlapAppearance();
    }
+
+   /// <summary>
+   /// 在非实时运行阶段按当轮缓存显示指定 Bar/Chip 的全部曲线；无记录时清空图表而不保留上一颗数据。
+   /// </summary>
+   internal void DisplayChipSnapshot(OperationChipCurveSnapshot? snapshot, Guid barId, int chipNumber)
+   {
+      PreviewBarId = barId;
+      PreviewChipNumber = chipNumber;
+      if (snapshot is null)
+      {
+         foreach (var chart in Charts)
+         {
+            chart.HistoricalConfiguration = null;
+            chart.Series = Array.Empty<OperationCurveSeries>();
+            chart.AcquisitionState = OperationChartState.Pending;
+            chart.AcquisitionOrder = 0;
+            chart.AcquisitionError = "";
+            chart.IsMeasurementComplete = false;
+            chart.ResetViewport();
+         }
+      }
+      else
+      {
+         foreach (var chart in Charts)
+         {
+            chart.HistoricalConfiguration = snapshot.PlotConfigurations?.GetValueOrDefault(chart.PlotConfigId)?.Snapshot();
+            chart.Series = snapshot.Curves.GetValueOrDefault(chart.Key) ?? Array.Empty<OperationCurveSeries>();
+            var progress = snapshot.ChartProgress.GetValueOrDefault(chart.Key);
+            chart.AcquisitionOrder = progress?.Order ?? 0;
+            chart.AcquisitionError = progress?.Error ?? "";
+            chart.AcquisitionState = progress?.State ?? (snapshot.Curves.ContainsKey(chart.Key)
+               ? OperationChartState.Completed : OperationChartState.Skipped);
+            chart.IsMeasurementComplete = chart.AcquisitionState is not (OperationChartState.Pending or OperationChartState.Acquiring);
+            chart.ResetViewport();
+         }
+      }
+
+      foreach (var group in ChartGroups)
+      {
+         group.SyncOverlapAppearance();
+         group.RefreshDisplayedChip(preserveSelection: true);
+      }
+   }
    /// <summary>
    /// 起始值命令。
    /// </summary>

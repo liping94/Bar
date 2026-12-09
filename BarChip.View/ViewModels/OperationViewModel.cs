@@ -43,7 +43,9 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly ProductionResultStore _resultStore;
    private readonly INotificationService _notifications;
    private readonly ProductionRunCoordinator _runCoordinator;
+   private readonly OperationRoundCurveStore _roundCurves = new();
    private readonly List<OperationResultRowViewModel> _records = [];
+   private bool _suppressChipCurveApply;
    private ObservableCollection<StationCondition>? _source;
    private readonly Dictionary<Guid, INotifyCollectionChanged> _spectralSources = new();
    private bool _initialized;
@@ -82,6 +84,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       _runCoordinator = new ProductionRunCoordinator(context, execution, lineMaterial, resultStore, this);
       DockPage = RecordsDockPage;
       WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), OnPermissionChanged);
+      WeakEventManager<DataStorageSettingsStore, DataStorageSettingsChangedEventArgs>.AddHandler(
+         context.DataStorage, nameof(DataStorageSettingsStore.SettingsSaved), OnDataStorageSettingsSaved);
       WeakEventManager<AppContext, StationConfigurationChangedEventArgs>.AddHandler(context,
          nameof(context.StationPlotsChanged), (_, _) =>
          {
@@ -317,14 +321,25 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          if (!SetProperty(ref field, value)) return;
          if (value is not null) { value.DisplayStationId = SelectedStation?.Id; value.RefreshTotals(); }
+         var previousChip = SelectedChip;
          SelectedChip = value?.Chips.FirstOrDefault();
-         RefreshCharts(); RaisePropertyChanged(nameof(DetailTitle));
+         if (!_suppressChipCurveApply && ReferenceEquals(previousChip, SelectedChip))
+            ApplySelectedChipCurves();
+         RaisePropertyChanged(nameof(DetailTitle));
       }
    }
    /// <summary>
    /// 当前选中的芯片记录。
    /// </summary>
-   public OperationChipViewModel? SelectedChip { get; set { if (SetProperty(ref field, value)) RefreshCharts(); } }
+   public OperationChipViewModel? SelectedChip
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value)) return;
+         if (!_suppressChipCurveApply) ApplySelectedChipCurves();
+      }
+   }
    /// <summary>
    /// 详情页签。
    /// </summary>
@@ -351,6 +366,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       DetailTab = DetailTab; DockPage = DockPage; RefreshCharts(); NotifyState(); ExportCommand.NotifyCanExecuteChanged();
       RaisePropertyChanged(nameof(CanSwitchDockContent));
       ToggleDockContentCommand.NotifyCanExecuteChanged();
+      RaisePropertyChanged(nameof(CanEditRetention));
+      SaveRetentionDaysCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
    /// 详情标题。
@@ -408,11 +425,17 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       get;
       set
       {
-         if (!SetProperty(ref field, value) || !value) return;
+         if (!SetProperty(ref field, value)) return;
+         if (!value)
+         {
+            IsYieldRetentionOpen = false;
+            return;
+         }
 
          var today = DateTime.Today;
          RangeStart = today;
          RangeEnd = today.AddDays(1).AddSeconds(-1);
+         if (!_retentionLoaded) _ = LoadRetentionDaysAsync();
          _ = QueryRangeSummaryAsync();
       }
    }
@@ -602,7 +625,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       RaisePropertyChanged(nameof(ComparisonKinds)); RaisePropertyChanged(nameof(ComparisonChoices));
       if (!ComparisonKinds.Contains(ComparisonKind)) ComparisonKind = ComparisonKinds.FirstOrDefault() ?? "";
       RaisePropertyChanged(nameof(DetailTitle));
-      UpdateDevices(); NotifyState(); RefreshCharts();
+      UpdateDevices(); NotifyState();
+      if (IsBusy) RefreshCharts(); else ApplySelectedChipCurves();
    }
    /// <summary>
    /// 在工位集合变化后更新关联状态。
@@ -718,6 +742,62 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       // 查看料盒只更新 Chip 身份，不再切换页签或改变当前工位。
       SelectedBar = bar;
    }
+
+   /// <summary>
+   /// 点击芯片按钮查看该芯片在当轮测试中的所有工位曲线（重复点击当前芯片也刷新）。
+   /// </summary>
+   [RelayCommand]
+   private void InspectChip(OperationChipViewModel? chip)
+   {
+      if (chip is null) return;
+      if (!ReferenceEquals(SelectedChip, chip))
+      {
+         SelectedChip = chip;
+         return;
+      }
+      ApplySelectedChipCurves();
+   }
+
+   internal void SelectBarChip(OperationBarViewModel? bar, int chipNumber)
+   {
+      if (bar is null || !Bars.Contains(bar))
+      {
+         ApplySelectedChipCurves();
+         return;
+      }
+      _suppressChipCurveApply = true;
+      try
+      {
+         SelectedBar = bar;
+         SelectedChip = chipNumber >= 1 && chipNumber <= bar.Chips.Count
+            ? bar.Chips[chipNumber - 1]
+            : bar.Chips.FirstOrDefault();
+      }
+      finally { _suppressChipCurveApply = false; }
+      ApplySelectedChipCurves();
+   }
+
+   /// <summary>将所选 Bar/Chip 的当轮缓存曲线应用到未处于实时采集中的工位图表。</summary>
+   private void ApplySelectedChipCurves()
+   {
+      foreach (var station in Stations)
+      {
+         if (IsStationActivelyRunning(station.Id)) continue;
+         if (SelectedBar is { } bar && SelectedChip is { } chip)
+         {
+            _roundCurves.TryGet(bar.Id, chip.Number, station.Id, out var snapshot);
+            station.DisplayChipSnapshot(snapshot, bar.Id, chip.Number);
+         }
+         else
+         {
+            station.DisplayChipSnapshot(null, Guid.Empty, 0);
+         }
+      }
+      RefreshCharts();
+   }
+
+   private bool IsStationActivelyRunning(Guid stationId)
+      => _runCoordinator.IsStationRunning(stationId) || (IsBusy && !IsIndependent);
    /// <summary>
    /// 显示指定工位阶段的测试结果。
    /// </summary>

@@ -110,6 +110,7 @@ public abstract class ScpiTriggeredDigitalMultimeter : ScpiDigitalMultimeter, IT
     {
         while (true)
         {
+            CheckOperation();
             var reply = Query(":TRIG:STAT?");
             var state = reply.Split([';', ','], 2)[0].Trim().ToUpperInvariant();
             if (state == expected) return;

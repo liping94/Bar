@@ -126,7 +126,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                     return;
                 }
                 token.ThrowIfCancellationRequested();
-                if (!trial) data.EvaluateResult(token);
+                if (!trial) data.EvaluateGrades(token);
                 var measurement = data.Capture();
                 // 必须等待提交，保证结束处理及导出读取到完整结果，也限制待提交数据数量。
                 if (!trial && commit is not null) await commit(measurement).ConfigureAwait(false);

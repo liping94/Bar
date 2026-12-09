@@ -3,7 +3,7 @@ using BarChip.Hardware.Core.Implements;
 
 namespace Instrument.Extensions;
 
-public static class StringExtension
+internal static class StringExtension
 {
     /// <summary>
     /// 将仪器返回的文本解析为双精度数值。

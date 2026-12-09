@@ -10,13 +10,43 @@ namespace Spectrometer.Implements;
     SupportedConnectionModes = [InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11])]
 public sealed class Ms9740 : SpectrometerBase
 {
+    /// <summary>驱动支持的分辨率档位（nm）。</summary>
+    public static IReadOnlyList<double> SupportedResolutions { get; } =
+        Array.AsReadOnly([0.03, 0.05, 0.07, 0.1, 0.2, 0.5, 1.0]);
+
+    /// <summary>驱动支持的采样点数档位。</summary>
+    public static IReadOnlyList<int> SupportedSampleCounts { get; } =
+        Array.AsReadOnly([51, 101, 251, 501, 1001, 2001, 5001, 10001, 20001, 50001]);
+
+    /// <summary>驱动支持的平滑点数档位（0 表示关闭平滑）。</summary>
+    public static IReadOnlyList<int> SupportedSmoothingPoints { get; } =
+        Array.AsReadOnly([0, 3, 5, 7, 9, 11]);
+
     /// <summary>驱动接受的视频带宽档位（Hz），供参数校验和调用方选择。</summary>
     public static IReadOnlyList<int> SupportedVideoBandwidthsHz { get; } =
         Array.AsReadOnly([10, 100, 200, 1000, 2000, 10000, 100000, 1000000]);
 
+    /// <summary>MS9740 系列驱动能力描述。</summary>
+    public static SpectrometerCapabilities ModelCapabilities { get; } =
+        SpectrometerCapabilities.ForDriver<Ms9740>(SpectrometerModel.Ms9740) with
+        {
+            SupportedAnalysisModes = Array.AsReadOnly([SpectrumAnalysisMode.Dfb, SpectrumAnalysisMode.FabryPerot]),
+            SupportedResolutions = SupportedResolutions,
+            SupportedVideoBandwidthsHz = SupportedVideoBandwidthsHz,
+            SupportedSampleCounts = SupportedSampleCounts,
+            SupportsAutoSampleCount = false,
+            SupportsSweepSpeed = false,
+            SupportsSmoothingSwitch = false,
+            SupportedSmoothingPoints = SupportedSmoothingPoints,
+            UsesSmsrSearchResolutionDb = true
+        };
+
     /// <summary>使用受支持的 VISA 连接配置构造驱动。</summary>
     /// <param name="options">GPIB 或 VXI-11 连接参数。</param>
     public Ms9740(InstrumentOption options) : base(options) { }
+
+    /// <inheritdoc />
+    public override SpectrometerCapabilities Capabilities => ModelCapabilities;
 
     /// <inheritdoc />
     protected override void ValidateIdentity(string model)
@@ -39,11 +69,11 @@ public sealed class Ms9740 : SpectrometerBase
     {
         if (settings.Sensitivity.HasValue || settings.SmoothingEnabled.HasValue || settings.SweepSpeed.HasValue)
             throw new NotSupportedException("MS9740 使用 VideoBandwidthHz 和 SmoothingPoints 设置灵敏度及平滑。");
-        if (settings.SampleCount.HasValue && settings.SampleCount is not (51 or 101 or 251 or 501 or 1001 or 2001 or 5001 or 10001 or 20001 or 50001))
+        if (settings.SampleCount is { } sampleCount && !SupportedSampleCounts.Contains(sampleCount))
             throw new ArgumentOutOfRangeException(nameof(settings.SampleCount), "MS9740 采样点数档位无效。");
         if (settings.VideoBandwidthHz is { } bandwidth && !SupportedVideoBandwidthsHz.Contains(bandwidth))
             throw new ArgumentOutOfRangeException(nameof(settings.VideoBandwidthHz), "MS9740 视频带宽档位无效。");
-        if (settings.SmoothingPoints.HasValue && settings.SmoothingPoints is not (0 or 3 or 5 or 7 or 9 or 11))
+        if (settings.SmoothingPoints is { } smoothing && !SupportedSmoothingPoints.Contains(smoothing))
             throw new ArgumentOutOfRangeException(nameof(settings.SmoothingPoints));
     }
 

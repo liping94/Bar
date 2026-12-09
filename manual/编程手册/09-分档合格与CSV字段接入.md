@@ -13,7 +13,7 @@
 | CSV 工位结果字段库 | `ResultItem` 或已注册结果点类型属性加 `[DataField]` | 当前轮次对应工位的实测字段，可用于表格列 |
 | 生产结果表格自己的固定列 | 生产结果行 VM 的属性以及 `OperationView.xaml` 的列绑定 | `OperationChipMeasurement` 投影到 `OperationResultRowViewModel`。例如状态、时间、分档摘要 |
 | 生产结果表格的动态测量列 | `OperationResultFieldCatalogue` 从 `ResultMetadata` 和工位配置读取候选列 | 在「列设置」中添加，通过稳定 ID 读取该行结果 |
-| 生产结果明细 | 现成的评价结果对象和行 VM 投影 | 自动评价生成 `GradeMatchResult` 和 `QualificationMatchResult`。生产页分档列展开逐项明细 |
+| 生产结果明细 | 现成的评价结果对象和行 VM 投影 | 生产收尾自动生成 `GradeMatchResult`；显式评价生成 `QualificationMatchResult`。生产页分档列展开逐项明细 |
 
 同一个结果只声明一次。例如 `VfPoint.Voltage` 用 `[DataField]` 提供 ID、显示名称、单位和可选的 CSV 表头。数值默认也进入合格和分档候选，设置 `UseInRules = false` 可仅用于显示和导出。布尔值等非数值字段只进入显示和导出候选。
 
@@ -23,7 +23,7 @@
 2. `PointSourceCatalogue` 从工位的 `[PointSource]` 解析 `SourceId`，读实际配置出来的测点。`StationMeasurementCatalogue.Metrics(station)` 展开「标量指标」和「测点 × 该集合的各数值成员」，把点名、描述、指标名和单位放进显示项。
 3. `ClassificationViewModel` 生成 `VisibleGradeNodes`，`QualificationViewModel` 生成 `VisibleNodes`。页内勾选叶子后把 Key 放进本页设置的 `EnabledMetricKeys`；该项才进入本页规则选择列表 `AvailableMetrics`。规则 UI 用 `SelectedMetric` 绑定选择，配置落到 `Target`。
 4. `GradeMetricTarget(MetricId, CollectionId, PointId)` 按 ID 定位。逐点规格键形如 `liv/<PointId>/ith` 和 `vf/<PointId>/voltage`。只有一个启用的 LIV 节点时界面省略点位层级，规则键仍含节点 ID。测点或节点重命名、重排时保留 GUID。若删除重建点，已有规则找不到旧身份，须到配置页重新选定。
-5. `QualificationService.CreatePlan`、`ClassificationService.CreatePlan` 校验启用规则、目标是否存在且已勾选、区间和档位定义，生成测试中可复用的计划。生产在启动构建时检查，执行器每颗正常走完工位路线后按当时的计划评价。编辑器试运行跳过这一步自动评价。流程若到达显式「合格条件与分档」节点，它可以在流程中途主动评价，后续节点可读 `run.Qualification` 和 `run.Grades`。
+5. `QualificationService.CreatePlan`、`ClassificationService.CreatePlan` 校验启用规则、目标是否存在且已勾选、区间和档位定义，生成测试中可复用的计划。生产启动时检查配置。每颗 Chip 正常走完工位路线后，执行器只自动计算分档，不自动写入合格结论。流程到达显式「合格条件与分档」节点时才评价合格规则，后续节点可读 `run.Qualification` 和 `run.Grades`。编辑器试运行不执行收尾分档评价。
 
 主要入口见 [结果目录](../../BarChip.Common/Models/ResultMetadata.cs)、[工位目录](../../BarChip.View/Services/Evaluation/StationMeasurementCatalogue.cs)、[分档列表](../../BarChip.View/ViewModels/ClassificationViewModel.cs)、[合格列表](../../BarChip.View/ViewModels/QualificationViewModel.cs)、[分档编译](../../BarChip.View/Services/Evaluation/ClassificationService.cs)、[合格编译](../../BarChip.View/Services/Evaluation/QualificationService.cs)、[显式节点](../../BarChip.Flow/Actions/GradeChargeAction.cs)。
 
@@ -32,10 +32,10 @@
 | 功能 | 结果 |
 | --- | --- |
 | 合格区间 | `[Min, Max]`，上下限都参与。全部规则合格才返回 true。任一越界或无有效值返回 false。 |
-| 合格未配置 | `NotConfigured`，评价结论为 null。若其他业务 Action 通过 `SetVerdict` 给过结论，保留它。 |
+| 合格未配置 | 显式评价返回 `NotConfigured`，评价结论为 null，不会改写业务流程已写入的 `Passed`。 |
 | 分档区间 | `[Min, Max)`。有且仅有一个命中是 `Matched`，未命中 `NG`，多段命中 `Conflict`；缺测、NaN 或无穷大是 `InvalidResult`。 |
-| 合并业务结论 | `RecordEvaluation` 同时保存两套明细，将有值的合格性并入 `Passed`。`SetVerdict(false)` 的结果会保留，后来通过也不会覆盖。分档结果独立记录，不改变 `Passed`。 |
-| 捕获与存储 | `Capture()` 写 `Result.TestTime` 和最终 `Result.Passed`。有分档且 `Result.Rank` 为空时汇总排名文字。`CommitAsync` 写结果快照；逐规则评价由此次运行对象保存供界面显示。 |
+| 合并业务结论 | 显式 `RecordEvaluation` 保存两套明细，并将有值的合格结论并入 `Passed`。普通生产收尾只更新分档明细，不修改 `Passed`。分档结果独立记录，不决定 OK/NG。 |
+| 捕获与存储 | `Capture()` 保存流程写入的 `Result.Passed` 和当前分档摘要。有分档且 `Result.Rank` 为空时汇总排名文字。`CommitAsync` 写结果快照；显式逐规则评价由此次运行对象保存供界面显示。 |
 | 生产页 | `OperationResultRowViewModel` 将逐项分档变成 `GradeResults` 与 `GradeSummary`。已有分档列可显示相应已评价项。原始测量值按下节的动态列规则显示。 |
 
 参见 [合格算法](../../BarChip.Common/Models/QualificationEvaluation.cs)、[分档算法](../../BarChip.Common/Models/GradeEvaluation.cs)、[Chip 捕获和结果状态](../../BarChip.Flow/Operation/OperationRunData.cs)、[生产结果行](../../BarChip.View/ViewModels/Operation/OperationResultRowViewModel.cs)、[生产页结果表](../../BarChip.View/Views/OperationView.xaml)。

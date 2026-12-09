@@ -104,10 +104,16 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    internal OperationStationPlan StationPlan { get; } = stationPlan ?? throw new ArgumentNullException(nameof(stationPlan));
    public Guid TestRunId { get; init; } = Guid.NewGuid();
    public string StationName { get; init; } = stationPlan.Station.StationName;
+   public string? StationPrefix { get; init; } = stationPlan.Station.StationPrefix;
    public string? Operator { get; init; }
    public string? Product { get; init; }
    public string? Batch { get; init; }
    public string? Wafer { get; init; }
+   public string? ModelName { get; init; }
+   public string? ModelCode { get; init; }
+   public string? SoftwareVersion { get; init; }
+   public DateTimeOffset? TestStartTime { get; init; }
+   public DateTimeOffset? TestEndTime { get; set; }
    /// <summary>本次运行使用的离屏图表导出器，由宿主在启动前设置。</summary>
    public IOperationChartImageExporter? ChartImageExporter { get; set; }
    /// <summary>由宿主在启动前提供的本工位图表实例快照。</summary>
@@ -736,7 +742,7 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    /// <param name="passed">本次结论；<see langword="true" /> 表示合格，<see langword="false" /> 表示不合格。</param>
    public void SetVerdict(bool passed) => Result.Passed = Result.Passed != false && passed;
 
-   /// <summary>按本工位的计划评价当前 Chip，供显式判定节点和生产收尾共用。</summary>
+   /// <summary>按本工位的计划执行合格性和分档评价，供流程中的显式判定调用。</summary>
    public void EvaluateResult(CancellationToken cancellationToken = default)
    {
       cancellationToken.ThrowIfCancellationRequested();
@@ -745,6 +751,19 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
       var grades = Result.EvaluateGrades(gradePlan);
       cancellationToken.ThrowIfCancellationRequested();
       RecordEvaluation(qualification, grades);
+   }
+
+   /// <summary>只计算分档结果，不修改业务流程写入的 OK/NG 结论。</summary>
+   public void EvaluateGrades(CancellationToken cancellationToken = default)
+   {
+      cancellationToken.ThrowIfCancellationRequested();
+      var grades = Result.EvaluateGrades(StationPlan.Evaluation.Grading);
+      cancellationToken.ThrowIfCancellationRequested();
+      lock (_curveSync)
+      {
+         EnsureChip();
+         Grades = Array.AsReadOnly([.. grades]);
+      }
    }
 
    /// <summary>
@@ -778,7 +797,16 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
       lock (_curveSync)
       {
          Result.TestTime = DateTimeOffset.Now;
-         // 使用结果字段保存本次分档摘要，逐项明细供运行界面显示。
+         // 使用结果字段保存本次分档摘要，结构化明细供生产良率统计聚合，逐项明细供运行界面显示。
+         Result.GradeDetails = Grades.Select(grade => new ResultGradeEntry
+         {
+            RuleNumber = grade.RuleNumber,
+            DisplayName = grade.DisplayName,
+            Status = grade.Status,
+            GradeNumber = grade.Grade?.Number,
+            GradeName = grade.Grade?.Name,
+            GradeColor = grade.Grade?.Color
+         }).ToList();
          if (Result.Rank is null && Grades.Count > 0)
             Result.Rank = string.Join("；", Grades.Select(grade =>
                $"{grade.DisplayName}={grade.Grade?.Name ?? grade.Status.ToString()}"));
@@ -788,5 +816,51 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
             ChartProgress = new Dictionary<string, OperationChartProgress>(_chartProgress)
          };
       }
+   }
+
+   /// <summary>采集当前运行时字段字典，供自定义文件路径模板按 Key 解析。</summary>
+   public Dictionary<string, object?> BuildPathValues(
+      int? actionIndex = null,
+      IReadOnlyDictionary<string, object?>? extras = null)
+   {
+      var values = new Dictionary<string, object?>(StringComparer.Ordinal)
+      {
+         ["common|BarId"] = BarName,
+         ["common|BarName"] = BarName,
+         ["common|Product"] = Product,
+         ["common|Batch"] = Batch,
+         ["common|Wafer"] = Wafer,
+         ["common|Tester"] = Operator,
+         ["common|TestStartTime"] = TestStartTime ?? Result.TestTime,
+         ["common|TestEndTime"] = TestEndTime,
+         ["common|ExportTime"] = DateTimeOffset.Now,
+         ["common|ModelName"] = ModelName,
+         ["common|ModelCode"] = ModelCode,
+         ["common|SoftwareVersion"] = SoftwareVersion,
+         ["station|Name"] = StationName,
+         ["station|Prefix"] = StationPrefix,
+         ["chip|ChipNumber"] = ChipNumber > 0 ? ChipNumber : null,
+         ["chip|SlotNumber"] = SlotNumber,
+         ["run|ScanNumber"] = ScanNumber
+      };
+
+      if (CurrentPoint is { } point)
+      {
+         values["point|Order"] = point.Position + 1;
+         values["point|Name"] = point.Name;
+         if (point.Configuration<PointConditionBase>() is ConditionBaseItem indexed)
+            values["point|Index"] = indexed.Index;
+      }
+
+      if (actionIndex is { } idx)
+         values["run|ActionIndex"] = idx;
+
+      if (extras is not null)
+      {
+         foreach (var pair in extras)
+            values[pair.Key] = pair.Value;
+      }
+
+      return values;
    }
 }

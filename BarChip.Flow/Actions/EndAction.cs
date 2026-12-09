@@ -21,8 +21,10 @@ public sealed class EndAction : BaseAction
     public override Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // 在这里编写结束处理，例如汇总结果、保存本次测试数据。
-        // 前序步骤失败或手动停止时不会执行这里；设备释放应放在其使用处的 using / finally 中。
+        // 本 Action 声明为 FlowActionScope.Shared：
+        // - 工位流程：可检查 context.LastError 判断是否来自异常路线，并通过 OperationRunData 汇总/清理本工位收尾工作。
+        // - 预检总流程：可检查 ProductionPreflightData 确认本次预检收尾状态。
+        // 前序步骤失败（未接异常出口）或手动停止时不会执行这里；设备释放应放在其使用处的 using / finally 中。
         return Task.CompletedTask;
     }
 }

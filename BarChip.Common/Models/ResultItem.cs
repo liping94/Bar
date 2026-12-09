@@ -73,6 +73,11 @@ public class ResultItem
    [TextColumn]
    public string? Rank { get; set; }
 
+   /// <summary>本次测量的结构化分档明细，供生产良率按档位聚合统计。</summary>
+   [JsonColumn]
+   [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+   public List<ResultGradeEntry> GradeDetails { get; set; } = [];
+
    /// <summary>本次测量的不合格代码。</summary>
    [DataField("NgCode", "不合格代码", CsvHeader = "NgCode")]
    public string? NgCode { get; set; }
@@ -180,4 +185,26 @@ public sealed class OsaPoint : ResultPointBase
    /// </summary>
    [DataField("smsr", "边模抑制比", Unit = "dB", CsvHeader = "SmSr")]
    public double? SmSr { get; set; }
+}
+
+/// <summary>单条分档规则在测试结果中的结构化记录，供统计聚合使用。</summary>
+public sealed class ResultGradeEntry
+{
+   /// <summary>规则在配置中的序号。</summary>
+   public int RuleNumber { get; set; }
+
+   /// <summary>分档规则对应属性的显示名称。</summary>
+   public string DisplayName { get; set; } = "";
+
+   /// <summary>该条分档规则的匹配状态。</summary>
+   public GradeMatchStatus Status { get; set; }
+
+   /// <summary>唯一命中档位的编号；未命中或冲突时为空。</summary>
+   public int? GradeNumber { get; set; }
+
+   /// <summary>唯一命中档位的名称；未命中或冲突时为空。</summary>
+   public string? GradeName { get; set; }
+
+   /// <summary>唯一命中档位的显示颜色；未命中或冲突时为空。</summary>
+   public string? GradeColor { get; set; }
 }

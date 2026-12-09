@@ -1,23 +1,44 @@
 using BarChip.Hardware.Core.Implements;
 using BarChip.Hardware.Core.Interfaces;
 using Instrument.Interfaces;
+using Instrument.Models;
 
 namespace Instrument.Implements;
 
-/// <summary>管理驱动创建的实际通道及其运行占用。</summary>
-public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(options), ISourceMeter
+/// <summary>管理源表物理通道集合、会话互斥、生命周期与多通道并发资源仲裁。</summary>
+public abstract class SourceMeter : InstrumentBase, ISourceMeter
 {
     private readonly SortedDictionary<int, SmuChannel> _channels = new();
     private readonly HashSet<SmuChannel> _runningChannels = new(ReferenceEqualityComparer.Instance);
     private SmuChannel? _exclusiveChannel;
+    private string? _identity;
+
+    /// <summary>按连接配置初始化源表驱动。调用方通过 Open 或 OpenAsync 打开连接。</summary>
+    /// <param name="options">仪器连接配置。</param>
+    protected SourceMeter(InstrumentOption options) : base(options)
+        => ConnectionMode = options.ConnectionMode;
+
+    /// <inheritdoc />
+    public abstract SourceMeterCapabilities Capabilities { get; }
+
+    /// <inheritdoc />
+    public InstrumentConnectionMode ConnectionMode { get; }
+
+    /// <inheritdoc />
+    public string? Identity => IsConnected ? Volatile.Read(ref _identity) : null;
+
+    /// <inheritdoc />
     public int ChannelCount { get { lock (SessionSync) return _channels.Count; } }
+
     internal object ChannelSync => SessionSync;
 
+    /// <inheritdoc />
     public IReadOnlyCollection<ISmuChannel> Channels
     {
         get { lock (SessionSync) return Array.AsReadOnly<ISmuChannel>([.. _channels.Values]); }
     }
 
+    /// <inheritdoc />
     public ISmuChannel Channel(int physicalNumber)
     {
         lock (SessionSync)
@@ -27,6 +48,7 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
         }
     }
 
+    /// <inheritdoc />
     public ISmuChannel Channel(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("通道名称不能为空。", nameof(name));
@@ -39,6 +61,69 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
         }
     }
 
+    /// <inheritdoc />
+    public Task OpenAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Open, cancellationToken);
+
+    /// <inheritdoc />
+    public Task CloseAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Close, cancellationToken);
+
+    /// <inheritdoc />
+    public Task ReconnectAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Reconnect, cancellationToken);
+
+    /// <inheritdoc />
+    public Task InitializeAsync(CommandOptions? options = null)
+        => Task.Run(() => Transaction(() =>
+        {
+            if (_identity is not null) return 0;
+            PrepareSessionCore();
+            var identity = Query("*IDN?").Trim();
+            ValidateIdentity(identity);
+            InitializeProtocolCore();
+            Volatile.Write(ref _identity, identity);
+            return 0;
+        }, options), options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ResetAsync(CommandOptions? options = null)
+        => Task.Run(() => Transaction(() =>
+        {
+            if (_runningChannels.Count != 0)
+                throw new InvalidOperationException("请先停止正在运行的通道再执行复位。");
+            Execute("*RST");
+            return 0;
+        }, options), options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ClearStatusAsync(CommandOptions? options = null)
+        => Task.Run(() => { Execute("*CLS"); return 0; }, options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ClearDeviceAsync(CommandOptions? options = null)
+        => Task.Run(() => { ClearDevice(options); return 0; }, options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public void DisableAllOutputs()
+    {
+        Exception? failure = null;
+        lock (SessionSync)
+        {
+            foreach (var channel in _channels.Values)
+            {
+                try { channel.DisableOutput(); }
+                catch (Exception error)
+                {
+                    if (failure is null) failure = error;
+                    else failure.Data[$"Shutdown/{channel.Name}"] = error;
+                }
+            }
+        }
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <summary>向基类注册具体的物理通道实例，同时保证物理编号、逻辑名与协议地址不重复。</summary>
     protected void RegisterChannel(SmuChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -54,6 +139,17 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
                 throw new InvalidOperationException($"物理通道 {channel.PhysicalNumber} 重复。");
         }
     }
+
+    /// <summary>在初始化核对 <c>*IDN?</c> 身份前准备远控会话（例如关闭交互提示符）。</summary>
+    protected virtual void PrepareSessionCore() { }
+
+    /// <summary>在初始化核对 <c>*IDN?</c> 身份时由子类校验返回文本是否匹配目标型号。</summary>
+    protected virtual void ValidateIdentity(string identity) { }
+
+    /// <summary>在核对身份通过后执行型号专属的协议初始化。</summary>
+    protected virtual void InitializeProtocolCore() { }
+
+    internal void CheckOperationBudget() => CheckOperation();
 
     internal T ChannelTransaction<T>(SmuChannel owner, Func<T> action, CommandOptions? options = null)
         => InTransaction(action, options, owner);
@@ -96,15 +192,33 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
     /// <summary>停止输出未确认时，禁止继续复用这个会话启动其他运行。</summary>
     internal void FaultRun(Exception error) => Communication.Fault(error);
 
+    /// <summary>关闭连接并清除缓存的身份；若仍有通道输出中则拒绝关闭。</summary>
     public override void Close()
     {
         lock (SessionSync)
         {
             if (_runningChannels.Count != 0) throw new InvalidOperationException("请先停止正在运行的通道。");
-            base.Close();
+            try { base.Close(); }
+            finally
+            {
+                if (!IsConnected) _identity = null;
+            }
         }
     }
 
+    /// <summary>重建底层连接并清除缓存的设备身份；若仍有通道运行中则拒绝重连。</summary>
+    public override void Reconnect()
+    {
+        lock (SessionSync)
+        {
+            if (_runningChannels.Count != 0)
+                throw new InvalidOperationException("请先停止正在运行的通道再重连。");
+            try { base.Reconnect(); }
+            finally { _identity = null; }
+        }
+    }
+
+    /// <summary>安全关闭全部已启用的通道后再释放底层通信资源。</summary>
     public override void Dispose()
     {
         Exception? failure = null;
@@ -126,8 +240,16 @@ public abstract class SourceMeter(InstrumentOption options) : InstrumentBase(opt
                 if (failure is null) failure = error;
                 else failure.Data["DisposeError"] = error;
             }
-            finally { _runningChannels.Clear(); _exclusiveChannel = null; }
+            finally { _runningChannels.Clear(); _exclusiveChannel = null; _identity = null; }
         }
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
     }
 }

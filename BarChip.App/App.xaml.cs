@@ -40,6 +40,7 @@ namespace BarChip.App
       private IPermissionStore? _permissionStore;
       private DatabaseServiceFactory? _databaseFactory;
       private bool _bootstrapCancelled;
+      private string? _parameterTransferNotice;
       private readonly ThemeService _themeService = new();
       private readonly LanguagePreferenceService _languagePreference = new();
       private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
@@ -89,6 +90,8 @@ namespace BarChip.App
              provider.Resolve<Flow.Export.ICsvTemplateProvider>(),
              provider.Resolve<FileOperation.Csv.ICsvDocumentExport>(),
              provider.Resolve<AppContext>().DataStorage.ReadAsync));
+         containerRegistry.RegisterSingleton<Flow.Export.IFilePathTemplateService>(provider =>
+             new Flow.Export.FilePathTemplateService(provider.Resolve<AppContext>().DataStorage.ReadAsync));
          containerRegistry.RegisterSingleton<Flow.Operation.ProductionResultStore>();
          containerRegistry.RegisterSingleton<HardwareViewModel>();
          containerRegistry.RegisterSingleton<OnDemandModuleLoader>();
@@ -157,6 +160,12 @@ namespace BarChip.App
                AccountInfo.Instance.User = r.Parameters.GetValue<UserAccount>("User");
                base.OnInitialized();
                Current.MainWindow?.Show();
+               if (_parameterTransferNotice is { } notice)
+               {
+                  if (notice == "TransferApplied") _notificationService.Success(LangService.Instance.GetValue(notice), waitTime: 8);
+                  else _notificationService.Error(LangService.Instance.GetValue(notice), waitTime: 10);
+                  _parameterTransferNotice = null;
+               }
                _ = InitializeHardwareAsync();
             }
             else
@@ -176,6 +185,18 @@ namespace BarChip.App
          // 在 Prism 创建主窗口和登录弹窗之前恢复语言和主题。
          try
          {
+            // 必须先于语言、主题、权限库与测试计划的首次读取，避免服务缓存旧配置。
+            var transfer = new View.Store.ParameterTransferService();
+            try
+            {
+               if (await Task.Run(transfer.ApplyPendingAsync)) _parameterTransferNotice = "TransferApplied";
+            }
+            catch (Exception ex) when (!transfer.HasUnfinishedTransaction)
+            {
+               Log.Error(ex, "启动时导入参数失败，已保留原配置");
+               transfer.CancelPendingImport();
+               _parameterTransferNotice = "TransferApplyFailed";
+            }
             var savedLanguage = await _languagePreference.LoadAsync();
             if (savedLanguage is null)
                LangService.Instance.AutoSetLanguage();

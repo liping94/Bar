@@ -77,6 +77,7 @@ public class TspSmuChannel : SmuChannel, IDcSourceChannel, ISmuPointMeasurementC
             ]);
             while (true)
             {
+                Instrument.CheckOperationBudget();
                 var response = Instrument.Query(query);
                 if (response.Trim() != "waiting") return ParseReading(response);
                 Thread.Sleep(1);
@@ -209,8 +210,12 @@ public class TspSmuChannel : SmuChannel, IDcSourceChannel, ISmuPointMeasurementC
     private protected void CompleteSweep()
     {
         var mask = ProtocolAddress == "smua" ? 2 : 4;
-        while (((int)Instrument.Query("print(status.operation.sweeping.condition)").ToDouble() & mask) != 0)
+        while (true)
+        {
+            Instrument.CheckOperationBudget();
+            if (((int)Instrument.Query("print(status.operation.sweeping.condition)").ToDouble() & mask) == 0) break;
             Thread.Sleep(1);
+        }
         Instrument.Execute($"{ProtocolAddress}.source.output = {ProtocolAddress}.OUTPUT_OFF");
     }
 

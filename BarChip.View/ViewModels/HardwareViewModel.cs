@@ -31,6 +31,10 @@ public partial class HardwareViewModel(HardwareService hardware, INotificationSe
    /// </summary>
    public ObservableCollection<string> SerialPorts { get; } = new();
    /// <summary>
+   /// 可用 USB-TMC VISA 资源列表。
+   /// </summary>
+   public ObservableCollection<string> UsbVisaResources { get; } = new();
+   /// <summary>
    /// 可选串口波特率。
    /// </summary>
    public static IReadOnlyList<int> BaudRates { get; } = new[] { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
@@ -153,6 +157,7 @@ public partial class HardwareViewModel(HardwareService hardware, INotificationSe
             _initialized = true;
             CurrentDevice = Devices.FirstOrDefault();
             RefreshPorts();
+            TryLoadUsbVisaResourcesSilently();
          }
          NotifyCommands();
       }
@@ -368,6 +373,29 @@ public partial class HardwareViewModel(HardwareService hardware, INotificationSe
          Serilog.Log.Warning(ex, "读取串口列表失败");
          ShowMessage(Language.LangService.Instance.GetValue("UiCannotListSerialPorts"), true);
       }
+   }
+
+   /// <summary>
+   /// 刷新在线 USB-TMC VISA 设备资源列表。
+   /// </summary>
+   [RelayCommand]
+   private void RefreshUsbVisaResources()
+   {
+      if (!HardwareService.TryGetUsbVisaResources(out var resources, out var error))
+      {
+         Serilog.Log.Warning(error, "读取 USB-TMC VISA 资源列表失败");
+         ShowMessage(Language.LangService.Instance.GetValue("UiCommunicationDriverUnavailableCheckTheVISARuntime"), true);
+         return;
+      }
+      UsbVisaResources.Clear();
+      foreach (var resource in resources) UsbVisaResources.Add(resource);
+   }
+
+   private void TryLoadUsbVisaResourcesSilently()
+   {
+      if (!HardwareService.TryGetUsbVisaResources(out var resources, out _)) return;
+      UsbVisaResources.Clear();
+      foreach (var resource in resources) UsbVisaResources.Add(resource);
    }
 
    /// <summary>

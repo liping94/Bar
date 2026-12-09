@@ -292,6 +292,18 @@ internal sealed class Repository<T>(DatabaseSession session) : ISessionRepositor
             : Collection.DeleteMany(ById(id)) > 0;
     }
     /// <summary>
+    /// 删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <returns>本次删除影响的记录数量。</returns>
+    public int DeleteWhere(Expression<Func<T, bool>> predicate)
+    {
+        session.Check();
+        QueryGuard.Predicate(predicate);
+        return session.Sql is not null ? session.Sql.Deleteable<T>().Where(predicate).ExecuteCommand()
+            : Collection.DeleteMany(predicate);
+    }
+    /// <summary>
     /// 统计满足筛选条件的记录数。
     /// </summary>
     /// <param name="predicate">筛选条件表达式。</param>

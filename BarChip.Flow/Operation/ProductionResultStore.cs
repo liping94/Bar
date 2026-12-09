@@ -3,6 +3,9 @@ using BarChip.Data.Abstractions;
 
 namespace BarChip.Flow.Operation;
 
+/// <summary>过期生产数据清理结果。</summary>
+public sealed record ProductionPurgeResult(int DeletedRuns, int DeletedResults);
+
 /// <summary>保存轮次计划和各工位已完成的 Chip 结果，供生产追溯及统计查询。</summary>
 public sealed partial class ProductionResultStore(IDatabaseServiceFactory factory)
 {
@@ -173,5 +176,50 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
             result.AddRange(items);
         }
         return result;
+    }
+
+    /// <summary>
+    /// 按保留天数分批事务删除过期已结束的轮次及对应 Chip 结果；保留天数为 0 时不清理。
+    /// </summary>
+    public async Task<ProductionPurgeResult> PurgeExpiredAsync(int retentionDays, CancellationToken cancellationToken = default)
+    {
+        if (retentionDays <= 0) return new(0, 0);
+        await InitializeAsync().ConfigureAwait(false);
+        var cutoff = new DateTimeOffset(DateTime.Today.AddDays(-retentionDays)).ToUniversalTime();
+        var deletedRuns = 0;
+        var deletedResults = 0;
+
+        await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var batchIds = await _database.QueryAsync(new QuerySpec<BarTestRun>
+                {
+                    Predicate = r => r.StartedAt < cutoff && r.State != BarTestRunState.Running,
+                    Limit = 200,
+                    SelectFields = r => new BarTestRun { Id = r.Id }
+                }, cancellationToken).ConfigureAwait(false);
+
+                var ids = batchIds.Select(r => r.Id).ToArray();
+                if (ids.Length == 0) break;
+
+                // 每批最多清理 200 轮，在单个事务内先删明细再删轮次，避免长事务阻塞测试提交。
+                var (batchResults, batchRuns) = await _database.ExecuteAsync(session =>
+                {
+                    var resultsCount = session.GetRepository<ResultItem>().DeleteWhere(r => ids.Contains(r.TestRunId));
+                    var runsCount = session.GetRepository<BarTestRun>().DeleteWhere(r => ids.Contains(r.Id));
+                    return (resultsCount, runsCount);
+                }, transaction: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                deletedResults += batchResults;
+                deletedRuns += batchRuns;
+                if (batchRuns == 0) break;
+            }
+        }
+        finally { _writeGate.Release(); }
+
+        return new(deletedRuns, deletedResults);
     }
 }

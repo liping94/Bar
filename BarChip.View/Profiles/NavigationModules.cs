@@ -1,6 +1,7 @@
 using BarChip.View.Services.Devices;
 using BarChip.View.Services.Operation;
 using BarChip.View.Services.Stations;
+using BarChip.View.Store;
 using BarChip.View.Views;
 using Prism.Ioc;
 using Prism.Modularity;
@@ -101,6 +102,8 @@ public class SystemNavigationModule : IModule
       containerRegistry.RegisterForNavigation<HardwareView>();
       containerRegistry.RegisterForNavigation<MachineTestSettingsView, ViewModels.MachineTestSettingsViewModel>();
       containerRegistry.RegisterForNavigation<DataStorageView, ViewModels.DataStorageViewModel>();
+      containerRegistry.RegisterSingleton<ParameterTransferService>(() => new ParameterTransferService());
+      containerRegistry.RegisterForNavigation<ParameterTransferView, ViewModels.ParameterTransferViewModel>();
    }
 
    /// <summary>

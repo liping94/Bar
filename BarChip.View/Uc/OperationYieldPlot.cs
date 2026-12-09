@@ -117,16 +117,19 @@ public sealed class OperationYieldPlot : ContentControl
       plot.Layout.Default();
       plot.Grid.IsVisible = true;
       plot.Grid.MajorLineColor = Color(AxisBrush).WithAlpha(.12);
+      var total = OkCount + NgCount;
+      var okPercent = total == 0 ? 0 : 100d * OkCount / total;
+      var ngPercent = total == 0 ? 0 : 100d * NgCount / total;
       var bars = plot.Add.Bars(new Bar[]
       {
-         new() { Position = 0, Value = OkCount, FillColor = Color(OkBrush), LineWidth = 0, Size = .55, Label = OkCount.ToString() },
-         new() { Position = 1, Value = NgCount, FillColor = Color(NgBrush), LineWidth = 0, Size = .55, Label = NgCount.ToString() }
+         new() { Position = 0, Value = OkCount, FillColor = Color(OkBrush), LineWidth = 0, Size = .55, Label = $"{OkCount} ({okPercent:F1}%)" },
+         new() { Position = 1, Value = NgCount, FillColor = Color(NgBrush), LineWidth = 0, Size = .55, Label = $"{NgCount} ({ngPercent:F1}%)" }
       });
       bars.ValueLabelStyle.ForeColor = Color(AxisBrush);
-      bars.ValueLabelStyle.FontSize = 14;
+      bars.ValueLabelStyle.FontSize = 12;
       bars.ValueLabelStyle.FontName = PlotTypography.FontName;
       plot.Axes.Bottom.SetTicks(new double[] { 0, 1 }, new[] { "OK", "NG" });
-      plot.Axes.SetLimits(-.7, 1.7, 0, Math.Max(OkCount, NgCount) * 1.25);
+      plot.Axes.SetLimits(-.7, 1.7, 0, Math.Max(1, Math.Max(OkCount, NgCount)) * 1.3);
       _plot.Refresh(); DrawCount++;
    }
 }

@@ -21,6 +21,13 @@ WPF 界面与业务编排层。页面采用 Prism 区域导航，命令和属性
 
 页面 ViewModel 保留在 `ViewModels` 根目录，编辑器、节点和行级 ViewModel 放在 `Calibration`、`Csv`、`Database`、`Evaluation`、`Flow`、`Operation`、`Plots`、`TestModels` 子目录。类型与文件统一使用 `ViewModel` 后缀，命名空间对应目录；页面的 partial 文件只拆分该页面自身职责。完整分类依据和维护入口见 [ViewModel 目录整理](ViewModel目录整理说明.md)。
 
+## 参数迁移
+
+`系统设置 → 参数迁移` 用于把本机 `%LocalAppData%\Pss\Storage` 中的已保存配置迁移到另一台电脑。导出包使用 `.barparams` 扩展名，内部是带 SHA-256 校验的 ZIP 参数包；页面可以单独选择测试计划、硬件、机台设置、显示偏好、数据存储路径和数据库配置。测试计划模块会连同工位条件、流程、曲线、分档、校准以及 CSV 模板一起导出，运行记录、日志、权限库和账号不会导出。
+
+导入会先解析和校验所有文件，再把所选内容暂存到 `ParameterTransfer` 目录；真正覆盖在下次启动、所有配置服务尚未读取之前完成。提交前自动备份目标文件，并通过事务日志在启动中断时恢复原配置。扩展模块时同步修改 `ParameterTransferService.Modules`、`IsAllowed` 和 `ValidateContents`，同时补充中英文资源；涉及设备地址、报表路径、数据库凭据或校准值的模块应保留导入前确认提示。
+详细使用、文件清单与备份恢复说明见 [参数迁移说明](参数迁移说明.md)。
+
 ## 核心实现入口
 
 全局界面字体在 [Fonts.xaml](../BarChip.Share/Styles/Fonts.xaml) 的 `UiFontFamily` 维护。更换字体时修改这一个资源，重新构建并启动客户端。可直接填写已安装的字体族名。需要随应用打包时，将 TTF 或 OTF 放入 `BarChip.Share/Fonts/字体目录`，并参照默认值填写资源 URI 和字体族名。默认 MiSans 包含 Regular 和 Semibold，WPF 标准字重分别匹配这两个字形。应用窗口通过共有样式继承该字体，图表和参数预览也读取同一配置。脚本代码、CSV 模板和日志的对齐场景使用专用等宽字体。
@@ -73,9 +80,9 @@ Action 库按 `FlowActionAttribute.Name` 显示名称；CSV 动作显示为“CS
 
 生产、启动预检与编辑器试运行在启动时读取已保存的机台设置，生产记录同时保留本次使用的值。增减设置时同步维护 `MachineTestSettings`、同名视图和 ViewModel、中英文资源及字段校验。Action 接入见[运行参数接入说明](../BarChip.Flow/运行参数接入说明.md#读取机台测试设置)。
 
-「系统配置 → 数据存储」使用与测试设置共用样式的 `ContainerFrame` 卡片配置本机存储路径和可启用的服务器路径。卡片高度随字段和校验提示变化。路径可以直接输入或通过目录选择窗口填写，支持盘符路径和 UNC 共享目录。本机默认使用「文档\PSS BAR\Reports」，服务器默认关闭，关闭后保留已填路径。
+「系统配置 → 数据存储」在左侧使用 `ContainerFrame` 卡片配置本机存储路径、可启用的服务器路径和生产数据保留天数，在右侧维护按 `Key` 索引的自定义文件路径列表。列表第一列为后台读取使用的唯一 `Key`，第二列为用途说明，第三列提供「设置」和删除操作，支持新增、删除和行双击打开面包屑路径编辑器弹窗。
 
-`DataStorageSettingsStore` 将设置独立写入 `%LOCALAPPDATA%\Pss\Storage\DataStorageSettings.json`，所有型号共用该设置。每次生产 CSV 导出读取已保存的路径，本机保存成功后才复制到已启用的服务器目录。服务器复制失败时，生产页提示本机保存位置并记录异常。新增自动文件输出时，通过同一存储服务取得已保存的路径。
+`DataStorageSettingsStore` 将设置独立写入 `%LOCALAPPDATA%\Pss\Storage\DataStorageSettings.json`，所有型号共用该设置。每次生产 CSV 导出读取已保存的路径，本机保存成功后才复制到已启用的服务器目录。Action、C# 脚本或后台服务可通过 `context.ResolveFilePath(key)` 或 `IFilePathTemplateService.ResolveAsync(key, ...)` 读取并结合运行时上下文（Bar、时间、工位、Chip、测点索引等）生成目标路径，详见 [自定义文件路径模板](文件路径模板说明.md)。
 
 「发散角测试条件」位于「光谱测试条件」之后，按当前工位编辑扫描角度、峰值功率比例、移动平均点数及远场加电时序。时序复用 `LivTimingMode`。勾选 `Ith+` 后，LD 加电电流按阈值电流加上所填偏移解释。切换时序或暂停使用 EA 电压、SOA 电流时保留已填值。功率检测档位读取与「LD 加电条件 → 功率档位」相同的源表目录，两页各自保存选择。更换该源表后需重新选择档位。
 
@@ -158,6 +165,7 @@ LIV、EA 和 SOA 共用条件页签。标签默认按列表位置显示 `LIV 1`�
 - [测量集合声明式接入方案](测量集合声明式接入方案.md)：已实现的来源发现、通用写入、判断、CSV 和固定载荷存储机制。
 - [CSV 文件模板](../FileOperation/Csv/DOCUMENT_TEMPLATE.md)。
 - [模板字段与数据填充](模板字段与数据填充说明.md)介绍三栏工作台、字段拖放、逐列取值和表头配置、模拟预览及版本 7 模板维护。[HTML 原型](Prototype/CsvTemplate/README.md)可直接打开对照。
+- [自定义文件路径模板](文件路径模板说明.md)介绍「系统配置 → 数据存储」的路径列表维护、面包屑与文本模式编辑、占位符扩展格式及后台按 Key 解析接口。
 
 从根目录执行 `dotnet build BarChip.View/BarChip.View.csproj`；界面修改后在开发环境中人工检查绑定、交互、主题和语言。脚本网页改动才需要进入 `FlowEditorWeb` 执行 `npm ci`、`npm run build`。
 

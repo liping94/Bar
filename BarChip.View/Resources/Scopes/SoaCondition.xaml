@@ -135,7 +135,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="SoaRangeEditor">
-        <Grid>
+        <Grid VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="13" />

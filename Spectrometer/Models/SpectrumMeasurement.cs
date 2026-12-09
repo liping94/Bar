@@ -62,4 +62,6 @@ public sealed record SpectrumAnalysisResult(SpectrumAnalysisMode Mode, string Ra
     public double? StandardDeviationNm { get; init; }
     /// <summary>仪器分析返回的均方根谱宽，单位 nm。</summary>
     public double? RmsWidthNm { get; init; }
+    /// <summary>仪器分析返回的 Krms 谱宽系数指标（通常为 20 dB 谱宽相关系数值）。</summary>
+    public double? Krms { get; init; }
 }

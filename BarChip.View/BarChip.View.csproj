@@ -52,6 +52,7 @@
     <ProjectReference Include="..\BarChip.Flow\BarChip.Flow.csproj" />
     <ProjectReference Include="..\TcpCommunication\TcpCommunication.csproj" />
     <ProjectReference Include="..\Instrument\Instrument.csproj" />
+    <ProjectReference Include="..\BarChip.Hardware.Visa\BarChip.Hardware.Visa.csproj" />
     <ProjectReference Include="..\BarChip.Hardware\BarChip.Hardware.csproj" />
   </ItemGroup>
   <ItemGroup>

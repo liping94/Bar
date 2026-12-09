@@ -12,5 +12,7 @@ public enum InstrumentConnectionMode
     /// <summary>GPIB 总线连接。</summary>
     Gpib,
     /// <summary>通过 VISA TCPIP INSTR 资源访问的网络仪器。</summary>
-    Vxi11
+    Vxi11,
+    /// <summary>通过 VISA USB-TMC (USB488) 访问的 USB 仪表。</summary>
+    UsbTmc
 }

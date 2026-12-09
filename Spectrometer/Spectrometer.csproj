@@ -4,7 +4,17 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <PackageId>Spectrometer</PackageId>
+    <Version>1.0.0</Version>
+    <Description>面向 AQ6370、CY6362D、AE8600 与 MS9740 光谱仪的 .NET 驱动与自动化测量类库。</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\BarChip.Hardware.Core\BarChip.Hardware.Core.csproj" />

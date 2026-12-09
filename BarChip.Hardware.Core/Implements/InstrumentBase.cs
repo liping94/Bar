@@ -8,24 +8,42 @@ namespace BarChip.Hardware.Core.Implements;
 /// <summary>仪器唯一收发入口；同一物理会话共用锁、接收缓冲和完整操作预算。</summary>
 public abstract class InstrumentBase : IInstrument
 {
+    private const int ReadChunkSize = 65536;
+    private readonly InstrumentOption _options;
+    private readonly object _driverSync = new();
     private readonly Queue<byte> _received = new();
+    private readonly byte[] _readChunk = new byte[ReadChunkSize];
     private bool _nativeEnd;
     private bool _disposed;
     private Operation? _operation;
-    protected ICommunication Communication { get; }
-    protected object SessionSync => Communication.SyncRoot;
+    protected ICommunication Communication { get; private set; }
+    protected object SessionSync => _options.CanRecreateCommunication ? _driverSync : Communication.SyncRoot;
     protected virtual string CommandTerminator => "\n";
     protected virtual string ResponseTerminator => "\n";
     protected virtual Encoding CommandEncoding { get; } =
         Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 
+    /// <summary>当前底层通信会话的状态。</summary>
+    public CommunicationState ConnectionState => _disposed ? CommunicationState.Disposed : Communication.State;
+
+    /// <summary>当底层通信连接状态发生变化（打开、关闭、故障或释放）时触发。</summary>
+    public event EventHandler<CommunicationStateChanged>? ConnectionStateChanged;
+
+    /// <summary>可选的命令收发跟踪回调，用于联调时输出 SCPI 命令和响应日志。</summary>
+    public Action<InstrumentTraceEvent>? TraceHandler { get; set; }
+
     protected InstrumentBase(InstrumentOption options)
     {
-      InstrumentConnectionCapabilities.Validate(GetType(), options);
+        InstrumentConnectionCapabilities.Validate(GetType(), options);
+        _options = options;
         Communication = CommunicationFactory.Create(options);
+        Communication.StateChanged += OnCommunicationStateChanged;
     }
 
     public bool IsConnected => !_disposed && Communication.IsConnected;
+
+    /// <summary>当前底层传输是否支持硬件带外清除（Device Clear）。</summary>
+    public bool SupportsDeviceClear => !_disposed && Communication.SupportsClear;
 
     public virtual void Open()
     {
@@ -49,11 +67,36 @@ public abstract class InstrumentBase : IInstrument
         }
     }
 
+    /// <summary>关闭或清理当前失效通道，按原始配置重新创建通信对象并打开连接。</summary>
+    public virtual void Reconnect()
+    {
+        lock (SessionSync)
+        {
+            ThrowIfDisposed();
+            if (!_options.CanRecreateCommunication)
+                throw new NotSupportedException("当前连接由外部托管，不支持在驱动内重连，请通过连接所有者重建会话。");
+
+            var previous = Communication;
+            previous.StateChanged -= OnCommunicationStateChanged;
+            try { previous.Dispose(); }
+            catch (Exception error) { Trace.TraceError($"重连清理旧通信会话失败：{error}"); }
+
+            _received.Clear();
+            _nativeEnd = false;
+
+            var next = CommunicationFactory.Create(_options);
+            next.StateChanged += OnCommunicationStateChanged;
+            Communication = next;
+            next.Open();
+        }
+    }
+
     public virtual void Dispose()
     {
         lock (SessionSync)
         {
             if (_disposed) return;
+            Communication.StateChanged -= OnCommunicationStateChanged;
             try { Communication.Dispose(); }
             finally { _disposed = true; _received.Clear(); }
         }
@@ -73,6 +116,43 @@ public abstract class InstrumentBase : IInstrument
     }
 
     public string Read(CommandOptions? options = null) => Transaction(ReadFrame, options);
+
+    /// <summary>执行底层带外设备清除（例如 VISA viClear）并清空本机残留接收缓冲。</summary>
+    public virtual void ClearDevice(CommandOptions? options = null)
+    {
+        Transaction(() =>
+        {
+            if (!Communication.SupportsClear)
+                throw new NotSupportedException("当前通信传输不支持设备清除（Device Clear）。");
+            var operation = _operation!;
+            var remaining = operation.RemainingMilliseconds();
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                Communication.Clear(remaining);
+                _received.Clear();
+                _nativeEnd = false;
+                EmitTrace(InstrumentTraceDirection.Send, "<DEVICE_CLEAR>", watch.Elapsed);
+            }
+            catch (Exception error)
+            {
+                EmitTrace(InstrumentTraceDirection.Error, "<DEVICE_CLEAR>", watch.Elapsed, error);
+                if (error is not IOException and not TimeoutException and not OperationCanceledException and not NotSupportedException)
+                    throw new InstrumentCommunicationException("执行设备清除失败。", error);
+                throw;
+            }
+            operation.Check();
+            return 0;
+        }, options);
+    }
+
+    /// <summary>若底层传输支持设备清除则执行清除并返回 true；不支持则返回 false。</summary>
+    protected bool TryClearDevice(CommandOptions? options = null)
+    {
+        if (!SupportsDeviceClear) return false;
+        ClearDevice(options);
+        return true;
+    }
 
     /// <summary>同一预算和会话锁覆盖全部响应，其他查询不能取走其中一行。</summary>
     protected internal string[] QueryLines(string command, int count, CommandOptions? options = null)
@@ -181,19 +261,27 @@ public abstract class InstrumentBase : IInstrument
     {
         if (_received.Count != 0 || _nativeEnd)
             throw new InvalidDataException("还有未消费的响应，禁止发送下一条命令。请使用完整的多行读取。");
-        var bytes = CommandEncoding.GetBytes(command.TrimEnd('\r', '\n') + CommandTerminator);
+        var trimmed = command.TrimEnd('\r', '\n');
+        var bytes = CommandEncoding.GetBytes(trimmed + CommandTerminator);
         var operation = _operation!;
         var remaining = operation.RemainingMilliseconds();
         // 必须在写入前登记响应归属：写完即取消时，迟到响应也不能留给下一次查询。
         operation.ResponsePending |= expectsResponse;
         operation.WritePending = true;
+        var watch = Stopwatch.StartNew();
         try
         {
             Communication.Write(bytes, remaining);
             operation.WritePending = false;
+            EmitTrace(InstrumentTraceDirection.Send, trimmed, watch.Elapsed);
         }
-        catch (Exception error) when (error is not IOException and not TimeoutException and not OperationCanceledException)
-        { throw new InstrumentCommunicationException("发送仪器命令失败。", error); }
+        catch (Exception error)
+        {
+            EmitTrace(InstrumentTraceDirection.Error, trimmed, watch.Elapsed, error);
+            if (error is not IOException and not TimeoutException and not OperationCanceledException)
+                throw new InstrumentCommunicationException("发送仪器命令失败。", error);
+            throw;
+        }
         operation.Check();
     }
 
@@ -212,32 +300,45 @@ public abstract class InstrumentBase : IInstrument
         var bytes = new List<byte>();
         var operation = _operation!;
         operation.ResponsePending = true;
-        while (true)
+        var watch = Stopwatch.StartNew();
+        try
         {
-            operation.Check();
-            if (_received.Count == 0)
+            while (true)
             {
-                if (_nativeEnd)
+                operation.Check();
+                if (_received.Count == 0)
                 {
-                    _nativeEnd = false;
-                    operation.ResponsePending = false;
-                    return CommandEncoding.GetString(bytes.ToArray());
+                    if (_nativeEnd)
+                    {
+                        _nativeEnd = false;
+                        operation.ResponsePending = false;
+                        var frame = CommandEncoding.GetString(bytes.ToArray());
+                        EmitTrace(InstrumentTraceDirection.Receive, frame, watch.Elapsed);
+                        return frame;
+                    }
+                    FillBuffer(terminator[^1]);
+                    continue;
                 }
-                FillBuffer(terminator[^1]);
-                continue;
+                bytes.Add(_received.Dequeue());
+                operation.CountByte();
+                if (bytes.Count < terminator.Length) continue;
+                var complete = true;
+                for (var index = 0; index < terminator.Length; index++)
+                    if (bytes[bytes.Count - terminator.Length + index] != terminator[index]) { complete = false; break; }
+                if (!complete) continue;
+                bytes.RemoveRange(bytes.Count - terminator.Length, terminator.Length);
+                if (ResponseTerminator == "\n" && bytes.Count > 0 && bytes[^1] == '\r') bytes.RemoveAt(bytes.Count - 1);
+                if (_received.Count == 0) _nativeEnd = false;
+                operation.ResponsePending = false;
+                var result = CommandEncoding.GetString(bytes.ToArray());
+                EmitTrace(InstrumentTraceDirection.Receive, result, watch.Elapsed);
+                return result;
             }
-            bytes.Add(_received.Dequeue());
-            operation.CountByte();
-            if (bytes.Count < terminator.Length) continue;
-            var complete = true;
-            for (var index = 0; index < terminator.Length; index++)
-                if (bytes[bytes.Count - terminator.Length + index] != terminator[index]) { complete = false; break; }
-            if (!complete) continue;
-            bytes.RemoveRange(bytes.Count - terminator.Length, terminator.Length);
-            if (ResponseTerminator == "\n" && bytes.Count > 0 && bytes[^1] == '\r') bytes.RemoveAt(bytes.Count - 1);
-            if (_received.Count == 0) _nativeEnd = false;
-            operation.ResponsePending = false;
-            return CommandEncoding.GetString(bytes.ToArray());
+        }
+        catch (Exception error)
+        {
+            EmitTrace(InstrumentTraceDirection.Error, $"<Read:{bytes.Count} bytes>", watch.Elapsed, error);
+            throw;
         }
     }
 
@@ -255,7 +356,7 @@ public abstract class InstrumentBase : IInstrument
             if (_received.Count == 0)
             {
                 if (_nativeEnd) throw new InvalidDataException("VISA 消息提前结束，未收到指定长度的数据。");
-                FillBuffer(null, Math.Min(4096, count - position));
+                FillBuffer(null, Math.Min(_readChunk.Length, count - position));
                 continue;
             }
             result[position++] = _received.Dequeue();
@@ -266,16 +367,16 @@ public abstract class InstrumentBase : IInstrument
         return result;
     }
 
-    private void FillBuffer(byte? terminator, int size = 4096)
+    private void FillBuffer(byte? terminator, int size = ReadChunkSize)
     {
         var operation = _operation!;
         var remaining = operation.RemainingMilliseconds();
-        var buffer = new byte[size];
+        var length = Math.Min(size, _readChunk.Length);
         CommunicationReadResult read;
-        try { read = Communication.Read(buffer, 0, buffer.Length, remaining, terminator); }
+        try { read = Communication.Read(_readChunk, 0, length, remaining, terminator); }
         catch (Exception error) when (error is not IOException and not TimeoutException and not OperationCanceledException)
         { throw new InstrumentCommunicationException("读取仪器响应失败。", error); }
-        for (var index = 0; index < read.Count; index++) _received.Enqueue(buffer[index]);
+        for (var index = 0; index < read.Count; index++) _received.Enqueue(_readChunk[index]);
         _nativeEnd = read.EndOfMessage;
         operation.Check();
     }
@@ -298,6 +399,16 @@ public abstract class InstrumentBase : IInstrument
     private protected void ThrowIfDisposed()
     {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);
+    }
+
+    private void OnCommunicationStateChanged(object? sender, CommunicationStateChanged args)
+        => ConnectionStateChanged?.Invoke(this, args);
+
+    private void EmitTrace(InstrumentTraceDirection direction, string content, TimeSpan duration, Exception? error = null)
+    {
+        if (TraceHandler is not { } handler) return;
+        try { handler(new InstrumentTraceEvent(DateTimeOffset.Now, direction, content, duration, error)); }
+        catch (Exception callbackError) { Trace.TraceError($"仪器命令跟踪回调异常：{callbackError}"); }
     }
 
     private sealed class Operation

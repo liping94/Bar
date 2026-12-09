@@ -80,6 +80,14 @@ public partial class OperationViewModel
    private void RecordMeasurement(OperationStationViewModel station, OperationBarViewModel bar, OperationBarStageViewModel stage,
       OperationChipMeasurement measurement, bool refresh = true)
    {
+      _roundCurves.Save(new OperationChipCurveSnapshot(
+         bar.Id,
+         station.Id,
+         measurement.Result.TestRunId,
+         measurement.ChipNumber,
+         measurement.Curves,
+         measurement.ChartProgress,
+         _roundCurves.GetStationConfigurations(station.Id)));
       station.CompleteChartPreview(measurement);
       var row = new OperationResultRowViewModel(station, bar, measurement);
       _records.Add(row);
@@ -146,6 +154,39 @@ public partial class OperationViewModel
    void IOperationRunHost.OnPlotTypesChanged() => OnPlotTypesChanged();
    void IOperationRunHost.NotifyState() => NotifyState();
    void IOperationRunHost.OnSessionResultsChanged() => OnSessionResultsChanged();
+   void IOperationRunHost.BeginRoundCurves(
+      IReadOnlyList<OperationStationViewModel> stations,
+      IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, PlotTypeDefinition>> stationPlotConfigs,
+      bool clearAll)
+   {
+      if (clearAll)
+      {
+         _roundCurves.ClearAll();
+         foreach (var station in Stations) station.ResetChartPreview();
+      }
+      else
+      {
+         foreach (var station in stations)
+         {
+            _roundCurves.ClearStation(station.Id);
+            station.ResetChartPreview();
+         }
+      }
+      foreach (var station in stations)
+      {
+         if (stationPlotConfigs.TryGetValue(station.Id, out var configs))
+            _roundCurves.BeginStationRound(station.Id, configs);
+      }
+      RefreshCharts();
+   }
+   void IOperationRunHost.OnJobFinished(
+      IReadOnlyList<OperationStationViewModel> stations,
+      OperationBarViewModel? lastBar,
+      int lastChipNumber)
+   {
+      if (lastBar is not null) SelectBarChip(lastBar, lastChipNumber);
+      else ApplySelectedChipCurves();
+   }
    CsvFileInfo IOperationRunHost.CaptureCsvFileInfo(ProcessCondition common) => CaptureCsvFileInfo(common);
    Task<CsvDocumentTemplate> IOperationRunHost.LoadCsvTemplateAsync(ProcessCondition common,
       IReadOnlySet<Guid> participatingStations, CancellationToken cancellationToken)

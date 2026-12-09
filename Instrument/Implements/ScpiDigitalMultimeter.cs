@@ -2,73 +2,93 @@ using System.Globalization;
 using BarChip.Hardware.Core.Implements;
 using BarChip.Hardware.Core.Interfaces;
 using Instrument.Interfaces;
+using Instrument.Models;
 
 namespace Instrument.Implements;
 
-/// <summary>
-/// 基于 SCPI 的数字万用表基类。
-/// </summary>
+/// <summary>基于 SCPI 的数字万用表基类，统一生命周期、身份核对与直流点测事务。</summary>
 public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
 {
     private readonly string _measurementSource;
+    private string? _identity;
 
-    /// <summary>当前型号允许的最大电流量程。具体档位由设备校验。</summary>
+    /// <summary>当前型号允许的最大电流量程（A）。具体档位由设备校验。</summary>
     private protected virtual double MaximumCurrentRangeAmps => double.PositiveInfinity;
 
-    /// <summary>
-    /// 初始化 ScpiDigitalMultimeter 实例。
-    /// </summary>
-    /// <param name="options">配置选项。</param>
-    /// <param name="measurementSource">测量来源。</param>
+    /// <summary>初始化 SCPI 数字万用表基类。</summary>
+    /// <param name="options">仪器连接配置。</param>
+    /// <param name="measurementSource">结果来源标识（例如 dmm6500、module1）。</param>
     protected ScpiDigitalMultimeter(InstrumentOption options, string measurementSource)
         : base(options)
     {
         _measurementSource = ValidateMeasurementSource(measurementSource);
+        ConnectionMode = options.ConnectionMode;
     }
 
-    /// <summary>
-    /// 测量直流电压并返回数值及单位。
-    /// </summary>
-    /// <param name="range">档位或数值范围。</param>
-    /// <param name="nplc">以电源周期数表示的积分时间。</param>
-    /// <returns>带有测量功能、数值、单位和时间的测量结果。</returns>
-    public Measurement MeasureDcVoltage(double? range = null, double? nplc = null) =>
-        Measure("VOLT:DC", MeasurementFunction.Voltage, range, nplc);
+    /// <inheritdoc />
+    public abstract DigitalMultimeterCapabilities Capabilities { get; }
 
-    /// <summary>
-    /// 测量直流电流并返回数值及单位。
-    /// </summary>
-    /// <param name="range">档位或数值范围。</param>
-    /// <param name="nplc">以电源周期数表示的积分时间。</param>
-    /// <returns>带有测量功能、数值、单位和时间的测量结果。</returns>
-    public Measurement MeasureDcCurrent(double? range = null, double? nplc = null) =>
-        Measure("CURR:DC", MeasurementFunction.Current, range, nplc);
+    /// <inheritdoc />
+    public InstrumentConnectionMode ConnectionMode { get; }
 
-    /// <summary>
-    /// 使用两线方式测量电阻。
-    /// </summary>
-    /// <param name="range">档位或数值范围。</param>
-    /// <param name="nplc">以电源周期数表示的积分时间。</param>
-    /// <returns>带有测量功能、数值、单位和时间的测量结果。</returns>
-    public Measurement MeasureResistance(double? range = null, double? nplc = null) =>
-        Measure("RES", MeasurementFunction.Resistance, range, nplc);
+    /// <inheritdoc />
+    public string? Identity => IsConnected ? Volatile.Read(ref _identity) : null;
 
-    /// <summary>
-    /// 使用四线方式测量电阻。
-    /// </summary>
-    /// <param name="range">档位或数值范围。</param>
-    /// <param name="nplc">以电源周期数表示的积分时间。</param>
-    /// <returns>带有测量功能、数值、单位和时间的测量结果。</returns>
-    public Measurement MeasureFourWireResistance(double? range = null, double? nplc = null) =>
-        Measure("FRES", MeasurementFunction.FourWireResistance, range, nplc);
+    /// <inheritdoc />
+    public Task OpenAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Open, cancellationToken);
 
-    /// <summary>
-    /// 获取准备替换的新内容错误信息。
-    /// </summary>
-    /// <returns>仪器错误队列中的下一条错误。</returns>
-    public InstrumentError GetNextError()
+    /// <inheritdoc />
+    public Task CloseAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Close, cancellationToken);
+
+    /// <inheritdoc />
+    public Task ReconnectAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Reconnect, cancellationToken);
+
+    /// <inheritdoc />
+    public Task InitializeAsync(CommandOptions? options = null)
+        => Task.Run(() => Transaction(() =>
+        {
+            if (_identity is not null) return 0;
+            var identity = Query("*IDN?").Trim();
+            ValidateIdentity(identity);
+            Volatile.Write(ref _identity, identity);
+            return 0;
+        }, options), options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ResetAsync(CommandOptions? options = null)
+        => Task.Run(() => { Execute("*RST", options); return 0; }, options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ClearStatusAsync(CommandOptions? options = null)
+        => Task.Run(() => { Execute("*CLS", options); return 0; }, options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Task ClearDeviceAsync(CommandOptions? options = null)
+        => Task.Run(() => { ClearDevice(options); return 0; }, options?.CancellationToken ?? default);
+
+    /// <inheritdoc />
+    public Measurement MeasureDcVoltage(double? range = null, double? nplc = null, CommandOptions? options = null) =>
+        Measure("VOLT:DC", MeasurementFunction.Voltage, range, nplc, options);
+
+    /// <inheritdoc />
+    public Measurement MeasureDcCurrent(double? range = null, double? nplc = null, CommandOptions? options = null) =>
+        Measure("CURR:DC", MeasurementFunction.Current, range, nplc, options);
+
+    /// <inheritdoc />
+    public Measurement MeasureResistance(double? range = null, double? nplc = null, CommandOptions? options = null) =>
+        Measure("RES", MeasurementFunction.Resistance, range, nplc, options);
+
+    /// <inheritdoc />
+    public Measurement MeasureFourWireResistance(double? range = null, double? nplc = null, CommandOptions? options = null) =>
+        Measure("FRES", MeasurementFunction.FourWireResistance, range, nplc, options);
+
+    /// <inheritdoc />
+    public InstrumentError GetNextError(CommandOptions? options = null)
     {
-        var response = Query("SYST:ERR?");
+        var response = Query("SYST:ERR?", options);
         var separatorIndex = response.IndexOf(',');
         if (separatorIndex <= 0 ||
             !int.TryParse(response[..separatorIndex].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code))
@@ -83,19 +103,56 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
         return new InstrumentError(code, message, response);
     }
 
-    /// <summary>
-    /// 使用当前测量模式读取仪器测量值。
-    /// </summary>
-    /// <param name="scpiFunction">SCPI 测量功能代码。</param>
-    /// <param name="measurementFunction">测量功能。</param>
-    /// <param name="range">档位或数值范围。</param>
-    /// <param name="nplc">以电源周期数表示的积分时间。</param>
-    /// <returns>带有测量功能、数值、单位和时间的测量结果。</returns>
+    /// <summary>在初始化核对 <c>*IDN?</c> 身份时由子类校验返回文本是否匹配目标型号。</summary>
+    protected virtual void ValidateIdentity(string identity) { }
+
+    /// <summary>关闭连接并清除缓存的身份。</summary>
+    public override void Close()
+    {
+        lock (SessionSync)
+        {
+            try { base.Close(); }
+            finally
+            {
+                if (!IsConnected) _identity = null;
+            }
+        }
+    }
+
+    /// <summary>重建底层连接并清除缓存的身份。</summary>
+    public override void Reconnect()
+    {
+        lock (SessionSync)
+        {
+            try { base.Reconnect(); }
+            finally { _identity = null; }
+        }
+    }
+
+    /// <summary>释放连接资源并清除缓存的身份。</summary>
+    public override void Dispose()
+    {
+        lock (SessionSync)
+        {
+            try { base.Dispose(); }
+            finally { _identity = null; }
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
+    }
+
     private Measurement Measure(
         string scpiFunction,
         MeasurementFunction measurementFunction,
         double? range,
-        double? nplc)
+        double? nplc,
+        CommandOptions? options)
     {
         ValidatePositiveFinite(range, nameof(range));
         ValidatePositiveFinite(nplc, nameof(nplc));
@@ -124,7 +181,7 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
                 measurementFunction,
                 _measurementSource,
                 response);
-        });
+        }, options);
     }
 
     /// <summary>在下发命令前检查具体型号的电流量程上限。</summary>
@@ -134,11 +191,6 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
             throw new ArgumentOutOfRangeException(parameterName, $"该仪表的最大电流量程为 {MaximumCurrentRangeAmps:G} A。");
     }
 
-    /// <summary>
-    /// 检查测量来源是否受仪器支持。
-    /// </summary>
-    /// <param name="measurementSource">测量来源。</param>
-    /// <returns>校验后的测量来源代码。</returns>
     private static string ValidateMeasurementSource(string measurementSource)
     {
         if (string.IsNullOrWhiteSpace(measurementSource))
@@ -147,22 +199,12 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
         return measurementSource;
     }
 
-    /// <summary>
-    /// 检查数值是否为正的有限值。
-    /// </summary>
-    /// <param name="value">待处理的值。</param>
-    /// <param name="parameterName">转换或调用参数名称。</param>
     private static void ValidatePositiveFinite(double? value, string parameterName)
     {
         if (value is { } number && (!double.IsFinite(number) || number <= 0))
             throw new ArgumentOutOfRangeException(parameterName, "值必须是有限正数。");
     }
 
-    /// <summary>
-    /// 解析测量结果。
-    /// </summary>
-    /// <param name="response">设备响应。</param>
-    /// <returns>从设备响应中解析的测量数值。</returns>
     private static double ParseMeasurement(string response)
     {
         if (double.TryParse(
@@ -178,11 +220,6 @@ public abstract class ScpiDigitalMultimeter : InstrumentBase, IDigitalMultimeter
         throw new InstrumentCommandException($"无法解析测量响应: {response}");
     }
 
-    /// <summary>
-    /// 按固定区域格式输出仪器数值。
-    /// </summary>
-    /// <param name="value">待处理的值。</param>
-    /// <returns>按当前格式生成的显示文本。</returns>
     private static string FormatNumber(double value) =>
         value.ToString("G17", CultureInfo.InvariantCulture);
 }

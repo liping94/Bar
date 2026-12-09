@@ -36,6 +36,15 @@ public sealed class FlowScriptGlobals
     /// <summary>工位脚本的本次运行数据，包含测试条件、当前测量点和结果。</summary>
     public OperationRunData Run => Context.GetData<OperationRunData>();
 
+    /// <summary>按 Key 解析系统配置中的自定义文件路径，自动填充当前 Bar、工位、Chip 与测点索引。</summary>
+    public string ResolveFilePath(
+        string key,
+        int? actionIndex = null,
+        IReadOnlyDictionary<string, object?>? extras = null,
+        bool applyConflictPolicy = true,
+        bool ensureDirectory = true)
+        => Context.ResolveFilePath(key, actionIndex, extras, applyConflictPolicy, ensureDirectory);
+
     /// <summary>使用当前工位和取消令牌申请设备。脚本须在 using 作用域内使用所取得的租约。</summary>
     public Task<IStationDevicesLease> AcquireDevicesAsync(params StationDeviceRequest[] requests)
         => Hardware.AcquireAsync(Context, requests, CancellationToken);

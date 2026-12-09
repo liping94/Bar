@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <PackageId>BarChip.Hardware.Visa</PackageId>
+    <Version>1.0.0</Version>
+    <Description>基于现代 IVI VISA.NET (IviFoundation.Visa / NationalInstruments.Visa) 的 GPIB / VXI-11 / USB-TMC 传输层扩展库，配合 BarChip.Hardware.Core 与业务驱动使用。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BarChip.Hardware.Core\BarChip.Hardware.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="IviFoundation.Visa" />
+    <PackageReference Include="NationalInstruments.Visa" />
+  </ItemGroup>
+
+</Project>

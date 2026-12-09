@@ -860,6 +860,86 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <Style
+        x:Key="OperationYieldSettingsToggle"
+        TargetType="ToggleButton"
+        BasedOn="{StaticResource ToggleDefault}">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="ToolTip" Value="{DynamicResource UiRetentionSettings}" />
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationYieldPresetButton"
+        TargetType="Button"
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style
+        x:Key="OperationYieldGradeBar"
+        TargetType="ProgressBar">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border
+                            x:Name="PART_Track"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="2" />
+                        <Border
+                            x:Name="PART_Indicator"
+                            HorizontalAlignment="Left"
+                            Background="{TemplateBinding Foreground}"
+                            CornerRadius="2" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="OperationYieldNoGradeTextStyle"
+        TargetType="TextBlock"
+        BasedOn="{StaticResource OperationMuted}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding RangeSummary.HasOkGrades}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="OperationYieldClearBarNoButtonStyle"
+        TargetType="Button"
+        BasedOn="{StaticResource ButtonSecondary}">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding BarNoFilter}" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
     <BooleanToVisibilityConverter x:Key="OperationChartVisible" />
     <!-- 名称和工具叠放在图表上层，不占独立行；位置不受坐标轴数量影响。 -->
     <Style

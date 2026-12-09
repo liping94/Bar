@@ -58,11 +58,25 @@
                 <!-- 区域切换内容后，按钮和快捷键都使用当前页签的保存命令。 -->
                 <Button
                     DockPanel.Dock="Right"
-                    Style="{StaticResource ButtonAccent}"
                     VerticalAlignment="Top"
                     Margin="8,0,0,0"
                     IsEnabled="{Binding HasContent, ElementName=SettingsContent}"
                     Command="{Binding Content.DataContext.SaveCommand, ElementName=SettingsContent}">
+                    <Button.Style>
+                        <Style
+                            TargetType="Button"
+                            BasedOn="{StaticResource ButtonAccent}">
+                            <Style.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding CurrentView}"
+                                    Value="ParameterTransferView">
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                     <StackPanel Orientation="Horizontal">
                         <Path
                             Style="{StaticResource DeviceButtonIcon}"
@@ -149,6 +163,24 @@
                         </StackPanel>
                     </RadioButton>
                     <RadioButton
+                        Style="{StaticResource SettingsTab}"
+                        Command="{Binding NavigateSystemRegionCommand}"
+                        CommandParameter="ParameterTransferView"
+                        security:PermissionGate.Code="{x:Static security:ApplicationPermissions.ParameterTransfer}"
+                        IsChecked="{Binding CurrentView, Converter={StaticResource SelectedView}, ConverterParameter=ParameterTransferView, Mode=OneWay}"
+                        MaxWidth="180">
+                        <StackPanel Orientation="Horizontal">
+                            <Path
+                                Style="{StaticResource DeviceIcon}"
+                                Data="{StaticResource DeviceStorageIcon}"
+                                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                Margin="0,0,8,0" />
+                            <TextBlock
+                                Text="{DynamicResource TransferTitle}"
+                                MaxWidth="240" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Visibility="Collapsed"
                         Style="{StaticResource SettingsTab}"
                         IsEnabled="False"
                         ToolTip="{DynamicResource UiNotAvailableYet}"

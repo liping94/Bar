@@ -21,7 +21,9 @@ public sealed class StartAction : BaseAction
     public override Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // 在这里编写开始处理，例如初始化本次测试数据、准备工位。
+        // 本 Action 声明为 FlowActionScope.Shared，既可能运行在「工位流程」也可能运行在「总流程预检」：
+        // - 工位流程：context.GetData<object>() 为 OperationRunData（可通过 context.GetStationSettings<IStationRuntimeSettings>() 读当前工位）
+        // - 预检总流程：context.GetData<object>() 为 ProductionPreflightData（Stations 包含本次参与预检的所有工位）
         // 需要设备服务时可通过构造函数注入 IStationHardware，与其他 Action 一致。
         return Task.CompletedTask;
     }

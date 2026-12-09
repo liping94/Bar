@@ -13,5 +13,6 @@
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/OperationChips.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/Dialogs.xaml"/>
         <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/TestModels.xaml"/>
+        <shared:SharedResourceDictionary xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share" Source="/BarChip.View;component/Resources/Styles/FilePathTemplates.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

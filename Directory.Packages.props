@@ -27,5 +27,7 @@
     <PackageVersion Include="System.IO.Ports" Version="6.0.0" />
     <PackageVersion Include="System.Management" Version="10.0.12" />
     <PackageVersion Include="System.Threading.Channels" Version="8.0.0" />
+    <PackageVersion Include="IviFoundation.Visa" Version="8.0.2" />
+    <PackageVersion Include="NationalInstruments.Visa" Version="25.5.0.13" />
   </ItemGroup>
 </Project>

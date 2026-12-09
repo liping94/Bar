@@ -16,6 +16,7 @@ public static class ApplicationPermissions
       CommonParameters = Parameters + ".Common",
       TestSettings = Settings + ".TestSettings",
       DataStorage = Settings + ".Storage",
+      ParameterTransfer = Settings + ".ParameterTransfer",
       StationFlow = Parameters + ".Flow", ProductionPreflight = Parameters + ".Preflight",
       PlanConfiguration = "Test.PlanConfiguration", StationConfiguration = "Test.StationConfiguration",
       LogQuery = "Diagnostics.LogQuery";
@@ -65,6 +66,7 @@ public static class ApplicationPermissions
          new Page(Settings + ".Hardware", Language.LangService.Instance.GetValue("UiHardwareSettings"), "HardwareView"), new Page(Settings + ".Database", Language.LangService.Instance.GetValue("DbConfiguration"), "DataBaseView"),
          new Page(TestSettings, Language.LangService.Instance.GetValue("MachineTestSettings"), "MachineTestSettingsView"),
          new Page(DataStorage, Language.LangService.Instance.GetValue("UiDataStorage"), "DataStorageView"),
+         new Page(ParameterTransfer, Language.LangService.Instance.GetValue("TransferTitle"), "ParameterTransferView"),
          new Page(Settings + ".Factory", Language.LangService.Instance.GetValue("UiFactoryMode"), Available:false) }),
       new Group(Calibration, Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView", new[] { new Page(Calibration, Language.LangService.Instance.GetValue("HpCalibration"), "CalibrationView") }),
       new Group(LogQuery, Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView", new[] { new Page(LogQuery, Language.LangService.Instance.GetValue("UiLogQuery"), "LogQueryView") }),

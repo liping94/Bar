@@ -47,6 +47,9 @@ internal interface IOperationRunHost
     void OnPlotTypesChanged();
     void NotifyState();
     void OnSessionResultsChanged();
+    void BeginRoundCurves(IReadOnlyList<OperationStationViewModel> stations,
+        IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, PlotTypeDefinition>> stationPlotConfigs, bool clearAll);
+    void OnJobFinished(IReadOnlyList<OperationStationViewModel> stations, OperationBarViewModel? lastBar, int lastChipNumber);
     CsvFileInfo CaptureCsvFileInfo(ProcessCondition common);
     Task<CsvDocumentTemplate> LoadCsvTemplateAsync(ProcessCondition common,
         IReadOnlySet<Guid> participatingStations, CancellationToken cancellationToken);
@@ -205,11 +208,14 @@ internal sealed class ProductionRunCoordinator(
         }
         host.NotifyState();
         host.SetMessage("");
+        OperationBarViewModel? lastCompletedBar = null;
+        var lastCompletedChip = 0;
 
         try
         {
             // 同一次任务的预检、各工位及生产记录共用这份机台设置。
             common.MachineTestSettings = await context.MachineTestSettingsStore.ReadAsync(job.Cancellation.Token);
+            common.DataStorageSettings = await context.DataStorage.ReadAsync(job.Cancellation.Token);
             var execution = await executionFactory.GetAsync().WaitAsync(job.Cancellation.Token);
             // 预检前为每个工位准备一次点位和判定计划，后续各根 Bar 直接复用。
             var stationPlans = await Task.Run(() => snapshots
@@ -263,6 +269,11 @@ internal sealed class ProductionRunCoordinator(
             }
 
             // 流程校验通过后再展开轮次和点位，沿用原有的参数错误提示。
+            var frozenStationPlotConfigs = snapshots.ToDictionary(
+                snapshot => snapshot.Id,
+                snapshot => (IReadOnlyDictionary<string, PlotTypeDefinition>)plotConfiguration[snapshot.Id].Library.Types
+                    .ToDictionary(type => type.ConfigId, type => type.Snapshot(), StringComparer.Ordinal));
+            host.BeginRoundCurves(stations, frozenStationPlotConfigs, clearAll: key == Guid.Empty);
             var chartImageTargets = snapshots.ToDictionary(snapshot => snapshot.Id, snapshot =>
             {
                 var (library, catalog) = plotConfiguration[snapshot.Id];
@@ -345,6 +356,8 @@ internal sealed class ProductionRunCoordinator(
                             while (pendingMeasurements.Reader.TryRead(out var measurement))
                             {
                                 host.RecordMeasurement(station, bar, stage, measurement, false);
+                                lastCompletedBar = bar;
+                                lastCompletedChip = measurement.ChipNumber;
                                 changed = true;
                             }
                             if (!changed) return;
@@ -375,7 +388,13 @@ internal sealed class ProductionRunCoordinator(
                                 MagazinePosition = bar.MagazinePosition,
                                 ChartImageExporter = new OperationChartImageExporter(plotConfiguration[station.Id].Library.Types),
                                 ChartImageTargets = chartImageTargets[station.Id],
-                                Wafer = csvFileInfo.Wafer
+                                Product = csvFileInfo.Product,
+                                Batch = csvFileInfo.Batch,
+                                Wafer = csvFileInfo.Wafer,
+                                ModelName = csvFileInfo.ModelName,
+                                ModelCode = csvFileInfo.ModelCode,
+                                SoftwareVersion = csvFileInfo.SoftwareVersion,
+                                TestStartTime = run.StartedAt
                             };
                             previewData = data;
                             var latestStep = "";
@@ -554,7 +573,7 @@ internal sealed class ProductionRunCoordinator(
             host.NotifyState();
             foreach (var station in stations) station.SetChartConfigurationSnapshot(false);
             if (!IsBusy && host.IsConfigurationPending) host.OnPlotTypesChanged();
-            host.RefreshCharts();
+            host.OnJobFinished(stations, lastCompletedBar, lastCompletedChip);
             completion.TrySetResult(true);
         }
     }

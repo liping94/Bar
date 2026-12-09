@@ -1,0 +1,1094 @@
+<UserControl
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:vm="clr-namespace:BarChip.View.ViewModels.DataStorage"
+    x:Class="BarChip.View.Views.FilePathTemplateDialogView"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=vm:FilePathTemplateDialogViewModel, IsDesignTimeCreatable=False}"
+    d:DesignWidth="1160"
+    d:DesignHeight="660"
+    Width="1600"
+    Height="1000"
+    Style="{StaticResource ShadowUserControl}"
+    Background="{DynamicResource SurfaceBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
+    KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="Escape"
+            Command="{Binding CancelCommand}" />
+    </UserControl.InputBindings>
+    <Grid
+        Margin="18,14"
+        uc:PathSegmentInsertion.IsScope="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 -->
+        <DockPanel Margin="0,0,0,10">
+            <Button
+                DockPanel.Dock="Right"
+                Style="{StaticResource ButtonPanelClose}"
+                Command="{Binding CancelCommand}" />
+            <TextBlock
+                Text="{Binding DialogTitle}"
+                FontSize="17"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </DockPanel>
+
+        <!-- Key、描述、常用模板与恢复默认 -->
+        <Grid
+            Grid.Row="1"
+            Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock
+                    Style="{StaticResource PathMutedLabel}"
+                    Text="{DynamicResource PathTplKey}"
+                    Margin="0,0,0,4" />
+                <TextBox
+                    Style="{StaticResource PathMonoInput}"
+                    Text="{Binding EntryKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    hc:InfoElement.Placeholder="{DynamicResource PathTplKeyPlaceholder}"
+                    MaxLength="64" />
+                <TextBlock
+                    Style="{StaticResource PathInlineError}"
+                    Text="{Binding EntryKeyError}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock
+                    Style="{StaticResource PathMutedLabel}"
+                    Text="{DynamicResource PathTplDescription}"
+                    Margin="0,0,0,4" />
+                <TextBox
+                    MinHeight="32"
+                    Padding="8,4"
+                    VerticalContentAlignment="Center"
+                    Background="{DynamicResource InputBrush}"
+                    BorderThickness="0"
+                    Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    hc:InfoElement.Placeholder="{DynamicResource PathTplDescriptionPlaceholder}"
+                    MaxLength="200" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="4"
+                Orientation="Horizontal"
+                VerticalAlignment="Center"
+                Margin="0,6,0,0">
+                <Button
+                    x:Name="PresetsButton"
+                    Style="{StaticResource ModelSecondary}"
+                    Content="{DynamicResource PathTplPresets}"
+                    Command="{Binding TogglePresetsMenuCommand}"
+                    Margin="0,0,8,0" />
+                <Button
+                    Style="{StaticResource ModelSecondary}"
+                    Content="{DynamicResource PathTplResetDefault}"
+                    Command="{Binding ResetDefaultCommand}" />
+                <Popup
+                    IsOpen="{Binding IsPresetsOpen, Mode=TwoWay}"
+                    PlacementTarget="{Binding ElementName=PresetsButton}"
+                    Placement="Bottom"
+                    StaysOpen="False"
+                    AllowsTransparency="True">
+                    <Border
+                        Background="{DynamicResource PopupBrush}"
+                        CornerRadius="6"
+                        Padding="6"
+                        MaxWidth="440">
+                        <ItemsControl ItemsSource="{Binding Presets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button
+                                        Style="{StaticResource ButtonDefault}"
+                                        Width="Auto"
+                                        Height="Auto"
+                                        Padding="10,7"
+                                        HorizontalContentAlignment="Left"
+                                        Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                        <StackPanel>
+                                            <TextBlock
+                                                FontWeight="SemiBold"
+                                                FontSize="12"
+                                                Text="{Binding Title}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathMonoText}"
+                                                FontSize="11"
+                                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                                TextWrapping="Wrap"
+                                                Text="{Binding Summary}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </Grid>
+
+        <!-- 三栏主体：字段库 | 路径结构编辑 | 运行时预览 -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="245" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="345" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左栏：字段库 -->
+            <Border
+                Background="{DynamicResource SurfaceAltBrush}"
+                CornerRadius="6"
+                ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border
+                        Background="{DynamicResource SectionHeaderBrush}"
+                        Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <Path
+                                Data="{StaticResource PathTagIcon}"
+                                Width="14"
+                                Height="14"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource AccentTextBrush}"
+                                StrokeThickness="1.6"
+                                Margin="0,0,7,0" />
+                            <TextBlock
+                                Style="{StaticResource PathSectionTitle}"
+                                Text="{DynamicResource PathTplFieldLibrary}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBox
+                        Grid.Row="1"
+                        Margin="10,8"
+                        MinHeight="30"
+                        Padding="8,4"
+                        VerticalContentAlignment="Center"
+                        Background="{DynamicResource InputBrush}"
+                        BorderThickness="0"
+                        Text="{Binding FieldSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        hc:InfoElement.Placeholder="{DynamicResource PathTplSearchFields}" />
+                    <ScrollViewer
+                        Grid.Row="2"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Padding="8,0,8,8">
+                        <ItemsControl ItemsSource="{Binding FieldGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Expander Style="{StaticResource PathFieldExpander}">
+                                        <Expander.Header>
+                                            <TextBlock
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                Text="{Binding Title}" />
+                                        </Expander.Header>
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Style="{StaticResource PathFieldItemRow}"
+                                                        uc:PathBreadcrumbDrag.FieldKey="{Binding Key}"
+                                                        uc:PathBreadcrumbDrag.DoubleClickInsertCommand="{Binding DataContext.AppendFieldToSelectedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                        <DockPanel>
+                                                            <Button
+                                                                DockPanel.Dock="Right"
+                                                                Style="{StaticResource PathFieldAddButton}"
+                                                                Content="+"
+                                                                FontWeight="Bold"
+                                                                uc:PathSegmentInsertion.FieldKey="{Binding Key}"
+                                                                uc:PathSegmentInsertion.Command="{Binding DataContext.InsertFieldAtSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                            <StackPanel Margin="0,0,6,0">
+                                                                <TextBlock  Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                    FontSize="12"
+                                                                    Text="{Binding DisplayName}"
+                                                                    TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock
+                                                                    Style="{StaticResource PathMonoText}"
+                                                                    FontSize="10.5"
+                                                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                    Text="{Binding Key}"
+                                                                    TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- 中栏：路径结构编辑 -->
+            <Border
+                Grid.Column="2"
+                Background="{DynamicResource SurfaceAltBrush}"
+                CornerRadius="6"
+                ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border
+                        Background="{DynamicResource SectionHeaderBrush}"
+                        Padding="12,7">
+                        <DockPanel>
+                            <Button
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource PathIconAction}"
+                                Command="{Binding ToggleTextModeCommand}"
+                                ToolTip="{DynamicResource PathTplTextModeTooltip}">
+                                <Path
+                                    Data="{StaticResource PathCodeIcon}"
+                                    Style="{StaticResource PathIconGlyph}" />
+                            </Button>
+                            <StackPanel Orientation="Horizontal">
+                                <Path
+                                    Data="{StaticResource PathFolderIcon}"
+                                    Width="14"
+                                    Height="14"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource AccentTextBrush}"
+                                    StrokeThickness="1.6"
+                                    Margin="0,0,7,0" />
+                                <TextBlock
+                                    Style="{StaticResource PathSectionTitle}"
+                                    Text="{DynamicResource PathTplStructure}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer
+                        Grid.Row="1"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Padding="12">
+                        <StackPanel>
+                            <!-- 根目录来源 -->
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                Padding="10,8"
+                                Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border
+                                            DockPanel.Dock="Left"
+                                            Background="{DynamicResource AppBackgroundBrush}"
+                                            CornerRadius="5"
+                                            Padding="3"
+                                            Margin="0,0,10,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Style="{StaticResource PathSegmentRadio}"
+                                                    Content="{DynamicResource PathTplRootLocal}"
+                                                    IsChecked="{Binding IsLocalRoot, Mode=TwoWay}" />
+                                                <RadioButton
+                                                    Style="{StaticResource PathSegmentRadio}"
+                                                    Content="{DynamicResource PathTplRootServer}"
+                                                    IsChecked="{Binding IsServerRoot, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border
+                                            Background="{DynamicResource InputBrush}"
+                                            CornerRadius="5"
+                                            Padding="8,5">
+                                            <TextBlock
+                                                Style="{StaticResource PathMonoText}"
+                                                FontSize="12"
+                                                Text="{Binding RootPathDisplay}"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTip="{Binding RootPathDisplay}" />
+                                        </Border>
+                                    </DockPanel>
+                                    <TextBlock
+                                        Style="{StaticResource PathInlineWarning}"
+                                        Text="{Binding ServerDisabledWarning}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 面包屑或文本模式 -->
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                Padding="10"
+                                Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource PathMutedLabel}"
+                                        FontWeight="SemiBold"
+                                        Margin="0,0,0,8"
+                                        Text="{DynamicResource PathTplBreadcrumb}"
+                                        Visibility="{Binding IsBreadcrumbMode, Converter={StaticResource PathBooleanVisibility}}" />
+                                    <TextBlock
+                                        Style="{StaticResource PathMutedLabel}"
+                                        FontWeight="SemiBold"
+                                        Margin="0,0,0,8"
+                                        Text="{DynamicResource PathTplTextMode}"
+                                        Visibility="{Binding IsTextMode, Converter={StaticResource PathBooleanVisibility}}" />
+
+                                    <!-- 面包屑条 -->
+                                    <Border
+                                        Background="{DynamicResource AppBackgroundBrush}"
+                                        CornerRadius="5"
+                                        Padding="8"
+                                        Visibility="{Binding IsBreadcrumbMode, Converter={StaticResource PathBooleanVisibility}}">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Border
+                                                Style="{StaticResource PathBreadcrumbRootSegment}"
+                                                ToolTip="{Binding RootPathDisplay}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path
+                                                        Data="{StaticResource PathDriveIcon}"
+                                                        Width="13"
+                                                        Height="13"
+                                                        Stretch="Uniform"
+                                                        Stroke="{DynamicResource TextSecondaryBrush}"
+                                                        StrokeThickness="1.5"
+                                                        Margin="0,0,6,0" />
+                                                    <TextBlock
+                                                        Style="{StaticResource PathMonoText}"
+                                                        FontSize="12"
+                                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                                        Text="{Binding RootDisplayTail}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <StackPanel
+                                                Orientation="Horizontal"
+                                                VerticalAlignment="Center"
+                                                Margin="3,2">
+                                                <TextBlock
+                                                    Text="›"
+                                                    FontSize="14"
+                                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="2,0" />
+                                                <Button
+                                                    Style="{StaticResource PathGapInsertButton}"
+                                                    Content="+"
+                                                    Command="{Binding AddFolderAtCommand}"
+                                                    ToolTip="{DynamicResource PathTplInsertFolder}"
+                                                    uc:PathBreadcrumbDrag.GapIndex="0"
+                                                    uc:PathBreadcrumbDrag.GapDropFieldCommand="{Binding DropFieldOnGapCommand}">
+                                                    <Button.CommandParameter>
+                                                        <sys:Int32>0</sys:Int32>
+                                                    </Button.CommandParameter>
+                                                </Button>
+                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding BreadcrumbSegments}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel
+                                                            Orientation="Horizontal"
+                                                            Margin="0,2">
+                                                            <Button
+                                                                Style="{StaticResource PathGapInsertButton}"
+                                                                Width="28"
+                                                                Height="32"
+                                                                MinHeight="32"
+                                                                Opacity="1"
+                                                                Margin="2,0,2,0"
+                                                                Command="{Binding DataContext.AppendFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                ToolTip="{DynamicResource PathTplAddFolder}"
+                                                                Visibility="{Binding IsFileName, Converter={StaticResource PathBooleanVisibility}}">
+                                                                <Path
+                                                                    Data="{StaticResource PathFolderPlusIcon}"
+                                                                    Style="{StaticResource PathIconGlyph}" />
+                                                            </Button>
+                                                            <TextBlock
+                                                                Text="›"
+                                                                FontSize="14"
+                                                                Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                VerticalAlignment="Center"
+                                                                Margin="2,0,4,0"
+                                                                Visibility="{Binding IsFileName, Converter={StaticResource PathBooleanVisibility}}" />
+                                                            <Border
+                                                                Style="{StaticResource PathBreadcrumbSegment}"
+                                                                Focusable="True"
+                                                                ToolTip="{Binding ToolTipText}"
+                                                                uc:PathBreadcrumbDrag.SegmentIndex="{Binding Index}"
+                                                                uc:PathBreadcrumbDrag.IsDraggableFolder="{Binding IsFolder}"
+                                                                uc:PathBreadcrumbDrag.SelectCommand="{Binding DataContext.SelectSegmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                uc:PathBreadcrumbDrag.DeleteFolderCommand="{Binding DataContext.DeleteFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                uc:PathBreadcrumbDrag.MoveFolderCommand="{Binding DataContext.MoveFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                uc:PathBreadcrumbDrag.DropFieldCommand="{Binding DataContext.DropFieldOnSegmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <Path
+                                                                        Data="{StaticResource PathFolderIcon}"
+                                                                        Width="13"
+                                                                        Height="13"
+                                                                        Stretch="Uniform"
+                                                                        Stroke="{DynamicResource TextPrimaryBrush}"
+                                                                        StrokeThickness="1.5"
+                                                                        Margin="0,0,6,0"
+                                                                        Visibility="{Binding IsFolder, Converter={StaticResource PathBooleanVisibility}}" />
+                                                                    <Path
+                                                                        Data="{StaticResource PathFileIcon}"
+                                                                        Width="13"
+                                                                        Height="13"
+                                                                        Stretch="Uniform"
+                                                                        Stroke="{DynamicResource AccentTextBrush}"
+                                                                        StrokeThickness="1.5"
+                                                                        Margin="0,0,6,0"
+                                                                        Visibility="{Binding IsFileName, Converter={StaticResource PathBooleanVisibility}}" />
+                                                                    <TextBlock
+                                                                        Style="{StaticResource PathMutedLabel}"
+                                                                        FontStyle="Italic"
+                                                                        Text="{DynamicResource PathTplEmptySegmentLabel}"
+                                                                        Visibility="{Binding IsEmpty, Converter={StaticResource PathBooleanVisibility}}" />
+                                                                    <ItemsControl ItemsSource="{Binding Pieces}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate>
+                                                                                <StackPanel Orientation="Horizontal" />
+                                                                            </ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <Grid>
+                                                                                    <TextBlock
+                                                                                        Style="{StaticResource PathMonoText}"
+                                                                                        FontSize="12"
+                                                                                        Text="{Binding Text}"
+                                                                                        Visibility="{Binding IsText, Converter={StaticResource PathBooleanVisibility}}" />
+                                                                                    <Border
+                                                                                        Style="{StaticResource PathTokenPill}"
+                                                                                        Visibility="{Binding IsToken, Converter={StaticResource PathBooleanVisibility}}">
+                                                                                        <TextBlock
+                                                                                            FontSize="11"
+                                                                                            FontWeight="SemiBold"
+                                                                                            Foreground="{DynamicResource SelectionTextBrush}"
+                                                                                            Text="{Binding Text}" />
+                                                                                    </Border>
+                                                                                </Grid>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                    <Border
+                                                                        Background="{DynamicResource SectionHeaderBrush}"
+                                                                        CornerRadius="4"
+                                                                        Padding="6,2"
+                                                                        Margin="4,0,0,0"
+                                                                        Visibility="{Binding HasExtension, Converter={StaticResource PathBooleanVisibility}}">
+                                                                        <TextBlock
+                                                                            Style="{StaticResource PathMonoText}"
+                                                                            FontSize="11"
+                                                                            Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                            Text="{Binding ExtensionText}" />
+                                                                    </Border>
+                                                                    <Button
+                                                                        Style="{StaticResource PathSegmentDeleteButton}"
+                                                                        Content="×"
+                                                                        Command="{Binding DataContext.DeleteFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                        CommandParameter="{Binding Index}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <StackPanel
+                                                                Orientation="Horizontal"
+                                                                VerticalAlignment="Center"
+                                                                Margin="3,0"
+                                                                Visibility="{Binding ShowTrailingInsertGap, Converter={StaticResource PathBooleanVisibility}}">
+                                                                <TextBlock
+                                                                    Text="›"
+                                                                    FontSize="14"
+                                                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                    VerticalAlignment="Center"
+                                                                    Margin="2,0" />
+                                                                <Button
+                                                                    Style="{StaticResource PathGapInsertButton}"
+                                                                    Content="+"
+                                                                    Command="{Binding DataContext.AddFolderAtCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding GapInsertIndex}"
+                                                                    ToolTip="{DynamicResource PathTplInsertFolder}"
+                                                                    uc:PathBreadcrumbDrag.GapIndex="{Binding GapInsertIndex}"
+                                                                    uc:PathBreadcrumbDrag.GapDropFieldCommand="{Binding DataContext.DropFieldOnGapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </WrapPanel>
+                                    </Border>
+
+                                    <!-- 文本模式输入 -->
+                                    <StackPanel Visibility="{Binding IsTextMode, Converter={StaticResource PathBooleanVisibility}}">
+                                        <DockPanel>
+                                            <Button
+                                                DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Style="{StaticResource ModelSecondary}"
+                                                Content="{DynamicResource PathTplApplyText}"
+                                                Command="{Binding CommitTextModeCommand}"
+                                                CommandParameter="{Binding TextModeValue}" />
+                                            <TextBox
+                                                Style="{StaticResource PathMonoInput}"
+                                                Text="{Binding TextModeValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                uc:PathBreadcrumbDrag.TextCommitCommand="{Binding CommitTextModeCommand}" />
+                                        </DockPanel>
+                                        <TextBlock
+                                            Style="{StaticResource PathInlineError}"
+                                            Text="{Binding TextModeError}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 选中层级模板编辑器 -->
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                Padding="10"
+                                Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource PathMutedLabel}"
+                                        FontWeight="SemiBold"
+                                        Margin="0,0,0,6"
+                                        Text="{Binding SelectedSegmentLabel}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBox
+                                                Style="{StaticResource PathMonoInput}"
+                                                Text="{Binding SelectedSegmentTemplate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                hc:InfoElement.Placeholder="{DynamicResource PathTplSegmentPlaceholder}"
+                                                uc:PathSegmentInsertion.IsInput="True" />
+                                            <TextBlock
+                                                Style="{StaticResource PathInlineError}"
+                                                Text="{Binding SelectedSegmentError}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathInlineWarning}"
+                                                Text="{Binding SelectedSegmentWarning}"
+                                                Visibility="{Binding ShowSelectedSegmentWarning, Converter={StaticResource PathBooleanVisibility}}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Width="140"
+                                            Margin="8,0,0,0"
+                                            Visibility="{Binding IsFileNameSelected, Converter={StaticResource PathBooleanVisibility}}">
+                                            <TextBox
+                                                Style="{StaticResource PathMonoInput}"
+                                                Text="{Binding Extension, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                hc:InfoElement.Placeholder="{DynamicResource PathTplExtensionPlaceholder}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathInlineError}"
+                                                Text="{Binding ExtensionError}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- 可点击占位符胶囊 -->
+                                    <ItemsControl
+                                        Margin="0,4,0,0"
+                                        ItemsSource="{Binding SelectedSegmentChips}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Border
+                                                        Style="{StaticResource PathTextChip}"
+                                                        Visibility="{Binding IsText, Converter={StaticResource PathBooleanVisibility}}">
+                                                        <TextBlock
+                                                            Style="{StaticResource PathMonoText}"
+                                                            FontSize="11.5"
+                                                            Foreground="{DynamicResource TextSecondaryBrush}"
+                                                            Text="{Binding DisplayText}" />
+                                                    </Border>
+                                                    <Button
+                                                        Style="{StaticResource PathTokenChipButton}"
+                                                        Content="{Binding DisplayText}"
+                                                        Command="{Binding DataContext.SelectSegmentTokenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding IsToken, Converter={StaticResource PathBooleanVisibility}}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- 占位符属性面板 -->
+                                    <Border
+                                        Margin="0,6,0,0"
+                                        Background="{DynamicResource SectionHeaderBrush}"
+                                        CornerRadius="5"
+                                        Padding="10"
+                                        Visibility="{Binding IsTokenEditorOpen, Converter={StaticResource PathBooleanVisibility}}">
+                                        <WrapPanel
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Bottom">
+                                            <StackPanel
+                                                Width="210"
+                                                Margin="0,0,10,4">
+                                                <TextBlock
+                                                    Style="{StaticResource PathMutedLabel}"
+                                                    FontSize="11"
+                                                    Margin="0,0,0,3"
+                                                    Text="{DynamicResource PathTplTokenField}" />
+                                                <ComboBox
+                                                    ItemsSource="{Binding AllFieldOptions}"
+                                                    DisplayMemberPath="Label"
+                                                    SelectedValuePath="Value"
+                                                    SelectedValue="{Binding EditingTokenFieldKey, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                Width="145"
+                                                Margin="0,0,10,4"
+                                                Visibility="{Binding ShowTokenFormat, Converter={StaticResource PathBooleanVisibility}}">
+                                                <TextBlock
+                                                    Style="{StaticResource PathMutedLabel}"
+                                                    FontSize="11"
+                                                    Margin="0,0,0,3"
+                                                    Text="{DynamicResource PathTplTokenFormat}" />
+                                                <ComboBox
+                                                    ItemsSource="{Binding TokenFormatOptions}"
+                                                    DisplayMemberPath="Label"
+                                                    SelectedValuePath="Value"
+                                                    SelectedValue="{Binding EditingTokenFormatPreset, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                Width="130"
+                                                Margin="0,0,10,4"
+                                                Visibility="{Binding ShowTokenCustomFormat, Converter={StaticResource PathBooleanVisibility}}">
+                                                <TextBlock
+                                                    Style="{StaticResource PathMutedLabel}"
+                                                    FontSize="11"
+                                                    Margin="0,0,0,3"
+                                                    Text="{DynamicResource PathTplCustomFormat}" />
+                                                <TextBox
+                                                    Style="{StaticResource PathMonoInput}"
+                                                    Text="{Binding EditingTokenCustomFormat, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <Button
+                                                Margin="0,14,0,4"
+                                                Style="{StaticResource ModelSecondary}"
+                                                Foreground="{DynamicResource DangerBrush}"
+                                                Content="{DynamicResource UiRemove}"
+                                                Command="{Binding RemoveEditingTokenCommand}" />
+                                        </WrapPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 输出规则 -->
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                ClipToBounds="True">
+                                <StackPanel>
+                                    <Border
+                                        Background="{DynamicResource SectionHeaderBrush}"
+                                        Padding="10,7">
+                                        <TextBlock
+                                            Style="{StaticResource PathSectionTitle}"
+                                            FontSize="12"
+                                            Text="{DynamicResource PathTplOutputRules}" />
+                                    </Border>
+                                    <Grid Margin="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel>
+                                            <TextBlock
+                                                Style="{StaticResource PathMutedLabel}"
+                                                Margin="0,0,0,4"
+                                                Text="{DynamicResource PathTplEmptyValue}" />
+                                            <TextBox
+                                                Style="{StaticResource PathMonoInput}"
+                                                Text="{Binding EmptyValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathInlineError}"
+                                                Text="{Binding EmptyValueError}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock
+                                                Style="{StaticResource PathMutedLabel}"
+                                                Margin="0,0,0,4"
+                                                Text="{DynamicResource PathTplInvalidCharReplacement}" />
+                                            <TextBox
+                                                Style="{StaticResource PathMonoInput}"
+                                                MaxLength="4"
+                                                Text="{Binding InvalidCharReplacement, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathInlineError}"
+                                                Text="{Binding InvalidCharReplacementError}" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Row="1"
+                                            Grid.ColumnSpan="3"
+                                            Margin="0,6,0,0">
+                                            <TextBlock
+                                                Style="{StaticResource PathMutedLabel}"
+                                                Margin="0,0,0,4"
+                                                Text="{DynamicResource PathTplConflict}" />
+                                            <Border
+                                                Background="{DynamicResource AppBackgroundBrush}"
+                                                CornerRadius="5"
+                                                Padding="3">
+                                                <UniformGrid Columns="3">
+                                                    <RadioButton
+                                                        Style="{StaticResource PathSegmentRadio}"
+                                                        Content="{DynamicResource PathTplConflictOverwrite}"
+                                                        IsChecked="{Binding IsOverwritePolicy, Mode=TwoWay}" />
+                                                    <RadioButton
+                                                        Style="{StaticResource PathSegmentRadio}"
+                                                        Content="{DynamicResource PathTplConflictSequence}"
+                                                        IsChecked="{Binding IsSequencePolicy, Mode=TwoWay}" />
+                                                    <RadioButton
+                                                        Style="{StaticResource PathSegmentRadio}"
+                                                        Content="{DynamicResource PathTplConflictTimestamp}"
+                                                        IsChecked="{Binding IsTimestampPolicy, Mode=TwoWay}" />
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- 右栏：运行时预览 -->
+            <Border
+                Grid.Column="4"
+                Background="{DynamicResource SurfaceAltBrush}"
+                CornerRadius="6"
+                ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border
+                        Background="{DynamicResource SectionHeaderBrush}"
+                        Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <Path
+                                Data="{StaticResource PathEyeIcon}"
+                                Width="14"
+                                Height="14"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource AccentTextBrush}"
+                                StrokeThickness="1.6"
+                                Margin="0,0,7,0" />
+                            <TextBlock
+                                Style="{StaticResource PathSectionTitle}"
+                                Text="{DynamicResource PathTplRuntimePreview}" />
+                        </StackPanel>
+                    </Border>
+                    <ScrollViewer
+                        Grid.Row="1"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Padding="10">
+                        <StackPanel>
+                            <!-- 模拟运行时数据 -->
+                            <DockPanel Margin="0,0,0,6">
+                                <Border
+                                    DockPanel.Dock="Right"
+                                    Background="{DynamicResource AppBackgroundBrush}"
+                                    CornerRadius="5"
+                                    Padding="2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton
+                                            Style="{StaticResource PathSegmentRadio}"
+                                            Padding="8,2"
+                                            MinHeight="24"
+                                            Content="{DynamicResource PathTplSample1}"
+                                            IsChecked="{Binding IsSample1, Mode=TwoWay}" />
+                                        <RadioButton
+                                            Style="{StaticResource PathSegmentRadio}"
+                                            Padding="8,2"
+                                            MinHeight="24"
+                                            Content="{DynamicResource PathTplSample2}"
+                                            IsChecked="{Binding IsSample2, Mode=TwoWay}" />
+                                        <RadioButton
+                                            Style="{StaticResource PathSegmentRadio}"
+                                            Padding="8,2"
+                                            MinHeight="24"
+                                            Content="{DynamicResource PathTplSample3}"
+                                            IsChecked="{Binding IsSample3, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock
+                                    Style="{StaticResource PathMutedLabel}"
+                                    FontWeight="SemiBold"
+                                    Text="{DynamicResource PathTplSampleData}" />
+                            </DockPanel>
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                Padding="8"
+                                Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource PathMutedLabel}"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,6"
+                                        Text="{DynamicResource PathTplNoDynamicFields}"
+                                        Visibility="{Binding HasNoSampleFields, Converter={StaticResource PathBooleanVisibility}}" />
+                                    <ItemsControl ItemsSource="{Binding SampleFields}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="96" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        Style="{StaticResource PathMutedLabel}"
+                                                        Text="{Binding Label}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        ToolTip="{Binding Key}" />
+                                                    <TextBox
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource PathMonoInput}"
+                                                        MinHeight="28"
+                                                        FontSize="12"
+                                                        Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 解析结果 -->
+                            <TextBlock
+                                Style="{StaticResource PathMutedLabel}"
+                                FontWeight="SemiBold"
+                                Margin="0,0,0,6"
+                                Text="{DynamicResource PathTplResolvedResult}" />
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                Padding="8"
+                                Margin="0,0,0,10">
+                                <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding ResolvedCrumbs}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel
+                                                    Orientation="Horizontal"
+                                                    Margin="0,2">
+                                                    <TextBlock
+                                                        Text="›"
+                                                        Foreground="{DynamicResource TextSecondaryBrush}"
+                                                        VerticalAlignment="Center"
+                                                        Margin="4,0"
+                                                        Visibility="{Binding ShowLeadingSeparator, Converter={StaticResource PathBooleanVisibility}}" />
+                                                    <Border
+                                                        Style="{StaticResource PathResolvedCrumbSurface}"
+                                                        ToolTip="{Binding ToolTipText}">
+                                                        <ItemsControl ItemsSource="{Binding Fragments}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel Orientation="Horizontal" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock
+                                                                        Style="{StaticResource PathResolvedFragmentText}"
+                                                                        Text="{Binding Text}"
+                                                                        ToolTip="{Binding ToolTipText}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border
+                                        Margin="0,8,0,0"
+                                        Background="{DynamicResource AppBackgroundBrush}"
+                                        CornerRadius="5"
+                                        Padding="8,6">
+                                        <DockPanel>
+                                            <Button
+                                                DockPanel.Dock="Right"
+                                                Style="{StaticResource PathIconAction}"
+                                                Width="26"
+                                                Height="26"
+                                                MinHeight="26"
+                                                Margin="6,0,0,0"
+                                                Command="{Binding CopyResolvedPathCommand}"
+                                                ToolTip="{DynamicResource PathTplCopyPath}">
+                                                <Path
+                                                    Data="{StaticResource PathCopyIcon}"
+                                                    Style="{StaticResource PathIconGlyph}" />
+                                            </Button>
+                                            <TextBlock
+                                                Style="{StaticResource PathMonoText}"
+                                                FontSize="11.5"
+                                                TextWrapping="Wrap"
+                                                Text="{Binding ResolvedFullPath}" />
+                                        </DockPanel>
+                                    </Border>
+                                    <TextBlock
+                                        Style="{StaticResource PathInlineWarning}"
+                                        Text="{Binding PathLengthWarning}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 目录树 / 配置 JSON 页签 -->
+                            <Border
+                                Background="{DynamicResource SectionBrush}"
+                                CornerRadius="5"
+                                ClipToBounds="True">
+                                <StackPanel>
+                                    <Border
+                                        Background="{DynamicResource SectionHeaderBrush}"
+                                        Padding="4">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton
+                                                Style="{StaticResource PathSegmentRadio}"
+                                                Content="{DynamicResource PathTplTreeTab}"
+                                                IsChecked="{Binding IsTreePreview, Mode=TwoWay}" />
+                                            <RadioButton
+                                                Style="{StaticResource PathSegmentRadio}"
+                                                Content="{DynamicResource PathTplJsonTab}"
+                                                IsChecked="{Binding IsJsonPreview, Mode=TwoWay}" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <ItemsControl
+                                        Margin="8"
+                                        ItemsSource="{Binding TreeNodes}"
+                                        Visibility="{Binding IsTreePreview, Converter={StaticResource PathBooleanVisibility}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border
+                                                    Style="{StaticResource PathTreeRow}"
+                                                    Margin="{Binding IndentMargin}"
+                                                    ToolTip="{Binding ToolTipText}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path
+                                                            Data="{StaticResource PathDriveIcon}"
+                                                            Width="12"
+                                                            Height="12"
+                                                            Stretch="Uniform"
+                                                            Stroke="{DynamicResource TextSecondaryBrush}"
+                                                            StrokeThickness="1.5"
+                                                            Margin="0,0,6,0"
+                                                            Visibility="{Binding IsRoot, Converter={StaticResource PathBooleanVisibility}}" />
+                                                        <Path
+                                                            Data="{StaticResource PathFolderIcon}"
+                                                            Width="12"
+                                                            Height="12"
+                                                            Stretch="Uniform"
+                                                            Stroke="{DynamicResource TextSecondaryBrush}"
+                                                            StrokeThickness="1.5"
+                                                            Margin="0,0,6,0"
+                                                            Visibility="{Binding IsFolder, Converter={StaticResource PathBooleanVisibility}}" />
+                                                        <Path
+                                                            Data="{StaticResource PathFileIcon}"
+                                                            Width="12"
+                                                            Height="12"
+                                                            Stretch="Uniform"
+                                                            Stroke="{DynamicResource AccentTextBrush}"
+                                                            StrokeThickness="1.5"
+                                                            Margin="0,0,6,0"
+                                                            Visibility="{Binding IsFile, Converter={StaticResource PathBooleanVisibility}}" />
+                                                        <TextBlock
+                                                            Style="{StaticResource PathMonoText}"
+                                                            FontSize="11.5"
+                                                            Text="{Binding Label}" />
+                                                        <Path
+                                                            Data="{StaticResource PathWarnIcon}"
+                                                            Width="12"
+                                                            Height="12"
+                                                            Stretch="Uniform"
+                                                            Stroke="{DynamicResource WarningBrush}"
+                                                            StrokeThickness="1.6"
+                                                            Margin="6,0,0,0"
+                                                            Visibility="{Binding HasOverwriteWarning, Converter={StaticResource PathBooleanVisibility}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBox
+                                        Margin="8"
+                                        Style="{StaticResource PathMonoInput}"
+                                        Background="Transparent"
+                                        IsReadOnly="True"
+                                        TextWrapping="Wrap"
+                                        FontSize="11"
+                                        Text="{Binding JsonPreview, Mode=OneWay}"
+                                        Visibility="{Binding IsJsonPreview, Converter={StaticResource PathBooleanVisibility}}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 底部按钮 -->
+        <StackPanel
+            Grid.Row="3"
+            Margin="0,12,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button
+                Style="{StaticResource ModelSecondary}"
+                Content="{DynamicResource DbCancel}"
+                Command="{Binding CancelCommand}"
+                Margin="0,0,8,0" />
+            <Button
+                Style="{StaticResource ModelPrimary}"
+                Content="{DynamicResource Sure}"
+                IsDefault="True"
+                Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

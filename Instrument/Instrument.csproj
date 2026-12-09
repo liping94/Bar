@@ -4,23 +4,20 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <PackageId>Instrument</PackageId>
+    <Version>1.0.0</Version>
+    <Description>面向 Keithley 2600B/2601B-PULSE、PSS SM1304X 源表及 Keithley DMM6500/DMM7512 数字万用表的 .NET 驱动类库。</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BarChip.Hardware.Core\BarChip.Hardware.Core.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="NationalInstruments.Common">
-      <HintPath>Dll\NationalInstruments.Common.dll</HintPath>
-    </Reference>
-    <Reference Include="NationalInstruments.VisaNS">
-      <HintPath>Dll\NationalInstruments.VisaNS.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Constants\" />
   </ItemGroup>
 
 </Project>

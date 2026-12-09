@@ -19,6 +19,8 @@ internal sealed class BorrowedInstrumentOption : InstrumentOption
 
     public override InstrumentConnectionMode ConnectionMode { get; }
 
+    public override bool CanRecreateCommunication => false;
+
     protected override ICommunication CreateCommunication()
     {
         if (!_connection.IsConnected)

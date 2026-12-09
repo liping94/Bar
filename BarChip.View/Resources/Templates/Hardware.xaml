@@ -154,6 +154,35 @@
             </StackPanel>
         </Grid>
     </DataTemplate>
+    <DataTemplate
+        DataType="{x:Type models:UsbTmcHardwareSettings}">
+        <StackPanel>
+            <TextBlock
+                Text="{DynamicResource UiVisaResourceName}"
+                Style="{StaticResource HardwareLabel}" />
+            <DockPanel>
+                <Button
+                    DockPanel.Dock="Right"
+                    Padding="0"
+                    Style="{StaticResource ButtonSecondary}"
+                    Width="36"
+                    Height="36"
+                    Margin="8,0,0,0"
+                    ToolTip="{DynamicResource UiRefreshUsbTmcResources}"
+                    Command="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.RefreshUsbVisaResourcesCommand}">
+                    <Path
+                        Style="{StaticResource DeviceIcon}"
+                        Data="{StaticResource DeviceRefreshIcon}" />
+                </Button>
+                <ComboBox
+                    x:Name="UsbTmcResource"
+                    IsEditable="True"
+                    IsTextSearchEnabled="False"
+                    ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=UserControl},Path=DataContext.UsbVisaResources}"
+                    Text="{Binding ResourceName,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" />
+            </DockPanel>
+        </StackPanel>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type models:SerialHardwareSettings}">
         <StackPanel>
             <Grid>

@@ -32,7 +32,7 @@ public static class InstrumentConnectionCapabilities
     }
 
     /// <summary>从完整 VISA 资源名识别接口，不解析资源别名。</summary>
-    internal static InstrumentConnectionMode GetVisaConnectionMode(string? resourceName)
+    public static InstrumentConnectionMode GetVisaConnectionMode(string? resourceName)
     {
         // 仅识别明确的资源结构。未知别名不能当成某种已支持接口放行。
         var resource = resourceName?.Trim() ?? "";
@@ -43,6 +43,8 @@ public static class InstrumentConnectionCapabilities
             return InstrumentConnectionMode.Tcp;
         if (Regex.IsMatch(resource, @"\AGPIB[0-9]*::[0-9]+(?:::[0-9]+)?::INSTR\z", flags))
             return InstrumentConnectionMode.Gpib;
+        if (Regex.IsMatch(resource, @"\AUSB[0-9]*::[^:]+::[^:]+::[^:]+(?:::[^:]+)?::INSTR\z", flags))
+            return InstrumentConnectionMode.UsbTmc;
         if (Regex.IsMatch(resource, @"\ATCPIP[0-9]*::[^:]+(?:::[^:]+)?::INSTR\z", flags))
             return InstrumentConnectionMode.Vxi11;
         throw new ArgumentException($"无法识别 VISA 资源的连接方式：{resource}。请提供完整资源名。", nameof(resourceName));

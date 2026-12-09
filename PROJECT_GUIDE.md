@@ -195,7 +195,7 @@ CSV 模板通过 `[DataField]` 发现文件、Chip、测试条件和工位实测
 
 合格范围为闭区间 `[Min, Max]`，分档区间为左闭右开 `[Min, Max)`。缺失点、重复点、空值或非有限数值不能当作零；空合格计划不产生“自动合格”结论。分档匹配、未匹配、冲突与无效结果分别保留状态，分档本身不替业务决定整颗 Chip 的最终结论。批量数据需要同一规则时，先创建计划，再复用接收计划的重载。
 
-`Snapshot` 保留结果身份并隔离可变数据。每颗 Chip 在每个工位跑完后，执行器等待 `ProductionResultStore.CommitAsync` 成功再继续。第三工位中断时，前两个工位已经提交的结果仍能用同一 `TestRunId` 和 `ChipId` 找到。保存值包含 `Passed`、`Rank` 及测量数值，原始曲线和逐项判定用于运行状态。良率从这两张表计算，优先选择最新完整轮次，部分复测不覆盖上次完整轮次。参见[生产运行与追溯及 SQL 查询示例](BarChip.Flow/生产运行与追溯.md#查询一颗-chip-的工位记录)。
+`Snapshot` 保留结果身份并隔离可变数据。每颗 Chip 在每个工位跑完后，执行器等待 `ProductionResultStore.CommitAsync` 成功再继续。第三工位中断时，前两个工位已经提交的结果仍能用同一 `TestRunId` 和 `ChipId` 找到。保存值包含 `Passed`、`Rank`、结构化 `GradeDetails`（供良率按档位聚合）及测量数值；原始曲线仅由生产页 `OperationRoundCurveStore` 在内存中保留当轮测试数据，点击芯片按钮即可回看所有工位曲线，下一轮开始测试时清理上一轮曲线。良率从 `BarTestRuns` 与 `TestResult` 两张表计算，支持按日期范围和 `BarNo` 筛选，优先选择最新完整轮次，部分复测不覆盖上次完整轮次，并展示 OK/NG 比例、数量、OK 分档明细及数据保留天数清理策略。参见[生产运行与追溯及 SQL 查询示例](BarChip.Flow/生产运行与追溯.md#查询一颗-chip-的工位记录)。
 
 ## 10. 新增字段与测量点
 
@@ -219,7 +219,7 @@ CSV 模板通过 `[DataField]` 发现文件、Chip、测试条件和工位实测
 public double? DarkCurrentMicroamps { get; set; }
 ```
 
-在采集动作中写入 `data.Result.DarkCurrentMicroamps = measuredAmps * 1_000_000d;`，其中 `measuredAmps` 来自测量结果。用有限数值表示实测值，用 `null` 表示缺测，`0d` 表示实测为零。按允许的真实单位给范围设限。把计算排在显式判定节点前，生产执行器也会在本颗 Chip 提交前执行自动判定。
+在采集动作中写入 `data.Result.DarkCurrentMicroamps = measuredAmps * 1_000_000d;`，其中 `measuredAmps` 来自测量结果。用有限数值表示实测值，用 `null` 表示缺测，`0d` 表示实测为零。按允许的真实单位给范围设限。生产收尾只自动计算分档，不会根据合格范围修改 `Passed`。需要由配置规则生成 OK/NG 时，在测量之后添加显式判定节点。
 
 重启后，在当前工位的「参数分档」和「合格性判断」展开左侧「单值属性」分组，选择「暗电流」，再分别配置分档区间和合格范围。在「模板配置」选择同工位的测试结果字段并拖入数据列。属性声明提供候选项，规则和报告列由用户选定并保存。`Rank`、`NgCode` 等文本同样可加到 CSV，它们属于报告字段。
 

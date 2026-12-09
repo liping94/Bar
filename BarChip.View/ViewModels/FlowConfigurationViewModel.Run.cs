@@ -189,7 +189,10 @@ public partial class FlowConfigurationViewModel
                 : common?.StationConditions.FirstOrDefault(candidate => candidate.Id == station!.Id)
                   ?? ConfigurationSnapshot.Capture(station!);
             if (common is not null)
+            {
                 common.MachineTestSettings = await _context.MachineTestSettingsStore.ReadAsync(cancellation.Token);
+                common.DataStorageSettings = await _context.DataStorage.ReadAsync(cancellation.Token);
+            }
             FlowConfiguration graph;
             Func<Task<(FlowExecutionState State, string? EndReason, Exception? Error)>> execute;
             if (isPreflight)
@@ -284,7 +287,14 @@ public partial class FlowConfigurationViewModel
         var execution = new OperationExecutionService(Services);
         var runData = await Task.Run(() => Services.CreateRunData(() => new OperationRunData(
             execution.PrepareStation(snapshot, cancellationToken, trial: true), trialId, "trial", 1, 1)
-            { StationName = RunStationName }), cancellationToken);
+            {
+                StationName = RunStationName,
+                Wafer = common?.OperationCondition.Wafer,
+                ModelName = _context.ActiveModel?.Name,
+                ModelCode = _context.ActiveModel?.Code,
+                SoftwareVersion = Common.AppInfo.Instance.Version?.ToString(),
+                TestStartTime = DateTimeOffset.Now
+            }), cancellationToken);
         if (runData is OperationRunData operationData)
         {
             var runner = await Task.Run(() => execution.CreateRunner(operationData, common, mailbox, mailbox,

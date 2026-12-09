@@ -89,6 +89,12 @@ public interface ISessionRepository<T> where T : class, new()
     /// <returns>目标记录存在并删除成功时为 true，否则为 false。</returns>
     bool Delete(object id);
     /// <summary>
+    /// 删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <returns>本次删除影响的记录数量。</returns>
+    int DeleteWhere(Expression<Func<T, bool>> predicate);
+    /// <summary>
     /// 统计满足筛选条件的记录数。
     /// </summary>
     /// <param name="predicate">筛选条件表达式。</param>
@@ -234,6 +240,20 @@ public interface IDataService : IDisposable
     /// <param name="cancellationToken">用于取消操作的令牌。</param>
     /// <returns>异步返回目标记录是否删除成功。</returns>
     Task<bool> DeleteAsync<T>(object id, CancellationToken cancellationToken = default) where T : class, new();
+    /// <summary>
+    /// 删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <returns>本次删除影响的记录数量。</returns>
+    int DeleteWhere<T>(Expression<Func<T, bool>> predicate) where T : class, new();
+    /// <summary>
+    /// 异步删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回本次删除影响的记录数量。</returns>
+    Task<int> DeleteWhereAsync<T>(Expression<Func<T, bool>> predicate,
+        CancellationToken cancellationToken = default) where T : class, new();
     /// <summary>
     /// 统计满足筛选条件的记录数。
     /// </summary>

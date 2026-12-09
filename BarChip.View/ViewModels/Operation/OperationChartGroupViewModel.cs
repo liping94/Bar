@@ -133,6 +133,21 @@ public sealed class OperationChartGroupViewModel : Share.Localization.LocalizedB
       }
       if (IsFollowing) SelectedChart = DefaultChart(Charts[0]);
    }
+
+   /// <summary>
+   /// 切换历史回看 Chip 后刷新组内叠加图与最近采集引用；默认保留用户当前查看的点位与扫描序号。
+   /// </summary>
+   internal void RefreshDisplayedChip(bool preserveSelection = true)
+   {
+      foreach (var overlap in _overlaps.Values)
+      {
+         overlap.Update();
+         overlap.Chart.ResetViewport();
+      }
+      _latestChart = Charts.Where(c => c.AcquisitionOrder > 0).MaxBy(c => c.AcquisitionOrder);
+      if (!preserveSelection && IsFollowing)
+         SelectedChart = DefaultChart(_latestChart ?? Charts[0]);
+   }
 }
 
 public sealed record OperationChartPointChoice(Guid Id, string Title);

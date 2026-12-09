@@ -5,6 +5,10 @@ namespace Spectrometer.Models;
 /// <summary>波长扫描参数。波长使用 nm，功率使用 dBm，衰减使用 dB。null 字段保留仪器设置。</summary>
 public sealed record SpectrumSweepSettings
 {
+    /// <summary>完全沿用仪器当前全部扫描参数且不修改分析模式的配置实例。</summary>
+    /// <remarks>适用于多点测试前已完成公共参数配置、后续仅希望直接执行扫描而不重发任何设置命令的场景。</remarks>
+    public static SpectrumSweepSettings KeepCurrent { get; } = new() { Analysis = null };
+
     /// <summary>扫描中心波长。可与 <see cref="SpanNm"/> 配合设置。</summary>
     public double? CenterWavelengthNm { get; init; }
     /// <summary>扫描波长跨度，即起止波长之间的总宽度。</summary>
@@ -35,7 +39,12 @@ public sealed record SpectrumSweepSettings
     public SpectrumMedium? Medium { get; init; }
     /// <summary>AQ6370、CY6362D、AE8600 的扫描速度档位。</summary>
     public SpectrumSweepSpeed? SweepSpeed { get; init; }
-    /// <summary>null 表示仅采集曲线；默认读取 DFB 分析。</summary>
+    /// <summary>本次扫描附带的分析设置；设为 null 时仅采集曲线或保留仪器当前分析模式。</summary>
+    /// <remarks>
+    /// 默认值为 DFB 分析配置（<see cref="SpectrumAnalysisMode.Dfb"/>），便于单次调用 <see cref="Interfaces.ISpectrometer.SweepAsync"/> 开箱即用。
+    /// 若前面已配置为 FP 等模式、后续仅做增量参数修改（如仅改中心波长或 Span），请显式传入 <c>Analysis = null</c>
+    /// 或使用 <see cref="Interfaces.SpectrometerExtensions"/> 扩展方法，避免把分析模式重新覆盖为 DFB。
+    /// </remarks>
     public SpectrumAnalysisSettings? Analysis { get; init; } = new();
 
     /// <summary>在发送命令前校验通用参数和波长范围。型号支持的档位由具体驱动校验。</summary>
@@ -79,6 +88,33 @@ public sealed record SpectrumAnalysisSettings
     public double? SmsrMaskNm { get; init; }
     /// <summary>MS9740 的 SMSR 搜索分辨率，单位 dB。</summary>
     public double? SmsrSearchResolutionDb { get; init; }
+
+    /// <summary>创建 DFB 激光器分析配置。</summary>
+    /// <param name="widthThresholdDb">谱宽阈值（dB），省略时沿用仪器当前设置。</param>
+    /// <param name="smsrMaskNm">横河系（AQ6370 / CY6362D / AE8600）使用的 SMSR 掩蔽宽度（nm）。</param>
+    /// <param name="smsrSearchResolutionDb">安立 MS9740 使用的 SMSR 搜索分辨率（dB）。</param>
+    /// <returns>配置好 DFB 模式及对应可选参数的分析设置实例。</returns>
+    public static SpectrumAnalysisSettings Dfb(
+        double? widthThresholdDb = null,
+        double? smsrMaskNm = null,
+        double? smsrSearchResolutionDb = null)
+        => new()
+        {
+            Mode = SpectrumAnalysisMode.Dfb,
+            WidthThresholdDb = widthThresholdDb,
+            SmsrMaskNm = smsrMaskNm,
+            SmsrSearchResolutionDb = smsrSearchResolutionDb
+        };
+
+    /// <summary>创建法布里–珀罗（FP）激光器分析配置。</summary>
+    /// <param name="widthThresholdDb">谱宽阈值（dB），省略时沿用仪器当前设置。</param>
+    /// <returns>配置好 FP 模式的分析设置实例。</returns>
+    public static SpectrumAnalysisSettings FabryPerot(double? widthThresholdDb = null)
+        => new()
+        {
+            Mode = SpectrumAnalysisMode.FabryPerot,
+            WidthThresholdDb = widthThresholdDb
+        };
 
     /// <summary>校验模式及数值，并确保 SMSR 参数仅用于 DFB 分析。</summary>
     internal void Validate()

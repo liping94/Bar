@@ -45,6 +45,7 @@ public static class HardwareConnectionRules
         HardwareConnectionMode.Serial => Language.LangService.Instance.GetValue("UiSerialCOM"),
         HardwareConnectionMode.Gpib => "GPIB",
         HardwareConnectionMode.Vxi11 => "VXI-11",
+        HardwareConnectionMode.UsbTmc => "USB-TMC",
         _ => Language.LangService.Instance.GetValue("UiUnknownConnection")
     };
 
@@ -54,6 +55,7 @@ public static class HardwareConnectionRules
         InstrumentConnectionMode.Serial => HardwareConnectionMode.Serial,
         InstrumentConnectionMode.Gpib => HardwareConnectionMode.Gpib,
         InstrumentConnectionMode.Vxi11 => HardwareConnectionMode.Vxi11,
+        InstrumentConnectionMode.UsbTmc => HardwareConnectionMode.UsbTmc,
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
     };
 
@@ -64,6 +66,7 @@ public static class HardwareConnectionRules
         HardwareConnectionMode.Serial => InstrumentConnectionMode.Serial,
         HardwareConnectionMode.Gpib => InstrumentConnectionMode.Gpib,
         HardwareConnectionMode.Vxi11 => InstrumentConnectionMode.Vxi11,
+        HardwareConnectionMode.UsbTmc => InstrumentConnectionMode.UsbTmc,
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
     };
 }

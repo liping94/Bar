@@ -120,6 +120,23 @@ internal abstract partial class DatabaseService
         => WithRepositoryAsync<T, bool>(repository => repository.Delete(id), cancellationToken);
 
     /// <summary>
+    /// 删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <returns>本次删除影响的记录数量。</returns>
+    public int DeleteWhere<T>(Expression<Func<T, bool>> predicate) where T : class, new()
+        => WithRepository<T, int>(repository => repository.DeleteWhere(predicate));
+    /// <summary>
+    /// 异步删除满足筛选条件的实体记录。
+    /// </summary>
+    /// <param name="predicate">筛选条件表达式。</param>
+    /// <param name="cancellationToken">用于取消操作的令牌。</param>
+    /// <returns>异步返回本次删除影响的记录数量。</returns>
+    public Task<int> DeleteWhereAsync<T>(Expression<Func<T, bool>> predicate,
+        CancellationToken cancellationToken = default) where T : class, new()
+        => WithRepositoryAsync<T, int>(repository => repository.DeleteWhere(predicate), cancellationToken);
+
+    /// <summary>
     /// 统计满足筛选条件的记录数。
     /// </summary>
     /// <param name="predicate">筛选条件表达式。</param>

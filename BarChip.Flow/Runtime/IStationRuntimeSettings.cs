@@ -9,6 +9,9 @@ public interface IStationRuntimeSettings : IStationHardwareBindings
     /// <summary>运行日志使用的工位名称。</summary>
     string StationName { get; }
 
+    /// <summary>工位前缀标识。</summary>
+    string StationPrefix => "";
+
     /// <summary>工位的温控模式、目标温度和允许偏差。</summary>
     TemperatureCondition TemperatureCondition { get; }
 }

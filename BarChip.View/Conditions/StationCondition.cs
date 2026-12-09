@@ -26,7 +26,7 @@ public class ConditionBase : BindableBase
    public Qualification? Qualification { get; set; } = new();
 }
 
-public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
+public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration, IDataStorageConfiguration
 {
    /// <summary>启动预检图随当前测试计划保存一次。</summary>
    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
@@ -51,6 +51,10 @@ public class ProcessCondition : ITestPlanSettings, IMachineTestConfiguration
    /// <summary>宿主启动流程时填入已保存的机台设置。</summary>
    [JsonIgnore]
    public MachineTestSettings MachineTestSettings { get; internal set; } = new();
+
+   /// <summary>宿主启动流程时填入已保存的数据存储设置（含自定义路径模板）。</summary>
+   [JsonIgnore]
+   public DataStorageSettings DataStorageSettings { get; internal set; } = new();
 
    /// <summary>
    /// 工位配置集合；反序列化时整体替换，不根据物理工位数量创建默认项。
@@ -113,6 +117,8 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
    /// <summary>只在运行边界提供显示名称，不写入配置文件。</summary>
    string IStationRuntimeSettings.StationName
       => Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", Id);
+
+   string IStationRuntimeSettings.StationPrefix => Info?.Prefix ?? "";
 
    /// <summary>
    /// 工位的稳定标识。

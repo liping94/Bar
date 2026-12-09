@@ -22,6 +22,7 @@ public abstract class CommunicationBase : ICommunication
     protected int ConnectTimeout { get; }
     public CommunicationState State => _state;
     public bool IsConnected => State == CommunicationState.Open;
+    public virtual bool SupportsClear => false;
     public event EventHandler<CommunicationStateChanged>? StateChanged;
 
     public void Open()
@@ -113,6 +114,9 @@ public abstract class CommunicationBase : ICommunication
         Notify(error);
     }
 
+    public void Clear(int timeoutMilliseconds)
+        => Invoke(() => { ClearCore(timeoutMilliseconds); return 0; }, timeoutMilliseconds);
+
     private void FaultCore(Exception error)
     {
         _state = CommunicationState.Faulted;
@@ -148,4 +152,6 @@ public abstract class CommunicationBase : ICommunication
     protected abstract void WriteCore(byte[] data, int timeout);
     protected abstract CommunicationReadResult ReadCore(byte[] buffer, int offset, int count,
         int timeout, byte? textTerminator);
+    protected virtual void ClearCore(int timeout)
+        => throw new NotSupportedException("当前通信传输不支持设备清除（Device Clear）。");
 }

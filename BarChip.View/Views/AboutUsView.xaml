@@ -28,7 +28,7 @@
     <StackPanel>
         <Border
             Style="{StaticResource CompactDialogHeader}"
-            CornerRadius="8,8,0,0">
+            CornerRadius="8,8,0,0" >
             <DockPanel
                 LastChildFill="True">
                 <Button
@@ -48,7 +48,7 @@
         <StackPanel
             Margin="24,20,24,20">
             <Border
-                Background="{DynamicResource AccentSoftBrush}"
+                Background="{DynamicResource SurfaceAltBrush}"
                 CornerRadius="8"
                 Padding="16">
                 <Grid>
@@ -58,16 +58,10 @@
                         <ColumnDefinition
                             Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border
+                    <Image
                         Width="46"
                         Height="46"
-                        Background="{DynamicResource SurfaceBrush}"
-                        CornerRadius="7">
-                        <Image
-                            Width="30"
-                            Height="30"
-                            Source="/BarChip.Share;component/Icons/Icon.ico" />
-                    </Border>
+                        Source="/BarChip.Share;component/Icons/Icon.ico" />
                     <TextBlock
                         Grid.Column="1"
                         Margin="14,0,0,0"
@@ -119,7 +113,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <TextBlock
+            <TextBlock HorizontalAlignment="Right"
                 Margin="0,18,0,0"
                 TextWrapping="Wrap"
                 Text="{Binding Info.CopyRight, Mode=OneWay}"

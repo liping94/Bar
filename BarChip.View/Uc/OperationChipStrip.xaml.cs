@@ -49,6 +49,17 @@ public partial class OperationChipStrip : UserControl
         nameof(ColorService), typeof(OperationChipColorService), typeof(OperationChipStrip),
         new PropertyMetadata(OperationChipColorService.Shared, ColorServiceChanged));
 
+    public static readonly DependencyProperty ChipClickCommandProperty = DependencyProperty.Register(
+        nameof(ChipClickCommand), typeof(ICommand), typeof(OperationChipStrip),
+        new PropertyMetadata(null));
+
+    /// <summary>用户点击或翻选 Chip 时触发的命令（即使重复点击当前已选 Chip 也会触发）。</summary>
+    public ICommand? ChipClickCommand
+    {
+        get => (ICommand?)GetValue(ChipClickCommandProperty);
+        set => SetValue(ChipClickCommandProperty, value);
+    }
+
     /// <summary>显示偏好服务可替换，临时验证无需访问真实用户配色。</summary>
     public OperationChipColorService ColorService
     {
@@ -243,6 +254,7 @@ public partial class OperationChipStrip : UserControl
     {
         // SetCurrentValue 保留调用方的双向绑定，选中规则继续由上层 SelectedChip 处理。
         SetCurrentValue(SelectedChipProperty, chip);
+        if (ChipClickCommand?.CanExecute(chip) == true) ChipClickCommand.Execute(chip);
         if (closePicker) ClosePicker();
     }
 

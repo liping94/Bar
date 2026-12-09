@@ -102,7 +102,7 @@ flowchart LR
 | 设备连接和使用锁 | 硬件运行时，不放入 JSON 配置 |
 | 运行日志、节点状态、曲线视口 | 当前运行或控件实例 |
 | 用户、角色和权限 | LiteDB 权限库 |
-| 测量结果持久化 | `ProductionResultStore` 保存 `BarTestRuns` 和 `TestResult`，后者每颗 Chip 每个工位分别提交 |
-| 原始曲线 | `OperationRunData` 保存当前 Chip 的曲线，View 消费运行快照，图片按业务流程或界面导出 |
+| 测量结果持久化 | `ProductionResultStore` 保存 `BarTestRuns` 和 `TestResult`（含 `GradeDetails` 结构化分档明细），后者每颗 Chip 每个工位分别提交，并支持按保留天数分批清理过期记录 |
+| 原始曲线 | `OperationRunData` 保存当前 Chip 的曲线，生产页 `OperationRoundCurveStore` 在内存中保留当轮各 Bar/Chip 曲线供点击芯片回看，新一轮开始时按作用域清理；图片按业务流程或界面导出 |
 
 配置复制时重建稳定身份并重映射引用，编辑草稿与运行快照分离。工位测试条件通过 `IConditionValidatable` 与 `StationTestSettings.ValidateConditions()` 统一校验；对象复制使用显式 `Clone`/`CopyFrom` 与 `DataSnapshot`。新增能力应进入对应模块，避免把图表渲染、协议访问或数据库连接逻辑直接写进页面。

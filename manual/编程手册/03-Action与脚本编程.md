@@ -517,7 +517,7 @@ var earlier = run.SaveChartImage(earlierPath, chartName: "Liv曲线",
 | `builtin.osa` | 原生演示，按 `ActionTimes × osa` 点产生 `intensity` 和 `OsaPoints`。中心波长属性已声明，当前原生模拟曲线的峰位由模拟器及点顺序决定。见 [OsaScanAction](../../BarChip.Flow/Actions/OsaScanAction.cs)。 |
 | `builtin.irvr` | 原生演示，以模拟序列流式追加 `reverseCurrent`。真实 IR/VR 扫描需消费对应条件。见 [IrVrAction](../../BarChip.Flow/Actions/IrVrAction.cs)。 |
 | `builtin.wavelength-difference` | 后置动作，按规则的两个点 GUID 取最后写入的中心波长相减，缺测结果保留为 `null`。见 [WavelengthDifferenceAction](../../BarChip.Flow/Actions/WavelengthDifferenceAction.cs)。 |
-| `builtin.grade` | 显式执行数据合格判定与分档，生产逐颗收尾也会执行自动评价。见 [GradeChargeAction](../../BarChip.Flow/Actions/GradeChargeAction.cs)。 |
+| `builtin.grade` | 显式执行数据合格判定与分档。生产逐颗收尾只自动计算分档，OK/NG 由流程写入或通过此节点显式评价。见 [GradeChargeAction](../../BarChip.Flow/Actions/GradeChargeAction.cs)。 |
 | `builtin.wait-signal`、`builtin.publish-signal` | 工位协作的等待和发送动作。 |
 | `builtin.csv-export` | 记录流程实际经过的导出请求，正常完成 Bar 后导出聚合报告。见 [CsvExportAction](../../BarChip.Flow/Actions/CsvExportAction.cs)。 |
 | `builtin.upload.mes` | MES 演示占位。见 [UploadMesAction](../../BarChip.Flow/Actions/UploadMesAction.cs)。 |

@@ -10,6 +10,7 @@ internal sealed class BorrowedCommunication(ICommunication inner) : ICommunicati
     public bool IsConnected => !_retired && inner.IsConnected;
     public int DefaultTimeout => inner.DefaultTimeout;
     public object SyncRoot => inner.SyncRoot;
+    public bool SupportsClear => !_retired && inner.SupportsClear;
     public event EventHandler<CommunicationStateChanged>? StateChanged
     {
         add => inner.StateChanged += value;
@@ -31,4 +32,5 @@ internal sealed class BorrowedCommunication(ICommunication inner) : ICommunicati
     public CommunicationReadResult Read(byte[] buffer, int offset, int count, int timeoutMilliseconds, byte? textTerminator = null)
     { Check(); return inner.Read(buffer, offset, count, timeoutMilliseconds, textTerminator); }
     public void Fault(Exception error) { Check(); inner.Fault(error); }
+    public void Clear(int timeoutMilliseconds) { Check(); inner.Clear(timeoutMilliseconds); }
 }

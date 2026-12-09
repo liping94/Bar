@@ -4,7 +4,7 @@
     "Connections": {
       "LocalSqlite": {
         "Provider": "SQLite",
-        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords-v2.db",
+        "ConnectionString": "Data Source=%LOCALAPPDATA%\\Pss\\Storage\\ProductionRecords-v3.db",
         "CommandTimeoutSeconds": 30
       }
     }

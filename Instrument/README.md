@@ -1,6 +1,8 @@
 # Instrument
 
-通用 TCP/COM 通信与 `InstrumentBase` 位于 [BarChip.Hardware.Core](../BarChip.Hardware.Core/README.md) 的 `BarChip.Hardware.Core.Implements` 命名空间，`ICommunication` 与通用连接配置位于 `BarChip.Hardware.Core.Interfaces`。生产 Action 通过[工位设备租约](../PROJECT_GUIDE.md#122-从工位取得真实仪表)取得 `ISourceMeter`，再调用本页说明的通道接口。
+> 本文档为简要概述；完整的类库架构、全部属性与形参字典、通道能力接口、扩展方法详解、安全关断机制及 9 个实战接入案例，请查阅 **[源表与万用表编程手册](源表与万用表编程手册.md)**。
+
+通用 TCP/COM 通信与 `InstrumentBase` 位于 [BarChip.Hardware.Core](../BarChip.Hardware.Core/README.md) 的 `BarChip.Hardware.Core.Implements` 命名空间，`ICommunication` 与通用连接配置位于 `BarChip.Hardware.Core.Interfaces`；GPIB / VXI-11 所需的 `VisaOption` 位于独立扩展库 [BarChip.Hardware.Visa](../BarChip.Hardware.Visa/README.md)。生产 Action 通过[工位设备租约](../PROJECT_GUIDE.md#122-从工位取得真实仪表)取得 `ISourceMeter`，也可使用 `SourceMeterFactory` / `DigitalMultimeterFactory` 独立创建调用。
 
 仪器类库提供原始命令、源表通道、TSP 脚本和数字万用表测量。直接创建的仪器拥有连接；应用中的硬件运行时拥有连接，驱动只借用。驱动构造函数只保存配置和建立通道，不打开端口、不发送指令。
 
@@ -10,7 +12,7 @@
 | --- | --- | --- |
 | `LanOption` | `IpAddress`、`Port` | TCP |
 | `SerialOption` | `PortName`、`BaudRate`、`DataBits`、`Parity`、`StopBits`、`Handshake` | Windows COM |
-| `VisaOption` | `ResourceName` | VISA |
+| `VisaOption` | `ResourceName` | VISA（位于 [BarChip.Hardware.Visa](../BarChip.Hardware.Visa/README.md)） |
 
 `Timeout` 默认 3000 ms，作为每次完整交换的默认预算；`ConnectTimeout` 单独控制连接超时，未设置时沿用 `Timeout`。配置类型决定接口，VISA 按完整资源名识别接口。
 
@@ -67,22 +69,28 @@ source.Open();
 
 SM13041、SM13042 和 SM13043 均可通过 `Channel(1)` 到 `Channel(4)` 取得物理通道身份。普赛斯公布的系列能力包括独立四路、脉冲源测、100 µs 最小输出脉宽、四象限、SCPI 与同步触发。三个型号的最大脉冲电流分别为 500 mA、1 A 和 5 A，具体工作区间取决于型号、量程及负载。各通道目前只公开身份，型号地址、输出保护、测量、缓冲区和触发指令以厂家编程手册为准。握有手册时，可用现有 `Execute` / `Query` 调试协议。参见[普赛斯 SM1304X 产品规格](https://www.whprecise.com/guang_ejcate_list/1128736670121054208-6-6.html)。
 
-### VISA
+### VISA（GPIB / VXI-11 / USB-TMC）
 
 ```csharp
+using BarChip.Hardware.Visa;
 using Instrument.Implements;
-using Instrument.Interfaces;
 
-using var source = new Keithley2602B(new VisaOption
-{
-    ResourceName = "GPIB0::1::INSTR",
-    Timeout = 3000
-});
-source.Open();
-var identity = source.Query("*IDN?");
+// GPIB 示例
+using var gpibSource = new Keithley2602B(VisaOption.FromGpib(address: 26));
+gpibSource.Open();
+
+// USB-TMC 示例（Keithley 2600B 后面板 USB-B 接口）
+using var usbSource = new Keithley2602B(VisaOption.FromUsb("0x05E6", "0x2602", "1234567"));
+usbSource.Open();
+await usbSource.InitializeAsync(); // Keithley2600BSourceMeterBase 会自动下发 localnode.prompts = 0
+
+// 扫描在线 USB-TMC 设备
+var onlineUsb = VisaResourceDiscovery.FindUsbTmcResources();
 ```
 
-ASRL INSTR 对应 Serial，TCPIP SOCKET 对应 TCP，GPIB INSTR 对应 GPIB，TCPIP INSTR 对应 VXI-11。需要设置 COM 波特率时直接使用 `SerialOption`。VISA 需要机器上安装对应运行环境。
+ASRL INSTR 对应 Serial，TCPIP SOCKET 对应 TCP，GPIB INSTR 对应 GPIB，TCPIP INSTR 对应 VXI-11，USB INSTR 对应 USB-TMC。需要设置 COM 波特率时直接使用 `SerialOption`。VISA 需要机器上安装对应运行环境（如 NI-VISA 或 Keysight IO Libraries）。
+- Keithley 2600B 系列通过 `SourceMeterFactory.CreateTcp(..., port: 5025)` 创建 TCP 连接时，会自动启用 **5030 Dead Socket Termination（DST）** 端口；若主端口因历史会话异常断连而被占用，底层会先向 5030 端口发起一次短连接触发仪器释放僵死 Socket 后再重试。
+- 通过 VISA 连接时，`SupportsDeviceClear` 为 `true`，可调用 `ClearDeviceAsync()` 执行硬件带外清除（`viClear`）并清空本机残留接收缓冲。
 
 ## 原始命令与通信边界
 
@@ -128,26 +136,16 @@ return Transaction(() =>
 
 ```csharp
 using BarChip.Hardware.Core.Interfaces;
-using Instrument.Implements;
+using Instrument;
 using Instrument.Interfaces;
 using Instrument.Models;
 
-using var smu = new Keithley2602B(new LanOption
-{
-    IpAddress = "192.168.1.10",
-    Port = 2025
-});
-smu.Open();
-var channel = smu.ChannelA;
-channel.EnableOutput(0.001, new SmuSourceSettings(SourceMode.Current, 5)); // 1 mA，限压 5 V
-try
-{
-    Console.WriteLine(channel.Measure().VoltageVolts);
-}
-finally
-{
-    channel.DisableOutput();
-}
+await using var smu = SourceMeterFactory.CreateTcp(SourceMeterModel.Keithley2602B, "192.168.1.10", 5025);
+await smu.OpenAsync();
+var channel = smu.Channel(1);
+// 安全直流测量：恒流 1 mA（限压 5 V）测电压后自动确认关断输出
+var reading = await channel.MeasureVoltageAtCurrentAsync(0.001, 5.0);
+Console.WriteLine(reading.VoltageVolts);
 ```
 
 - `SmuSourceSettings` 保存源模式、保护限值和可选源量程。电流源用 A 设值、V 限压，电压源用 V 设值、A 限流。`SmuMeasurementSettings` 保存测量量程、NPLC 和 `TimeSpan` 采样延时。`SmuReading` 直接返回有符号的 A/V。
@@ -232,12 +230,12 @@ using BarChip.Hardware.Core.Metadata;
 namespace Instrument.Implements;
 
 [HardwareModel("keithley.2602b", "Keithley 2602B", PhysicalChannelCount = 2,
-    SupportedConnectionModes = new[]
-    {
+    SupportedConnectionModes =
+    [
         InstrumentConnectionMode.Tcp, InstrumentConnectionMode.Serial,
-        InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11
-    })]
-public sealed class Keithley2602B : SourceMeter
+        InstrumentConnectionMode.Gpib, InstrumentConnectionMode.Vxi11, InstrumentConnectionMode.UsbTmc
+    ])]
+public sealed class Keithley2602B : Keithley2600BSourceMeterBase
 {
     public Keithley2602B(InstrumentOption options) : base(options)
     {

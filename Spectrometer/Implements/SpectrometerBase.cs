@@ -5,27 +5,70 @@ using Spectrometer.Models;
 
 namespace Spectrometer.Implements;
 
-/// <summary>统一光谱采集事务、初始化和波长扫描等待。型号协议由具体驱动实现。</summary>
+/// <summary>统一光谱采集事务、初始化、波长扫描等待及重连生命周期。型号协议由具体驱动实现。</summary>
 /// <remarks>基类管理会话锁、初始化和轮询。型号驱动在会话事务内执行设备命令，参数校验在进入事务前完成。</remarks>
 public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
 {
     private string? _identity;
+    private TimeSpan _sweepPollInterval = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>按连接配置构造光谱仪驱动。调用方通过 Open 打开连接。</summary>
+    /// <summary>按连接配置构造光谱仪驱动。调用方通过 Open 或 OpenAsync 打开连接。</summary>
     /// <param name="options">仪器连接方式及对应的地址参数。</param>
     protected SpectrometerBase(InstrumentOption options) : base(options)
         => ConnectionMode = options.ConnectionMode;
 
-    /// <summary>当前驱动配置的连接方式，供型号驱动选择握手和命令终止符。</summary>
-    protected InstrumentConnectionMode ConnectionMode { get; }
+    /// <inheritdoc />
+    public InstrumentConnectionMode ConnectionMode { get; }
+
+    /// <inheritdoc />
+    public abstract SpectrometerCapabilities Capabilities { get; }
+
     /// <inheritdoc />
     public string? Identity => IsConnected ? Volatile.Read(ref _identity) : null;
+
     /// <summary>由身份响应提取并核对后的型号，供系列驱动选择协议差异。</summary>
     protected string ModelName { get; private set; } = "";
 
     /// <inheritdoc />
+    public TimeSpan SweepPollInterval
+    {
+        get => _sweepPollInterval;
+        set
+        {
+            if (value <= TimeSpan.Zero || value > TimeSpan.FromSeconds(10))
+                throw new ArgumentOutOfRangeException(nameof(value), "扫描轮询间隔必须大于 0 且不超过 10 秒。");
+            _sweepPollInterval = value;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task OpenAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Open, cancellationToken);
+
+    /// <inheritdoc />
+    public Task CloseAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Close, cancellationToken);
+
+    /// <inheritdoc />
+    public Task ReconnectAsync(CancellationToken cancellationToken = default)
+        => Task.Run(Reconnect, cancellationToken);
+
+    /// <inheritdoc />
     public Task InitializeAsync(CommandOptions? options = null)
         => InSessionAsync(() => 0, options);
+
+    /// <inheritdoc />
+    public Task ResetAsync(CommandOptions? options = null)
+        => InSessionAsync(() =>
+        {
+            Execute("*RST");
+            InitializeProtocolCore();
+            return 0;
+        }, options);
+
+    /// <inheritdoc />
+    public Task ClearStatusAsync(CommandOptions? options = null)
+        => InSessionAsync(() => { Execute("*CLS"); return 0; }, options);
 
     /// <inheritdoc />
     public Task ConfigureAsync(SpectrumSweepSettings settings, CommandOptions? options = null)
@@ -39,10 +82,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
     {
         ValidateSettings(settings);
         // 从进入事务开始计时，等待会话锁、初始化、配置、扫描与读回共用一个超时预算。
-        var sweepOptions = (options ?? new CommandOptions()) with
-        {
-            Timeout = options?.Timeout ?? TimeSpan.FromSeconds(60)
-        };
+        var sweepOptions = WithDefaultSweepTimeout(options);
         return InSessionAsync(() =>
         {
             ConfigureCore(settings);
@@ -50,13 +90,7 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
             try
             {
                 StartSweepCore();
-                // 各型号报告扫描完成的方式不同。重新查询前最多等 100 ms，取消可提前唤醒等待。
-                while (!IsSweepCompleteCore())
-                {
-                    CheckOperation();
-                    if (sweepOptions.CancellationToken.WaitHandle.WaitOne(100))
-                        sweepOptions.CancellationToken.ThrowIfCancellationRequested();
-                }
+                WaitForSweepCompleteCore(sweepOptions);
                 sweepCompleted = true;
                 // 轨迹和分析在同一把会话锁下读取，确保使用本次扫描的 A 轨迹。
                 var trace = ReadSpectrumCore();
@@ -70,6 +104,25 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
                 if (Communication.IsConnected) Communication.Fault(error);
                 throw;
             }
+        }, sweepOptions);
+    }
+
+    /// <inheritdoc />
+    public Task StartSweepAsync(CommandOptions? options = null)
+        => InSessionAsync(() => { StartSweepCore(); return 0; }, options);
+
+    /// <inheritdoc />
+    public Task<bool> IsSweepCompleteAsync(CommandOptions? options = null)
+        => InSessionAsync(IsSweepCompleteCore, options);
+
+    /// <inheritdoc />
+    public Task WaitForSweepCompleteAsync(CommandOptions? options = null)
+    {
+        var sweepOptions = WithDefaultSweepTimeout(options);
+        return InSessionAsync(() =>
+        {
+            WaitForSweepCompleteCore(sweepOptions);
+            return 0;
         }, sweepOptions);
     }
 
@@ -88,6 +141,34 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
             ConfigureAnalysisCore(settings);
             return ReadAnalysisCore(settings);
         }, options);
+    }
+
+    private static CommandOptions WithDefaultSweepTimeout(CommandOptions? options)
+        => (options ?? new CommandOptions()) with
+        {
+            Timeout = options?.Timeout ?? TimeSpan.FromSeconds(60)
+        };
+
+    private void WaitForSweepCompleteCore(CommandOptions sweepOptions)
+    {
+        var sweepCompleted = false;
+        try
+        {
+            var interval = SweepPollInterval;
+            // 各型号报告扫描完成的方式不同。重新查询前按轮询间隔等待，取消可提前唤醒等待。
+            while (!IsSweepCompleteCore())
+            {
+                CheckOperation();
+                if (sweepOptions.CancellationToken.WaitHandle.WaitOne(interval))
+                    sweepOptions.CancellationToken.ThrowIfCancellationRequested();
+            }
+            sweepCompleted = true;
+        }
+        catch (OperationCanceledException error) when (!sweepCompleted)
+        {
+            if (Communication.IsConnected) Communication.Fault(error);
+            throw;
+        }
     }
 
     /// <summary>在线程池执行同步设备 I/O，并让初始化和本次操作共用同一个会话事务。</summary>
@@ -145,6 +226,20 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
         }
     }
 
+    /// <summary>重建底层连接并清除设备身份，使重连后的首次操作重新完成握手与格式初始化。</summary>
+    public override void Reconnect()
+    {
+        lock (SessionSync)
+        {
+            try { base.Reconnect(); }
+            finally
+            {
+                _identity = null;
+                ModelName = "";
+            }
+        }
+    }
+
     /// <summary>释放连接资源并清除本会话缓存的设备身份。</summary>
     public override void Dispose()
     {
@@ -153,6 +248,14 @@ public abstract class SpectrometerBase : InstrumentBase, ISpectrometer
             try { base.Dispose(); }
             finally { _identity = null; ModelName = ""; }
         }
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        Dispose();
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>在读取设备身份前执行型号需要的会话握手。默认可以直接查询身份。</summary>

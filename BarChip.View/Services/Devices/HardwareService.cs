@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using BarChip.View.Models;
 using FileOperation;
-using Instrument.Interfaces;
+using BarChip.Hardware.Visa;
 using Microsoft.Win32;
 using Prism.Mvvm;
 using BarChip.Hardware;
@@ -46,7 +46,10 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
       {
          HardwareConnectionMode.Lan => new LanOption
          {
-            IpAddress = configuration.Lan.IpAddress.Trim(), Port = int.Parse(configuration.Lan.Port), Timeout = timeout
+            IpAddress = configuration.Lan.IpAddress.Trim(),
+            Port = int.Parse(configuration.Lan.Port),
+            Timeout = timeout,
+            DeadSocketTerminationPort = GetDeadSocketTerminationPort(configuration)
          },
          HardwareConnectionMode.Serial => new SerialOption
          {
@@ -65,9 +68,21 @@ public sealed class HardwareConnectionFactory : IHardwareConnectionFactory
             Timeout = timeout,
             ResourceName = $"TCPIP0::{configuration.Vxi.IpAddress.Trim()}::{configuration.Vxi.InstrumentName.Trim()}::INSTR"
          },
+         HardwareConnectionMode.UsbTmc => VisaOption.FromResource(configuration.UsbTmc.ResourceName.Trim(), timeout),
          _ => throw new NotSupportedException(Language.LangService.Instance.GetValue("UiUnsupportedConnectionType"))
       };
       return CommunicationFactory.Create(options);
+   }
+
+   private static int? GetDeadSocketTerminationPort(HardwareInfo configuration)
+   {
+      if (configuration.Kind != HardwareKind.SourceMeter || !int.TryParse(configuration.Lan.Port, out var port)
+          || port != Instrument.Implements.Keithley2600BSourceMeterBase.DefaultLanPort)
+         return null;
+      var descriptor = HardwareModelCatalog.BuiltIn.Find(configuration.ModelId, StationDeviceKinds.SourceMeter);
+      return descriptor is not null && typeof(Instrument.Implements.Keithley2600BSourceMeterBase).IsAssignableFrom(descriptor.DriverType)
+         ? Instrument.Implements.Keithley2600BSourceMeterBase.DefaultDeadSocketTerminationPort
+         : null;
    }
 }
 
@@ -297,14 +312,27 @@ public sealed class HardwareService : IDisposable
          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pss", "Storage", _storageKey);
       if (loaded is null && File.Exists(path))
          throw new InvalidDataException(Language.LangService.Instance.GetValue("UiCannotReadHardwareConfigurationCheckTheFileContentsThe"));
+      ValidateCatalog(loaded ?? new());
+      void Publish()
+      {
+         foreach (var info in loaded ?? new()) _devices.Add(info);
+         IsCatalogLoaded = true;
+         CatalogChanged?.Invoke(this, EventArgs.Empty);
+      }
+      if (_dispatcher.CheckAccess()) Publish(); else await _dispatcher.InvokeAsync(Publish);
+   }
+
+   /// <summary>加载和参数迁移共用校验，禁止导入启动时无法读取的设备目录。</summary>
+   internal static void ValidateCatalog(IEnumerable<HardwareInfo> devices)
+   {
       var ids = new HashSet<Guid>();
-      foreach (var info in loaded ?? new())
+      foreach (var info in devices)
       {
          if (info is null || info.Id == Guid.Empty || !ids.Add(info.Id))
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiHardwareConfigurationContainsEmptyEntriesEmptyIDsOrDuplicate"));
          if (!Enum.IsDefined(typeof(HardwareKind), info.Kind) || !Enum.IsDefined(typeof(HardwareConnectionMode), info.ConnectionMode))
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiHardwareConfigurationContainsAnUnknownDeviceOrConnectionType"));
-         if (info.Lan is null || info.Serial is null || info.Gpib is null || info.Vxi is null)
+         if (info.Lan is null || info.Serial is null || info.Gpib is null || info.Vxi is null || info.UsbTmc is null)
             throw new InvalidDataException(Language.LangService.Instance.GetValue("UiHardwareConnectionParametersAreMissingConfigureTheDeviceAgain"));
          if (info.Kind.UsesModelCatalog() && HardwareModelCatalog.BuiltIn.Find(info.ModelId, info.Kind.ToStationKind()) is null)
             throw new InvalidDataException(Language.LangService.Instance.Format("UiHardwareModelUnavailableForDevice", info.Name, info.ModelId));
@@ -314,13 +342,6 @@ public sealed class HardwareService : IDisposable
             if (error.Length > 0 || profile.ModelId != info.ModelId) throw new InvalidDataException(Language.LangService.Instance.Format("UiInvalidRangesForDevice01TheOriginalFile", info.Name, (error.Length > 0 ? error : Language.LangService.Instance.GetValue("UiModelMismatch"))));
          }
       }
-      void Publish()
-      {
-         foreach (var info in loaded ?? new()) _devices.Add(info);
-         IsCatalogLoaded = true;
-         CatalogChanged?.Invoke(this, EventArgs.Empty);
-      }
-      if (_dispatcher.CheckAccess()) Publish(); else await _dispatcher.InvokeAsync(Publish);
    }
 
    /// <summary>
@@ -591,6 +612,12 @@ public sealed class HardwareService : IDisposable
          .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray()
          ?? Array.Empty<string>();
    }
+
+   /// <summary>
+   /// 尝试扫描当前系统的 USB-TMC VISA 资源列表。
+   /// </summary>
+   public static bool TryGetUsbVisaResources(out IReadOnlyList<string> resources, out Exception? error)
+      => VisaResourceDiscovery.TryFindResources(out resources, out error, "USB?*::INSTR");
 
    /// <summary>
    /// 释放当前实例使用的资源。

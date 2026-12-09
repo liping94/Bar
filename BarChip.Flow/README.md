@@ -12,7 +12,7 @@
 
 总流程和工位流程使用 [IStationRuntimeSettings](Runtime/IStationRuntimeSettings.cs) 读取工位快照中的工位身份、设备绑定和温度条件。工位流程的 `IOperationStationSettings` 继承这个接口。
 
-第一次扩展可从[完整 Action 示例](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)开始，结合[运行参数接入](运行参数接入说明.md)、[工位协作与分支](工位协作与分支流程.md)和[生产运行与追溯](生产运行与追溯.md)阅读。
+第一次扩展可从[完整 Action 示例](../PROJECT_GUIDE.md#11-新增-action-并接入曲线)开始，结合[运行参数接入](运行参数接入说明.md)、[工位协作与分支](工位协作与分支流程.md)、[生产运行与追溯](生产运行与追溯.md)以及[Action 与外部获取设备及系统参数全指南](../manual/编程手册/10-Action与外部获取设备及系统参数全指南.md)阅读。`Actions/` 目录下 10 个预置业务 Action 均已提供系统参数读取与设备绑定（含未配置举例）的试运行示例。
 
 ## 编辑入口
 

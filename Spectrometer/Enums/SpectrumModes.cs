@@ -1,5 +1,18 @@
 namespace Spectrometer.Enums;
 
+/// <summary>SDK 内置支持的光谱仪系列型号。</summary>
+public enum SpectrometerModel
+{
+    /// <summary>Yokogawa AQ6360 / AQ6370 / B / C / D / E 系列光谱仪。</summary>
+    Aq6370,
+    /// <summary>CY6362D 光谱仪。</summary>
+    Cy6362D,
+    /// <summary>德力 AE8X / AE8500 / AE8600 系列光谱仪。</summary>
+    Ae8600,
+    /// <summary>Anritsu MS9740 / A / B 系列光谱仪。</summary>
+    Ms9740
+}
+
 /// <summary>光谱仪对轨迹执行的激光器光谱分析模式。</summary>
 public enum SpectrumAnalysisMode
 {

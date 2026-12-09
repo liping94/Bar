@@ -210,7 +210,7 @@ public sealed class HardwareItemViewModel : Share.Localization.LocalizedBindable
    /// <param name="info">描述信息。</param>
    /// <returns>需要观察修改的设备设置对象集合。</returns>
    private static IEnumerable<HardwareSettings> Settings(HardwareInfo info) =>
-      new HardwareSettings[] { info, info.Lan, info.Serial, info.Gpib, info.Vxi };
+      new HardwareSettings[] { info, info.Lan, info.Serial, info.Gpib, info.Vxi, info.UsbTmc };
    /// <summary>
    /// 标记当前草稿已修改并刷新预览和命令状态。
    /// </summary>

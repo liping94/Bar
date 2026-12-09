@@ -11,7 +11,7 @@ using Prism.Mvvm;
 namespace BarChip.View.Models;
 
 public enum HardwareKind { SourceMeter = 0, Spectrometer = 1, MotionController = 2, OpticalSwitch = 3, ElectricalSwitch = 4, DigitalMultimeter = 5 }
-public enum HardwareConnectionMode { Lan, Serial, Gpib, Vxi11 }
+public enum HardwareConnectionMode { Lan, Serial, Gpib, Vxi11, UsbTmc }
 public enum HardwareConnectionStatus { Disconnected, Connecting, Connected, Disconnecting, Failed, Reconnecting }
 
 /// <summary>
@@ -71,6 +71,10 @@ public class HardwareInfo : HardwareSettings
    /// VXI 连接配置。
    /// </summary>
    public VxiHardwareSettings Vxi { get; set; } = new();
+   /// <summary>
+   /// USB-TMC VISA 连接配置。
+   /// </summary>
+   public UsbTmcHardwareSettings UsbTmc { get; set; } = new();
    /// <summary>DMM7512 第二模块地址。两个模块共享连接类型、端口或 VISA 资源名及超时设置。</summary>
    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
    public string? Dmm7512Module2IpAddress { get; set => SetProperty(ref field, value); }
@@ -99,6 +103,7 @@ public class HardwareInfo : HardwareSettings
       HardwareConnectionMode.Serial => Serial,
       HardwareConnectionMode.Gpib => Gpib,
       HardwareConnectionMode.Vxi11 => Vxi,
+      HardwareConnectionMode.UsbTmc => UsbTmc,
       _ => Lan
    };
 
@@ -115,6 +120,7 @@ public class HardwareInfo : HardwareSettings
       HardwareConnectionMode.Serial => $"{Serial.PortName} · {Serial.BaudRate} bps",
       HardwareConnectionMode.Gpib => $"GPIB{Gpib.Board}::{Gpib.Address}::INSTR",
       HardwareConnectionMode.Vxi11 => $"TCPIP0::{Vxi.IpAddress}::{Vxi.InstrumentName}::INSTR",
+      HardwareConnectionMode.UsbTmc => UsbTmc.ResourceName,
       _ => $"{Lan.IpAddress}:{Lan.Port}"
    };
 
@@ -395,6 +401,41 @@ public class VxiHardwareSettings : HardwareSettings
          => Language.LangService.Instance.GetValue("UiEnterAValidInstrumentNameEGInst0"),
       _ => ""
    };
+}
+
+public class UsbTmcHardwareSettings : HardwareSettings
+{
+   /// <summary>
+   /// VISA USB-TMC 资源名（例如 USB0::0x05E6::0x2601::1234567::INSTR）。
+   /// </summary>
+   public string ResourceName { get; set => SetProperty(ref field, value); } = "";
+
+   /// <summary>
+   /// 检查配置的内容和引用是否有效。
+   /// </summary>
+   /// <returns>首个无效配置的说明；通过验证时为空文本。</returns>
+   public override string Validate() => this[nameof(ResourceName)];
+
+   /// <summary>
+   /// 获取当前配置的验证错误。
+   /// </summary>
+   /// <param name="property">属性元数据。</param>
+   /// <returns>当前配置的验证错误。</returns>
+   protected override string GetError(string property)
+   {
+      if (property != nameof(ResourceName)) return "";
+      try
+      {
+         return BarChip.Hardware.Core.Metadata.InstrumentConnectionCapabilities.GetVisaConnectionMode(ResourceName)
+            == BarChip.Hardware.Core.Interfaces.InstrumentConnectionMode.UsbTmc
+            ? ""
+            : Language.LangService.Instance.GetValue("UiEnterAValidUsbTmcResource");
+      }
+      catch (ArgumentException)
+      {
+         return Language.LangService.Instance.GetValue("UiEnterAValidUsbTmcResource");
+      }
+   }
 }
 
 /// <summary>
