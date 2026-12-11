@@ -16,7 +16,7 @@ public sealed class OperationBarViewModel(int slot, int chipCount, string box, (
    /// <summary>
    /// 稳定标识。
    /// </summary>
-   public Guid Id { get; } = Guid.NewGuid();
+   public Guid Id { get; init; } = Guid.NewGuid();
    public Guid CurrentRunId { get; internal set; }
    /// <summary>
    /// 料盒配置。

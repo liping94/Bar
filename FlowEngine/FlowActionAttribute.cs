@@ -59,6 +59,20 @@ public sealed class FlowActionAttribute(string id, string name) : Attribute
 
     /// <summary>每个流程节点仅采集一次，忽略 ActionTimes 重复扫描次数。</summary>
     public bool SingleScanOnly { get; set; }
+
+    /// <summary>声明该动作在首页手动调试中的默认执行策略。</summary>
+    public ManualDebugBehavior ManualDebugBehavior { get; set; } = ManualDebugBehavior.Selectable;
+}
+
+/// <summary>首页手动调试对流程动作的默认处理策略。</summary>
+public enum ManualDebugBehavior
+{
+    /// <summary>允许在首页按本次调试需要选择是否执行。</summary>
+    Selectable,
+    /// <summary>手动调试时始终执行，不显示为可选测项。</summary>
+    AlwaysRun,
+    /// <summary>手动调试时自动跳过。</summary>
+    Skip
 }
 
 /// <summary>

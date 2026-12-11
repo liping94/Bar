@@ -3,7 +3,7 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "等待信号", Display = "声明本工位的信号名称。每次等待领取一次许可，0 毫秒表示无限等待。", Icon = "Wait")]
+[FlowAction(Id, "等待信号", Display = "声明本工位的信号名称。每次等待领取一次许可，0 毫秒表示无限等待。", Icon = "Wait", ManualDebugBehavior = ManualDebugBehavior.Skip)]
 public sealed class WaitSignalAction : IFlowAction
 {
     public const string Id = "builtin.wait-signal";

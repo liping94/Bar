@@ -10,7 +10,7 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
     private readonly Action _edited;
     private readonly Action<QualificationRule> _remove;
     private bool _writing;
-    private string _min, _max;
+    private string _min, _max, _identifier;
     /// <summary>
     /// 型号或编辑模型。
     /// </summary>
@@ -33,7 +33,7 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
     public QualificationRuleEditorViewModel(QualificationRule model, IReadOnlyList<GradeNodeViewModel> availableMetrics, Action edited, Action<QualificationRule> remove)
     {
         Model = model; AvailableMetrics = availableMetrics; _edited = edited; _remove = remove;
-        _min = Format(model.Min); _max = Format(model.Max);
+        _min = Format(model.Min); _max = Format(model.Max); _identifier = model.Identifier ?? "";
         RemoveCommand = new(() => _remove(Model)); Model.PropertyChanged += OnChanged;
     }
     /// <summary>
@@ -51,7 +51,7 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
             // 下拉来源移除时 WPF 回写 null，必须保留目标及范围以便重新启用恢复。
             if (value?.Definition is null || !AvailableMetrics.Contains(value) || value.Definition.Target == Model.Target) return;
             _writing = true;
-            try { Model.Target = value.Definition.Target; Model.Min = Model.Max = null; _min = _max = ""; }
+            try { Model.Target = value.Definition.Target; Model.Min = Model.Max = null; Model.Identifier = null; _min = _max = _identifier = ""; }
             finally { _writing = false; }
             Refresh(); _edited();
         }
@@ -64,6 +64,25 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
     /// 上限值。
     /// </summary>
     public string Max { get => _max; set { if (SetProperty(ref _max, value)) Write(); } }
+    /// <summary>
+    /// 该判断项的自定义标识；留空时默认使用当前指标默认标识。
+    /// </summary>
+    public string Identifier
+    {
+        get => _identifier;
+        set
+        {
+            if (!SetProperty(ref _identifier, value)) return;
+            _writing = true;
+            try { Model.Identifier = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
+            finally { _writing = false; }
+            _edited();
+        }
+    }
+    /// <summary>
+    /// 当前选中指标的默认标识。
+    /// </summary>
+    public string DefaultIdentifier => SelectedMetric?.DefaultIdentifier ?? "";
     /// <summary>
     /// 是否允许修改档位。
     /// </summary>
@@ -117,6 +136,7 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
     {
         if (_writing) return;
         if (e.PropertyName is nameof(Model.Min) or nameof(Model.Max)) { _min = Format(Model.Min); _max = Format(Model.Max); }
+        else if (e.PropertyName == nameof(Model.Identifier)) { _identifier = Model.Identifier ?? ""; }
         Refresh(); _edited();
     }
     /// <summary>
@@ -124,7 +144,7 @@ public sealed class QualificationRuleEditorViewModel : Share.Localization.Locali
     /// </summary>
     public void Refresh()
     {
-        foreach (var name in new[] { nameof(IsEnabled), nameof(SelectedMetric), nameof(Min), nameof(Max), nameof(CanEditRange),
+        foreach (var name in new[] { nameof(IsEnabled), nameof(SelectedMetric), nameof(Min), nameof(Max), nameof(Identifier), nameof(DefaultIdentifier), nameof(CanEditRange),
             nameof(HasMissingSelection), nameof(IsInvalidRange), nameof(SelectionHint), nameof(RangeHint) }) RaisePropertyChanged(name);
     }
     /// <summary>

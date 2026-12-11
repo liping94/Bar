@@ -76,7 +76,7 @@ public class CustomConditionItem : ConditionBaseItem
    /// <summary>
    /// 当前值。
    /// </summary>
-   [DataField("Value", "CsvWorkspaceFixedCurrent", Unit = CurrentUnit)]
+   [DataField("CsvWorkspaceFixedCurrent", CurrentUnit)]
    public double Value { get => _value; set => Set(ref _value, value); }
 }
 

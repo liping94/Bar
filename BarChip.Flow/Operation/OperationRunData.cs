@@ -4,6 +4,11 @@ using System.Text.RegularExpressions;
 
 namespace BarChip.Flow.Operation;
 
+public enum ManualTestMode { WholeBar, SingleChip }
+
+public sealed record ManualTestRequest(string BarNo, Guid BarId, ManualTestMode Mode, int ChipNumber,
+   BarChip.Flow.Runtime.FlowExecutionFilter ExecutionFilter);
+
 /// <summary>
 /// 测试数据与公共曲线配置共用的稳定数据键；显示名称可以单独修改。
 /// </summary>
@@ -99,7 +104,7 @@ public sealed record OperationChipMeasurement(ResultItem Result,
 /// <param name="slotNumber">料盒槽位号。</param>
 /// <param name="chipCount">芯片数量。</param>
 public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barId, string barName, int slotNumber,
-   int chipCount)
+   int chipCount, IReadOnlyList<int>? chipNumbers = null, bool evaluateAutomaticGrades = true)
 {
    internal OperationStationPlan StationPlan { get; } = stationPlan ?? throw new ArgumentNullException(nameof(stationPlan));
    public Guid TestRunId { get; init; } = Guid.NewGuid();
@@ -193,6 +198,10 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    /// 芯片数量。
    /// </summary>
    public int ChipCount { get; } = chipCount;
+   /// <summary>本轮实际执行的 Chip 编号；手动单颗模式只包含目标编号。</summary>
+   public IReadOnlyList<int> ChipNumbers { get; } = chipNumbers?.ToArray() ?? Enumerable.Range(1, chipCount).ToArray();
+   /// <summary>是否在 Chip 完成后自动执行参数分档汇总。</summary>
+   public bool EvaluateAutomaticGrades { get; } = evaluateAutomaticGrades;
    /// <summary>
    /// 本次运行的全部测量点计划。
    /// </summary>

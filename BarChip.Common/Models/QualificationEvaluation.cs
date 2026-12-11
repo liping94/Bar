@@ -13,13 +13,14 @@ public enum QualificationStatus { Passed, Failed, InvalidResult, NotConfigured }
 /// <param name="RuleNumber">规则序号。</param>
 /// <param name="Target">规则作用的目标。</param>
 /// <param name="DisplayName">显示名称。</param>
+/// <param name="Identifier">判断项标识。</param>
 /// <param name="Min">下限值。</param>
 /// <param name="Max">上限值。</param>
 /// <param name="Value">当前值。</param>
 /// <param name="Status">状态说明。</param>
 /// <param name="Message">提示或日志消息。</param>
 public sealed record QualificationMatchResult(int RuleNumber,
-    GradeMetricTarget Target, string DisplayName, double Min, double Max,
+    GradeMetricTarget Target, string DisplayName, string Identifier, double Min, double Max,
     double? Value, QualificationStatus Status, string Message);
 
 /// <summary>
@@ -78,6 +79,10 @@ public sealed class QualificationRuleDefinition
     /// </summary>
     public string DisplayName { get; }
     /// <summary>
+    /// 获取该规则的标识；未自定义时回退到指标默认标识。
+    /// </summary>
+    public string Identifier { get; }
+    /// <summary>
     /// 获取合格范围下限，包含该边界。
     /// </summary>
     public double Min { get; }
@@ -93,15 +98,21 @@ public sealed class QualificationRuleDefinition
     /// <param name="displayName">用于判定明细的属性显示名称。</param>
     /// <param name="min">有限数值下限，不得大于 <paramref name="max" />。</param>
     /// <param name="max">有限数值上限；允许与 <paramref name="min" /> 相等。</param>
+    /// <param name="identifier">可选的自定义条件标识；空白时自动回退到指标默认标识。</param>
     public QualificationRuleDefinition(int ruleNumber, GradeMetricTarget target,
-        string displayName, double min, double max)
+        string displayName, double min, double max, string? identifier = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (ruleNumber < 1) throw new ArgumentOutOfRangeException(nameof(ruleNumber));
         if (!double.IsFinite(min) || !double.IsFinite(max) || min > max)
             throw new ArgumentException("合格范围必须为有限数值，并满足 Min ≤ Max。");
-        ResultMetadata.ValidateTarget(target);
-        RuleNumber = ruleNumber; Target = target; DisplayName = displayName; Min = min; Max = max;
+        var field = ResultMetadata.ResolveRuleField(target);
+        RuleNumber = ruleNumber;
+        Target = target;
+        DisplayName = displayName;
+        Identifier = string.IsNullOrWhiteSpace(identifier) ? field.DefaultHeader : identifier.Trim();
+        Min = min;
+        Max = max;
     }
     /// <summary>
     /// 读取目标属性值，并按包含上下限的闭区间判断其合格性。
@@ -112,9 +123,9 @@ public sealed class QualificationRuleDefinition
     {
         ArgumentNullException.ThrowIfNull(result);
         if (!ResultMetadata.TryRead(result, Target, out var value, out var error))
-            return new(RuleNumber, Target, DisplayName, Min, Max, null, QualificationStatus.InvalidResult, error);
+            return new(RuleNumber, Target, DisplayName, Identifier, Min, Max, null, QualificationStatus.InvalidResult, error);
         var passed = value >= Min && value <= Max;
-        return new(RuleNumber, Target, DisplayName, Min, Max, value,
+        return new(RuleNumber, Target, DisplayName, Identifier, Min, Max, value,
             passed ? QualificationStatus.Passed : QualificationStatus.Failed, passed ? "" : "测试值超出合格范围。");
     }
 }

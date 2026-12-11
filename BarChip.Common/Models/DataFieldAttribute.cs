@@ -1,13 +1,12 @@
 namespace BarChip.Common.Models;
 
-/// <summary>统一声明公共信息、测试条件和实测字段的模板身份与显示信息。</summary>
+/// <summary>统一声明公共信息、测试条件和实测字段的显示名称、单位与 CSV 默认表头；字段标识统一使用属性名。</summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class DataFieldAttribute(string id, string displayName) : Attribute
+public sealed class DataFieldAttribute(string displayName, string unit = "") : Attribute
 {
-    public string Id { get; } = id;
     public string DisplayName { get; } = string.IsNullOrWhiteSpace(displayName)
         ? throw new ArgumentException("字段显示名称不能为空。", nameof(displayName)) : displayName;
-    public string Unit { get; set; } = "";
+    public string Unit { get; set; } = unit ?? "";
     public string? CsvHeader { get; set; }
     public string DefaultHeader => CsvHeader ?? DisplayName;
 

@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.CsvTemplateDesignerView"
     mc:Ignorable="d"
@@ -617,10 +618,8 @@
                                                 Text="{Binding SelectedColumn.BaseName, UpdateSourceTrigger=PropertyChanged}"
                                                 MaxLength="160"
                                                 Padding="7,4"
-                                                ToolTip="{DynamicResource CsvWorkspaceBaseHeader}" />
-                                            <TextBlock
-                                                Text="{Binding SelectedColumn.Error, TargetNullValue=''}"
-                                                Style="{StaticResource CsvError}" />
+                                                ToolTip="{DynamicResource CsvWorkspaceBaseHeader}"
+                                                validation:FieldValidation.ErrorText="{Binding SelectedColumn.Error, TargetNullValue=''}" />
                                         </StackPanel>
                                         <WrapPanel
                                             Margin="0,0,0,8">
@@ -676,11 +675,9 @@
                                                     Padding="7,4"
                                                     Text="{Binding SelectedColumn.HeaderJoiner, UpdateSourceTrigger=PropertyChanged}"
                                                     FontFamily="{StaticResource CsvMonospace}"
-                                                    ToolTip="{DynamicResource CsvWorkspaceHeaderJoiner}" />
+                                                    ToolTip="{DynamicResource CsvWorkspaceHeaderJoiner}"
+                                                    validation:FieldValidation.ErrorText="{Binding SelectedColumn.JoinerError, TargetNullValue=''}" />
                                             </DockPanel>
-                                            <TextBlock
-                                                Text="{Binding SelectedColumn.JoinerError, TargetNullValue=''}"
-                                                Style="{StaticResource CsvError}" />
                                         </StackPanel>
                                         <Border
                                             Margin="0,0,0,12"
@@ -893,10 +890,8 @@
                                                     Padding="7,4"
                                                     FontFamily="{StaticResource CsvMonospace}"
                                                     hc:InfoElement.Placeholder="{DynamicResource CsvWorkspaceValue}"
-                                                    uc:CsvPreambleInsertion.IsInput="True" />
-                                                <TextBlock
-                                                    Text="{Binding Error}"
-                                                    Style="{StaticResource CsvError}" />
+                                                    uc:CsvPreambleInsertion.IsInput="True"
+                                                    validation:FieldValidation.ErrorText="{Binding Error}" />
                                             </StackPanel>
                                             <Button
                                                 Grid.Column="2"

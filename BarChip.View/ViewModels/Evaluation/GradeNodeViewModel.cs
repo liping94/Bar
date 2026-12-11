@@ -59,6 +59,10 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     /// </summary>
     public string SelectionLabel => Definition?.SelectionLabel ?? DisplayName;
     /// <summary>
+    /// 未自定义时的默认条件标识。
+    /// </summary>
+    public string DefaultIdentifier => Definition?.DefaultIdentifier ?? "";
+    /// <summary>
     /// 属性元数据路径。
     /// </summary>
     public string PropertyPath => Definition?.PropertyPath ?? PropertyName;
@@ -86,7 +90,7 @@ public sealed class GradeNodeViewModel : BarChip.Share.Localization.LocalizedBin
     {
         Depth = definition.PointKey is null ? 1 : 2;
         Definition = definition; PropertyName = definition.PropertyName; DisplayName = definition.DisplayName;
-        foreach (var name in new[] { nameof(IsLeaf), nameof(IsGroup), nameof(SelectionLabel), nameof(PropertyPath) }) RaisePropertyChanged(name);
+        foreach (var name in new[] { nameof(IsLeaf), nameof(IsGroup), nameof(SelectionLabel), nameof(DefaultIdentifier), nameof(PropertyPath) }) RaisePropertyChanged(name);
     }
     /// <summary>
     /// 设置分组。

@@ -502,7 +502,10 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          IsLoading = true; LoadError = "";
          await Dispatcher.Yield(DispatcherPriority.Background);
-         await Task.WhenAll(_context.InitParam, _resultPaletteInitialization ??= LoadResultPaletteAsync());
+         await Task.WhenAll(
+            _context.InitParam,
+            _resultPaletteInitialization ??= LoadResultPaletteAsync(),
+            _manualDebugPreferencesInitialization ??= LoadManualDebugPreferencesAsync());
          if (!_active || version != _loadVersion) return;
          OperationStartupMetrics.Mark("configuration-ready");
          // 启动会恢复上次使用的型号，但不会触发手动切换事件；主动刷新已绑定的型号名称。

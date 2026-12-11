@@ -37,17 +37,17 @@ public sealed class LivCondition : TestConditionConfiguration, IConditionValidat
    /// <summary>
    /// 扫描起始电流。
    /// </summary>
-   [DataField("StartCurrent", "UiStartCurrent", Unit = "mA")]
+   [DataField("UiStartCurrent", "mA")]
    public double StartCurrent { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 扫描终止电流。
    /// </summary>
-   [DataField("EndCurrent", "UiEndCurrent", Unit = "mA")]
+   [DataField("UiEndCurrent", "mA")]
    public double EndCurrent { get; set => SetProperty(ref field, value); }
    /// <summary>
    /// 扫描电流步长。
    /// </summary>
-   [DataField("StepCurrent", "UiCurrentStep", Unit = "mA")]
+   [DataField("UiCurrentStep", "mA")]
    public double StepCurrent { get; set => SetProperty(ref field, value); } = 1;
    /// <summary>
    /// 监测光电二极管的反向偏置电压。
@@ -56,17 +56,17 @@ public sealed class LivCondition : TestConditionConfiguration, IConditionValidat
    /// <summary>
    /// 脉冲宽度。
    /// </summary>
-   [DataField("PulseWidth", "UiPulseWidth", Unit = "μs")]
+   [DataField("UiPulseWidth", "μs")]
    public double PulseWidth { get; set => SetProperty(ref field, value); } = 100;
    /// <summary>
    /// 脉冲周期。
    /// </summary>
-   [DataField("PulsePeriod", "UiPulseScanPeriod", Unit = "μs")]
+   [DataField("UiPulseScanPeriod", "μs")]
    public double PulsePeriod { get; set => SetProperty(ref field, value); } = 1000;
    /// <summary>
    /// 连续输出周期。
    /// </summary>
-   [DataField("ContinuousPeriod", "SoaPeriod", Unit = "μs")]
+   [DataField("SoaPeriod", "μs")]
    public double ContinuousPeriod { get; set => SetProperty(ref field, value); } = 1000;
    /// <summary>
    /// 当前档位或数值范围。
@@ -107,7 +107,7 @@ public sealed class LivCondition : TestConditionConfiguration, IConditionValidat
    /// <summary>
    /// 采样时序模式。
    /// </summary>
-   [DataField("TimingMode", "UiTimingMode")]
+   [DataField("UiTimingMode")]
    public LivTimingMode TimingMode
    {
       get;

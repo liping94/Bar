@@ -11,7 +11,7 @@ public static class StationMeasurementCatalogue
 {
     public static IReadOnlyList<MeasurementGroup> Groups() =>
         new[] { new MeasurementGroup("scalar", Language.LangService.Instance.GetValue("UiScalarProperties")) }
-            .Concat(ResultMetadata.Collections(typeof(ResultItem)).Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
+            .Concat(ResultMetadata.AllCollections.Select(c => new MeasurementGroup(c.Id, c.DisplayName))).ToArray();
 
     internal static IReadOnlyDictionary<Guid, string> VfConditionTitles(StationCondition station) => station.LivConditions
         .SelectMany((condition, position) => (condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
@@ -23,16 +23,20 @@ public static class StationMeasurementCatalogue
 
     public static IReadOnlyList<GradeMetricDefinition> Metrics(StationCondition station)
     {
-        var sources = PointSourceCatalogue.Describe(station.GetType()).ToDictionary(s => s.Id,
+        var language = Language.LangService.Instance;
+        var sources = PointSourceCatalogue.Sources.ToDictionary(s => s.Id,
             s => PointSourceCatalogue.Points(station, s));
         var vfConditions = VfConditionTitles(station);
         var result = new List<GradeMetricDefinition>();
-        foreach (var member in ResultMetadata.Fields(typeof(ResultItem)).Where(field => field.IsRuleMetric))
+        foreach (var member in ResultMetadata.AllFields.Where(field => field.IsRuleMetric))
         {
+            var display = language.TranslateDisplay(member.DisplayName);
+            var label = member.Unit.Length == 0 ? display : $"{display} / {member.Unit}";
+            var header = language.TranslateDisplay(member.DefaultHeader);
             if (member.Collection is not { } collection)
             {
-                result.Add(new(new(member.MetricId), member.MemberPath, member.Label, member.Label,
-                    member.MemberPath, "scalar", Language.LangService.Instance.GetValue("UiScalarProperties"), null, null));
+                result.Add(new(new(member.MetricId), member.MemberPath, label, header, label,
+                    member.MemberPath, "scalar", language.GetValue("UiScalarProperties"), null, null));
                 continue;
             }
             var points = sources[collection.SourceId];
@@ -47,8 +51,9 @@ public static class StationMeasurementCatalogue
                 name = PointLabel(collection.SourceId, point.PointId, name, vfConditions)!;
                 var condition = point.Describe();
                 if (!string.IsNullOrWhiteSpace(condition) && condition != name) name += " · " + condition;
-                result.Add(new(new(member.MetricId, collection.Id, point.PointId), member.MemberPath, member.Label,
-                    flattenLiv ? member.Label : $"{name} · {member.Label}", $"{collection.PropertyPath}[{i}].{member.MemberPath}",
+                var defaultIdentifier = points.Count == 1 ? header : $"{header}{i + 1}";
+                result.Add(new(new(member.MetricId, collection.Id, point.PointId), member.MemberPath, label,
+                    defaultIdentifier, flattenLiv ? label : $"{name} · {label}", $"{collection.PropertyPath}[{i}].{member.MemberPath}",
                     collection.Id, collection.DisplayName, flattenLiv ? null : $"{collection.Id}/{point.PointId:D}",
                     flattenLiv ? null : name));
             }

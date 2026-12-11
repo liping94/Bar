@@ -1,6 +1,7 @@
 ﻿using BarChip.Common;
 using BarChip.Data;
 using BarChip.Data.Abstractions;
+using BarChip.Flow.Mes;
 using BarChip.Hardware;
 using BarChip.Hardware.Abstractions;
 using BarChip.Language;
@@ -9,16 +10,16 @@ using BarChip.PermissionControl.Abstractions;
 using BarChip.PermissionControl.Models;
 using BarChip.PermissionControl.Persistence;
 using BarChip.Share.Services;
+using BarChip.View.Extensions;
 using BarChip.View.Profiles;
 using BarChip.View.Services.Appearance;
 using BarChip.View.Services.Devices;
 using BarChip.View.Services.Diagnostics;
+using BarChip.View.Services.Mes;
 using BarChip.View.Services.Navigation;
 using BarChip.View.ViewModels;
 using BarChip.View.Views;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.DryIoc;
 using Prism.Ioc;
 using Prism.Modularity;
@@ -26,7 +27,6 @@ using Prism.Services.Dialogs;
 using Serilog;
 using System.IO;
 using System.Windows;
-using BarChip.View.Extensions;
 using AppContext = BarChip.View.Store.AppContext;
 
 namespace BarChip.App
@@ -41,6 +41,7 @@ namespace BarChip.App
       private DatabaseServiceFactory? _databaseFactory;
       private bool _bootstrapCancelled;
       private string? _parameterTransferNotice;
+      private ServiceProvider? _provider;
       private readonly ThemeService _themeService = new();
       private readonly LanguagePreferenceService _languagePreference = new();
       private readonly HardwareDriverRegistry _hardwareDrivers = HardwareDriverRegistry.CreateBuiltIn();
@@ -68,6 +69,9 @@ namespace BarChip.App
          containerRegistry.AddLogger();
          foreach (var diagnostic in HardwareModelCatalog.BuiltIn.Diagnostics)
             Log.Warning("硬件型号加载失败 {Diagnostic}", diagnostic);
+         _provider = containerRegistry.AddHttp();
+         //注入mes
+         containerRegistry.RegisterSingleton<IMesClient, HttpMesClient>();
          containerRegistry.RegisterInstance<INotificationService>(_notificationService);
          containerRegistry.RegisterSingleton<AccountInfo>(_ => AccountInfo.Instance);
          containerRegistry.RegisterSingleton<AppInfo>(_ => AppInfo.Instance);
@@ -231,6 +235,7 @@ namespace BarChip.App
             Release(() => _databaseFactory?.Dispose());
             Release(() => _permissionService?.Dispose());
             Release(() => _permissionStore?.Dispose());
+            Release(()=>_provider?.Dispose());
             Log.CloseAndFlush();
          }
          finally
@@ -266,45 +271,42 @@ namespace BarChip.App
       /// <param name="store">持久化存储。</param>
       private void EnsureBootstrapAdministrator(IPermissionStore store)
       {
-         var users = store.GetUsers();
-         if (users.Count != 0) return;
+         if (store.GetUsers().Count != 0) return;
          var adminPassword = Environment.GetEnvironmentVariable("PSS_BAR_ADMIN_PASSWORD");
-         PasswordCredential adminCredential;
+         PasswordCredential? adminCredential = null;
          if (!string.IsNullOrWhiteSpace(adminPassword))
          {
-            if (adminPassword.Length < 8) throw new InvalidOperationException("PSS_BAR_ADMIN_PASSWORD 至少需要 8 个字符。");
             adminCredential = PasswordCredential.Create(adminPassword);
          }
          else
          {
             var setup = new BootstrapPasswordWindow();
+            setup.DataContext = new BootstrapPasswordViewModel(credential =>
+            {
+               adminCredential = credential;
+               setup.DialogResult = true;
+            });
             var previousMode = ShutdownMode;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
             {
-               if (setup.ShowDialog() != true)
+               if (setup.ShowDialog() != true || adminCredential is null)
                {
                   _bootstrapCancelled = true;
                   throw new OperationCanceledException("已取消首次管理员设置。");
                }
-               adminCredential = setup.Credential!;
             }
             finally { ShutdownMode = previousMode; }
          }
-         if (users.Count == 0)
+         store.UpsertUser(new UserAccount
          {
-            store.UpsertUser(new UserAccount
-            {
-               Id = Guid.NewGuid().ToString("N").ToLower(),
-               UserName = "admin",
-               DisplayName = LangService.Instance.GetValue("LvAdmin"),
-               IsSuperAdministrator = true,
-               IsEnabled = true,
-               Credential = adminCredential
-            });
-            return;
-         }
-
+            Id = Guid.NewGuid().ToString("N"),
+            UserName = "admin",
+            DisplayName = LangService.Instance.GetValue("LvAdmin"),
+            IsSuperAdministrator = true,
+            IsEnabled = true,
+            Credential = adminCredential
+         });
       }
    }
 }

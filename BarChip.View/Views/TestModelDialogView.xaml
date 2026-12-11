@@ -307,9 +307,6 @@
                                                 Style="{StaticResource TestModelInput}"
                                                 MaxLength="48" />
                                         </AdornerDecorator>
-                                        <TextBlock
-                                            DataContext="{Binding ElementName=NewNameInput}"
-                                            Style="{StaticResource InlineValidationSpacer}" />
                                     </StackPanel>
                                     <StackPanel
                                         Grid.Column="2">
@@ -331,9 +328,6 @@
                                                 Style="{StaticResource TestModelInput}"
                                                 MaxLength="32" />
                                         </AdornerDecorator>
-                                        <TextBlock
-                                            DataContext="{Binding ElementName=NewCodeInput}"
-                                            Style="{StaticResource InlineValidationSpacer}" />
                                         <TextBlock
                                             Text="{DynamicResource UiStartWithALetterOrNumberAndAreAllowed}"
                                             Style="{StaticResource TestModelCaption}"

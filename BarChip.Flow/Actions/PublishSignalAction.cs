@@ -3,7 +3,7 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "发送信号", Display = "选择目标工位等待节点声明的信号，发送一次许可。", Icon = "Signal")]
+[FlowAction(Id, "发送信号", Display = "选择目标工位等待节点声明的信号，发送一次许可。", Icon = "Signal", ManualDebugBehavior = ManualDebugBehavior.Skip)]
 public sealed class PublishSignalAction : IFlowAction
 {
     public const string Id = "builtin.publish-signal";

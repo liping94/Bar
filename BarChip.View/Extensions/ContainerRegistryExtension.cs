@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using Prism.Ioc;
 using Serilog;
 using System.IO;
+using System.Net.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BarChip.View.Extensions;
 
@@ -33,6 +35,18 @@ public static class ContainerRegistryExtension
          var loggerFactory = new LoggerFactory().AddSerilog();
          //注入Logger
          registry.RegisterInstance(loggerFactory);
+      }
+
+      /// <summary>
+      /// 注入IHttpFactory
+      /// </summary>
+      public ServiceProvider AddHttp()
+      {
+         var collection = new ServiceCollection();
+         collection.AddHttpClient();
+         var provider = collection.BuildServiceProvider();
+         registry.RegisterInstance(provider.GetRequiredService<IHttpClientFactory>());
+         return provider;
       }
    }
 }

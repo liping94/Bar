@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:behaviors="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.AccountDialogView"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:AccountDialogViewModel, IsDesignTimeCreatable=False}"
@@ -158,10 +159,8 @@
                         x:Name="PasswordInput"
                         Password="{Binding Password,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                         Label="{Binding PasswordLabel}"
-                        Placeholder="{Binding PasswordPlaceholder}" />
-                    <TextBlock
-                        Text="{loc:Display Messages=True, Value={Binding PasswordError}}"
-                        Style="{StaticResource Error}" />
+                        Placeholder="{Binding PasswordPlaceholder}"
+                        behaviors:FieldValidation.ErrorText="{loc:Display Messages=True, Value={Binding PasswordError}}" />
                     <StackPanel>
                         <StackPanel.Style>
                             <StaticResource
@@ -174,7 +173,8 @@
                             x:Name="NewPasswordInput"
                             Password="{Binding NewPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                             Label="{DynamicResource UiNewPassword}"
-                            Placeholder="{DynamicResource UiEnterNewPassword}" />
+                            Placeholder="{DynamicResource UiEnterNewPassword}"
+                            behaviors:FieldValidation.ErrorText="{loc:Display Messages=True, Value={Binding NewPasswordError}}" />
                         <WrapPanel
                             Margin="0,10,0,0">
                             <TextBlock
@@ -184,19 +184,14 @@
                                 MaxWidth="240" />
                         </WrapPanel>
                         <TextBlock
-                            Text="{loc:Display Messages=True, Value={Binding NewPasswordError}}"
-                            Style="{StaticResource Error}" />
-                        <TextBlock
                             Text="{DynamicResource UiConfirmNewPassword}"
                             Style="{StaticResource FieldLabel}" />
                         <uc:AccountPasswordBox
                             x:Name="ConfirmPasswordInput"
                             Password="{Binding ConfirmPassword,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                             Label="{DynamicResource UiConfirmNewPassword}"
-                            Placeholder="{DynamicResource UiEnterNewPasswordAgain}" />
-                        <TextBlock
-                            Text="{loc:Display Messages=True, Value={Binding ConfirmPasswordError}}"
-                            Style="{StaticResource Error}" />
+                            Placeholder="{DynamicResource UiEnterNewPasswordAgain}"
+                            behaviors:FieldValidation.ErrorText="{loc:Display Messages=True, Value={Binding ConfirmPasswordError}}" />
                     </StackPanel>
                 </StackPanel>
                 <TextBlock

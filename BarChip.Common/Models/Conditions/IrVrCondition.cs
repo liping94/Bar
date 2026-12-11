@@ -6,6 +6,8 @@ public enum IrVrTestType { Ir, Vr }
 
 public enum IrVrValidationError { IncompleteCondition, InvalidSweepStep, InvalidSweepTiming, InvalidFixedPoint }
 
+
+
 /// <summary>工位的 IRVR 条件。Ir 的设定量为 V，Vr 的设定量为 μA。</summary>
 public sealed class IrVrCondition : IConditionValidatable
 {

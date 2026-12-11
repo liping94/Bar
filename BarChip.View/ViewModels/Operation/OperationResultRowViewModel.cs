@@ -47,7 +47,7 @@ public sealed class OperationResultRowViewModel
       GradeResults = Grades.Select(grade => new GradeResultViewModel(grade)).ToArray();
 
       var vfConditions = Services.Evaluation.StationMeasurementCatalogue.VfConditionTitles(station.Model);
-      var pointNames = PointSourceCatalogue.Describe(station.Model.GetType())
+      var pointNames = PointSourceCatalogue.Sources
          .SelectMany(source => PointSourceCatalogue.Points(station.Model, source)
             .Select(point => ((source.Id, point.PointId), Name: Services.Evaluation.StationMeasurementCatalogue.PointLabel(
                source.Id, point.PointId, point.Name, vfConditions))))

@@ -6,16 +6,16 @@ namespace BarChip.Common.Models.Csv;
 /// </summary>
 public sealed record CsvFileInfo
 {
-    [DataField("BarId", "UiBarID")] public string? BarId { get; init; }
-    [DataField("BarName", "UiBarName")] public string? BarName { get; init; }
-    [DataField("Product", "UiProductModel")] public string? Product { get; init; }
-    [DataField("Batch", "UiBatch")] public string? Batch { get; init; }
-    [DataField("Wafer", "UiWafer")] public string? Wafer { get; init; }
-    [DataField("Tester", "UiTester")] public string? Tester { get; init; }
-    [DataField("TestStartTime", "UiTestTime")] public DateTimeOffset? TestStartTime { get; init; }
-    [DataField("TestEndTime", "UiTestCompletionTime")] public DateTimeOffset? TestEndTime { get; init; }
-    [DataField("ExportTime", "UiExportTime")] public DateTimeOffset? ExportTime { get; init; }
-    [DataField("ModelName", "UiCurrentModel")] public string? ModelName { get; init; }
-    [DataField("ModelCode", "UiModelCode")] public string? ModelCode { get; init; }
-    [DataField("SoftwareVersion", "UiSoftwareVersion")] public string? SoftwareVersion { get; init; }
+    [DataField("UiBarID")] public string? BarId { get; init; }
+    [DataField("UiBarName")] public string? BarName { get; init; }
+    [DataField("UiProductModel")] public string? Product { get; init; }
+    [DataField("UiBatch")] public string? Batch { get; init; }
+    [DataField("UiWafer")] public string? Wafer { get; init; }
+    [DataField("UiTester")] public string? Tester { get; init; }
+    [DataField("UiTestTime")] public DateTimeOffset? TestStartTime { get; init; }
+    [DataField("UiTestCompletionTime")] public DateTimeOffset? TestEndTime { get; init; }
+    [DataField("UiExportTime")] public DateTimeOffset? ExportTime { get; init; }
+    [DataField("UiCurrentModel")] public string? ModelName { get; init; }
+    [DataField("UiModelCode")] public string? ModelCode { get; init; }
+    [DataField("UiSoftwareVersion")] public string? SoftwareVersion { get; init; }
 }

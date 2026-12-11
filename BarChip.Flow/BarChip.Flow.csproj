@@ -13,4 +13,7 @@
     <ProjectReference Include="..\BarChip.Hardware.Abstractions\BarChip.Hardware.Abstractions.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Mes\" />
+  </ItemGroup>
 </Project>

@@ -258,18 +258,14 @@
                                                         hc:InfoElement.Placeholder="{DynamicResource UiDefault}"
                                                         Width="88"
                                                         MaxLength="7"
-                                                        Margin="5,0,0,0" />
+                                                    Margin="5,0,0,0"
+                                                    behaviors:FieldValidation.ErrorText="{Binding Error}" />
                                                 </StackPanel>
                                                 <TextBlock
                                                     Text="{Binding Label}"
                                                     VerticalAlignment="Center"
                                                     TextWrapping="Wrap" />
                                             </DockPanel>
-                                            <TextBlock
-                                                Text="{Binding Error}"
-                                                Foreground="{DynamicResource DangerBrush}"
-                                                HorizontalAlignment="Right"
-                                                TextWrapping="Wrap" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

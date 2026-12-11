@@ -214,40 +214,113 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <DockPanel Margin="2,0,38,4">
+                        <Grid Margin="2,0,10,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
                             <WrapPanel
-                                DockPanel.Dock="Right"
+                                Grid.Column="1"
                                 Margin="6,0,4,0"
-                                Visibility="{Binding DataContext.IsIndependent, RelativeSource={RelativeSource AncestorType={x:Type views:OperationView}}, Converter={StaticResource Visible}}">
+                                VerticalAlignment="Center">
+                                <ComboBox
+                                    Width="100"
+                                    Height="26"
+                                    MinHeight="0"
+                                    Margin="0,0,4,0"
+                                    ItemsSource="{x:Static chartVm:OperationStationViewModel.ManualTestModes}"
+                                    DisplayMemberPath="Value"
+                                    SelectedValuePath="Key"
+                                    SelectedValue="{Binding ManualMode,Mode=TwoWay}"
+                                    ToolTip="{DynamicResource UiManualTestRange}" />
+                                <TextBox
+                                    hc:InfoElement.Placeholder="{DynamicResource UiBarNo}"
+                                    Height="25" Width="60"
+                                    MinHeight="0"
+                                    Padding="5,1"
+                                    MaxLength="128"
+                                    Text="{Binding ManualBarNo,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="{DynamicResource UiBarNo}" />
+                                <TextBox Width="60"
+                                    hc:InfoElement.Placeholder="{DynamicResource UiChipNo}"
+                                    Height="25"
+                                    MinHeight="0" Margin="4 0"
+                                    Padding="5,1"
+                                    Text="{Binding ManualChipNumber,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="{DynamicResource UiChipNo}" />
+
+                                <Button
+                                    x:Name="ManualDebugSelector"
+                                    Style="{StaticResource OperationStationDebugSelector}"
+                                    Content="{Binding ManualDebugSelectionSummary}"
+                                    ToolTip="{DynamicResource UiManualDebugItems}"
+                                    Command="{Binding ToggleManualDebugMenuCommand}" />
+                                <Popup
+                                    PlacementTarget="{Binding ElementName=ManualDebugSelector}"
+                                    Placement="Bottom"
+                                    VerticalOffset="4"
+                                    AllowsTransparency="True"
+                                    StaysOpen="False"
+                                    IsOpen="{Binding IsManualDebugMenuOpen,Mode=TwoWay}"
+                                    DataContext="{Binding PlacementTarget.DataContext,RelativeSource={RelativeSource Self}}">
+                                    <Border
+                                        MinWidth="190"
+                                        MaxWidth="280"
+                                        MaxHeight="280"
+                                        Padding="7"
+                                        CornerRadius="6"
+                                        Background="{DynamicResource SurfaceElevatedBrush}">
+                                        <Border.Effect>
+                                            <DropShadowEffect
+                                                BlurRadius="18"
+                                                ShadowDepth="4"
+                                                Opacity="0.5" />
+                                        </Border.Effect>
+                                        <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding ManualDebugNodes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox
+                                                            Margin="4,4"
+                                                            Content="{Binding Name}"
+                                                            Foreground="{DynamicResource TextPrimaryBrush}"
+                                                            Padding="3,1"
+                                                            IsChecked="{Binding IsSelected,Mode=TwoWay}">
+                                                            <CheckBox.ToolTip>
+                                                                <TextBlock Text="{DynamicResource UiDeferredBarDebugItem}"
+                                                                           Visibility="{Binding DeferredAfterBar,Converter={StaticResource Visible}}" />
+                                                            </CheckBox.ToolTip>
+                                                        </CheckBox>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
+
                                 <Button
                                     Style="{StaticResource OperationStationCommandButton}"
                                     hc:IconElement.Geometry="{StaticResource OperationStartIcon}"
                                     ToolTip="{DynamicResource UiStart}"
-                                    Command="{Binding StartCommand}" />
+                                    Command="{Binding ManualStartCommand}" />
                                 <Button
-                                    Style="{StaticResource OperationStationCommandButton}"
-                                    hc:IconElement.Geometry="{StaticResource OperationPauseIcon}"
-                                    ToolTip="{DynamicResource UiPause}"
-                                    Command="{Binding PauseCommand}" />
-                                <Button
-                                    Style="{StaticResource OperationStationCommandButton}"
-                                    hc:IconElement.Geometry="{StaticResource OperationResumeIcon}"
-                                    ToolTip="{DynamicResource UiResume}"
-                                    Command="{Binding ResumeCommand}" />
+                                    Style="{StaticResource OperationStationPauseResumeButton}"
+                                    Command="{Binding PauseResumeCommand}" />
                                 <Button
                                     Style="{StaticResource OperationStationCommandButton}"
                                     hc:IconElement.Geometry="{StaticResource OperationStopIcon}"
                                     ToolTip="{DynamicResource UiEnd}"
                                     Command="{Binding StopCommand}" />
                             </WrapPanel>
-                            <TextBlock
+                            <TextBlock Grid.Column="0"
                                 Text="{Binding Name}"
                                 Foreground="{Binding LabelColor}"
                                 FontWeight="SemiBold"
                                 FontSize="13"
                                 TextTrimming="CharacterEllipsis"
                                 VerticalAlignment="Center" />
-                        </DockPanel>
+                        </Grid>
+
                         <ScrollViewer
                             Grid.Row="1"
                             VerticalScrollBarVisibility="Auto"
@@ -487,10 +560,8 @@
                             Text="{Binding SlotInput,UpdateSourceTrigger=PropertyChanged}"
                             hc:InfoElement.Placeholder="{DynamicResource UiSlotsEG13812}"
                             IsEnabled="{Binding CanSpecifySlots}"
-                            Style="{StaticResource OperationSpecifiedSlotInput}" />
-                        <TextBlock
-                            Text="{loc:Display Messages=True, Value={Binding SlotSelectionError}}"
-                            Style="{StaticResource OperationSlotSelectionErrorStyle}" />
+                            Style="{StaticResource OperationSpecifiedSlotInput}"
+                            behaviors:FieldValidation.ErrorText="{loc:Display Messages=True, Value={Binding SlotSelectionError}}" />
                     </StackPanel>
                     <ScrollViewer
                         x:Name="MagazineScroll"
@@ -749,7 +820,8 @@
                                                     MaxLength="4"
                                                     VerticalContentAlignment="Center"
                                                     HorizontalContentAlignment="Center"
-                                                    Text="{Binding RetentionDaysInput,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" />
+                                                    Text="{Binding RetentionDaysInput,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                                                    behaviors:FieldValidation.ErrorText="{Binding RetentionDaysError}" />
                                                 <TextBlock
                                                     Text="{DynamicResource UiDaysZeroForever}"
                                                     Style="{StaticResource Muted}"
@@ -757,27 +829,6 @@
                                                     Margin="8,0,0,0" />
                                             </StackPanel>
                                         </DockPanel>
-                                        <TextBlock
-                                            Text="{Binding RetentionDaysError}"
-                                            Foreground="{DynamicResource DangerBrush}"
-                                            FontSize="11"
-                                            Margin="0,4,0,0">
-                                            <TextBlock.Style>
-                                                <Style
-                                                    TargetType="TextBlock"
-                                                    BasedOn="{StaticResource TextLayout}">
-                                                    <Style.Triggers>
-                                                        <Trigger
-                                                            Property="Text"
-                                                            Value="">
-                                                            <Setter
-                                                                Property="Visibility"
-                                                                Value="Collapsed" />
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
                                 <StackPanel
@@ -1252,27 +1303,28 @@
                     </WrapPanel.Resources>
                     <StackPanel>
                         <TextBlock
-             Text="{DynamicResource UiWafer}" />
+                            Text="{DynamicResource UiWorkOrder}" />
+                        <TextBox
+            
+                            Text="{Binding Settings.WorkOrder, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock
+                            Text="{DynamicResource UiWafer}" />
                         <TextBox
              
              Text="{Binding Settings.Wafer, UpdateSourceTrigger=PropertyChanged}" />
 
+                        <TextBlock
+                            Text="{DynamicResource UiOperatorNo}" />
+                        <TextBox
+           
+                            Text="{Binding Settings.EmployeeNo, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock
              Text="{DynamicResource UiUnloadPosition}" />
                         <TextBox
              
              Text="{Binding Settings.UnloadPosition, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock
-             Text="{DynamicResource UiWorkOrder}" />
-                        <TextBox
-            
-             Text="{Binding Settings.WorkOrder, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock
-             Text="{DynamicResource UiOperatorNo}" />
-                        <TextBox
-           
-             Text="{Binding Settings.EmployeeNo, UpdateSourceTrigger=PropertyChanged}" />
+
                         <TextBlock
              Text="{DynamicResource UiRecipe}" />
                         <TextBox

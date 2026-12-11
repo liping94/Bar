@@ -7,10 +7,23 @@ using BarChip.View.Conditions;
 using BarChip.View.Enums;
 using CommunityToolkit.Mvvm.Input;
 using BarChip.Flow.Operation;
+using BarChip.Flow.Runtime;
+using BarChip.Flow.Configuration;
+using System.Globalization;
 
 namespace BarChip.View.ViewModels.Operation;
 
-public sealed class OperationStationViewModel : Share.Localization.LocalizedBindableBase
+public sealed class ManualDebugNodeSelection(Guid nodeId, string name, string preferenceKey,
+   bool deferredAfterBar, bool isSelected, Action<bool> selectionChanged) : Share.Localization.LocalizedBindableBase
+{
+   public Guid NodeId { get; } = nodeId;
+   public string Name { get; } = name;
+   public string PreferenceKey { get; } = preferenceKey;
+   public bool DeferredAfterBar { get; } = deferredAfterBar;
+   public bool IsSelected { get; set { if (SetProperty(ref field, value)) selectionChanged(value); } } = isSelected;
+}
+
+public sealed partial class OperationStationViewModel : Share.Localization.LocalizedBindableBase
 {
    private readonly OperationViewModel _owner;
    /// <summary>
@@ -24,8 +37,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       _owner = owner;
       Temperature = new(owner.UiDispatcher);
       StartCommand = new AsyncRelayCommand(() => owner.StartStationAsync(this), () => owner.CanStartStation(this));
-      PauseCommand = new RelayCommand(() => owner.PauseStation(this), () => owner.CanPauseStation(this));
-      ResumeCommand = new RelayCommand(() => owner.ResumeStation(this), () => owner.CanResumeStation(this));
+      ManualStartCommand = new AsyncRelayCommand(() => owner.StartManualStationAsync(this), () => owner.CanStartManualStation(this));
+      PauseResumeCommand = new RelayCommand(() => owner.ToggleStationPauseResume(this), () => owner.CanToggleStationPauseResume(this));
       StopCommand = new RelayCommand(() => owner.StopStation(this), () => owner.CanStopStation(this));
       Synchronize();
    }
@@ -56,6 +69,68 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// 数值或序号。
    /// </summary>
    public string Number => $"{Model.Info?.Index + 1:00}";
+   public static IReadOnlyList<KeyValuePair<ManualTestMode, string>> ManualTestModes { get; } =
+   [
+      new(ManualTestMode.WholeBar, Language.LangService.Instance.GetValue("UiWholeBar")),
+      new(ManualTestMode.SingleChip, Language.LangService.Instance.GetValue("UiSingleChip"))
+   ];
+   public ManualTestMode ManualMode
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RaisePropertyChanged(nameof(IsSingleChipMode));
+         RaisePropertyChanged(nameof(ManualChipNoError));
+         SynchronizeManualDebugNodes(resetDeferredDefaults: true);
+      }
+   }
+   public bool IsSingleChipMode => ManualMode == ManualTestMode.SingleChip;
+   public ObservableCollection<ManualDebugNodeSelection> ManualDebugNodes { get; } = [];
+   public bool IsManualDebugMenuOpen { get; set => SetProperty(ref field, value); }
+   [RelayCommand]
+   private void ToggleManualDebugMenu() => IsManualDebugMenuOpen = !IsManualDebugMenuOpen;
+   [Language.LocalizedProperty]
+   public string ManualDebugSelectionSummary
+   {
+      get
+      {
+         var selected = ManualDebugNodes.Count(node => node.IsSelected);
+         return selected == ManualDebugNodes.Count && selected > 0
+            ? Language.LangService.Instance.GetValue("UiAllItems")
+            : Language.LangService.Instance.Format("UiDebugItemCount0Of1", selected, ManualDebugNodes.Count);
+      }
+   }
+   public string ManualBarNo
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RaisePropertyChanged(nameof(ManualBarNoError));
+      }
+   } = "";
+   public string ManualChipNumber
+   {
+      get;
+      set
+      {
+         if (!SetProperty(ref field, value)) return;
+         RaisePropertyChanged(nameof(ManualChipNoError));
+      }
+   } = "1";
+   [Language.LocalizedProperty] public string? ManualBarNoError => string.IsNullOrWhiteSpace(ManualBarNo)
+      ? Language.LangService.Instance.GetValue("UiManualBarNoRequired") : null;
+   [Language.LocalizedProperty] public string? ManualChipNoError
+   {
+      get
+      {
+         if (!IsSingleChipMode) return null;
+         return !int.TryParse(ManualChipNumber, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            || number < 1 || number > _owner.ManualChipCount
+            ? Language.LangService.Instance.Format("UiChipInvalidNumber", _owner.ManualChipCount) : null;
+      }
+   }
    /// <summary>
    /// 设备集合。
    /// </summary>
@@ -221,14 +296,9 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// 起始值命令。
    /// </summary>
    public IAsyncRelayCommand StartCommand { get; }
-   /// <summary>
-   /// 暂停命令。
-   /// </summary>
-   public IRelayCommand PauseCommand { get; }
-   /// <summary>
-   /// 恢复运行命令。
-   /// </summary>
-   public IRelayCommand ResumeCommand { get; }
+   public IAsyncRelayCommand ManualStartCommand { get; }
+   /// <summary>根据工位状态暂停或继续手动运行。</summary>
+   public IRelayCommand PauseResumeCommand { get; }
    /// <summary>
    /// 停止运行命令。
    /// </summary>
@@ -238,8 +308,8 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
    /// </summary>
    public void RefreshCommands()
    {
-      StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
-      ResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
+      StartCommand.NotifyCanExecuteChanged(); ManualStartCommand.NotifyCanExecuteChanged();
+      PauseResumeCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged();
    }
    /// <summary>
    /// 同步配置与当前来源的有效状态。
@@ -249,6 +319,7 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       Temperature.Synchronize(Model.TemperatureCondition ??= new(), Model.TemperatureDisplaySettings ??= new());
       RaisePropertyChanged(nameof(Name)); RaisePropertyChanged(nameof(Number));
       RaisePropertyChanged(nameof(LabelColor));
+      SynchronizeManualDebugNodes();
       var definitions = OperationChartInstances.Create(Model, PlotTypes.GetAll(), PlotTypes.ActionCatalog, PlotTypes);
       var previous = Charts.ToDictionary(c => c.Key);
       var previousGroups = ChartGroups.ToDictionary(g => (g.NodeId, g.PlotConfigId));
@@ -294,6 +365,62 @@ public sealed class OperationStationViewModel : Share.Localization.LocalizedBind
       OtherCharts.UpdateGroups(nextGroups.Where(group => !group.IsSpectrum).ToArray());
       SpectrumCharts.UpdateGroups(nextGroups.Where(group => group.IsSpectrum).ToArray());
    }
+
+   internal FlowExecutionFilter CreateManualExecutionFilter()
+   {
+      var selected = ManualDebugNodes.Where(node => node.IsSelected).Select(node => node.NodeId).ToHashSet();
+      var excluded = new HashSet<Guid>();
+      var configuration = Model.FlowConfiguration;
+      if (configuration is null) return new(excluded);
+
+      foreach (var node in configuration.Nodes.Where(node => node.IsEnabled()
+          && node.Kind is not (FlowNodeKind.Start or FlowNodeKind.End)))
+      {
+         var behavior = PlotTypes.ActionCatalog.Find(node.GetActionId())?.Metadata.ManualDebugBehavior;
+         if (behavior == FlowEngine.ManualDebugBehavior.Skip
+             || behavior == FlowEngine.ManualDebugBehavior.Selectable && !selected.Contains(node.Id))
+            excluded.Add(node.Id);
+      }
+      return new(excluded);
+   }
+
+   private void SynchronizeManualDebugNodes(bool resetDeferredDefaults = false)
+   {
+      var previous = ManualDebugNodes.ToDictionary(node => node.NodeId);
+      var catalog = PlotTypes.ActionCatalog;
+      var next = Model.FlowConfiguration?.Nodes
+         .Where(node => node.Kind == FlowNodeKind.Action && node.IsEnabled())
+         .Select(node => (Node: node, Metadata: catalog.Find(node.GetActionId())?.Metadata))
+         .Where(item => item.Metadata?.ManualDebugBehavior == FlowEngine.ManualDebugBehavior.Selectable)
+         .Select(item =>
+         {
+            var deferred = item.Metadata!.DeferredAfterBar;
+            var preferenceKey = GetManualDebugPreferenceKey(item.Node);
+            var hasSavedSelection = _owner.TryGetManualDebugSelection(preferenceKey, out var savedSelection);
+            var hasPreviousSelection = previous.TryGetValue(item.Node.Id, out var existing)
+               && string.Equals(existing.PreferenceKey, preferenceKey, StringComparison.Ordinal);
+            var selected = hasSavedSelection
+               ? savedSelection
+               : resetDeferredDefaults && deferred
+                  ? ManualMode != ManualTestMode.SingleChip
+                  : hasPreviousSelection
+                     ? existing!.IsSelected
+                     : ManualMode != ManualTestMode.SingleChip || !deferred;
+            return new ManualDebugNodeSelection(item.Node.Id, item.Node.Name, preferenceKey, deferred, selected,
+               isSelected =>
+               {
+                  RaisePropertyChanged(nameof(ManualDebugSelectionSummary));
+                  _owner.SaveManualDebugSelection(preferenceKey, isSelected);
+               });
+         }).ToArray() ?? [];
+
+      ManualDebugNodes.Clear();
+      foreach (var item in next) ManualDebugNodes.Add(item);
+      RaisePropertyChanged(nameof(ManualDebugSelectionSummary));
+   }
+
+   private static string GetManualDebugPreferenceKey(FlowNode node)
+      => $"{node.GetActionId().Trim().ToUpperInvariant()}|{node.Name.Trim().ToUpperInvariant()}";
    /// <summary>参数回写但图表身份未变化时，不清空集合，避免单元调试触发整组控件卸载重建。</summary>
    private static void ReplaceIfChanged<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
    {

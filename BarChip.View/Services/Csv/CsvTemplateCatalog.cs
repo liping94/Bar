@@ -174,9 +174,9 @@ public sealed class CsvTemplateCatalog
         }
 
         var vfConditions = StationMeasurementCatalogue.VfConditionTitles(station);
-        foreach (var source in PointSourceCatalogue.Describe(station.GetType()))
+        foreach (var source in PointSourceCatalogue.Sources)
         {
-            var path = source.ItemsProperty is { } items ? $"{source.Property.Name}.{items.Name}" : source.Property.Name;
+            var path = source.ConditionPath;
             var points = PointSourceCatalogue.Points(station, source).Where(point => point is not WavelengthDifferenceRule { IsEnabled: false })
                 .OrderBy(point => point is ConditionBaseItem indexed ? indexed.Index : 0);
             foreach (var (point, index) in points.Select((point, index) => (point, index)))
@@ -251,7 +251,7 @@ public sealed class CsvTemplateCatalog
                 var item = (ResultPointBase)Activator.CreateInstance(collection.ElementType)!;
                 item.PointId = Guid.Parse(point.Key);
                 foreach (var member in members.Where(m => m.Collection == collection))
-                    SetSample(item, member, member.MetricId == "wavelength"
+                    SetSample(item, member, member.MetricId == nameof(OsaPoint.CenterWavelength)
                         ? 1309.7 + chip * 0.11 + stationIndex * 1.2 - index * 0.30 + round * 0.25
                         : chip + stationIndex + index + round * 0.15 + 0.1);
                 items.Add(item);
@@ -270,15 +270,7 @@ public sealed class CsvTemplateCatalog
 
     private static void SetSample(object owner, ResultFieldDefinition member, double value)
     {
-        foreach (var property in member.Access.Take(member.Access.Count - 1))
-        {
-            var next = property.GetValue(owner);
-            if (next is null && property.SetMethod?.IsPublic == true)
-            { next = Activator.CreateInstance(property.PropertyType); property.SetValue(owner, next); }
-            if (next is null) return;
-            owner = next;
-        }
-        var leaf = member.Access[^1];
+        var leaf = member.Property;
         if (leaf.SetMethod?.IsPublic != true) return;
 
         // 预览使用明确的示例数据；非数值字段不能按 double 转换，也不能因此阻断整个模板。

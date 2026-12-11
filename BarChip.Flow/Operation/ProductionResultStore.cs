@@ -14,7 +14,47 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private sealed record ActiveRun(Guid BarId, HashSet<Guid> Stations, Dictionary<int, string> Chips);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, ActiveRun> _activeRuns = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task<Guid>>> _manualBarIds
+        = new(StringComparer.OrdinalIgnoreCase);
     private bool _ready;
+
+    /// <summary>按去除首尾空白且不区分大小写的 BarNo 复用手动测试身份。</summary>
+    public async Task<Guid> GetOrCreateManualBarIdAsync(string barNo)
+    {
+        var normalized = barNo?.Trim();
+        if (string.IsNullOrWhiteSpace(normalized)) throw new ArgumentException("BarNo 不能为空。", nameof(barNo));
+        if (normalized.Length > 128) throw new ArgumentException("BarNo 最多 128 个字符。", nameof(barNo));
+        var cached = _manualBarIds.GetOrAdd(normalized, value => new Lazy<Task<Guid>>(
+            () => FindManualBarIdAsync(value), LazyThreadSafetyMode.ExecutionAndPublication));
+        try { return await cached.Value.ConfigureAwait(false); }
+        catch
+        {
+            ((ICollection<KeyValuePair<string, Lazy<Task<Guid>>>>)_manualBarIds)
+                .Remove(new(normalized, cached));
+            throw;
+        }
+    }
+
+    private async Task<Guid> FindManualBarIdAsync(string barNo)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        return await _database.ExecuteAsync(session =>
+        {
+            Guid? existingId = null;
+            session.GetRepository<BarTestRun>().Visit(new QuerySpec<BarTestRun>
+            {
+                Predicate = run => run.BarNo != null,
+                OrderBy = run => run.StartedAt!,
+                Descending = true,
+                SelectFields = run => new BarTestRun { BarId = run.BarId, BarNo = run.BarNo }
+            }, run =>
+            {
+                if (existingId is null && string.Equals(run.BarNo?.Trim(), barNo, StringComparison.OrdinalIgnoreCase))
+                    existingId = run.BarId;
+            });
+            return existingId ?? Guid.NewGuid();
+        }).ConfigureAwait(false);
+    }
 
     public async Task InitializeAsync()
     {

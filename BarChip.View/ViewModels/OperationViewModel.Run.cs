@@ -50,9 +50,19 @@ public partial class OperationViewModel
    internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingRunStructure && IsIndependent
       && Stations.Contains(station) && !_runCoordinator.IsStationRunning(station.Id) && Bars.Any(IsBarIncludedInSelection);
 
-   internal bool CanPauseStation(OperationStationViewModel station) => IsIndependent && _runCoordinator.CanPauseStation(station.Id);
-   internal bool CanResumeStation(OperationStationViewModel station) => IsIndependent && _runCoordinator.CanResumeStation(station.Id);
-   internal bool CanStopStation(OperationStationViewModel station) => IsIndependent && _runCoordinator.CanStopStation(station.Id);
+   internal int ManualChipCount => Bars.FirstOrDefault()?.ChipCount ?? _context.SavedChipsPerBar;
+
+   internal bool CanStartManualStation(OperationStationViewModel station)
+      => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations")
+         && IsReady && !_savingSettings && !_switchingModel && !_context.IsSavingRunStructure
+         && Stations.Contains(station) && !_runCoordinator.IsStationRunning(station.Id)
+         && (IsIndependent || !_runCoordinator.IsBusy);
+
+   internal bool CanPauseStation(OperationStationViewModel station) => _runCoordinator.CanPauseStation(station.Id);
+   internal bool CanResumeStation(OperationStationViewModel station) => _runCoordinator.CanResumeStation(station.Id);
+   internal bool CanToggleStationPauseResume(OperationStationViewModel station)
+      => CanPauseStation(station) || CanResumeStation(station);
+   internal bool CanStopStation(OperationStationViewModel station) => _runCoordinator.CanStopStation(station.Id);
    private bool CanPause() => _runCoordinator.CanPauseAll();
    private bool CanResume() => _runCoordinator.CanResumeAll();
    private bool CanStop() => _runCoordinator.CanStopAll();
@@ -73,6 +83,45 @@ public partial class OperationViewModel
    internal Task StartStationAsync(OperationStationViewModel station) => CanStartStation(station)
       ? _runCoordinator.StartJobAsync(station.Id, new[] { station }, Bars.Where(IsBarIncludedInSelection).ToArray())
       : Task.CompletedTask;
+
+   internal async Task StartManualStationAsync(OperationStationViewModel station)
+   {
+      if (!CanStartManualStation(station)
+          || station.ManualBarNoError is not null || station.ManualChipNoError is not null) return;
+      var barNo = station.ManualBarNo.Trim();
+      var chipCount = ManualChipCount;
+      var mode = station.ManualMode;
+      var chipNumber = mode == ManualTestMode.SingleChip
+         ? int.Parse(station.ManualChipNumber, System.Globalization.CultureInfo.InvariantCulture) : 0;
+      if (!station.ManualDebugNodes.Any(node => node.IsSelected))
+      {
+         BarChip.Share.Services.GrowlNotificationService.Default.Warning(
+            Language.LangService.Instance.GetValue("UiManualDebugItemRequired"));
+         return;
+      }
+      var executionFilter = station.CreateManualExecutionFilter();
+      try
+      {
+         var barId = await _resultStore.GetOrCreateManualBarIdAsync(barNo);
+         var bar = new OperationBarViewModel(0, chipCount, "", default)
+         {
+            Id = barId,
+            Name = barNo,
+            Mode = OperationMode.Independent,
+            DisplayStationId = station.Id
+         };
+         bar.Stages.Add(new(station.Id, station.Name));
+         await _runCoordinator.StartJobAsync(station.Id, [station], [bar],
+            new ManualTestRequest(barNo, barId, mode, chipNumber, executionFilter));
+      }
+      catch (Exception ex)
+      {
+         var message = Language.LangService.Instance.TranslateMessage(ex.GetBaseException().Message);
+         Serilog.Log.Error(ex, "启动工位 {StationId} 的手动 Bar 测试失败", station.Id);
+         Message = message;
+         AddLog(station.Name, message);
+      }
+   }
 
    /// <summary>
    /// 记录一颗芯片的测量结果并刷新统计。
@@ -133,6 +182,11 @@ public partial class OperationViewModel
    [RelayCommand(CanExecute = nameof(CanStop))] private void Stop() => _runCoordinator.StopAll();
    internal void PauseStation(OperationStationViewModel s) => _runCoordinator.PauseStation(s.Id);
    internal void ResumeStation(OperationStationViewModel s) => _runCoordinator.ResumeStation(s.Id);
+   internal void ToggleStationPauseResume(OperationStationViewModel station)
+   {
+      if (CanResumeStation(station)) ResumeStation(station);
+      else PauseStation(station);
+   }
    internal void StopStation(OperationStationViewModel s) => _runCoordinator.StopStation(s.Id);
 
    #region IOperationRunHost
@@ -184,7 +238,13 @@ public partial class OperationViewModel
       OperationBarViewModel? lastBar,
       int lastChipNumber)
    {
-      if (lastBar is not null) SelectBarChip(lastBar, lastChipNumber);
+      if (lastBar is not null && !Bars.Contains(lastBar))
+      {
+         foreach (var station in stations)
+            if (_roundCurves.TryGet(lastBar.Id, lastChipNumber, station.Id, out var snapshot))
+               station.DisplayChipSnapshot(snapshot, lastBar.Id, lastChipNumber);
+      }
+      else if (lastBar is not null) SelectBarChip(lastBar, lastChipNumber);
       else ApplySelectedChipCurves();
    }
    CsvFileInfo IOperationRunHost.CaptureCsvFileInfo(ProcessCondition common) => CaptureCsvFileInfo(common);

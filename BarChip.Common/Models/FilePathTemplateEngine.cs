@@ -96,16 +96,14 @@ public static class FilePathFieldCatalog
     {
         var list = new List<FilePathFieldDefinition>();
 
-        // 1. Bar 公共信息与时间字段：复用 CsvFileInfo 上的 [DataField] 声明。
-        foreach (var prop in typeof(CsvFileInfo).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // 1. Bar 公共信息与时间字段：直接复用 CsvFieldMetadata，避免重复反射。
+        foreach (var field in CsvFieldMetadata.Fields.Where(item => !item.PerChip))
         {
-            var attr = prop.GetCustomAttribute<DataFieldAttribute>();
-            if (attr is null) continue;
-            var underlying = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+            var underlying = Nullable.GetUnderlyingType(field.Property.PropertyType) ?? field.Property.PropertyType;
             var isDate = underlying == typeof(DateTimeOffset) || underlying == typeof(DateTime);
             list.Add(new FilePathFieldDefinition(
-                Key: "common|" + attr.Id,
-                DisplayNameKey: attr.DisplayName,
+                Key: "common|" + field.Id,
+                DisplayNameKey: field.Metadata.DisplayName,
                 GroupKey: isDate ? TimeGroupKey : BarGroupKey,
                 ValueKind: isDate ? FilePathFieldValueKind.DateTime : FilePathFieldValueKind.String,
                 DefaultFormat: isDate ? "yyyyMMdd" : ""));
@@ -115,14 +113,12 @@ public static class FilePathFieldCatalog
         list.Add(new FilePathFieldDefinition("station|Name", "PathFieldStationName", StationGroupKey, FilePathFieldValueKind.String));
         list.Add(new FilePathFieldDefinition("station|Prefix", "PathFieldStationPrefix", StationGroupKey, FilePathFieldValueKind.String));
 
-        // 3. Chip 级字段：复用 CsvChipInfo 上的 [DataField] 声明。
-        foreach (var prop in typeof(CsvChipInfo).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        // 3. Chip 级字段：直接复用 CsvFieldMetadata。
+        foreach (var field in CsvFieldMetadata.Fields.Where(item => item.PerChip))
         {
-            var attr = prop.GetCustomAttribute<DataFieldAttribute>();
-            if (attr is null) continue;
             list.Add(new FilePathFieldDefinition(
-                Key: "chip|" + attr.Id,
-                DisplayNameKey: attr.DisplayName,
+                Key: "chip|" + field.Id,
+                DisplayNameKey: field.Metadata.DisplayName,
                 GroupKey: ChipGroupKey,
                 ValueKind: FilePathFieldValueKind.Integer));
         }

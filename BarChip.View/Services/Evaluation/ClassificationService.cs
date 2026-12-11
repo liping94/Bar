@@ -10,6 +10,7 @@ namespace BarChip.View.Services.Evaluation;
 /// <param name="Target">规则作用的目标。</param>
 /// <param name="PropertyName">属性元数据名称。</param>
 /// <param name="DisplayName">显示名称。</param>
+/// <param name="DefaultIdentifier">未自定义时的默认标识。</param>
 /// <param name="SelectionLabel">当前选择标签。</param>
 /// <param name="PropertyPath">属性元数据路径。</param>
 /// <param name="GroupKey">分组键。</param>
@@ -17,7 +18,7 @@ namespace BarChip.View.Services.Evaluation;
 /// <param name="PointKey">测量点键。</param>
 /// <param name="PointLabel">测量点标签。</param>
 public sealed record GradeMetricDefinition(GradeMetricTarget Target, string PropertyName, string DisplayName,
-    string SelectionLabel, string PropertyPath, string GroupKey, string GroupLabel, string? PointKey, string? PointLabel)
+    string DefaultIdentifier, string SelectionLabel, string PropertyPath, string GroupKey, string GroupLabel, string? PointKey, string? PointLabel)
 {
     /// <summary>
     /// 用于查找或绑定的键。

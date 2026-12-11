@@ -20,17 +20,18 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
 
     /// <summary>验证并准备宿主已捕获的工位快照；整个任务共用测量点和生产判定计划。</summary>
     public OperationStationPlan PrepareStation(IOperationStationSettings snapshot, CancellationToken cancellationToken,
-        bool trial = false)
+        bool trial = false, FlowExecutionFilter? executionFilter = null, bool evaluateAutomaticGrades = true)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var graph = snapshot.FlowConfiguration ?? throw new InvalidOperationException($"{snapshot.StationName} 未配置流程。");
-        var issues = services.Validator.Validate(graph, true, cancellationToken);
+        bool ShouldExecute(FlowNode node) => executionFilter?.ShouldExecute(node) ?? node.IsEnabled();
+        var issues = services.Validator.Validate(graph, true, cancellationToken, shouldExecute: ShouldExecute);
         if (issues.Count != 0) throw new FlowConfigurationException(issues);
 
         var settings = snapshot.TestSettings;
         settings.PrepareForRun();
         var points = PointSourceCatalogue.Capture(settings);
-        foreach (var node in graph.Nodes.Where(node => node.IsEnabled()))
+        foreach (var node in graph.Nodes.Where(ShouldExecute))
         {
             var descriptor = services.Catalog.Find(node.GetActionId())!;
             var metadata = descriptor.Metadata;
@@ -53,17 +54,19 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
         }
         var plan = new OperationStationPlan(snapshot, graph, points);
         // 生产在接触设备前检查判定规则，试运行在首次显式评价时检查。
-        if (!trial) _ = plan.Evaluation;
+        if (!trial && evaluateAutomaticGrades) _ = plan.Evaluation;
         return plan;
     }
 
     public ProcessRunner<OperationRunData> CreateRunner(OperationRunData data, object? common,
         IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
         IProgress<OperationChipMeasurement>? measurements, CancellationToken cancellationToken, FlowRunScope? scope = null,
-        Func<OperationChipMeasurement, Task>? commit = null, bool trial = false)
+        Func<OperationChipMeasurement, Task>? commit = null, bool trial = false,
+        FlowExecutionFilter? executionFilter = null)
     {
         var stationPlan = data.StationPlan;
-        var plan = services.Builder.BuildPlan(stationPlan.Flow, services.CreateAction, progress, cancellationToken, scope);
+        var plan = services.Builder.BuildPlan(stationPlan.Flow, services.CreateAction, progress, cancellationToken, scope,
+            executionFilter: executionFilter);
         var station = new StationDefinition(stationPlan.Station.StationName).WithSettings(stationPlan.Station)
             .Add(new ProductionGraphAction(plan, stationPlan, measurements, commit, trial))
             .WithCompletion(plan.CreateCompletionAction());
@@ -101,8 +104,9 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
             var entry = await plan.ExecuteNodeAsync(plan.StartId, context, state, token);
             var normal = plan.NormalPath(entry);
             // 开始、结束每根 Bar 各一次；普通节点（包括信号）每颗 Chip 到达时执行。
-            for (var chip = 1; chip <= data.ChipCount && !context.IsEndRequested; chip++)
+            foreach (var chip in data.ChipNumbers)
             {
+                if (context.IsEndRequested) break;
                 await context.WaitIfPausedAsync(token);
                 token.ThrowIfCancellationRequested();
                 data.BeginChip(chip);
@@ -126,7 +130,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
                     return;
                 }
                 token.ThrowIfCancellationRequested();
-                if (!trial) data.EvaluateGrades(token);
+                if (!trial && data.EvaluateAutomaticGrades) data.EvaluateGrades(token);
                 var measurement = data.Capture();
                 // 必须等待提交，保证结束处理及导出读取到完整结果，也限制待提交数据数量。
                 if (!trial && commit is not null) await commit(measurement).ConfigureAwait(false);

@@ -6,7 +6,8 @@ namespace BarChip.Flow.Actions;
 
 [FlowAction(Id, "温度检测", Scope = FlowActionScope.Preflight, IsCondition = true, SupportsScript = true,
     Display = "读取温控工位的实际温度，与该工位的目标温度和允许偏差比较。",
-    IconGeometry = "M7,3 A2,2 0 0 1 11,3 V11 A4,4 0 1 1 7,11 Z M9,6 V14")]
+    IconGeometry = "M7,3 A2,2 0 0 1 11,3 V11 A4,4 0 1 1 7,11 Z M9,6 V14",
+    ManualDebugBehavior = ManualDebugBehavior.AlwaysRun)]
 public sealed class TemperatureCheckAction(IPreflightDevices devices) : BaseAction
 {
     public const string Id = "preflight.temperature";

@@ -8,7 +8,7 @@ namespace BarChip.Flow.Actions;
 /// <summary>
 /// 上传mes系统示例：读取生产身份、判定结果、实测指标以及机台条码规则，组装 MES 上报载荷。
 /// </summary>
-[FlowAction(ActionId, "上传Mes", Display = "数据上传Mes系统", SupportsScript = true, Icon = "Mes", Availability = FlowActionAvailability.Demonstration)]
+[FlowAction(ActionId, "上传Mes", Display = "数据上传Mes系统", SupportsScript = true, Icon = "Mes", Availability = FlowActionAvailability.Demonstration, ManualDebugBehavior = ManualDebugBehavior.Skip)]
 public class UploadMesAction : BaseAction
 {
    public const string ActionId = "builtin.upload.mes";

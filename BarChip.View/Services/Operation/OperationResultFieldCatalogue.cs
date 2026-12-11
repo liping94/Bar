@@ -54,10 +54,10 @@ internal static class OperationResultFieldCatalogue
       // 单值字段由 ResultItem 的特性发现，具体工位可按流程产出独立选列。
       var fields = new List<OperationResultColumn>(ScalarFields);
       var vfConditions = StationMeasurementCatalogue.VfConditionTitles(station);
-      foreach (var source in PointSourceCatalogue.Describe(station.GetType()))
+      foreach (var source in PointSourceCatalogue.Sources)
       {
          // 候选来自此工位已有的配置点，首条记录产生前即可选择。
-         var points = source.Items(station)?.OfType<PointConditionBase>()
+         var points = source.ReadPoints(station)?
             .Where(point => point.PointId != Guid.Empty && point is not WavelengthDifferenceRule { IsEnabled: false })
             .ToArray() ?? [];
          for (var i = 0; i < points.Length; i++)

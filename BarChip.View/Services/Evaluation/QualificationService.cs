@@ -48,8 +48,13 @@ public static class QualificationService
         if (errors.Count > 0) throw new InvalidOperationException(errors[0]);
         var metrics = Metrics(station).ToDictionary(m => m.Target);
         return new(station.Qualification.Rules.Select((rule, index) => (rule, index)).Where(p => p.rule.IsEnabled)
-            .Select(p => new QualificationRuleDefinition(p.index + 1, p.rule.Target!,
-                metrics[p.rule.Target!].SelectionLabel, p.rule.Min!.Value, p.rule.Max!.Value)));
+            .Select(p =>
+            {
+                var metric = metrics[p.rule.Target!];
+                var identifier = string.IsNullOrWhiteSpace(p.rule.Identifier) ? metric.DefaultIdentifier : p.rule.Identifier;
+                return new QualificationRuleDefinition(p.index + 1, p.rule.Target!,
+                    metric.SelectionLabel, p.rule.Min!.Value, p.rule.Max!.Value, identifier);
+            }));
     }
     /// <summary>
     /// 根据当前工位配置创建计划，并对测试结果执行合格性判定。

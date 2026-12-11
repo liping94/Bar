@@ -37,9 +37,6 @@
                     Text="{Binding Value,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}"
                     AutomationProperties.AutomationId="{Binding Key}" />
             </AdornerDecorator>
-            <TextBlock
-                DataContext="{Binding ElementName=FieldInput}"
-                Style="{StaticResource InlineValidationSpacer}" />
         </StackPanel>
     </DataTemplate>
     <DataTemplate
@@ -55,9 +52,6 @@
                     Label="{DynamicResource DbPassword}"
                     AutomationProperties.AutomationId="{Binding Key}" />
             </AdornerDecorator>
-            <TextBlock
-                DataContext="{Binding ElementName=FieldInput}"
-                Style="{StaticResource InlineValidationSpacer}" />
         </StackPanel>
     </DataTemplate>
     <DataTemplate
@@ -88,9 +82,6 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </AdornerDecorator>
-            <TextBlock
-                DataContext="{Binding ElementName=FieldInput}"
-                Style="{StaticResource InlineValidationSpacer}" />
         </StackPanel>
     </DataTemplate>
     <DataTemplate
@@ -277,9 +268,6 @@
                                             Width="180"
                                             AutomationProperties.AutomationId="CommandTimeoutSeconds" />
                                     </AdornerDecorator>
-                                    <TextBlock
-                                        DataContext="{Binding ElementName=TimeoutInput}"
-                                        Style="{StaticResource InlineValidationSpacer}" />
                                 </StackPanel>
                                 <TextBlock
                                     Text="{DynamicResource DbSeconds}"
@@ -311,9 +299,6 @@
                                 FontFamily="Consolas"
                                 AutomationProperties.AutomationId="ConnectionString" />
                         </AdornerDecorator>
-                        <TextBlock
-                            DataContext="{Binding ElementName=ConnectionStringInput}"
-                            Style="{StaticResource InlineValidationSpacer}" />
                     </StackPanel>
                 </Border>
             </Expander>

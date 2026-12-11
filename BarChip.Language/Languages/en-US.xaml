@@ -50,6 +50,8 @@
     <sys:String x:Key="LvPwdNotSet">No password set</sys:String>
     <sys:String x:Key="LvPwdErr">Incorrect password</sys:String>
     <sys:String x:Key="LvAdmin">admin</sys:String>
+    <sys:String x:Key="BootstrapPasswordTitle">Set password for admin</sys:String>
+    <sys:String x:Key="BootstrapCreateAdmin">Create administrator</sys:String>
     <!--AboutUsView-->
     <sys:String x:Key="AuvTitle">About</sys:String>
     <sys:String x:Key="AuvBuildTime">Build time</sys:String>
@@ -593,6 +595,16 @@
     <sys:String x:Key="UiChipPropertiesBelongInDataRowsOtherCommonFields">Chip properties belong in data rows. Other common fields can appear in both locations.</sys:String>
     <sys:String x:Key="UiTotalChips">Total chips</sys:String>
     <sys:String x:Key="UiChipNumber">Chip number</sys:String>
+    <sys:String x:Key="UiManualTestRange">Test range</sys:String>
+    <sys:String x:Key="UiWholeBar">Whole Bar</sys:String>
+    <sys:String x:Key="UiSingleChip">Single Chip</sys:String>
+    <sys:String x:Key="UiManualDebugItems">Debug items</sys:String>
+    <sys:String x:Key="UiAllItems">All items</sys:String>
+    <sys:String x:Key="UiDebugItemCount0Of1">{0}/{1}</sys:String>
+    <sys:String x:Key="UiDeferredBarDebugItem">Runs once after this Bar finishes</sys:String>
+    <sys:String x:Key="UiManualDebugItemRequired">Select at least one debug item.</sys:String>
+    <sys:String x:Key="UiBarNo">BarNo</sys:String>
+    <sys:String x:Key="UiChipNo">ChipNo</sys:String>
     <sys:String x:Key="UiEAScanSettings">EA scan</sys:String>
     <sys:String x:Key="UiEACurrentRange">EA current range</sys:String>
     <sys:String x:Key="UiGPIBController">GPIB controller</sys:String>
@@ -1040,6 +1052,8 @@
     <sys:String x:Key="UiMinimum">Min</sys:String>
     <sys:String x:Key="UiMinimum2">Min</sys:String>
     <sys:String x:Key="UiMinimumInclusive">Min (incl.)</sys:String>
+    <sys:String x:Key="UiQualificationIdentifier">Identifier</sys:String>
+    <sys:String x:Key="UiQualificationIdentifierTooltip">Custom identifier for this criterion; leave blank to use the default metric identifier</sys:String>
     <sys:String x:Key="UiLastModified">Last modified</sys:String>
     <sys:String x:Key="UiUsableSlotsNoMoreThanRowsColumns">Usable slots, no more than rows × columns</sys:String>
     <sys:String x:Key="UiNotEvaluated">Not evaluated</sys:String>
@@ -2244,6 +2258,7 @@ New Actions declare their identity through attributes and submit data through th
     <sys:String x:Key="UiParentObjectOfCollection0IsNull">Parent object of collection {0} is null.</sys:String>
     <sys:String x:Key="UiDuplicateOrReservedCollectionID0">Duplicate or reserved collection ID: {0}.</sys:String>
     <sys:String x:Key="UiBarName">Bar name</sys:String>
+    <sys:String x:Key="UiManualBarNoRequired">Enter a BarNo.</sys:String>
     <sys:String x:Key="UiTestStartTime">Test start time</sys:String>
     <sys:String x:Key="UiTestCompletionTime">Test completion time</sys:String>
     <sys:String x:Key="UiExportTime">Export time</sys:String>
@@ -2602,4 +2617,5 @@ New Actions declare their identity through attributes and submit data through th
     <sys:String x:Key="PathTplPresetOsaPoint">OSA raw data (by Point Index)</sys:String>
     <sys:String x:Key="PathTplPresetDateBatch">Date / Batch</sys:String>
     <sys:String x:Key="PathTplPresetFlat">Flat</sys:String>
+    <sys:String x:Key="BarTestChipCount">Bar test chip count</sys:String>
 </ResourceDictionary>

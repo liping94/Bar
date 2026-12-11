@@ -18,10 +18,12 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
 {
     public FlowExecutionPlan BuildPlan(FlowConfiguration configuration, Func<Type, IFlowAction> actionFactory,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default,
-        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station)
+        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station,
+        FlowExecutionFilter? executionFilter = null)
     {
         var snapshot = configuration.Clone();
-        var issues = new FlowValidator(catalog, scripts).Validate(snapshot, true, cancellationToken, actionScope);
+        bool ShouldExecute(FlowNode node) => executionFilter?.ShouldExecute(node) ?? node.IsEnabled();
+        var issues = new FlowValidator(catalog, scripts).Validate(snapshot, true, cancellationToken, actionScope, ShouldExecute);
         if (issues.Count > 0) throw new FlowConfigurationException(issues);
         var actions = new Dictionary<Guid, IFlowAction>();
         var metadata = new Dictionary<Guid, FlowActionAttribute>();
@@ -36,7 +38,8 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                 parameters.Add(parameter.Key, value);
             }
             IFlowAction? inner = null;
-            if (node.IsEnabled() && node.Mode == FlowExecutionMode.BuiltIn)
+            var shouldExecute = ShouldExecute(node);
+            if (shouldExecute && node.Mode == FlowExecutionMode.BuiltIn)
             {
                 try
                 {
@@ -47,10 +50,10 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 { throw new FlowConfigurationException([new FlowIssue($"无法准备节点“{node.Name}”，请检查配置。", node.Id)], ex); }
             }
-            actions[node.Id] = new ConfiguredAction(node, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
+            actions[node.Id] = new ConfiguredAction(node, shouldExecute, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
             metadata[node.Id] = descriptor.Metadata;
         }
-        return new(snapshot, actions, metadata, scope, progress, actionScope);
+        return new(snapshot, actions, metadata, scope, progress, actionScope, executionFilter);
     }
 
     public StationDefinition BuildStation(FlowConfiguration configuration, string stationName,
@@ -64,14 +67,14 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
         return station.Add(plan.CreateGraphAction()).WithCompletion(plan.CreateCompletionAction());
     }
 
-    private sealed class ConfiguredAction(FlowNode node, IFlowAction? inner, CSharpScriptService scripts,
+    private sealed class ConfiguredAction(FlowNode node, bool shouldExecute, IFlowAction? inner, CSharpScriptService scripts,
         IReadOnlyDictionary<string, object?> parameters, IProgress<FlowNodeRunProgress>? progress) : IFlowAction
     {
         public string Name => node.Name;
         public async Task ExecuteAsync(IProcessContext context, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!node.IsEnabled())
+            if (!shouldExecute)
             {
                 progress?.Report(new(node.Id, node.Name, FlowNodeRunState.Skipped, TimeSpan.Zero));
                 return;

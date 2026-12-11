@@ -274,7 +274,7 @@ public sealed class TestModelStore(string? root = null)
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Stations;
         if (condition.StationConditions.Any(s => s.Info?.DeviceBindings.Count > 0)) modules |= ModelCopyModule.Devices;
         if (condition.StationConditions.Any(s => s.LivConditions.Count > 0)) modules |= ModelCopyModule.Liv;
-        if (condition.StationConditions.Any(s => PointSourceCatalogue.Describe(s.GetType()).Any(source => !source.IsComputed && source.Owner(s) is not null))) modules |= ModelCopyModule.Measurements;
+        if (condition.StationConditions.Any(s => PointSourceCatalogue.Sources.Any(source => !source.IsComputed && source.HasSource(s)))) modules |= ModelCopyModule.Measurements;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.Divergence;
         if (condition.StationConditions.Any(s => s.EaConditions.Count > 0)) modules |= ModelCopyModule.Ea;
         if (condition.StationConditions.Count > 0) modules |= ModelCopyModule.IrVr;
@@ -297,7 +297,10 @@ public sealed class TestModelStore(string? root = null)
         if (plans.Count == 0)
         {
             var name = Language.LangService.Instance.GetValue("UiDefaultModel");
-            await TestPlanFile.WriteAsync(Path.Combine(_root, name + TestPlanFile.Extension), NewDocument("DEFAULT", new ProcessCondition()), overwrite: false);
+            await TestPlanFile.WriteAsync(
+                Path.Combine(_root, name + TestPlanFile.Extension),
+                NewDocument("DEFAULT", CreateDefaultCondition()),
+                overwrite: false);
             plans = EnumeratePlans();
         }
         var activeFile = File.Exists(ActivePath) ? (await File.ReadAllTextAsync(ActivePath)).Trim() : "";
@@ -330,7 +333,28 @@ public sealed class TestModelStore(string? root = null)
     {
         ["Version"] = 1, ["Code"] = code,
         ["Condition"] = JToken.Parse(JsonConvert.SerializeObject(condition, JsonSettings)),
-        ["StationPlots"] = new JObject(), ["CsvTemplate"] = JValue.CreateNull()
+        ["StationPlots"] = new JObject(), ["CsvTemplate"] = JValue.CreateNull(),
+        ["DefaultStationInitializationComplete"] = true
+    };
+
+    private static ProcessCondition CreateDefaultCondition()
+    {
+        var condition = new ProcessCondition();
+        condition.StationConditions.Add(CreateDefaultStation());
+        return condition;
+    }
+
+    private static StationCondition CreateDefaultStation() => new()
+    {
+        Id = Guid.NewGuid(),
+        Info = new StationInfo
+        {
+            Description = Language.LangService.Instance.Format("UiStation02", 1),
+            Prefix = string.Empty,
+            Index = 0,
+            IsEnabled = true,
+            LabelColor = StationLabelColors.ForIndex(0)
+        }
     };
 
     private static ProcessCondition ReadCondition(JObject document)
@@ -349,6 +373,31 @@ public sealed class TestModelStore(string? root = null)
         var document = await TestPlanFile.ReadAsync(path);
         var condition = ReadCondition(document);
         info.Code = document.Value<string>("Code") ?? "";
+        if (info.Code.Equals("DEFAULT", StringComparison.OrdinalIgnoreCase) &&
+            document.Value<bool?>("DefaultStationInitializationComplete") != true)
+        {
+            if (condition.StationConditions.Count == 0)
+                condition.StationConditions.Add(CreateDefaultStation());
+
+            var stations = JArray.FromObject(condition.StationConditions, JsonSerializer.Create(JsonSettings));
+            await TestPlanFile.UpdateAsync(path, current =>
+            {
+                if (current.Value<bool?>("DefaultStationInitializationComplete") == true)
+                    return;
+
+                if (current["Condition"] is not JObject savedCondition)
+                    throw new InvalidDataException("测试计划缺少参数配置。");
+
+                var savedStations = savedCondition[nameof(ProcessCondition.StationConditions)] as JArray;
+                if (savedStations is null || savedStations.Count == 0)
+                    savedCondition[nameof(ProcessCondition.StationConditions)] = stations;
+
+                current["DefaultStationInitializationComplete"] = true;
+            });
+            document = await TestPlanFile.ReadAsync(path);
+            condition = ReadCondition(document);
+        }
+
         var plots = new StationPlotConfigurationStore(path);
         plots.InitializeFromPlan(document);
         if (document["CsvTemplate"] is { Type: not JTokenType.Null } section && section is not JObject)
@@ -413,8 +462,7 @@ public sealed class TestModelStore(string? root = null)
             if (StationModules.TryGetValue(property.Name, out var owner))
                 dependencies |= owner.Module;
             // 整个属性随测量模块复制。Vf 等计量来源只复制指定类别，所以优先匹配上面的归属。
-            else if (PointSourceCatalogue.Describe(typeof(StationTestSettings)).Any(source =>
-                source.MeteringType is null && source.Property.Name == property.Name))
+            else if (PointSourceCatalogue.Sources.Any(source => source.SourcePropertyName == property.Name))
                 dependencies |= ModelCopyModule.Measurements;
             else
                 additional.Add((Guid.Parse(stationId), property));
@@ -471,7 +519,9 @@ public sealed class TestModelStore(string? root = null)
                 if (modules.HasFlag(module))
                     property.SetValue(station, property.GetValue(old));
             if (modules.HasFlag(ModelCopyModule.Measurements))
-                foreach (var sourceDefinition in PointSourceCatalogue.Describe(old.GetType()))
+                foreach (var sourceDefinition in PointSourceCatalogue.Sources
+                    .Where(source => !source.IsComputed)
+                    .DistinctBy(source => source.SourcePropertyName ?? source.Id))
                     sourceDefinition.CopyTo(old, station);
             // 未单独提供复制选项的配置只随引用它的工位模板复制。
             if (additionalConfiguration is not null)

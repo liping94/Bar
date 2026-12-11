@@ -12,27 +12,27 @@ public sealed class EaPointCondition : PointConditionBase
 {
    private bool _enabled = true;
 
-   [DataField("Kind", "IrVrPointType")]
+   [DataField("IrVrPointType")]
    public EaPointKind Kind { get; set; }
-   [DataField("Enabled", "EaPointEnable")]
+   [DataField("EaPointEnable")]
    public bool Enabled { get => CanEnable && _enabled; set => _enabled = value; }
-   [DataField("Voltage", "EaPointVoltage", Unit = "V")]
+   [DataField("EaPointVoltage", "V")]
    public double Voltage { get; set; }
    public double Target { get; set; }
-   [DataField("Crossing", "EaPointCrossing")]
+   [DataField("EaPointCrossing")]
    public EaCrossing Crossing { get; set; }
    public Guid? ReferenceId { get; set; }
    public Guid? OtherPointId { get; set; }
-   [DataField("StartVoltage", "EaPointSearchMin", Unit = "V")]
+   [DataField("EaPointSearchMin", "V")]
    public double StartVoltage { get; set; }
-   [DataField("EndVoltage", "EaPointSearchMax", Unit = "V")]
+   [DataField("EaPointSearchMax", "V")]
    public double EndVoltage { get; set; }
-   [DataField("DeltaVoltage", "EaPointDelta", Unit = "V")]
+   [DataField("EaPointDelta", "V")]
    public double DeltaVoltage { get; set; }
 
-   [JsonIgnore, DataField("TargetPower", "EaPointTargetPower", Unit = "mW")]
+   [JsonIgnore, DataField("EaPointTargetPower", "mW")]
    public double? TargetPower => Kind == EaPointKind.Vm ? Target : null;
-   [JsonIgnore, DataField("TargetAttenuation", "EaPointTargetAttenuation", Unit = "dB")]
+   [JsonIgnore, DataField("EaPointTargetAttenuation", "dB")]
    public double? TargetAttenuation => Kind == EaPointKind.Vx ? Target : null;
 
    [JsonIgnore] public bool CanEnable => Kind is not (EaPointKind.Rs or EaPointKind.Dex);

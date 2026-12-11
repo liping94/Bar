@@ -14,7 +14,7 @@ public class AppInfo
    /// <summary>
    /// 软件发布者。
    /// </summary>
-   public string Publisher =>"";
+   public string Publisher => "";
    /// <summary>
    /// 版权信息。
    /// </summary>
@@ -30,7 +30,7 @@ public class AppInfo
    /// <summary>
    /// 应用名称。
    /// </summary>
-   public string AppName => "PSS BAR";
+   public string AppName => "PSS Bar Test";
 
    private static DateTime? ReadBuildTime()
    {

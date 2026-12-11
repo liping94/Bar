@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 
 namespace BarChip.Common.Models;
 
-/// <summary>条件字段的模板键和实际属性路径。描述符不持有工位或测点实例。</summary>
+/// <summary>条件字段的模板键和实际属性路径；键名直接复用属性路径。</summary>
 public sealed record CsvTemplateConditionMember(string Key, string Name, string DisplayName, string Unit,
     IReadOnlyList<PropertyInfo> Access)
 {
@@ -73,9 +73,7 @@ public static class CsvTemplateConditionMetadata
                 {
                     if (!IsScalar(valueType))
                         throw new InvalidOperationException($"CSV 条件字段 {type.Name}.{property.Name} 必须是标量。");
-                    ResultMetadata.ValidateId(field.Id);
-                    // 父路径定位配置组，字段的显式 ID 标识末段。
-                    var key = string.Join(".", path.Select(parent => parent.Name).Append(field.Id));
+                    var key = string.Join(".", access.Select(member => member.Name));
                     fields.Add(new(key, field.DefaultHeader, field.DisplayName, field.Unit, Array.AsReadOnly(access)));
                 }
                 else if (CanDescend(valueType, root) && !property.IsDefined(typeof(JsonIgnoreAttribute)))

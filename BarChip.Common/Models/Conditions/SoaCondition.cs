@@ -20,23 +20,23 @@ public sealed class SoaCondition : TestConditionConfiguration, IConditionValidat
                 : "SOA 包含无效的扫描、偏置、计算或定点配置。",
             ConditionIndex: index);
     }
-    [DataField("Enabled", "SoaEnableScan")]
+    [DataField("SoaEnableScan")]
     public bool Enabled { get; set; } = true;
-    [DataField("StartCurrent", "UiStartCurrent", Unit = "mA")]
+    [DataField("UiStartCurrent", "mA")]
     public double? StartCurrent { get; set; } = 0;
-    [DataField("EndCurrent", "UiEndCurrent", Unit = "mA")]
+    [DataField("UiEndCurrent", "mA")]
     public double? EndCurrent { get; set; } = 80;
-    [DataField("StepCurrent", "UiCurrentStep", Unit = "mA")]
+    [DataField("UiCurrentStep", "mA")]
     public double? StepCurrent { get; set; } = 1;
-    [DataField("TimingMode", "UiTimingMode")]
+    [DataField("UiTimingMode")]
     public LivTimingMode TimingMode { get; set; } = LivTimingMode.Continuous;
-    [DataField("ContinuousPeriod", "SoaPeriod", Unit = "μs")]
+    [DataField("SoaPeriod", "μs")]
     public double? ContinuousPeriod { get; set; } = 2000;
-    [DataField("PulseWidth", "UiPulseWidth", Unit = "μs")]
+    [DataField("UiPulseWidth", "μs")]
     public double? PulseWidth { get; set; } = 200;
-    [DataField("PulsePeriod", "UiPulseScanPeriod", Unit = "μs")]
+    [DataField("UiPulseScanPeriod", "μs")]
     public double? PulsePeriod { get; set; } = 2000;
-    [DataField("LdCurrent", "UiLDCurrent", Unit = "mA")]
+    [DataField("UiLDCurrent", "mA")]
     public double? LdCurrent { get; set; } = 0;
     public InstrumentRange? CurrentRange { get; set; }
     [JsonProperty(Required = Required.DisallowNull)]
@@ -112,6 +112,6 @@ public sealed class SoaPointCondition : PointConditionBase
 {
     // 删除任意行均不重排其余输出编号。
     public int Index { get; set; }
-    [DataField("Current", "SoaSpecifiedCurrent", Unit = "mA")]
+    [DataField("SoaSpecifiedCurrent", "mA")]
     public double? Current { get; set; }
 }

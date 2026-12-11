@@ -3,7 +3,7 @@ using FlowEngine;
 
 namespace BarChip.Flow.Actions;
 
-[FlowAction(Id, "开始", Scope = FlowActionScope.Shared, Display = "流程开始时执行初始化和准备处理。", SupportsScript = true, IconGeometry = FlowActionIcon.StartGeometry)]
+[FlowAction(Id, "开始", Scope = FlowActionScope.Shared, Display = "流程开始时执行初始化和准备处理。", SupportsScript = true, IconGeometry = FlowActionIcon.StartGeometry, ManualDebugBehavior = ManualDebugBehavior.AlwaysRun)]
 public sealed class StartAction : BaseAction
 {
     public const string Id = "builtin.start";

@@ -9,12 +9,7 @@
     <PackageId>Instrument</PackageId>
     <Version>1.0.0</Version>
     <Description>面向 Keithley 2600B/2601B-PULSE、PSS SM1304X 源表及 Keithley DMM6500/DMM7512 数字万用表的 .NET 驱动类库。</Description>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\BarChip.Hardware.Core\BarChip.Hardware.Core.csproj" />

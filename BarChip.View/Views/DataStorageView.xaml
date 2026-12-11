@@ -6,6 +6,7 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:shared="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:uc="clr-namespace:BarChip.View.Uc"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.DataStorageView"
@@ -24,10 +25,6 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter
                 x:Key="BooleanToVisibility" />
-            <Style
-                x:Key="StoragePathError"
-                TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationSlot}" />
         </ResourceDictionary>
     </UserControl.Resources>
     <hc:Interaction.Triggers>
@@ -68,11 +65,9 @@
                         <TextBox
                     MinHeight="32"
                     VerticalContentAlignment="Center"
-                    Text="{Binding LocalPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding LocalPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding LocalPathError}" />
                     </DockPanel>
-                    <TextBlock
-                Style="{StaticResource StoragePathError}"
-                Text="{Binding LocalPathError}" />
                     <CheckBox
                 Margin="0,12,0,6"
                 Style="{StaticResource CheckBoxDefault}"
@@ -89,11 +84,9 @@
                         <TextBox
                     MinHeight="32"
                     VerticalContentAlignment="Center"
-                    Text="{Binding ServerPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding ServerPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding ServerPathError}" />
                     </DockPanel>
-                    <TextBlock
-                Style="{StaticResource StoragePathError}"
-                Text="{Binding ServerPathError}" />
                     <TextBlock
                 Style="{StaticResource TextBody}"
                 Text="{DynamicResource DataStorageRetentionDays}"
@@ -105,7 +98,8 @@
                     MinHeight="32"
                     VerticalContentAlignment="Center"
                     MaxLength="4"
-                    Text="{Binding RetentionDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding RetentionDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding RetentionDaysError}" />
                         <TextBlock
                     Style="{StaticResource TextBody}"
                     Foreground="{DynamicResource TextSecondaryBrush}"
@@ -113,9 +107,6 @@
                     Margin="8,0,0,0"
                     Text="{DynamicResource UiDaysZeroForever}" />
                     </StackPanel>
-                    <TextBlock
-                Style="{StaticResource StoragePathError}"
-                Text="{Binding RetentionDaysError}" />
                 </StackPanel>
                 <Button
             HorizontalAlignment="Right"
@@ -230,11 +221,27 @@
                 </DataGrid>
 
 
-                <Image Grid.Row="1"
-                    Width="140"
-                     IsHitTestVisible="False"
-                    Visibility="{Binding IsPathTemplatesEmpty, Converter={StaticResource BooleanToVisibility}}"
-                    Source="{StaticResource DeviceUnavailableImage}" />
+                <StackPanel
+                    Grid.Row="1"
+                    Margin="0,36,0,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False"
+                    Visibility="{Binding IsPathTemplatesEmpty, Converter={StaticResource BooleanToVisibility}}">
+                    <Path
+                        Width="28"
+                        Height="28"
+                        HorizontalAlignment="Center"
+                        Data="{StaticResource PathFolderIcon}"
+                        Style="{StaticResource PathIconGlyph}"
+                        Stroke="{DynamicResource TextSecondaryBrush}"
+                        StrokeThickness="1.4" />
+                    <TextBlock
+                        Margin="0,8,0,0"
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource PathMutedLabel}"
+                        Text="{DynamicResource PathTplEmptyHint}" />
+                </StackPanel>
 
             </Grid>
         </shared:ContainerFrame>

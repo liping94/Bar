@@ -35,6 +35,7 @@
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Prism.Wpf" />
     <PackageReference Include="ScottPlot.WPF" />
     <PackageReference Include="Nodify" />

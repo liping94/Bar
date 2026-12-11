@@ -4,6 +4,7 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:shared="clr-namespace:BarChip.Share.Resources;assembly=BarChip.Share"
     xmlns:converters="clr-namespace:BarChip.View.Converters"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels">
     <ResourceDictionary.MergedDictionaries>
         <shared:SharedResourceDictionary
@@ -12,17 +13,14 @@
 
     <converters:NonEmptyTextVisibilityConverter x:Key="EaPointTextVisible" />
 
-    <Style x:Key="EaPointFieldError" TargetType="TextBlock" BasedOn="{StaticResource InlineValidationSlot}">
-        <Setter Property="Margin" Value="0,3,0,0" />
-    </Style>
-
     <DataTemplate DataType="{x:Type vm:EaPointInput}">
         <StackPanel>
             <TextBlock
                 Text="{Binding Label}"
                 Style="{StaticResource MeteringFieldLabel}" />
             <TextBox
-                Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}">
+                Text="{Binding Text,UpdateSourceTrigger=PropertyChanged}"
+                validation:FieldValidation.ErrorText="{Binding Error}">
                 <TextBox.Style>
                     <Style TargetType="TextBox" BasedOn="{StaticResource MeteringNameInput}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -38,7 +36,8 @@
                 ItemsSource="{Binding Choices}"
                 SelectedValue="{Binding SelectedValue,Mode=TwoWay}"
                 SelectedValuePath="Value"
-                DisplayMemberPath="Label">
+                DisplayMemberPath="Label"
+                validation:FieldValidation.ErrorText="{Binding Error}">
                 <ComboBox.Style>
                     <Style TargetType="ComboBox" BasedOn="{StaticResource EaComboBox}">
                         <Style.Triggers>
@@ -52,9 +51,6 @@
                     </Style>
                 </ComboBox.Style>
             </ComboBox>
-            <TextBlock
-                Text="{Binding Error}"
-                Style="{StaticResource EaPointFieldError}" />
         </StackPanel>
     </DataTemplate>
 
@@ -232,10 +228,8 @@
                 Style="{StaticResource MeteringFieldLabel}" />
             <TextBox
                 Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
-                Style="{StaticResource MeteringNameInput}" />
-            <TextBlock
-                Text="{Binding NameError}"
-                Style="{StaticResource EaPointFieldError}" />
+                Style="{StaticResource MeteringNameInput}"
+                validation:FieldValidation.ErrorText="{Binding NameError}" />
             <TextBlock
                 Text="{DynamicResource UiIndex}"
                 Style="{StaticResource MeteringFieldLabel}" />
@@ -253,7 +247,8 @@
                 ItemsSource="{Binding Types}"
                 SelectedItem="{Binding SelectedType,Mode=TwoWay}"
                 DisplayMemberPath="Label"
-                IsEnabled="{Binding CanChangeType}">
+                IsEnabled="{Binding CanChangeType}"
+                validation:FieldValidation.ErrorText="{Binding TypeError}">
                 <ComboBox.Style>
                     <Style TargetType="ComboBox" BasedOn="{StaticResource EaComboBox}">
                         <Style.Triggers>
@@ -265,9 +260,6 @@
                     </Style>
                 </ComboBox.Style>
             </ComboBox>
-            <TextBlock
-                Text="{Binding TypeError}"
-                Style="{StaticResource EaPointFieldError}" />
             <TextBlock
                 Margin="0,4,0,0"
                 Text="{Binding PendingStatus}"

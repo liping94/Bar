@@ -72,10 +72,11 @@ internal sealed class ProductionRunCoordinator(
     private readonly HashSet<Guid> _coordinationStations = new();
     private Action<IReadOnlyCollection<Guid>, string>? _signalInvalidated;
 
-    private sealed class RunJob(Guid key, OperationStationViewModel[] stations)
+    private sealed class RunJob(Guid key, OperationStationViewModel[] stations, bool manual)
     {
         public Guid Key { get; } = key;
         public OperationStationViewModel[] Stations { get; } = stations;
+        public bool IsManual { get; } = manual;
         public CancellationTokenSource Cancellation { get; } = new();
         public Dictionary<Guid, ProcessRunner<OperationRunData>> Runners { get; } = new();
         public ProcessExecutionControl? PreflightControl { get; set; }
@@ -96,19 +97,19 @@ internal sealed class ProductionRunCoordinator(
     }
 
     public bool IsBusy => _jobs.Count > 0;
-    public bool IsStationRunning(Guid stationId) => _jobs.ContainsKey(stationId);
+    public bool IsStationRunning(Guid stationId) => _jobs.ContainsKey(stationId) || _jobs.ContainsKey(Guid.Empty);
     public bool CanPauseAll() => _jobs.Values.Any(j => !j.Paused && !j.Cancellation.IsCancellationRequested);
     public bool CanResumeAll() => _jobs.Values.Any(j => j.Paused && !j.Cancellation.IsCancellationRequested);
     public bool CanStopAll() => _jobs.Values.Any(j => !j.Cancellation.IsCancellationRequested);
 
     public bool CanPauseStation(Guid stationId)
-        => _jobs.TryGetValue(stationId, out var job) && !job.Paused && !job.Cancellation.IsCancellationRequested;
+        => _jobs.TryGetValue(stationId, out var job) && job.IsManual && !job.Paused && !job.Cancellation.IsCancellationRequested;
 
     public bool CanResumeStation(Guid stationId)
-        => _jobs.TryGetValue(stationId, out var job) && job.Paused && !job.Cancellation.IsCancellationRequested;
+        => _jobs.TryGetValue(stationId, out var job) && job.IsManual && job.Paused && !job.Cancellation.IsCancellationRequested;
 
     public bool CanStopStation(Guid stationId)
-        => _jobs.TryGetValue(stationId, out var job) && !job.Cancellation.IsCancellationRequested;
+        => _jobs.TryGetValue(stationId, out var job) && job.IsManual && !job.Cancellation.IsCancellationRequested;
 
     public Task WhenIdleAsync() => Task.WhenAll(_jobs.Values.Select(j => j.Completion));
 
@@ -116,9 +117,9 @@ internal sealed class ProductionRunCoordinator(
     public void ResumeAll() { foreach (var job in _jobs.Values) SetPaused(job, false); }
     public void StopAll() { foreach (var job in _jobs.Values) Cancel(job); }
 
-    public void PauseStation(Guid stationId) { if (_jobs.TryGetValue(stationId, out var job)) SetPaused(job, true); }
-    public void ResumeStation(Guid stationId) { if (_jobs.TryGetValue(stationId, out var job)) SetPaused(job, false); }
-    public void StopStation(Guid stationId) { if (_jobs.TryGetValue(stationId, out var job)) Cancel(job); }
+    public void PauseStation(Guid stationId) { if (CanPauseStation(stationId)) SetPaused(_jobs[stationId], true); }
+    public void ResumeStation(Guid stationId) { if (CanResumeStation(stationId)) SetPaused(_jobs[stationId], false); }
+    public void StopStation(Guid stationId) { if (CanStopStation(stationId)) Cancel(_jobs[stationId]); }
 
     public void Shutdown()
     {
@@ -131,7 +132,8 @@ internal sealed class ProductionRunCoordinator(
         DisposeSignalSession();
     }
 
-    public async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars)
+    public async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars,
+        ManualTestRequest? manualTest = null)
     {
         if (RunCoordinator.Shared.IsStopping || context.IsSavingRunStructure) return;
         var materialController = key == Guid.Empty ? lineMaterial.Controller : null;
@@ -145,10 +147,10 @@ internal sealed class ProductionRunCoordinator(
         }
 
         // 所选记录类别随任务冻结，供本任务的每根 Bar 使用。
-        var simulation = host.RecordSimulation;
+        var simulation = manualTest is not null || host.RecordSimulation;
         // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
         ProcessCondition common;
-        FlowSignalSession session;
+        FlowSignalSession? session;
         StationCondition[] snapshots;
         Dictionary<Guid, (PlotTypeLibrary Library, ActionCatalog Catalog)> plotConfiguration;
         CsvFileInfo csvFileInfo;
@@ -157,8 +159,11 @@ internal sealed class ProductionRunCoordinator(
             common = context.CaptureRuntimeCondition(useSavedChipCount: true);
             // 编辑器试运行使用草稿，正式启动只执行最近一次成功写入计划的图。
             common.PreflightFlow = context.CaptureSavedPreflight();
-            session = EnsureSignalSession(common, stations.Select(s => s.Id).ToArray());
-            foreach (var station in stations) session.CreateScope(station.Id);
+            session = manualTest is null
+                ? EnsureSignalSession(common, stations.Select(s => s.Id).ToArray())
+                : null;
+            if (session is not null)
+                foreach (var station in stations) session.CreateScope(station.Id);
             var enabled = common.EnabledStations.ToDictionary(station => station.Id);
             snapshots = stations.Select(station => enabled[station.Id]).ToArray();
             csvFileInfo = host.CaptureCsvFileInfo(common);
@@ -177,7 +182,7 @@ internal sealed class ProductionRunCoordinator(
             return;
         }
 
-        var job = new RunJob(key, stations);
+        var job = new RunJob(key, stations, manualTest is not null);
         using var registration = RunCoordinator.Shared.Register(() => Cancel(job));
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         job.Completion = completion.Task;
@@ -219,21 +224,30 @@ internal sealed class ProductionRunCoordinator(
             var execution = await executionFactory.GetAsync().WaitAsync(job.Cancellation.Token);
             // 预检前为每个工位准备一次点位和判定计划，后续各根 Bar 直接复用。
             var stationPlans = await Task.Run(() => snapshots
-                .ToDictionary(snapshot => snapshot.Id, snapshot => execution.PrepareStation(snapshot, job.Cancellation.Token)),
+                .ToDictionary(snapshot => snapshot.Id, snapshot => execution.PrepareStation(snapshot, job.Cancellation.Token,
+                    executionFilter: manualTest?.ExecutionFilter,
+                    evaluateAutomaticGrades: manualTest?.Mode != ManualTestMode.SingleChip)),
                 job.Cancellation.Token);
             var configurationJson = JsonConvert.SerializeObject(new
             {
                 Conditions = common,
                 common.MachineTestSettings,
+                ManualTest = manualTest is null ? null : new
+                {
+                    manualTest.BarNo,
+                    manualTest.Mode,
+                    manualTest.ChipNumber
+                },
                 Plots = plotConfiguration.ToDictionary(pair => pair.Key, pair => pair.Value.Library)
             }, ConfigurationJson.CreateSettings());
             var usesCsv = snapshots.Any(s => s.FlowConfiguration!.Nodes.Any(n => n.IsEnabled()
+                && (manualTest?.ExecutionFilter.ShouldExecute(n) ?? true)
                 && n.GetActionId() == CsvExportAction.Id && n.Mode == FlowExecutionMode.BuiltIn));
             var csvTemplate = usesCsv
                 ? await host.LoadCsvTemplateAsync(common, snapshots.Select(station => station.Id).ToHashSet(), job.Cancellation.Token)
                 : null;
             var stationIds = stations.Select(s => s.Id).ToArray();
-            if (materialController is not null) session.ValidateSequential(stationIds);
+            if (materialController is not null) session!.ValidateSequential(stationIds);
             job.Cancellation.Token.ThrowIfCancellationRequested();
 
             var language = LangService.Instance;
@@ -290,7 +304,7 @@ internal sealed class ProductionRunCoordinator(
                 try { await line.RunAsync(orderedBars, RunBarAsync, job.Cancellation.Token); }
                 catch (Exception ex) when (!job.Cancellation.IsCancellationRequested)
                 {
-                    foreach (var station in stations) session.Invalidate(station.Id, ex.GetBaseException().Message);
+                    foreach (var station in stations) session?.Invalidate(station.Id, ex.GetBaseException().Message);
                     throw;
                 }
             }
@@ -304,7 +318,8 @@ internal sealed class ProductionRunCoordinator(
             {
                 token.ThrowIfCancellationRequested();
                 var run = ProductionRun.Create(bar.Id, bar.Name, bar.ChipCount, stations.Select(s => new TestRunStation { StationId = s.Id, StationName = s.Name }),
-                    configurationJson, csvFileInfo.Tester, simulation, independent: key != Guid.Empty);
+                    configurationJson, csvFileInfo.Tester, simulation, independent: key != Guid.Empty,
+                    expectedChipNumbers: manualTest?.Mode == ManualTestMode.SingleChip ? [manualTest.ChipNumber] : null);
                 using var roundLog = Serilog.Context.LogContext.PushProperty("TestRunId", run.Id);
                 run.SlotNumber = bar.SlotNumber;
                 await resultStore.BeginAsync(run);
@@ -382,7 +397,9 @@ internal sealed class ProductionRunCoordinator(
                             station.SetChartConfigurationSnapshot(true);
                             job.ActiveBars[station.Id] = bar;
                             host.NotifyState();
-                            var data = new OperationRunData(stationPlans[station.Id], bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount)
+                            var data = new OperationRunData(stationPlans[station.Id], bar.Id, bar.Name, bar.SlotNumber, bar.ChipCount,
+                                manualTest?.Mode == ManualTestMode.SingleChip ? [manualTest.ChipNumber] : null,
+                                evaluateAutomaticGrades: manualTest?.Mode != ManualTestMode.SingleChip)
                             {
                                 TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
                                 MagazinePosition = bar.MagazinePosition,
@@ -428,9 +445,9 @@ internal sealed class ProductionRunCoordinator(
                                 await resultStore.CommitAsync(m.Result).ConfigureAwait(false);
                                 await pendingMeasurements.Writer.WriteAsync(m).ConfigureAwait(false);
                             }
-                            var scope = session.CreateScope(station.Id);
+                            var scope = session?.CreateScope(station.Id);
                             var runner = await Task.Run(() => execution.CreateRunner(data, common, progress, logger, records,
-                                token, scope, Commit));
+                                token, scope, Commit, executionFilter: manualTest?.ExecutionFilter));
                             job.Runners[station.Id] = runner;
                             // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
                             curveTimer = new DispatcherTimer(DispatcherPriority.Background, host.UiDispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
@@ -476,7 +493,7 @@ internal sealed class ProductionRunCoordinator(
                                     : LangService.Instance.GetValue("UiExecutionFailed");
                             }
                             if (route is null && started && !token.IsCancellationRequested)
-                                session.Invalidate(station.Id, LangService.Instance.GetValue("UiFlowExecutionFailed"));
+                                session?.Invalidate(station.Id, LangService.Instance.GetValue("UiFlowExecutionFailed"));
                             throw;
                         }
                         finally
@@ -625,7 +642,7 @@ internal sealed class ProductionRunCoordinator(
                 stage.State = OperationState.Stopping;
             pair.Value.RefreshTotals();
         }
-        if (invalidate && _signalSession is { } session)
+        if (invalidate && !job.IsManual && _signalSession is { } session)
             foreach (var station in job.Stations) session.Invalidate(station.Id, $"{station.Name} 已停止。");
         host.NotifyState();
     }

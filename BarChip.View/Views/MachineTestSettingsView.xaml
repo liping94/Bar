@@ -6,6 +6,7 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:models="clr-namespace:BarChip.Common.Models;assembly=BarChip.Common"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.MachineTestSettingsView"
@@ -31,7 +32,6 @@
                 <Setter Property="Margin" Value="0,0,0,12" />
             </Style>
             <Style
-                x:Key="MachineTestFieldLabel"
                 TargetType="Label">
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -46,10 +46,6 @@
                     </Setter.Value>
                 </Setter>
             </Style>
-            <Style
-                x:Key="MachineTestFieldError"
-                TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationSlot}" />
         </ResourceDictionary>
     </UserControl.Resources>
     <hc:Interaction.Triggers>
@@ -68,217 +64,200 @@
             Content="{DynamicResource UiReload}"
             Style="{StaticResource ButtonSecondary}"
             Visibility="{Binding LoadFailed, Converter={StaticResource BooleanToVisibility}}" />
-        <ScrollViewer
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto"
-            IsEnabled="{Binding CanEdit}">
-            <WrapPanel>
-                <StackPanel
-                    Width="380"
-                    Margin="0,0,12,0">
-                    <uc:ContainerFrame
-                        Title="{DynamicResource MachineTestEndAndAlarms}"
-                        Style="{StaticResource MachineTestCard}">
-                        <StackPanel>
-                            <Label
-                                Style="{StaticResource MachineTestFieldLabel}"
-                                Target="{Binding ElementName=BarEndModeInput}"
-                                Content="{DynamicResource MachineTestEndMode}" />
-                            <ComboBox
-                                x:Name="BarEndModeInput"
-                                Margin="0,4,0,8"
-                                Style="{StaticResource EaComboBox}"
-                                SelectedValuePath="Tag"
-                                SelectedValue="{Binding Parameters.BarEndMode, Mode=TwoWay}">
-                                <ComboBoxItem
-                                    Tag="{x:Static models:BarTestEndMode.ChipCount}"
-                                    Content="{DynamicResource MachineTestEndByChipCount}" />
-                                <ComboBoxItem
-                                    Tag="{x:Static models:BarTestEndMode.ConsecutiveVoltageFailurePrompt}"
-                                    Content="{DynamicResource MachineTestEndByVoltageFailures}" />
-                            </ComboBox>
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="ConsecutiveVoltageFailureLimitInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.ConsecutiveVoltageFailureLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=ConsecutiveVoltageFailureLimitInput}"
-                                        Content="{DynamicResource MachineTestVoltageFailureLimit}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [ConsecutiveVoltageFailureLimit], Mode=OneWay}" />
-                            </StackPanel>
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="ConsecutiveNgAlarmLimitInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.ConsecutiveNgAlarmLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=ConsecutiveNgAlarmLimitInput}"
-                                        Content="{DynamicResource MachineTestNgAlarmLimit}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [ConsecutiveNgAlarmLimit], Mode=OneWay}" />
-                            </StackPanel>
-                            <CheckBox
-                                Margin="0,8,0,0"
-                                Content="{DynamicResource MachineTestTrayNoMaterialAlarm}"
-                                IsChecked="{Binding Parameters.TrayNoMaterialAlarmEnabled, Mode=TwoWay}"
-                                Style="{StaticResource CheckBoxDefault}" />
-                        </StackPanel>
-                    </uc:ContainerFrame>
-                    <uc:ContainerFrame
-                        Title="{DynamicResource MachineTestChipVision}"
-                        Style="{StaticResource MachineTestCard}">
-                        <StackPanel>
-                            <CheckBox
-                                Margin="0,0,0,6"
-                                Content="{DynamicResource MachineTestEnableChipExists}"
-                                IsChecked="{Binding Parameters.ChipExistsVisionEnabled, Mode=TwoWay}"
-                                Style="{StaticResource CheckBoxDefault}" />
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="ConsecutiveChipRecognitionFailureLimitInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.ConsecutiveChipRecognitionFailureLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=ConsecutiveChipRecognitionFailureLimitInput}"
-                                        Content="{DynamicResource MachineTestChipRecognitionFailureLimit}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [ConsecutiveChipRecognitionFailureLimit], Mode=OneWay}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </uc:ContainerFrame>
+        <hc:UniformSpacingPanel ChildWrapping="Wrap" Spacing="8">
+            <uc:ContainerFrame
+Title="{DynamicResource MachineTestEndAndAlarms}"
+Style="{StaticResource MachineTestCard}">
+                <StackPanel>
+                    <StackPanel.Resources>
+                        <Style TargetType="DockPanel">
+                            <Setter Property="Margin" Value="0 0 0 8"></Setter>
+                        </Style>
+                    </StackPanel.Resources>
+                    <DockPanel>
+                        <Label
+                          
+                          Target="{Binding ElementName=BarEndModeInput}"
+                          Content="{DynamicResource MachineTestEndMode}" />
+                        <ComboBox DockPanel.Dock="Right"
+                          x:Name="BarEndModeInput"
+                          Margin="10 ,0,0,0"
+                          Style="{StaticResource EaComboBox}"
+                          SelectedValuePath="Tag"
+                          SelectedValue="{Binding Parameters.BarEndMode, Mode=TwoWay}">
+                            <ComboBoxItem
+                              Tag="{x:Static models:BarTestEndMode.ChipCount}"
+                              Content="{DynamicResource MachineTestEndByChipCount}" />
+                            <ComboBoxItem
+                              Tag="{x:Static models:BarTestEndMode.ConsecutiveVoltageFailurePrompt}"
+                              Content="{DynamicResource MachineTestEndByVoltageFailures}" />
+                        </ComboBox>
+                    </DockPanel>
+                    <DockPanel >
+                        <hc:NumericUpDown
+                            x:Name="ConsecutiveVoltageFailureLimitInput"
+                            DockPanel.Dock="Right"
+                            Width="88"
+                            Minimum="0"
+                            Maximum="2147483647"
+                            Style="{StaticResource ParameterNumberInput}"
+                            Value="{Binding Parameters.ConsecutiveVoltageFailureLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            validation:FieldValidation.ErrorText="{Binding [ConsecutiveVoltageFailureLimit], Mode=OneWay}" />
+                        <Label
+  
+                            Target="{Binding ElementName=ConsecutiveVoltageFailureLimitInput}"
+                            Content="{DynamicResource MachineTestVoltageFailureLimit}" />
+                    </DockPanel>
+                    <DockPanel >
+                        <hc:NumericUpDown
+                            x:Name="ConsecutiveNgAlarmLimitInput"
+                            DockPanel.Dock="Right"
+                            Margin="10,0,0,0"
+                            Width="88"
+                            Minimum="0"
+                            Maximum="2147483647"
+                            Style="{StaticResource ParameterNumberInput}"
+                            Value="{Binding Parameters.ConsecutiveNgAlarmLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            validation:FieldValidation.ErrorText="{Binding [ConsecutiveNgAlarmLimit], Mode=OneWay}" />
+                        <Label
+              
+                            Target="{Binding ElementName=ConsecutiveNgAlarmLimitInput}"
+                            Content="{DynamicResource MachineTestNgAlarmLimit}" />
+                    </DockPanel>
+                    <DockPanel>
+                        <hc:NumericUpDown DockPanel.Dock="Right" x:Name="BarTestChipCountInput" Width="88" Minimum="0" Value="{Binding Parameters.BarTestChipCount,Mode=TwoWay}"  Style="{StaticResource ParameterNumberInput}" VerticalAlignment="Center" 
+                                          validation:FieldValidation.ErrorText="{Binding [BarTestChipCount]}"/>
+                        <Label Content="{DynamicResource BarTestChipCount}"  Target="{Binding ElementName=BarTestChipCountInput}"/>
+                       
+                    </DockPanel>
+                    <CheckBox
+       
+        Content="{DynamicResource MachineTestTrayNoMaterialAlarm}"
+        IsChecked="{Binding Parameters.TrayNoMaterialAlarmEnabled, Mode=TwoWay}"
+        Style="{StaticResource CheckBoxDefault}" />
                 </StackPanel>
-                <StackPanel
-                    Width="380"
-                    Margin="0,0,12,0">
-                    <uc:ContainerFrame
-                        Title="{DynamicResource MachineTestIdentifierRecognition}"
-                        Style="{StaticResource MachineTestCard}">
-                        <StackPanel>
+            </uc:ContainerFrame>
+            <uc:ContainerFrame
+Title="{DynamicResource MachineTestChipVision}"
+Style="{StaticResource MachineTestCard}">
+                <StackPanel>
+                    <CheckBox
+        Margin="0,0,0,6"
+        Content="{DynamicResource MachineTestEnableChipExists}"
+        IsChecked="{Binding Parameters.ChipExistsVisionEnabled, Mode=TwoWay}"
+        Style="{StaticResource CheckBoxDefault}" />
+                    <StackPanel Margin="0,4">
+                        <DockPanel>
+                            <hc:NumericUpDown
+                x:Name="ConsecutiveChipRecognitionFailureLimitInput"
+                DockPanel.Dock="Right"
+                Margin="10,0,0,0"
+                Width="88"
+                Minimum="0"
+                Maximum="2147483647"
+                Style="{StaticResource ParameterNumberInput}"
+                Value="{Binding Parameters.ConsecutiveChipRecognitionFailureLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                validation:FieldValidation.ErrorText="{Binding [ConsecutiveChipRecognitionFailureLimit], Mode=OneWay}" />
                             <Label
-                                Style="{StaticResource MachineTestFieldLabel}"
-                                Target="{Binding ElementName=RecognitionModeInput}"
-                                Content="{DynamicResource MachineTestRecognitionMode}" />
-                            <ComboBox
-                                x:Name="RecognitionModeInput"
-                                Margin="0,4,0,8"
-                                Style="{StaticResource EaComboBox}"
-                                SelectedValuePath="Tag"
-                                SelectedValue="{Binding Parameters.RecognitionMode, Mode=TwoWay}">
-                                <ComboBoxItem
-                                    Tag="{x:Static models:IdentifierRecognitionMode.ManualWithRules}"
-                                    Content="{DynamicResource MachineTestManualWithRules}" />
-                                <ComboBoxItem
-                                    Tag="{x:Static models:IdentifierRecognitionMode.AutomaticVerified}"
-                                    Content="{DynamicResource MachineTestAutomaticVerified}" />
-                                <ComboBoxItem
-                                    Tag="{x:Static models:IdentifierRecognitionMode.AutomaticUnchecked}"
-                                    Content="{DynamicResource MachineTestAutomaticUnchecked}" />
-                            </ComboBox>
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="ChipIdentifierLengthInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.ChipIdentifierLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=ChipIdentifierLengthInput}"
-                                        Content="{DynamicResource MachineTestChipIdentifierLength}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [ChipIdentifierLength], Mode=OneWay}" />
-                            </StackPanel>
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="BarIdentifierLengthInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.BarIdentifierLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=BarIdentifierLengthInput}"
-                                        Content="{DynamicResource MachineTestBarIdentifierLength}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [BarIdentifierLength], Mode=OneWay}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </uc:ContainerFrame>
-                    <uc:ContainerFrame
-                        Title="{DynamicResource MachineTestNplc}"
-                        Style="{StaticResource MachineTestCard}">
-                        <StackPanel>
-                            <StackPanel Margin="0,4">
-                                <DockPanel>
-                                    <hc:NumericUpDown
-                                        x:Name="LineFrequencyHzInput"
-                                        DockPanel.Dock="Right"
-                                        Margin="10,0,0,0"
-                                        Width="88"
-                                        Minimum="0"
-                                        Maximum="2147483647"
-                                        Style="{StaticResource ParameterNumberInput}"
-                                        Value="{Binding Parameters.LineFrequencyHz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Label
-                                        Style="{StaticResource MachineTestFieldLabel}"
-                                        Target="{Binding ElementName=LineFrequencyHzInput}"
-                                        Content="{DynamicResource MachineTestLineFrequency}" />
-                                </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource MachineTestFieldError}"
-                                    Text="{Binding [LineFrequencyHz], Mode=OneWay}" />
-                            </StackPanel>
-                            <TextBlock
-                                Margin="0,6,0,0"
-                                Text="{DynamicResource MachineTestNplcFormula}"
-                                TextWrapping="Wrap"
-                                Foreground="{DynamicResource WarningBrush}"
-                                FontWeight="SemiBold" />
-                        </StackPanel>
-                    </uc:ContainerFrame>
+              
+                Target="{Binding ElementName=ConsecutiveChipRecognitionFailureLimitInput}"
+                Content="{DynamicResource MachineTestChipRecognitionFailureLimit}" />
+                        </DockPanel>
+                    </StackPanel>
                 </StackPanel>
-            </WrapPanel>
-        </ScrollViewer>
+            </uc:ContainerFrame>
+            <uc:ContainerFrame
+    Title="{DynamicResource MachineTestIdentifierRecognition}"
+    Style="{StaticResource MachineTestCard}">
+                <StackPanel>
+                    <Label
+          
+            Target="{Binding ElementName=RecognitionModeInput}"
+            Content="{DynamicResource MachineTestRecognitionMode}" />
+                    <ComboBox
+            x:Name="RecognitionModeInput"
+            Margin="0,4,0,8"
+            Style="{StaticResource EaComboBox}"
+            SelectedValuePath="Tag"
+            SelectedValue="{Binding Parameters.RecognitionMode, Mode=TwoWay}">
+                        <ComboBoxItem
+                Tag="{x:Static models:IdentifierRecognitionMode.ManualWithRules}"
+                Content="{DynamicResource MachineTestManualWithRules}" />
+                        <ComboBoxItem
+                Tag="{x:Static models:IdentifierRecognitionMode.AutomaticVerified}"
+                Content="{DynamicResource MachineTestAutomaticVerified}" />
+                        <ComboBoxItem
+                Tag="{x:Static models:IdentifierRecognitionMode.AutomaticUnchecked}"
+                Content="{DynamicResource MachineTestAutomaticUnchecked}" />
+                    </ComboBox>
+                    <StackPanel Margin="0,4">
+                        <DockPanel>
+                            <hc:NumericUpDown
+                    x:Name="ChipIdentifierLengthInput"
+                    DockPanel.Dock="Right"
+                    Margin="10,0,0,0"
+                    Width="88"
+                    Minimum="0"
+                    Maximum="2147483647"
+                    Style="{StaticResource ParameterNumberInput}"
+                    Value="{Binding Parameters.ChipIdentifierLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding [ChipIdentifierLength], Mode=OneWay}" />
+                            <Label
+                  
+                    Target="{Binding ElementName=ChipIdentifierLengthInput}"
+                    Content="{DynamicResource MachineTestChipIdentifierLength}" />
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel Margin="0,4">
+                        <DockPanel>
+                            <hc:NumericUpDown
+                    x:Name="BarIdentifierLengthInput"
+                    DockPanel.Dock="Right"
+                    Margin="10,0,0,0"
+                    Width="88"
+                    Minimum="0"
+                    Maximum="2147483647"
+                    Style="{StaticResource ParameterNumberInput}"
+                    Value="{Binding Parameters.BarIdentifierLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding [BarIdentifierLength], Mode=OneWay}" />
+                            <Label
+                  
+                    Target="{Binding ElementName=BarIdentifierLengthInput}"
+                    Content="{DynamicResource MachineTestBarIdentifierLength}" />
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </uc:ContainerFrame>
+            <uc:ContainerFrame
+                Title="{DynamicResource MachineTestNplc}"
+                Style="{StaticResource MachineTestCard}">
+                <StackPanel>
+                    <StackPanel Margin="0,4">
+                        <DockPanel>
+                            <hc:NumericUpDown
+                    x:Name="LineFrequencyHzInput"
+                    DockPanel.Dock="Right"
+                    Margin="10,0,0,0"
+                    Width="88"
+                    Minimum="0"
+                    Maximum="2147483647"
+                    Style="{StaticResource ParameterNumberInput}"
+                    Value="{Binding Parameters.LineFrequencyHz, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    validation:FieldValidation.ErrorText="{Binding [LineFrequencyHz], Mode=OneWay}" />
+                            <Label
+                 
+                    Target="{Binding ElementName=LineFrequencyHzInput}"
+                    Content="{DynamicResource MachineTestLineFrequency}" />
+                        </DockPanel>
+                    </StackPanel>
+                    <TextBlock
+            Margin="0,6,0,0"
+            Text="{DynamicResource MachineTestNplcFormula}"
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource WarningBrush}"
+            FontWeight="SemiBold" />
+                </StackPanel>
+            </uc:ContainerFrame>
+        </hc:UniformSpacingPanel>
     </DockPanel>
 </UserControl>

@@ -16,7 +16,7 @@ namespace BarChip.View.Models;
 public sealed class CsvTemplateDefinition
 {
     public const string CurrentKind = "bar-csv-resultitem-template";
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
     private const string Scalar = "scalar";
     private const string ConditionPrefix = "condition|";
     private const string PublicPrefix = "common|";

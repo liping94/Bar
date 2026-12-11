@@ -8,6 +8,7 @@
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.DivergenceConditionView"
     d:DataContext="{d:DesignInstance Type=vm:DivergenceConditionViewModel, IsDesignTimeCreatable=False}"
@@ -23,10 +24,6 @@
                 <ResourceDictionary
                     Source="/BarChip.Share;component/Styles/Validation.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style
-                x:Key="DivergenceFieldError"
-                TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationSlot}" />
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer
@@ -87,10 +84,8 @@
                                     Style="{StaticResource ParameterNumberInput}"
                                     Minimum="{x:Static sys:Double.MinValue}"
                                     DecimalPlaces="2"
-                                    Value="{Binding Parameters.StartAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [StartAngle], Mode=OneWay}" />
+                                    Value="{Binding Parameters.StartAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [StartAngle], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -107,10 +102,8 @@
                                     Style="{StaticResource ParameterNumberInput}"
                                     Minimum="{x:Static sys:Double.MinValue}"
                                     DecimalPlaces="2"
-                                    Value="{Binding Parameters.EndAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [EndAngle], Mode=OneWay}" />
+                                    Value="{Binding Parameters.EndAngle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [EndAngle], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -133,7 +126,8 @@
                                 <ComboBox
                                     Style="{StaticResource EaComboBox}"
                                     SelectedValuePath="Tag"
-                                    SelectedValue="{Binding Parameters.TimingMode, Mode=TwoWay}">
+                                    SelectedValue="{Binding Parameters.TimingMode, Mode=TwoWay}"
+                                    validation:FieldValidation.ErrorText="{Binding [TimingMode], Mode=OneWay}">
                                     <ComboBoxItem
                                         Content="{DynamicResource CalContinuous}"
                                         Tag="{x:Static conditions:LivTimingMode.Continuous}" />
@@ -141,9 +135,6 @@
                                         Content="{DynamicResource CalPulse}"
                                         Tag="{x:Static conditions:LivTimingMode.Pulse}" />
                                 </ComboBox>
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [TimingMode], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -161,10 +152,8 @@
                                     Minimum="0"
                                     DecimalPlaces="2"
                                     IsEnabled="{Binding Parameters.IsPulse}"
-                                    Value="{Binding Parameters.PulseWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [PulseWidth], Mode=OneWay}" />
+                                    Value="{Binding Parameters.PulseWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [PulseWidth], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -182,10 +171,8 @@
                                     Minimum="0"
                                     DecimalPlaces="2"
                                     IsEnabled="{Binding Parameters.IsPulse}"
-                                    Value="{Binding Parameters.PulsePeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [PulsePeriod], Mode=OneWay}" />
+                                    Value="{Binding Parameters.PulsePeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [PulsePeriod], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -203,10 +190,8 @@
                                     Minimum="0"
                                     DecimalPlaces="2"
                                     IsEnabled="{Binding Parameters.IsContinuous}"
-                                    Value="{Binding Parameters.ContinuousPeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [ContinuousPeriod], Mode=OneWay}" />
+                                    Value="{Binding Parameters.ContinuousPeriod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [ContinuousPeriod], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -231,11 +216,9 @@
                                         Style="{StaticResource ParameterNumberInput}"
                                         Minimum="{x:Static sys:Double.MinValue}"
                                         DecimalPlaces="2"
-                                        Value="{Binding Parameters.LdCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        Value="{Binding Parameters.LdCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        validation:FieldValidation.ErrorText="{Binding [LdCurrent], Mode=OneWay}" />
                                 </DockPanel>
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [LdCurrent], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -255,10 +238,8 @@
                                     Minimum="{x:Static sys:Double.MinValue}"
                                     DecimalPlaces="2"
                                     IsEnabled="{Binding Parameters.EaBiased}"
-                                    Value="{Binding Parameters.EaVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [EaVoltage], Mode=OneWay}" />
+                                    Value="{Binding Parameters.EaVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [EaVoltage], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -278,10 +259,8 @@
                                     Minimum="0"
                                     DecimalPlaces="2"
                                     IsEnabled="{Binding Parameters.SoaEnabled}"
-                                    Value="{Binding Parameters.SoaCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [SoaCurrent], Mode=OneWay}" />
+                                    Value="{Binding Parameters.SoaCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [SoaCurrent], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -328,10 +307,8 @@
                                     Minimum="0"
                                     Maximum="100"
                                     DecimalPlaces="2"
-                                    Value="{Binding Parameters.PeakPowerRatio, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [PeakPowerRatio], Mode=OneWay}" />
+                                    Value="{Binding Parameters.PeakPowerRatio, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [PeakPowerRatio], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,3">
@@ -348,10 +325,8 @@
                                     Style="{StaticResource ParameterNumberInput}"
                                     Minimum="1"
                                 Maximum="2147483647"
-                                    Value="{Binding Parameters.MovingAveragePoints, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock
-                                    Style="{StaticResource DivergenceFieldError}"
-                                    Text="{Binding [MovingAveragePoints], Mode=OneWay}" />
+                                    Value="{Binding Parameters.MovingAveragePoints, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    validation:FieldValidation.ErrorText="{Binding [MovingAveragePoints], Mode=OneWay}" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

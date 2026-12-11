@@ -33,7 +33,8 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
     }
 
     public IReadOnlyList<FlowIssue> Validate(FlowConfiguration configuration, bool checkScripts = true,
-        CancellationToken cancellationToken = default, FlowActionScope actionScope = FlowActionScope.Station)
+        CancellationToken cancellationToken = default, FlowActionScope actionScope = FlowActionScope.Station,
+        Func<FlowNode, bool>? shouldExecute = null)
     {
         var issues = new List<FlowIssue>();
         if (catalog.Diagnostics.Count > 0) issues.Add(new(ActionCatalog.LoadErrorMessage));
@@ -90,7 +91,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
                 if (descriptor.Metadata.SingleSuccessOutput && outgoing.Any(e => e.SourceOutput != FlowOutput.Success))
                     issues.Add(new($"节点“{node.Name}”只提供右侧出口，不支持条件或错误分支。", node.Id));
             }
-            if (!node.IsEnabled()) continue;
+            if (!(shouldExecute?.Invoke(node) ?? node.IsEnabled())) continue;
             foreach (var parameter in descriptor.Parameters)
             {
                 var value = node.Parameters?.TryGetValue(parameter.Key, out var saved) == true ? saved : parameter.DefaultText;

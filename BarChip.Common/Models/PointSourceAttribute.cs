@@ -1,21 +1,6 @@
 using Newtonsoft.Json;
-using BarChip.Common.Models.Conditions;
 
 namespace BarChip.Common.Models;
-
-/// <summary>声明工位属性、工位条件的内部集合或指定计量类别为配置点来源。</summary>
-[AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
-public sealed class PointSourceAttribute(string id, string? itemsProperty = null) : Attribute
-{
-    public PointSourceAttribute(string id, DataType meteringType)
-        : this(id, nameof(ConditionItem.ConditionItems)) => MeteringType = meteringType;
-
-    public string Id { get; } = id;
-    public string? ItemsProperty { get; } = itemsProperty;
-    public DataType? MeteringType { get; }
-    /// <summary>由其他配置生成的只读来源，变化时由工位通知。</summary>
-    public bool IsComputed { get; set; }
-}
 
 public interface IGradePoint { Guid PointId { get; } }
 

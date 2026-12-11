@@ -58,7 +58,9 @@ public static class ApplicationPermissions
          new Page(Parameters + ".Qualification", Language.LangService.Instance.GetValue("TsvMenuQualification"), "QualificationView"),
          new Page(Parameters + ".Classification", Language.LangService.Instance.GetValue("TsvMenuClassification"), "ClassificationView"),
          new Page(Parameters + ".Curves", Language.LangService.Instance.GetValue("TsvMenuCurvilinear"), "CurvilinearView"),
-         new Page(StationFlow, Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView") }),
+         new Page(StationFlow, Language.LangService.Instance.GetValue("TsvMenuFlow"), "FlowConfigurationView"),
+
+      }),
       new Group(PlanConfiguration, Language.LangService.Instance.GetValue("HpPlanConfiguration"), "PlanConfigurationView", new[] {
          new Page(ProductionPreflight, Language.LangService.Instance.GetValue("TsvMenuPreflight"), "ProductionPreflightView"),
          new Page(TemplateCsv, Language.LangService.Instance.GetValue("CsvTemplateTitle"), "CsvTemplateDesignerView") }),

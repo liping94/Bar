@@ -52,14 +52,16 @@ public sealed class FlowExecutionPlan
     private readonly FlowRunScope? _scope;
     private readonly IProgress<FlowNodeRunProgress>? _progress;
     private readonly FlowActionScope _actionScope;
+    private readonly FlowExecutionFilter? _executionFilter;
     private readonly FlowGraphState _completionState = new();
 
     internal FlowExecutionPlan(FlowConfiguration graph, Dictionary<Guid, IFlowAction> actions,
         Dictionary<Guid, FlowActionAttribute> metadata, FlowRunScope? scope, IProgress<FlowNodeRunProgress>? progress,
-        FlowActionScope actionScope)
+        FlowActionScope actionScope, FlowExecutionFilter? executionFilter)
     {
         Nodes = graph.Nodes.ToDictionary(n => n.Id); Actions = actions; Metadata = metadata; _scope = scope; _progress = progress;
         _actionScope = actionScope;
+        _executionFilter = executionFilter;
         StartId = graph.Nodes.Single(n => n.Kind == FlowNodeKind.Start).Id;
         EndId = graph.Nodes.Single(n => n.Kind == FlowNodeKind.End).Id;
         _next = graph.Connections.ToDictionary(e => (e.SourceId, e.SourceOutput), e => e.TargetId);
@@ -72,6 +74,12 @@ public sealed class FlowExecutionPlan
         return result;
     }
 
+    public bool ShouldExecute(Guid id)
+    {
+        var node = Nodes[id];
+        return _executionFilter?.ShouldExecute(node) ?? node.IsEnabled();
+    }
+
     /// <summary>在动作资源已退出后处理异常路线；取消始终向外传递。</summary>
     public async Task<Guid> ExecuteNodeAsync(Guid id, IProcessContext source, FlowGraphState state,
         CancellationToken token, Func<IProcessContext, Task>? execute = null)
@@ -79,7 +87,7 @@ public sealed class FlowExecutionPlan
         await source.WaitIfPausedAsync(token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         // 在逐点回调之前跳过，避免申请设备、登记导出或校验曲线。
-        if (!Nodes[id].IsEnabled())
+        if (!ShouldExecute(id))
         {
             _progress?.Report(new(id, Nodes[id].Name, FlowNodeRunState.Skipped, TimeSpan.Zero));
             return _next[(id, FlowOutput.Success)];
@@ -154,6 +162,11 @@ public sealed class FlowExecutionPlan
         public string Name => plan.Nodes[plan.EndId].Name;
         public Task ExecuteAsync(IProcessContext source, CancellationToken token)
         {
+            if (!plan.ShouldExecute(plan.EndId))
+            {
+                plan._progress?.Report(new(plan.EndId, plan.Nodes[plan.EndId].Name, FlowNodeRunState.Skipped, TimeSpan.Zero));
+                return Task.CompletedTask;
+            }
             var action = plan.Actions[plan.EndId];
             return action.ExecuteAsync(new FlowNodeExecutionContext(source, action, plan._scope?.ForNode(), plan._completionState, nodeId: plan.EndId), token);
         }

@@ -1,9 +1,0 @@
-Release / independent processes / 8 stations x 4 spectrum points / 34 slots x 24 Chips
-Captured before the homepage loading changes, using TestOperationStartup through HomePageViewModel and real Prism navigation.
-
-[STARTUP] first-frame=1934.0ms ready=1962.9ms max-ui-gap=861.2ms empty-plots=4
-[STARTUP] repeat-entry=151.9ms
-[STARTUP] first-frame=1852.0ms ready=1879.1ms max-ui-gap=769.1ms empty-plots=4
-[STARTUP] repeat-entry=147.6ms
-[STARTUP] first-frame=1772.9ms ready=1793.1ms max-ui-gap=796.5ms empty-plots=4
-[STARTUP] repeat-entry=293.5ms

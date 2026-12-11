@@ -185,13 +185,8 @@
                     Height="30"
                     IsEnabled="{Binding IsActive}"
                     Style="{StaticResource MeteringNameInput}"
-                    Text="{Binding Input,UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock
-                    Style="{StaticResource InlineValidationSlot}"
-                    Margin="0,2,0,0"
-                    FontSize="11"
-                    Text="{Binding Error}">
-                </TextBlock>
+                    Text="{Binding Input,UpdateSourceTrigger=PropertyChanged}"
+                    behaviors:FieldValidation.ErrorText="{Binding Error}" />
             </StackPanel>
             <TextBlock
                 Grid.Column="3"

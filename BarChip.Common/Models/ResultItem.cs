@@ -25,7 +25,7 @@ public class ResultItem
    [DatabaseIndex]
    public Guid StationId { get; set; }
    public string StationName { get; set; } = "";
-   [DataField("passed", "工位判定", CsvHeader = "Pass")]
+   [DataField("工位判定", CsvHeader = "Pass")]
    public bool? Passed { get; set; }
 
    /// <summary>实物 Bar 的稳定身份。</summary>
@@ -64,12 +64,11 @@ public class ResultItem
    public string? LotNo { get; set; }
 
    /// <summary>当前 Chip 在各个 LIV 流程节点的测量结果，PointId 对应节点 ID。</summary>
-   [ResultCollection(LivScanResult.SourceId, "LIV")]
    [NotMapped, JsonIgnore]
    public List<LivScanResult> LivResults { get; set; } = [];
 
    /// <summary>本次测量的分档结果。</summary>
-   [DataField("Rank", "分档结果", CsvHeader = "Rank")]
+   [DataField("分档结果", CsvHeader = "Rank")]
    [TextColumn]
    public string? Rank { get; set; }
 
@@ -79,22 +78,20 @@ public class ResultItem
    public List<ResultGradeEntry> GradeDetails { get; set; } = [];
 
    /// <summary>本次测量的不合格代码。</summary>
-   [DataField("NgCode", "不合格代码", CsvHeader = "NgCode")]
+   [DataField("不合格代码", CsvHeader = "NgCode")]
    public string? NgCode { get; set; }
 
    /// <summary>关联文件的时间，保留现有字段；实际测量时间使用 TestTime。</summary>
-   [DataField("FileTime", "文件时间", CsvHeader = "FileTime")]
+   [DataField("文件时间", CsvHeader = "FileTime")]
    public DateTime? FileTime { get; set; }
 
    /// <summary>
    /// 光谱点。
    /// </summary>
-   [ResultCollection(OsaPoint.SourceId, "光谱点")]
    [NotMapped, JsonIgnore]
    public List<OsaPoint> OsaPoints { get; set; } = [];
 
    /// <summary>当前 Chip 按工位的启用规则计算出的波长差，单位为 nm。</summary>
-   [ResultCollection(Conditions.WavelengthDifferenceRule.SourceId, "波长差规则")]
    [NotMapped, JsonIgnore]
    public List<WavelengthDifferenceResult> WavelengthDifferences { get; set; } = [];
 
@@ -110,7 +107,6 @@ public class ResultItem
    /// <summary>
    /// 当前芯片在各个 Vf 配置点上的电压结果。
    /// </summary>
-   [ResultCollection(VfPoint.SourceId, "Vf电压")]
    [NotMapped, JsonIgnore]
    public List<VfPoint> VfPoints { get; set; } = [];
 
@@ -143,17 +139,16 @@ public class ResultItem
 public sealed class LivScanResult : ResultPointBase
 {
    public const string SourceId = "liv";
-   public const string IthMetricId = "ith";
 
    /// <summary>
    /// 阈值电流
    /// </summary>
-   [DataField(IthMetricId, "Ith", Unit = "mA")]
+   [DataField("Ith", "mA")]
    public double? Ith { get; set; }
    /// <summary>
    /// 阈值功率
    /// </summary>
-   [DataField("ith-po", "IthPo", Unit = "mW")]
+   [DataField("IthPo", "mW")]
    public double? IthPo { get; set; }
 }
 
@@ -162,7 +157,7 @@ public sealed class WavelengthDifferenceResult : ResultPointBase
 {
    public string RuleName { get; set; } = "";
 
-   [DataField("delta-wavelength", "波长差", Unit = "nm", CsvHeader = "DeltaWavelength")]
+   [DataField("波长差", "nm", CsvHeader = "DeltaWavelength")]
    public double? Delta { get; set; }
 }
 
@@ -173,17 +168,17 @@ public sealed class OsaPoint : ResultPointBase
    /// <summary>
    /// 中心波长 / nm。
    /// </summary>
-   [DataField("wavelength", "中心波长", Unit = "nm", CsvHeader = "WL")]
+   [DataField("中心波长", "nm", CsvHeader = "WL")]
    public double? CenterWavelength { get; set; }
    /// <summary>
    /// 峰值功率 / dBm。
    /// </summary>
-   [DataField("peak-power", "峰值功率", Unit = "dBm", CsvHeader = "PeakPower")]
+   [DataField("峰值功率", "dBm", CsvHeader = "PeakPower")]
    public double? PeakPower { get; set; }
    /// <summary>
    /// 边模抑制比。
    /// </summary>
-   [DataField("smsr", "边模抑制比", Unit = "dB", CsvHeader = "SmSr")]
+   [DataField("边模抑制比", "dB", CsvHeader = "SmSr")]
    public double? SmSr { get; set; }
 }
 

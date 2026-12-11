@@ -155,9 +155,9 @@
                 </StackPanel>
             </Grid>
             <StackPanel
-                VerticalAlignment="Center"
+                VerticalAlignment="Top"
                 HorizontalAlignment="Center"
-                Margin="16,12"
+                Margin="0 20 0 0"
                 shared:GrowlHost.IsEnabled="True" />
         </Grid>
     </Grid>

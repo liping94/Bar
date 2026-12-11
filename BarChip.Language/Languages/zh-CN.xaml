@@ -50,6 +50,8 @@
     <sys:String x:Key="LvPwdNotSet">用户未设置密码</sys:String>
     <sys:String x:Key="LvPwdErr">密码错误</sys:String>
     <sys:String x:Key="LvAdmin">管理员</sys:String>
+    <sys:String x:Key="BootstrapPasswordTitle">设置 admin 的密码</sys:String>
+    <sys:String x:Key="BootstrapCreateAdmin">创建管理员</sys:String>
     <!--AboutUsView-->
     <sys:String x:Key="AuvTitle">关于</sys:String>
     <sys:String x:Key="AuvBuildTime">构建时间</sys:String>
@@ -593,6 +595,16 @@
     <sys:String x:Key="UiChipPropertiesBelongInDataRowsOtherCommonFields">Chip 属性只能放在数据行，其他公共信息可同时放在两处。</sys:String>
     <sys:String x:Key="UiTotalChips">Chip 总数</sys:String>
     <sys:String x:Key="UiChipNumber">Chip 编号</sys:String>
+    <sys:String x:Key="UiManualTestRange">测试范围</sys:String>
+    <sys:String x:Key="UiWholeBar">整根 Bar</sys:String>
+    <sys:String x:Key="UiSingleChip">单颗 Chip</sys:String>
+    <sys:String x:Key="UiManualDebugItems">调试测项</sys:String>
+    <sys:String x:Key="UiAllItems">全部项</sys:String>
+    <sys:String x:Key="UiDebugItemCount0Of1">{0}/{1}</sys:String>
+    <sys:String x:Key="UiDeferredBarDebugItem">Bar 完成后执行一次</sys:String>
+    <sys:String x:Key="UiManualDebugItemRequired">请至少选择一个调试测项。</sys:String>
+    <sys:String x:Key="UiBarNo">BarNo</sys:String>
+    <sys:String x:Key="UiChipNo">ChipNo</sys:String>
     <sys:String x:Key="UiEAScanSettings">EA 扫描条件</sys:String>
     <sys:String x:Key="UiEACurrentRange">EA 电流档位</sys:String>
     <sys:String x:Key="UiGPIBController">GPIB 控制器编号</sys:String>
@@ -1040,6 +1052,8 @@
     <sys:String x:Key="UiMinimum">最小值</sys:String>
     <sys:String x:Key="UiMinimum2">最小值 Min</sys:String>
     <sys:String x:Key="UiMinimumInclusive">最小值（含）</sys:String>
+    <sys:String x:Key="UiQualificationIdentifier">标识</sys:String>
+    <sys:String x:Key="UiQualificationIdentifierTooltip">该判断项的自定义标识，留空时默认使用当前指标标识</sys:String>
     <sys:String x:Key="UiLastModified">最近修改</sys:String>
     <sys:String x:Key="UiUsableSlotsNoMoreThanRowsColumns">有效孔位数，不超过行数 × 列数</sys:String>
     <sys:String x:Key="UiNotEvaluated">未判定</sys:String>
@@ -2244,6 +2258,7 @@
     <sys:String x:Key="UiParentObjectOfCollection0IsNull">集合 {0} 的父对象为空。</sys:String>
     <sys:String x:Key="UiDuplicateOrReservedCollectionID0">集合标识重复或保留：{0}。</sys:String>
     <sys:String x:Key="UiBarName">Bar 名称</sys:String>
+    <sys:String x:Key="UiManualBarNoRequired">请输入 BarNo。</sys:String>
     <sys:String x:Key="UiTestStartTime">测试开始时间</sys:String>
     <sys:String x:Key="UiTestCompletionTime">测试完成时间</sys:String>
     <sys:String x:Key="UiExportTime">导出时间</sys:String>
@@ -2602,4 +2617,5 @@
     <sys:String x:Key="PathTplPresetOsaPoint">光谱原始数据（按测点索引）</sys:String>
     <sys:String x:Key="PathTplPresetDateBatch">日期 / 批次</sys:String>
     <sys:String x:Key="PathTplPresetFlat">平铺</sys:String>
+    <sys:String x:Key="BarTestChipCount">当前Bar测试Chip总数</sys:String>
 </ResourceDictionary>

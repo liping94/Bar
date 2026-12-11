@@ -1,6 +1,7 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:converters="clr-namespace:BarChip.View.Converters">
     <BooleanToVisibilityConverter x:Key="SoaVisible" />
 
@@ -101,13 +102,8 @@
             <TextBox
                 Style="{StaticResource SoaInput}"
                 Text="{Binding Input,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                ToolTip="{Binding Label}" />
-            <TextBlock
-                Margin="0,2,0,0"
-                Style="{StaticResource InlineValidationSlot}"
-                FontSize="11"
-                Text="{Binding Error}"
-                />
+                ToolTip="{Binding Label}"
+                validation:FieldValidation.ErrorText="{Binding Error}" />
         </StackPanel>
     </DataTemplate>
 
@@ -135,7 +131,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="SoaRangeEditor">
-        <Grid VerticalAlignment="Center">
+        <Grid >
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="13" />

@@ -70,9 +70,6 @@
                 </ListBox.ItemsPanel>
             </ListBox>
         </AdornerDecorator>
-        <TextBlock
-            DataContext="{Binding ElementName=ProviderPicker}"
-            Style="{StaticResource InlineValidationSpacer}" />
         <StackPanel
             Orientation="Horizontal"
             Margin="0,20,0,0">
@@ -92,9 +89,6 @@
                 MaxLength="80"
                 AutomationProperties.AutomationId="DatabaseConnectionName" />
         </AdornerDecorator>
-        <TextBlock
-            DataContext="{Binding ElementName=NameInput}"
-            Style="{StaticResource InlineValidationSpacer}" />
         <StackPanel
             Orientation="Horizontal"
             HorizontalAlignment="Right"

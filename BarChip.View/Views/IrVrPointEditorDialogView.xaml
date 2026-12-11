@@ -4,6 +4,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     x:Class="BarChip.View.Views.IrVrPointEditorDialogView"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=vm:IrVrPointEditorDialogViewModel,IsDesignTimeCreatable=False}"
@@ -52,10 +53,8 @@
             AutomationProperties.LabeledBy="{Binding ElementName=PointNameLabel}"
             MaxLength="30"
             Style="{StaticResource MeteringNameInput}"
-            Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" />
-        <TextBlock
-            Style="{StaticResource IrVrFieldError}"
-            Text="{Binding NameError}" />
+            Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}"
+            validation:FieldValidation.ErrorText="{Binding NameError}" />
 
         <TextBlock
             x:Name="PointValueLabel"
@@ -71,11 +70,9 @@
             <TextBox
                 AutomationProperties.LabeledBy="{Binding ElementName=PointValueLabel}"
                 Style="{StaticResource MeteringNameInput}"
-                Text="{Binding ValueText,UpdateSourceTrigger=PropertyChanged}" />
+                Text="{Binding ValueText,UpdateSourceTrigger=PropertyChanged}"
+                validation:FieldValidation.ErrorText="{Binding ValueError}" />
         </DockPanel>
-        <TextBlock
-            Style="{StaticResource IrVrFieldError}"
-            Text="{Binding ValueError}" />
 
         <TextBlock
             x:Name="PointIndexLabel"
@@ -85,10 +82,8 @@
         <TextBox
             AutomationProperties.LabeledBy="{Binding ElementName=PointIndexLabel}"
             Style="{StaticResource MeteringNameInput}"
-            Text="{Binding IndexText,UpdateSourceTrigger=PropertyChanged}" />
-        <TextBlock
-            Style="{StaticResource IrVrFieldError}"
-            Text="{Binding IndexError}" />
+            Text="{Binding IndexText,UpdateSourceTrigger=PropertyChanged}"
+            validation:FieldValidation.ErrorText="{Binding IndexError}" />
 
         <StackPanel
             Margin="0,16,0,0"

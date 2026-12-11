@@ -10,6 +10,7 @@
     xmlns:behaviors="clr-namespace:BarChip.View.Uc"
     xmlns:conditions="clr-namespace:BarChip.Common.Models.Conditions;assembly=BarChip.Common"
     xmlns:converters="clr-namespace:BarChip.View.Converters"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.SpectralConditionView"
     d:DataContext="{d:DesignInstance Type=vm:SpectralConditionViewModel, IsDesignTimeCreatable=False}"
@@ -45,11 +46,6 @@
                 <Setter
                     Property="Margin"
                     Value="0,2" />
-            </Style>
-            <Style
-                x:Key="SpectralRuleError"
-                TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationSlot}">
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -351,10 +347,8 @@
                                             <StackPanel Margin="3,3">
                                                 <TextBox
                                                     Style="{StaticResource MeteringNameInput}"
-                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                                <TextBlock
-                                                    Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding NameError}" />
+                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    validation:FieldValidation.ErrorText="{Binding NameError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -371,10 +365,8 @@
                                                     ItemsSource="{Binding Points}"
                                                     DisplayMemberPath="Name"
                                                     SelectedItem="{Binding MinuendPoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                    IsEnabled="{Binding IsEnabled}" />
-                                                <TextBlock
-                                                    Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding MinuendError}" />
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    validation:FieldValidation.ErrorText="{Binding MinuendError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -411,10 +403,8 @@
                                                     ItemsSource="{Binding Points}"
                                                     DisplayMemberPath="Name"
                                                     SelectedItem="{Binding SubtrahendPoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                    IsEnabled="{Binding IsEnabled}" />
-                                                <TextBlock
-                                                    Style="{StaticResource SpectralRuleError}"
-                                                    Text="{Binding SubtrahendError}" />
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    validation:FieldValidation.ErrorText="{Binding SubtrahendError}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>

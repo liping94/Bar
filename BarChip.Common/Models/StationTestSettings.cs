@@ -14,15 +14,14 @@ public class StationTestSettings : ObservableConfiguration
 {
     /// <summary>汇总各组 LIV 条件的 Vf 点，供结果字段目录使用。</summary>
     [JsonIgnore]
-    [PointSource(VfPoint.SourceId, IsComputed = true)]
     public PointConditionBase[] LivVfPoints => LivConditions
         .SelectMany(condition => condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
         .ToArray();
 
     /// <summary>光谱仪工作参数、加电时序和逐点条件，也是 osa 测量来源。</summary>
-    [PointSource(OsaPoint.SourceId, nameof(ConditionItem.ConditionItems))]
-    [PointSource(WavelengthDifferenceRule.SourceId, nameof(Conditions.SpectralCondition.WavelengthDifferenceRules))]
     public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
+
+    
 
     /// <summary>发散角工作参数、计算条件和远场加电时序。</summary>
     [JsonProperty(Required = Required.DisallowNull)]
@@ -34,7 +33,6 @@ public class StationTestSettings : ObservableConfiguration
 
     /// <summary>LIV 结果在宿主工位中按流程节点生成。</summary>
     [JsonIgnore]
-    [PointSource(LivScanResult.SourceId, IsComputed = true)]
     public PointConditionBase[] LivResultPoints => GetLivResultPoints();
 
     protected virtual PointConditionBase[] GetLivResultPoints() => [];
@@ -58,6 +56,9 @@ public class StationTestSettings : ObservableConfiguration
 
     /// <summary>独立的 Ir、Vr 扫描条件与有序定点列表。</summary>
     public IrVrCondition IrVrCondition { get; set; } = new();
+
+
+
     /// <summary>温控模式、目标温度和允许偏差。</summary>
     public TemperatureCondition TemperatureCondition { get; set; } = new();
     /// <summary>工作温度和温度校准偏移。</summary>

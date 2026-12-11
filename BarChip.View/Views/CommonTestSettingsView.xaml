@@ -7,6 +7,7 @@
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:security="clr-namespace:BarChip.PermissionControl;assembly=BarChip.PermissionControl"
     xmlns:uc="clr-namespace:BarChip.Share.Uc;assembly=BarChip.Share"
+    xmlns:validation="clr-namespace:BarChip.Share.Behaviors;assembly=BarChip.Share"
     xmlns:vm="clr-namespace:BarChip.View.ViewModels"
     x:Class="BarChip.View.Views.CommonTestSettingsView"
     d:DataContext="{d:DesignInstance Type=vm:CommonTestSettingsViewModel, IsDesignTimeCreatable=False}"
@@ -30,10 +31,6 @@
                 <Setter Property="VerticalAlignment" Value="Top" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
-            <Style
-                x:Key="CommonParameterError"
-                TargetType="TextBlock"
-                BasedOn="{StaticResource InlineValidationSlot}" />
             <Style
                 x:Key="CommonParameterCard"
                 TargetType="uc:ContainerFrame"
@@ -66,10 +63,8 @@
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
                                 DecimalPlaces="2"
-                                Value="{Binding Parameters.ChipCavityLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipCavityLength], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipCavityLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipCavityLength], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -85,10 +80,8 @@
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
                                 DecimalPlaces="2"
-                                Value="{Binding Parameters.ChipWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipWidth], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipWidth], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -104,10 +97,8 @@
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="0"
                                 DecimalPlaces="2"
-                                Value="{Binding Parameters.ChipThickness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipThickness], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipThickness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipThickness], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -125,10 +116,8 @@
                                 Maximum="1000"
                                 DecimalPlaces="0"
                                 ToolTip="{DynamicResource CommonTestChipsPerBarHint}"
-                                Value="{Binding ChipsPerBar, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipsPerBar], Mode=OneWay}" />
+                                Value="{Binding ChipsPerBar, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipsPerBar], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
@@ -151,10 +140,8 @@
                                 Minimum="0"
                                 Maximum="2147483647"
                                 DecimalPlaces="0"
-                                Value="{Binding Parameters.ChipsPerAlignment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipsPerAlignment], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipsPerAlignment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipsPerAlignment], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -171,10 +158,8 @@
                                 Minimum="0"
                                 Maximum="2147483647"
                                 DecimalPlaces="0"
-                                Value="{Binding Parameters.FirstChipMovePixels, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [FirstChipMovePixels], Mode=OneWay}" />
+                                Value="{Binding Parameters.FirstChipMovePixels, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [FirstChipMovePixels], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <CheckBox
@@ -196,10 +181,8 @@
                                 Minimum="{x:Static sys:Double.MinValue}"
                                 DecimalPlaces="2"
                                 IsEnabled="{Binding Parameters.MarkNgChip}"
-                                Value="{Binding Parameters.NgMarkOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [NgMarkOffset], Mode=OneWay}" />
+                                Value="{Binding Parameters.NgMarkOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [NgMarkOffset], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <TextBlock
@@ -228,10 +211,8 @@
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="{x:Static sys:Double.MinValue}"
                                 DecimalPlaces="2"
-                                Value="{Binding Parameters.ChipVoltageMinimum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipVoltageMinimum], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipVoltageMinimum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipVoltageMinimum], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -247,10 +228,8 @@
                                 Style="{StaticResource ParameterNumberInput}"
                                 Minimum="{x:Static sys:Double.MinValue}"
                                 DecimalPlaces="2"
-                                Value="{Binding Parameters.ChipVoltageMaximum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [ChipVoltageMaximum], Mode=OneWay}" />
+                                Value="{Binding Parameters.ChipVoltageMaximum, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [ChipVoltageMaximum], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <CheckBox
@@ -272,10 +251,8 @@
                                 Minimum="0"
                                 DecimalPlaces="2"
                                 IsEnabled="{Binding Parameters.LivConstantCurrentCheckEnabled}"
-                                Value="{Binding Parameters.LivConstantCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [LivConstantCurrent], Mode=OneWay}" />
+                                Value="{Binding Parameters.LivConstantCurrent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [LivConstantCurrent], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,3">
@@ -292,10 +269,8 @@
                                 Minimum="{x:Static sys:Double.MinValue}"
                                 DecimalPlaces="2"
                                 IsEnabled="{Binding Parameters.LivConstantCurrentCheckEnabled}"
-                                Value="{Binding Parameters.LivConstantCurrentNgMaxVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock
-                                Style="{StaticResource CommonParameterError}"
-                                Text="{Binding [LivConstantCurrentNgMaxVoltage], Mode=OneWay}" />
+                                Value="{Binding Parameters.LivConstantCurrentNgMaxVoltage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                validation:FieldValidation.ErrorText="{Binding [LivConstantCurrentNgMaxVoltage], Mode=OneWay}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

@@ -50,4 +50,8 @@ public sealed class QualificationRule : BindableBase
     /// 上限值。
     /// </summary>
     public double? Max { get; set => SetProperty(ref field, value); }
+    /// <summary>
+    /// 该判断项的自定义标识；留空时默认使用对应指标的默认标识。
+    /// </summary>
+    public string? Identifier { get; set => SetProperty(ref field, value); }
 }
