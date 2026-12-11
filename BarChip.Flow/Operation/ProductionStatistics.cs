@@ -7,7 +7,6 @@ namespace BarChip.Flow.Operation;
 public sealed record ProductionStatisticsFilter(
     DateTimeOffset Start,
     DateTimeOffset End,
-    bool Simulation = false,
     string? BarNo = null);
 
 /// <summary>OK 芯片按分档聚合的统计明细项。</summary>
@@ -29,16 +28,15 @@ public sealed record ProductionTotals(
 
 public sealed partial class ProductionResultStore
 {
-    /// <summary>按日期、BarNo 和正式/模拟类别统计产量、良率及 OK 芯片的分档明细。</summary>
+    /// <summary>按日期和 BarNo 统计正式生产轮次的产量、良率及 OK 芯片分档明细。</summary>
     public Task<ProductionTotals> QueryStatisticsAsync(
         DateTimeOffset start,
         DateTimeOffset end,
-        bool simulation = false,
         string? barNo = null,
         CancellationToken cancellationToken = default)
-        => QueryStatisticsAsync(new ProductionStatisticsFilter(start, end, simulation, barNo), cancellationToken);
+        => QueryStatisticsAsync(new ProductionStatisticsFilter(start, end, barNo), cancellationToken);
 
-    /// <summary>按正式或模拟轮次统计产量和良率，每个实物与工位范围优先采用该类别的最新完整轮次。</summary>
+    /// <summary>统计正式轮次的产量和良率，每个实物与工位范围优先采用最新完整轮次。</summary>
     public async Task<ProductionTotals> QueryStatisticsAsync(
         ProductionStatisticsFilter filter,
         CancellationToken cancellationToken = default)
@@ -46,7 +44,6 @@ public sealed partial class ProductionResultStore
         if (filter.End <= filter.Start) throw new ArgumentException("结束时间必须晚于开始时间。");
         var start = filter.Start;
         var end = filter.End;
-        var simulation = filter.Simulation;
         var barNoFilter = filter.BarNo?.Trim();
         await InitializeAsync().ConfigureAwait(false);
         return await _database.ExecuteAsync(session =>
@@ -54,7 +51,7 @@ public sealed partial class ProductionResultStore
             var latest = new Dictionary<(Guid BarId, Guid ScopeId), (Guid RunId, bool Completed, int ChipCount)>();
             session.GetRepository<BarTestRun>().Visit(new QuerySpec<BarTestRun>
             {
-                Predicate = run => run.Simulation == simulation && run.StartedAt >= start && run.StartedAt < end,
+                Predicate = run => run.Simulation == false && run.StartedAt >= start && run.StartedAt < end,
                 OrderBy = run => run.StartedAt!,
                 SelectFields = run => new BarTestRun
                 {

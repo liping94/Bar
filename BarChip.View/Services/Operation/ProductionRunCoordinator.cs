@@ -34,7 +34,6 @@ internal interface IOperationRunHost
     Dispatcher UiDispatcher { get; }
     IReadOnlyList<OperationStationViewModel> AllStations { get; }
     int DetailTab { get; }
-    bool RecordSimulation { get; }
     bool IsConfigurationPending { get; }
     void SetMessage(string message);
     void AddLog(string station, string message);
@@ -146,8 +145,8 @@ internal sealed class ProductionRunCoordinator(
             return;
         }
 
-        // 所选记录类别随任务冻结，供本任务的每根 Bar 使用。
-        var simulation = manualTest is not null || host.RecordSimulation;
+        // 手动测试保留完整测量记录，但不进入正式生产统计。
+        var simulation = manualTest is not null;
         // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
         ProcessCondition common;
         FlowSignalSession? session;

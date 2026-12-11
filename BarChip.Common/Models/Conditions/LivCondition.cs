@@ -8,9 +8,16 @@ public enum LivTimingMode { Pulse, Continuous }
 /// <summary>一组 LIV 的 LD 加电、联动偏置和计量条件。</summary>
 public sealed class LivCondition : TestConditionConfiguration, IConditionValidatable
 {
+   /// <summary>当前 LIV 条件对应的稳定结果点标识。</summary>
+   [JsonRequired]
+   public Guid PointId { get; set => SetProperty(ref field, value); } = Guid.NewGuid();
+
    /// <inheritdoc />
    public IEnumerable<ConditionValidationIssue> ValidateCondition(int? index = null)
    {
+      if (PointId == Guid.Empty)
+         yield return new("LIV", "",
+            index is { } i ? $"LIV {i} 的结果点标识不能为空。" : "LIV 的结果点标识不能为空。", ConditionIndex: index);
       if (!EaBias.IsValid || !SoaBias.IsValid)
          yield return new("LIV", "TestBiasInvalid",
             index is { } i ? $"LIV {i} 的偏置条件无效。" : "LIV 的偏置条件无效。", ConditionIndex: index);
@@ -25,10 +32,11 @@ public sealed class LivCondition : TestConditionConfiguration, IConditionValidat
    [JsonIgnore]
    public int PointCount => Metering.Items?.Sum(group => group.ConditionItems.Count) ?? 0;
 
-   /// <summary>复制条件时给副本中的计量点分配新标识。</summary>
+   /// <summary>复制条件时给副本及其中计量点分配新标识。</summary>
    public LivCondition Duplicate()
    {
       var copy = ConfigurationSnapshot.Capture(this);
+      copy.PointId = Guid.NewGuid();
       foreach (var point in (copy.Metering.Items ?? []).SelectMany(group => group.ConditionItems))
          point.PointId = Guid.NewGuid();
       return copy;

@@ -29,7 +29,8 @@ public class GradeChargeAction : BaseAction
       var qualification = data.Qualification!;
       // 筛选未通过条件项标识
       var ngItems = qualification.Items?.Where(p => p is
-      { Status: not QualificationStatus.Passed and not QualificationStatus.NotConfigured }).Select(p => p.Identifier);
+      { Status: not QualificationStatus.Passed and not QualificationStatus.NotConfigured }).Select(p => p.DisplayName);
+      data.Result.Passed = qualification.IsQualified;
       context.Log($"合格判定：{qualification.Status}，{qualification.Items.Count} 个判断项； Ng信息为:{string.Join("|", [.. ngItems!])}; 分档：{data.Grades.Count} 个判断项。");
    }
 }

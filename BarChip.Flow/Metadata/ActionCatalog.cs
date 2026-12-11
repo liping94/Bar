@@ -1,7 +1,6 @@
 using System.Reflection;
 using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
-using BarChip.Flow.Operation;
 using FlowEngine;
 using System.Globalization;
 
@@ -203,7 +202,6 @@ public sealed class ActionCatalog
         var descriptors = new List<FlowActionDescriptor>();
         foreach (var assembly in Assemblies)
         {
-            FlowActionMetadataIndex.RegisterAssembly(assembly);
             IEnumerable<Type> types;
             try { types = assembly.GetTypes(); }
             catch (ReflectionTypeLoadException ex)

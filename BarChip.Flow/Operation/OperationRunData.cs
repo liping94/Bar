@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using BarChip.Common.Models;
+using BarChip.Common.Models.Conditions;
 using System.Text.RegularExpressions;
 
 namespace BarChip.Flow.Operation;
@@ -180,6 +181,8 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    /// 工位的稳定标识。
    /// </summary>
    public Guid StationId => StationPlan.Station.StationId;
+   /// <summary>工位配置中的零基索引；未提供时为 -1。</summary>
+   public int StationIndex => StationPlan.Station.StationIndex;
    /// <summary>
    /// Bar 的稳定标识。
    /// </summary>
@@ -457,13 +460,19 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, T measurement) where T : ResultPointBase
       => RecordPointCore(collection, measurement, null);
 
-   /// <summary>将本次 LIV 测量绑定到当前流程节点，沿用测点写入器校验并保存结果。</summary>
-   public void RecordLivResult(LivScanResult measurement)
+   /// <summary>将本次 LIV 测量绑定到指定 LIV 条件，沿用测点写入器校验并保存结果。</summary>
+   public void RecordLivResult(LivCondition condition, LivScanResult measurement)
    {
-      var point = PointPlan.Points(LivScanResult.SourceId).SingleOrDefault(point => point.PointId == CurrentNodeId)
-         ?? throw new InvalidOperationException("当前流程节点不是本次运行的 LIV 测量节点。");
+      ArgumentNullException.ThrowIfNull(condition);
+      var point = PointPlan.Points(LivScanResult.SourceId)
+         .SingleOrDefault(point => point.PointId == condition.PointId)
+         ?? throw new InvalidOperationException("指定的 LIV 条件不属于本次运行的测量计划。");
       RecordPoint(result => result.LivResults, point, measurement);
    }
+
+   /// <summary>按 1 起算的 LIV 条件序号记录本次 LIV 测量结果。</summary>
+   public void RecordLivResult(int livIndex, LivScanResult measurement)
+      => RecordLivResult(Settings.GetLivCondition(livIndex), measurement);
 
    /// <summary>按指定运行点写入结果，适用于一次扫描计算多个点或多个计量类别；支持补偿的 DTO 应传入原始值。</summary>
    public void RecordPoint<T>(Expression<Func<ResultItem, List<T>>> collection, MeasurementPoint point,

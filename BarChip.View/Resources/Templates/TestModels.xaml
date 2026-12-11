@@ -21,9 +21,9 @@
     <DataTemplate
         x:Key="TestModelListTemplate"
         DataType="{x:Type testModelVm:TestModelListItemViewModel}">
-        <TextBlock
+        <TextBlock HorizontalAlignment="Center"
             d:DataContext="{d:DesignInstance Type=testModelVm:TestModelListItemViewModel,IsDesignTimeCreatable=False}"
-            Text="{Binding FileName}"
+            Text="{Binding  DisplayName}"
             Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
             FontWeight="{Binding FontWeight,RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
             VerticalAlignment="Center"

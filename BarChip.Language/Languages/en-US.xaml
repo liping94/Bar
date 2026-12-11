@@ -596,8 +596,8 @@
     <sys:String x:Key="UiTotalChips">Total chips</sys:String>
     <sys:String x:Key="UiChipNumber">Chip number</sys:String>
     <sys:String x:Key="UiManualTestRange">Test range</sys:String>
-    <sys:String x:Key="UiWholeBar">Whole Bar</sys:String>
-    <sys:String x:Key="UiSingleChip">Single Chip</sys:String>
+    <sys:String x:Key="UiWholeBar">Bar</sys:String>
+    <sys:String x:Key="UiSingleChip">Chip</sys:String>
     <sys:String x:Key="UiManualDebugItems">Debug items</sys:String>
     <sys:String x:Key="UiAllItems">All items</sys:String>
     <sys:String x:Key="UiDebugItemCount0Of1">{0}/{1}</sys:String>
@@ -1061,7 +1061,6 @@
     <sys:String x:Key="UiNotSet">Not set</sys:String>
     <sys:String x:Key="UiStationMeasurementPoints">Station points</sys:String>
     <sys:String x:Key="UiCurrentRunStatistics">Production stats</sys:String>
-    <sys:String x:Key="UiStatisticsSimulationData">Simulated data</sys:String>
     <sys:String x:Key="UiProductionHistory">History</sys:String>
     <sys:String x:Key="UiRetryProductionCsv">Retry CSV</sys:String>
     <sys:String x:Key="UiPreviousHistoryPage">Previous</sys:String>
@@ -1105,7 +1104,6 @@
     <sys:String x:Key="UiFlowsUseThisKeyToAccessTheDeviceIt">Flows use this key to access the device. It cannot change while referenced.</sys:String>
     <sys:String x:Key="UiTestModel">Test plan</sys:String>
     <sys:String x:Key="UiTestMode">Test mode</sys:String>
-    <sys:String x:Key="UiRecordAsSimulation">Record as simulated</sys:String>
     <sys:String x:Key="UiTestRecords">Test records</sys:String>
     <sys:String x:Key="UiMeasurementRange">Meas. range</sys:String>
     <sys:String x:Key="UiMessage">Message</sys:String>

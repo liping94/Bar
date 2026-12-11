@@ -15,7 +15,7 @@ public static class StationMeasurementCatalogue
 
     internal static IReadOnlyDictionary<Guid, string> VfConditionTitles(StationCondition station) => station.LivConditions
         .SelectMany((condition, position) => (condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
-            .Select(point => (point.PointId, Title: $"LIV {position + 1}")))
+            .Select(point => (point.PointId, Title: string.IsNullOrWhiteSpace(condition.Name) ? $"LIV {position + 1}" : condition.Name)))
         .ToDictionary(entry => entry.PointId, entry => entry.Title);
 
     internal static string? PointLabel(string source, Guid point, string? label, IReadOnlyDictionary<Guid, string> vfConditions)

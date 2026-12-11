@@ -47,9 +47,18 @@ public static class MeasurementRegistry
                 resultPropertyName: nameof(ResultItem.LivResults),
                 getResults: result => result.LivResults,
                 setResults: (result, items) => result.LivResults = items,
-                getPoints: station => station.LivResultPoints,
-                conditionPath: nameof(StationTestSettings.LivResultPoints),
-                isComputed: true),
+                getPoints: station => station.LivConditions.Select((condition, index) => new PointConditionBase
+                {
+                    PointId = condition.PointId,
+                    Name = string.IsNullOrWhiteSpace(condition.Name) ? $"LIV {index + 1}" : condition.Name
+                }),
+                conditionPath: nameof(StationTestSettings.LivConditions),
+                isComputed: true,
+                observe: (station, addObj, addCol) =>
+                {
+                    addCol(station.LivConditions);
+                    foreach (var condition in station.LivConditions) addObj(condition);
+                }),
 
             Create<OsaPoint>(
                 id: OsaPoint.SourceId,
@@ -95,8 +104,9 @@ public static class MeasurementRegistry
                 resultPropertyName: nameof(ResultItem.VfPoints),
                 getResults: result => result.VfPoints,
                 setResults: (result, items) => result.VfPoints = items,
-                getPoints: station => station.LivVfPoints,
-                conditionPath: nameof(StationTestSettings.LivVfPoints),
+                getPoints: station => station.LivConditions
+                    .SelectMany(condition => condition.Metering.Find(DataType.Vf)?.ConditionItems ?? []),
+                conditionPath: $"{nameof(StationTestSettings.LivConditions)}.{nameof(LivCondition.Metering)}[{DataType.Vf}]",
                 isComputed: true,
                 observe: (station, addObj, addCol) =>
                 {

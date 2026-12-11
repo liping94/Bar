@@ -16,7 +16,7 @@ namespace BarChip.Flow.Actions;
 /// <summary>按工位条件生成 LIV 演示结果和曲线，并示范如何读取工位/系统参数及申请源表与 DMM 同步采集。</summary>
 [FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv",
    RequiresCurve = true, Availability = FlowActionAvailability.Demonstration,
-   ResultPointSourceId = LivScanResult.SourceId, SingleScanOnly = true)]
+   SingleScanOnly = true)]
 public class LivScanAction(IStationHardware hardware) : BaseAction, IStationFlowNodeValidator
 {
    public const string ActionId = "builtin.liv";
@@ -36,11 +36,10 @@ public class LivScanAction(IStationHardware hardware) : BaseAction, IStationFlow
       await context.WaitIfPausedAsync(cancellationToken);
       cancellationToken.ThrowIfCancellationRequested();
       if (!Enable) return;
-
       var data = context.GetData<OperationRunData>();
       var condition = data.Settings.GetLivCondition(Index);
       var count = ScanCount(condition, Index);
-
+      
       // 1. 读取系统级公共参数与机台设置（试运行或正式生产均由上下文提供快照）
       var plan = context.TryGetCommonSettings<ITestPlanSettings>();
       var common = plan?.CommonTestSettings;
@@ -80,7 +79,7 @@ public class LivScanAction(IStationHardware hardware) : BaseAction, IStationFlow
             [.. liv.Select(p => p.VoltageV)]), new OperationCurveChannel("po", [.. liv.Select(p => p.PowerMw)]),
       new OperationCurveChannel("im", [.. liv.Select(p => p.MonitorMw)]),new OperationCurveChannel("se",
          [.. liv.Select(p => p.SeWa)]),new OperationCurveChannel("rd", [.. liv.Select(p => p.RdOhm)])]);
-      //data.RecordLivResult(new LivScanResult { Ith = slim.IthMa });
+      data.RecordLivResult(condition, new LivScanResult { Ith = slim.IthMa });
    }
 
    /// <summary>

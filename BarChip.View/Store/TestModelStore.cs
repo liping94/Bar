@@ -1,4 +1,5 @@
 ﻿using BarChip.Common.Serialization;
+using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using BarChip.View.Services.Csv;
 using BarChip.View.Services.Plots;
@@ -56,23 +57,16 @@ public sealed record TestModelPackage(TestModelInfo Info, ProcessCondition Condi
 {
     public ModelCopyModule TemplateDependencies { get; init; }
     private bool FlowNeedsLiv => Condition.StationConditions.Any(station => station.LivConditions.Count > 0
-        && station.FlowConfiguration?.Nodes.Any(node =>
-            Flow.Operation.FlowActionMetadataIndex.MatchesResultPointSource(node.GetActionId(), LivScanResult.SourceId)) == true);
-    private bool GradeNeedsLiv => Condition.StationConditions.Any(station => station.LivVfPoints.Length > 0
-        && (station.Classification.EnabledMetricKeys.Any(TestModelStore.IsVfField)
-            || station.Classification.Rules.Any(rule => rule.Target?.CollectionId == VfPoint.SourceId)));
-    private bool QualificationNeedsLiv => Condition.StationConditions.Any(station => station.LivVfPoints.Length > 0
-        && (station.Qualification.EnabledMetricKeys.Any(TestModelStore.IsVfField)
-            || station.Qualification.Rules.Any(rule => rule.Target?.CollectionId == VfPoint.SourceId)));
+        && station.FlowConfiguration?.Nodes.Any(node => node.GetActionId() == LivScanAction.ActionId) == true);
+    private bool GradeNeedsLiv => Condition.StationConditions.Any(station =>
+        station.Classification.EnabledMetricKeys.Any(TestModelStore.IsLivFieldOrVfField)
+        || station.Classification.Rules.Any(rule => TestModelStore.IsLivCollection(rule.Target?.CollectionId)));
+    private bool QualificationNeedsLiv => Condition.StationConditions.Any(station =>
+        station.Qualification.EnabledMetricKeys.Any(TestModelStore.IsLivFieldOrVfField)
+        || station.Qualification.Rules.Any(rule => TestModelStore.IsLivCollection(rule.Target?.CollectionId)));
     internal ModelCopyModule LivRequiredBy => (FlowNeedsLiv ? ModelCopyModule.Flow : ModelCopyModule.None)
         | (GradeNeedsLiv ? ModelCopyModule.Grade : ModelCopyModule.None)
         | (QualificationNeedsLiv ? ModelCopyModule.Qualification : ModelCopyModule.None);
-    internal bool GradeNeedsFlow => Condition.StationConditions.Any(station =>
-        station.Classification.EnabledMetricKeys.Any(TestModelStore.IsLivField)
-        || station.Classification.Rules.Any(rule => rule.Target?.CollectionId == LivScanResult.SourceId));
-    internal bool QualificationNeedsFlow => Condition.StationConditions.Any(station =>
-        station.Qualification.EnabledMetricKeys.Any(TestModelStore.IsLivField)
-        || station.Qualification.Rules.Any(rule => rule.Target?.CollectionId == LivScanResult.SourceId));
     public StationPlotConfigurationStore StationPlots { get; init; } = null!;
     internal CsvDocumentTemplate? CsvTemplate { get; init; }
     internal ILookup<Guid, PropertyInfo>? AdditionalTemplateConfiguration { get; init; }
@@ -173,9 +167,6 @@ public sealed class TestModelStore(string? root = null)
             var source = sourceId is { } sourceKey ? await LoadUnlockedAsync(sourceKey) : null;
             if (source is not null && modules.HasFlag(ModelCopyModule.TemplateCsv)) modules |= source.TemplateDependencies;
             if ((modules & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0) modules |= ModelCopyModule.Measurements;
-            if ((modules.HasFlag(ModelCopyModule.Grade) && source?.GradeNeedsFlow == true)
-                || (modules.HasFlag(ModelCopyModule.Qualification) && source?.QualificationNeedsFlow == true))
-                modules |= ModelCopyModule.Flow;
             if (source is not null && (modules & source.LivRequiredBy) != 0) modules |= ModelCopyModule.Liv;
             if (modules.HasFlag(ModelCopyModule.Devices) || (modules & (ModelCopyModule.Liv |
                 ModelCopyModule.Measurements | ModelCopyModule.Ea | ModelCopyModule.IrVr | ModelCopyModule.Soa | ModelCopyModule.Divergence |
@@ -448,8 +439,7 @@ public sealed class TestModelStore(string? root = null)
 
                 dependencies |= locator switch
                 {
-                    _ when IsLivField(locator) => ModelCopyModule.Flow,
-                    _ when IsVfField(locator) => ModelCopyModule.Liv,
+                    _ when IsLivFieldOrVfField(locator) => ModelCopyModule.Liv,
                     _ => ModelCopyModule.Measurements
                 };
                 continue;
@@ -474,6 +464,11 @@ public sealed class TestModelStore(string? root = null)
     internal static bool IsVfField(string key) => key.StartsWith(VfPoint.SourceId + "/", StringComparison.Ordinal);
 
     internal static bool IsLivField(string key) => key.StartsWith(LivScanResult.SourceId + "/", StringComparison.Ordinal);
+
+    internal static bool IsLivFieldOrVfField(string key) => IsLivField(key) || IsVfField(key);
+
+    internal static bool IsLivCollection(string? collectionId)
+        => collectionId is LivScanResult.SourceId or VfPoint.SourceId;
 
     private async Task WriteActiveAsync(string fileName)
     {
@@ -541,12 +536,11 @@ public sealed class TestModelStore(string? root = null)
         if (modules.HasFlag(ModelCopyModule.Run) && detached.ResultColumnLayout?.StationColumns is { } stationColumns)
         {
             var copyMeasurements = modules.HasFlag(ModelCopyModule.Measurements);
-            var copyFlow = modules.HasFlag(ModelCopyModule.Flow);
             var copyLiv = modules.HasFlag(ModelCopyModule.Liv);
             target.ResultColumnLayout = new OperationResultLayout(target.ResultColumnLayout?.CommonColumns,
                 stationColumns.Where(pair => stationIds.ContainsKey(pair.Key))
                     .ToDictionary(pair => stationIds[pair.Key], pair =>
-                        pair.Value.Where(column => IsLivField(column.Key) ? copyFlow : IsVfField(column.Key) ? copyLiv : copyMeasurements).ToArray())).Normalize();
+                        pair.Value.Where(column => IsLivFieldOrVfField(column.Key) ? copyLiv : copyMeasurements).ToArray())).Normalize();
         }
         // 工位 ID 全部生成后再映射发送目标，复制出来的计划只引用自己的工位。
         if (modules.HasFlag(ModelCopyModule.Flow))

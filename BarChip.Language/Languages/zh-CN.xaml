@@ -596,8 +596,8 @@
     <sys:String x:Key="UiTotalChips">Chip 总数</sys:String>
     <sys:String x:Key="UiChipNumber">Chip 编号</sys:String>
     <sys:String x:Key="UiManualTestRange">测试范围</sys:String>
-    <sys:String x:Key="UiWholeBar">整根 Bar</sys:String>
-    <sys:String x:Key="UiSingleChip">单颗 Chip</sys:String>
+    <sys:String x:Key="UiWholeBar">Bar</sys:String>
+    <sys:String x:Key="UiSingleChip">Chip</sys:String>
     <sys:String x:Key="UiManualDebugItems">调试测项</sys:String>
     <sys:String x:Key="UiAllItems">全部项</sys:String>
     <sys:String x:Key="UiDebugItemCount0Of1">{0}/{1}</sys:String>
@@ -1061,7 +1061,6 @@
     <sys:String x:Key="UiNotSet">未设置</sys:String>
     <sys:String x:Key="UiStationMeasurementPoints">本工位的测量点</sys:String>
     <sys:String x:Key="UiCurrentRunStatistics">生产统计</sys:String>
-    <sys:String x:Key="UiStatisticsSimulationData">模拟数据</sys:String>
     <sys:String x:Key="UiProductionHistory">历史记录</sys:String>
     <sys:String x:Key="UiRetryProductionCsv">重试 CSV</sys:String>
     <sys:String x:Key="UiPreviousHistoryPage">上一页</sys:String>
@@ -1105,7 +1104,6 @@
     <sys:String x:Key="UiFlowsUseThisKeyToAccessTheDeviceIt">流程通过此标识调用设备；已被流程引用时不可修改。</sys:String>
     <sys:String x:Key="UiTestModel">测试计划</sys:String>
     <sys:String x:Key="UiTestMode">测试模式</sys:String>
-    <sys:String x:Key="UiRecordAsSimulation">记录为模拟</sys:String>
     <sys:String x:Key="UiTestRecords">测试记录</sys:String>
     <sys:String x:Key="UiMeasurementRange">测量档位</sys:String>
     <sys:String x:Key="UiMessage">消息</sys:String>

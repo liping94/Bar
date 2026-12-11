@@ -69,7 +69,7 @@ public sealed partial class OperationStationViewModel : Share.Localization.Local
    /// 数值或序号。
    /// </summary>
    public string Number => $"{Model.Info?.Index + 1:00}";
-   public static IReadOnlyList<KeyValuePair<ManualTestMode, string>> ManualTestModes { get; } =
+   public IReadOnlyList<KeyValuePair<ManualTestMode, string>> ManualTestModes { get; } =
    [
       new(ManualTestMode.WholeBar, Language.LangService.Instance.GetValue("UiWholeBar")),
       new(ManualTestMode.SingleChip, Language.LangService.Instance.GetValue("UiSingleChip"))

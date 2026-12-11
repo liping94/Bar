@@ -23,7 +23,7 @@ public sealed class PointSourceObserver : IDisposable
         _stationProperties = PointSourceCatalogue.Sources
             .Select(source => source.SourcePropertyName)
             .OfType<string>()
-            .Concat([nameof(StationTestSettings.LivConditions), nameof(StationTestSettings.LivResultPoints)])
+            .Concat([nameof(StationTestSettings.LivConditions)])
             .ToHashSet(StringComparer.Ordinal);
         Observe();
     }
@@ -53,7 +53,7 @@ public sealed class PointSourceObserver : IDisposable
         if (ReferenceEquals(sender, _station) && !string.IsNullOrEmpty(e.PropertyName)
             && !_stationProperties.Contains(e.PropertyName)) return;
         if (sender is LivCondition && !string.IsNullOrEmpty(e.PropertyName)
-            && e.PropertyName != nameof(LivCondition.Metering)) return;
+            && e.PropertyName is not (nameof(LivCondition.Metering) or nameof(LivCondition.Name) or nameof(LivCondition.PointId))) return;
         Refresh();
     }
 

@@ -90,5 +90,6 @@ public class EaConditionViewModel : SourceRangeConditionViewModel
    {
       if (Station is { } station && !_context.IsSynchronizingSourceRanges)
          _context.NotifyStationConfigurationChanged(station.Id);
+      
    }
 }

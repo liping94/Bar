@@ -4,5 +4,5 @@ namespace BarChip.Common.Models.Conditions;
 public abstract class TestConditionConfiguration : ObservableConfiguration
 {
     /// <summary>自定义显示名称。为空时由界面按条件顺序生成默认名称。</summary>
-    public string? Name { get; set; }
+    public string? Name { get; set => SetProperty(ref field, value); }
 }

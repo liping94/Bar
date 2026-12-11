@@ -1,3 +1,4 @@
+using System.IO;
 using BarChip.View.Store;
 
 namespace BarChip.View.ViewModels.TestModels;
@@ -10,6 +11,7 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
     public Guid Id => Info.Id;
     public string Name => Info.Name;
     public string FileName => Info.FileName;
+    public string DisplayName => Path.GetFileNameWithoutExtension(Info.FileName) ;
     public string Code => Info.Code;
     public bool IsCurrent => isCurrent;
     public bool IsLoaded { get; private set; }
@@ -17,8 +19,6 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
     public ModelCopyModule Available { get; private set; }
     public ModelCopyModule TemplateDependencies { get; private set; }
     internal ModelCopyModule LivRequiredBy { get; private set; }
-    internal bool GradeNeedsFlow { get; private set; }
-    internal bool QualificationNeedsFlow { get; private set; }
     public IReadOnlyList<string> StationNames { get; private set; } = Array.Empty<string>();
     public int ModuleCount => Enum.GetValues<ModelCopyModule>().Count(value => value != ModelCopyModule.None && Available.HasFlag(value));
     public bool HasNoStations => IsLoaded && StationCount == 0;
@@ -35,8 +35,6 @@ public sealed class TestModelListItemViewModel(TestModelInfo info, bool isCurren
         Available = available;
         TemplateDependencies = package.TemplateDependencies;
         LivRequiredBy = package.LivRequiredBy;
-        GradeNeedsFlow = package.GradeNeedsFlow;
-        QualificationNeedsFlow = package.QualificationNeedsFlow;
         IsLoaded = true;
         foreach (var name in new[] { nameof(Code), nameof(StationCount), nameof(StationNames), nameof(Available),
             nameof(TemplateDependencies), nameof(ModuleCount), nameof(HasNoStations), nameof(IsLoaded) }) RaisePropertyChanged(name);

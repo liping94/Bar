@@ -49,17 +49,6 @@ public partial class OperationViewModel
     /// 当前统计范围是否具有良率数据。
     /// </summary>
     public bool RangeHasYieldData => RangeSummary.OkChips + RangeSummary.NgChips > 0;
-    /// <summary>范围查询是否选择模拟记录。默认查询正式记录。</summary>
-    public bool ShowSimulationStatistics
-    {
-        get;
-        set
-        {
-            if (!SetProperty(ref field, value)) return;
-            RangeSummary = ProductionSummary.Empty;
-            if (IsYieldOpen) _ = QueryRangeSummaryAsync();
-        }
-    }
     /// <summary>
     /// 统计范围的开始时间。
     /// </summary>
@@ -402,7 +391,7 @@ public partial class OperationViewModel
         {
             var start = new DateTimeOffset(DateTime.SpecifyKind(RangeStart, DateTimeKind.Local)).ToUniversalTime();
             var end = new DateTimeOffset(DateTime.SpecifyKind(RangeEnd, DateTimeKind.Local)).AddSeconds(1).ToUniversalTime();
-            var filter = new ProductionStatisticsFilter(start, end, ShowSimulationStatistics, BarNoFilter);
+            var filter = new ProductionStatisticsFilter(start, end, BarNoFilter);
             var summary = await _resultStore.QueryStatisticsAsync(filter);
             // 连续切换类别或重新查询时，只应用最后一次请求的结果。
             if (request == _rangeStatisticsRequest)

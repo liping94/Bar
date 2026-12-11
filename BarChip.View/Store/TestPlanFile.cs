@@ -9,7 +9,7 @@ namespace BarChip.View.Store;
 /// <summary>测试计划的共享文件入口；各模块只替换自己的片段，避免保存时覆盖其它配置。</summary>
 internal static class TestPlanFile
 {
-    internal const string Extension = ".plan.json";
+    internal const string Extension = ".plan";
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.OrdinalIgnoreCase);
 
     internal static bool IsPlanPath(string path) => path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);

@@ -12,12 +12,6 @@ namespace BarChip.Common.Models;
 /// </summary>
 public class StationTestSettings : ObservableConfiguration
 {
-    /// <summary>汇总各组 LIV 条件的 Vf 点，供结果字段目录使用。</summary>
-    [JsonIgnore]
-    public PointConditionBase[] LivVfPoints => LivConditions
-        .SelectMany(condition => condition.Metering.Find(DataType.Vf)?.ConditionItems ?? [])
-        .ToArray();
-
     /// <summary>光谱仪工作参数、加电时序和逐点条件，也是 osa 测量来源。</summary>
     public SpectralCondition? SpectralCondition { get; set => SetProperty(ref field, value); } = new();
 
@@ -30,12 +24,6 @@ public class StationTestSettings : ObservableConfiguration
     /// <summary>按页面顺序保存的 LIV 条件和各组计量点。</summary>
     [JsonProperty(Required = Required.DisallowNull, ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public ObservableCollection<LivCondition> LivConditions { get; set => SetProperty(ref field, value); } = [new()];
-
-    /// <summary>LIV 结果在宿主工位中按流程节点生成。</summary>
-    [JsonIgnore]
-    public PointConditionBase[] LivResultPoints => GetLivResultPoints();
-
-    protected virtual PointConditionBase[] GetLivResultPoints() => [];
 
     [JsonProperty(Required = Required.DisallowNull, ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public ObservableCollection<EaCondition> EaConditions { get; set => SetProperty(ref field, value); } = [new()];
@@ -89,6 +77,14 @@ public class StationTestSettings : ObservableConfiguration
         {
             yield return new("Station", "", "LIV、EA 或 SOA 条件列表包含空项。");
             yield break;
+        }
+
+        // 校验工位内所有 LIV 条件的 PointId 非空且唯一，确保结果与模板定位稳定。
+        var livPointIds = new HashSet<Guid>();
+        foreach (var condition in LivConditions)
+        {
+            if (condition.PointId == Guid.Empty || !livPointIds.Add(condition.PointId))
+                yield return new("Station", "", "LIV 条件包含空标识或重复的结果点标识。");
         }
 
         // 先按顺序校验多组索引型条件，再校验工位级单项条件；新增条件实现 IConditionValidatable 后加入即可。

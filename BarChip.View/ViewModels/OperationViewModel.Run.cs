@@ -20,9 +20,6 @@ public partial class OperationViewModel
    private readonly ConcurrentQueue<(string Station, string Message)> _pendingLogs = new();
    private int _logFlushQueued;
 
-   /// <summary>启动新任务时将各轮结果记录为模拟数据。</summary>
-   public bool RecordSimulation { get; set => SetProperty(ref field, value); }
-
    /// <summary>
    /// 等待当前生产任务退出运行状态。
    /// </summary>
@@ -50,7 +47,7 @@ public partial class OperationViewModel
    internal bool CanStartStation(OperationStationViewModel station) => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations") && IsReady && HasValidMagazineSelection && !_savingSettings && !_switchingModel && !_context.IsSavingRunStructure && IsIndependent
       && Stations.Contains(station) && !_runCoordinator.IsStationRunning(station.Id) && Bars.Any(IsBarIncludedInSelection);
 
-   internal int ManualChipCount => Bars.FirstOrDefault()?.ChipCount ?? _context.SavedChipsPerBar;
+   internal int ManualChipCount => _context.SavedChipsPerBar;
 
    internal bool CanStartManualStation(OperationStationViewModel station)
       => PermissionSession.Current.CanAccess(ApplicationPermissions.Operation + ".Stations")
@@ -194,7 +191,6 @@ public partial class OperationViewModel
    Dispatcher IOperationRunHost.UiDispatcher => _dispatcher;
    IReadOnlyList<OperationStationViewModel> IOperationRunHost.AllStations => Stations;
    int IOperationRunHost.DetailTab => DetailTab;
-   bool IOperationRunHost.RecordSimulation => RecordSimulation;
    bool IOperationRunHost.IsConfigurationPending => _configurationPending;
    void IOperationRunHost.SetMessage(string message) => Message = message;
    void IOperationRunHost.AddLog(string station, string message) => AddLog(station, message);
@@ -213,6 +209,18 @@ public partial class OperationViewModel
       IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, PlotTypeDefinition>> stationPlotConfigs,
       bool clearAll)
    {
+      var hadManualPreview = _manualPreviewBar is not null;
+      if (hadManualPreview)
+      {
+         _manualPreviewBar = null;
+         RaisePropertyChanged(nameof(ChipDisplayBar));
+         _suppressChipCurveApply = true;
+         try
+         {
+            SelectedChip = SelectedBar?.Chips.FirstOrDefault();
+         }
+         finally { _suppressChipCurveApply = false; }
+      }
       if (clearAll)
       {
          _roundCurves.ClearAll();
@@ -231,20 +239,28 @@ public partial class OperationViewModel
          if (stationPlotConfigs.TryGetValue(station.Id, out var configs))
             _roundCurves.BeginStationRound(station.Id, configs);
       }
-      RefreshCharts();
+      if (hadManualPreview) ApplySelectedChipCurves();
+      else RefreshCharts();
    }
    void IOperationRunHost.OnJobFinished(
       IReadOnlyList<OperationStationViewModel> stations,
       OperationBarViewModel? lastBar,
       int lastChipNumber)
    {
-      if (lastBar is not null && !Bars.Contains(lastBar))
+      if (lastBar is not null && !Bars.Contains(lastBar) && lastChipNumber > 0)
       {
-         foreach (var station in stations)
-            if (_roundCurves.TryGet(lastBar.Id, lastChipNumber, station.Id, out var snapshot))
-               station.DisplayChipSnapshot(snapshot, lastBar.Id, lastChipNumber);
+         _manualPreviewBar = lastBar;
+         RaisePropertyChanged(nameof(ChipDisplayBar));
+         var selectedChip = lastBar.Chips.FirstOrDefault(chip => chip.Number == lastChipNumber);
+         if (selectedChip is not null)
+         {
+            _suppressChipCurveApply = true;
+            try { SelectedChip = selectedChip; }
+            finally { _suppressChipCurveApply = false; }
+         }
       }
-      else if (lastBar is not null) SelectBarChip(lastBar, lastChipNumber);
+
+      if (lastBar is not null && Bars.Contains(lastBar)) SelectBarChip(lastBar, lastChipNumber);
       else ApplySelectedChipCurves();
    }
    CsvFileInfo IOperationRunHost.CaptureCsvFileInfo(ProcessCondition common) => CaptureCsvFileInfo(common);

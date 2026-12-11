@@ -1,8 +1,5 @@
-using System.Collections.Concurrent;
-using System.Reflection;
 using BarChip.Common.Models;
 using BarChip.Flow.Configuration;
-using FlowEngine;
 
 namespace BarChip.Flow.Operation;
 
@@ -55,53 +52,3 @@ public interface IDeferredBarAction
 /// <param name="NodeId">首次经过的流程节点标识。</param>
 /// <param name="ActionId">动作目录中的稳定标识。</param>
 public sealed record DeferredBarActionRequest(Guid NodeId, string ActionId);
-
-/// <summary>
-/// 轻量 Action 元数据索引；用于配置校验和结果点来源解析，避免触发全量目录和脚本引擎初始化。
-/// </summary>
-public static class FlowActionMetadataIndex
-{
-    private static readonly ConcurrentDictionary<Assembly, byte> RegisteredAssemblies = new();
-    private static readonly ConcurrentDictionary<string, FlowActionAttribute> MetadataById = new(StringComparer.Ordinal);
-    private static int _builtInLoaded;
-
-    /// <summary>
-    /// 注册程序集中的 Action 特性元数据（幂等）。
-    /// </summary>
-    public static void RegisterAssembly(Assembly assembly)
-    {
-        ArgumentNullException.ThrowIfNull(assembly);
-        if (!RegisteredAssemblies.TryAdd(assembly, 0)) return;
-
-        IEnumerable<Type> types;
-        try { types = assembly.GetTypes(); }
-        catch (ReflectionTypeLoadException ex) { types = ex.Types.OfType<Type>(); }
-
-        foreach (var type in types)
-        {
-            if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters || !typeof(IFlowAction).IsAssignableFrom(type))
-                continue;
-            var attribute = type.GetCustomAttribute<FlowActionAttribute>(false);
-            if (attribute is null || string.IsNullOrWhiteSpace(attribute.Id)) continue;
-            MetadataById.TryAdd(attribute.Id, attribute);
-        }
-    }
-
-    /// <summary>
-    /// 判断指定 Action 是否作为给定结果来源的点位生成器（例如 LIV 节点作为 <c>liv</c> 来源）。
-    /// </summary>
-    public static bool MatchesResultPointSource(string? actionId, string sourceId)
-    {
-        if (string.IsNullOrWhiteSpace(actionId) || string.IsNullOrWhiteSpace(sourceId)) return false;
-        EnsureBuiltInLoaded();
-        return MetadataById.TryGetValue(actionId, out var attribute)
-            && string.Equals(attribute.ResultPointSourceId, sourceId, StringComparison.Ordinal);
-    }
-
-    private static void EnsureBuiltInLoaded()
-    {
-        if (Volatile.Read(ref _builtInLoaded) == 1) return;
-        RegisterAssembly(typeof(Actions.BaseAction).Assembly);
-        Volatile.Write(ref _builtInLoaded, 1);
-    }
-}

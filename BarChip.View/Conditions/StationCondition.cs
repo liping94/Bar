@@ -118,6 +118,8 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
    string IStationRuntimeSettings.StationName
       => Info?.Description is { Length: > 0 } name ? name : Language.LangService.Instance.Format("UiStation0", Id);
 
+   int IStationRuntimeSettings.StationIndex => Info?.Index ?? -1;
+
    string IStationRuntimeSettings.StationPrefix => Info?.Prefix ?? "";
 
    /// <summary>
@@ -134,25 +136,14 @@ public class StationCondition : StationTestSettings, IOperationStationSettings
       => Info?.SourceAssignments ?? [];
 
    /// <summary>
+   /// <summary>
    /// 当前工位的流程图。
    /// </summary>
    public FlowConfiguration? FlowConfiguration
    {
       get;
-      set
-      {
-         if (SetProperty(ref field, value)) NotifyFlowNodesChanged();
-      }
+      set => SetProperty(ref field, value);
    }
-
-   internal void NotifyFlowNodesChanged() => RaisePropertyChanged(nameof(LivResultPoints));
-
-   protected override PointConditionBase[] GetLivResultPoints() => FlowConfiguration?.Nodes
-      ?.Where(node => node is { Kind: FlowNodeKind.Action }
-         && FlowActionMetadataIndex.MatchesResultPointSource(node.GetActionId(), LivScanResult.SourceId)
-         && node.IsEnabled())
-      .Select(node => new PointConditionBase { PointId = node.Id, Name = node.Name })
-      .ToArray() ?? [];
 
    /// <summary>
    /// 稳定标识。

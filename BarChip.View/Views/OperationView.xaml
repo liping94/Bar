@@ -228,7 +228,7 @@
                                     Height="26"
                                     MinHeight="0"
                                     Margin="0,0,4,0"
-                                    ItemsSource="{x:Static chartVm:OperationStationViewModel.ManualTestModes}"
+                                    ItemsSource="{Binding ManualTestModes}"
                                     DisplayMemberPath="Value"
                                     SelectedValuePath="Key"
                                     SelectedValue="{Binding ManualMode,Mode=TwoWay}"
@@ -762,13 +762,6 @@
                                         ItemTemplate="{StaticResource LocalizedOptionTemplate}"
                                         ItemsSource="{Binding YieldChartModes}"
                                         SelectedItem="{Binding YieldChartMode}" />
-                                    <CheckBox
-                                        x:Name="SimulationStatisticsOption"
-                                        DockPanel.Dock="Right"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,12,0"
-                                        Content="{DynamicResource UiStatisticsSimulationData}"
-                                        IsChecked="{Binding ShowSimulationStatistics,Mode=TwoWay}" />
                                     <StackPanel
                                         Orientation="Horizontal"
                                         VerticalAlignment="Center">
@@ -1344,13 +1337,6 @@
 
                 </WrapPanel>
 
-                <CheckBox HorizontalAlignment="Right"
-                    x:Name="RecordSimulationOption"
-                    VerticalAlignment="Center"
-                    Margin="0,0,12,0"
-                    Content="{DynamicResource UiRecordAsSimulation}"
-                    IsChecked="{Binding RecordSimulation,Mode=TwoWay}"
-                    IsEnabled="{Binding CanEdit}" />
             </Grid>
 
         </Border>
@@ -1557,14 +1543,14 @@
                                     Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
-                                Text="{Binding SelectedBar.Name}"
+                                Text="{Binding ChipDisplayBar.Name}"
                                 FontWeight="SemiBold"
                                 VerticalAlignment="Center"
                                 Margin="0,0,8,0"
-                                ToolTip="{Binding SelectedBar.ChipSummary}" />
+                                ToolTip="{Binding ChipDisplayBar.ChipSummary}" />
                             <uc:OperationChipStrip
                                 Grid.Column="1"
-                                Chips="{Binding SelectedBar.Chips}"
+                                Chips="{Binding ChipDisplayBar.Chips}"
                                 SelectedChip="{Binding SelectedChip,Mode=TwoWay}"
                                 ChipClickCommand="{Binding InspectChipCommand}"
                                 HorizontalAlignment="Stretch" />

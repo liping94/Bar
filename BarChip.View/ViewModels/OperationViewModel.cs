@@ -44,6 +44,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    private readonly INotificationService _notifications;
    private readonly ProductionRunCoordinator _runCoordinator;
    private readonly OperationRoundCurveStore _roundCurves = new();
+   private OperationBarViewModel? _manualPreviewBar;
    private readonly List<OperationResultRowViewModel> _records = [];
    private bool _suppressChipCurveApply;
    private ObservableCollection<StationCondition>? _source;
@@ -321,13 +322,18 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       {
          if (!SetProperty(ref field, value)) return;
          if (value is not null) { value.DisplayStationId = SelectedStation?.Id; value.RefreshTotals(); }
+         var hadManualPreview = _manualPreviewBar is not null;
+         _manualPreviewBar = null;
          var previousChip = SelectedChip;
          SelectedChip = value?.Chips.FirstOrDefault();
          if (!_suppressChipCurveApply && ReferenceEquals(previousChip, SelectedChip))
             ApplySelectedChipCurves();
+         if (hadManualPreview) RaisePropertyChanged(nameof(ChipDisplayBar));
          RaisePropertyChanged(nameof(DetailTitle));
       }
    }
+   /// <summary>当前 Chip 条和曲线预览对应的 Bar。</summary>
+   public OperationBarViewModel? ChipDisplayBar => _manualPreviewBar ?? SelectedBar;
    /// <summary>
    /// 当前选中的芯片记录。
    /// </summary>
@@ -475,7 +481,7 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
    /// </summary>
    private void RefreshBarDisplay()
    {
-      foreach (var bar in Bars.Concat(SelectedBar is { } selected ? new[] { selected } : Array.Empty<OperationBarViewModel>()).Distinct())
+      foreach (var bar in Bars.Concat(new[] { SelectedBar, _manualPreviewBar }.OfType<OperationBarViewModel>()).Distinct())
       { bar.DisplayStationId = SelectedStation?.Id; bar.RefreshTotals(); }
    }
 
@@ -786,7 +792,8 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
       foreach (var station in Stations)
       {
          if (IsStationActivelyRunning(station.Id)) continue;
-         if (SelectedBar is { } bar && SelectedChip is { } chip)
+         var bar = ChipDisplayBar;
+         if (bar is not null && SelectedChip is { } chip)
          {
             _roundCurves.TryGet(bar.Id, chip.Number, station.Id, out var snapshot);
             station.DisplayChipSnapshot(snapshot, bar.Id, chip.Number);

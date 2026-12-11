@@ -146,7 +146,7 @@ public sealed class CsvTemplateCatalog
         foreach (var (liv, index) in station.LivConditions.Select((item, position) => (item, position + 1)))
         {
             var locator = $"{nameof(station.LivConditions)}[{index}]";
-            var title = $"LIV {index}";
+            var title = string.IsNullOrWhiteSpace(liv.Name) ? $"LIV {index}" : liv.Name;
             AddCondition(liv, locator, title);
             // Vf 的条件和结果已经共用已发布的点来源，保留原列身份。
             foreach (var group in (liv.Metering.Items ?? []).Where(group => group.Type != DataType.Vf))

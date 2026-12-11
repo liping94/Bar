@@ -485,9 +485,6 @@ public partial class TestModelDialogViewModel : Share.Localization.LocalizedObse
             ? SelectedSource?.TemplateDependencies ?? ModelCopyModule.None : ModelCopyModule.None;
         if (((requested | dependencies) & (ModelCopyModule.Grade | ModelCopyModule.Qualification)) != 0)
             dependencies |= ModelCopyModule.Measurements;
-        if (((requested | dependencies).HasFlag(ModelCopyModule.Grade) && SelectedSource?.GradeNeedsFlow == true)
-            || ((requested | dependencies).HasFlag(ModelCopyModule.Qualification) && SelectedSource?.QualificationNeedsFlow == true))
-            dependencies |= ModelCopyModule.Flow;
         if (SelectedSource is { } source && ((requested | dependencies) & source.LivRequiredBy) != 0)
             dependencies |= ModelCopyModule.Liv;
         if ((requested | dependencies).HasFlag(ModelCopyModule.Devices) || TestModules.Any(item => (requested | dependencies).HasFlag(item.Module)))
