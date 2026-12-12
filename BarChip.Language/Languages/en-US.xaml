@@ -1338,8 +1338,6 @@ Temperature status: {0}</sys:String>
     <sys:String x:Key="UiTCPMotionControl">TCP motion control</sys:String>
     <sys:String x:Key="UiVfVoltageCalculation">Vf voltage</sys:String>
     <sys:String x:Key="UiMissingPoint">[missing point]</sys:String>
-    <sys:String x:Key="Ui0ClickForUsageDragOntoTheCanvasIn" xml:space="preserve">{0}
-Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="Ui01DevicesConnected">{0} / {1} devices connected</sys:String>
     <sys:String x:Key="Ui01Available">{0} / {1} available</sys:String>
     <sys:String x:Key="Ui01Saved">{0} / {1} saved</sys:String>
@@ -1743,8 +1741,6 @@ Click for usage; drag onto the canvas in pointer mode to add.</sys:String>
     <sys:String x:Key="UiStationNotEnabled">This station is disabled. Open it from Station Configuration to edit it.</sys:String>
     <sys:String x:Key="UiOpenStationTestParameters">Edit test parameters</sys:String>
     <sys:String x:Key="UiStopRunsToChangeStationParticipation">Wait for active runs to finish before saving station participation.</sys:String>
-    <sys:String x:Key="UiSignalTargetsDisabledStation">Station “{0}”, node “{1}”, sends a signal to disabled station “{2}”.</sys:String>
-    <sys:String x:Key="UiSignalNeedsDisabledStation">Station “{0}”, node “{1}”, can receive its awaited signal only from disabled station “{2}”.</sys:String>
     <sys:String x:Key="UiNoNewNodeSelectedOriginalConnectionRetained">No new node selected. Original connection retained.</sys:String>
     <sys:String x:Key="Ui0IsNotConfiguredUsingBasicStyling">{0} is not configured; using basic styling</sys:String>
     <sys:String x:Key="UiNoHandlerConfigured">No handler</sys:String>
@@ -2615,5 +2611,4 @@ New Actions declare their identity through attributes and submit data through th
     <sys:String x:Key="PathTplPresetOsaPoint">OSA raw data (by Point Index)</sys:String>
     <sys:String x:Key="PathTplPresetDateBatch">Date / Batch</sys:String>
     <sys:String x:Key="PathTplPresetFlat">Flat</sys:String>
-    <sys:String x:Key="BarTestChipCount">Bar test chip count</sys:String>
 </ResourceDictionary>

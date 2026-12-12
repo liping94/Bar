@@ -21,10 +21,8 @@ public static class OperationChartIdentity
         => $"{actionId}:{nodeId:N}:{scanNumber}" + (pointId.HasValue ? $":{pointId:N}" : "");
 
     /// <summary>图表和执行器共用的扫描轮数，至少为 1。</summary>
-    public static int ScanCount(FlowNode node, FlowActionAttribute? metadata = null)
+    public static int ScanCount(FlowNode node)
     {
-        // 声明 SingleScanOnly 的节点只采集一次，由流程中的节点数量决定扫描次数。
-        if (metadata?.SingleScanOnly == true) return 1;
         var text = node.Parameters?.GetValueOrDefault("ActionTimes");
         if (string.IsNullOrWhiteSpace(text)) return 1;
         if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 5)

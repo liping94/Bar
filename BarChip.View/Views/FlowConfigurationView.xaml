@@ -224,7 +224,8 @@
                 DataType="{x:Type flowVm:FlowParameterViewModel}">
                 <DockPanel
                     Margin="0,8,0,0"
-                    ToolTip="{Binding Description}">
+                    ToolTip="{Binding Description}"
+                    Visibility="{Binding IsVisible,Converter={StaticResource FlowVisible}}">
                     <TextBlock
                         x:Name="ParameterTitle"
                         DockPanel.Dock="Left"
@@ -566,8 +567,7 @@
                                                     PreviewMouseLeftButtonDown="ActionMouseDown"
                                                     PreviewMouseMove="ActionMouseMove"
                                                     PreviewMouseLeftButtonUp="ActionMouseUp"
-                                                    LostMouseCapture="ActionLostCapture"
-                                                    ToolTip="{Binding ToolTip}">
+                                                    LostMouseCapture="ActionLostCapture">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition
@@ -822,25 +822,6 @@
                             Style="{StaticResource ButtonPanelClose}"
                             ToolTip="{DynamicResource UiCollapseRunPanelKeepRunning}"
                             Command="{Binding CloseRunPanelCommand}" />
-                        <StackPanel
-                            DockPanel.Dock="Right"
-                            Orientation="Horizontal"
-                            Margin="8,0">
-                            <ComboBox
-                                Width="210"
-                                ItemsSource="{Binding TestSignals}"
-                                DisplayMemberPath="Value"
-                                SelectedValuePath="Key"
-                                SelectedValue="{Binding SelectedTestSignal}"
-                                ToolTip="试运行目标信号"
-                                IsEnabled="{Binding IsRunning}" />
-                            <Button
-                                Margin="6,0,0,0"
-                                Padding="8,2"
-                                Content="发送测试信号"
-                                Command="{Binding PublishTestSignalCommand}"
-                                Style="{StaticResource ButtonDefault}" />
-                        </StackPanel>
                         <TextBlock
                             Text="{loc:Format Key=UiTrialRun0, Value={Binding RunStationName}}"
                             FontWeight="SemiBold"

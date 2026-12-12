@@ -1,5 +1,6 @@
 using BarChip.Common.Models;
 using BarChip.Common.Models.Conditions;
+using BarChip.Flow.Runtime;
 using BarChip.Hardware.Abstractions;
 using FlowEngine;
 using BarChip.View.Models;
@@ -53,11 +54,34 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(requests);
-        var rangeRequests = requests.ToArray().Select(r => r is null ? null : r with { Ranges = r.Ranges?.ToArray() ?? throw new ArgumentException(Language.LangService.Instance.GetValue("UiRangeRequestCannotBeNull")) }).ToArray();
-        cancellationToken.ThrowIfCancellationRequested();
-        await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
         var bindings = context.GetStationSettings<IStationHardwareBindings>();
+        return await AcquireCoreAsync(bindings, context, context.Station.Name, context, requests, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>按冻结工位绑定申请设备，供 ViewModel 和应用内 Service 使用。</summary>
+    public Task<IStationDevicesLease> AcquireAsync(IStationHardwareBindings station, object owner,
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(station);
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(requests);
+        var stationName = station is IStationRuntimeSettings runtime ? runtime.StationName : station.StationId.ToString();
+        return AcquireCoreAsync(station, owner, stationName, null, requests, cancellationToken);
+    }
+
+    private async Task<IStationDevicesLease> AcquireCoreAsync(IStationHardwareBindings bindings, object owner,
+        string stationName, IProcessContext? context, IReadOnlyCollection<StationDeviceRequest> requests,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        var rangeRequests = requests.ToArray().Select(r => r is null ? null : r with
+        {
+            Ranges = r.Ranges?.ToArray()
+                ?? throw new ArgumentException(Language.LangService.Instance.GetValue("UiRangeRequestCannotBeNull"))
+        }).ToArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (context is not null) await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var configured = bindings.DeviceBindings.ToArray();
@@ -108,14 +132,15 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
             var watch = System.Diagnostics.Stopwatch.StartNew();
             foreach (var device in devices)
                 deviceLogger.Information("申请设备 {DeviceId} 绑定 {DeviceKey}", device.Value.Id, device.Key);
-            var lease = await hardware.DeviceRuntime.AcquireAsync(context, devices, cancellationToken).ConfigureAwait(false);
+            var lease = await hardware.DeviceRuntime.AcquireAsync(owner, devices, cancellationToken).ConfigureAwait(false);
             try
             {
-                await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+                if (context is not null) await context.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (var device in devices)
                     deviceLogger.Information("已取得设备 {DeviceId} 绑定 {DeviceKey} 等待 {ElapsedMs} ms", device.Value.Id, device.Key, watch.Elapsed.TotalMilliseconds);
-                foreach (var description in descriptions) context.Log(description);
+                if (context is not null)
+                    foreach (var description in descriptions) context.Log(description);
                 return lease;
             }
             catch { lease.Dispose(); throw; }
@@ -123,7 +148,7 @@ public sealed class StationHardwareService(HardwareService hardware) : IStationH
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            throw new InvalidOperationException(Language.LangService.Instance.Format("UiStation01FailedToAcquireDevice2", context.Station.Name, bindings.StationId, Language.LangService.Instance.TranslateMessage(ex.Message)), ex);
+            throw new InvalidOperationException(Language.LangService.Instance.Format("UiStation01FailedToAcquireDevice2", stationName, bindings.StationId, Language.LangService.Instance.TranslateMessage(ex.Message)), ex);
         }
     }
 

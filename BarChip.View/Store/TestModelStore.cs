@@ -542,18 +542,6 @@ public sealed class TestModelStore(string? root = null)
                     .ToDictionary(pair => stationIds[pair.Key], pair =>
                         pair.Value.Where(column => IsLivFieldOrVfField(column.Key) ? copyLiv : copyMeasurements).ToArray())).Normalize();
         }
-        // 工位 ID 全部生成后再映射发送目标，复制出来的计划只引用自己的工位。
-        if (modules.HasFlag(ModelCopyModule.Flow))
-            foreach (var station in target.StationConditions)
-            foreach (var node in station.FlowConfiguration?.Nodes ?? Enumerable.Empty<FlowNode>())
-            {
-                if (node.GetActionId() != Flow.Actions.PublishSignalAction.Id
-                    || !node.Parameters.TryGetValue(nameof(Flow.Actions.PublishSignalAction.Target), out var value)
-                    || string.IsNullOrWhiteSpace(value)) continue;
-                var address = Flow.Runtime.FlowSignalAddress.Parse(value);
-                if (stationIds.TryGetValue(address.StationId, out var newId))
-                    node.Parameters[nameof(Flow.Actions.PublishSignalAction.Target)] = (address with { StationId = newId }).ToString();
-            }
         return target;
     }
 

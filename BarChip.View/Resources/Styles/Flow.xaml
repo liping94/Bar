@@ -377,6 +377,25 @@
                     </Setter.Value>
                 </Setter>
             </DataTrigger>
+            <DataTrigger Binding="{Binding IsRadioButtons}" Value="True">
+                <Setter Property="ContentTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding Choices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <RadioButton
+                                            Content="{Binding Value}"
+                                            GroupName="FlowParameterRadioGroup"
+                                            IsChecked="{Binding IsSelected,Mode=TwoWay}"
+                                            MinHeight="26" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
     <Style TargetType="n:NodifyEditor" x:Key="FlowConfigurationEditorNodifyEditorStyle">

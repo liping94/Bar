@@ -308,6 +308,12 @@ public interface IDatabaseSession
     /// </summary>
     /// <param name="createIfMissing">不存在时是否创建。</param>
     void EnsureEntity<T>(bool createIfMissing = true) where T : class, new();
+
+    /// <summary>
+    /// 为已有 SQLite 表显式补充实体中的可空字符串列；LiteDB 无固定列结构，因此不执行操作。
+    /// </summary>
+    /// <param name="propertyName">实体属性名。</param>
+    void EnsureSqliteNullableStringColumn<T>(string propertyName) where T : class, new();
 }
 
 public sealed class DatabaseConfigurationException : Exception

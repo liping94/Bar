@@ -12,7 +12,7 @@ BarChip（界面名称 **PSS BAR**）是面向 Bar 芯片自动化测试的 Wind
 | --- | --- |
 | 19 个项目结构、构建运行、界面到源码入口、本地存储与完整主题配色 | [第一章 项目概览、构建、目录地图与主题颜色](#第一章-项目概览构建目录地图与主题颜色) |
 | 应用启动、测试计划 `.plan.json`、6 层参数表、新增条件字段与权限页面教程 | [第二章 应用启动、配置模型与 WPF 页面开发](#第二章-应用启动配置模型与-wpf-页面开发) |
-| 编写工位/预检 Action、定电流 Vf 完整类、C# 脚本、跨工位信号、独立使用 `FlowEngine` | [第三章 Action、流程编排、C# 脚本与 FlowEngine](#第三章-action流程编排c-脚本与-flowengine) |
+| 编写工位/预检 Action、定电流 Vf 完整类、C# 脚本、独立使用 `FlowEngine` | [第三章 Action、流程编排、C# 脚本与 FlowEngine](#第三章-action流程编排c-脚本与-flowengine) |
 | 在 BarChip 内注入 `IStationHardware`、防死锁租约、多设备联调、开关驱动与 `TcpCommunication` | [第四章 BarChip 硬件租约、多设备协同、开关与 TCP 通信](#第四章-barchip-硬件租约多设备协同开关与-tcp-通信) |
 | **独立或集成调用源表 & DMM（含连接配置、全部接口/枚举/扩展、9 大完整案例与 FAQ）** | [第五章 Instrument 源表与数字万用表完整编程手册](#第五章-instrument-源表与数字万用表完整编程手册) |
 | **独立或集成调用光谱仪（含 AQ6370/MS9740/CY6362D/AE8600 能力、全 API、8 大完整案例与 FAQ）** | [第六章 Spectrometer 光谱仪完整编程手册](#第六章-spectrometer-光谱仪完整编程手册) |
@@ -165,7 +165,7 @@ flowchart TB
 | --- | --- |
 | 等待初始化完成 | `await appContext.InitParam;` |
 | 当前编辑态计划与公共参数 | `var plan = appContext.Condition!; var common = plan.CommonTestSettings; var chips = plan.OperationCondition.SelectedMagazine.ChipsPerBar;` |
-| 冻结运行快照（准备给无 UI 算法） | `var snapshot = appContext.CaptureRuntimeCondition(useSavedChipCount: true);`<br>`StationTestSettings settings = snapshot.EnabledStations.Single(s => s.Id == stationId);`<br>`settings.PrepareForRun(); var points = PointSourceCatalogue.Capture(settings);` |
+| 冻结运行快照（准备给应用内算法） | `var runtime = await runtimeAccess.OpenCurrentStationAsync(stationId, token);`，之后读取 `runtime.Plan`、`runtime.Machine`、`runtime.Station` 和 `runtime.Settings` |
 | 指定工位条件（或工位子页基类） | 继承 `StationPageViewModel` 直接取 `Station`；或 `plan.StationConditions.Single(s => s.Id == stationId)` |
 | 机台设置 / 数据存储 | `await appContext.MachineTestSettingsStore.ReadAsync(ct)` / `await appContext.DataStorage.ReadAsync(ct)` |
 | 脱离运行上下文解析流程节点文本参数 | `var desc = actionCatalog.Find(node.GetActionId())!.Parameters.Single(p => p.Key == key);`<br>`desc.TryConvert(node.Parameters.GetValueOrDefault(key, desc.DefaultText), out var value, out var error);` |
@@ -180,222 +180,100 @@ Action 外读取时按下面的来源选择：
 | 数据 | Action 外部来源 |
 | --- | --- |
 | 当前编辑中的测试计划 | `AppContext.Condition`，包括 `CommonTestSettings`、料盒规格和 `StationConditions` |
-| 准备运行的冻结条件 | `AppContext.CaptureRuntimeCondition(...)`，然后从快照中选择工位并调用 `PrepareForRun()` |
+| 准备运行的冻结条件 | 应用内调用 `IOperationRuntimeAccess.OpenCurrentStationAsync(stationId, token)` |
 | 本次 Bar、Chip、当前测点和结果 | 由运行协调器把 `OperationRunData` 传给外部 Service；它不会自动出现在 `AppContext` 中 |
 | 独立程序的本地配置 | 读取 `Param`、`MachineTestSettings.json` 和 `DataStorageSettings.json`，再执行与宿主相同的初始化和校验 |
 
-`OperationRunData.Settings` 是本次运行实际使用的 `StationTestSettings` 快照。外部代码如果只需要测试条件，应优先接收 `StationTestSettings`；如果还需要 `BarName`、`ChipNumber`、`CurrentPoint` 或 `Result`，应接收完整的 `OperationRunData`。
+`OperationRunData.Settings` 是本次运行实际使用的 `StationTestSettings` 快照。宿主创建的运行数据还通过 `Runtime` 提供同轮捕获的公共计划、机台设置和工位设置。外部 Service 同时需要测试条件与 Bar、Chip、测点或结果时，应接收完整的 `OperationRunData` 并调用 `IOperationRuntimeAccess.OpenRun`。
 
-#### 2.3.2 ViewModel 中读取当前工位的全部条件
+#### 2.3.2 ViewModel 中读取当前工位运行会话
 
-WPF 页面通常注入共享的 `BarChip.View.Store.AppContext`。工位参数页可以继承 `StationPageViewModel`，基类在导航时把当前工位放入 `Station`。下面的示例读取编辑态配置，适合页面展示和校验；页面启动异步读取前必须等待 `InitParam`。
+`IOperationRuntimeAccess` 已由应用容器注册。它捕获独立的工位运行快照，适用于诊断、临时操作和读取运行参数。仍在编辑参数的页面应直接绑定 `AppContext.Condition`，避免把只读运行快照当作编辑对象。
 
 ```csharp
+using BarChip.Common.Enums;
+using BarChip.View.Services.Operation;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using BarChip.Common.Enums;
-using BarChip.Common.Models;
-using BarChip.Common.Models.Conditions;
-using BarChip.Flow.Runtime;
-using AppContext = BarChip.View.Store.AppContext;
-using BarChip.View.ViewModels;
 
-public sealed class ConditionPreviewViewModel(AppContext context)
-    : StationPageViewModel(context)
+public sealed class StationDiagnosticViewModel(IOperationRuntimeAccess runtimeAccess)
 {
-    public async Task<ConditionPreview> ReadAsync(CancellationToken token)
+    public async Task ReadAsync(Guid stationId, CancellationToken token)
     {
-        await context.InitParam.ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
+        var runtime = await runtimeAccess.OpenCurrentStationAsync(stationId, token);
+        var plan = runtime.Plan;
+        var machine = runtime.Machine;
+        var station = runtime.Station;
+        var settings = runtime.Settings;
 
-        var plan = context.Condition
-            ?? throw new InvalidOperationException("测试计划尚未加载。");
-        var station = Station
-            ?? throw new InvalidOperationException("当前页面尚未选择工位。");
-        var settings = (StationTestSettings)station;
-        var runtime = (IStationRuntimeSettings)station;
-
-        // 编辑态数据适合展示。正式运行前请改用 CaptureRuntimeCondition 快照。
-        var testPlan = (ITestPlanSettings)plan;
-        var machine = await context.MachineTestSettingsStore.ReadAsync(token);
         var liv = settings.GetLivCondition(livIndex: 1);
+        var ea = settings.GetEaCondition(eaIndex: 1);
+        var soa = settings.GetSoaCondition(soaIndex: 1);
+        var irScan = settings.IrVrCondition.IrScan;
+        var vrScan = settings.IrVrCondition.VrScan;
+        var osa = settings.SpectralCondition;
         var vfGroup = liv.Metering.Find(DataType.Vf);
+        var divergence = settings.DivergenceCondition;
+        var temperature = settings.TemperatureCondition;
 
-        return new ConditionPreview(
-            testPlan.CommonTestSettings,
-            testPlan.ChipsPerBar,
-            machine.LineFrequencyHz,
-            runtime.StationId,
-            runtime.StationIndex,
-            runtime.StationName,
-            settings,
-            liv,
-            settings.GetEaCondition(eaIndex: 1),
-            settings.GetSoaCondition(soaIndex: 1),
-            settings.IrVrCondition.IrScan,
-            settings.IrVrCondition.VrScan,
-            settings.SpectralCondition,
-            vfGroup,
-            settings.DivergenceCondition,
-            settings.TemperatureCondition);
+        _ = (plan.CommonTestSettings, plan.ChipsPerBar, machine.LineFrequencyHz,
+            station.StationId, station.StationIndex, station.StationName,
+            liv, ea, soa, irScan, vrScan, osa, vfGroup, divergence, temperature);
     }
 }
-
-public sealed record ConditionPreview(
-    CommonTestSettings Common,
-    int ChipsPerBar,
-    int LineFrequencyHz,
-    Guid StationId,
-    int StationIndex,
-    string StationName,
-    StationTestSettings Settings,
-    LivCondition Liv,
-    EaCondition Ea,
-    SoaCondition Soa,
-    IrVrScanCondition IrScan,
-    IrVrScanCondition VrScan,
-    SpectralCondition? Spectral,
-    ConditionItem? VfGroup,
-    DivergenceCondition Divergence,
-    TemperatureCondition Temperature);
 ```
 
-`IrScan`、`VrScan` 和 `VfGroup` 分别使用项目中的 `IrVrScanCondition` 和 `ConditionItem` 类型。`StationPageViewModel` 页面可以直接使用 `Station`，无需再次按工位 ID 查询；页面导航结束后不要长期缓存旧的 `Station` 引用。
+`OpenCurrentStationAsync` 等待参数初始化，复制当前计划和所选工位，并读取机台设置。会话中的参数来自同一快照。
 
-#### 2.3.3 后台 Service 中读取运行快照和 `OperationRunData`
+#### 2.3.3 后台 Service 读取运行数据并访问设备
 
-后台 Service 不应依赖某个页面的编辑对象来执行测量。生产启动流程会先复制配置并准备运行快照，Service 应接收快照或 `OperationRunData`。`CaptureRuntimeCondition` 和 `MachineTestSettingsStore` 当前是 `BarChip.View` 内部 API，因此下面的 Service 示例放在 `BarChip.View` 程序集中。
+生产协调器在创建 `OperationRunData` 时附带 `Runtime` 快照。Service 直接用 `OpenRun` 打开会话，避免把公共计划、机台和工位对象分别传递，也不要从编辑态 `AppContext.Condition` 重查。
 
 ```csharp
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using BarChip.Common.Enums;
-using BarChip.Common.Models;
-using BarChip.Common.Models.Conditions;
 using BarChip.Flow.Operation;
-using BarChip.Flow.Runtime;
-using AppContext = BarChip.View.Store.AppContext;
+using BarChip.Hardware.Abstractions;
+using BarChip.View.Services.Operation;
+using System.Threading;
+using System.Threading.Tasks;
 
-public sealed class ExternalConditionReader(AppContext context)
+public sealed class MeasurementService(IOperationRuntimeAccess runtimeAccess)
 {
-    public async Task<RuntimeStationInput> CaptureStationAsync(
-        Guid stationId,
-        CancellationToken token)
+    public async Task InspectAsync(OperationRunData runData, CancellationToken token)
     {
-        await context.InitParam.ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
-
-        // 复制出独立快照，避免后台算法读取到页面正在修改的对象。
-        var snapshot = context.CaptureRuntimeCondition(useSavedChipCount: true);
-        var station = snapshot.EnabledStations.Single(s => s.Id == stationId);
-        station.PrepareForRun();
-
-        var plan = (ITestPlanSettings)snapshot;
-        var machine = await context.MachineTestSettingsStore.ReadAsync(token);
-        var runtime = (IStationRuntimeSettings)station;
-        var settings = (StationTestSettings)station;
+        var runtime = runtimeAccess.OpenRun(runData);
+        var run = runtime.Run!;
+        var settings = runtime.Settings;
+        var plan = runtime.Plan;
+        var machine = runtime.Machine;
         var liv = settings.GetLivCondition(livIndex: 1);
+        var ea = settings.GetEaCondition(eaIndex: 1);
+        var soa = settings.GetSoaCondition(soaIndex: 1);
+        var irScan = settings.IrVrCondition.IrScan;
+        var vrScan = settings.IrVrCondition.VrScan;
+        var osa = settings.SpectralCondition;
         var vfGroup = liv.Metering.Find(DataType.Vf);
+        var divergence = settings.DivergenceCondition;
+        var temperature = settings.TemperatureCondition;
 
-        return new RuntimeStationInput(
-            plan.CommonTestSettings,
-            plan.ChipsPerBar,
-            machine,
-            runtime,
-            settings,
-            liv,
-            settings.GetEaCondition(eaIndex: 1),
-            settings.GetSoaCondition(soaIndex: 1),
-            settings.IrVrCondition.IrScan,
-            settings.IrVrCondition.VrScan,
-            settings.SpectralCondition,
-            vfGroup,
-            settings.DivergenceCondition,
-            settings.TemperatureCondition);
-    }
+        _ = (plan.CommonTestSettings, plan.ChipsPerBar, machine.LineFrequencyHz,
+            runtime.Station.StationId, runtime.Station.StationIndex, run.BarName,
+            run.ChipNumber, run.PointPlan, run.CurrentPoint, run.Result,
+            liv, ea, soa, irScan, vrScan, osa, vfGroup, divergence, temperature);
 
-    // 运行期间需要 Bar、Chip、测点或结果时，从调用方接收 OperationRunData。
-    public static RunInput ReadRun(
-        OperationRunData run,
-        ITestPlanSettings plan,
-        IMachineTestConfiguration machine,
-        IStationRuntimeSettings station)
-    {
-        ArgumentNullException.ThrowIfNull(run);
-        ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(machine);
-        ArgumentNullException.ThrowIfNull(station);
-        var settings = run.Settings;
-        var liv = settings.GetLivCondition(livIndex: 1);
-
-        return new RunInput(
-            plan.CommonTestSettings,
-            plan.ChipsPerBar,
-            machine.MachineTestSettings,
-            station,
-            run.StationId,
-            run.StationIndex,
-            run.BarName,
-            run.ChipNumber,
-            run.PointPlan,
-            run.CurrentPoint,
-            run.Result,
-            settings,
-            liv,
-            settings.GetEaCondition(eaIndex: 1),
-            settings.GetSoaCondition(soaIndex: 1),
-            settings.IrVrCondition.IrScan,
-            settings.IrVrCondition.VrScan,
-            settings.SpectralCondition,
-            liv.Metering.Find(DataType.Vf),
-            settings.DivergenceCondition,
-            settings.TemperatureCondition);
+        await runtime.WithSourceChannelAsync(StationSourceRole.LdOutput,
+            (channel, cancellationToken) =>
+            {
+                // 在此读取或控制当前工位绑定的 LD 源表通道。
+                _ = channel;
+                return Task.CompletedTask;
+            }, token);
     }
 }
-
-public sealed record RuntimeStationInput(
-    CommonTestSettings Common,
-    int ChipsPerBar,
-    MachineTestSettings Machine,
-    IStationRuntimeSettings Station,
-    StationTestSettings Settings,
-    LivCondition Liv,
-    EaCondition Ea,
-    SoaCondition Soa,
-    IrVrScanCondition IrScan,
-    IrVrScanCondition VrScan,
-    SpectralCondition? Spectral,
-    ConditionItem? VfGroup,
-    DivergenceCondition Divergence,
-    TemperatureCondition Temperature);
-
-public sealed record RunInput(
-    CommonTestSettings Common,
-    int ChipsPerBar,
-    MachineTestSettings Machine,
-    IStationRuntimeSettings Station,
-    Guid StationId,
-    int StationIndex,
-    string BarName,
-    int ChipNumber,
-    PointPlan PointPlan,
-    MeasurementPoint? CurrentPoint,
-    ResultItem Result,
-    StationTestSettings Settings,
-    LivCondition Liv,
-    EaCondition Ea,
-    SoaCondition Soa,
-    IrVrScanCondition IrScan,
-    IrVrScanCondition VrScan,
-    SpectralCondition? Spectral,
-    ConditionItem? VfGroup,
-    DivergenceCondition Divergence,
-    TemperatureCondition Temperature);
 ```
 
-运行协调器调用 Service 时直接传入当前运行对象及同一份公共、机台和工位快照，例如 `ExternalConditionReader.ReadRun(runData, plan, machine, station)`。不要在 Service 中从 `AppContext.Condition` 重新查找条件，因为那可能是编辑态对象，也可能已经与本次运行的快照不同。
+`WithSourceChannelAsync` 根据快照中的用途自动解析源表 Key 和物理通道，并在回调完成后释放租约。
 
 #### 2.3.4 独立控制台工具读取本地配置
 
@@ -451,156 +329,50 @@ Console.WriteLine($"工位 {runtime.StationName} [{runtime.StationIndex}]，" +
 
 #### 2.3.5 Action 外获取设备与设备租约
 
-Action 内通过 `IStationHardware.AcquireAsync(context, requests, token)` 按当前流程上下文解析工位设备。ViewModel 和普通 Service 没有 `IProcessContext`，不能调用这条重载；同一应用进程中的 Action 外操作使用注入的 `HardwareService.DeviceRuntime`，先由工位绑定找到已连接设备，再申请独占租约。连接由 `HardwareService` 管理，租约释放只归还设备占用，不关闭共享连接。
-
-所有设备类型都通过同一个 `IStationDevicesLease` 取得对应接口：
-
-| 绑定类型 | 获取接口 |
-| --- | --- |
-| 源表 `SourceMeter` | `lease.GetSourceMeter(key)`，需要通道时再调用 `.Channel(channelNumber)` |
-| 光谱仪 `Spectrometer` | `lease.GetSpectrometer(key)` |
-| 运动控制器 `MotionController` | `lease.GetMotionController(key)` |
-| 数字万用表 `DigitalMultimeter` | `lease.GetDigitalMultimeter(key)` |
-| 光开关 `OpticalSwitch` | `lease.GetOpticalSwitch(key)` |
-| 电开关 `ElectricalSwitch` | `lease.GetElectricalSwitch(key)` |
-
-取得的接口只能在租约有效期间使用。一个操作要同时使用多台设备时，把它们放进同一次申请，再用一个 `using` 作用域包住整个操作。工位源表用途与通道号可由 `IStationHardwareBindings.FindSource(StationSourceRole.LdOutput)` 读取。
-
-**ViewModel 页面**通常注入应用共享的 `HardwareService`。下面的参数页示例通过当前工位的 `LdOutput` 绑定临时申请源表，适用于校准或诊断。`OnUiAsync`、`StationDevices` 和 `HardwareService.Describe` 是 `BarChip.View` 程序集内 API，所以该解析代码应放在应用内的 ViewModel 或 Service 中。
+ViewModel 和应用内 Service 通过运行会话访问设备。调用方只声明设备 Key 和类型，不再读取 `HardwareService.StationDevices`、解析目录或组装 `HardwareDevice` 字典。
 
 ```csharp
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using BarChip.Hardware.Abstractions;
-using BarChip.View.Services.Devices;
-using BarChip.View.ViewModels;
-using Instrument.Interfaces;
-using AppContext = BarChip.View.Store.AppContext;
-
-public sealed class StationDiagnosticViewModel(
-    AppContext context,
-    HardwareService hardware) : StationPageViewModel(context)
+var requests = new StationDeviceRequest[]
 {
-    public async Task ReadSourceAsync(CancellationToken token)
-    {
-        var station = (IStationHardwareBindings)(Station
-            ?? throw new InvalidOperationException("当前页面尚未选择工位。"));
-        var (binding, channelNumber) = station.FindSource(StationSourceRole.LdOutput)
-            ?? throw new InvalidOperationException("当前工位未配置 LD 源表用途。");
-
-        var device = await hardware.OnUiAsync(async () =>
-        {
-            await hardware.InitializeAsync();
-            var endpoint = hardware.StationDevices.Single(item => item.Id == binding.DeviceId);
-            return HardwareService.Describe(endpoint);
-        });
-
-        var devices = new Dictionary<string, HardwareDevice>
-        {
-            [binding.Key] = device
-        };
-        using var lease = await hardware.DeviceRuntime.AcquireAsync(this, devices, token);
-        ISourceMeter sourceMeter = lease.GetSourceMeter(binding.Key);
-        var channel = sourceMeter.Channel(channelNumber);
-
-        // 在此对 channel 执行本次校准或诊断操作。
-        _ = channel;
-    }
-}
-```
-
-页面只查看连接状态而不操作驱动时，可以调用 `await hardware.InitializeAsync()`，再读 `hardware.GetRuntime(deviceId)` 与 `hardware.DeviceRuntime.GetConnectionState(deviceId)`。连接和断开仍调用 `ConnectAsync`、`DisconnectAsync`，不要自行打开或释放底层通信会话。
-
-页面命令触发的手动测量、校准或诊断也要在顶层任务中登记 `RunCoordinator.Shared`，并让登记覆盖整个租约使用范围。
-
-**应用内后台 Service**接收运行快照中的 `IStationRuntimeSettings` 或 `IStationHardwareBindings`，不从编辑态 `AppContext.Condition` 重新找设备。以下辅助方法按工位 Key 和设备类别解析多个设备，再一次申请租约。该方法位于 `BarChip.View` 程序集，因此可以使用其中的目录解析 API。
-
-```csharp
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using BarChip.Hardware.Abstractions;
-using BarChip.View.Services.Devices;
-
-public sealed class StationDeviceService(HardwareService hardware)
-{
-    public async Task<IStationDevicesLease> AcquireAsync(
-        IStationHardwareBindings station,
-        IReadOnlyCollection<StationDeviceRequest> requests,
-        CancellationToken token)
-    {
-        var devices = await hardware.OnUiAsync(async () =>
-        {
-            await hardware.InitializeAsync();
-            return requests.ToDictionary(
-                request => request.Key,
-                request =>
-                {
-                    var binding = station.DeviceBindings.SingleOrDefault(item =>
-                        item.Key == request.Key && item.Kind == request.Kind)
-                        ?? throw new InvalidOperationException($"工位未配置 {request.Kind} 设备 {request.Key}。");
-                    var endpoint = hardware.StationDevices.Single(item => item.Id == binding.DeviceId);
-                    return HardwareService.Describe(endpoint);
-                },
-                StringComparer.Ordinal);
-        });
-
-        // owner 每次单独创建，调用方负责 Dispose 返回的租约。
-        return await hardware.DeviceRuntime.AcquireAsync(new object(), devices, token);
-    }
-}
-```
-
-调用方传入冻结工位快照并在同一租约中申请所需设备：
-
-```csharp
-using var lease = await deviceService.AcquireAsync(
-    runtimeInput.Station,
-    [
-        new(StationDeviceKinds.SourceMeter, "smu1"),
-        new(StationDeviceKinds.Spectrometer, "osa1"),
-        new(StationDeviceKinds.OpticalSwitch, "opticalSwitch1")
-    ],
-    cancellationToken);
-
-var sourceMeter = lease.GetSourceMeter("smu1");
-var spectrometer = lease.GetSpectrometer("osa1");
-var opticalSwitch = lease.GetOpticalSwitch("opticalSwitch1");
-```
-
-生产测量 Action 仍应使用注入的 `IStationHardware` 并传入当前 `IProcessContext`。这条路径会按流程快照校验绑定和量程，也会遵守流程暂停与取消；Action 外 `DeviceRuntime` 示例面向校准、诊断或独立后台操作。
-
-后台长操作应在顶层任务中通过 `RunCoordinator.Shared.Register(...)` 登记取消回调，登记范围覆盖设备租约的整个 `using` 作用域。这样应用退出时会等待正在执行的设备操作释放租约后再结束。
-
-**独立进程**从 `LocalStorage` 读取 `Hardware` 只能得到设备配置，不会得到主应用中的连接、驱动实例或活动租约。当前项目没有跨进程设备代理接口。若工具需要实际控制设备，应由主应用内的后台 Service 代为执行并通过明确的 IPC/RPC 接口传递请求；或者让独立程序自行拥有连接和 `HardwareRuntimeService`，自行建立会话后再用 `AcquireAsync(owner, devices, token)` 获取租约。后一种方式与主应用互相独立，不能同时连接同一台物理仪器。
-
-独立进程已自行建立运行时会话并准备好 `HardwareDevice` 描述后，租约后的接口获取方式仍使用本节开头的六类 getter：
-
-```csharp
-var devices = new Dictionary<string, HardwareDevice>
-{
-    [deviceKey] = connectedDevice
+    new(StationDeviceKinds.SourceMeter, "smu1"),
+    new(StationDeviceKinds.Spectrometer, "osa1"),
+    new(StationDeviceKinds.MotionController, "motion1"),
+    new(StationDeviceKinds.DigitalMultimeter, "dmm1"),
+    new(StationDeviceKinds.OpticalSwitch, "opticalSwitch1"),
+    new(StationDeviceKinds.ElectricalSwitch, "electricalSwitch1")
 };
-using var lease = await deviceRuntime.AcquireAsync(new object(), devices, cancellationToken);
-var sourceMeter = lease.GetSourceMeter(deviceKey);
+
+await runtime.WithDevicesAsync(requests, async (devices, token) =>
+{
+    var sourceMeter = devices.GetSourceMeter("smu1");
+    var spectrometer = devices.GetSpectrometer("osa1");
+    var motionController = devices.GetMotionController("motion1");
+    var multimeter = devices.GetDigitalMultimeter("dmm1");
+    var opticalSwitch = devices.GetOpticalSwitch("opticalSwitch1");
+    var electricalSwitch = devices.GetElectricalSwitch("electricalSwitch1");
+
+    // 在此完成需要这些设备的操作。
+    await Task.CompletedTask;
+}, cancellationToken);
 ```
 
-只读取硬件配置的例子见 2.3.4，不能把 `HardwareInfo` 当作已连接的驱动接口。
+`WithDevicesAsync` 在回调结束、抛错或取消时自动释放租约。一次操作需要多台设备时，应在同一次调用中申请。设备连接仍由共享 `HardwareService` 管理，租约只控制独占使用。
+
+需要按源表用途读取通道时，使用 `runtime.WithSourceChannelAsync(StationSourceRole.LdOutput, callback, token)`。需要验证冻结量程的测量请求时，在 `StationDeviceRequest.Ranges` 中传入 `TryToRangeRequest` 生成的范围，Service 与 Action 共用绑定、档位和连接校验。
+
+Action 内仍使用注入的 `IStationHardware` 和当前 `IProcessContext`。它继续遵守流程暂停与取消，并使用相同的设备解析、量程校验和独占租约核心。
+
+同一会话不能嵌套或并发申请设备。把本次需要使用的设备放进一次请求中，租约回调内只使用对应的驱动接口。
 
 #### 2.3.6 三种场景的选择规则
 
-| 场景 | 推荐入口 | 适用内容 |
+| 场景 | 参数入口 | 设备入口 |
 | --- | --- | --- |
-| WPF ViewModel | 注入 `AppContext`，等待 `InitParam`，从 `Condition` 或 `Station` 读取 | 页面展示、编辑、字段校验 |
-| `BarChip.View` 后台 Service | 使用 `CaptureRuntimeCondition`，把 `StationTestSettings` 或 `OperationRunData` 传入算法 | 运行前快照、测量算法、结果处理 |
-| 独立控制台/外部程序集 | 使用 `LocalStorage` 读取 `Param` 和独立 JSON，再执行 `NormalizeStations` / `PrepareForRun` | 离线检查、导入导出、离线计算 |
+| WPF ViewModel | 编辑与绑定使用 `AppContext.Condition`；运行读取使用 `OpenCurrentStationAsync(stationId, token)` | 运行会话的 `WithDevicesAsync` 或 `WithSourceChannelAsync` |
+| `BarChip.View` 后台 Service | 运行中使用 `OpenRun(OperationRunData)`；未关联生产运行时使用 `OpenCurrentStationAsync` | 同一运行会话申请设备 |
+| 同进程外部程序集 / 独立 exe | 同进程程序集从宿主 DI 注入 `IOperationRuntimeAccess`；独立 exe 读取本地配置文件 | 同进程使用运行会话；独立 exe 使用自己建立的 `HardwareRuntimeService` |
 
-需要 `BarName`、`ChipNumber`、`CurrentPoint`、`Result` 时，唯一可靠的来源是当前 `OperationRunData`。需要 `CommonTestSettings`、`MachineTestSettings`、工位绑定或温控条件时，应从同一份运行快照读取，确保算法使用的参数与流程实际使用的参数一致。
+生产宿主创建的 `OperationRunData.Runtime` 包含同一轮捕获的公共计划、机台设置和工位设置。`OperationRunData` 继续提供 Bar、Chip、测点和结果。独立 exe 没有主应用的活动运行数据或连接，若要共用主应用设备，需要单独设计 IPC 服务。
 
 ---
 
@@ -659,6 +431,12 @@ public sealed class InspectChipAction : BaseAction
 | `DeferredAfterBar` / `IDeferredBarAction` | 整根 Bar 完成后由 `OperationExecutionService` 统一异步执行 |
 | `IStationFlowNodeValidator` | 准备阶段自定义校验节点与工位设置匹配性 |
 | `BaseAction.Enable` | 节点禁用时跳过执行并沿成功出口继续 |
+
+#### 首颗 Chip 识别的多段 Bar 参数
+
+`FirstChipRecognitionAction` 在流程属性面板提供 `连续` 和 `多段` 两种 Bar 模式。选择 `多段` 后可设置分段测试方案、中间空芯片数、每段芯片数和 Chip 编号范围，方案用单选项呈现。参数值按 Action 属性名保存在流程节点中，并由 `FlowDefinitionBuilder` 转为对应 CLR 类型后注入 Action。
+
+条件显示通过 `FlowParameterAttribute.VisibleWhen` 与 `VisibleWhenValue` 声明依赖属性和值；切换依赖项时只改变属性面板可见性，已有参数值仍保留，隐藏参数不参与流程校验，动作实例对其使用声明的默认值。枚举项可以用 `DescriptionAttribute` 指定界面文字，并用 `RadioButtons = true` 切换为单选项。扩展时保持参数属性可读写，并在此处同步记录新增参数的用途与取值约束。
 
 ### 3.2 Action 内读取 6 层参数与全部工位条件
 
@@ -791,7 +569,6 @@ public sealed class MeasureFixedCurrentVfAction(IStationHardware hardware) : Bas
   Context.Log($"芯片 {Run.ChipNumber}，起始电流 {liv.StartCurrent} mA，源表 {smu.Identity}");
   ```
 - **条件分支与主动终止**：条件节点写 `Context.SelectOutput(ok ? FlowOutput.Success : FlowOutput.ConditionNotMet);`；异常会进 `Error` 连线（恢复节点可读 `context.LastError`）；主动提前结束流程调用 `context.EndFlow("原因")` 并立即返回。
-- **跨工位信号**：`WaitSignalAction` 声明 `SignalName`（支持 `InitialPermit` 与超时）；`PublishSignalAction.Target` 设为 `目标工位GUID/信号名`，正式多工位运行时通过 `FlowSignalSession` 协调（注意在调用信号节点前应释放持有的设备租约）。
 - **总流程预检条件节点**：
   ```csharp
   [FlowAction("example.preflight-chip-count", "检查测试颗数", Scope = FlowActionScope.Preflight, IsCondition = true)]
@@ -1056,17 +833,43 @@ await eswLease.Device.SelectRouteAsync(esw.ElectricalRoute ?? "CH1", cancellatio
 
 ### 4.3 Action 外（ViewModel / 校准 / 整线服务）获取硬件设备
 
-#### 1. 在 ViewModel / 诊断服务中按实体 GUID 临时租用
-注入 `HardwareService`，生产与诊断共用同一套 `HardwareRuntimeService` 互斥队列：
+#### 1. 工位设备通过运行会话租用
+ViewModel 和应用内 Service 注入 `IOperationRuntimeAccess`。按工位打开运行快照后，使用 `WithSourceChannelAsync` 按源表用途获取通道，或用 `WithDevicesAsync` 一次申请其它设备。设备 Key、工位绑定、连接状态、源表档位校验和租约释放由宿主统一处理：
 
 ```csharp
-// 1. 查询在线状态与本机资源发现
-var runtime = hardwareService.GetRuntime(deviceId); // Status, IsInUse, Message
-bool connected = hardwareService.DeviceRuntime.GetConnectionState(deviceId) == HardwareConnectionState.Connected;
-IReadOnlyList<string> comPorts = HardwareService.GetSerialPorts();
-bool visaOk = HardwareService.TryGetUsbVisaResources(out var usbResources, out var visaError);
+var runtime = await runtimeAccess.OpenCurrentStationAsync(stationId, cancellationToken);
+await runtime.WithSourceChannelAsync(StationSourceRole.LdOutput,
+    async (channel, token) =>
+    {
+        // 在回调内取得当前工位绑定的 LD 输出通道。
+        var physicalChannel = channel.PhysicalNumber;
+        await Task.CompletedTask;
+    }, cancellationToken);
 
-// 2. 在 UI Dispatcher 安全读取 HardwareInfo 并转为不可变描述 HardwareDevice
+await runtime.WithDevicesAsync(
+    [new StationDeviceRequest(StationDeviceKinds.Spectrometer, "osa1")],
+    async (devices, token) =>
+    {
+        var spectrometer = devices.GetSpectrometer("osa1");
+        // 在回调内完成光谱仪操作。
+        await Task.CompletedTask;
+    }, cancellationToken);
+```
+
+需要硬件管理界面展示目录状态时，仍可按实体 GUID 查询 `HardwareService`：
+
+```csharp
+var status = hardwareService.GetRuntime(deviceId); // Status, IsInUse, Message
+var connected = hardwareService.DeviceRuntime.GetConnectionState(deviceId) == HardwareConnectionState.Connected;
+var comPorts = HardwareService.GetSerialPorts();
+var visaOk = HardwareService.TryGetUsbVisaResources(out var usbResources, out var visaError);
+```
+
+工位业务代码无需在 ViewModel 或 Service 中自行定位物理设备、构造 `HardwareDevice` 字典或直接调用 `DeviceRuntime.AcquireAsync`。独立 exe 使用自己的设备运行时，同进程外部程序集从宿主 DI 获取 `IOperationRuntimeAccess`。
+
+硬件管理实现或确需绕开工位绑定的诊断代码可使用底层接口：
+
+```csharp
 var device = await hardwareService.OnUiAsync(async () =>
 {
     await hardwareService.InitializeAsync();
@@ -1076,7 +879,6 @@ var device = await hardwareService.OnUiAsync(async () =>
     return HardwareService.Describe(info);
 });
 
-// 3. 使用独立 owner 对象向 DeviceRuntime 申请独占租约（支持传入多台设备合并租用）
 var owner = new object();
 var requested = new Dictionary<string, HardwareDevice> { ["diagnostic-smu"] = device };
 using var lease = await hardwareService.DeviceRuntime.AcquireAsync(owner, requested, cancellationToken);
@@ -2995,7 +2797,7 @@ public sealed class CustomRawExporter(IFilePathTemplateService pathService)
 
 | 模式 | 任务组织 | 物料与并发行为 |
 | --- | --- | --- |
-| **工位独立** | 每个工位独立轮次与任务作用域，可按工位启停/暂停 | 不同工位可同时运行；共享实体设备由 `HardwareRuntimeService` 按租约串行排队，信号协作共用同一 `FlowSignalSession` |
+| **工位独立** | 每个工位独立轮次与任务作用域，可按工位启停/暂停 | 不同工位可同时运行；共享实体设备由 `HardwareRuntimeService` 按租约串行排队 |
 | **依次测试** | 多根 Bar 按启用工位顺序流水测试，整线共用同一个 `TestRunId` | 预检前校验 `ILineMaterialController` 已绑定；首工位上料 → 测完等待下一工位空位 → 转料 → 末工位下料结束轮次 |
 
 - **两次确认转料机制**：`ProductionLineScheduler` 调用 `ILineMaterialController.TransferAsync` 时，驱动在**源工位刚腾空**时立即回调 `sourceCleared`（释放源工位以接下一根 Bar），等到**目标工位实际到位**后再完成 `Task`。`LineMaterial(BarId, TestRunId, Magazine, SlotNumber)` 同时携带 `MagazinePosition`（`Row`、`Column`，从左上角 1 起）供上下料机械手定位源料盒。
@@ -3016,9 +2818,9 @@ public sealed class CustomRawExporter(IFilePathTemplateService pathService)
 | 表名 | 核心内容 |
 | --- | --- |
 | `BarTestRuns` | `TestRunId`、Bar 身份、配置 JSON 快照与 SHA-256、模拟标识（`Simulation`）、操作员、起止时间、状态（`BarTestRunState`）与复测来源 `RetestOfRunId` |
-| `TestResult` | 每颗 Chip × 工位记录：`TestRunId`、`StationId`、`BarId`、`ChipId`、`ChipNumber`、`Passed`、`Rank`、`GradeDetails`（结构化 JSON）、`MeasurementData`（标准属性名序列化的可扩展集合及判定明细 JSON） |
+| `TestResult` | 每颗 Chip × 工位记录：`TestRunId`、`StationId`、`BarId`、`ChipId`（系统稳定标识）、`ChipNo`（芯片表面实际编码，可由 OCR 写入）、`ChipNumber`（芯片在 Bar 上的位置）、`Passed`、`Rank`、`GradeDetails`（结构化 JSON）、`MeasurementData`（标准属性名序列化的可扩展集合及判定明细 JSON） |
 
-- 每颗 Chip 在当前工位完成后立即提交 `TestResult`（使用相同主键身份最多重试 3 次，且完成测量的提交不受停止令牌中断）；
+- 初始化生产结果存储时会显式为已有 SQLite `TestResult` 表补充可空 `ChipNo` 列，新建数据库仍由实体定义完整建表；每颗 Chip 在当前工位完成后立即提交 `TestResult`（使用相同主键身份最多重试 3 次，且完成测量的提交不受停止令牌中断）；
 - 整体结束调用 `FinishAsync` 校验预期 Chip × 工位齐备后置为 `Completed`；进程意外崩溃遗留的 `Running` 轮次在下次初始化自动标为 `Interrupted`（保留已提交结果，不自动续测）。
 
 #### 2. 良率统计与数据自动清理
@@ -3179,7 +2981,7 @@ await data.VisitAsync(
 | `[JsonColumn]` | 数组、列表、字典或嵌套对象整体序列化保存与还原（按声明类型反序列化，不参与排序与查询） |
 | `[TextColumn]` | 长字符串原样存为 `TEXT` / `nvarchar(max)` / `NCLOB`，不设索引或主键 |
 
-> 注意：`DateTime` / `DateTimeOffset` 统一按 UTC ticks 落盘、读出为 UTC；`EnsureEntityAsync` 只新建缺失表/索引并核对已有表字段/主键，不自动删除或迁移旧列。
+> 注意：`DateTime` / `DateTimeOffset` 统一按 UTC ticks 落盘、读出为 UTC；`EnsureEntityAsync` 只新建缺失表/索引并核对已有表字段/主键，不自动删除或迁移旧列。需要兼容的结构变更必须由业务初始化代码显式执行迁移，例如生产结果存储补充 `TestResult.ChipNo`。
 
 #### 6. 多操作同一连接显式事务
 

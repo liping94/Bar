@@ -54,9 +54,6 @@ public sealed class FlowActionAttribute(string id, string name) : Attribute
     /// <summary>整根 Bar 成功完成后统一执行，不参与逐颗 Chip 循环。</summary>
     public bool DeferredAfterBar { get; set; }
 
-    /// <summary>每个流程节点仅采集一次，忽略 ActionTimes 重复扫描次数。</summary>
-    public bool SingleScanOnly { get; set; }
-
     /// <summary>声明该动作在首页手动调试中的默认执行策略。</summary>
     public ManualDebugBehavior ManualDebugBehavior { get; set; } = ManualDebugBehavior.Selectable;
 }
@@ -90,6 +87,12 @@ public sealed class FlowParameterAttribute(string title) : Attribute
 
     /// <summary>由宿主提供的动态选项来源；值仍按声明的参数类型保存。</summary>
     public string? OptionsSource { get; set; }
+    /// <summary>指定依赖参数；依赖值不匹配时在流程属性面板中隐藏此参数。</summary>
+    public string? VisibleWhen { get; set; }
+    /// <summary>依赖参数需要匹配的文本值。</summary>
+    public string? VisibleWhenValue { get; set; }
+    /// <summary>枚举参数在属性面板中以单选项呈现。</summary>
+    public bool RadioButtons { get; set; }
     /// <summary>
     /// 排列顺序。
     /// </summary>

@@ -30,7 +30,7 @@ public class UploadMesAction : BaseAction
 
       var payload = BuildMesPayloadExample(data, plan, machine);
       context.Log(
-          $"MES 上传示例：Bar={payload.BarNo}, Chip={payload.ChipId}, 工位={payload.StationName}, "
+          $"MES 上传示例：Bar={payload.BarNo}, ChipNo={payload.ChipNo ?? "-"}, 工位={payload.StationName}, "
           + $"产品={payload.ProductNo ?? "-"}, 批次={payload.LotNo ?? "-"}, 操作员={payload.Operator ?? "-"}, "
           + $"判定={(payload.Passed?.ToString() ?? "未判定")}, 分档={payload.Rank ?? "-"}, NG={payload.NgCode ?? "-"}, "
           + $"条码规则={machine?.RecognitionMode}(Bar长={machine?.BarIdentifierLength ?? 2}/Chip长={machine?.ChipIdentifierLength ?? 2})。");
@@ -49,6 +49,7 @@ public class UploadMesAction : BaseAction
            BarNo: data.BarName,
            ChipNumber: data.ChipNumber,
            ChipId: data.Result.ChipId ?? $"{data.BarName}/{data.ChipNumber}",
+           ChipNo: data.Result.ChipNo,
            ProductNo: data.Product,
            LotNo: data.LotNoFallback(data.Batch),
            WaferNo: data.Wafer,
@@ -68,6 +69,7 @@ public class UploadMesAction : BaseAction
        string BarNo,
        int ChipNumber,
        string ChipId,
+       string? ChipNo,
        string? ProductNo,
        string? LotNo,
        string? WaferNo,

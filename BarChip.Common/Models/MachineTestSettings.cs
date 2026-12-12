@@ -23,13 +23,6 @@ public enum IdentifierRecognitionMode
 public sealed class MachineTestSettings : ObservableConfiguration
 {
     public BarTestEndMode BarEndMode { get; set => SetProperty(ref field, value); }
-
-    /// <summary>
-    /// 当前Bar测试chip数
-    /// </summary>
-    public int BarTestChipCount { get;
-       set => SetProperty(ref field, value);
-    }
     public int ConsecutiveVoltageFailureLimit { get; set => SetProperty(ref field, value); } = 3;
     public int ConsecutiveNgAlarmLimit { get; set => SetProperty(ref field, value); } = 50;
     public bool TrayNoMaterialAlarmEnabled { get; set => SetProperty(ref field, value); }

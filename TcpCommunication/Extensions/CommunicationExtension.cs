@@ -1,6 +1,4 @@
-﻿using System.Net.WebSockets;
-using System.Threading;
-using TcpCommunication.Communication.Constants;
+﻿using TcpCommunication.Communication.Constants;
 using TcpCommunication.Communication.Models;
 using TcpCommunication.Models;
 
@@ -33,6 +31,13 @@ public static class CommunicationExtension
          return result is { Code: 0, Data: not null, CommandName: Commands.ControlTemp };
       }
 
+      /// <summary>
+      /// 进行Ocr识别
+      /// </summary>
+      /// <param name="ocr">参数对象</param>
+      /// <param name="timeout">超时时间</param>
+      /// <param name="toke">令牌</param>
+      /// <returns></returns>
       public async Task<(bool status, string barNo, string chipNo, bool increase)> GetOcrId(OcrRecord ocr, TimeSpan? timeout = null, CancellationToken? toke = null)
       {
          var result =
@@ -54,5 +59,6 @@ public static class CommunicationExtension
                back.Data.IsChipIdIncrease);
          return (false, "", "", false);
       }
+
    }
 }

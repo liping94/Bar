@@ -14,10 +14,9 @@ public sealed class FlowGraphState
 
 /// <summary>每个节点独立的出口选择和调用身份，流程控制仍委托给同一 Runner。</summary>
 public sealed class FlowNodeExecutionContext(IProcessContext source, IFlowAction action,
-    FlowRunScope? scope, FlowGraphState state, Action<string>? waiting = null, Guid nodeId = default) : IProcessContext
+    FlowGraphState state, Guid nodeId = default) : IProcessContext
 {
     public Guid NodeId { get; } = nodeId;
-    public FlowRunScope? Scope { get; } = scope;
     internal Exception? ReportedFailure { get; set; }
     public ProcessDefinition Process => source.Process;
     public StationDefinition Station => source.Station;
@@ -25,7 +24,6 @@ public sealed class FlowNodeExecutionContext(IProcessContext source, IFlowAction
     public bool IsEndRequested => source.IsEndRequested;
     public FlowOutput SelectedOutput { get; private set; }
     public Exception? LastError => state.LastError;
-    public void ReportWaiting(string signal) => waiting?.Invoke(signal);
     public void EndFlow(string reason) => source.EndFlow(reason);
     public void SelectOutput(FlowOutput output)
     {
@@ -49,17 +47,16 @@ public sealed class FlowExecutionPlan
     public Guid StartId { get; }
     public Guid EndId { get; }
     private readonly Dictionary<(Guid, FlowOutput), Guid> _next;
-    private readonly FlowRunScope? _scope;
     private readonly IProgress<FlowNodeRunProgress>? _progress;
     private readonly FlowActionScope _actionScope;
     private readonly FlowExecutionFilter? _executionFilter;
     private readonly FlowGraphState _completionState = new();
 
     internal FlowExecutionPlan(FlowConfiguration graph, Dictionary<Guid, IFlowAction> actions,
-        Dictionary<Guid, FlowActionAttribute> metadata, FlowRunScope? scope, IProgress<FlowNodeRunProgress>? progress,
+        Dictionary<Guid, FlowActionAttribute> metadata, IProgress<FlowNodeRunProgress>? progress,
         FlowActionScope actionScope, FlowExecutionFilter? executionFilter)
     {
-        Nodes = graph.Nodes.ToDictionary(n => n.Id); Actions = actions; Metadata = metadata; _scope = scope; _progress = progress;
+        Nodes = graph.Nodes.ToDictionary(n => n.Id); Actions = actions; Metadata = metadata; _progress = progress;
         _actionScope = actionScope;
         _executionFilter = executionFilter;
         StartId = graph.Nodes.Single(n => n.Kind == FlowNodeKind.Start).Id;
@@ -93,8 +90,7 @@ public sealed class FlowExecutionPlan
             return _next[(id, FlowOutput.Success)];
         }
         var action = Actions[id];
-        var context = new FlowNodeExecutionContext(source, action, _scope?.ForNode(), state,
-            signal => _progress?.Report(new(id, $"等待：{signal}", FlowNodeRunState.Waiting, TimeSpan.Zero)), id);
+        var context = new FlowNodeExecutionContext(source, action, state, id);
         var startedAt = Stopwatch.GetTimestamp();
         FlowOutput output;
         try
@@ -168,7 +164,7 @@ public sealed class FlowExecutionPlan
                 return Task.CompletedTask;
             }
             var action = plan.Actions[plan.EndId];
-            return action.ExecuteAsync(new FlowNodeExecutionContext(source, action, plan._scope?.ForNode(), plan._completionState, nodeId: plan.EndId), token);
+            return action.ExecuteAsync(new FlowNodeExecutionContext(source, action, plan._completionState, plan.EndId), token);
         }
     }
 }

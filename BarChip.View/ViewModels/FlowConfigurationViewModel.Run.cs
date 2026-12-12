@@ -21,15 +21,6 @@ namespace BarChip.View.ViewModels;
 public partial class FlowConfigurationViewModel
 {
     private CancellationTokenSource? _runCancellation;
-    private FlowSignalSession? _trialSession;
-    private string? _selectedTestSignal;
-    public ObservableCollection<KeyValuePair<string, string>> TestSignals { get; } = new();
-    public string? SelectedTestSignal
-    {
-        get => _selectedTestSignal;
-        set { SetProperty(ref _selectedTestSignal, value); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
-    }
-    public IRelayCommand PublishTestSignalCommand { get; private set; } = null!;
     private long _configurationVersion;
     private long _runConfigurationVersion;
     /// <summary>
@@ -64,7 +55,7 @@ public partial class FlowConfigurationViewModel
     public bool IsRunning
     {
         get => _isRunning;
-        private set { SetProperty(ref _isRunning, value); RunCommand.NotifyCanExecuteChanged(); StopRunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
+        private set { SetProperty(ref _isRunning, value); RunCommand.NotifyCanExecuteChanged(); StopRunCommand.NotifyCanExecuteChanged(); }
     }
     /// <summary>
     /// 是否正在等待运行停止。
@@ -72,7 +63,7 @@ public partial class FlowConfigurationViewModel
     public bool IsStopping
     {
         get => _isStopping;
-        private set { SetProperty(ref _isStopping, value); StopRunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
+        private set { SetProperty(ref _isStopping, value); StopRunCommand.NotifyCanExecuteChanged(); }
     }
     /// <summary>
     /// 运行面板是否打开。
@@ -94,9 +85,6 @@ public partial class FlowConfigurationViewModel
         RunCommand = new AsyncRelayCommand(RunAsync, CanRunTrial);
         StopRunCommand = new RelayCommand(StopRun, () => IsRunning && !IsStopping);
         CloseRunPanelCommand = new RelayCommand(() => IsRunPanelOpen = false);
-        PublishTestSignalCommand = new RelayCommand(PublishTestSignal, () => _trialSession is not null
-            && IsRunning && !IsStopping && SelectedTestSignal is not null
-            && PermissionSession.Current.CanAccess(PermissionCode));
         System.Windows.WeakEventManager<PermissionSession, EventArgs>.AddHandler(PermissionSession.Current, nameof(PermissionSession.Changed), RunAccessChanged);
     }
     /// <summary>
@@ -105,24 +93,11 @@ public partial class FlowConfigurationViewModel
     /// <param name="sender">触发事件的对象。</param>
     /// <param name="e">事件参数。</param>
     private void RunAccessChanged(object? sender, EventArgs e)
-    { RunCommand.NotifyCanExecuteChanged(); PublishTestSignalCommand.NotifyCanExecuteChanged(); }
+    { RunCommand.NotifyCanExecuteChanged(); }
 
     private bool CanRunTrial() => HasConfiguration && !IsRunning && !_context.IsSavingRunStructure
         && PermissionSession.Current.CanAccess(PermissionCode)
         && (IsPreflight ? _context.EnabledStations.Any() : Station is { } station && _context.IsStationEnabled(station));
-
-    /// <summary>只操作本次试运行的隔离会话，不会给生产工位添加许可。</summary>
-    private void PublishTestSignal()
-    {
-        if (_trialSession is not { } session || SelectedTestSignal is not { } value) return;
-        try
-        {
-            var address = FlowSignalAddress.Parse(value);
-            session.Publish(session.CreateScope(address.StationId), address);
-            AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information, $"手动发送试运行信号：{session.DisplayName(address)}"));
-        }
-        catch (Exception ex) { AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Error, ex.GetBaseException().Message, ex)); }
-    }
 
     /// <summary>
     /// 只请求协作取消；实际执行退出之前不释放令牌或允许再次运行。
@@ -263,7 +238,6 @@ public partial class FlowConfigurationViewModel
                     node.RunState = FlowNodeRunState.NotExecuted;
             }
             AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information, RunSummary));
-            _trialSession?.Dispose(); _trialSession = null;
             _runCancellation = null; IsRunning = false; IsStopping = false;
         }
     }
@@ -272,15 +246,6 @@ public partial class FlowConfigurationViewModel
         StationCondition snapshot, ProcessCondition? common, RunMailbox mailbox, Guid trialId, CancellationToken cancellationToken)
     {
         var plotTypes = _context.GetPlotTypes(snapshot.Id).GetAll();
-        var trialStations = common?.EnabledStations ?? new[] { snapshot };
-        _trialSession = new FlowSignalSession(trialStations.Select(s => new FlowStationConfiguration(s.Id,
-            s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? FlowConfiguration.CreateEmpty())));
-        TestSignals.Clear();
-        foreach (var signal in _trialSession.Signals)
-            TestSignals.Add(new(signal.Address.ToString(), _trialSession.DisplayName(signal.Address)));
-        SelectedTestSignal = TestSignals.FirstOrDefault().Key;
-        PublishTestSignalCommand.NotifyCanExecuteChanged();
-        var scope = _trialSession.CreateScope(snapshot.Id);
         AddRunLog(new(DateTimeOffset.Now, FlowLogLevel.Information,
             Language.LangService.Instance.Format("UiTrialRun0UsingRealStationDevicesAndThe", RunStationName)));
         // 默认业务数据使用同一份工位快照，宿主自定义数据仍可走通用引擎。
@@ -289,6 +254,7 @@ public partial class FlowConfigurationViewModel
             execution.PrepareStation(snapshot, cancellationToken, trial: true), trialId, "trial", 1, 1)
             {
                 StationName = RunStationName,
+                Runtime = common is null ? null : new OperationRuntimeSnapshot(common, common.MachineTestSettings, snapshot),
                 Wafer = common?.OperationCondition.Wafer,
                 ModelName = _context.ActiveModel?.Name,
                 ModelCode = _context.ActiveModel?.Code,
@@ -297,8 +263,11 @@ public partial class FlowConfigurationViewModel
             }), cancellationToken);
         if (runData is OperationRunData operationData)
         {
+            operationData.Runtime ??= common is null
+                ? null
+                : new OperationRuntimeSnapshot(common, common.MachineTestSettings, snapshot);
             var runner = await Task.Run(() => execution.CreateRunner(operationData, common, mailbox, mailbox,
-                null, cancellationToken, scope, trial: true), cancellationToken);
+                null, cancellationToken, trial: true), cancellationToken);
             operationData.ChartImageExporter ??= new OperationChartImageExporter(plotTypes);
             if (operationData.ChartImageTargets.Count == 0)
                 operationData.ChartImageTargets = OperationChartInstances.CreateTargets(snapshot, plotTypes, Services.Catalog, operationData.PointPlan);
@@ -311,7 +280,7 @@ public partial class FlowConfigurationViewModel
 
         var definition = await Task.Run(() => Services.Builder.BuildStation(
             snapshot.FlowConfiguration!, RunStationName, Services.CreateAction,
-            snapshot, mailbox, cancellationToken, scope), cancellationToken);
+            snapshot, mailbox, cancellationToken), cancellationToken);
         var process = new ProcessDefinition(Language.LangService.Instance.Format("Ui0TrialRun", RunStationName)).Add(definition);
         if (common is not null) process.WithCommonSettings(common);
         var genericRunner = new ProcessRunner<object>(process, mailbox);

@@ -108,6 +108,8 @@ public sealed class OperationRunData(OperationStationPlan stationPlan, Guid barI
    int chipCount, IReadOnlyList<int>? chipNumbers = null, bool evaluateAutomaticGrades = true)
 {
    internal OperationStationPlan StationPlan { get; } = stationPlan ?? throw new ArgumentNullException(nameof(stationPlan));
+   /// <summary>宿主创建的本次运行参数快照；未由生产宿主创建的数据可能没有此值。</summary>
+   public OperationRuntimeSnapshot? Runtime { get; set; }
    public Guid TestRunId { get; init; } = Guid.NewGuid();
    public string StationName { get; init; } = stationPlan.Station.StationName;
    public string? StationPrefix { get; init; } = stationPlan.Station.StationPrefix;

@@ -18,6 +18,10 @@
     <BarChipBuildTimeUtc Condition="'$(BarChipBuildTimeUtc)' == ''">$([System.DateTime]::UtcNow.ToString('O'))</BarChipBuildTimeUtc>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <Optimize>False</Optimize>
+  </PropertyGroup>
+
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>BuildTimeUtc</_Parameter1>

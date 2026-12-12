@@ -3,6 +3,7 @@ using BarChip.Flow.Actions;
 using BarChip.Flow.Configuration;
 using FlowEngine;
 using System.Globalization;
+using System.ComponentModel;
 
 namespace BarChip.Flow.Metadata;
 
@@ -47,6 +48,8 @@ public sealed class FlowParameterDescriptor
     /// 可选项。
     /// </summary>
     public IReadOnlyList<string> Choices => IsEnum ? Enum.GetNames(ValueType) : [];
+    /// <summary>获取枚举值对应的界面标签；未声明说明时显示枚举名称。</summary>
+    public string GetChoiceLabel(string value) => ValueType.GetField(value)?.GetCustomAttribute<DescriptionAttribute>()?.Description ?? value;
     /// <summary>
     /// 默认值的文本表示。
     /// </summary>
@@ -155,6 +158,17 @@ public sealed class FlowActionDescriptor
     /// </summary>
     public IReadOnlyList<FlowParameterDescriptor> Parameters { get; }
 
+    /// <summary>检查参数是否满足其声明的显示条件。</summary>
+    public bool IsParameterVisible(FlowParameterDescriptor parameter, FlowNode node)
+    {
+        var dependencyKey = parameter.Metadata.VisibleWhen;
+        if (string.IsNullOrWhiteSpace(dependencyKey)) return true;
+        var dependency = Parameters.FirstOrDefault(item => item.Key == dependencyKey);
+        var value = node.Parameters?.TryGetValue(dependencyKey, out var saved) == true
+            ? saved : dependency?.DefaultText;
+        return string.Equals(value, parameter.Metadata.VisibleWhenValue, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// 根据动作元数据创建流程节点及其默认参数。
     /// </summary>
@@ -229,6 +243,13 @@ public sealed class ActionCatalog
                     if (!descriptor.TryConvert(descriptor.DefaultText, out _, out var error) && !attribute.Required)
                     { diagnostics.Add($"{metadata.Name} 默认参数无效：{error}"); valid = false; }
                     parameters.Add(descriptor);
+                }
+                foreach (var parameter in parameters.Where(item => !string.IsNullOrWhiteSpace(item.Metadata.VisibleWhen)))
+                {
+                    if (parameter.Metadata.VisibleWhenValue is not null
+                        && parameters.Any(item => item.Key == parameter.Metadata.VisibleWhen)) continue;
+                    diagnostics.Add($"{metadata.Name}.{parameter.Key} 的显示条件引用了未声明的参数。");
+                    valid = false;
                 }
                 if (valid) descriptors.Add(new FlowActionDescriptor(type, metadata,
                    [.. parameters.OrderBy(p => p.Metadata.Order).ThenBy(p => p.Key)]));

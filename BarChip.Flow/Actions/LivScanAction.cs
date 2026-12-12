@@ -15,8 +15,7 @@ namespace BarChip.Flow.Actions;
 
 /// <summary>按工位条件生成 LIV 演示结果和曲线，并示范如何读取工位/系统参数及申请源表与 DMM 同步采集。</summary>
 [FlowAction(ActionId, "Liv测试", Display = "LD芯片加电测试", SupportsScript = true, Icon = "Liv",
-   RequiresCurve = true, Availability = FlowActionAvailability.Demonstration,
-   SingleScanOnly = true)]
+   RequiresCurve = true, Availability = FlowActionAvailability.Demonstration)]
 public class LivScanAction(IStationHardware hardware) : BaseAction, IStationFlowNodeValidator
 {
    public const string ActionId = "builtin.liv";

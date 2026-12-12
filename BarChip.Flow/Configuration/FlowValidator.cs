@@ -71,9 +71,8 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
             if (!descriptor.SupportsScope(actionScope))
                 issues.Add(new($"节点“{node.Name}”的动作不适用于当前流程。", node.Id));
             var condition = node.Kind == FlowNodeKind.Action && descriptor.Metadata.IsCondition;
-            if (node.Kind != FlowNodeKind.Action && (descriptor.Metadata.IsCondition
-                || node.GetActionId() is Actions.WaitSignalAction.Id or Actions.PublishSignalAction.Id))
-                issues.Add(new("条件和信号动作请作为独立节点连接，不能绑定到开始或结束处理。", node.Id));
+            if (node.Kind != FlowNodeKind.Action && descriptor.Metadata.IsCondition)
+                issues.Add(new("条件动作请作为独立节点连接，不能绑定到开始或结束处理。", node.Id));
             if (node.Kind == FlowNodeKind.End)
             {
                 if (outgoing.Length != 0) issues.Add(new("结束节点不能输出。", node.Id));
@@ -94,6 +93,7 @@ public sealed class FlowValidator(ActionCatalog catalog, CSharpScriptService scr
             if (!(shouldExecute?.Invoke(node) ?? node.IsEnabled())) continue;
             foreach (var parameter in descriptor.Parameters)
             {
+                if (!descriptor.IsParameterVisible(parameter, node)) continue;
                 var value = node.Parameters?.TryGetValue(parameter.Key, out var saved) == true ? saved : parameter.DefaultText;
                 if (!parameter.TryConvert(value, out _, out var error)) issues.Add(new(error!, node.Id));
             }

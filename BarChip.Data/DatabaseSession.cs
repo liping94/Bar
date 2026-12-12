@@ -150,6 +150,32 @@ internal sealed class DatabaseSession : IDatabaseSession, IDisposable
     }
 
     /// <summary>
+    /// 为已有 SQLite 表显式补充实体中的可空字符串列。
+    /// </summary>
+    public void EnsureSqliteNullableStringColumn<T>(string propertyName) where T : class, new()
+    {
+        Check();
+        if (Lite is not null) return;
+        if (Sql!.CurrentConnectionConfig.DbType != DbType.Sqlite)
+            throw new InvalidOperationException("该迁移仅适用于 SQLite 数据库。");
+        if (_transaction) throw new InvalidOperationException("请在业务事务之前执行数据库结构迁移。");
+
+        var metadata = EntityMetadata.For(typeof(T));
+        var property = metadata.Properties.SingleOrDefault(p => p.Name == propertyName)
+            ?? throw new ArgumentException($"实体 {typeof(T).Name} 不存在属性 {propertyName}。", nameof(propertyName));
+        if (property.PropertyType != typeof(string) || property.IsDefined(typeof(RequiredAttribute)))
+            throw new ArgumentException($"属性 {propertyName} 必须是可空字符串。", nameof(propertyName));
+        if (!Sql.DbMaintenance.IsAnyTable(metadata.Table, false)) return;
+
+        var columnName = EntityMetadata.Column(property);
+        var columns = Sql.DbMaintenance.GetColumnInfosByTableName(metadata.Table, false);
+        if (columns.Any(column => column.DbColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase))) return;
+
+        static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        Sql.Ado.ExecuteCommand($"ALTER TABLE {Quote(metadata.Table)} ADD COLUMN {Quote(columnName)} TEXT NULL");
+    }
+
+    /// <summary>
     /// 生成实体索引的名称。
     /// </summary>
     /// <param name="metadata">声明的元数据。</param>

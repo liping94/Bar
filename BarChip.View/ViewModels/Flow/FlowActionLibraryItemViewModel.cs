@@ -17,17 +17,13 @@ public sealed class FlowActionLibraryItemViewModel(FlowActionDescriptor descript
     /// </summary>
     [Language.LocalizedProperty] public string Name => Language.LangService.Instance.TranslateDisplay(Descriptor.Name);
     /// <summary>
-    /// 界面说明文字。
+    /// 动作名称。
     /// </summary>
-    [Language.LocalizedProperty] public string Display => Describe(Descriptor);
+    [Language.LocalizedProperty] public string Display => Language.LangService.Instance.TranslateDisplay(Descriptor.Display);
     /// <summary>
     /// 图标资源。
     /// </summary>
     public FlowActionIconSource Icon => FlowActionIconSource.For(Descriptor);
-    /// <summary>
-    /// 控件提示文字。
-    /// </summary>
-    [Language.LocalizedProperty] public string ToolTip => Language.LangService.Instance.Format("Ui0ClickForUsageDragOntoTheCanvasIn", Display);
 
     internal static string Describe(FlowActionDescriptor descriptor)
     {

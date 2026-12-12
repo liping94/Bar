@@ -151,7 +151,6 @@ public partial class OperationViewModel
     /// <param name="args">事件参数。</param>
     private void OnActiveModelChanged(ActiveModelChangedEventArgs args)
     {
-        _runCoordinator.DisposeSignalSession();
         _roundCurves.ClearAll();
         RaisePropertyChanged(nameof(ActiveModelName));
         if (!_initialized) return;

@@ -44,7 +44,6 @@ public sealed class FlowRunStepViewModel(Guid nodeId, string name) : Share.Local
     public static string StateText(FlowNodeRunState state) => state switch
     {
         FlowNodeRunState.Skipped => "已跳过",
-        FlowNodeRunState.Waiting => "等待信号",
         FlowNodeRunState.ConditionNotMet => Language.LangService.Instance.GetValue("UiFlowConditionNotMet"),
         FlowNodeRunState.Pending => Language.LangService.Instance.GetValue("UiWaitingToRun"), FlowNodeRunState.Running => Language.LangService.Instance.GetValue("UiRunning"),
         FlowNodeRunState.Completed => Language.LangService.Instance.GetValue("UiCompleted2"), FlowNodeRunState.Failed => Language.LangService.Instance.GetValue("UiFailed"),

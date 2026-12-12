@@ -171,7 +171,6 @@ public partial class FlowConfigurationViewModel : StationPageViewModel
             IsPropertiesOpen = value is not null;
             DeleteCommand.NotifyCanExecuteChanged(); TogglePropertiesCommand.NotifyCanExecuteChanged(); RaisePropertyChanged(nameof(CanShowProperties));
             RefreshDeviceUses();
-            RefreshSignalChoices();
         }
     }
     /// <summary>
@@ -341,7 +340,6 @@ public partial class FlowConfigurationViewModel : StationPageViewModel
                 if (source is not null && target is not null) Connections.Add(new(edge, source.OutputFor(edge.SourceOutput), target.Input));
             }
             RefreshPorts();
-            RefreshSignalChoices();
             if (Services.Catalog.Diagnostics.Count > 0) Issues.Add(new(ActionCatalog.LoadErrorMessage));
         }
         RaisePropertyChanged(nameof(ViewportLocation)); RaisePropertyChanged(nameof(Zoom)); RaisePropertyChanged(nameof(HasConfiguration));
@@ -375,7 +373,6 @@ public partial class FlowConfigurationViewModel : StationPageViewModel
     private void Changed()
     {
         RefreshDeviceUses();
-        RefreshSignalChoices();
         _revision++;
         if (Station is { } station)
         {
@@ -455,33 +452,7 @@ public partial class FlowConfigurationViewModel : StationPageViewModel
 
     private void OnStationParticipationChanged(object? sender, EventArgs e)
     {
-        RefreshSignalChoices();
         RunCommand.NotifyCanExecuteChanged();
-    }
-
-    private void RefreshSignalChoices()
-    {
-        foreach (var parameter in Nodes.SelectMany(n => n.Parameters).Where(p => p.Descriptor.Metadata.OptionsSource == "flow.signals"))
-        {
-            parameter.ChoiceProvider = BuildSignalChoices;
-            parameter.RefreshChoices();
-        }
-    }
-
-    private IReadOnlyList<KeyValuePair<string, string>> BuildSignalChoices()
-    {
-        var result = new List<KeyValuePair<string, string>>();
-        var stations = _context.EnabledStations;
-        if (Station is { } current && !_context.IsStationEnabled(current)) stations = stations.Append(current);
-        foreach (var station in stations)
-        foreach (var node in station.FlowConfiguration?.Nodes ?? new())
-        {
-            if (node.GetActionId() != WaitSignalAction.Id) continue;
-            var name = node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.SignalName))?.Trim();
-            if (string.IsNullOrEmpty(name)) continue;
-            result.Add(new(new FlowSignalAddress(station.Id, name).ToString(), $"{station.Info?.Description ?? station.Id.ToString()} / {name}"));
-        }
-        return result.DistinctBy(p => p.Key).ToArray();
     }
     /// <summary>
     /// 移除通信连接。

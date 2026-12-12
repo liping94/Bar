@@ -133,12 +133,12 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
         Input = new(this, true); Output = new(this, false);
         NegativeOutput = new(this, false, FlowOutput.ConditionNotMet);
         ErrorOutput = new(this, false, FlowOutput.Error);
-        Parameters = descriptor?.Parameters.Select(p => new FlowParameterViewModel(model, p, changed)).ToArray()
+        Parameters = descriptor?.Parameters.Select(p => new FlowParameterViewModel(model, descriptor!, p, ParameterChanged)).ToArray()
             ?? Array.Empty<FlowParameterViewModel>();
         var options = new List<KeyValuePair<string, string>>();
         var defaultId = model.Kind == FlowNodeKind.Start ? StartAction.Id : EndAction.Id;
         if (catalog is not null) options.AddRange(catalog.Actions.Where(a => a.SupportsScope(actionScope) && (!a.IsBoundary || a.Id == defaultId)
-                && !a.Metadata.IsCondition && a.ActionType != typeof(WaitSignalAction) && a.ActionType != typeof(PublishSignalAction))
+                && !a.Metadata.IsCondition)
             .Select(a => new KeyValuePair<string, string>(a.Id, a.Name)));
         if (IsBoundary && options.All(o => o.Key != model.GetActionId()))
             options.Add(new(model.GetActionId(), descriptor?.SupportsScope(actionScope) == true
@@ -161,13 +161,20 @@ public sealed class FlowNodeViewModel : BarChip.Share.Localization.LocalizedBind
             Model.Parameters.Clear();
             if (Descriptor is not null)
                 foreach (var parameter in Descriptor.Parameters) Model.Parameters[parameter.Key] = parameter.DefaultText;
-            Parameters = Descriptor?.Parameters.Select(p => new FlowParameterViewModel(Model, p, _changed)).ToArray()
+            Parameters = Descriptor?.Parameters.Select(p => new FlowParameterViewModel(Model, Descriptor!, p, ParameterChanged)).ToArray()
                 ?? Array.Empty<FlowParameterViewModel>();
             foreach (var property in new[] { nameof(BoundaryActionId), nameof(Descriptor), nameof(Parameters), nameof(IsMissing),
                          nameof(Description), nameof(ModeLabel), nameof(Subtitle) }) RaisePropertyChanged(property);
             _changed();
         }
     }
+
+    private void ParameterChanged()
+    {
+        foreach (var parameter in Parameters) parameter.RefreshState();
+        _changed();
+    }
+
     /// <summary>
     /// 名称。
     /// </summary>

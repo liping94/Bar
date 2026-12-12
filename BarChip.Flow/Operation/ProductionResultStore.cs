@@ -63,6 +63,11 @@ public sealed partial class ProductionResultStore(IDatabaseServiceFactory factor
         {
             if (_ready) return;
             await _database.EnsureEntityAsync<BarTestRun>().ConfigureAwait(false);
+            await _database.ExecuteAsync(session =>
+            {
+                session.EnsureSqliteNullableStringColumn<ResultItem>(nameof(ResultItem.ChipNo));
+                return true;
+            }).ConfigureAwait(false);
             await _database.EnsureEntityAsync<ResultItem>().ConfigureAwait(false);
             // 上次进程中断的轮次保留完整计划和已提交结果，不能当成完整生产轮次。
             await _database.ExecuteAsync(session => session.GetRepository<BarTestRun>().UpdateWhere(

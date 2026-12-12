@@ -55,7 +55,7 @@ internal interface IOperationRunHost
 }
 
 /// <summary>
-/// 统一管理生产任务调度（<c>RunJob</c> 生命周期、暂停/恢复/停止、曲线预览节流）与跨工位信号协作会话。
+/// 统一管理生产任务调度（<c>RunJob</c> 生命周期、暂停/恢复/停止与曲线预览节流）。
 /// </summary>
 internal sealed class ProductionRunCoordinator(
     AppContext context,
@@ -65,11 +65,6 @@ internal sealed class ProductionRunCoordinator(
     IOperationRunHost host)
 {
     private readonly Dictionary<Guid, RunJob> _jobs = new();
-    private FlowSignalSession? _signalSession;
-    private Guid? _coordinationModelId;
-    private string? _coordinationSignature;
-    private readonly HashSet<Guid> _coordinationStations = new();
-    private Action<IReadOnlyCollection<Guid>, string>? _signalInvalidated;
 
     private sealed class RunJob(Guid key, OperationStationViewModel[] stations, bool manual)
     {
@@ -128,7 +123,6 @@ internal sealed class ProductionRunCoordinator(
             job.ResumeSignal?.TrySetResult(true);
             foreach (var runner in job.Runners.Values) runner.Control.Stop();
         }
-        DisposeSignalSession();
     }
 
     public async Task StartJobAsync(Guid key, OperationStationViewModel[] stations, OperationBarViewModel[] bars,
@@ -149,8 +143,8 @@ internal sealed class ProductionRunCoordinator(
         var simulation = manualTest is not null;
         // 快照在 UI 线程捕获；锁定范围后在后台校验、执行，避免脚本编译阻塞首页。
         ProcessCondition common;
-        FlowSignalSession? session;
         StationCondition[] snapshots;
+        Dictionary<Guid, StationCondition> snapshotsById;
         Dictionary<Guid, (PlotTypeLibrary Library, ActionCatalog Catalog)> plotConfiguration;
         CsvFileInfo csvFileInfo;
         try
@@ -158,13 +152,9 @@ internal sealed class ProductionRunCoordinator(
             common = context.CaptureRuntimeCondition(useSavedChipCount: true);
             // 编辑器试运行使用草稿，正式启动只执行最近一次成功写入计划的图。
             common.PreflightFlow = context.CaptureSavedPreflight();
-            session = manualTest is null
-                ? EnsureSignalSession(common, stations.Select(s => s.Id).ToArray())
-                : null;
-            if (session is not null)
-                foreach (var station in stations) session.CreateScope(station.Id);
             var enabled = common.EnabledStations.ToDictionary(station => station.Id);
             snapshots = stations.Select(station => enabled[station.Id]).ToArray();
+            snapshotsById = snapshots.ToDictionary(snapshot => snapshot.Id);
             csvFileInfo = host.CaptureCsvFileInfo(common);
             // 图片导出的选图名称、样式和追溯记录使用同一次捕获的工位曲线库。
             plotConfiguration = snapshots.ToDictionary(snapshot => snapshot.Id, snapshot =>
@@ -245,8 +235,6 @@ internal sealed class ProductionRunCoordinator(
             var csvTemplate = usesCsv
                 ? await host.LoadCsvTemplateAsync(common, snapshots.Select(station => station.Id).ToHashSet(), job.Cancellation.Token)
                 : null;
-            var stationIds = stations.Select(s => s.Id).ToArray();
-            if (materialController is not null) session!.ValidateSequential(stationIds);
             job.Cancellation.Token.ThrowIfCancellationRequested();
 
             var language = LangService.Instance;
@@ -299,13 +287,8 @@ internal sealed class ProductionRunCoordinator(
             }
             else
             {
-                var line = new ProductionLineScheduler(materialController, stationIds, WaitIfPausedAsync);
-                try { await line.RunAsync(orderedBars, RunBarAsync, job.Cancellation.Token); }
-                catch (Exception ex) when (!job.Cancellation.IsCancellationRequested)
-                {
-                    foreach (var station in stations) session?.Invalidate(station.Id, ex.GetBaseException().Message);
-                    throw;
-                }
+                var line = new ProductionLineScheduler(materialController, stations.Select(s => s.Id).ToArray(), WaitIfPausedAsync);
+                await line.RunAsync(orderedBars, RunBarAsync, job.Cancellation.Token);
             }
 
             async Task WaitIfPausedAsync(CancellationToken token)
@@ -401,6 +384,7 @@ internal sealed class ProductionRunCoordinator(
                                 evaluateAutomaticGrades: manualTest?.Mode != ManualTestMode.SingleChip)
                             {
                                 TestRunId = run.Id, StationName = station.Name, Operator = run.Operator,
+                                Runtime = new OperationRuntimeSnapshot(common, common.MachineTestSettings, snapshotsById[station.Id]),
                                 MagazinePosition = bar.MagazinePosition,
                                 ChartImageExporter = new OperationChartImageExporter(plotConfiguration[station.Id].Library.Types),
                                 ChartImageTargets = chartImageTargets[station.Id],
@@ -421,7 +405,7 @@ internal sealed class ProductionRunCoordinator(
                                     Serilog.Log.ForContext("NodeId", p.NodeId).Information(
                                         "轮次 {TestRunId} 工位 {StationId} 节点 {NodeName} 状态 {State} 耗时 {ElapsedMs} 错误 {Error}",
                                         run.Id, station.Id, p.Name, p.State, p.Elapsed.TotalMilliseconds, p.Error);
-                                if (p.State is not (FlowNodeRunState.Running or FlowNodeRunState.Waiting)) return;
+                                if (p.State != FlowNodeRunState.Running) return;
                                 Volatile.Write(ref latestStep, p.Name);
                                 if (Interlocked.Exchange(ref stepQueued, 1) != 0) return;
                                 host.UiDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
@@ -444,9 +428,8 @@ internal sealed class ProductionRunCoordinator(
                                 await resultStore.CommitAsync(m.Result).ConfigureAwait(false);
                                 await pendingMeasurements.Writer.WriteAsync(m).ConfigureAwait(false);
                             }
-                            var scope = session?.CreateScope(station.Id);
                             var runner = await Task.Run(() => execution.CreateRunner(data, common, progress, logger, records,
-                                token, scope, Commit, executionFilter: manualTest?.ExecutionFilter));
+                                token, Commit, executionFilter: manualTest?.ExecutionFilter));
                             job.Runners[station.Id] = runner;
                             // 采集端只累积点，UI 每 100 ms 取一次有变化的快照，避免每点复制数组或排队刷新。
                             curveTimer = new DispatcherTimer(DispatcherPriority.Background, host.UiDispatcher) { Interval = TimeSpan.FromMilliseconds(100) };
@@ -491,8 +474,6 @@ internal sealed class ProductionRunCoordinator(
                                     ? LangService.Instance.GetValue("UiStopped")
                                     : LangService.Instance.GetValue("UiExecutionFailed");
                             }
-                            if (route is null && started && !token.IsCancellationRequested)
-                                session?.Invalidate(station.Id, LangService.Instance.GetValue("UiFlowExecutionFailed"));
                             throw;
                         }
                         finally
@@ -626,7 +607,7 @@ internal sealed class ProductionRunCoordinator(
         host.NotifyState();
     }
 
-    private void Cancel(RunJob job, bool invalidate = true)
+    private void Cancel(RunJob job)
     {
         if (job.Cancellation.IsCancellationRequested) return;
         job.Cancellation.Cancel();
@@ -636,130 +617,10 @@ internal sealed class ProductionRunCoordinator(
         foreach (var pair in job.ActiveBars)
         {
             var stage = pair.Value.Stages.Single(s => s.StationId == pair.Key);
-            // 协作故障会同时取消源任务；已记录的失败状态不能被“停止中”覆盖。
             if (stage.State is OperationState.Running or OperationState.Paused or OperationState.Queued)
                 stage.State = OperationState.Stopping;
             pair.Value.RefreshTotals();
         }
-        if (invalidate && !job.IsManual && _signalSession is { } session)
-            foreach (var station in job.Stations) session.Invalidate(station.Id, $"{station.Name} 已停止。");
         host.NotifyState();
-    }
-
-    /// <summary>同一型号、料盒共享许可；新建 Runner 不会重新添加初始许可。</summary>
-    private FlowSignalSession EnsureSignalSession(ProcessCondition common, IReadOnlyCollection<Guid> startingStations)
-    {
-        var definitions = common.EnabledStations.Select(s => new FlowStationConfiguration(s.Id,
-            s.Info?.Description ?? s.Id.ToString(), s.FlowConfiguration ?? new FlowConfiguration())).ToArray();
-        // 只比较执行内容；平移、缩放和节点尺寸变化不会重置现场握手。
-        var signature = JsonConvert.SerializeObject(definitions.Select(s => new
-        {
-            s.Id,
-            Nodes = s.Configuration.Nodes.Select(n => new { n.Id, n.Kind, n.ActionId, n.Mode, n.Script, n.Parameters }),
-            s.Configuration.Connections
-        }));
-        if (_signalSession is not null && (_coordinationModelId != context.ActiveModel?.Id || _coordinationSignature != signature))
-        {
-            if (IsBusy) throw new InvalidOperationException("流程配置已变化，请等待正在运行的工位停止后重新开始。");
-            // 新配置只在整线空闲时应用，不能释放其它工位正在使用的会话。
-            DisposeSignalSession();
-        }
-        if (_signalSession is { } current)
-        {
-            foreach (var id in startingStations.Where(IsCoordinationBlocked))
-            {
-                var related = current.RelatedStations(id);
-                if (_jobs.Values.Any(j => j.Stations.Any(s => related.Contains(s.Id))))
-                    throw new InvalidOperationException("协作工位正在停止，请等待停止完成后重新开始。");
-                // 有效组保留现场许可；只有本次启动所涉及的失效组恢复初始许可。
-                current.Reset(id);
-                host.AddLog("协作", "相关工位已停止，开始前已恢复协作初始许可。");
-            }
-            return current;
-        }
-        ValidateStationSignalParticipation(definitions, common.StationConditions.Where(station => station.Info?.IsEnabled == false));
-        var session = new FlowSignalSession(definitions);
-        _signalSession = session;
-        _coordinationModelId = context.ActiveModel?.Id;
-        _coordinationSignature = signature;
-        _coordinationStations.UnionWith(definitions.Select(d => d.Id));
-        _signalInvalidated = (ids, reason) => SignalGroupInvalidated(session, ids, reason);
-        session.Invalidated += _signalInvalidated;
-        return session;
-    }
-
-    private static void ValidateStationSignalParticipation(IReadOnlyList<FlowStationConfiguration> enabled,
-        IEnumerable<StationCondition> disabledStations)
-    {
-        var disabled = disabledStations.ToDictionary(station => station.Id);
-        if (disabled.Count == 0) return;
-
-        var issues = new List<FlowIssue>();
-        var availableTargets = new HashSet<FlowSignalAddress>();
-        var lang = LangService.Instance;
-        foreach (var station in enabled)
-        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == PublishSignalAction.Id))
-        {
-            if (!FlowSignalAddress.TryParse(node.Parameters.GetValueOrDefault(nameof(PublishSignalAction.Target)), out var target)) continue;
-            if (disabled.TryGetValue(target.StationId, out var destination))
-                issues.Add(new(lang.Format("UiSignalTargetsDisabledStation", station.Name, node.Name, destination.Info?.Description), node.Id));
-            else availableTargets.Add(target);
-        }
-
-        // 只有发送方全部停用且没有超时或初始许可的等待，才因启用状态在启动前拒绝。
-        var disabledSenders = disabled.Values.SelectMany(station => (station.FlowConfiguration?.Nodes ?? [])
-            .Where(node => node.IsEnabled() && node.GetActionId() == PublishSignalAction.Id)
-            .Select(node => (Station: station, Target: node.Parameters.GetValueOrDefault(nameof(PublishSignalAction.Target)))))
-            .Where(sender => FlowSignalAddress.TryParse(sender.Target, out _))
-            .ToLookup(sender => FlowSignalAddress.Parse(sender.Target!), sender => sender.Station.Info?.Description);
-        foreach (var station in enabled)
-        foreach (var node in station.Configuration.Nodes.Where(n => n.IsEnabled() && n.GetActionId() == WaitSignalAction.Id))
-        {
-            var name = node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.SignalName))?.Trim();
-            var signal = new FlowSignalAddress(station.Id, name ?? "");
-            var hasTimeout = int.TryParse(node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.TimeoutMilliseconds)), out var timeout) && timeout > 0;
-            var hasInitialPermit = bool.TryParse(node.Parameters.GetValueOrDefault(nameof(WaitSignalAction.InitialPermit)), out var permit) && permit;
-            if (!hasTimeout && !hasInitialPermit && !availableTargets.Contains(signal) && disabledSenders.Contains(signal))
-                issues.Add(new(lang.Format("UiSignalNeedsDisabledStation", station.Name, node.Name,
-                    string.Join("、", disabledSenders[signal].Distinct())), node.Id));
-        }
-        if (issues.Count > 0) throw new FlowConfigurationException(issues);
-    }
-
-    private bool IsCoordinationBlocked(Guid stationId) => _signalSession is not null
-        && _coordinationStations.Contains(stationId) && _signalSession.IsInvalid(stationId);
-
-    /// <summary>先保留故障工位的失败状态，再取消有信号依赖的任务，独立组继续运行。</summary>
-    private void SignalGroupInvalidated(FlowSignalSession source, IReadOnlyCollection<Guid> stationIds, string reason)
-    {
-        void Apply()
-        {
-            // 排队的旧通知不能取消恢复后新建的任务，也不能影响新配置的会话。
-            if (!ReferenceEquals(_signalSession, source)) return;
-            var invalid = stationIds.Where(source.IsInvalid).ToHashSet();
-            if (invalid.Count == 0) return;
-            foreach (var job in _jobs.Values.Where(j => j.Stations.Any(s => invalid.Contains(s.Id))).ToArray())
-                Cancel(job, invalidate: false);
-            var msg = $"协作已中断，相关工位停止后可重新开始：{reason}";
-            host.SetMessage(msg);
-            host.AddLog("协作", msg);
-            host.NotifyState();
-        }
-        if (host.UiDispatcher.CheckAccess()) Apply();
-        else host.UiDispatcher.BeginInvoke(new Action(Apply));
-    }
-
-    public void DisposeSignalSession()
-    {
-        if (_signalSession is { } session)
-        {
-            session.Invalidated -= _signalInvalidated;
-            session.Dispose();
-        }
-        _signalSession = null;
-        _coordinationSignature = null;
-        _coordinationModelId = null;
-        _signalInvalidated = null;
-        _coordinationStations.Clear();
     }
 }

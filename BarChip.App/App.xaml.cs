@@ -87,6 +87,8 @@ namespace BarChip.App
          containerRegistry.RegisterInstance<IHardwareDriverFactory>(_hardwareDrivers);
          containerRegistry.RegisterInstance(_hardwareService.DeviceRuntime);
          containerRegistry.RegisterSingleton<IStationHardware, StationHardwareService>();
+         containerRegistry.RegisterSingleton<BarChip.View.Services.Operation.IOperationRuntimeAccess,
+            BarChip.View.Services.Operation.OperationRuntimeAccess>();
          // 模板页和生产流程共用当前型号的存储实例；导出服务单例只保存服务依赖。
          containerRegistry.RegisterSingleton<Flow.Export.ICsvTemplateProvider>(provider => provider.Resolve<AppContext>().CsvTemplates);
          containerRegistry.RegisterSingleton<FileOperation.Csv.ICsvDocumentExport, FileOperation.Csv.CsvExport>();

@@ -40,6 +40,11 @@ public class ResultItem
    [MaxLength(128)]
    public string? ChipId { get; set; }
 
+   /// <summary>芯片表面识别出的实际编码。</summary>
+   [MaxLength(128)]
+   [DataField("UiChipNo", UseInRules = false)]
+   public string? ChipNo { get; set; }
+
    /// <summary>芯片在 Bar 上的位置，从 1 开始。</summary>
    public int ChipNumber { get; set; }
 

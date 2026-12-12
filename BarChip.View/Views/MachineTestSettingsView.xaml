@@ -124,12 +124,7 @@ Style="{StaticResource MachineTestCard}">
                             Target="{Binding ElementName=ConsecutiveNgAlarmLimitInput}"
                             Content="{DynamicResource MachineTestNgAlarmLimit}" />
                     </DockPanel>
-                    <DockPanel>
-                        <hc:NumericUpDown DockPanel.Dock="Right" x:Name="BarTestChipCountInput" Width="88" Minimum="0" Value="{Binding Parameters.BarTestChipCount,Mode=TwoWay}"  Style="{StaticResource ParameterNumberInput}" VerticalAlignment="Center" 
-                                          validation:FieldValidation.ErrorText="{Binding [BarTestChipCount]}"/>
-                        <Label Content="{DynamicResource BarTestChipCount}"  Target="{Binding ElementName=BarTestChipCountInput}"/>
-                       
-                    </DockPanel>
+                 
                     <CheckBox
        
         Content="{DynamicResource MachineTestTrayNoMaterialAlarm}"

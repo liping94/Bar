@@ -102,7 +102,6 @@ public partial class OperationViewModel
    /// <param name="bars">Bar 记录集合。</param>
    private void PublishMagazine(MagazineTypeCondition type, IReadOnlyList<OperationBarViewModel> bars)
    {
-      _runCoordinator.DisposeSignalSession();
       _roundCurves.ClearAll();
       _magazineType = type; BoxColumns = type.Columns; BoxRows = type.Rows; _boxSequence++;
       Bars.Replace(bars); ResetMagazineSelection(); RefreshBarDisplay();

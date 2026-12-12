@@ -18,7 +18,7 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
 {
     public FlowExecutionPlan BuildPlan(FlowConfiguration configuration, Func<Type, IFlowAction> actionFactory,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default,
-        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station,
+        FlowActionScope actionScope = FlowActionScope.Station,
         FlowExecutionFilter? executionFilter = null)
     {
         var snapshot = configuration.Clone();
@@ -34,7 +34,10 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
             var parameters = new Dictionary<string, object?>();
             foreach (var parameter in descriptor.Parameters)
             {
-                parameter.TryConvert(node.Parameters.GetValueOrDefault(parameter.Key, parameter.DefaultText), out var value, out _);
+                var text = descriptor.IsParameterVisible(parameter, node)
+                    ? node.Parameters.GetValueOrDefault(parameter.Key, parameter.DefaultText)
+                    : parameter.DefaultText;
+                parameter.TryConvert(text, out var value, out _);
                 parameters.Add(parameter.Key, value);
             }
             IFlowAction? inner = null;
@@ -53,15 +56,15 @@ public sealed class FlowDefinitionBuilder(ActionCatalog catalog, CSharpScriptSer
             actions[node.Id] = new ConfiguredAction(node, shouldExecute, inner, scripts, new ReadOnlyDictionary<string, object?>(parameters), progress);
             metadata[node.Id] = descriptor.Metadata;
         }
-        return new(snapshot, actions, metadata, scope, progress, actionScope, executionFilter);
+        return new(snapshot, actions, metadata, progress, actionScope, executionFilter);
     }
 
     public StationDefinition BuildStation(FlowConfiguration configuration, string stationName,
         Func<Type, IFlowAction> actionFactory, object? stationSettings = null,
         IProgress<FlowNodeRunProgress>? progress = null, CancellationToken cancellationToken = default,
-        FlowRunScope? scope = null, FlowActionScope actionScope = FlowActionScope.Station)
+        FlowActionScope actionScope = FlowActionScope.Station)
     {
-        var plan = BuildPlan(configuration, actionFactory, progress, cancellationToken, scope, actionScope);
+        var plan = BuildPlan(configuration, actionFactory, progress, cancellationToken, actionScope);
         var station = new StationDefinition(stationName);
         if (stationSettings is not null) station.WithSettings(stationSettings);
         return station.Add(plan.CreateGraphAction()).WithCompletion(plan.CreateCompletionAction());

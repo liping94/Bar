@@ -60,12 +60,12 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
 
     public ProcessRunner<OperationRunData> CreateRunner(OperationRunData data, object? common,
         IProgress<FlowNodeRunProgress> progress, IFlowLogger logger,
-        IProgress<OperationChipMeasurement>? measurements, CancellationToken cancellationToken, FlowRunScope? scope = null,
+        IProgress<OperationChipMeasurement>? measurements, CancellationToken cancellationToken,
         Func<OperationChipMeasurement, Task>? commit = null, bool trial = false,
         FlowExecutionFilter? executionFilter = null)
     {
         var stationPlan = data.StationPlan;
-        var plan = services.Builder.BuildPlan(stationPlan.Flow, services.CreateAction, progress, cancellationToken, scope,
+        var plan = services.Builder.BuildPlan(stationPlan.Flow, services.CreateAction, progress, cancellationToken,
             executionFilter: executionFilter);
         var station = new StationDefinition(stationPlan.Station.StationName).WithSettings(stationPlan.Station)
             .Add(new ProductionGraphAction(plan, stationPlan, measurements, commit, trial))
@@ -155,7 +155,7 @@ public sealed class OperationExecutionService(FlowRuntimeServices services)
             {
                 var node = plan.Nodes[nodeId];
                 var metadata = plan.Metadata[nodeId];
-                var scanCount = OperationChartIdentity.ScanCount(node, metadata);
+                var scanCount = OperationChartIdentity.ScanCount(node);
                 for (var scan = 1; scan <= scanCount; scan++)
                 {
                     data.BeginAction(node.GetActionId(), node.Id, scan);

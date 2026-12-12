@@ -647,7 +647,6 @@ public partial class OperationViewModel : BarChip.Share.Localization.LocalizedBi
 
    private void OnStationParticipationChanged(object? sender, EventArgs e)
    {
-      _runCoordinator.DisposeSignalSession();
       if (_active && _initialized) SynchronizeStations(); else _configurationPending = true;
    }
 

@@ -55,6 +55,12 @@ public interface IStationHardware
     /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
         IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 使用工位运行快照在 Action 外申请设备；调用方应为一次操作提供独立 owner，并释放返回的租约。
+    /// </summary>
+    Task<IStationDevicesLease> AcquireAsync(IStationHardwareBindings station, object owner,
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -134,6 +140,10 @@ public sealed class UnavailableStationHardware : IStationHardware
     /// <param name="cancellationToken">用于取消操作的令牌。</param>
     /// <returns>异步返回需在使用结束后释放的设备独占租约。</returns>
     public Task<IStationDevicesLease> AcquireAsync(IProcessContext context,
+        IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
+        => Task.FromException<IStationDevicesLease>(new InvalidOperationException("宿主未注册 IStationHardware 设备服务。"));
+
+    public Task<IStationDevicesLease> AcquireAsync(IStationHardwareBindings station, object owner,
         IReadOnlyCollection<StationDeviceRequest> requests, CancellationToken cancellationToken = default)
         => Task.FromException<IStationDevicesLease>(new InvalidOperationException("宿主未注册 IStationHardware 设备服务。"));
 }
